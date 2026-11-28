@@ -140,7 +140,8 @@ export function TeamList({
         </p>
       ) : (
         <Table>
-          <TableHeader>
+          {/* On a phone only the person column shows: no heading needed. */}
+          <TableHeader className="max-sm:hidden">
             <TableRow>
               <TableHead>Person</TableHead>
               <TableHead className="hidden sm:table-cell">Role</TableHead>
