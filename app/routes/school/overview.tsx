@@ -157,8 +157,9 @@ function EarnedThisMonth({
       >
         {(loaded) => {
           const earned = earningsTotals(loaded).thisMonth;
+          // Whole shillings at a glance; Passes has the exact figure.
           return tile(
-            kes(earned.kes),
+            kes(Math.round(earned.kes)),
             `${earned.learners} ${earned.learners === 1 ? "learner" : "learners"} paid through you`,
           );
         }}

@@ -17,7 +17,10 @@ import { SelectField, ServerFormProvider } from "~/components/ui/forms/server";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { BuyPassSchema } from "~/schemas/billing";
 
-export const kes = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
+/** "KES 1,000", or "KES 1,947.50" when there are cents (earnings net of
+ * Paystack's fee), never "KES 1,947.5". */
+export const kes = (n: number) =>
+  `KES ${n.toLocaleString("en-KE", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function PayForm({
   formKey,

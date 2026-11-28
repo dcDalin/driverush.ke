@@ -492,7 +492,7 @@ export function StatTile({
       </span>
       <span
         className={cn(
-          "font-display text-[26px] leading-none font-bold tabular-nums",
+          "font-display text-[22px] leading-none font-bold tabular-nums sm:text-[26px]",
           TONE[tone],
         )}
       >
