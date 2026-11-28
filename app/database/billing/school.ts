@@ -33,6 +33,11 @@ export type EarningRow = {
   price_kes: number;
   school_share_kes: number;
   status: "pending" | "succeeded" | "failed" | "refunded";
+  driverush_share_kes: number;
+  /** Paystack's fee, paid from the school's share (bearer: subaccount). */
+  fee_kes: number;
+  /** What reaches the school's bank: its share less Paystack's fee. */
+  net_kes: number;
 };
 
 export async function listSchoolEarnings(
@@ -190,7 +195,7 @@ export function earningsTotals(rows: EarningRow[], now = Date.now()) {
       .filter((r) => month(r.paid_at) === key)
       .reduce(
         (total, r) => ({
-          kes: total.kes + r.school_share_kes,
+          kes: total.kes + r.net_kes,
           learners: total.learners + 1,
         }),
         { kes: 0, learners: 0 },

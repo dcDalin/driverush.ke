@@ -33,18 +33,28 @@ export default function SchoolStudents() {
     <>
       <PageHeader
         title="Students"
-        description="Add this week's class by email. Each student is emailed a link, and their progress shows here while their month runs."
+        description="Add this week's class by email, one or many at once. Each student is emailed a link to join; their progress shows here once they join, for a month."
         actions={
           canAdd ? (
-            <Button asChild variant="rush">
-              <Link
-                to={`${schoolPath(d.school.id, "students/add")}${search}`}
-                preventScrollReset
-              >
-                <Icon icon={PlusIcon} size={18} />
-                Add student
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="paper">
+                <Link
+                  to={`${schoolPath(d.school.id, "students/add-many")}${search}`}
+                  preventScrollReset
+                >
+                  Add many
+                </Link>
+              </Button>
+              <Button asChild variant="rush">
+                <Link
+                  to={`${schoolPath(d.school.id, "students/add")}${search}`}
+                  preventScrollReset
+                >
+                  <Icon icon={PlusIcon} size={18} />
+                  Add student
+                </Link>
+              </Button>
+            </div>
           ) : null
         }
       />

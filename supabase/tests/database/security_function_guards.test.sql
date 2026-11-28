@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(78);
+select plan(98);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -17,7 +17,7 @@ create function pg_temp.w(k text) returns text language sql as $$ select j ->> k
 -- Which public functions this file probes for a refusal.
 create temp table probed (fn text primary key);
 insert into probed values
-  ('admin_create_school'), ('admin_set_school_status'), ('admin_transfer_school_owner'),
+  ('admin_create_school'), ('admin_set_school_status'),
   ('grant_platform_role'), ('revoke_platform_role'),
   ('school_create_branch'), ('school_update_branch'), ('school_add_admin'),
   ('school_set_admin_branches'), ('school_remove_admin'), ('school_cancel_member_invite'),
@@ -31,7 +31,10 @@ insert into probed values
   ('admin_set_school_payments'), ('my_pass_offers'),
   ('admin_hand_over_school'), ('admin_list_schools'), ('admin_school_counts'),
   ('admin_review_bank'), ('admin_list_bank_requests'), ('admin_list_payments'), ('admin_payment_totals'),
-  ('school_resend_student_invite'), ('school_resend_member_invite');
+  ('school_resend_student_invite'), ('school_resend_member_invite'),
+  ('my_school_invites'), ('learner_leave_school'), ('school_add_students'),
+  ('school_renew_student_link'), ('school_leave_as_admin'),
+  ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -54,7 +57,7 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_se
   'a school owner cannot suspend their school');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_set_school_status(%L, %L)', pg_temp.w('school_a'), 'suspended')), 'ok',
   'DriveRush admin suspends a school');
-select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_transfer_school_owner(%L, %L)', pg_temp.w('school_a'), 'z@y.test')), '42501',
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_hand_over_school(%L, %L)', pg_temp.w('school_a'), 'z@y.test')), '42501',
   'a school owner cannot hand the school to someone else');
 select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.grant_platform_role(%L, %L)', pg_temp.w('learner_free'), 'driverush_admin')), '42501',
   'DriveRush admin cannot grant platform roles');
@@ -183,8 +186,14 @@ select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from p
   'another school''s owner cannot read them');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.admin_set_school_payments(%L, 'TESTA', 'ACCT_x', null, null, true)$$, pg_temp.w('school_a'))), '42501',
   'a school owner cannot set up their own payments (bank details are staff-only)');
-select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_set_school_payments(%L, 'TESTA', 'ACCT_x', 'Bank ••1', 'Test School', true)$$, pg_temp.w('school_a'))), 'ok',
-  'staff set up a school''s payments');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_set_school_payments(%L, 'TESTA', 'ACCT_x', 'Bank ••1', 'Test School', true)$$, pg_temp.w('school_a'))), '42501',
+  'a DriveRush admin cannot set a school''s bank directly (su only)');
+select is(tests.sqlstate_as(pg_temp.w('su'), format($$select public.admin_set_school_payments(%L, 'TESTA', 'ACCT_x', 'Bank ••1', 'Test School', true)$$, pg_temp.w('school_a'))), 'ok',
+  'DriveRush su set a checked bank directly');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_set_school_payments(%L, 'TESTA', null, null, null, true)$$, pg_temp.w('school_a'))), 'ok',
+  'a DriveRush admin changes a school''s code');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_set_pass_price(%L, 800)', pg_temp.w('school_a'))), '42501',
+  'DriveRush staff cannot set a school''s price');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_review_bank(%L, true, null)', pg_temp.w('school_a'))), '42501',
   'a school owner cannot approve their own bank');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_bank_requests()'), '42501',
@@ -203,6 +212,44 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select * from publi
   'a learner cannot send a member invite');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.school_request_bank(%L, %L, 'ACCT_y', 'Bank ••2', 'X')$$, pg_temp.w('school_a'), pg_temp.w('owner_a'))), '42501',
   'a school owner cannot record a bank request themselves (the server does, after its own checks)');
+
+-- ── A school month: invites, leaving, many students, renewing ─────────
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_school_invites()'), '42501',
+  'anon has no school invites');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), 'select count(*) from public.my_school_invites()'), 'ok',
+  'a learner reads the schools waiting for them');
+select is(tests.sqlstate_as(pg_temp.w('learner_a2'), format('select public.learner_leave_school(%L)', pg_temp.w('link_a1'))), '42501',
+  'a learner cannot end another learner''s school month');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.learner_leave_school(%L)', pg_temp.w('link_a1'))), '42501',
+  'a school owner cannot "leave" for their learner (that is releasing)');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select count(*) from public.school_add_students(%L, array[%L])', pg_temp.w('a1'), 'many@y.test')), '42501',
+  'DriveRush staff cannot add students in bulk');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_add_students(%L, array[%L])', pg_temp.w('a1'), 'many@y.test')), '42501',
+  'another school''s owner cannot add students to this branch');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from public.school_add_students(%L, array[%L, %L])', pg_temp.w('a1'), 'many1@y.test', 'not-an-email')), 'ok',
+  'the owner adds students in bulk');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_renew_student_link(%L)', pg_temp.w('link_a1'))), '42501',
+  'DriveRush staff cannot renew a learner''s month');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select public.school_renew_student_link(%L)', pg_temp.w('link_a1'))), '42501',
+  'another school''s owner cannot renew it');
+select is(tests.sqlstate_as('anon', format('select public.school_leave_as_admin(%L)', pg_temp.w('school_a'))), '42501',
+  'anon cannot leave a school');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_leave_as_admin(%L)', pg_temp.w('school_a'))), 'P0001',
+  'a school owner cannot leave their own school (not_admin)');
+
+-- ── The ledger: su writes ──────────────────────────────────────────────
+select is(tests.sqlstate_as(pg_temp.w('staff'), format($$select public.admin_post_adjustment(%L, current_date, 'A reason here', '[]'::jsonb)$$,
+  private.ledger_platform_book())), '42501', 'a DriveRush admin cannot post an adjusting entry (su only)');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.admin_post_adjustment(%L, current_date, 'A reason here', '[]'::jsonb)$$,
+  private.ledger_school_book(pg_temp.w('school_a')::uuid))), '42501', 'a school owner cannot post to their own book');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_reverse_entry(%L, %L)', gen_random_uuid(), 'A reason here')), '42501',
+  'a DriveRush admin cannot reverse an entry (su only)');
+select is(tests.sqlstate_as(pg_temp.w('staff'), $$select public.admin_close_period('2026-01-01', 'Month end')$$), '42501',
+  'a DriveRush admin cannot close a month (su only)');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), $$select public.admin_reopen_period('2026-01-01', 'Mistake here')$$), '42501',
+  'a school owner cannot reopen a month');
+select is(tests.sqlstate_as(pg_temp.w('su'), $$select public.admin_close_period('2026-01-01', 'Month end')$$), 'ok',
+  'DriveRush su closes a past month');
 
 -- ── Coverage ───────────────────────────────────────────────────────────
 select is_empty(

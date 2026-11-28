@@ -24,12 +24,17 @@ create table public.payments (
   amount_kes integer not null check (amount_kes > 0),
   driverush_share_kes integer not null check (driverush_share_kes > 0),
   school_share_kes integer not null default 0 check (school_share_kes >= 0),
-  -- Paystack's fee, paid by DriveRush (bearer: account); known once settled.
+  -- Paystack's fee, known once settled. DriveRush pays it on its own passes
+  -- (bearer: account); on a school pass it comes out of the school's share
+  -- (bearer: subaccount), so DriveRush always receives its whole share.
   fee_kes numeric(10, 2) check (fee_kes is null or fee_kes >= 0),
   provider text not null check (char_length(provider) between 2 and 40),
   provider_ref text,
   status public.payment_status not null default 'pending',
   raw jsonb,
+  -- Paystack's checkout page for this try, so a second Buy within minutes
+  -- goes back to it instead of starting another (server only).
+  checkout_url text check (checkout_url is null or checkout_url ~ '^https://'),
   created_at timestamptz not null default now(),
   settled_at timestamptz,
   check (driverush_share_kes + school_share_kes = amount_kes),

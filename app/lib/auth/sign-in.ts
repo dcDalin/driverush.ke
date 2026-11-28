@@ -5,6 +5,7 @@
  */
 import * as auth from "~/database/auth/sign-in";
 
+import { safeNext } from "./safe-next";
 import { loadClient } from "./session";
 
 export const CODE_LENGTH = 6;
@@ -13,8 +14,7 @@ export { EMAIL_NOT_CONFIRMED } from "~/database/auth/sign-in";
 
 /** Where the Google round trip comes back to, then carries on to `next`. */
 export function callbackUrl(origin: string, next: string): string {
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  return `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+  return `${origin}/auth/callback?next=${encodeURIComponent(safeNext(next))}`;
 }
 
 /** Google shows only when this build turns it on (the provider needs keys). */

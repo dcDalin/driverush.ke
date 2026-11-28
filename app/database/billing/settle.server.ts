@@ -54,3 +54,14 @@ export async function getSchoolSubaccount(
   if (error) throw error;
   return data?.is_active ? (data.paystack_subaccount_code ?? null) : null;
 }
+
+/** Keeps Paystack's checkout page on the try, so a second Buy goes back to it. */
+export async function recordCheckoutUrl(reference: string, url: string) {
+  const { error } = await getSupabaseServiceClient()
+    .from("payments")
+    .update({ checkout_url: url })
+    .eq("provider", "paystack")
+    .eq("provider_ref", reference)
+    .eq("status", "pending");
+  if (error) console.error("[payments] checkout url not kept:", error.message);
+}

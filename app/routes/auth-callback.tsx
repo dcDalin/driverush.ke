@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import { privatePage } from "~/lib/auth/private-page.server";
+import { safeNext } from "~/lib/auth/safe-next";
 import { sessionReady } from "~/lib/auth/session";
 
 import type { Route } from "./+types/auth-callback";
@@ -22,10 +23,6 @@ export function meta() {
     { title: "Signing in | DriveRush" },
     { name: "robots", content: "noindex" },
   ];
-}
-
-function safeNext(raw: string | null) {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
 }
 
 export default function AuthCallback() {

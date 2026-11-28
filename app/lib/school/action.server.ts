@@ -8,9 +8,9 @@
  * security and the functions' guards decide what they may do.
  */
 import { isStaffRole } from "~/database/auth/roles";
-import { requestSchoolBank } from "~/database/billing/bank.server";
+import { bankWaiting, requestSchoolBank } from "~/database/billing/bank.server";
 import { setPassPrice } from "~/database/billing/school";
-import type { Result } from "~/database/result";
+import { reasonFor, type Result } from "~/database/result";
 import { uploadSchoolLogo } from "~/database/schools/logo.server";
 import * as schools from "~/database/schools/mutations";
 import {
@@ -25,13 +25,20 @@ import type { SignedIn } from "~/lib/auth/require.server";
 import {
   originOf,
   tellAdmin,
+  tellAdminRemoved,
+  tellInviteWithdrawn,
   tellOwner,
   tellStaffBankRequested,
   tellStudent,
+  tellStudentReleased,
 } from "~/lib/email/notify.server";
 import { formFields, readFormIntent } from "~/lib/forms/form-intent";
 import { checkHoneypot } from "~/lib/forms/honeypot.server";
-import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
+import {
+  dataWithError,
+  dataWithSuccess,
+  redirectWithSuccess,
+} from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import {
   makeSubaccount,
@@ -43,7 +50,10 @@ import {
   AddAdminSchema,
   AddBranchSchema,
   AddStudentSchema,
+  AddStudentsSchema,
+  emailsFrom,
   hoursFromForm,
+  LOGO_MAX_BYTES,
   MemberActionSchema,
   SetAdminBranchesSchema,
   StudentActionSchema,
@@ -52,6 +62,9 @@ import {
   UpdateProfileSchema,
   UploadLogoSchema,
 } from "~/schemas/school";
+
+/** A 5 MB logo and its form fields. */
+const MAX_BODY_BYTES = LOGO_MAX_BYTES + 512 * 1024;
 
 /** What DriveRush staff may change for a school (never students, price or bank). */
 const STAFF_INTENTS = new Set([
@@ -68,12 +81,14 @@ const STAFF_INTENTS = new Set([
 ]);
 
 const DONE = {
-  "add-student": "Student added.",
+  "add-student": "Invite sent. They join from their account.",
+  "renew-student": "Renewed: another month from the end of this one.",
+  "leave-school": "You have left the school.",
   "add-admin": "Admin added.",
   "add-branch": "Branch added.",
   "update-branch": "Branch saved.",
   "set-admin-branches": "Branches saved.",
-  "release-student": "Student released.",
+  "release-student": "Student released. We told them.",
   "cancel-student": "Withdrawn.",
   "move-student": "Moved.",
   "remove-admin": "Admin removed.",
@@ -97,6 +112,13 @@ export async function schoolAction(
   // 2026-11-28): staff may add and change branches, the team, the profile
   // and the logo, from the console. Students, the price and the bank stay
   // the school's alone (the database refuses staff on students too).
+  // No form of the dashboard comes near this; a bigger body is not read.
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
+    return dataWithError({ ok: false as const }, "At most 5 MB.", {
+      status: 413,
+      headers,
+    });
+  }
   // The caller's place, the form and the school, read at once.
   const [myRole, formData, school] = await Promise.all([
     getMySchoolRole(supabase, schoolId, caller.userId),
@@ -112,7 +134,20 @@ export async function schoolAction(
     );
   }
   const intent = readFormIntent(formData);
-  if (asStaff && !STAFF_INTENTS.has(intent ?? "")) {
+  if (!intent) return notSentProperly(headers);
+  // A paused school is read, never changed, until DriveRush opens it again
+  // (the database refuses too: private.owns_open_school).
+  if (
+    !asStaff &&
+    (school?.status === "suspended" || school?.status === "archived")
+  ) {
+    return dataWithError(
+      { ok: false as const },
+      "This school is paused, so nothing can change. Ask DriveRush why.",
+      { status: 403, headers },
+    );
+  }
+  if (asStaff && !STAFF_INTENTS.has(intent)) {
     return dataWithError(
       { ok: false as const },
       "Students, the price and the bank are for the school to change.",
@@ -161,6 +196,66 @@ export async function schoolAction(
         },
         DONE[intent],
       );
+    case "add-students": {
+      const validated = await validateForm(formData, AddStudentsSchema);
+      if (validated.errors || !validated.data) {
+        return dataWithError(
+          { ok: false as const, errors: validated.errors },
+          "Check the highlighted fields.",
+          { status: 400, headers },
+        );
+      }
+      const v = validated.data;
+      const added = await schools.addStudents(
+        supabase,
+        v.branchId,
+        emailsFrom(v.emails),
+      );
+      if (added.error !== null) {
+        return dataWithError({ ok: false as const }, added.error, {
+          status: 400,
+          headers,
+        });
+      }
+      const rows = added.data.map((row) => ({
+        email: row.email,
+        outcome: row.outcome,
+        reason:
+          row.outcome === "invited"
+            ? null
+            : row.outcome === "bad_email"
+              ? "Not an email address."
+              : reasonFor({ message: row.outcome }),
+      }));
+      const invited = added.data.filter((row) => row.linkId);
+      if (invited.length) {
+        await afterResponse(() =>
+          Promise.all(invited.map((row) => emailStudent(row.linkId!))),
+        );
+      }
+      const refused = rows.length - invited.length;
+      return dataWithSuccess(
+        { ok: true as const, rows },
+        refused
+          ? `${invited.length} invited, ${refused} not: see the list.`
+          : `${invited.length} invited. They join from their accounts.`,
+        { headers },
+      );
+    }
+    case "leave-school": {
+      if (myRole !== "admin") {
+        return dataWithError(
+          { ok: false as const },
+          "Only an admin can leave. A school's owner changes only when DriveRush hands it over.",
+          { status: 400, headers },
+        );
+      }
+      const left = await schools.leaveSchoolAsAdmin(supabase, schoolId);
+      if (left.error !== null) return reply(left, "");
+      return redirectWithSuccess("/school", DONE["leave-school"], {
+        headers,
+      });
+    }
     case "add-admin":
       return form(
         await validateForm(formData, AddAdminSchema),
@@ -266,6 +361,15 @@ export async function schoolAction(
           { status: 403, headers },
         );
       }
+      // One bank waits at a time (each try is a Paystack subaccount): said
+      // before Paystack is asked. The database refuses it too.
+      if (await bankWaiting(supabase, schoolId)) {
+        return dataWithError(
+          { ok: false as const },
+          reasonFor({ message: "bank_waiting" }),
+          { status: 400, headers },
+        );
+      }
       const made = await makeSubaccount(v);
       if (!made.ok) {
         return dataWithError({ ok: false as const }, made.message, {
@@ -335,20 +439,43 @@ export async function schoolAction(
   }
 
   // Inline actions from keyed fetchers (buttons, no fields to show).
-  const student = StudentActionSchema.safeParse(formFields(formData));
+  // The inline schemas read the same single intent the checks above read.
+  const fields = formFields(formData);
+  if (!fields || fields.intent !== intent) return notSentProperly(headers);
+  const student = StudentActionSchema.safeParse(fields);
   if (student.success) {
     const v = student.data;
     if (v.intent === "release-student") {
+      const link = await getStudentLink(supabase, v.linkId);
+      const released = await schools.releaseStudent(supabase, v.linkId);
+      if (!released.error && link) {
+        await afterResponse(async () =>
+          tellStudentReleased(link.email, {
+            school: await schoolName(),
+            origin,
+          }),
+        );
+      }
+      return reply(released, DONE[v.intent]);
+    }
+    if (v.intent === "renew-student") {
       return reply(
-        await schools.releaseStudent(supabase, v.linkId),
+        await schools.renewStudent(supabase, v.linkId),
         DONE[v.intent],
       );
     }
     if (v.intent === "cancel-student") {
-      return reply(
-        await schools.cancelStudentInvite(supabase, v.linkId),
-        DONE[v.intent],
-      );
+      const link = await getStudentLink(supabase, v.linkId);
+      const cancelled = await schools.cancelStudentInvite(supabase, v.linkId);
+      if (!cancelled.error && link) {
+        await afterResponse(async () =>
+          tellInviteWithdrawn(link.email, {
+            school: await schoolName(),
+            origin,
+          }),
+        );
+      }
+      return reply(cancelled, DONE[v.intent]);
     }
     if (v.intent === "resend-student") {
       // The database checks the branch, the 10 minutes and the 5 sends, and
@@ -360,7 +487,6 @@ export async function schoolAction(
           tellStudent(invite.email, {
             school: invite.school_name,
             branch: invite.branch_name,
-            started: false,
             origin,
           }),
         );
@@ -372,14 +498,19 @@ export async function schoolAction(
       DONE[v.intent],
     );
   }
-  const member = MemberActionSchema.safeParse(formFields(formData));
+  const member = MemberActionSchema.safeParse(fields);
   if (member.success) {
     const v = member.data;
     if (v.intent === "remove-admin") {
-      return reply(
-        await schools.removeAdmin(supabase, v.memberId),
-        DONE[v.intent],
-      );
+      const members = await listSchoolMembers(supabase, schoolId);
+      const gone = members.find((m) => m.member_id === v.memberId);
+      const removed = await schools.removeAdmin(supabase, v.memberId);
+      if (!removed.error && !inSetup && gone?.email) {
+        await afterResponse(async () =>
+          tellAdminRemoved(gone.email!, { school: await schoolName(), origin }),
+        );
+      }
+      return reply(removed, DONE[v.intent]);
     }
     if (v.intent === "resend-invite") {
       if (inSetup) {
@@ -391,14 +522,13 @@ export async function schoolAction(
       }
       const sent = await schools.resendMemberInvite(supabase, v.inviteId);
       if (sent.data) {
-        const { email, role, branch_ids, school_name } = sent.data;
+        const { email, role, branch_ids, school_name, joined } = sent.data;
+        // Signed up since the invite was sent: they are in now, so the
+        // email says "added", not "sign up".
+        const result = joined ? ("added" as const) : ("invited" as const);
         await afterResponse(async () => {
           if (role === "owner") {
-            await tellOwner(email, {
-              school: school_name,
-              result: "invited",
-              origin,
-            });
+            await tellOwner(email, { school: school_name, result, origin });
           } else {
             const branches = await listBranches(supabase, schoolId);
             await tellAdmin(email, {
@@ -406,19 +536,39 @@ export async function schoolAction(
               branches: branches
                 .filter((b) => branch_ids.includes(b.id))
                 .map((b) => b.name),
-              result: "invited",
+              result,
               origin,
             });
           }
         });
+        if (joined) {
+          return dataWithSuccess(
+            { ok: true as const },
+            "They have an account now, so they are in the team. We emailed them.",
+            { headers },
+          );
+        }
       }
       return reply(sent, DONE[v.intent]);
     }
-    return reply(
-      await schools.cancelMemberInvite(supabase, v.inviteId),
-      DONE[v.intent],
-    );
+    // Withdrawing an invite: its person is told, unless it was never sent
+    // (held while the school was being set up).
+    const invites = inSetup
+      ? []
+      : await listPendingMemberInvites(supabase, schoolId);
+    const withdrawn = invites.find((i) => i.id === v.inviteId);
+    const cancelled = await schools.cancelMemberInvite(supabase, v.inviteId);
+    if (!cancelled.error && withdrawn) {
+      await afterResponse(async () =>
+        tellInviteWithdrawn(withdrawn.email, {
+          school: await schoolName(),
+          origin,
+        }),
+      );
+    }
+    return reply(cancelled, DONE[v.intent]);
   }
+
   return dataWithError(
     { ok: false as const },
     "Something is missing. Reload and try again.",
@@ -438,11 +588,19 @@ export async function schoolAction(
     await tellStudent(link.email, {
       school: await schoolName(),
       branch: link.school_branches?.name ?? null,
-      started: link.status === "active",
       origin,
     });
     return true;
   }
+}
+
+/** A form the app did not send: two intents, a field twice, none at all. */
+export function notSentProperly(headers: Headers) {
+  return dataWithError(
+    { ok: false as const },
+    "That form was not sent properly. Reload and try again.",
+    { status: 400, headers },
+  );
 }
 
 /**

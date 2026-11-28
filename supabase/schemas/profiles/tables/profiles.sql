@@ -8,7 +8,9 @@ create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email extensions.citext,
   full_name text check (full_name is null or char_length(full_name) between 1 and 120),
-  avatar_url text check (avatar_url is null or char_length(avatar_url) <= 2048),
+  avatar_url text check (
+    avatar_url is null or (char_length(avatar_url) <= 2048 and avatar_url ~ '^https://[^\s]+$')
+  ),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

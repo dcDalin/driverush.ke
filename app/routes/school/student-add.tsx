@@ -1,7 +1,7 @@
 /**
  * `/school/:schoolId/students/add`: "Add student", a modal over the
  * students list. An email and one of the person's open branches; the
- * student is emailed a link.
+ * student is emailed a link and joins from their account.
  */
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
@@ -71,7 +71,7 @@ export default function StudentAdd() {
         >
           <RouteModalHeader
             title="Add student"
-            description="They are emailed a link. They are with you for a month from the day they sign in with this email."
+            description="They are emailed a link to join. Their month with you starts when they join with this email."
           />
           <RouteModalBody className="flex flex-col gap-3 pt-4">
             <HoneypotInputs />

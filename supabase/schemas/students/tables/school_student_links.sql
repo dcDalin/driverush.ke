@@ -28,6 +28,9 @@ create table public.school_student_links (
   expires_at timestamptz not null default (now() + interval '30 days'),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
+  -- When the learner and the school were told the month ends in a few days
+  -- (the nightly reminder); cleared when the school renews it.
+  reminded_at timestamptz,
   foreign key (branch_id, school_id)
     references public.school_branches (id, school_id),
   -- The dates each status carries.
@@ -59,6 +62,9 @@ create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx
   on public.school_student_links (added_by);
+-- A school's invites today (private.student_invite_daily_cap).
+create index school_student_links_school_added_idx
+  on public.school_student_links (school_id, added_at);
 
 comment on table public.school_student_links is
   'A school''s one-month link to a learner, added by email to a branch. History is kept.';

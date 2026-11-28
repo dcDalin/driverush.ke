@@ -29,7 +29,7 @@ create policy "school_branches: staff, members and linked learners read"
 -- ACCESS: public.school_members
 -- ===================================================
 -- Reads:  DriveRush staff; the school's owner and admins.
--- Writes: No client: admin_create_school, admin_transfer_school_owner
+-- Writes: No client: admin_create_school, admin_hand_over_school
 --         (staff); school_add_admin and school_remove_admin (owner).
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_members enable row level security;
@@ -55,7 +55,7 @@ create policy "school_member_branches: staff and members read"
 -- ===================================================
 -- Reads:  DriveRush staff; the school's owner.
 -- Writes: No client: school_add_admin, school_cancel_member_invite (owner),
---         admin_create_school, admin_transfer_school_owner (staff);
+--         admin_create_school, admin_hand_over_school (staff);
 --         match_pending_invites on confirmation.
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_member_invites enable row level security;

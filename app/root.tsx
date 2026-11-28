@@ -40,6 +40,9 @@ import { loadWhole, shouldLoadWhole, useFreshBuild } from "~/lib/fresh-build";
 import { GA_MEASUREMENT_ID, gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
 import { guestVisitScript } from "~/lib/progress/guest-visit";
+import { privateAnswers } from "~/lib/server/private-answers.server";
+import { sameOriginPosts } from "~/lib/server/same-origin.server";
+import { securityHeaders } from "~/lib/server/security-headers.server";
 import { absUrl, appMeta, SITE } from "~/lib/site";
 import {
   THEME_COLOR_SCRIPT,
@@ -93,6 +96,17 @@ export function shouldRevalidate() {
 export function headers() {
   return { "Cache-Control": PUBLIC_PAGE_CACHE };
 }
+
+/**
+ * Every request: posts only from this site (CSRF), the security headers on
+ * every answer (prerendered files get them from vercel.json), and no answer
+ * about a person kept by a shared cache (`lib/server/`).
+ */
+export const middleware: Route.MiddlewareFunction[] = [
+  securityHeaders,
+  privateAnswers,
+  sameOriginPosts,
+];
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },

@@ -16,8 +16,14 @@ export async function listMySchools(
       .select("role, schools(id, name, status)")
       .eq("user_id", userId),
   );
+  // A school DriveRush is still setting up is not listed: its admins join
+  // it at the hand-over.
   return rows
-    .flatMap((row) => (row.schools ? [{ role: row.role, ...row.schools }] : []))
+    .flatMap((row) =>
+      row.schools && row.schools.status !== "setup"
+        ? [{ role: row.role, ...row.schools }]
+        : [],
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

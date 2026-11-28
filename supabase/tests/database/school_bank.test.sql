@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(22);
+select plan(23);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -36,9 +36,15 @@ select is(tests.value_as(pg_temp.w('staff'), format('select string_agg(pending_b
   'Equity ••1111', 'staff see it in their list');
 
 select is(
+  tests.sqlstate_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_second', 'KCB ••2222', 'Test School A Ltd')$$,
+    pg_temp.w('school_a'), pg_temp.w('owner_a'))),
+  'P0001', 'asking again within the hour is refused (bank_waiting): each try is a Paystack subaccount');
+update public.school_payment_settings set requested_at = now() - interval '2 hours'
+ where school_id = pg_temp.w('school_a')::uuid;
+select is(
   tests.run_as('service', format($$select public.school_request_bank(%L, %L, 'ACCT_second', 'KCB ••2222', 'Test School A Ltd')$$,
     pg_temp.w('school_a'), pg_temp.w('owner_a'))),
-  'ACCT_first', 'asking again replaces the waiting request (for the server to switch it off)');
+  'ACCT_first', 'after the hour, asking again replaces the waiting request (for the server to switch it off)');
 
 -- ── Staff approve ──────────────────────────────────────────────────────
 select is(tests.run_as(pg_temp.w('staff'), format('select coalesce(public.admin_review_bank(%L, true, null), ''none'')', pg_temp.w('school_a'))),

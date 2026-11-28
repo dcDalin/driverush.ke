@@ -7,6 +7,7 @@ import * as React from "react";
 import { useLocation, useRouteLoaderData } from "react-router";
 
 import type { loader } from "~/routes/console/school";
+import type { loader as consoleLoader } from "~/routes/layouts/console-layout";
 
 export const CONSOLE_SCHOOL_ID = "console-school";
 
@@ -56,4 +57,10 @@ export function listSearch(search: string) {
   }
   const text = keep.toString();
   return text ? `?${text}` : "";
+}
+
+/** Whether the person in the console is DriveRush su (the console frame says). */
+export function useConsoleSu(): boolean {
+  const frame = useRouteLoaderData<typeof consoleLoader>("console-layout");
+  return frame?.state === "ok" && frame.su;
 }

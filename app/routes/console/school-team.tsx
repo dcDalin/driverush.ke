@@ -4,7 +4,8 @@
  * school set up its team: "Add admin", and each admin's "Change branches"
  * and "Remove" and each invite's "Withdraw", open the owner's own modals
  * over this list. While the school is being set up, nobody is emailed:
- * invites go out when it is handed over.
+ * invites go out when it is handed over; after that, "Email again" sends a
+ * waiting invite again.
  */
 import { Link, Outlet } from "react-router";
 
@@ -43,7 +44,12 @@ export default function SchoolTeam() {
           Add a branch first: every admin works in one or more branches.
         </p>
       ) : null}
-      <TeamList empty="Nobody yet: it has not been handed over." />
+      {/* After the hand-over, staff can send a lapsed invite again (an
+          owner's lapsed hand-over included) the way the owner does. */}
+      <TeamList
+        emailAgain={!inSetup}
+        empty="Nobody yet: it has not been handed over."
+      />
       <Outlet />
     </Section>
   );

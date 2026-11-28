@@ -73,7 +73,7 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
           </div>
         </div>
         <MySchool userId={user.id} />
-        <MyPlaces onGo={() => setMenuOpen(false)} />
+        <MyPlaces userId={user.id} onGo={() => setMenuOpen(false)} />
         <Button
           type="button"
           variant="paper"

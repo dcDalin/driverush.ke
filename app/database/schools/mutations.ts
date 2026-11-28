@@ -3,7 +3,7 @@
  * person (its guard decides: owner, branch admin or staff). Each returns a
  * Result whose error is a sentence for a toast.
  */
-import { fail, ok, reasonFor, toResult } from "../result";
+import { fail, ok, reasonFor, type Result, toResult } from "../result";
 import type { Json, TypedSupabaseClient } from "../types";
 
 type Client = TypedSupabaseClient;
@@ -194,4 +194,45 @@ export async function resendMemberInvite(supabase: Client, inviteId: string) {
   if (error) return fail(reasonFor(error));
   const row = data[0];
   return row ? ok(row) : fail(reasonFor({ message: "not_found" }));
+}
+
+export type AddedStudent = {
+  email: string;
+  linkId: string | null;
+  /** "invited", "bad_email", or the reason the database gave. */
+  outcome: string;
+};
+
+/** Many students to one branch: one answer per email (up to 200). */
+export async function addStudents(
+  supabase: Client,
+  branchId: string,
+  emails: string[],
+): Promise<Result<AddedStudent[]>> {
+  const { data, error } = await supabase.rpc("school_add_students", {
+    p_branch_id: branchId,
+    p_emails: emails,
+  });
+  if (error) return fail(reasonFor(error));
+  return ok(
+    data.map((row) => ({
+      email: row.email,
+      linkId: row.link_id,
+      outcome: row.outcome,
+    })),
+  );
+}
+
+/** Another month for a learner whose month ends within 7 days; the new end. */
+export async function renewStudent(supabase: Client, linkId: string) {
+  return toResult(
+    await supabase.rpc("school_renew_student_link", { p_link_id: linkId }),
+  );
+}
+
+/** An admin leaves the school (their own place only). */
+export async function leaveSchoolAsAdmin(supabase: Client, schoolId: string) {
+  return toResult(
+    await supabase.rpc("school_leave_as_admin", { p_school_id: schoolId }),
+  );
 }

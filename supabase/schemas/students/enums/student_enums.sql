@@ -11,7 +11,7 @@ create type public.student_link_status as enum ('pending', 'active', 'ended', 'd
 comment on type public.student_link_status is
   'A school-learner link: pending, active (until ends_at), ended, declined or cancelled.';
 
-create type public.link_end_reason as enum ('expired', 'switched', 'released');
+create type public.link_end_reason as enum ('expired', 'switched', 'released', 'left');
 
 comment on type public.link_end_reason is
-  'Why an active link ended: its month ran out, the learner switched school, or the school released them.';
+  'Why an active link ended: its month ran out, the learner switched school, the school released them, or the learner left.';

@@ -6,7 +6,7 @@
 -- (reason switched; that school sees it in its history).
 --
 -- Access:  authenticated (the learner the link is for)
--- Guard:   self (the link's user_id is auth.uid())
+-- Guard:   self (the link is for the caller: their account or confirmed email)
 -- Callers: web (learner session)
 create or replace function private.learner_accept_school_link(p_link_id uuid)
 returns void
@@ -20,7 +20,11 @@ declare
   v_current uuid;
 begin
   select * into v_link from public.school_student_links where id = p_link_id for update;
-  if v_uid is null or v_link.id is null or v_link.user_id is distinct from v_uid then
+  -- The invite is for the caller's confirmed email (it has no account on
+  -- it until they join).
+  if v_uid is null or v_link.id is null
+     or not (v_link.user_id = v_uid
+             or (v_link.user_id is null and v_link.email = private.my_confirmed_email())) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if v_link.status <> 'pending' then
@@ -43,7 +47,7 @@ end;
 $$;
 
 -- Access:  authenticated (the learner the link is for)
--- Guard:   self (the link's user_id is auth.uid())
+-- Guard:   self (the link is for the caller: their account or confirmed email)
 -- Callers: web (learner session)
 create or replace function private.learner_decline_school_link(p_link_id uuid)
 returns void
@@ -55,8 +59,9 @@ declare
   v_uid uuid := auth.uid();
 begin
   update public.school_student_links
-     set status = 'declined', ended_at = now()
-   where id = p_link_id and user_id = v_uid and status = 'pending';
+     set status = 'declined', ended_at = now(), user_id = v_uid
+   where id = p_link_id and status = 'pending'
+     and (user_id = v_uid or (user_id is null and email = private.my_confirmed_email()));
   if not found then
     raise exception 'forbidden' using errcode = '42501';
   end if;

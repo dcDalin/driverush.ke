@@ -32,6 +32,15 @@ async function add(schools: Schools, place: Place, email: string) {
   );
 }
 
+/** The learner says yes to a school's invite, from their account menu. */
+async function accept(email: string, linkId: string) {
+  const me = await signInAs(email);
+  must(
+    "learner_accept_school_link",
+    await me.rpc("learner_accept_school_link", { p_link_id: linkId }),
+  );
+}
+
 async function asActor(schools: Schools, place: Place) {
   return signInAs(resolve(schools, place).actor);
 }
@@ -86,7 +95,10 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
   switch (story.kind) {
     case "active": {
       if (story.joins === "before") await join();
-      await add(schools, story.at, email);
+      const linkId = await add(schools, story.at, email);
+      // An account that existed says yes (owner, 2026-11-28); a new sign-up
+      // starts on its own.
+      if (story.joins === "before") await accept(email, linkId);
       if (story.joins === "after") await join();
       return {
         where: story.at,
@@ -96,7 +108,8 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
     }
     case "schoolPass": {
       if (story.joins === "before") await join();
-      await add(schools, story.at, email);
+      const linkId = await add(schools, story.at, email);
+      if (story.joins === "before") await accept(email, linkId);
       if (story.joins === "after") await join();
       await payThroughSchool(schools, story.at, email);
       return {

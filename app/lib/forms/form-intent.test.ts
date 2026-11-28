@@ -14,6 +14,12 @@ describe("readFormIntent", () => {
   it("is empty when there is none", () => {
     expect(readFormIntent(new FormData())).toBe("");
   });
+  it("is empty when the form names two", () => {
+    const form = new FormData();
+    form.append("intent", "cancel-invite");
+    form.append("intent", "release-student");
+    expect(readFormIntent(form)).toBe("");
+  });
 });
 
 describe("formFields", () => {
@@ -22,5 +28,11 @@ describe("formFields", () => {
     form.set("a", "1");
     form.set("file", new Blob(["x"]));
     expect(formFields(form)).toEqual({ a: "1" });
+  });
+  it("refuses a field sent twice", () => {
+    const form = new FormData();
+    form.append("linkId", "a");
+    form.append("linkId", "b");
+    expect(formFields(form)).toBeNull();
   });
 });

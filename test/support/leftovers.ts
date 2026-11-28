@@ -2,9 +2,9 @@
  * Removes what the test suites made in the shared local database, so the
  * seeded demo (Heltz, Top Gear, their learners) looks the way the seed left
  * it after `npm run test:db` or `npm run test:e2e`. Only test-made things:
- * schools whose short names the tests use (`route-…`, `e2e-…`, `journey-…`)
- * and accounts on the tests' own email domains (`@routes.test`,
- * `@vitest.test`, `@e2e.test`), with their links and payments. Run as the
+ * schools whose short names the tests use (`route-…`, `sec-…`, `e2e-…`,
+ * `journey-…`) and accounts on the tests' own email domains (`@routes.test`,
+ * `@vitest.test`, `@security.test`, `@e2e.test`), with their links and payments. Run as the
  * last step of each suite (vitest's global setup teardown, Playwright's
  * global teardown); never against anything but the local stack.
  */
@@ -13,9 +13,9 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "~/database/types";
 
 export const TEST_SLUG =
-  /^(setup|db|journey|route|route-setup|e2e|e2e-setup)-[a-z0-9]+$/;
-export const TEST_EMAIL = /@(routes|vitest|e2e)\.test$/i;
-const DOMAINS = ["routes.test", "vitest.test", "e2e.test"];
+  /^(setup|db|journey|route|route-setup|sec|e2e|e2e-setup)-[a-z0-9]+$/;
+export const TEST_EMAIL = /@(routes|vitest|security|e2e)\.test$/i;
+const DOMAINS = ["routes.test", "vitest.test", "security.test", "e2e.test"];
 
 export async function removeTestLeftovers(url: string, serviceRoleKey: string) {
   if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) {

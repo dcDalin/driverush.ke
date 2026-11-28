@@ -138,23 +138,26 @@ export function RouteModalBody({
 export function RouteModalFooter({
   closeTo,
   busy,
+  cancelLabel = "Cancel",
   children,
 }: {
   closeTo: string;
   busy?: boolean;
-  children: React.ReactNode;
+  /** "Done" once there is nothing left to cancel (a result shown). */
+  cancelLabel?: string;
+  children?: React.ReactNode;
 }) {
   return (
     <DialogFooter>
       {busy ? (
         // A link can't be disabled: while the form is sent, a plain button.
         <Button variant="ghost" disabled>
-          Cancel
+          {cancelLabel}
         </Button>
       ) : (
         <Button asChild variant="ghost">
           <Link to={closeTo} replace preventScrollReset>
-            Cancel
+            {cancelLabel}
           </Link>
         </Button>
       )}

@@ -4,6 +4,7 @@
  *
  *   move      to another open branch the person works in
  *   release   end their month with the school now
+ *   renew     another month, from the end of this one (its last 7 days)
  *   withdraw  take back an invite they have not taken up
  */
 import * as React from "react";
@@ -29,6 +30,7 @@ import {
 } from "~/components/ui/select";
 import { requireUser } from "~/lib/auth/require.server";
 import { schoolAction } from "~/lib/school/action.server";
+import { renewable } from "~/lib/school/months";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
@@ -74,6 +76,19 @@ export default function StudentChange() {
         body="Their month with your school ends now: you stop seeing their progress and your cars leave their board. A pass they paid for stays theirs."
         confirm="Release"
         fields={{ intent: "release-student", linkId }}
+      />
+    );
+  }
+  if (verb === "renew" && student.status === "active" && renewable(student)) {
+    return (
+      <ConfirmModal
+        here={here}
+        closeTo={closeTo}
+        label="Students"
+        title={`Give ${who} another month?`}
+        body="Their month with your school runs on for one more month from the day it was going to end. They keep your cars and you keep seeing their progress."
+        confirm="Renew"
+        fields={{ intent: "renew-student", linkId }}
       />
     );
   }

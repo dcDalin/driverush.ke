@@ -116,6 +116,8 @@ export type StartedCheckout = {
   email: string;
   school_id: string | null;
   school_name: string | null;
+  /** Set when this is a try of the last 30 minutes, still waiting: its page. */
+  checkout_url: string | null;
 };
 
 /** A pending payment for the caller, amounts worked out by the database. */

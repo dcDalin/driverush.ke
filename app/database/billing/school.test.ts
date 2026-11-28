@@ -14,6 +14,9 @@ const row = (
   branch_name: null,
   price_kes: share + 300,
   school_share_kes: share,
+  driverush_share_kes: 300,
+  fee_kes: 0,
+  net_kes: share,
   status,
 });
 

@@ -1,7 +1,8 @@
 /**
- * `/api/me/school-invites`: schools waiting for the signed-in learner, for the
- * account menu's fetcher. GET lists them; POST answers one (`join` or
- * `decline`). A resource route: no page of its own.
+ * `/api/me/school-invites`: the signed-in learner's schools, for the account
+ * menu's and the schools page's fetchers. GET lists the schools waiting for
+ * them and their current one; POST answers an invite (`join`, `decline`) or
+ * leaves the current school (`leave`). A resource route: no page of its own.
  */
 import { data } from "react-router";
 import { z } from "zod";
@@ -9,6 +10,8 @@ import { z } from "zod";
 import {
   acceptSchoolInvite,
   declineSchoolInvite,
+  getMyCurrentSchool,
+  leaveSchool,
   listMySchoolInvites,
 } from "~/database/learner/school-invites";
 import { requireUser } from "~/lib/auth/require.server";
@@ -19,14 +22,15 @@ import type { Route } from "./+types/me.school-invites";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await requireUser(request);
-  return data(
-    { invites: await listMySchoolInvites(supabase, caller.userId) },
-    { headers },
-  );
+  const [invites, current] = await Promise.all([
+    listMySchoolInvites(supabase),
+    getMyCurrentSchool(supabase, caller.userId),
+  ]);
+  return data({ invites, current }, { headers });
 }
 
 const AnswerSchema = z.object({
-  intent: z.enum(["join", "decline"]),
+  intent: z.enum(["join", "decline", "leave"]),
   linkId: IdSchema,
 });
 
@@ -46,16 +50,20 @@ export async function action({ request }: Route.ActionArgs) {
   const result =
     intent === "join"
       ? await acceptSchoolInvite(supabase, linkId)
-      : await declineSchoolInvite(supabase, linkId);
+      : intent === "decline"
+        ? await declineSchoolInvite(supabase, linkId)
+        : await leaveSchool(supabase, linkId);
   if (result.error)
     return data({ ok: false as const, message: result.error }, { headers });
   return data(
     {
       ok: true as const,
-      message:
-        intent === "join"
-          ? "You are now with this school for a month."
-          : "Declined.",
+      message: {
+        join: "You are now with this school for a month.",
+        decline: "Declined.",
+        leave:
+          "You have left the school. Your own pass, if you have one, goes on.",
+      }[intent],
     },
     { headers },
   );

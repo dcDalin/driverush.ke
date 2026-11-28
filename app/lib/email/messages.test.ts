@@ -2,9 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   adminEmail,
+  adminRemovedEmail,
   bankDecisionEmail,
+  inviteWithdrawnEmail,
+  monthEndingLearnerEmail,
+  monthEndingSchoolEmail,
   ownerEmail,
   studentEmail,
+  studentReleasedEmail,
 } from "./messages";
 import { sendEmail } from "./send.server";
 
@@ -30,14 +35,25 @@ describe("email messages", () => {
     expect(m.text).toContain("for Nairobi CBD, Westlands");
   });
 
-  it("asks a waiting student to join", () => {
+  it("asks a student to join, from their account", () => {
     const m = studentEmail({
       school: "Heltz",
       branch: "Westlands",
-      started: false,
       origin: "https://driverush.ke",
     });
     expect(m.text).toContain("choose Join");
+    expect(m.text).toContain("https://driverush.ke/account/schools");
+  });
+
+  it("dates a month's end in Nairobi", () => {
+    const m = monthEndingLearnerEmail({
+      school: "Heltz",
+      endsAt: "2026-12-01T21:30:00Z",
+      origin: "https://driverush.ke",
+    });
+    expect(m.subject).toBe(
+      "Your month with Heltz ends on Wednesday, 2 December",
+    );
   });
 
   it("escapes school names in the HTML", () => {
@@ -55,7 +71,23 @@ describe("email messages", () => {
   it("has no em dashes (house rule)", () => {
     const all = [
       ownerEmail({ school: "S", result: "added", origin: "o" }),
-      studentEmail({ school: "S", branch: null, started: true, origin: "o" }),
+      studentEmail({ school: "S", branch: null, origin: "o" }),
+      adminRemovedEmail({ school: "S", origin: "o" }),
+      studentReleasedEmail({ school: "S", origin: "o" }),
+      inviteWithdrawnEmail({ school: "S", origin: "o" }),
+      monthEndingLearnerEmail({
+        school: "S",
+        endsAt: "2026-12-01",
+        origin: "o",
+      }),
+      monthEndingSchoolEmail({
+        school: "S",
+        learner: "a@b.c",
+        branch: "B",
+        endsAt: "2026-12-01",
+        origin: "o",
+        schoolId: "x",
+      }),
     ];
     for (const m of all) expect(m.text).not.toContain("—");
   });

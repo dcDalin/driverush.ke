@@ -113,9 +113,54 @@ const ROUTES: Record<string, Entry> = {
   "routes/auth-callback": { group: "Account", path: "/auth/callback" },
   "routes/pass": { group: "Pass", path: "/pass" },
   "routes/pass-done": { group: "Pass", path: "/pass/done" },
+  "routes/account-schools": { group: "Account", path: "/account/schools" },
   "routes/school-home": { group: "School dashboard", path: "/school" },
   "routes/console/overview": { group: "Console", path: "/console" },
   "routes/console/schools": { group: "Console", path: "/console/schools" },
+  "routes/console/finance": { group: "Console", path: "/console/finance" },
+  "routes/console/finance-overview": {
+    group: "Console",
+    path: "/console/finance",
+  },
+  "routes/console/finance-journal": {
+    group: "Console",
+    path: "/console/finance/journal",
+  },
+  "routes/console/finance-adjust": {
+    group: "Console",
+    path: "/console/finance/journal/adjust",
+  },
+  "routes/console/finance-reverse": {
+    group: "Console",
+    template: "/console/finance/journal/:entryId/reverse",
+    path: "/console/finance/journal/:entryId/reverse",
+  },
+  "routes/console/finance-accounts": {
+    group: "Console",
+    path: "/console/finance/accounts",
+  },
+  "routes/console/finance-statements": {
+    group: "Console",
+    path: "/console/finance/statements",
+  },
+  "routes/console/finance-payouts": {
+    group: "Console",
+    path: "/console/finance/payouts",
+  },
+  "routes/console/finance-periods": {
+    group: "Console",
+    path: "/console/finance/periods",
+  },
+  "routes/console/finance-period": {
+    group: "Console",
+    template: "/console/finance/periods/:month/:verb",
+    path: "/console/finance/periods/:month/:verb",
+  },
+  "routes/console/payment-refund": {
+    group: "Console",
+    template: "/console/payments/:paymentId/refund",
+    path: "/console/payments/:paymentId/refund",
+  },
   "routes/console/school-new": {
     group: "Console",
     path: "/console/schools/new",
@@ -270,6 +315,16 @@ const ROUTES: Record<string, Entry> = {
     group: "School dashboard",
     template: "/school/:schoolId/students/add",
     path: "/school/:schoolId/students/add",
+  },
+  "routes/school/students-add-many": {
+    group: "School dashboard",
+    template: "/school/:schoolId/students/add-many",
+    path: "/school/:schoolId/students/add-many",
+  },
+  "routes/school/money": {
+    group: "School dashboard",
+    template: "/school/:schoolId/money",
+    path: "/school/:schoolId/money",
   },
   "routes/school/passes": {
     group: "School dashboard",

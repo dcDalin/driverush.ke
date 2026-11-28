@@ -113,8 +113,8 @@ $$;
 -- The owner sets what their learners pay through the school: any price at or
 -- above school_min_price(). Payments already started keep their price.
 --
--- Access:  authenticated (school owner or DriveRush staff)
--- Guard:   school (private.can_manage_school: owner or staff)
+-- Access:  authenticated (the school owner, while the school is active)
+-- Guard:   school (private.owns_open_school: never DriveRush staff)
 -- Callers: school dashboard (session)
 create or replace function private.school_set_pass_price(p_school_id uuid, p_price_kes integer)
 returns void
@@ -123,7 +123,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not private.can_manage_school(p_school_id) then
+  -- The price is the school's alone: its owner, never DriveRush staff.
+  if not private.owns_open_school(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_price_kes is null or p_price_kes < private.school_min_price() or p_price_kes > 1000000 then
@@ -153,7 +154,10 @@ returns table (
   branch_name text,
   price_kes integer,
   school_share_kes integer,
-  status public.payment_status
+  status public.payment_status,
+  driverush_share_kes integer,
+  fee_kes numeric,
+  net_kes numeric
 )
 language plpgsql
 stable
@@ -169,7 +173,10 @@ begin
   v_all := private.is_school_owner(p_school_id) or private.is_staff();
   return query
     select p.id, p.settled_at, u.email::text, p.branch_id, b.name,
-           p.amount_kes, p.school_share_kes, p.status
+           p.amount_kes, p.school_share_kes, p.status, p.driverush_share_kes,
+           coalesce(p.fee_kes, 0),
+           -- What reaches the school's bank: its share less Paystack's fee.
+           p.school_share_kes - coalesce(p.fee_kes, 0)
       from public.payments as p
       left join auth.users as u on u.id = p.payer_user_id
       left join public.school_branches as b on b.id = p.branch_id
@@ -214,6 +221,14 @@ begin
   end if;
   select ps.pending_subaccount_code into v_replaced
     from public.school_payment_settings as ps where ps.school_id = p_school_id for update;
+  -- One bank waits for DriveRush's check at a time: a change within the
+  -- hour is refused (each one is a new Paystack subaccount).
+  if exists (select 1 from public.school_payment_settings as ps
+              where ps.school_id = p_school_id
+                and ps.pending_subaccount_code is not null
+                and ps.requested_at > now() - interval '1 hour') then
+    raise exception 'bank_waiting' using errcode = 'P0001';
+  end if;
   insert into public.school_payment_settings (
     school_id, code, price_kes, pending_subaccount_code, pending_bank_label,
     pending_account_name, requested_by, requested_at, updated_by
@@ -291,8 +306,8 @@ $$;
 -- the bank stays as it is (a code or on/off change). Returns the subaccount
 -- the new one replaces, for the server to switch off on Paystack.
 --
--- Access:  authenticated (DriveRush su or admin)
--- Guard:   admin (private.is_staff)
+-- Access:  authenticated (DriveRush su or admin; a new bank: su only)
+-- Guard:   admin (private.is_staff; private.is_su for a subaccount)
 -- Callers: DriveRush console (session); the seed
 create or replace function private.admin_set_school_payments(
   p_school_id uuid,
@@ -312,6 +327,12 @@ declare
   v_new text := nullif(btrim(coalesce(p_subaccount_code, '')), '');
 begin
   if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  -- A bank set by DriveRush itself, with no owner's request and no second
+  -- look, is for su only (the pen test, 2026-11-28); admins review the
+  -- owner's request instead. A code change is any staff's.
+  if v_new is not null and not private.is_su() then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if not exists (select 1 from public.schools where id = p_school_id) then
@@ -511,8 +532,8 @@ as $$
   select * from private.school_pass_info(p_school_id);
 $$;
 
--- Access:  authenticated (school owner or DriveRush staff)
--- Guard:   school (the private body checks private.can_manage_school)
+-- Access:  authenticated (the school owner, while the school is active)
+-- Guard:   school (the private body checks private.owns_open_school)
 -- Callers: school dashboard (session)
 create or replace function public.school_set_pass_price(p_school_id uuid, p_price_kes integer)
 returns void
@@ -535,7 +556,10 @@ returns table (
   branch_name text,
   price_kes integer,
   school_share_kes integer,
-  status public.payment_status
+  status public.payment_status,
+  driverush_share_kes integer,
+  fee_kes numeric,
+  net_kes numeric
 )
 language sql
 stable

@@ -109,16 +109,18 @@ export function adminEmail({
   });
 }
 
-/** Added as a student. */
+/**
+ * Added as a student. Always an invite (owner, 2026-11-28): the learner
+ * joins from their account, so the school sees their progress only after
+ * a yes. The words are the same whether or not the email has an account.
+ */
 export function studentEmail({
   school,
   branch,
-  started,
   origin,
 }: {
   school: string;
   branch: string | null;
-  started: boolean;
   origin: string;
 }): Message {
   const at = branch ? ` (${branch})` : "";
@@ -126,16 +128,124 @@ export function studentEmail({
     subject: `${school} added you on DriveRush`,
     lines: [
       `${school}${at} added you as a student on DriveRush, the Model Town Board course.`,
-      started
-        ? "You are with them now: your school sees your progress and its cars are on your board."
-        : "Sign in with this email address, with Google or by creating an account, then open your account and choose Join.",
+      "Sign in with this email address (or sign up with it, with Google or a password), then choose Join. Your school sees your progress once you join.",
     ],
     button: {
-      label: started ? "Start practising" : "Sign in and join",
-      href: `${origin}/model-town-board`,
+      label: "Join your school",
+      href: `${origin}/account/schools`,
     },
   });
 }
+
+/** An admin's place at a school was taken away by its owner. */
+export function adminRemovedEmail({
+  school,
+  origin,
+}: {
+  school: string;
+  origin: string;
+}): Message {
+  return message({
+    subject: `You are no longer an admin of ${school}`,
+    lines: [
+      `${school}'s owner removed you as an admin on DriveRush.`,
+      "You no longer see its students. If this is a mistake, ask the school's owner to add you again.",
+    ],
+    button: { label: "Open DriveRush", href: `${origin}/` },
+  });
+}
+
+/** A learner's month with a school was ended by the school. */
+export function studentReleasedEmail({
+  school,
+  origin,
+}: {
+  school: string;
+  origin: string;
+}): Message {
+  return message({
+    subject: `${school} ended your month on DriveRush`,
+    lines: [
+      `${school} ended your month with them on DriveRush.`,
+      "Your progress is still yours, and a pass you paid for yourself goes on.",
+    ],
+    button: { label: "Keep practising", href: `${origin}/model-town-board` },
+  });
+}
+
+/** An invite the person was emailed was withdrawn before they took it up. */
+export function inviteWithdrawnEmail({
+  school,
+  origin,
+}: {
+  school: string;
+  origin: string;
+}): Message {
+  return message({
+    subject: `${school} withdrew its DriveRush invite`,
+    lines: [
+      `${school} withdrew the invite it sent you on DriveRush. There is nothing to do.`,
+    ],
+    button: { label: "Open DriveRush", href: `${origin}/` },
+  });
+}
+
+/** To the learner: their month with a school ends in a few days. */
+export function monthEndingLearnerEmail({
+  school,
+  endsAt,
+  origin,
+}: {
+  school: string;
+  endsAt: string;
+  origin: string;
+}): Message {
+  return message({
+    subject: `Your month with ${school} ends on ${dayOf(endsAt)}`,
+    lines: [
+      `Your month with ${school} on DriveRush ends on ${dayOf(endsAt)}.`,
+      "After that your cars go back to plain and the school stops seeing your progress, unless the school renews it. A pass keeps every level open whatever happens.",
+    ],
+    button: { label: "See your pass", href: `${origin}/pass` },
+  });
+}
+
+/** To the school: a student's month ends in a few days. */
+export function monthEndingSchoolEmail({
+  school,
+  learner,
+  branch,
+  endsAt,
+  origin,
+  schoolId,
+}: {
+  school: string;
+  learner: string;
+  branch: string;
+  endsAt: string;
+  origin: string;
+  schoolId: string;
+}): Message {
+  return message({
+    subject: `${learner}'s month with ${school} ends on ${dayOf(endsAt)}`,
+    lines: [
+      `${learner} (${branch}) has until ${dayOf(endsAt)} with ${school} on DriveRush.`,
+      "Renew it from your students list to give them another month.",
+    ],
+    button: {
+      label: "Open your students",
+      href: `${origin}/school/${schoolId}/students`,
+    },
+  });
+}
+
+const DAY = new Intl.DateTimeFormat("en-KE", {
+  timeZone: "Africa/Nairobi",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+const dayOf = (iso: string) => DAY.format(new Date(iso));
 
 /** The owner's bank was approved or turned down. */
 export function bankDecisionEmail({

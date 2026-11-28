@@ -1,0 +1,124 @@
+/**
+ * A school's owner, from the hand-over email to a school that is public
+ * and takes payments: they sign up from the email, follow "Get your school
+ * ready" (profile, logo, branches, an admin), send their bank; DriveRush
+ * staff approve it in the console while the owner's page is open; the
+ * owner checks their price; the school is on the public list.
+ */
+import { freshEmail, signUp } from "../../support/flows";
+import { latestEmail, linkIn } from "../../support/mail";
+import { expect, test } from "../../support/personas";
+import {
+  addAdmin,
+  addBranch,
+  createSchool,
+  logoPng,
+  sendBank,
+  slugFor,
+} from "../../support/school-flows";
+
+test("an owner takes a school from the hand-over to taking payments", async ({
+  as,
+  browser,
+  baseURL,
+  db,
+}) => {
+  const staff = await as("admin@driverush.test");
+  const ownerEmail = freshEmail("ready-owner");
+  const since = Date.now();
+  const name = `Persona Ready ${Date.now().toString(36)}`;
+  const id = await createSchool(staff, {
+    name,
+    slug: slugFor("ready"),
+    ownerEmail,
+  });
+
+  // The hand-over email's button leads to /school; they sign up there.
+  const mail = await latestEmail(
+    ownerEmail,
+    new RegExp(`You now run ${name}`),
+    since,
+  );
+  const owner = await (await browser.newContext({ baseURL })).newPage();
+  await owner.goto(linkIn(mail));
+  await signUp(owner, ownerEmail);
+  await owner.goto("/school");
+  await expect(owner.getByRole("heading", { name })).toBeVisible();
+  await expect(owner.getByText("Get your school ready")).toBeVisible();
+  const base = `/school/${id}`;
+
+  // The profile and the logo.
+  await owner.goto(`${base}/profile/edit`);
+  const profile = owner.getByRole("dialog");
+  await profile.getByLabel("Tagline").fill("Learn the board, pass the test.");
+  await profile.getByRole("button", { name: "Save profile" }).click();
+  await expect(owner.getByText(/Profile saved/)).toBeVisible();
+  await owner.goto(`${base}/profile/logo/logo`);
+  await owner
+    .getByRole("dialog")
+    .getByLabel("Logo", { exact: true })
+    .setInputFiles({
+      name: "logo.png",
+      mimeType: "image/png",
+      buffer: await logoPng(),
+    });
+  await owner
+    .getByRole("dialog")
+    .getByRole("button", { name: "Upload" })
+    .click();
+  await expect(owner.getByText("Logo saved.")).toBeVisible();
+
+  // Two branches; one closes again.
+  await addBranch(owner, base, "Ngong Road");
+  await addBranch(owner, base, "Kitengela", "Kajiado");
+  await owner.goto(`${base}/branches`);
+  await owner
+    .getByRole("link", { name: /Edit.*Kitengela|Kitengela/ })
+    .first()
+    .click();
+  const edit = owner.getByRole("dialog");
+  await edit.getByLabel("Open").click();
+  await edit.getByRole("button", { name: "Save branch" }).click();
+  await expect(owner.getByText("Branch saved.")).toBeVisible();
+
+  // An admin for Ngong Road: emailed at once (the school is live).
+  const adminEmail = freshEmail("ready-admin");
+  await addAdmin(owner, base, adminEmail, ["Ngong Road"]);
+  await latestEmail(
+    adminEmail,
+    new RegExp(`You are an admin of ${name}`),
+    since,
+  );
+
+  // The bank; staff check it with the school, then approve it.
+  await sendBank(owner, base, "Persona Ready Ltd");
+  await owner.goto(`${base}/passes`);
+  await expect(owner.getByText("DriveRush is checking").first()).toBeVisible();
+  await staff.goto(`/console/schools/${id}/payments`);
+  await staff.getByRole("link", { name: "Approve this bank" }).click();
+  await staff
+    .getByRole("dialog")
+    .getByRole("button", { name: "Approve" })
+    .click();
+  await expect(staff.getByText(/Bank approved/)).toBeVisible();
+  await latestEmail(
+    ownerEmail,
+    new RegExp(`${name} can take payments now`),
+    since,
+  );
+  // The owner's page updates by itself (realtime), no reload.
+  await expect(owner.getByText(/Change bank/)).toBeVisible({ timeout: 30_000 });
+
+  // The price: shown on the checklist, changed in its modal.
+  await owner.goto(`${base}/passes/price`);
+  const price = owner.getByRole("dialog");
+  await price.getByLabel("Price for your learners (KES)").fill("900");
+  await price.getByRole("button", { name: "Save price" }).click();
+  await expect(owner.getByText(/Price saved/)).toBeVisible();
+
+  // Ready: logo, tagline, an open branch. It is public: in the list the
+  // site and the board read (served from a few minutes' cache).
+  const { data: listed } = await db.rpc("board_schools");
+  const schools = (listed ?? []) as { name: string }[];
+  expect(schools.map((s) => s.name)).toContain(name);
+});

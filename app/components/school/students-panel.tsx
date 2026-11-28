@@ -16,6 +16,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import type { StudentRow } from "~/database/schools/dashboard";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
+import { renewable } from "~/lib/school/months";
 import { schoolPath } from "~/lib/school/nav";
 import {
   ALL,
@@ -152,7 +153,7 @@ function StudentItem({
   const sentCount = student.sentCount + (sent("resend-student") ? 1 : 0);
   const { search } = useLocation();
   // Each change asks first, in a modal route over this list (filters kept).
-  const ask = (verb: "move" | "release" | "withdraw") =>
+  const ask = (verb: "move" | "release" | "renew" | "withdraw") =>
     `${schoolPath(schoolId, `students/${student.id}/${verb}`)}${search}`;
   const s = student.summary;
   return (
@@ -220,6 +221,15 @@ function StudentItem({
             </Link>
           </Button>
         )}
+        {student.status === "active" &&
+          !student.passThroughSchool &&
+          renewable(student) && (
+            <Button asChild size="sm" variant="rush">
+              <Link to={ask("renew")} preventScrollReset>
+                Renew a month
+              </Link>
+            </Button>
+          )}
         {student.status === "active" && (
           <Button asChild size="sm" variant="ghost">
             <Link to={ask("release")} preventScrollReset>

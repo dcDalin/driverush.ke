@@ -76,6 +76,8 @@ export default [
   // back. Signed in to pay; private like the dashboards.
   route("pass", "routes/pass.tsx"),
   route("pass/done", "routes/pass-done.tsx"),
+  // A learner's schools: the ones waiting for a yes, and the current one.
+  route("account/schools", "routes/account-schools.tsx"),
 
   // A driving school's dashboard (owners and branch admins). Signed in only.
   route("school", "routes/school-home.tsx"),
@@ -90,8 +92,11 @@ export default [
       // Pages show and link; every change is a modal route over its page.
       route("students", "routes/school/students.tsx", [
         route("add", "routes/school/student-add.tsx"),
+        route("add-many", "routes/school/students-add-many.tsx"),
         route(":linkId/:verb", "routes/school/student-change.tsx"),
       ]),
+      // The owner's statement, from the school's book in the ledger.
+      route("money", "routes/school/money.tsx"),
       route("passes", "routes/school/passes.tsx", [
         route("price", "routes/school/pass-price.tsx"),
         route("bank", "routes/school/pass-bank.tsx"),
@@ -124,6 +129,8 @@ export default [
   route("api/visit", "routes/api/visit.ts"),
   route("api/flash", "routes/api/flash.ts"),
   route("api/webhooks/paystack", "routes/api/webhooks.paystack.ts"),
+  // Vercel Cron, once a night (CRON_SECRET).
+  route("api/cron/nightly", "routes/api/cron.nightly.ts"),
   // DriveRush staff: schools, owners and staff roles. Signed in only.
   // A dashboard frame (side menu, top bar) around one page per section;
   // "new" and "grant" are modal routes drawn over the list that owns them.
@@ -134,6 +141,20 @@ export default [
     { id: "console-layout" },
     [
       index("routes/console/overview.tsx"),
+      // The books: a frame with tabs (child routes), su's changes as modals.
+      route("finance", "routes/console/finance.tsx", [
+        index("routes/console/finance-overview.tsx"),
+        route("journal", "routes/console/finance-journal.tsx", [
+          route("adjust", "routes/console/finance-adjust.tsx"),
+          route(":entryId/reverse", "routes/console/finance-reverse.tsx"),
+        ]),
+        route("accounts", "routes/console/finance-accounts.tsx"),
+        route("statements", "routes/console/finance-statements.tsx"),
+        route("payouts", "routes/console/finance-payouts.tsx"),
+        route("periods", "routes/console/finance-periods.tsx", [
+          route(":month/:verb", "routes/console/finance-period.tsx"),
+        ]),
+      ]),
       // The list, and "New school" as a modal route over it.
       route("schools", "routes/console/schools.tsx", [
         route("new", "routes/console/school-new.tsx"),
@@ -203,7 +224,9 @@ export default [
           route("students", "routes/console/school-students.tsx"),
         ],
       ),
-      route("payments", "routes/console/payments.tsx"),
+      route("payments", "routes/console/payments.tsx", [
+        route(":paymentId/refund", "routes/console/payment-refund.tsx"),
+      ]),
       route("staff", "routes/console/staff.tsx", [
         route("grant", "routes/console/staff-grant.tsx"),
       ]),

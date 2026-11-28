@@ -6,6 +6,7 @@ import {
   signOut,
   signUp,
 } from "../support/flows";
+import { serviceDb } from "../support/personas";
 
 const STREAK = "driverush:streak";
 const SAVED = JSON.stringify({ days: 4, best: 6, lastDay: "2026-11-25" });
@@ -42,8 +43,26 @@ test("a signed-in learner's progress is saved and comes back after signing out",
     STREAK,
     SAVED,
   ] as const);
-  // The sync uploads changed stores every few seconds.
-  await page.waitForTimeout(7000);
+  // The sync uploads changed stores every few seconds: wait for the row.
+  const db = serviceDb();
+  await expect
+    .poll(
+      async () => {
+        const { data: profile } = await db
+          .from("profiles")
+          .select("id")
+          .eq("email", email)
+          .maybeSingle();
+        if (!profile) return 0;
+        const { count } = await db
+          .from("learner_progress")
+          .select("store", { count: "exact", head: true })
+          .eq("user_id", profile.id);
+        return count ?? 0;
+      },
+      { timeout: 20_000 },
+    )
+    .toBeGreaterThan(0);
 
   await signOut(page);
   expect(

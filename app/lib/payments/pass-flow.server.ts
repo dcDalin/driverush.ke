@@ -16,6 +16,7 @@ import { startPassCheckout } from "~/database/billing/checkout";
 import {
   failPayment,
   getSchoolSubaccount,
+  recordCheckoutUrl,
   settlePayment,
 } from "~/database/billing/settle.server";
 import { fail, ok, type Result } from "~/database/result";
@@ -72,6 +73,10 @@ export async function beginCheckout(
   });
   if (started.error !== null) return fail(started.error);
   const checkout = started.data;
+  // A try of the last 30 minutes still waiting: back to its page.
+  if (checkout.checkout_url) {
+    return ok({ url: checkout.checkout_url, reference: checkout.reference });
+  }
 
   let split: { subaccount: string; driverushShareKes: number } | undefined;
   if (checkout.school_id) {
@@ -103,6 +108,7 @@ export async function beginCheckout(
       },
       fetchFn,
     );
+    await recordCheckoutUrl(checkout.reference, started.authorization_url);
     return ok({
       url: started.authorization_url,
       reference: checkout.reference,

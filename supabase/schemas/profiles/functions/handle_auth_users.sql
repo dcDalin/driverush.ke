@@ -20,7 +20,10 @@ begin
     new.id,
     new.email,
     nullif(left(coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''), 120), ''),
-    nullif(left(coalesce(new.raw_user_meta_data ->> 'avatar_url', ''), 2048), '')
+    -- Only an https picture (Google's); anything else is left out.
+    case when char_length(new.raw_user_meta_data ->> 'avatar_url') <= 2048
+              and (new.raw_user_meta_data ->> 'avatar_url') ~ '^https://[^\s]+$'
+         then new.raw_user_meta_data ->> 'avatar_url' end
   );
 
   insert into public.user_roles (user_id, role) values (new.id, 'user');

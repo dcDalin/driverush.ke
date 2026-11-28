@@ -150,6 +150,22 @@ as $$
      and split_part(p_path, '/', 1) = p_school_id::text;
 $$;
 
+-- A livery file in some school's folder: the only files DriveRush staff
+-- write to the bucket from the browser (logos go through the server).
+--
+-- Access:  authenticated (evaluated as the caller inside storage policies)
+-- Guard:   public (a pure check of its argument; reads no table)
+-- Callers: storage policies on school-media (staff upload, replace, delete)
+create or replace function private.is_livery_path(p_name text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_name is not null
+     and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/livery/[0-9a-f]{16}\.(webp|png|jpg)$';
+$$;
+
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
 -- Callers: CHECK on school_profiles, school_liveries
@@ -269,6 +285,7 @@ as $$
 $$;
 
 revoke all on function private.valid_media_path(text, uuid) from public;
+revoke all on function private.is_livery_path(text) from public;
 revoke all on function private.valid_media_ref(jsonb, uuid) from public;
 revoke all on function private.valid_media_paths(jsonb, uuid) from public;
 revoke all on function private.valid_branch_hours(jsonb) from public;
@@ -276,6 +293,7 @@ revoke all on function private.valid_hex_colour(text) from public;
 revoke all on function private.valid_paint(jsonb, uuid) from public;
 revoke all on function private.valid_socials(jsonb) from public;
 grant execute on function private.valid_media_path(text, uuid) to service_role;
+grant execute on function private.is_livery_path(text) to service_role;
 grant execute on function private.valid_media_ref(jsonb, uuid) to service_role;
 grant execute on function private.valid_media_paths(jsonb, uuid) to service_role;
 grant execute on function private.valid_branch_hours(jsonb) to service_role;
@@ -285,6 +303,8 @@ grant execute on function private.valid_socials(jsonb) to service_role;
 
 comment on function private.valid_media_path(text, uuid) is
   'CHECK: a school-media path <school_id>/<logo|livery>/<16 hex>.<webp|png|jpg> in this school''s folder.';
+comment on function private.is_livery_path(text) is
+  'Storage policy: a livery file <school_id>/livery/<16 hex>.<webp|png|jpg> (the only files staff write from the browser).';
 comment on function private.valid_media_ref(jsonb, uuid) is
   'CHECK: { path, width, height } pointing at this school''s media.';
 comment on function private.valid_media_paths(jsonb, uuid) is
@@ -297,6 +317,70 @@ comment on function private.valid_paint(jsonb, uuid) is
   'CHECK: car wraps { <car>: { hi, lo } } in this school''s media, at least one car.';
 comment on function private.valid_socials(jsonb) is
   'CHECK: social links by network (facebook, instagram, tiktok, x, youtube), https only.';
+
+-- ── supabase/schemas/_private/limits.sql
+-- ===================================================
+-- FUNCTIONS: limits against spam and cost (the pen test, 2026-11-28)
+-- ===================================================
+-- Each new student invite is an email to any address and each checkout a
+-- Paystack call, so they are capped per day or per hour. The days are
+-- Nairobi's.
+
+-- The start of the Nairobi day a moment falls in.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.school_add_student, private.start_pass_checkout
+create or replace function private.nairobi_day_start(p_at timestamptz)
+returns timestamptz
+language sql
+immutable
+set search_path = ''
+as $$
+  select date_trunc('day', p_at at time zone 'Africa/Nairobi') at time zone 'Africa/Nairobi';
+$$;
+
+-- How many new students one school may invite in a Nairobi day.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.school_add_student, public.student_invite_daily_cap
+create or replace function private.student_invite_daily_cap()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select 500;
+$$;
+
+-- How many checkouts one learner may start in an hour.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.start_pass_checkout
+create or replace function private.checkout_hourly_cap()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select 10;
+$$;
+
+revoke all on function private.nairobi_day_start(timestamptz) from public;
+revoke all on function private.student_invite_daily_cap() from public;
+revoke all on function private.checkout_hourly_cap() from public;
+grant execute on function private.nairobi_day_start(timestamptz) to service_role;
+grant execute on function private.student_invite_daily_cap() to service_role;
+grant execute on function private.checkout_hourly_cap() to service_role;
+
+comment on function private.nairobi_day_start(timestamptz) is
+  'The start of the Africa/Nairobi day the moment falls in.';
+comment on function private.student_invite_daily_cap() is
+  'How many new students one school may invite in a Nairobi day (500).';
+comment on function private.checkout_hourly_cap() is
+  'How many pass checkouts one learner may start in an hour (10).';
 
 -- ── supabase/schemas/profiles/enums/app_role.sql
 -- ===================================================
@@ -321,7 +405,9 @@ create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email extensions.citext,
   full_name text check (full_name is null or char_length(full_name) between 1 and 120),
-  avatar_url text check (avatar_url is null or char_length(avatar_url) <= 2048),
+  avatar_url text check (
+    avatar_url is null or (char_length(avatar_url) <= 2048 and avatar_url ~ '^https://[^\s]+$')
+  ),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -708,12 +794,17 @@ create table public.payments (
   amount_kes integer not null check (amount_kes > 0),
   driverush_share_kes integer not null check (driverush_share_kes > 0),
   school_share_kes integer not null default 0 check (school_share_kes >= 0),
-  -- Paystack's fee, paid by DriveRush (bearer: account); known once settled.
+  -- Paystack's fee, known once settled. DriveRush pays it on its own passes
+  -- (bearer: account); on a school pass it comes out of the school's share
+  -- (bearer: subaccount), so DriveRush always receives its whole share.
   fee_kes numeric(10, 2) check (fee_kes is null or fee_kes >= 0),
   provider text not null check (char_length(provider) between 2 and 40),
   provider_ref text,
   status public.payment_status not null default 'pending',
   raw jsonb,
+  -- Paystack's checkout page for this try, so a second Buy within minutes
+  -- goes back to it instead of starting another (server only).
+  checkout_url text check (checkout_url is null or checkout_url ~ '^https://'),
   created_at timestamptz not null default now(),
   settled_at timestamptz,
   check (driverush_share_kes + school_share_kes = amount_kes),
@@ -861,10 +952,10 @@ create type public.student_link_status as enum ('pending', 'active', 'ended', 'd
 comment on type public.student_link_status is
   'A school-learner link: pending, active (until ends_at), ended, declined or cancelled.';
 
-create type public.link_end_reason as enum ('expired', 'switched', 'released');
+create type public.link_end_reason as enum ('expired', 'switched', 'released', 'left');
 
 comment on type public.link_end_reason is
-  'Why an active link ended: its month ran out, the learner switched school, or the school released them.';
+  'Why an active link ended: its month ran out, the learner switched school, the school released them, or the learner left.';
 
 -- ── supabase/schemas/students/tables/school_student_links.sql
 -- ===================================================
@@ -897,6 +988,9 @@ create table public.school_student_links (
   expires_at timestamptz not null default (now() + interval '30 days'),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
+  -- When the learner and the school were told the month ends in a few days
+  -- (the nightly reminder); cleared when the school renews it.
+  reminded_at timestamptz,
   foreign key (branch_id, school_id)
     references public.school_branches (id, school_id),
   -- The dates each status carries.
@@ -928,6 +1022,9 @@ create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx
   on public.school_student_links (added_by);
+-- A school's invites today (private.student_invite_daily_cap).
+create index school_student_links_school_added_idx
+  on public.school_student_links (school_id, added_at);
 
 comment on table public.school_student_links is
   'A school''s one-month link to a learner, added by email to a branch. History is kept.';
@@ -954,6 +1051,195 @@ create table public.learner_progress (
 
 comment on table public.learner_progress is
   'A learner''s saved progress, one row per app store (board, pelican, signs3d, streak, daily-drive, test, proud).';
+
+-- ── supabase/schemas/ledger/enums/ledger_enums.sql
+-- ===================================================
+-- ENUMS: the ledger (owner, 2026-11-28: proper accounting)
+-- ===================================================
+create type public.ledger_account_type as enum ('asset', 'liability', 'equity', 'revenue', 'expense');
+
+comment on type public.ledger_account_type is
+  'An account''s class: assets and expenses grow by debits; liabilities, equity and revenue by credits (a contra account says so with its normal side).';
+
+create type public.ledger_side as enum ('debit', 'credit');
+
+comment on type public.ledger_side is
+  'The side an account normally grows on.';
+
+create type public.journal_kind as enum (
+  'sale', 'recognition', 'payout', 'refund', 'chargeback', 'adjustment', 'reversal'
+);
+
+comment on type public.journal_kind is
+  'What a journal entry records: a pass sold, revenue earned over a pass''s days, a Paystack payout, a refund, a chargeback, a manual adjusting entry, or the reversal of an earlier entry.';
+
+-- ── supabase/schemas/ledger/tables/ledger_tables.sql
+-- ===================================================
+-- TABLES: the ledger (owner, 2026-11-28)
+-- ===================================================
+-- Double-entry books, on accrual: DriveRush's own book, and one book per
+-- school that is the school's statement of account with DriveRush and
+-- Paystack (not the school's own books). docs/payments.md, "The books",
+-- has the chart and the journal for every event.
+--
+-- Rules the database keeps (ledger/triggers):
+--   - every entry balances: its debits equal its credits;
+--   - entries and lines are never changed or removed: a correction is a
+--     reversing entry (only a school's whole book goes with the school);
+--   - the same event never posts twice (idempotency_key);
+--   - nothing is dated inside a closed month (ledger_periods).
+-- Clients never write here: private.post_entry is the one way in.
+
+-- One per owner of accounts: DriveRush (school_id null) and each school.
+create table public.ledger_books (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid unique references public.schools (id) on delete cascade,
+  name text not null check (char_length(name) between 2 and 160),
+  created_at timestamptz not null default now()
+);
+
+-- At most one DriveRush book.
+create unique index ledger_books_platform_idx
+  on public.ledger_books ((school_id is null)) where school_id is null;
+
+comment on table public.ledger_books is
+  'Ledger books: DriveRush''s own (school_id null) and one statement book per school.';
+
+-- The chart of accounts, per book.
+create table public.ledger_accounts (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.ledger_books (id) on delete cascade,
+  code text not null check (code ~ '^[0-9]{4}$'),
+  name text not null check (char_length(name) between 2 and 80),
+  type public.ledger_account_type not null,
+  normal_side public.ledger_side not null,
+  -- Shown in reports; an account off (VAT payable until DriveRush
+  -- registers) takes no postings.
+  is_active boolean not null default true,
+  unique (book_id, code)
+);
+
+comment on table public.ledger_accounts is
+  'The chart of accounts of each book: code, name, class and normal side.';
+
+-- A journal entry: one event, two or more lines that balance.
+create table public.journal_entries (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.ledger_books (id) on delete cascade,
+  -- The book's school (null for DriveRush's), for row level security.
+  school_id uuid references public.schools (id) on delete cascade,
+  entry_date date not null,
+  kind public.journal_kind not null,
+  memo text not null check (char_length(memo) between 2 and 300),
+  source_type text not null check (source_type in ('payment', 'settlement', 'schedule', 'manual', 'entry')),
+  source_id uuid,
+  idempotency_key text not null unique check (char_length(idempotency_key) between 3 and 200),
+  reverses_entry_id uuid references public.journal_entries (id) on delete cascade,
+  posted_by uuid references auth.users (id) on delete set null,
+  posted_at timestamptz not null default now()
+);
+
+create index journal_entries_book_date_idx on public.journal_entries (book_id, entry_date);
+create index journal_entries_school_idx on public.journal_entries (school_id);
+create index journal_entries_reverses_idx on public.journal_entries (reverses_entry_id);
+create index journal_entries_posted_by_idx on public.journal_entries (posted_by);
+create index journal_entries_source_idx on public.journal_entries (source_type, source_id);
+
+comment on table public.journal_entries is
+  'Journal entries: one event each (sale, recognition, payout, refund, chargeback, adjustment, reversal). Never changed; corrected by reversal.';
+
+-- The lines of an entry: a debit or a credit to one account. The payment,
+-- branch and learner they are about are kept as plain ids, history that
+-- outlives the rows.
+create table public.journal_lines (
+  id uuid primary key default gen_random_uuid(),
+  entry_id uuid not null references public.journal_entries (id) on delete cascade,
+  book_id uuid not null references public.ledger_books (id) on delete cascade,
+  school_id uuid references public.schools (id) on delete cascade,
+  account_id uuid not null references public.ledger_accounts (id) on delete cascade,
+  debit_kes numeric(14, 2) not null default 0 check (debit_kes >= 0),
+  credit_kes numeric(14, 2) not null default 0 check (credit_kes >= 0),
+  payment_id uuid,
+  branch_id uuid,
+  learner_user_id uuid,
+  memo text check (memo is null or char_length(memo) between 1 and 300),
+  check ((debit_kes > 0) <> (credit_kes > 0))
+);
+
+create index journal_lines_entry_idx on public.journal_lines (entry_id);
+create index journal_lines_book_account_idx on public.journal_lines (book_id, account_id);
+create index journal_lines_account_idx on public.journal_lines (account_id);
+create index journal_lines_school_idx on public.journal_lines (school_id);
+create index journal_lines_payment_idx on public.journal_lines (payment_id);
+
+comment on table public.journal_lines is
+  'Journal lines: a debit or a credit (KES, 2 decimals) to one account of the entry''s book.';
+
+-- Months of every book. A closed month takes no entry dated inside it.
+create table public.ledger_periods (
+  month date primary key check (extract(day from month) = 1),
+  closed_at timestamptz,
+  closed_by uuid references auth.users (id) on delete set null,
+  close_reason text check (close_reason is null or char_length(close_reason) between 2 and 300),
+  reopened_at timestamptz,
+  reopened_by uuid references auth.users (id) on delete set null,
+  reopen_reason text check (reopen_reason is null or char_length(reopen_reason) between 2 and 300),
+  updated_at timestamptz not null default now()
+);
+
+create index ledger_periods_closed_by_idx on public.ledger_periods (closed_by);
+create index ledger_periods_reopened_by_idx on public.ledger_periods (reopened_by);
+
+comment on table public.ledger_periods is
+  'Accounting months: closed by DriveRush su (no entry dated inside), reopened with a reason.';
+
+-- What DriveRush earns from a pass, earned day by day over the pass's own
+-- days (accrual, IFRS 15): the unearned rest is a liability.
+create table public.revenue_schedules (
+  id uuid primary key default gen_random_uuid(),
+  payment_id uuid not null unique references public.payments (id) on delete cascade,
+  revenue_code text not null check (revenue_code in ('4010', '4020')),
+  amount_kes numeric(14, 2) not null check (amount_kes > 0),
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  recognised_kes numeric(14, 2) not null default 0,
+  status text not null default 'running' check (status in ('running', 'done', 'stopped')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (ends_at > starts_at),
+  check (recognised_kes >= 0 and recognised_kes <= amount_kes)
+);
+
+create index revenue_schedules_running_idx on public.revenue_schedules (status, ends_at);
+
+comment on table public.revenue_schedules is
+  'Each pass''s DriveRush share, earned straight-line over the pass''s days; the nightly job moves it from unearned to revenue.';
+
+-- Paystack's payouts to a bank, imported each night: DriveRush's own
+-- (school_id null) and each school's subaccount.
+create table public.paystack_settlements (
+  id uuid primary key default gen_random_uuid(),
+  paystack_id text not null check (char_length(paystack_id) between 1 and 60),
+  school_id uuid references public.schools (id) on delete cascade,
+  subaccount_code text,
+  amount_kes numeric(14, 2) not null check (amount_kes >= 0),
+  fees_kes numeric(14, 2) not null default 0 check (fees_kes >= 0),
+  settled_on date not null,
+  status text not null check (char_length(status) between 2 and 30),
+  -- What the sales it pays out say it should be, when Paystack lists them.
+  expected_kes numeric(14, 2),
+  payment_refs text[] not null default '{}',
+  entry_id uuid references public.journal_entries (id) on delete set null,
+  raw jsonb,
+  imported_at timestamptz not null default now(),
+  unique nulls not distinct (paystack_id, school_id)
+);
+
+create index paystack_settlements_school_idx on public.paystack_settlements (school_id);
+create index paystack_settlements_entry_idx on public.paystack_settlements (entry_id);
+
+comment on table public.paystack_settlements is
+  'Paystack payouts to DriveRush''s and each school''s bank, imported nightly and posted as payouts.';
 
 -- ── supabase/schemas/profiles/functions/platform_roles.sql
 -- ===================================================
@@ -1145,6 +1431,25 @@ as $$
   );
 $$;
 
+-- Whether the caller owns this school and it is running (active): the
+-- owner of a suspended or archived school still reads it, but changes
+-- nothing until DriveRush opens it again (the pen test, 2026-11-28).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.can_manage_school, school_set_pass_price, school dashboard bank (server)
+create or replace function private.owns_open_school(p_school_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.is_school_owner(p_school_id)
+     and exists (select 1 from public.schools as s
+                  where s.id = p_school_id and s.status = 'active');
+$$;
+
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
 -- Callers: school_create_branch, school_update_branch, school_add_admin, school_set_admin_branches (+2)
@@ -1155,7 +1460,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select private.is_staff() or private.is_school_owner(p_school_id);
+  select private.is_staff() or private.owns_open_school(p_school_id);
 $$;
 
 -- Who may add, move, release or withdraw a student in this branch: the
@@ -1173,11 +1478,16 @@ stable
 security definer
 set search_path = ''
 as $$
-  select private.can_see_branch(p_branch_id);
+  select private.can_see_branch(p_branch_id)
+     and exists (select 1 from public.school_branches as b
+                   join public.schools as s on s.id = b.school_id
+                  where b.id = p_branch_id and s.status = 'active');
 $$;
 
--- Whether the caller has (or had) a link with this school, so a learner can
--- read the name and branch of a school that added them.
+-- Whether the caller has a link with this school that is waiting or
+-- running, so a learner can read the name and branch of a school that added
+-- them. A declined, withdrawn or ended link reads nothing (the pen test,
+-- 2026-11-28).
 --
 -- Access:  authenticated (evaluated as the caller inside policies and functions)
 -- Guard:   public (answers for the caller)
@@ -1192,6 +1502,7 @@ as $$
   select exists (
     select 1 from public.school_student_links as l
      where l.school_id = p_school_id and l.user_id = auth.uid()
+       and l.status in ('pending', 'active')
   );
 $$;
 
@@ -1237,12 +1548,14 @@ comment on function private.is_active_school(uuid) is
 revoke all on function private.is_school_owner(uuid) from public;
 revoke all on function private.is_school_member(uuid) from public;
 revoke all on function private.can_see_branch(uuid) from public;
+revoke all on function private.owns_open_school(uuid) from public;
 revoke all on function private.can_manage_school(uuid) from public;
 revoke all on function private.can_manage_branch(uuid) from public;
 revoke all on function private.has_school_link(uuid) from public;
 grant execute on function private.is_school_owner(uuid) to service_role;
 grant execute on function private.is_school_member(uuid) to service_role;
 grant execute on function private.can_see_branch(uuid) to service_role;
+grant execute on function private.owns_open_school(uuid) to service_role;
 grant execute on function private.can_manage_school(uuid) to service_role;
 grant execute on function private.can_manage_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to service_role;
@@ -1253,12 +1566,14 @@ comment on function private.is_school_member(uuid) is
   'Whether the caller is this school''s owner or one of its admins.';
 comment on function private.can_see_branch(uuid) is
   'Whether the caller works in this branch: the school owner, or an admin tied to it.';
+comment on function private.owns_open_school(uuid) is
+  'Whether the caller owns this school and it is active (a paused school''s owner reads, never changes).';
 comment on function private.can_manage_school(uuid) is
-  'Whether the caller may run this school: DriveRush staff or the school owner.';
+  'Whether the caller may run this school: DriveRush staff, or its owner while it is active.';
 comment on function private.can_manage_branch(uuid) is
-  'Whether the caller may add and release students in this branch: staff, the owner, or its admin.';
+  'Whether the caller may add and release students in this branch: its owner or its admin, while the school is active (never staff).';
 comment on function private.has_school_link(uuid) is
-  'Whether the caller has or had a student link with this school.';
+  'Whether the caller has a waiting or running student link with this school.';
 
 -- ── supabase/schemas/schools/functions/admin_limit.sql
 -- ===================================================
@@ -1374,6 +1689,23 @@ as $$
    limit 1;
 $$;
 
+-- The caller's own email, if confirmed: how a learner finds the schools
+-- waiting for them (an invite carries no account until they join).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; answers for the caller only)
+-- Callers: learner_accept_school_link, learner_decline_school_link, my_school_invites, my_entitlement, my_pass_offers
+create or replace function private.my_confirmed_email()
+returns extensions.citext
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.email::extensions.citext from auth.users as u
+   where u.id = auth.uid() and u.email_confirmed_at is not null;
+$$;
+
 -- Closes active links whose month is over (status ended, reason expired) for
 -- this learner or this email, before another link may start.
 --
@@ -1434,7 +1766,7 @@ begin
 end;
 $$;
 
--- Ends an active link now (switched or released).
+-- Ends an active link now (switched, released or left).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -1458,11 +1790,13 @@ end;
 $$;
 
 revoke all on function private.confirmed_user_id(extensions.citext) from public;
+revoke all on function private.my_confirmed_email() from public;
 revoke all on function private.close_expired_links(uuid, extensions.citext) from public;
 revoke all on function private.current_link_id(uuid) from public;
 revoke all on function private.activate_link(uuid, uuid) from public;
 revoke all on function private.end_link(uuid, public.link_end_reason) from public;
 grant execute on function private.confirmed_user_id(extensions.citext) to service_role;
+grant execute on function private.my_confirmed_email() to service_role;
 grant execute on function private.close_expired_links(uuid, extensions.citext) to service_role;
 grant execute on function private.current_link_id(uuid) to service_role;
 grant execute on function private.activate_link(uuid, uuid) to service_role;
@@ -1470,6 +1804,8 @@ grant execute on function private.end_link(uuid, public.link_end_reason) to serv
 
 comment on function private.confirmed_user_id(extensions.citext) is
   'The confirmed account with this email, or null. Unconfirmed addresses never match.';
+comment on function private.my_confirmed_email() is
+  'The caller''s email if confirmed, else null.';
 comment on function private.close_expired_links(uuid, extensions.citext) is
   'Marks active links past their month as ended (expired) for a learner or email.';
 comment on function private.current_link_id(uuid) is
@@ -1477,26 +1813,23 @@ comment on function private.current_link_id(uuid) is
 comment on function private.activate_link(uuid, uuid) is
   'Starts a pending link now, a month long.';
 comment on function private.end_link(uuid, public.link_end_reason) is
-  'Ends an active link early (switched or released).';
+  'Ends an active link early (switched, released or left).';
 
 -- ── supabase/schemas/profiles/functions/match_pending_invites.sql
 -- ===================================================
--- FUNCTION: private.match_pending_invites
+-- FUNCTION: private.accept_member_invites
 -- ===================================================
--- Runs when an account's email is confirmed (sign-up, or an email change).
---
--- School member invites for that email become memberships, with their
--- branches. An owner invite replaces the school's current owner.
---
--- Student links for that email are tied to the account. If the learner has no
--- current link and exactly one pending link, it starts now. With two or more
--- pending, nothing starts: the learner chooses (learner_accept_school_link).
+-- Takes up the waiting owner and admin invites for an account's confirmed
+-- email (or just p_only): each becomes a membership with its branches; an
+-- owner invite replaces the school's current owner. Returns how many. Used
+-- at sign-up (match_pending_invites) and when an invite is sent again to
+-- someone who has signed up since (school_resend_member_invite).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.handle_new_user, private.handle_auth_user_updated
-create or replace function private.match_pending_invites(p_user_id uuid)
-returns void
+-- Callers: private.match_pending_invites, private.school_resend_member_invite
+create or replace function private.accept_member_invites(p_user_id uuid, p_only uuid default null)
+returns integer
 language plpgsql
 security definer
 set search_path = ''
@@ -1505,19 +1838,19 @@ declare
   v_email extensions.citext;
   v_invite public.school_member_invites;
   v_member_id uuid;
-  v_pending_ids uuid[];
+  v_count integer := 0;
 begin
   select u.email::extensions.citext into v_email
     from auth.users as u
    where u.id = p_user_id and u.email_confirmed_at is not null;
   if v_email is null then
-    return;
+    return 0;
   end if;
 
-  -- School owners and admins.
   for v_invite in
     select * from public.school_member_invites
      where email = v_email and status = 'pending' and expires_at > now()
+       and (p_only is null or id = p_only)
      order by created_at
      for update
   loop
@@ -1543,20 +1876,64 @@ begin
        where b.school_id = v_invite.school_id and b.id = any (v_invite.branch_ids)
       on conflict do nothing;
     end if;
+    v_count := v_count + 1;
   end loop;
+  return v_count;
+end;
+$$;
 
-  -- Student links.
-  update public.school_student_links
-     set user_id = p_user_id
-   where email = v_email and status = 'pending' and user_id is null;
+revoke all on function private.accept_member_invites(uuid, uuid) from public;
+grant execute on function private.accept_member_invites(uuid, uuid) to service_role;
 
+comment on function private.accept_member_invites(uuid, uuid) is
+  'Takes up the account''s waiting owner and admin invites (or just one): memberships with their branches.';
+
+-- ===================================================
+-- FUNCTION: private.match_pending_invites
+-- ===================================================
+-- Runs when an account's email is confirmed (sign-up, or an email change).
+--
+-- School member invites for that email become memberships, with their
+-- branches. An owner invite replaces the school's current owner.
+--
+-- Student links for that email: if the learner has no current link and
+-- exactly one is waiting, it starts now (a new sign-up joins the school that
+-- sent them). With two or more, nothing starts: the learner chooses
+-- (learner_accept_school_link).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.handle_new_user, private.handle_auth_user_updated
+create or replace function private.match_pending_invites(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_email extensions.citext;
+  v_pending_ids uuid[];
+begin
+  select u.email::extensions.citext into v_email
+    from auth.users as u
+   where u.id = p_user_id and u.email_confirmed_at is not null;
+  if v_email is null then
+    return;
+  end if;
+
+  -- School owners and admins.
+  perform private.accept_member_invites(p_user_id);
+
+  -- Student links: found by email. Only the one that starts gets the
+  -- account (activate_link); the others wait for the learner's answer
+  -- with no account tied to them, so a school is never told who signed up.
   perform private.close_expired_links(p_user_id, v_email);
 
   if private.current_link_id(p_user_id) is null then
     select array_agg(l.id) into v_pending_ids
       from public.school_student_links as l
       join public.schools as s on s.id = l.school_id and s.status = 'active'
-     where l.user_id = p_user_id and l.status = 'pending' and l.expires_at > now();
+     where l.email = v_email and l.status = 'pending' and l.expires_at > now();
 
     if coalesce(array_length(v_pending_ids, 1), 0) = 1 then
       perform private.activate_link(v_pending_ids[1], p_user_id);
@@ -1594,7 +1971,10 @@ begin
     new.id,
     new.email,
     nullif(left(coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''), 120), ''),
-    nullif(left(coalesce(new.raw_user_meta_data ->> 'avatar_url', ''), 2048), '')
+    -- Only an https picture (Google's); anything else is left out.
+    case when char_length(new.raw_user_meta_data ->> 'avatar_url') <= 2048
+              and (new.raw_user_meta_data ->> 'avatar_url') ~ '^https://[^\s]+$'
+         then new.raw_user_meta_data ->> 'avatar_url' end
   );
 
   insert into public.user_roles (user_id, role) values (new.id, 'user');
@@ -1779,7 +2159,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: admin_create_school, admin_transfer_school_owner
+-- Callers: admin_create_school, admin_hand_over_school
 create or replace function private.set_school_owner(
   p_school_id uuid,
   p_email extensions.citext,
@@ -1880,32 +2260,15 @@ begin
   if p_status = 'setup' then
     raise exception 'invalid_status' using errcode = 'P0001';
   end if;
+  -- A school leaves set-up only by being handed over: that gives it an
+  -- owner and sends the admins' held invites.
+  if exists (select 1 from public.schools where id = p_school_id and status = 'setup') then
+    raise exception 'hand_over_first' using errcode = 'P0001';
+  end if;
   update public.schools set status = p_status where id = p_school_id;
   if not found then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
-end;
-$$;
-
--- Returns 'added' (the account exists and is now owner) or 'invited'.
---
--- Access:  authenticated (DriveRush su or admin)
--- Guard:   admin (private.is_staff)
--- Callers: DriveRush console (session)
-create or replace function private.admin_transfer_school_owner(p_school_id uuid, p_email text)
-returns text
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not private.is_staff() then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if not exists (select 1 from public.schools where id = p_school_id) then
-    raise exception 'not_found' using errcode = 'P0002';
-  end if;
-  return private.set_school_owner(p_school_id, lower(btrim(p_email))::extensions.citext, auth.uid());
 end;
 $$;
 
@@ -1946,6 +2309,12 @@ begin
   );
   if v_status = 'setup' then
     update public.schools set status = 'active' where id = p_school_id;
+    -- The admins staff added during set-up are emailed now: their invites
+    -- run 30 days from today, however long set-up took (a lapsed one would
+    -- be emailed but could not be taken up).
+    update public.school_member_invites
+       set expires_at = now() + interval '30 days', last_sent_at = now()
+     where school_id = p_school_id and status = 'pending' and role = 'admin';
   end if;
   return v_result;
 end;
@@ -2117,18 +2486,6 @@ $$;
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (the private body checks private.is_staff)
 -- Callers: DriveRush console (session)
-create or replace function public.admin_transfer_school_owner(p_school_id uuid, p_email text)
-returns text
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.admin_transfer_school_owner(p_school_id, p_email);
-$$;
-
--- Access:  authenticated (DriveRush su or admin)
--- Guard:   admin (the private body checks private.is_staff)
--- Callers: DriveRush console (session)
 create or replace function public.admin_hand_over_school(
   p_school_id uuid,
   p_owner_email text,
@@ -2225,18 +2582,14 @@ revoke all on function private.step_down_owner(uuid, uuid, boolean) from public;
 revoke all on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) from public;
 revoke all on function private.admin_create_school(text, text, text) from public;
 revoke all on function private.admin_set_school_status(uuid, public.school_status) from public;
-revoke all on function private.admin_transfer_school_owner(uuid, text) from public;
 revoke all on function public.admin_create_school(text, text, text) from public;
 revoke all on function public.admin_set_school_status(uuid, public.school_status) from public;
-revoke all on function public.admin_transfer_school_owner(uuid, text) from public;
 grant execute on function private.step_down_owner(uuid, uuid, boolean) to service_role;
 grant execute on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) to service_role;
 grant execute on function private.admin_create_school(text, text, text) to service_role;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to service_role;
-grant execute on function private.admin_transfer_school_owner(uuid, text) to service_role;
 grant execute on function public.admin_create_school(text, text, text) to service_role;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to service_role;
-grant execute on function public.admin_transfer_school_owner(uuid, text) to service_role;
 
 comment on function private.step_down_owner(uuid, uuid, boolean) is
   'The school''s old owner steps down: kept as an admin of every open branch, or removed.';
@@ -2246,14 +2599,10 @@ comment on function private.admin_create_school(text, text, text) is
   'DriveRush staff: creates a school and sets its owner by email.';
 comment on function private.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
-comment on function private.admin_transfer_school_owner(uuid, text) is
-  'DriveRush staff: makes another email the school owner. Returns added or invited.';
 comment on function public.admin_create_school(text, text, text) is
   'DriveRush staff: creates a school and sets its owner by email.';
 comment on function public.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
-comment on function public.admin_transfer_school_owner(uuid, text) is
-  'DriveRush staff: makes another email the school owner. Returns added or invited.';
 
 -- ── supabase/schemas/schools/functions/school_branches.sql
 -- ===================================================
@@ -2448,6 +2797,11 @@ begin
     raise exception 'already_owner' using errcode = 'P0001';
   end if;
 
+  -- An invite still waiting for this email at this school is done with.
+  update public.school_member_invites
+     set status = 'cancelled', closed_at = now()
+   where school_id = p_school_id and email = v_email and status = 'pending';
+
   v_existed := v_member.id is not null;
   if not v_existed then
     insert into public.school_members (school_id, user_id, role, added_by)
@@ -2625,6 +2979,54 @@ comment on function public.school_remove_admin(uuid) is
   'School owner or staff: removes an admin.';
 comment on function public.school_cancel_member_invite(uuid) is
   'School owner or staff: withdraws a pending admin invite (owner invites: staff only).';
+
+-- ===================================================
+-- An admin leaves a school on their own (owner, 2026-11-28). The owner
+-- cannot: a school's ownership changes only at a hand-over by DriveRush.
+-- ===================================================
+
+-- Access:  authenticated (an admin of the school)
+-- Guard:   self (removes the caller's own admin place)
+-- Callers: school dashboard (session)
+create or replace function private.school_leave_as_admin(p_school_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  delete from public.school_members
+   where school_id = p_school_id and user_id = auth.uid() and role = 'admin';
+  if not found then
+    raise exception 'not_admin' using errcode = 'P0001';
+  end if;
+end;
+$$;
+
+-- Access:  authenticated (an admin of the school)
+-- Guard:   self (the private body removes the caller's own place only)
+-- Callers: school dashboard (session)
+create or replace function public.school_leave_as_admin(p_school_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_leave_as_admin(p_school_id);
+$$;
+
+revoke all on function private.school_leave_as_admin(uuid) from public;
+revoke all on function public.school_leave_as_admin(uuid) from public;
+grant execute on function private.school_leave_as_admin(uuid) to service_role;
+grant execute on function public.school_leave_as_admin(uuid) to service_role;
+
+comment on function private.school_leave_as_admin(uuid) is
+  'An admin: leaves the school (their own place only; an owner cannot).';
+comment on function public.school_leave_as_admin(uuid) is
+  'An admin: leaves the school (their own place only; an owner cannot).';
 
 -- ── supabase/schemas/schools/functions/school_members_list.sql
 -- ===================================================
@@ -3290,7 +3692,7 @@ comment on function public.admin_end_sponsorship(uuid) is
 -- ===================================================
 -- FUNCTIONS: a school adds and releases students
 -- ===================================================
--- The owner (any branch) or an admin of the branch (or DriveRush staff).
+-- The owner (any branch) or an admin of the branch; never DriveRush staff.
 
 -- Adds a learner's email to a branch and returns the link id. The month
 -- starts now if a confirmed account has the email, it has no current school
@@ -3299,8 +3701,8 @@ comment on function public.admin_end_sponsorship(uuid) is
 -- (already_linked); one still waiting is sent again (private.invite_resend
 -- limits) and renewed for 30 days.
 --
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   admin (private.can_manage_branch: owner, admin of the branch, or staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
+-- Guard:   admin (private.can_manage_branch: owner or admin of the branch, school active)
 -- Callers: school dashboard (session)
 create or replace function private.school_add_student(p_branch_id uuid, p_email text)
 returns uuid
@@ -3313,7 +3715,6 @@ declare
   v_branch public.school_branches;
   v_link_id uuid;
   v_open public.school_student_links;
-  v_user_id uuid;
 begin
   if not private.can_manage_branch(p_branch_id) then
     raise exception 'forbidden' using errcode = '42501';
@@ -3350,23 +3751,24 @@ begin
     return v_open.id;
   end if;
 
-  v_user_id := private.confirmed_user_id(v_email);
-
-  insert into public.school_student_links (school_id, branch_id, email, user_id, added_by)
-  values (v_branch.school_id, p_branch_id, v_email, v_user_id, auth.uid())
-  returning id into v_link_id;
-
-  if v_user_id is not null then
-    perform private.close_expired_links(v_user_id, null);
-    if private.current_link_id(v_user_id) is null
-       and not exists (
-         select 1 from public.school_student_links
-          where user_id = v_user_id and status = 'pending' and id <> v_link_id
-            and expires_at > now()
-       ) then
-      perform private.activate_link(v_link_id, v_user_id);
-    end if;
+  -- A school invites at most so many new students a day (each one is an
+  -- email to any address): the pen test, 2026-11-28.
+  if (select count(*) from public.school_student_links as l
+       where l.school_id = v_branch.school_id
+         and l.added_at >= private.nairobi_day_start(now()))
+     >= private.student_invite_daily_cap() then
+    raise exception 'invite_limit' using errcode = 'P0001';
   end if;
+
+  -- Always an invite, never a link that starts by itself (owner,
+  -- 2026-11-28): a learner who already has an account says yes before the
+  -- school sees their progress, and the school is never told whether an
+  -- email has an account (no user_id until the learner joins). Someone who
+  -- signs up after this starts on their own if it is their only school
+  -- (private.match_pending_invites).
+  insert into public.school_student_links (school_id, branch_id, email, added_by)
+  values (v_branch.school_id, p_branch_id, v_email, auth.uid())
+  returning id into v_link_id;
 
   return v_link_id;
 end;
@@ -3374,7 +3776,7 @@ $$;
 
 -- Ends a learner's current link with this school now.
 --
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on the link's branch)
 -- Callers: school dashboard (session)
 create or replace function private.school_release_student(p_link_id uuid)
@@ -3396,7 +3798,7 @@ $$;
 
 -- Withdraws a link that has not started.
 --
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on the link's branch)
 -- Callers: school dashboard (session)
 create or replace function private.school_cancel_student_invite(p_link_id uuid)
@@ -3424,7 +3826,7 @@ $$;
 -- Moves an open link to another branch of the same school. The caller must
 -- work in both branches.
 --
--- Access:  authenticated (school owner, admin of both branches, or DriveRush staff)
+-- Access:  authenticated (school owner or admin of both branches, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on both branches)
 -- Callers: school dashboard (session)
 create or replace function private.school_move_student_branch(p_link_id uuid, p_branch_id uuid)
@@ -3455,7 +3857,7 @@ begin
 end;
 $$;
 
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch)
 -- Callers: school dashboard (session)
 create or replace function public.school_add_student(p_branch_id uuid, p_email text)
@@ -3467,7 +3869,7 @@ as $$
   select private.school_add_student(p_branch_id, p_email);
 $$;
 
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch)
 -- Callers: school dashboard (session)
 create or replace function public.school_release_student(p_link_id uuid)
@@ -3479,7 +3881,7 @@ as $$
   select private.school_release_student(p_link_id);
 $$;
 
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch)
 -- Callers: school dashboard (session)
 create or replace function public.school_cancel_student_invite(p_link_id uuid)
@@ -3491,7 +3893,7 @@ as $$
   select private.school_cancel_student_invite(p_link_id);
 $$;
 
--- Access:  authenticated (school owner, admin of both branches, or DriveRush staff)
+-- Access:  authenticated (school owner or admin of both branches, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch on both)
 -- Callers: school dashboard (session)
 create or replace function public.school_move_student_branch(p_link_id uuid, p_branch_id uuid)
@@ -3521,21 +3923,21 @@ grant execute on function public.school_cancel_student_invite(uuid) to service_r
 grant execute on function public.school_move_student_branch(uuid, uuid) to service_role;
 
 comment on function private.school_add_student(uuid, text) is
-  'School owner, branch admin or staff: adds a learner email to a branch; starts the month when it can.';
+  'School owner or branch admin (never staff): invites a learner email to a branch (the learner says yes).';
 comment on function private.school_release_student(uuid) is
-  'School owner, branch admin or staff: ends a learner''s current link now.';
+  'School owner or branch admin (never staff): ends a learner''s current link now.';
 comment on function private.school_cancel_student_invite(uuid) is
-  'School owner, branch admin or staff: withdraws a link that has not started.';
+  'School owner or branch admin (never staff): withdraws a link that has not started.';
 comment on function private.school_move_student_branch(uuid, uuid) is
-  'School owner, admin of both branches, or staff: moves an open link to another branch.';
+  'School owner or admin of both branches (never staff): moves an open link to another branch.';
 comment on function public.school_add_student(uuid, text) is
-  'School owner, branch admin or staff: adds a learner email to a branch; starts the month when it can.';
+  'School owner or branch admin (never staff): invites a learner email to a branch (the learner says yes).';
 comment on function public.school_release_student(uuid) is
-  'School owner, branch admin or staff: ends a learner''s current link now.';
+  'School owner or branch admin (never staff): ends a learner''s current link now.';
 comment on function public.school_cancel_student_invite(uuid) is
-  'School owner, branch admin or staff: withdraws a link that has not started.';
+  'School owner or branch admin (never staff): withdraws a link that has not started.';
 comment on function public.school_move_student_branch(uuid, uuid) is
-  'School owner, admin of both branches, or staff: moves an open link to another branch.';
+  'School owner or admin of both branches (never staff): moves an open link to another branch.';
 
 -- ── supabase/schemas/students/functions/invite_resend.sql
 -- ===================================================
@@ -3573,7 +3975,7 @@ $$;
 -- Sends a student's invite again: renews it for 30 days and returns what the
 -- email needs. Only a link still waiting.
 --
--- Access:  authenticated (school owner, admin of the link's branch, or DriveRush staff)
+-- Access:  authenticated (school owner or admin of the link's branch, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on the link's branch)
 -- Callers: school dashboard (session)
 create or replace function private.school_resend_student_invite(p_link_id uuid)
@@ -3608,19 +4010,23 @@ $$;
 
 -- Sends an owner or admin invite again: renews it for 30 days and returns
 -- what the email needs. A school's owner may re-send admin invites; an owner
--- invite (a hand-over) is DriveRush staff's.
+-- invite (a hand-over) is DriveRush staff's. If the email has a confirmed
+-- account by now (they signed up after the invite lapsed, so nothing took it
+-- up), they join at once and `joined` says so: the email says "added".
 --
 -- Access:  authenticated (school owner for admin invites, or DriveRush staff)
 -- Guard:   admin (private.can_manage_school; owner invites private.is_staff)
 -- Callers: school dashboard (session), console (session)
 create or replace function private.school_resend_member_invite(p_invite_id uuid)
-returns table (email text, role public.school_role, branch_ids uuid[], school_name text)
+returns table (email text, role public.school_role, branch_ids uuid[], school_name text, joined boolean)
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   v_invite public.school_member_invites;
+  v_user_id uuid;
+  v_joined boolean := false;
 begin
   select * into v_invite from public.school_member_invites where id = p_invite_id for update;
   if v_invite.id is null
@@ -3641,14 +4047,18 @@ begin
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_invite_id;
+  v_user_id := private.confirmed_user_id(v_invite.email);
+  if v_user_id is not null then
+    v_joined := private.accept_member_invites(v_user_id, p_invite_id) > 0;
+  end if;
   return query
-    select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name
+    select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name, v_joined
       from public.schools as s
      where s.id = v_invite.school_id;
 end;
 $$;
 
--- Access:  authenticated (school owner, admin of the link's branch, or DriveRush staff)
+-- Access:  authenticated (school owner or admin of the link's branch, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch)
 -- Callers: school dashboard (session)
 create or replace function public.school_resend_student_invite(p_link_id uuid)
@@ -3664,7 +4074,7 @@ $$;
 -- Guard:   admin (the private body checks private.can_manage_school)
 -- Callers: school dashboard (session), console (session)
 create or replace function public.school_resend_member_invite(p_invite_id uuid)
-returns table (email text, role public.school_role, branch_ids uuid[], school_name text)
+returns table (email text, role public.school_role, branch_ids uuid[], school_name text, joined boolean)
 language sql
 security invoker
 set search_path = ''
@@ -3703,7 +4113,7 @@ comment on function public.school_resend_member_invite(uuid) is
 -- (reason switched; that school sees it in its history).
 --
 -- Access:  authenticated (the learner the link is for)
--- Guard:   self (the link's user_id is auth.uid())
+-- Guard:   self (the link is for the caller: their account or confirmed email)
 -- Callers: web (learner session)
 create or replace function private.learner_accept_school_link(p_link_id uuid)
 returns void
@@ -3717,7 +4127,11 @@ declare
   v_current uuid;
 begin
   select * into v_link from public.school_student_links where id = p_link_id for update;
-  if v_uid is null or v_link.id is null or v_link.user_id is distinct from v_uid then
+  -- The invite is for the caller's confirmed email (it has no account on
+  -- it until they join).
+  if v_uid is null or v_link.id is null
+     or not (v_link.user_id = v_uid
+             or (v_link.user_id is null and v_link.email = private.my_confirmed_email())) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if v_link.status <> 'pending' then
@@ -3740,7 +4154,7 @@ end;
 $$;
 
 -- Access:  authenticated (the learner the link is for)
--- Guard:   self (the link's user_id is auth.uid())
+-- Guard:   self (the link is for the caller: their account or confirmed email)
 -- Callers: web (learner session)
 create or replace function private.learner_decline_school_link(p_link_id uuid)
 returns void
@@ -3752,8 +4166,9 @@ declare
   v_uid uuid := auth.uid();
 begin
   update public.school_student_links
-     set status = 'declined', ended_at = now()
-   where id = p_link_id and user_id = v_uid and status = 'pending';
+     set status = 'declined', ended_at = now(), user_id = v_uid
+   where id = p_link_id and status = 'pending'
+     and (user_id = v_uid or (user_id is null and email = private.my_confirmed_email()));
   if not found then
     raise exception 'forbidden' using errcode = '42501';
   end if;
@@ -3801,6 +4216,350 @@ comment on function public.learner_accept_school_link(uuid) is
   'Learner: starts a pending school link now, ending any current one (switched).';
 comment on function public.learner_decline_school_link(uuid) is
   'Learner: declines a pending school link.';
+
+-- ── supabase/schemas/students/functions/student_months.sql
+-- ===================================================
+-- FUNCTIONS: a school month from start to end (owner, 2026-11-28)
+-- ===================================================
+-- The schools waiting for a learner, a learner leaving their school, a
+-- school adding many students at once, renewing a month that is ending, and
+-- the nightly reminder a few days before a month ends.
+
+-- The schools waiting for the caller to say yes: found by their confirmed
+-- email (an invite carries no account until they join), still open, from
+-- an active school.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for the caller's own email only)
+-- Callers: /api/me/school-invites (learner session), the account schools page
+create or replace function private.my_school_invites()
+returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_email extensions.citext := private.my_confirmed_email();
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    select l.id, s.name, b.name, l.added_at
+      from public.school_student_links as l
+      join public.schools as s on s.id = l.school_id and s.status = 'active'
+      join public.school_branches as b on b.id = l.branch_id
+     where l.status = 'pending' and l.expires_at > now()
+       and (l.user_id = auth.uid() or (l.user_id is null and l.email = v_email))
+     order by l.added_at;
+end;
+$$;
+
+-- The learner leaves their current school now (reason left). Their own
+-- paid time goes on as it was; the school sees the month as ended.
+--
+-- Access:  authenticated (the learner the link is for)
+-- Guard:   self (the link's user_id is auth.uid())
+-- Callers: account menu, the account schools page (learner session)
+create or replace function private.learner_leave_school(p_link_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.school_student_links
+     where id = p_link_id and user_id = auth.uid() and status = 'active'
+  ) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  perform private.end_link(p_link_id, 'left');
+end;
+$$;
+
+-- Adds many students to one branch at once: each email as
+-- school_add_student would, one answer per email (invited, or why not).
+-- At most 200 a time; repeated emails count once; answers in the order given.
+--
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
+-- Guard:   school (private.can_manage_branch, as school_add_student)
+-- Callers: school dashboard (session)
+create or replace function private.school_add_students(p_branch_id uuid, p_emails text[])
+returns table (email text, link_id uuid, outcome text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_email text;
+  v_link uuid;
+begin
+  if not private.can_manage_branch(p_branch_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if coalesce(array_length(p_emails, 1), 0) = 0 then
+    raise exception 'no_emails' using errcode = 'P0001';
+  end if;
+  if array_length(p_emails, 1) > 200 then
+    raise exception 'too_many_emails' using errcode = 'P0001';
+  end if;
+  -- In the order they were given, each email once.
+  for v_email in
+    select x.e
+      from (select lower(btrim(u.e)) as e, min(u.n) as first
+              from unnest(p_emails) with ordinality as u(e, n)
+             where btrim(u.e) <> ''
+             group by lower(btrim(u.e))) as x
+     order by x.first
+  loop
+    if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+      email := v_email; link_id := null; outcome := 'bad_email';
+      return next;
+      continue;
+    end if;
+    begin
+      v_link := private.school_add_student(p_branch_id, v_email);
+      email := v_email; link_id := v_link; outcome := 'invited';
+    exception when sqlstate 'P0001' then
+      email := v_email; link_id := null; outcome := sqlerrm;
+    end;
+    return next;
+  end loop;
+end;
+$$;
+
+-- The school gives a learner another month, from the end of this one,
+-- once it is ending (the last 7 days). The reminder goes again next time.
+--
+-- Access:  authenticated (school owner or admin of the link's branch, never staff)
+-- Guard:   school (private.can_manage_branch)
+-- Callers: school dashboard (session)
+create or replace function private.school_renew_student_link(p_link_id uuid)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_link public.school_student_links;
+  v_end timestamptz;
+begin
+  select * into v_link from public.school_student_links where id = p_link_id for update;
+  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_link.status <> 'active' or v_link.ends_at <= now() then
+    raise exception 'not_active' using errcode = 'P0001';
+  end if;
+  if v_link.ends_at > now() + interval '7 days' then
+    raise exception 'renew_too_early' using errcode = 'P0001';
+  end if;
+  update public.school_student_links
+     set ends_at = ends_at + interval '1 month', reminded_at = null
+   where id = p_link_id
+  returning ends_at into v_end;
+  return v_end;
+end;
+$$;
+
+-- School months ending within p_within, not yet reminded: for the nightly
+-- job, with who to tell (the learner, the owner and the branch's admins).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: /api/cron/nightly (server, service role)
+create or replace function private.links_ending_soon(p_within interval)
+returns table (
+  link_id uuid,
+  learner_email text,
+  school_id uuid,
+  school_name text,
+  branch_name text,
+  ends_at timestamptz,
+  staff_emails text[]
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select l.id, l.email::text, s.id, s.name, b.name, l.ends_at,
+         coalesce((
+           select array_agg(distinct u.email::text)
+             from public.school_members as m
+             join auth.users as u on u.id = m.user_id
+            where m.school_id = s.id
+              and (m.role = 'owner' or exists (
+                    select 1 from public.school_member_branches as mb
+                     where mb.member_id = m.id and mb.branch_id = l.branch_id))
+         ), '{}')
+    from public.school_student_links as l
+    join public.schools as s on s.id = l.school_id and s.status = 'active'
+    join public.school_branches as b on b.id = l.branch_id
+   where l.status = 'active'
+     and l.ends_at > now() and l.ends_at <= now() + p_within
+     and l.reminded_at is null
+     -- A month a pass keeps open ends with the pass, not here.
+     and not exists (
+       select 1 from public.learner_subscriptions as ls
+         join public.payments as p on p.id = ls.payment_id
+        where ls.user_id = l.user_id and ls.status = 'active'
+          and ls.ends_at >= l.ends_at and p.school_id = l.school_id
+     )
+   order by l.ends_at;
+$$;
+
+-- Marks the links the nightly job told.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: /api/cron/nightly (server, service role)
+create or replace function private.mark_links_reminded(p_link_ids uuid[])
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.school_student_links
+     set reminded_at = now()
+   where id = any (p_link_ids) and status = 'active';
+$$;
+
+-- Public wrappers: what clients and the server call through the Data API.
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for the caller's own email)
+-- Callers: /api/me/school-invites (learner session)
+create or replace function public.my_school_invites()
+returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_school_invites();
+$$;
+
+-- Access:  authenticated (the learner the link is for)
+-- Guard:   self (the private body checks the link is the caller's)
+-- Callers: account menu (learner session)
+create or replace function public.learner_leave_school(p_link_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.learner_leave_school(p_link_id);
+$$;
+
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
+-- Guard:   school (the private body checks private.can_manage_branch)
+-- Callers: school dashboard (session)
+create or replace function public.school_add_students(p_branch_id uuid, p_emails text[])
+returns table (email text, link_id uuid, outcome text)
+language sql
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_add_students(p_branch_id, p_emails);
+$$;
+
+-- Access:  authenticated (school owner or admin of the link's branch, never staff)
+-- Guard:   school (the private body checks private.can_manage_branch)
+-- Callers: school dashboard (session)
+create or replace function public.school_renew_student_link(p_link_id uuid)
+returns timestamptz
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_renew_student_link(p_link_id);
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: /api/cron/nightly (server, service role)
+create or replace function public.links_ending_soon(p_within interval)
+returns table (
+  link_id uuid,
+  learner_email text,
+  school_id uuid,
+  school_name text,
+  branch_name text,
+  ends_at timestamptz,
+  staff_emails text[]
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.links_ending_soon(p_within);
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: /api/cron/nightly (server, service role)
+create or replace function public.mark_links_reminded(p_link_ids uuid[])
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.mark_links_reminded(p_link_ids);
+$$;
+
+revoke all on function private.my_school_invites() from public;
+revoke all on function private.learner_leave_school(uuid) from public;
+revoke all on function private.school_add_students(uuid, text[]) from public;
+revoke all on function private.school_renew_student_link(uuid) from public;
+revoke all on function private.links_ending_soon(interval) from public;
+revoke all on function private.mark_links_reminded(uuid[]) from public;
+revoke all on function public.my_school_invites() from public;
+revoke all on function public.learner_leave_school(uuid) from public;
+revoke all on function public.school_add_students(uuid, text[]) from public;
+revoke all on function public.school_renew_student_link(uuid) from public;
+revoke all on function public.links_ending_soon(interval) from public;
+revoke all on function public.mark_links_reminded(uuid[]) from public;
+grant execute on function private.my_school_invites() to service_role;
+grant execute on function private.learner_leave_school(uuid) to service_role;
+grant execute on function private.school_add_students(uuid, text[]) to service_role;
+grant execute on function private.school_renew_student_link(uuid) to service_role;
+grant execute on function private.links_ending_soon(interval) to service_role;
+grant execute on function private.mark_links_reminded(uuid[]) to service_role;
+grant execute on function public.my_school_invites() to service_role;
+grant execute on function public.learner_leave_school(uuid) to service_role;
+grant execute on function public.school_add_students(uuid, text[]) to service_role;
+grant execute on function public.school_renew_student_link(uuid) to service_role;
+grant execute on function public.links_ending_soon(interval) to service_role;
+grant execute on function public.mark_links_reminded(uuid[]) to service_role;
+
+comment on function private.my_school_invites() is
+  'The learner: the schools waiting for their confirmed email to say yes.';
+comment on function public.my_school_invites() is
+  'The learner: the schools waiting for their confirmed email to say yes.';
+comment on function private.learner_leave_school(uuid) is
+  'The learner: leaves their current school now (ended, reason left).';
+comment on function public.learner_leave_school(uuid) is
+  'The learner: leaves their current school now (ended, reason left).';
+comment on function private.school_add_students(uuid, text[]) is
+  'School owner or branch admin: invites up to 200 emails to a branch, one answer each.';
+comment on function public.school_add_students(uuid, text[]) is
+  'School owner or branch admin: invites up to 200 emails to a branch, one answer each.';
+comment on function private.school_renew_student_link(uuid) is
+  'School owner or branch admin: another month for a learner whose month ends within 7 days.';
+comment on function public.school_renew_student_link(uuid) is
+  'School owner or branch admin: another month for a learner whose month ends within 7 days.';
+comment on function private.links_ending_soon(interval) is
+  'Nightly job: active school months ending soon, not yet reminded, with who to tell.';
+comment on function public.links_ending_soon(interval) is
+  'Nightly job: active school months ending soon, not yet reminded, with who to tell.';
+comment on function private.mark_links_reminded(uuid[]) is
+  'Nightly job: marks the links whose learner and school were told.';
+comment on function public.mark_links_reminded(uuid[]) is
+  'Nightly job: marks the links whose learner and school were told.';
 
 -- ── supabase/schemas/billing/functions/my_entitlement.sql
 -- ===================================================
@@ -3853,7 +4612,8 @@ begin
   select count(*)::integer into v_pending
     from public.school_student_links as l
     join public.schools as s on s.id = l.school_id and s.status = 'active'
-   where l.user_id = v_uid and l.status = 'pending' and l.expires_at > now();
+   where (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email()))
+     and l.status = 'pending' and l.expires_at > now();
 
   select max(s.ends_at) into v_paid_until
     from public.learner_subscriptions as s
@@ -4011,8 +4771,9 @@ begin
       join public.school_payment_settings as ps
         on ps.school_id = s.id and ps.is_active and ps.paystack_subaccount_code is not null
       join public.school_branches as b on b.id = l.branch_id
-     where l.user_id = v_uid
-       and ((l.status = 'pending' and l.expires_at > now()) or (l.status = 'active' and l.ends_at > now()))
+     where ((l.status = 'pending' and l.expires_at > now()
+             and (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email())))
+            or (l.user_id = v_uid and l.status = 'active' and l.ends_at > now()))
      order by l.status = 'active' desc, s.name;
 end;
 $$;
@@ -4021,7 +4782,10 @@ $$;
 -- shares worked out here, never by the client. A school pass goes to the
 -- school of p_school_code, or (no code) the learner's current school; its
 -- branch is p_branch_id, else the learner's link's branch, else the school's
--- only branch. Each call is a new try with a new reference.
+-- only branch. A call that matches a try of the last 30 minutes still
+-- waiting (same pass, school, branch and amount) answers that try again,
+-- with its checkout page; otherwise it is a new try with a new reference, at
+-- most checkout_hourly_cap() an hour.
 --
 -- Access:  authenticated (the learner paying)
 -- Guard:   self (the payment is the caller's own)
@@ -4037,7 +4801,8 @@ returns table (
   amount_kes integer,
   email text,
   school_id uuid,
-  school_name text
+  school_name text,
+  checkout_url text
 )
 language plpgsql
 security definer
@@ -4045,6 +4810,7 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_again public.payments;
   v_email extensions.citext;
   v_plan public.plans;
   v_settings public.school_payment_settings;
@@ -4133,6 +4899,27 @@ begin
     v_share := v_plan.price_kes;
   end if;
 
+  select * into v_again from public.payments as p
+   where p.payer_user_id = v_uid and p.status = 'pending'
+     and p.plan_id = v_plan.id and p.amount_kes = v_amount
+     and p.school_id is not distinct from v_school.id
+     and p.branch_id is not distinct from v_branch_id
+     and p.checkout_url is not null
+     and p.created_at > now() - interval '30 minutes'
+   order by p.created_at desc
+   limit 1;
+  if v_again.id is not null then
+    return query select v_again.id, v_again.provider_ref, v_amount, v_email::text,
+                        v_school.id, v_school.name, v_again.checkout_url;
+    return;
+  end if;
+
+  if (select count(*) from public.payments as p
+       where p.payer_user_id = v_uid and p.created_at > now() - interval '1 hour')
+     >= private.checkout_hourly_cap() then
+    raise exception 'too_many_tries' using errcode = 'P0001';
+  end if;
+
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
     driverush_share_kes, school_share_kes, provider, provider_ref
@@ -4142,7 +4929,8 @@ begin
   )
   returning id into v_payment_id;
 
-  return query select v_payment_id, v_ref, v_amount, v_email::text, v_school.id, v_school.name;
+  return query select v_payment_id, v_ref, v_amount, v_email::text, v_school.id, v_school.name,
+                      null::text;
 end;
 $$;
 
@@ -4366,7 +5154,8 @@ returns table (
   amount_kes integer,
   email text,
   school_id uuid,
-  school_name text
+  school_name text,
+  checkout_url text
 )
 language sql
 security invoker
@@ -4585,8 +5374,8 @@ $$;
 -- The owner sets what their learners pay through the school: any price at or
 -- above school_min_price(). Payments already started keep their price.
 --
--- Access:  authenticated (school owner or DriveRush staff)
--- Guard:   school (private.can_manage_school: owner or staff)
+-- Access:  authenticated (the school owner, while the school is active)
+-- Guard:   school (private.owns_open_school: never DriveRush staff)
 -- Callers: school dashboard (session)
 create or replace function private.school_set_pass_price(p_school_id uuid, p_price_kes integer)
 returns void
@@ -4595,7 +5384,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not private.can_manage_school(p_school_id) then
+  -- The price is the school's alone: its owner, never DriveRush staff.
+  if not private.owns_open_school(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_price_kes is null or p_price_kes < private.school_min_price() or p_price_kes > 1000000 then
@@ -4625,7 +5415,10 @@ returns table (
   branch_name text,
   price_kes integer,
   school_share_kes integer,
-  status public.payment_status
+  status public.payment_status,
+  driverush_share_kes integer,
+  fee_kes numeric,
+  net_kes numeric
 )
 language plpgsql
 stable
@@ -4641,7 +5434,10 @@ begin
   v_all := private.is_school_owner(p_school_id) or private.is_staff();
   return query
     select p.id, p.settled_at, u.email::text, p.branch_id, b.name,
-           p.amount_kes, p.school_share_kes, p.status
+           p.amount_kes, p.school_share_kes, p.status, p.driverush_share_kes,
+           coalesce(p.fee_kes, 0),
+           -- What reaches the school's bank: its share less Paystack's fee.
+           p.school_share_kes - coalesce(p.fee_kes, 0)
       from public.payments as p
       left join auth.users as u on u.id = p.payer_user_id
       left join public.school_branches as b on b.id = p.branch_id
@@ -4686,6 +5482,14 @@ begin
   end if;
   select ps.pending_subaccount_code into v_replaced
     from public.school_payment_settings as ps where ps.school_id = p_school_id for update;
+  -- One bank waits for DriveRush's check at a time: a change within the
+  -- hour is refused (each one is a new Paystack subaccount).
+  if exists (select 1 from public.school_payment_settings as ps
+              where ps.school_id = p_school_id
+                and ps.pending_subaccount_code is not null
+                and ps.requested_at > now() - interval '1 hour') then
+    raise exception 'bank_waiting' using errcode = 'P0001';
+  end if;
   insert into public.school_payment_settings (
     school_id, code, price_kes, pending_subaccount_code, pending_bank_label,
     pending_account_name, requested_by, requested_at, updated_by
@@ -4763,8 +5567,8 @@ $$;
 -- the bank stays as it is (a code or on/off change). Returns the subaccount
 -- the new one replaces, for the server to switch off on Paystack.
 --
--- Access:  authenticated (DriveRush su or admin)
--- Guard:   admin (private.is_staff)
+-- Access:  authenticated (DriveRush su or admin; a new bank: su only)
+-- Guard:   admin (private.is_staff; private.is_su for a subaccount)
 -- Callers: DriveRush console (session); the seed
 create or replace function private.admin_set_school_payments(
   p_school_id uuid,
@@ -4784,6 +5588,12 @@ declare
   v_new text := nullif(btrim(coalesce(p_subaccount_code, '')), '');
 begin
   if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  -- A bank set by DriveRush itself, with no owner's request and no second
+  -- look, is for su only (the pen test, 2026-11-28); admins review the
+  -- owner's request instead. A code change is any staff's.
+  if v_new is not null and not private.is_su() then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if not exists (select 1 from public.schools where id = p_school_id) then
@@ -4983,8 +5793,8 @@ as $$
   select * from private.school_pass_info(p_school_id);
 $$;
 
--- Access:  authenticated (school owner or DriveRush staff)
--- Guard:   school (the private body checks private.can_manage_school)
+-- Access:  authenticated (the school owner, while the school is active)
+-- Guard:   school (the private body checks private.owns_open_school)
 -- Callers: school dashboard (session)
 create or replace function public.school_set_pass_price(p_school_id uuid, p_price_kes integer)
 returns void
@@ -5007,7 +5817,10 @@ returns table (
   branch_name text,
   price_kes integer,
   school_share_kes integer,
-  status public.payment_status
+  status public.payment_status,
+  driverush_share_kes integer,
+  fee_kes numeric,
+  net_kes numeric
 )
 language sql
 stable
@@ -5325,6 +6138,1026 @@ comment on function private.school_student_progress(uuid, uuid) is
 comment on function public.school_student_progress(uuid, uuid) is
   'School owner, admin (own branches) or staff: currently linked learners with their saved progress and pass.';
 
+-- ── supabase/schemas/ledger/functions/ledger_core.sql
+-- ===================================================
+-- FUNCTIONS: the ledger's core (books, charts, posting)
+-- ===================================================
+
+-- Accounts every book of a kind starts with. DriveRush's book is its own
+-- accounts; a school's book is its statement with DriveRush and Paystack.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.ledger_platform_book, private.ledger_school_book
+create or replace function private.ledger_seed_chart(p_book_id uuid, p_school boolean)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.ledger_accounts (book_id, code, name, type, normal_side, is_active)
+  select p_book_id, a.code, a.name, a.type::public.ledger_account_type,
+         a.side::public.ledger_side, a.active
+    from (values
+      -- DriveRush
+      (false, '1010', 'Bank', 'asset', 'debit', true),
+      (false, '1020', 'Paystack balance', 'asset', 'debit', true),
+      (false, '2010', 'Unearned pass revenue', 'liability', 'credit', true),
+      (false, '2030', 'VAT payable', 'liability', 'credit', false),
+      (false, '3010', 'Retained earnings', 'equity', 'credit', true),
+      (false, '4010', 'Pass revenue', 'revenue', 'credit', true),
+      (false, '4020', 'Platform fees', 'revenue', 'credit', true),
+      (false, '4090', 'Refunds', 'revenue', 'debit', true),
+      (false, '5010', 'Payment processing fees', 'expense', 'debit', true),
+      (false, '5020', 'Chargebacks and disputes', 'expense', 'debit', true),
+      -- A school
+      (true, '1010', 'Paid to your bank', 'asset', 'debit', true),
+      (true, '1020', 'Due from Paystack', 'asset', 'debit', true),
+      (true, '4010', 'Pass sales', 'revenue', 'credit', true),
+      (true, '4090', 'Refunds and chargebacks', 'revenue', 'debit', true),
+      (true, '5010', 'DriveRush fee', 'expense', 'debit', true),
+      (true, '5020', 'Paystack fees', 'expense', 'debit', true)
+    ) as a(school, code, name, type, side, active)
+   where a.school = p_school
+  on conflict (book_id, code) do nothing;
+$$;
+
+-- DriveRush's own book, made with its chart the first time it is needed.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: ledger postings, ledger reports
+create or replace function private.ledger_platform_book()
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  select id into v_id from public.ledger_books where school_id is null;
+  if v_id is null then
+    insert into public.ledger_books (school_id, name) values (null, 'DriveRush')
+    on conflict do nothing
+    returning id into v_id;
+    if v_id is null then
+      select id into v_id from public.ledger_books where school_id is null;
+    end if;
+    perform private.ledger_seed_chart(v_id, false);
+  end if;
+  return v_id;
+end;
+$$;
+
+-- A school's book, made with its chart the first time it is needed.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: ledger postings
+create or replace function private.ledger_school_book(p_school_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  select id into v_id from public.ledger_books where school_id = p_school_id;
+  if v_id is null then
+    insert into public.ledger_books (school_id, name)
+    select s.id, s.name from public.schools as s where s.id = p_school_id
+    on conflict (school_id) do nothing
+    returning id into v_id;
+    if v_id is null then
+      select id into v_id from public.ledger_books where school_id = p_school_id;
+    end if;
+    if v_id is null then
+      raise exception 'not_found' using errcode = 'P0002';
+    end if;
+    perform private.ledger_seed_chart(v_id, true);
+  end if;
+  return v_id;
+end;
+$$;
+
+-- Whether the caller owns the school a book belongs to (row level security
+-- on ledger_accounts, which has no school column of its own).
+--
+-- Access:  authenticated (evaluated as the caller inside policies)
+-- Guard:   public (answers for the caller)
+-- Callers: RLS policy on ledger_accounts
+create or replace function private.owns_ledger_book(p_book_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.ledger_books as b
+     where b.id = p_book_id and b.school_id is not null
+       and private.is_school_owner(b.school_id)
+  );
+$$;
+
+-- The Nairobi date of a moment (books are kept in Kenyan days).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: ledger postings
+create or replace function private.nairobi_date(p_at timestamptz)
+returns date
+language sql
+immutable
+set search_path = ''
+as $$
+  select (p_at at time zone 'Africa/Nairobi')::date;
+$$;
+
+-- Whether the month a date falls in is open for entries.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.post_entry, private.ledger_entry_date
+create or replace function private.ledger_period_open(p_date date)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from public.ledger_periods as p
+     where p.month = date_trunc('month', p_date)::date and p.closed_at is not null
+  );
+$$;
+
+-- The date an event is booked on: its own, or today's when its month is
+-- already closed (a late webhook after month end goes in the open month).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: ledger postings
+create or replace function private.ledger_entry_date(p_at timestamptz)
+returns date
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when private.ledger_period_open(private.nairobi_date(p_at))
+              then private.nairobi_date(p_at)
+              else private.nairobi_date(now()) end;
+$$;
+
+-- The one way into the ledger: an entry and its lines, in one go.
+-- p_lines is [{ "code", "debit" | "credit", "payment_id", "branch_id",
+-- "learner_user_id", "memo" }]; zero lines are left out. The same
+-- p_key posts once: a second call returns the first entry. Balance is
+-- checked here and again by a deferred trigger at commit.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: ledger postings, admin_post_adjustment, admin_reverse_entry
+create or replace function private.post_entry(
+  p_book_id uuid,
+  p_entry_date date,
+  p_kind public.journal_kind,
+  p_memo text,
+  p_source_type text,
+  p_source_id uuid,
+  p_key text,
+  p_lines jsonb,
+  p_actor uuid default null,
+  p_reverses uuid default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_entry uuid;
+  v_school uuid;
+  v_line jsonb;
+  v_account uuid;
+  v_debit numeric(14, 2);
+  v_credit numeric(14, 2);
+  v_total_debit numeric(14, 2) := 0;
+  v_total_credit numeric(14, 2) := 0;
+  v_count integer := 0;
+begin
+  select id into v_entry from public.journal_entries where idempotency_key = p_key;
+  if v_entry is not null then
+    return v_entry;
+  end if;
+  if not private.ledger_period_open(p_entry_date) then
+    raise exception 'period_closed' using errcode = 'P0001';
+  end if;
+  select school_id into v_school from public.ledger_books where id = p_book_id;
+
+  for v_line in select * from jsonb_array_elements(p_lines) loop
+    v_debit := round(coalesce((v_line ->> 'debit')::numeric, 0), 2);
+    v_credit := round(coalesce((v_line ->> 'credit')::numeric, 0), 2);
+    if v_debit < 0 or v_credit < 0 or (v_debit > 0 and v_credit > 0) then
+      raise exception 'bad_line' using errcode = 'P0001';
+    end if;
+    continue when v_debit = 0 and v_credit = 0;
+    v_total_debit := v_total_debit + v_debit;
+    v_total_credit := v_total_credit + v_credit;
+    v_count := v_count + 1;
+  end loop;
+  if v_count = 0 then
+    return null;
+  end if;
+  if v_count < 2 or v_total_debit <> v_total_credit then
+    raise exception 'ledger_unbalanced' using errcode = 'P0001';
+  end if;
+
+  insert into public.journal_entries (
+    book_id, school_id, entry_date, kind, memo, source_type, source_id,
+    idempotency_key, reverses_entry_id, posted_by
+  ) values (
+    p_book_id, v_school, p_entry_date, p_kind, p_memo, p_source_type, p_source_id,
+    p_key, p_reverses, p_actor
+  )
+  returning id into v_entry;
+
+  for v_line in select * from jsonb_array_elements(p_lines) loop
+    v_debit := round(coalesce((v_line ->> 'debit')::numeric, 0), 2);
+    v_credit := round(coalesce((v_line ->> 'credit')::numeric, 0), 2);
+    continue when v_debit = 0 and v_credit = 0;
+    select a.id into v_account from public.ledger_accounts as a
+     where a.book_id = p_book_id and a.code = v_line ->> 'code' and a.is_active;
+    if v_account is null then
+      raise exception 'unknown_account' using errcode = 'P0001';
+    end if;
+    insert into public.journal_lines (
+      entry_id, book_id, school_id, account_id, debit_kes, credit_kes,
+      payment_id, branch_id, learner_user_id, memo
+    ) values (
+      v_entry, p_book_id, v_school, v_account, v_debit, v_credit,
+      nullif(v_line ->> 'payment_id', '')::uuid, nullif(v_line ->> 'branch_id', '')::uuid,
+      nullif(v_line ->> 'learner_user_id', '')::uuid, nullif(v_line ->> 'memo', '')
+    );
+  end loop;
+  return v_entry;
+end;
+$$;
+
+revoke all on function private.ledger_seed_chart(uuid, boolean) from public;
+revoke all on function private.owns_ledger_book(uuid) from public;
+revoke all on function private.ledger_platform_book() from public;
+revoke all on function private.ledger_school_book(uuid) from public;
+revoke all on function private.nairobi_date(timestamptz) from public;
+revoke all on function private.ledger_period_open(date) from public;
+revoke all on function private.ledger_entry_date(timestamptz) from public;
+revoke all on function private.post_entry(uuid, date, public.journal_kind, text, text, uuid, text, jsonb, uuid, uuid) from public;
+grant execute on function private.ledger_seed_chart(uuid, boolean) to service_role;
+grant execute on function private.owns_ledger_book(uuid) to service_role;
+grant execute on function private.ledger_platform_book() to service_role;
+grant execute on function private.ledger_school_book(uuid) to service_role;
+grant execute on function private.nairobi_date(timestamptz) to service_role;
+grant execute on function private.ledger_period_open(date) to service_role;
+grant execute on function private.ledger_entry_date(timestamptz) to service_role;
+grant execute on function private.post_entry(uuid, date, public.journal_kind, text, text, uuid, text, jsonb, uuid, uuid) to service_role;
+
+comment on function private.ledger_seed_chart(uuid, boolean) is
+  'Gives a book its chart of accounts (DriveRush''s, or a school''s statement accounts).';
+comment on function private.ledger_platform_book() is
+  'DriveRush''s ledger book, made with its chart the first time.';
+comment on function private.ledger_school_book(uuid) is
+  'A school''s ledger book, made with its chart the first time.';
+comment on function private.owns_ledger_book(uuid) is
+  'Whether the caller owns the school of this ledger book.';
+comment on function private.nairobi_date(timestamptz) is
+  'The Africa/Nairobi date of a moment.';
+comment on function private.ledger_period_open(date) is
+  'Whether the accounting month of a date is open.';
+comment on function private.ledger_entry_date(timestamptz) is
+  'The date an event is booked on: its own Nairobi date, or today when its month is closed.';
+comment on function private.post_entry(uuid, date, public.journal_kind, text, text, uuid, text, jsonb, uuid, uuid) is
+  'Posts one balanced journal entry with its lines, once per key; the only way into the ledger.';
+
+-- ── supabase/schemas/ledger/functions/ledger_postings.sql
+-- ===================================================
+-- FUNCTIONS: what each money event posts (docs/payments.md, "The books")
+-- ===================================================
+-- KES, two decimals. A school pass is split at Paystack: DriveRush's share
+-- never passes through the school, the school's share never passes through
+-- DriveRush (DriveRush books only its share, as an agent for the rest), and
+-- Paystack's fee comes out of the school's share (bearer: subaccount). On
+-- DriveRush's own pass, DriveRush pays the fee.
+
+-- A payment settled: the sale in DriveRush's book (its share, unearned
+-- until the pass's days pass) and, for a school pass, in the school's.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on payments (status succeeded)
+create or replace function private.ledger_post_sale(p_payment_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pay public.payments;
+  v_fee numeric(14, 2);
+  v_date date;
+  v_school_name text;
+begin
+  select * into v_pay from public.payments where id = p_payment_id;
+  if v_pay.id is null or v_pay.status <> 'succeeded' then
+    return;
+  end if;
+  v_fee := round(coalesce(v_pay.fee_kes, 0), 2);
+  v_date := private.ledger_entry_date(coalesce(v_pay.settled_at, now()));
+
+  if v_pay.school_id is null then
+    -- DriveRush's own pass: the learner's money waits at Paystack, less
+    -- its fee; all of it is unearned until the pass's days pass.
+    perform private.post_entry(
+      private.ledger_platform_book(), v_date, 'sale',
+      format('Pass sold, KES %s', v_pay.amount_kes), 'payment', v_pay.id,
+      'sale:platform:' || v_pay.id,
+      jsonb_build_array(
+        jsonb_build_object('code', '1020', 'debit', v_pay.amount_kes - v_fee,
+                           'payment_id', v_pay.id, 'learner_user_id', v_pay.payer_user_id),
+        jsonb_build_object('code', '5010', 'debit', v_fee, 'payment_id', v_pay.id),
+        jsonb_build_object('code', '2010', 'credit', v_pay.amount_kes, 'payment_id', v_pay.id)
+      ));
+    return;
+  end if;
+
+  select name into v_school_name from public.schools where id = v_pay.school_id;
+  -- DriveRush's share of a school pass: unearned platform fee.
+  perform private.post_entry(
+    private.ledger_platform_book(), v_date, 'sale',
+    format('Platform fee on a %s pass, KES %s', coalesce(v_school_name, 'school'), v_pay.driverush_share_kes),
+    'payment', v_pay.id, 'sale:platform:' || v_pay.id,
+    jsonb_build_array(
+      jsonb_build_object('code', '1020', 'debit', v_pay.driverush_share_kes,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
+                         'learner_user_id', v_pay.payer_user_id),
+      jsonb_build_object('code', '2010', 'credit', v_pay.driverush_share_kes, 'payment_id', v_pay.id)
+    ));
+  -- The school's statement: what the learner paid, DriveRush's fee,
+  -- Paystack's fee, and the rest due to the school from Paystack.
+  perform private.post_entry(
+    private.ledger_school_book(v_pay.school_id), v_date, 'sale',
+    format('Pass sold, KES %s', v_pay.amount_kes), 'payment', v_pay.id,
+    'sale:school:' || v_pay.id,
+    jsonb_build_array(
+      jsonb_build_object('code', '1020', 'debit', v_pay.school_share_kes - v_fee,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id,
+                         'learner_user_id', v_pay.payer_user_id),
+      jsonb_build_object('code', '5010', 'debit', v_pay.driverush_share_kes,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
+      jsonb_build_object('code', '5020', 'debit', v_fee,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
+      jsonb_build_object('code', '4010', 'credit', v_pay.amount_kes,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
+    ));
+end;
+$$;
+
+-- A pass from a payment started: DriveRush's share is earned over its days.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on learner_subscriptions (insert with a payment)
+create or replace function private.ledger_open_schedule(p_subscription_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.revenue_schedules (payment_id, revenue_code, amount_kes, starts_at, ends_at)
+  select p.id, case when p.school_id is null then '4010' else '4020' end,
+         p.driverush_share_kes, s.starts_at, s.ends_at
+    from public.learner_subscriptions as s
+    join public.payments as p on p.id = s.payment_id
+   where s.id = p_subscription_id and p.driverush_share_kes > 0
+  on conflict (payment_id) do nothing;
+$$;
+
+-- A settled payment refunded. DriveRush's own pass (a refund staff made):
+-- the unearned part comes off the liability, the earned part is a refund
+-- against revenue. A school pass is never refunded by DriveRush (owner,
+-- 2026-11-28); one that comes back anyway (a dispute, a chargeback) is a
+-- loss on DriveRush's share and comes off the school's due, flagged for
+-- staff to follow up.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on payments (succeeded to refunded)
+create or replace function private.ledger_post_refund(p_payment_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pay public.payments;
+  v_sched public.revenue_schedules;
+  v_earned numeric(14, 2);
+  v_unearned numeric(14, 2);
+  v_fee numeric(14, 2);
+  v_date date := private.ledger_entry_date(now());
+begin
+  select * into v_pay from public.payments where id = p_payment_id;
+  if v_pay.id is null or v_pay.status <> 'refunded' then
+    return;
+  end if;
+  v_fee := round(coalesce(v_pay.fee_kes, 0), 2);
+  -- Earn up to today first, so the split between earned and unearned is right.
+  perform private.ledger_recognise(private.nairobi_date(now()));
+  select * into v_sched from public.revenue_schedules where payment_id = v_pay.id for update;
+  v_earned := coalesce(v_sched.recognised_kes, v_pay.driverush_share_kes);
+  v_unearned := v_pay.driverush_share_kes - v_earned;
+  update public.revenue_schedules set status = 'stopped', updated_at = now()
+   where payment_id = v_pay.id and status <> 'stopped';
+
+  if v_pay.school_id is null then
+    perform private.post_entry(
+      private.ledger_platform_book(), v_date, 'refund',
+      format('Pass refunded, KES %s', v_pay.amount_kes), 'payment', v_pay.id,
+      'refund:platform:' || v_pay.id,
+      jsonb_build_array(
+        jsonb_build_object('code', '2010', 'debit', v_unearned, 'payment_id', v_pay.id),
+        jsonb_build_object('code', '4090', 'debit', v_earned, 'payment_id', v_pay.id),
+        jsonb_build_object('code', '1020', 'credit', v_pay.amount_kes,
+                           'payment_id', v_pay.id, 'learner_user_id', v_pay.payer_user_id)
+      ));
+    return;
+  end if;
+
+  perform private.post_entry(
+    private.ledger_platform_book(), v_date, 'chargeback',
+    'School pass reversed at Paystack (dispute or refund): follow up', 'payment', v_pay.id,
+    'chargeback:platform:' || v_pay.id,
+    jsonb_build_array(
+      jsonb_build_object('code', '2010', 'debit', v_unearned, 'payment_id', v_pay.id),
+      jsonb_build_object('code', '5020', 'debit', v_earned, 'payment_id', v_pay.id),
+      jsonb_build_object('code', '1020', 'credit', v_pay.driverush_share_kes,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
+    ));
+  perform private.post_entry(
+    private.ledger_school_book(v_pay.school_id), v_date, 'chargeback',
+    'Pass reversed at Paystack (dispute or refund)', 'payment', v_pay.id,
+    'chargeback:school:' || v_pay.id,
+    jsonb_build_array(
+      jsonb_build_object('code', '4090', 'debit', v_pay.school_share_kes - v_fee,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id),
+      jsonb_build_object('code', '1020', 'credit', v_pay.school_share_kes - v_fee,
+                         'payment_id', v_pay.id, 'branch_id', v_pay.branch_id)
+    ));
+end;
+$$;
+
+-- Earns what each running pass has earned by the end of p_as_of (Nairobi),
+-- straight-line over its own days, in one entry: unearned to revenue.
+-- Running it again the same day posts only what is new; a missed night is
+-- caught up the next. Returns how many passes moved.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: nightly job (server, service role), private.ledger_post_refund
+create or replace function private.ledger_recognise(p_as_of date)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_until timestamptz := ((p_as_of + 1)::timestamp at time zone 'Africa/Nairobi');
+  v_own numeric(14, 2);
+  v_fees numeric(14, 2);
+  v_count integer;
+begin
+  -- What each running pass has earned by then, and the move since last time.
+  with due as (
+    select r.id, r.revenue_code as code, r.recognised_kes as before,
+           case
+             when v_until >= r.ends_at then r.amount_kes
+             when v_until <= r.starts_at then 0::numeric
+             else least(r.amount_kes, round(r.amount_kes
+                    * extract(epoch from (v_until - r.starts_at))
+                    / extract(epoch from (r.ends_at - r.starts_at)), 2))
+           end as target
+      from public.revenue_schedules as r
+     where r.status = 'running'
+     for update of r
+  ),
+  moved as (
+    update public.revenue_schedules as r
+       set recognised_kes = d.target,
+           status = case when d.target >= r.amount_kes then 'done' else 'running' end,
+           updated_at = now()
+      from due as d
+     where r.id = d.id and d.target > d.before
+    returning d.code, d.target - d.before as delta
+  )
+  select count(*)::integer,
+         coalesce(sum(m.delta) filter (where m.code = '4010'), 0),
+         coalesce(sum(m.delta) filter (where m.code = '4020'), 0)
+    into v_count, v_own, v_fees
+    from moved as m;
+  if v_count = 0 then
+    return 0;
+  end if;
+
+  perform private.post_entry(
+    private.ledger_platform_book(), private.ledger_entry_date(v_until - interval '1 second'),
+    'recognition', format('Revenue earned to %s (%s passes)', p_as_of, v_count),
+    'schedule', null, 'recognition:' || p_as_of || ':' || txid_current() || ':' || clock_timestamp(),
+    jsonb_build_array(
+      jsonb_build_object('code', '2010', 'debit', v_own + v_fees),
+      jsonb_build_object('code', '4010', 'credit', v_own),
+      jsonb_build_object('code', '4020', 'credit', v_fees)
+    ));
+  return v_count;
+end;
+$$;
+
+-- A payout Paystack made to a bank (DriveRush's, or a school's subaccount):
+-- recorded once, posted as cash leaving Paystack for the bank, and checked
+-- against the sales it pays out when Paystack lists them. Returns its id.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: nightly job (server, service role)
+create or replace function private.ledger_record_settlement(
+  p_paystack_id text,
+  p_subaccount_code text,
+  p_amount_kes numeric,
+  p_fees_kes numeric,
+  p_settled_on date,
+  p_status text,
+  p_payment_refs text[],
+  p_raw jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_school uuid;
+  v_id uuid;
+  v_entry uuid;
+  v_expected numeric(14, 2);
+  v_book uuid;
+begin
+  if nullif(btrim(coalesce(p_subaccount_code, '')), '') is not null then
+    select ps.school_id into v_school from public.school_payment_settings as ps
+     where ps.paystack_subaccount_code = p_subaccount_code
+        or ps.pending_subaccount_code = p_subaccount_code
+     limit 1;
+    if v_school is null then
+      -- An old subaccount: the school its payments went to.
+      select p.school_id into v_school from public.payments as p
+       where p.provider_ref = any (coalesce(p_payment_refs, '{}')) and p.school_id is not null
+       limit 1;
+    end if;
+    if v_school is null then
+      raise exception 'unknown_subaccount' using errcode = 'P0001';
+    end if;
+  end if;
+
+  select id into v_id from public.paystack_settlements
+   where paystack_id = p_paystack_id and school_id is not distinct from v_school;
+  if v_id is not null then
+    return v_id;
+  end if;
+
+  if coalesce(array_length(p_payment_refs, 1), 0) > 0 then
+    select round(sum(case
+             when v_school is null and p.school_id is null then p.amount_kes - coalesce(p.fee_kes, 0)
+             when v_school is null then p.driverush_share_kes
+             else p.school_share_kes - coalesce(p.fee_kes, 0)
+           end), 2)
+      into v_expected
+      from public.payments as p
+     where p.provider_ref = any (p_payment_refs)
+       and (v_school is null or p.school_id = v_school);
+  end if;
+
+  insert into public.paystack_settlements (
+    paystack_id, school_id, subaccount_code, amount_kes, fees_kes, settled_on,
+    status, expected_kes, payment_refs, raw
+  ) values (
+    p_paystack_id, v_school, nullif(btrim(coalesce(p_subaccount_code, '')), ''),
+    round(p_amount_kes, 2), round(coalesce(p_fees_kes, 0), 2), p_settled_on,
+    p_status, v_expected, coalesce(p_payment_refs, '{}'), p_raw
+  )
+  returning id into v_id;
+
+  if p_status = 'success' and p_amount_kes > 0 then
+    v_book := case when v_school is null then private.ledger_platform_book()
+                   else private.ledger_school_book(v_school) end;
+    v_entry := private.post_entry(
+      v_book, private.ledger_entry_date((p_settled_on + 1)::timestamp at time zone 'Africa/Nairobi' - interval '1 second'),
+      'payout', format('Paystack paid out KES %s to the bank', round(p_amount_kes, 2)),
+      'settlement', v_id, 'payout:' || v_book || ':' || p_paystack_id,
+      jsonb_build_array(
+        jsonb_build_object('code', '1010', 'debit', round(p_amount_kes, 2)),
+        jsonb_build_object('code', '1020', 'credit', round(p_amount_kes, 2))
+      ));
+    update public.paystack_settlements set entry_id = v_entry where id = v_id;
+  end if;
+  return v_id;
+end;
+$$;
+
+revoke all on function private.ledger_post_sale(uuid) from public;
+revoke all on function private.ledger_open_schedule(uuid) from public;
+revoke all on function private.ledger_post_refund(uuid) from public;
+revoke all on function private.ledger_recognise(date) from public;
+revoke all on function private.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) from public;
+grant execute on function private.ledger_post_sale(uuid) to service_role;
+grant execute on function private.ledger_open_schedule(uuid) to service_role;
+grant execute on function private.ledger_post_refund(uuid) to service_role;
+grant execute on function private.ledger_recognise(date) to service_role;
+grant execute on function private.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) to service_role;
+
+comment on function private.ledger_post_sale(uuid) is
+  'Posts a settled payment: DriveRush''s share as unearned revenue, and the school''s statement for a school pass.';
+comment on function private.ledger_open_schedule(uuid) is
+  'Starts earning a paid pass''s DriveRush share over the pass''s own days.';
+comment on function private.ledger_post_refund(uuid) is
+  'Posts a refunded payment: a refund of an own pass, or a chargeback on a school pass (flagged).';
+comment on function private.ledger_recognise(date) is
+  'Nightly: moves what passes earned by the end of a Nairobi day from unearned to revenue.';
+comment on function private.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) is
+  'Nightly: records a Paystack payout once and posts it from Paystack to the bank, checked against its sales.';
+
+-- Public wrappers the nightly job calls through the Data API (service role).
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: nightly job (server, service role)
+create or replace function public.ledger_recognise(p_as_of date)
+returns integer
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.ledger_recognise(p_as_of);
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: nightly job (server, service role)
+create or replace function public.ledger_record_settlement(
+  p_paystack_id text,
+  p_subaccount_code text,
+  p_amount_kes numeric,
+  p_fees_kes numeric,
+  p_settled_on date,
+  p_status text,
+  p_payment_refs text[],
+  p_raw jsonb
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.ledger_record_settlement(p_paystack_id, p_subaccount_code, p_amount_kes,
+                                          p_fees_kes, p_settled_on, p_status, p_payment_refs, p_raw);
+$$;
+
+revoke all on function public.ledger_recognise(date) from public;
+revoke all on function public.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) from public;
+grant execute on function public.ledger_recognise(date) to service_role;
+grant execute on function public.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) to service_role;
+
+comment on function public.ledger_recognise(date) is
+  'Nightly: moves what passes earned by the end of a Nairobi day from unearned to revenue.';
+comment on function public.ledger_record_settlement(text, text, numeric, numeric, date, text, text[], jsonb) is
+  'Nightly: records a Paystack payout once and posts it from Paystack to the bank.';
+
+-- ── supabase/schemas/ledger/functions/ledger_admin.sql
+-- ===================================================
+-- FUNCTIONS: the ledger for DriveRush staff and school owners
+-- ===================================================
+-- Writes are DriveRush su's alone (adjusting entries, reversals, closing
+-- and reopening months). Reads are security invoker: row level security on
+-- the ledger tables decides the book (staff every book, a school's owner
+-- their school's, nobody else any).
+
+-- An adjusting entry by hand: it must balance, needs a reason, and is never
+-- dated in a closed month. Lines as private.post_entry takes them.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function private.admin_post_adjustment(
+  p_book_id uuid,
+  p_entry_date date,
+  p_memo text,
+  p_lines jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_entry uuid;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.ledger_books where id = p_book_id) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if char_length(btrim(coalesce(p_memo, ''))) < 5 then
+    raise exception 'reason_required' using errcode = 'P0001';
+  end if;
+  if p_entry_date > private.nairobi_date(now()) then
+    raise exception 'future_date' using errcode = 'P0001';
+  end if;
+  v_entry := private.post_entry(
+    p_book_id, p_entry_date, 'adjustment', btrim(p_memo), 'manual', null,
+    'manual:' || gen_random_uuid(), p_lines, auth.uid());
+  if v_entry is null then
+    raise exception 'ledger_unbalanced' using errcode = 'P0001';
+  end if;
+  return v_entry;
+end;
+$$;
+
+-- Reverses an entry: the same lines on the other side, today, once.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function private.admin_reverse_entry(p_entry_id uuid, p_memo text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_entry public.journal_entries;
+  v_lines jsonb;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v_entry from public.journal_entries where id = p_entry_id;
+  if v_entry.id is null then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if v_entry.kind = 'reversal' then
+    raise exception 'cannot_reverse_reversal' using errcode = 'P0001';
+  end if;
+  if char_length(btrim(coalesce(p_memo, ''))) < 5 then
+    raise exception 'reason_required' using errcode = 'P0001';
+  end if;
+  select jsonb_agg(jsonb_build_object(
+           'code', a.code, 'debit', l.credit_kes, 'credit', l.debit_kes,
+           'payment_id', l.payment_id, 'branch_id', l.branch_id,
+           'learner_user_id', l.learner_user_id))
+    into v_lines
+    from public.journal_lines as l
+    join public.ledger_accounts as a on a.id = l.account_id
+   where l.entry_id = p_entry_id;
+  return private.post_entry(
+    v_entry.book_id, private.nairobi_date(now()), 'reversal', btrim(p_memo), 'entry',
+    p_entry_id, 'reversal:' || p_entry_id, v_lines, auth.uid(), p_entry_id);
+end;
+$$;
+
+-- Closes a month: no entry may be dated inside it after this.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function private.admin_close_period(p_month date, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_month date := date_trunc('month', p_month)::date;
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_month >= date_trunc('month', private.nairobi_date(now()))::date then
+    raise exception 'month_not_over' using errcode = 'P0001';
+  end if;
+  if char_length(btrim(coalesce(p_reason, ''))) < 2 then
+    raise exception 'reason_required' using errcode = 'P0001';
+  end if;
+  insert into public.ledger_periods (month, closed_at, closed_by, close_reason)
+  values (v_month, now(), auth.uid(), btrim(p_reason))
+  on conflict (month) do update
+    set closed_at = now(), closed_by = auth.uid(), close_reason = btrim(p_reason),
+        updated_at = now()
+  where public.ledger_periods.closed_at is null;
+end;
+$$;
+
+-- Opens a closed month again, with the reason kept.
+--
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function private.admin_reopen_period(p_month date, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_su() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if char_length(btrim(coalesce(p_reason, ''))) < 5 then
+    raise exception 'reason_required' using errcode = 'P0001';
+  end if;
+  update public.ledger_periods
+     set closed_at = null, reopened_at = now(), reopened_by = auth.uid(),
+         reopen_reason = btrim(p_reason), updated_at = now()
+   where month = date_trunc('month', p_month)::date and closed_at is not null;
+  if not found then
+    raise exception 'not_closed' using errcode = 'P0001';
+  end if;
+end;
+$$;
+
+-- The trial balance of a book on a date: every account's debits, credits
+-- and balance (on its normal side). Rows the caller may not read are not
+-- counted (row level security), so another book comes back empty.
+--
+-- Access:  authenticated (staff: any book; a school owner: their school's)
+-- Guard:   public (security invoker: row level security picks the book)
+-- Callers: DriveRush console, school dashboard (session)
+create or replace function public.ledger_trial_balance(p_book_id uuid, p_as_of date)
+returns table (
+  code text,
+  name text,
+  type public.ledger_account_type,
+  normal_side public.ledger_side,
+  debit_kes numeric,
+  credit_kes numeric,
+  balance_kes numeric
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select a.code, a.name, a.type, a.normal_side,
+         coalesce(sum(l.debit_kes), 0), coalesce(sum(l.credit_kes), 0),
+         case when a.normal_side = 'debit'
+              then coalesce(sum(l.debit_kes), 0) - coalesce(sum(l.credit_kes), 0)
+              else coalesce(sum(l.credit_kes), 0) - coalesce(sum(l.debit_kes), 0) end
+    from public.ledger_accounts as a
+    left join public.journal_lines as l
+      on l.account_id = a.id
+     and exists (select 1 from public.journal_entries as e
+                  where e.id = l.entry_id and e.entry_date <= p_as_of)
+   where a.book_id = p_book_id
+   group by a.id, a.code, a.name, a.type, a.normal_side
+   order by a.code;
+$$;
+
+-- Every account's movements per month (the income statement by month, and
+-- the activity behind each balance).
+--
+-- Access:  authenticated (staff: any book; a school owner: their school's)
+-- Guard:   public (security invoker: row level security picks the book)
+-- Callers: DriveRush console, school dashboard (session)
+create or replace function public.ledger_monthly(p_book_id uuid, p_from date, p_to date)
+returns table (
+  month date,
+  code text,
+  name text,
+  type public.ledger_account_type,
+  debit_kes numeric,
+  credit_kes numeric
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select date_trunc('month', e.entry_date)::date, a.code, a.name, a.type,
+         sum(l.debit_kes), sum(l.credit_kes)
+    from public.journal_lines as l
+    join public.journal_entries as e on e.id = l.entry_id
+    join public.ledger_accounts as a on a.id = l.account_id
+   where l.book_id = p_book_id and e.entry_date between p_from and p_to
+   group by 1, a.code, a.name, a.type
+   order by 1, a.code;
+$$;
+
+-- Public wrappers for the su writes.
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function public.admin_post_adjustment(
+  p_book_id uuid,
+  p_entry_date date,
+  p_memo text,
+  p_lines jsonb
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_post_adjustment(p_book_id, p_entry_date, p_memo, p_lines);
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function public.admin_reverse_entry(p_entry_id uuid, p_memo text)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_reverse_entry(p_entry_id, p_memo);
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function public.admin_close_period(p_month date, p_reason text)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_close_period(p_month, p_reason);
+$$;
+
+-- Access:  authenticated (DriveRush su)
+-- Guard:   su (the private body checks private.is_su)
+-- Callers: DriveRush console (session)
+create or replace function public.admin_reopen_period(p_month date, p_reason text)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_reopen_period(p_month, p_reason);
+$$;
+
+revoke all on function private.admin_post_adjustment(uuid, date, text, jsonb) from public;
+revoke all on function private.admin_reverse_entry(uuid, text) from public;
+revoke all on function private.admin_close_period(date, text) from public;
+revoke all on function private.admin_reopen_period(date, text) from public;
+revoke all on function public.admin_post_adjustment(uuid, date, text, jsonb) from public;
+revoke all on function public.admin_reverse_entry(uuid, text) from public;
+revoke all on function public.admin_close_period(date, text) from public;
+revoke all on function public.admin_reopen_period(date, text) from public;
+revoke all on function public.ledger_trial_balance(uuid, date) from public;
+revoke all on function public.ledger_monthly(uuid, date, date) from public;
+grant execute on function private.admin_post_adjustment(uuid, date, text, jsonb) to service_role;
+grant execute on function private.admin_reverse_entry(uuid, text) to service_role;
+grant execute on function private.admin_close_period(date, text) to service_role;
+grant execute on function private.admin_reopen_period(date, text) to service_role;
+grant execute on function public.admin_post_adjustment(uuid, date, text, jsonb) to service_role;
+grant execute on function public.admin_reverse_entry(uuid, text) to service_role;
+grant execute on function public.admin_close_period(date, text) to service_role;
+grant execute on function public.admin_reopen_period(date, text) to service_role;
+grant execute on function public.ledger_trial_balance(uuid, date) to service_role;
+grant execute on function public.ledger_monthly(uuid, date, date) to service_role;
+
+comment on function private.admin_post_adjustment(uuid, date, text, jsonb) is
+  'DriveRush su: a balanced adjusting entry with a reason, never in a closed month.';
+comment on function public.admin_post_adjustment(uuid, date, text, jsonb) is
+  'DriveRush su: a balanced adjusting entry with a reason, never in a closed month.';
+comment on function private.admin_reverse_entry(uuid, text) is
+  'DriveRush su: reverses an entry today (each entry once).';
+comment on function public.admin_reverse_entry(uuid, text) is
+  'DriveRush su: reverses an entry today (each entry once).';
+comment on function private.admin_close_period(date, text) is
+  'DriveRush su: closes a past month to new entries.';
+comment on function public.admin_close_period(date, text) is
+  'DriveRush su: closes a past month to new entries.';
+comment on function private.admin_reopen_period(date, text) is
+  'DriveRush su: reopens a closed month, with a reason.';
+comment on function public.admin_reopen_period(date, text) is
+  'DriveRush su: reopens a closed month, with a reason.';
+comment on function public.ledger_trial_balance(uuid, date) is
+  'A book''s trial balance on a date (row level security picks the book).';
+comment on function public.ledger_monthly(uuid, date, date) is
+  'A book''s debits and credits per account per month (row level security picks the book).';
+
 -- ── supabase/schemas/profiles/triggers/auth_users_triggers.sql
 -- ===================================================
 -- TRIGGERS: auth.users and profiles
@@ -5389,6 +7222,165 @@ create or replace trigger school_payment_settings_set_updated_at
 create or replace trigger learner_progress_set_updated_at
   before update on public.learner_progress
   for each row execute function private.set_updated_at();
+
+-- ── supabase/schemas/ledger/triggers/ledger_triggers.sql
+-- ===================================================
+-- TRIGGERS: the ledger keeps its rules, and money events post themselves
+-- ===================================================
+
+-- An entry balances: at commit, its lines' debits equal its credits, and it
+-- has at least two (a deferred constraint trigger, so post_entry can write
+-- the entry, then its lines).
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: constraint triggers on journal_entries, journal_lines
+create or replace function private.ledger_check_balanced()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  -- A line names its entry; an entry is its own.
+  v_entry uuid := coalesce((to_jsonb(new) ->> 'entry_id')::uuid, (to_jsonb(new) ->> 'id')::uuid);
+  v_debit numeric;
+  v_credit numeric;
+  v_lines integer;
+begin
+  -- Gone again in the same transaction (a whole book removed with its school).
+  if not exists (select 1 from public.journal_entries where id = v_entry) then
+    return null;
+  end if;
+  select coalesce(sum(debit_kes), 0), coalesce(sum(credit_kes), 0), count(*)
+    into v_debit, v_credit, v_lines
+    from public.journal_lines where entry_id = v_entry;
+  if v_lines < 2 or v_debit <> v_credit then
+    raise exception 'ledger_unbalanced' using errcode = 'P0001';
+  end if;
+  return null;
+end;
+$$;
+
+create constraint trigger journal_entries_balanced
+  after insert on public.journal_entries
+  deferrable initially deferred
+  for each row execute function private.ledger_check_balanced();
+
+create constraint trigger journal_lines_balanced
+  after insert on public.journal_lines
+  deferrable initially deferred
+  for each row execute function private.ledger_check_balanced();
+
+-- Entries and lines are never changed. They are removed only with their
+-- whole book, when the school itself is removed (the test suites' clean-up;
+-- the app archives schools and never deletes one).
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: triggers on journal_entries, journal_lines, ledger_books
+create or replace function private.ledger_immutable()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' and old.school_id is not null
+     and not exists (select 1 from public.schools where id = old.school_id) then
+    return old;
+  end if;
+  raise exception 'ledger_immutable' using errcode = 'P0001';
+end;
+$$;
+
+create or replace trigger journal_entries_immutable
+  before update or delete on public.journal_entries
+  for each row execute function private.ledger_immutable();
+
+create or replace trigger journal_lines_immutable
+  before update or delete on public.journal_lines
+  for each row execute function private.ledger_immutable();
+
+create or replace trigger ledger_books_immutable
+  before update or delete on public.ledger_books
+  for each row execute function private.ledger_immutable();
+
+-- A payment settles or is refunded: its entries post in the same
+-- transaction (settle_payment, refund_payment, the seed alike).
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on payments
+create or replace function private.ledger_on_payment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status = 'succeeded'
+     and (tg_op = 'INSERT' or old.status is distinct from 'succeeded') then
+    perform private.ledger_post_sale(new.id);
+  elsif new.status = 'refunded' and tg_op = 'UPDATE' and old.status = 'succeeded' then
+    perform private.ledger_post_refund(new.id);
+  end if;
+  return null;
+end;
+$$;
+
+create or replace trigger payments_post_to_ledger
+  after insert or update of status on public.payments
+  for each row execute function private.ledger_on_payment();
+
+-- A pass bought with a payment starts: its DriveRush share starts earning.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on learner_subscriptions
+create or replace function private.ledger_on_subscription()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.payment_id is not null then
+    perform private.ledger_open_schedule(new.id);
+  end if;
+  return null;
+end;
+$$;
+
+create or replace trigger learner_subscriptions_open_schedule
+  after insert on public.learner_subscriptions
+  for each row execute function private.ledger_on_subscription();
+
+create or replace trigger revenue_schedules_set_updated_at
+  before update on public.revenue_schedules
+  for each row execute function private.set_updated_at();
+
+create or replace trigger ledger_periods_set_updated_at
+  before update on public.ledger_periods
+  for each row execute function private.set_updated_at();
+
+revoke all on function private.ledger_check_balanced() from public;
+revoke all on function private.ledger_immutable() from public;
+revoke all on function private.ledger_on_payment() from public;
+revoke all on function private.ledger_on_subscription() from public;
+grant execute on function private.ledger_check_balanced() to service_role;
+grant execute on function private.ledger_immutable() to service_role;
+grant execute on function private.ledger_on_payment() to service_role;
+grant execute on function private.ledger_on_subscription() to service_role;
+
+comment on function private.ledger_check_balanced() is
+  'Trigger (deferred): a journal entry has two or more lines and its debits equal its credits.';
+comment on function private.ledger_immutable() is
+  'Trigger: journal entries, lines and books are never changed; removed only with their school.';
+comment on function private.ledger_on_payment() is
+  'Trigger: posts a payment''s sale when it settles and its refund or chargeback when refunded.';
+comment on function private.ledger_on_subscription() is
+  'Trigger: a pass bought with a payment starts earning its DriveRush share.';
 
 -- ── supabase/schemas/profiles/rls/profiles_rls.sql
 -- ===================================================
@@ -5458,7 +7450,7 @@ create policy "school_branches: staff, members and linked learners read"
 -- ACCESS: public.school_members
 -- ===================================================
 -- Reads:  DriveRush staff; the school's owner and admins.
--- Writes: No client: admin_create_school, admin_transfer_school_owner
+-- Writes: No client: admin_create_school, admin_hand_over_school
 --         (staff); school_add_admin and school_remove_admin (owner).
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_members enable row level security;
@@ -5484,7 +7476,7 @@ create policy "school_member_branches: staff and members read"
 -- ===================================================
 -- Reads:  DriveRush staff; the school's owner.
 -- Writes: No client: school_add_admin, school_cancel_member_invite (owner),
---         admin_create_school, admin_transfer_school_owner (staff);
+--         admin_create_school, admin_hand_over_school (staff);
 --         match_pending_invites on confirmation.
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_member_invites enable row level security;
@@ -5705,6 +7697,55 @@ create policy "learner_progress: delete own"
   on public.learner_progress for delete to authenticated
   using (user_id = (select auth.uid()));
 
+-- ── supabase/schemas/ledger/rls/ledger_rls.sql
+-- ===================================================
+-- ACCESS: the ledger tables
+-- ===================================================
+-- Reads:  DriveRush staff read every book; a school's owner reads their
+--         school's book (its accounts, entries, lines and payouts), never
+--         DriveRush's; branch admins and learners read none of it.
+-- Writes: No client: private.post_entry (through the money events and the
+--         su functions) and the nightly job (service role).
+-- Grants: anon: none; authenticated: SELECT
+
+alter table public.ledger_books enable row level security;
+create policy "ledger_books: staff or the school's owner read"
+  on public.ledger_books for select to authenticated
+  using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
+
+alter table public.ledger_accounts enable row level security;
+create policy "ledger_accounts: staff or the book's school owner read"
+  on public.ledger_accounts for select to authenticated
+  using (
+    (select private.is_staff())
+    or private.owns_ledger_book(book_id)
+  );
+
+alter table public.journal_entries enable row level security;
+create policy "journal_entries: staff or the school's owner read"
+  on public.journal_entries for select to authenticated
+  using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
+
+alter table public.journal_lines enable row level security;
+create policy "journal_lines: staff or the school's owner read"
+  on public.journal_lines for select to authenticated
+  using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
+
+alter table public.ledger_periods enable row level security;
+create policy "ledger_periods: staff read"
+  on public.ledger_periods for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.revenue_schedules enable row level security;
+create policy "revenue_schedules: staff read"
+  on public.revenue_schedules for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.paystack_settlements enable row level security;
+create policy "paystack_settlements: staff or the school's owner read"
+  on public.paystack_settlements for select to authenticated
+  using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
+
 -- ── supabase/schemas/realtime/school_broadcasts.sql
 -- ===================================================
 -- REALTIME: dashboards that update themselves (owner, 2026-11-26)
@@ -5869,6 +7910,7 @@ grant execute on function private.is_active_school(uuid) to anon, authenticated;
 -- table, so any signed-in caller may run them.
 grant execute on function private.valid_hex_colour(text) to authenticated;
 grant execute on function private.valid_media_path(text, uuid) to authenticated;
+grant execute on function private.is_livery_path(text) to authenticated;
 grant execute on function private.valid_media_paths(jsonb, uuid) to authenticated;
 grant execute on function private.valid_media_ref(jsonb, uuid) to authenticated;
 grant execute on function private.valid_paint(jsonb, uuid) to authenticated;
@@ -5880,6 +7922,10 @@ grant execute on function public.learner_accept_school_link(uuid) to authenticat
 grant execute on function private.learner_accept_school_link(uuid) to authenticated;
 grant execute on function public.learner_decline_school_link(uuid) to authenticated;
 grant execute on function private.learner_decline_school_link(uuid) to authenticated;
+grant execute on function public.my_school_invites() to authenticated;
+grant execute on function private.my_school_invites() to authenticated;
+grant execute on function public.learner_leave_school(uuid) to authenticated;
+grant execute on function private.learner_leave_school(uuid) to authenticated;
 grant execute on function public.pass_school_by_code(text) to authenticated;
 grant execute on function private.pass_school_by_code(text) to authenticated;
 grant execute on function public.start_pass_checkout(text, text, uuid) to authenticated;
@@ -5906,6 +7952,12 @@ grant execute on function public.school_cancel_member_invite(uuid) to authentica
 grant execute on function private.school_cancel_member_invite(uuid) to authenticated;
 grant execute on function public.school_add_student(uuid, text) to authenticated;
 grant execute on function private.school_add_student(uuid, text) to authenticated;
+grant execute on function public.school_add_students(uuid, text[]) to authenticated;
+grant execute on function private.school_add_students(uuid, text[]) to authenticated;
+grant execute on function public.school_renew_student_link(uuid) to authenticated;
+grant execute on function private.school_renew_student_link(uuid) to authenticated;
+grant execute on function public.school_leave_as_admin(uuid) to authenticated;
+grant execute on function private.school_leave_as_admin(uuid) to authenticated;
 grant execute on function public.school_release_student(uuid) to authenticated;
 grant execute on function private.school_release_student(uuid) to authenticated;
 grant execute on function public.school_cancel_student_invite(uuid) to authenticated;
@@ -5932,8 +7984,6 @@ grant execute on function public.admin_create_school(text, text, text) to authen
 grant execute on function private.admin_create_school(text, text, text) to authenticated;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to authenticated;
-grant execute on function public.admin_transfer_school_owner(uuid, text) to authenticated;
-grant execute on function private.admin_transfer_school_owner(uuid, text) to authenticated;
 grant execute on function public.admin_hand_over_school(uuid, text, boolean) to authenticated;
 grant execute on function private.admin_hand_over_school(uuid, text, boolean) to authenticated;
 grant execute on function public.admin_list_schools(text, text, text, text, integer, integer) to authenticated;
@@ -5967,6 +8017,21 @@ grant execute on function private.revoke_platform_role(uuid, public.app_role) to
 
 -- ── 7. Supabase Auth ────────────────────────────────────────────────────
 grant execute on function public.custom_access_token_hook(jsonb) to supabase_auth_admin;
+
+-- ── The ledger ──────────────────────────────────────────────────────────
+-- Its policy helper; the reports (security invoker: row level security
+-- picks the book); DriveRush su's writes (each checks private.is_su).
+grant execute on function private.owns_ledger_book(uuid) to authenticated;
+grant execute on function public.ledger_trial_balance(uuid, date) to authenticated;
+grant execute on function public.ledger_monthly(uuid, date, date) to authenticated;
+grant execute on function public.admin_post_adjustment(uuid, date, text, jsonb) to authenticated;
+grant execute on function private.admin_post_adjustment(uuid, date, text, jsonb) to authenticated;
+grant execute on function public.admin_reverse_entry(uuid, text) to authenticated;
+grant execute on function private.admin_reverse_entry(uuid, text) to authenticated;
+grant execute on function public.admin_close_period(date, text) to authenticated;
+grant execute on function private.admin_close_period(date, text) to authenticated;
+grant execute on function public.admin_reopen_period(date, text) to authenticated;
+grant execute on function private.admin_reopen_period(date, text) to authenticated;
 
 -- ── supabase/schemas/_grants/table_privileges.sql
 -- ===================================================
@@ -6020,7 +8085,13 @@ grant delete on public.school_liveries to authenticated;
 -- ── 4. authenticated: reads (row level security picks the rows) ─────────
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
-grant select on public.payments to authenticated;
+-- Payments: every column but the raw Paystack bodies, the checkout page and
+-- the payer's account id (an owner reads the school's payments; the payer's
+-- email comes from school_earnings): the pen test, 2026-11-28.
+grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes,
+              school_share_kes, fee_kes, provider, provider_ref, status, created_at,
+              settled_at)
+  on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;
 grant select on public.school_branches to authenticated;
@@ -6033,6 +8104,14 @@ grant select on public.school_student_links to authenticated;
 grant select on public.school_subscriptions to authenticated;
 grant select on public.schools to authenticated;
 grant select on public.user_roles to authenticated;
+-- The ledger: row level security picks the book (staff all, an owner theirs).
+grant select on public.ledger_books to authenticated;
+grant select on public.ledger_accounts to authenticated;
+grant select on public.journal_entries to authenticated;
+grant select on public.journal_lines to authenticated;
+grant select on public.ledger_periods to authenticated;
+grant select on public.revenue_schedules to authenticated;
+grant select on public.paystack_settlements to authenticated;
 
 -- ── 5. authenticated: the only direct writes ────────────────────────────
 -- A learner's own profile fields.
@@ -6076,7 +8155,9 @@ on conflict (id) do update
 -- ACCESS: storage.objects in school-media
 -- ===================================================
 -- Reads:  anyone, by public URL (no policy needed); listing: staff only.
--- Writes: DriveRush staff only. School owners' logos go through the server.
+-- Writes: DriveRush staff, livery files only, in a school's own folder
+--         (<school_id>/livery/<sha256, 16 hex>.<webp|png|jpg>). Logos, the
+--         owner's and staff's alike, go through the server (service role).
 drop policy if exists "school-media: staff list" on storage.objects;
 create policy "school-media: staff list"
   on storage.objects for select to authenticated
@@ -6085,15 +8166,15 @@ create policy "school-media: staff list"
 drop policy if exists "school-media: staff upload" on storage.objects;
 create policy "school-media: staff upload"
   on storage.objects for insert to authenticated
-  with check (bucket_id = 'school-media' and (select private.is_staff()));
+  with check (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name));
 
 drop policy if exists "school-media: staff replace" on storage.objects;
 create policy "school-media: staff replace"
   on storage.objects for update to authenticated
-  using (bucket_id = 'school-media' and (select private.is_staff()))
-  with check (bucket_id = 'school-media' and (select private.is_staff()));
+  using (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name))
+  with check (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name));
 
 drop policy if exists "school-media: staff delete" on storage.objects;
 create policy "school-media: staff delete"
   on storage.objects for delete to authenticated
-  using (bucket_id = 'school-media' and (select private.is_staff()));
+  using (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name));

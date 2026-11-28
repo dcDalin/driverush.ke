@@ -1,7 +1,7 @@
 -- ===================================================
 -- FUNCTIONS: a school adds and releases students
 -- ===================================================
--- The owner (any branch) or an admin of the branch (or DriveRush staff).
+-- The owner (any branch) or an admin of the branch; never DriveRush staff.
 
 -- Adds a learner's email to a branch and returns the link id. The month
 -- starts now if a confirmed account has the email, it has no current school
@@ -10,8 +10,8 @@
 -- (already_linked); one still waiting is sent again (private.invite_resend
 -- limits) and renewed for 30 days.
 --
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   admin (private.can_manage_branch: owner, admin of the branch, or staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
+-- Guard:   admin (private.can_manage_branch: owner or admin of the branch, school active)
 -- Callers: school dashboard (session)
 create or replace function private.school_add_student(p_branch_id uuid, p_email text)
 returns uuid
@@ -24,7 +24,6 @@ declare
   v_branch public.school_branches;
   v_link_id uuid;
   v_open public.school_student_links;
-  v_user_id uuid;
 begin
   if not private.can_manage_branch(p_branch_id) then
     raise exception 'forbidden' using errcode = '42501';
@@ -61,23 +60,24 @@ begin
     return v_open.id;
   end if;
 
-  v_user_id := private.confirmed_user_id(v_email);
-
-  insert into public.school_student_links (school_id, branch_id, email, user_id, added_by)
-  values (v_branch.school_id, p_branch_id, v_email, v_user_id, auth.uid())
-  returning id into v_link_id;
-
-  if v_user_id is not null then
-    perform private.close_expired_links(v_user_id, null);
-    if private.current_link_id(v_user_id) is null
-       and not exists (
-         select 1 from public.school_student_links
-          where user_id = v_user_id and status = 'pending' and id <> v_link_id
-            and expires_at > now()
-       ) then
-      perform private.activate_link(v_link_id, v_user_id);
-    end if;
+  -- A school invites at most so many new students a day (each one is an
+  -- email to any address): the pen test, 2026-11-28.
+  if (select count(*) from public.school_student_links as l
+       where l.school_id = v_branch.school_id
+         and l.added_at >= private.nairobi_day_start(now()))
+     >= private.student_invite_daily_cap() then
+    raise exception 'invite_limit' using errcode = 'P0001';
   end if;
+
+  -- Always an invite, never a link that starts by itself (owner,
+  -- 2026-11-28): a learner who already has an account says yes before the
+  -- school sees their progress, and the school is never told whether an
+  -- email has an account (no user_id until the learner joins). Someone who
+  -- signs up after this starts on their own if it is their only school
+  -- (private.match_pending_invites).
+  insert into public.school_student_links (school_id, branch_id, email, added_by)
+  values (v_branch.school_id, p_branch_id, v_email, auth.uid())
+  returning id into v_link_id;
 
   return v_link_id;
 end;
@@ -85,7 +85,7 @@ $$;
 
 -- Ends a learner's current link with this school now.
 --
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on the link's branch)
 -- Callers: school dashboard (session)
 create or replace function private.school_release_student(p_link_id uuid)
@@ -107,7 +107,7 @@ $$;
 
 -- Withdraws a link that has not started.
 --
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on the link's branch)
 -- Callers: school dashboard (session)
 create or replace function private.school_cancel_student_invite(p_link_id uuid)
@@ -135,7 +135,7 @@ $$;
 -- Moves an open link to another branch of the same school. The caller must
 -- work in both branches.
 --
--- Access:  authenticated (school owner, admin of both branches, or DriveRush staff)
+-- Access:  authenticated (school owner or admin of both branches, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on both branches)
 -- Callers: school dashboard (session)
 create or replace function private.school_move_student_branch(p_link_id uuid, p_branch_id uuid)
@@ -166,7 +166,7 @@ begin
 end;
 $$;
 
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch)
 -- Callers: school dashboard (session)
 create or replace function public.school_add_student(p_branch_id uuid, p_email text)
@@ -178,7 +178,7 @@ as $$
   select private.school_add_student(p_branch_id, p_email);
 $$;
 
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch)
 -- Callers: school dashboard (session)
 create or replace function public.school_release_student(p_link_id uuid)
@@ -190,7 +190,7 @@ as $$
   select private.school_release_student(p_link_id);
 $$;
 
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch)
 -- Callers: school dashboard (session)
 create or replace function public.school_cancel_student_invite(p_link_id uuid)
@@ -202,7 +202,7 @@ as $$
   select private.school_cancel_student_invite(p_link_id);
 $$;
 
--- Access:  authenticated (school owner, admin of both branches, or DriveRush staff)
+-- Access:  authenticated (school owner or admin of both branches, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch on both)
 -- Callers: school dashboard (session)
 create or replace function public.school_move_student_branch(p_link_id uuid, p_branch_id uuid)
@@ -232,18 +232,18 @@ grant execute on function public.school_cancel_student_invite(uuid) to service_r
 grant execute on function public.school_move_student_branch(uuid, uuid) to service_role;
 
 comment on function private.school_add_student(uuid, text) is
-  'School owner, branch admin or staff: adds a learner email to a branch; starts the month when it can.';
+  'School owner or branch admin (never staff): invites a learner email to a branch (the learner says yes).';
 comment on function private.school_release_student(uuid) is
-  'School owner, branch admin or staff: ends a learner''s current link now.';
+  'School owner or branch admin (never staff): ends a learner''s current link now.';
 comment on function private.school_cancel_student_invite(uuid) is
-  'School owner, branch admin or staff: withdraws a link that has not started.';
+  'School owner or branch admin (never staff): withdraws a link that has not started.';
 comment on function private.school_move_student_branch(uuid, uuid) is
-  'School owner, admin of both branches, or staff: moves an open link to another branch.';
+  'School owner or admin of both branches (never staff): moves an open link to another branch.';
 comment on function public.school_add_student(uuid, text) is
-  'School owner, branch admin or staff: adds a learner email to a branch; starts the month when it can.';
+  'School owner or branch admin (never staff): invites a learner email to a branch (the learner says yes).';
 comment on function public.school_release_student(uuid) is
-  'School owner, branch admin or staff: ends a learner''s current link now.';
+  'School owner or branch admin (never staff): ends a learner''s current link now.';
 comment on function public.school_cancel_student_invite(uuid) is
-  'School owner, branch admin or staff: withdraws a link that has not started.';
+  'School owner or branch admin (never staff): withdraws a link that has not started.';
 comment on function public.school_move_student_branch(uuid, uuid) is
-  'School owner, admin of both branches, or staff: moves an open link to another branch.';
+  'School owner or admin of both branches (never staff): moves an open link to another branch.';

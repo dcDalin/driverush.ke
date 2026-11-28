@@ -33,7 +33,7 @@ $$;
 -- Sends a student's invite again: renews it for 30 days and returns what the
 -- email needs. Only a link still waiting.
 --
--- Access:  authenticated (school owner, admin of the link's branch, or DriveRush staff)
+-- Access:  authenticated (school owner or admin of the link's branch, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on the link's branch)
 -- Callers: school dashboard (session)
 create or replace function private.school_resend_student_invite(p_link_id uuid)
@@ -68,19 +68,23 @@ $$;
 
 -- Sends an owner or admin invite again: renews it for 30 days and returns
 -- what the email needs. A school's owner may re-send admin invites; an owner
--- invite (a hand-over) is DriveRush staff's.
+-- invite (a hand-over) is DriveRush staff's. If the email has a confirmed
+-- account by now (they signed up after the invite lapsed, so nothing took it
+-- up), they join at once and `joined` says so: the email says "added".
 --
 -- Access:  authenticated (school owner for admin invites, or DriveRush staff)
 -- Guard:   admin (private.can_manage_school; owner invites private.is_staff)
 -- Callers: school dashboard (session), console (session)
 create or replace function private.school_resend_member_invite(p_invite_id uuid)
-returns table (email text, role public.school_role, branch_ids uuid[], school_name text)
+returns table (email text, role public.school_role, branch_ids uuid[], school_name text, joined boolean)
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   v_invite public.school_member_invites;
+  v_user_id uuid;
+  v_joined boolean := false;
 begin
   select * into v_invite from public.school_member_invites where id = p_invite_id for update;
   if v_invite.id is null
@@ -101,14 +105,18 @@ begin
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_invite_id;
+  v_user_id := private.confirmed_user_id(v_invite.email);
+  if v_user_id is not null then
+    v_joined := private.accept_member_invites(v_user_id, p_invite_id) > 0;
+  end if;
   return query
-    select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name
+    select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name, v_joined
       from public.schools as s
      where s.id = v_invite.school_id;
 end;
 $$;
 
--- Access:  authenticated (school owner, admin of the link's branch, or DriveRush staff)
+-- Access:  authenticated (school owner or admin of the link's branch, never DriveRush staff)
 -- Guard:   admin (the private body checks private.can_manage_branch)
 -- Callers: school dashboard (session)
 create or replace function public.school_resend_student_invite(p_link_id uuid)
@@ -124,7 +132,7 @@ $$;
 -- Guard:   admin (the private body checks private.can_manage_school)
 -- Callers: school dashboard (session), console (session)
 create or replace function public.school_resend_member_invite(p_invite_id uuid)
-returns table (email text, role public.school_role, branch_ids uuid[], school_name text)
+returns table (email text, role public.school_role, branch_ids uuid[], school_name text, joined boolean)
 language sql
 security invoker
 set search_path = ''

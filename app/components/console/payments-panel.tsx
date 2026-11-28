@@ -20,6 +20,7 @@ import {
   AlertTitle,
 } from "~/components/ui/alert";
 import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
   Item,
   ItemActions,
@@ -162,10 +163,13 @@ export function PaymentList({
   rows,
   total,
   page,
+  refundTo,
 }: {
   rows: PaymentRow[];
   total: number;
   page: number;
+  /** su: where "Refund" opens for one of DriveRush's own passes. */
+  refundTo?: (row: PaymentRow) => string;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -210,6 +214,15 @@ export function PaymentList({
                 ) : (
                   <div>
                     <PaymentRowContent row={r} />
+                    {refundTo && r.status === "succeeded" ? (
+                      <ItemActions>
+                        <Button asChild size="sm" variant="ghost">
+                          <Link to={refundTo(r)} preventScrollReset>
+                            Refund
+                          </Link>
+                        </Button>
+                      </ItemActions>
+                    ) : null}
                   </div>
                 )}
               </Item>

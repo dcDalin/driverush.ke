@@ -42,7 +42,7 @@ $$;
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: admin_create_school, admin_transfer_school_owner
+-- Callers: admin_create_school, admin_hand_over_school
 create or replace function private.set_school_owner(
   p_school_id uuid,
   p_email extensions.citext,
@@ -143,32 +143,15 @@ begin
   if p_status = 'setup' then
     raise exception 'invalid_status' using errcode = 'P0001';
   end if;
+  -- A school leaves set-up only by being handed over: that gives it an
+  -- owner and sends the admins' held invites.
+  if exists (select 1 from public.schools where id = p_school_id and status = 'setup') then
+    raise exception 'hand_over_first' using errcode = 'P0001';
+  end if;
   update public.schools set status = p_status where id = p_school_id;
   if not found then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
-end;
-$$;
-
--- Returns 'added' (the account exists and is now owner) or 'invited'.
---
--- Access:  authenticated (DriveRush su or admin)
--- Guard:   admin (private.is_staff)
--- Callers: DriveRush console (session)
-create or replace function private.admin_transfer_school_owner(p_school_id uuid, p_email text)
-returns text
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not private.is_staff() then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if not exists (select 1 from public.schools where id = p_school_id) then
-    raise exception 'not_found' using errcode = 'P0002';
-  end if;
-  return private.set_school_owner(p_school_id, lower(btrim(p_email))::extensions.citext, auth.uid());
 end;
 $$;
 
@@ -209,6 +192,12 @@ begin
   );
   if v_status = 'setup' then
     update public.schools set status = 'active' where id = p_school_id;
+    -- The admins staff added during set-up are emailed now: their invites
+    -- run 30 days from today, however long set-up took (a lapsed one would
+    -- be emailed but could not be taken up).
+    update public.school_member_invites
+       set expires_at = now() + interval '30 days', last_sent_at = now()
+     where school_id = p_school_id and status = 'pending' and role = 'admin';
   end if;
   return v_result;
 end;
@@ -380,18 +369,6 @@ $$;
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (the private body checks private.is_staff)
 -- Callers: DriveRush console (session)
-create or replace function public.admin_transfer_school_owner(p_school_id uuid, p_email text)
-returns text
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.admin_transfer_school_owner(p_school_id, p_email);
-$$;
-
--- Access:  authenticated (DriveRush su or admin)
--- Guard:   admin (the private body checks private.is_staff)
--- Callers: DriveRush console (session)
 create or replace function public.admin_hand_over_school(
   p_school_id uuid,
   p_owner_email text,
@@ -488,18 +465,14 @@ revoke all on function private.step_down_owner(uuid, uuid, boolean) from public;
 revoke all on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) from public;
 revoke all on function private.admin_create_school(text, text, text) from public;
 revoke all on function private.admin_set_school_status(uuid, public.school_status) from public;
-revoke all on function private.admin_transfer_school_owner(uuid, text) from public;
 revoke all on function public.admin_create_school(text, text, text) from public;
 revoke all on function public.admin_set_school_status(uuid, public.school_status) from public;
-revoke all on function public.admin_transfer_school_owner(uuid, text) from public;
 grant execute on function private.step_down_owner(uuid, uuid, boolean) to service_role;
 grant execute on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) to service_role;
 grant execute on function private.admin_create_school(text, text, text) to service_role;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to service_role;
-grant execute on function private.admin_transfer_school_owner(uuid, text) to service_role;
 grant execute on function public.admin_create_school(text, text, text) to service_role;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to service_role;
-grant execute on function public.admin_transfer_school_owner(uuid, text) to service_role;
 
 comment on function private.step_down_owner(uuid, uuid, boolean) is
   'The school''s old owner steps down: kept as an admin of every open branch, or removed.';
@@ -509,11 +482,7 @@ comment on function private.admin_create_school(text, text, text) is
   'DriveRush staff: creates a school and sets its owner by email.';
 comment on function private.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
-comment on function private.admin_transfer_school_owner(uuid, text) is
-  'DriveRush staff: makes another email the school owner. Returns added or invited.';
 comment on function public.admin_create_school(text, text, text) is
   'DriveRush staff: creates a school and sets its owner by email.';
 comment on function public.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
-comment on function public.admin_transfer_school_owner(uuid, text) is
-  'DriveRush staff: makes another email the school owner. Returns added or invited.';

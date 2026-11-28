@@ -89,6 +89,11 @@ begin
     raise exception 'already_owner' using errcode = 'P0001';
   end if;
 
+  -- An invite still waiting for this email at this school is done with.
+  update public.school_member_invites
+     set status = 'cancelled', closed_at = now()
+   where school_id = p_school_id and email = v_email and status = 'pending';
+
   v_existed := v_member.id is not null;
   if not v_existed then
     insert into public.school_members (school_id, user_id, role, added_by)
@@ -266,3 +271,51 @@ comment on function public.school_remove_admin(uuid) is
   'School owner or staff: removes an admin.';
 comment on function public.school_cancel_member_invite(uuid) is
   'School owner or staff: withdraws a pending admin invite (owner invites: staff only).';
+
+-- ===================================================
+-- An admin leaves a school on their own (owner, 2026-11-28). The owner
+-- cannot: a school's ownership changes only at a hand-over by DriveRush.
+-- ===================================================
+
+-- Access:  authenticated (an admin of the school)
+-- Guard:   self (removes the caller's own admin place)
+-- Callers: school dashboard (session)
+create or replace function private.school_leave_as_admin(p_school_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  delete from public.school_members
+   where school_id = p_school_id and user_id = auth.uid() and role = 'admin';
+  if not found then
+    raise exception 'not_admin' using errcode = 'P0001';
+  end if;
+end;
+$$;
+
+-- Access:  authenticated (an admin of the school)
+-- Guard:   self (the private body removes the caller's own place only)
+-- Callers: school dashboard (session)
+create or replace function public.school_leave_as_admin(p_school_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_leave_as_admin(p_school_id);
+$$;
+
+revoke all on function private.school_leave_as_admin(uuid) from public;
+revoke all on function public.school_leave_as_admin(uuid) from public;
+grant execute on function private.school_leave_as_admin(uuid) to service_role;
+grant execute on function public.school_leave_as_admin(uuid) to service_role;
+
+comment on function private.school_leave_as_admin(uuid) is
+  'An admin: leaves the school (their own place only; an owner cannot).';
+comment on function public.school_leave_as_admin(uuid) is
+  'An admin: leaves the school (their own place only; an owner cannot).';

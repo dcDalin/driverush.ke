@@ -33,11 +33,23 @@ import {
   AlertDescription,
   AlertTitle,
 } from "~/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "~/components/ui/alert-dialog";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { type EarningRow, earningsTotals } from "~/database/billing/school";
 import { schoolReadiness } from "~/database/schools/readiness";
 import { requireUser } from "~/lib/auth/require.server";
+import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { schoolAction } from "~/lib/school/action.server";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
@@ -300,13 +312,14 @@ export default function SchoolOverview() {
                 label="Add your bank"
                 detail={
                   d.passInfo?.ready
-                    ? "You are being paid."
+                    ? `You are being paid. Your learners pay ${kes(d.passInfo.price_kes)} for 60 days.`
                     : bankWaiting
                       ? "Sent. DriveRush is checking it."
                       : "So learners can pay through you and you earn from each pass."
                 }
-                to={to("passes/bank")}
+                to={d.passInfo?.ready ? to("passes/price") : to("passes/bank")}
                 action="Add bank"
+                check={d.passInfo?.ready ? "Check your price" : undefined}
               />
             ) : null}
             <ReadyStep
@@ -442,6 +455,48 @@ export default function SchoolOverview() {
           </Section>
         </>
       )}
+      {d.role === "admin" ? (
+        <LeaveSchool schoolId={d.school.id} name={d.school.name} />
+      ) : null}
     </>
+  );
+}
+
+/**
+ * A branch admin leaving the school on their own (owner, 2026-11-28). The
+ * owner cannot: a school's owner changes only when DriveRush hands it over.
+ */
+function LeaveSchool({ schoolId, name }: { schoolId: string; name: string }) {
+  const { busy, submit } = useInlineAction(
+    `leave-school:${schoolId}`,
+    schoolPath(schoolId),
+  );
+  return (
+    <Section title="You" description={`You are an admin of ${name}.`}>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button type="button" variant="ghost" size="sm" disabled={busy}>
+            Leave this school
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Leave {name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You stop seeing its students and their progress. Its owner can add
+              you again later.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void submit({ intent: "leave-school" })}
+            >
+              Leave the school
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Section>
   );
 }

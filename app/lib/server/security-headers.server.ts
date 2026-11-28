@@ -1,0 +1,49 @@
+/**
+ * Headers every response carries (root middleware; `vercel.json` gives the
+ * prerendered files the same, and a test keeps the two equal):
+ *
+ *   - no framing anywhere (clickjacking on the dashboards' one-tap actions);
+ *   - no MIME sniffing; the address leaves only as the origin;
+ *   - HTTPS only for a year; no camera, microphone or payment APIs;
+ *   - a Content Security Policy, sent as Report-Only while it is checked
+ *     against GA, PostHog, Supabase and the inline head scripts. Switch the
+ *     header name to enforce it once the browser console stays clean.
+ */
+import type { MiddlewareFunction } from "react-router";
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.posthog.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.posthog.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com http://127.0.0.1:54721 ws://127.0.0.1:54721",
+  "worker-src 'self' blob:",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://checkout.paystack.com https://accounts.google.com",
+].join("; ");
+
+export const SECURITY_HEADERS: Record<string, string> = {
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Permissions-Policy":
+    "camera=(), microphone=(), payment=(), usb=(), geolocation=(self)",
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+  "Content-Security-Policy-Report-Only": CSP,
+};
+
+export const securityHeaders: MiddlewareFunction<Response> = async (
+  _args,
+  next,
+) => {
+  const response = await next();
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!response.headers.has(key)) response.headers.set(key, value);
+  }
+  return response;
+};

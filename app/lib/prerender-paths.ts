@@ -19,7 +19,7 @@ import { signSlug } from "./sign-slug";
 
 /** Matched against a path; a match is rendered on request instead. */
 export const NEVER_PRERENDERED: readonly RegExp[] = [
-  /^\/(s|pass|school|console|auth|tools|api)(\/|$)/,
+  /^\/(s|pass|school|console|auth|tools|api|account)(\/|$)/,
   /^\/driving-schools-kenya(\/|$)/,
   // Retired addresses (`legacy-redirects.ts`); Vercel redirects them first.
   /^\/(practice|ntsa|design)$/,

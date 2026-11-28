@@ -199,7 +199,9 @@ export async function getConsoleSchool(
           : ("none" as const),
       profile: ready.profile,
       logo: ready.logo,
-      branches: branches.length,
+      // Open branches only, as readiness counts them (a closed one does not
+      // make the school public).
+      branches: branches.filter((b) => b.is_active).length,
       /** Public once active: a logo, profile text and an open branch. */
       ready: ready.ready,
       livery: liveries.some((l) => l.status === "live")

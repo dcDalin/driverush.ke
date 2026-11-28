@@ -59,9 +59,17 @@ function Place({
   );
 }
 
-export function MyPlaces({ onGo }: { onGo: () => void }) {
+export function MyPlaces({
+  userId,
+  onGo,
+}: {
+  userId: string;
+  onGo: () => void;
+}) {
   const entitlement = useEntitlement();
-  const places = useFetcher<typeof loader>({ key: "my-places" });
+  // Keyed by the person, so another sign-in on the same page never shows
+  // the last person's schools or console.
+  const places = useFetcher<typeof loader>({ key: `my-places:${userId}` });
 
   React.useEffect(() => {
     if (places.state === "idle" && !places.data) places.load(PLACES_PATH);

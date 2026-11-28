@@ -21,6 +21,22 @@ as $$
      and split_part(p_path, '/', 1) = p_school_id::text;
 $$;
 
+-- A livery file in some school's folder: the only files DriveRush staff
+-- write to the bucket from the browser (logos go through the server).
+--
+-- Access:  authenticated (evaluated as the caller inside storage policies)
+-- Guard:   public (a pure check of its argument; reads no table)
+-- Callers: storage policies on school-media (staff upload, replace, delete)
+create or replace function private.is_livery_path(p_name text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_name is not null
+     and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/livery/[0-9a-f]{16}\.(webp|png|jpg)$';
+$$;
+
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
 -- Callers: CHECK on school_profiles, school_liveries
@@ -140,6 +156,7 @@ as $$
 $$;
 
 revoke all on function private.valid_media_path(text, uuid) from public;
+revoke all on function private.is_livery_path(text) from public;
 revoke all on function private.valid_media_ref(jsonb, uuid) from public;
 revoke all on function private.valid_media_paths(jsonb, uuid) from public;
 revoke all on function private.valid_branch_hours(jsonb) from public;
@@ -147,6 +164,7 @@ revoke all on function private.valid_hex_colour(text) from public;
 revoke all on function private.valid_paint(jsonb, uuid) from public;
 revoke all on function private.valid_socials(jsonb) from public;
 grant execute on function private.valid_media_path(text, uuid) to service_role;
+grant execute on function private.is_livery_path(text) to service_role;
 grant execute on function private.valid_media_ref(jsonb, uuid) to service_role;
 grant execute on function private.valid_media_paths(jsonb, uuid) to service_role;
 grant execute on function private.valid_branch_hours(jsonb) to service_role;
@@ -156,6 +174,8 @@ grant execute on function private.valid_socials(jsonb) to service_role;
 
 comment on function private.valid_media_path(text, uuid) is
   'CHECK: a school-media path <school_id>/<logo|livery>/<16 hex>.<webp|png|jpg> in this school''s folder.';
+comment on function private.is_livery_path(text) is
+  'Storage policy: a livery file <school_id>/livery/<16 hex>.<webp|png|jpg> (the only files staff write from the browser).';
 comment on function private.valid_media_ref(jsonb, uuid) is
   'CHECK: { path, width, height } pointing at this school''s media.';
 comment on function private.valid_media_paths(jsonb, uuid) is

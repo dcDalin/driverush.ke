@@ -27,6 +27,23 @@ as $$
    limit 1;
 $$;
 
+-- The caller's own email, if confirmed: how a learner finds the schools
+-- waiting for them (an invite carries no account until they join).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; answers for the caller only)
+-- Callers: learner_accept_school_link, learner_decline_school_link, my_school_invites, my_entitlement, my_pass_offers
+create or replace function private.my_confirmed_email()
+returns extensions.citext
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.email::extensions.citext from auth.users as u
+   where u.id = auth.uid() and u.email_confirmed_at is not null;
+$$;
+
 -- Closes active links whose month is over (status ended, reason expired) for
 -- this learner or this email, before another link may start.
 --
@@ -87,7 +104,7 @@ begin
 end;
 $$;
 
--- Ends an active link now (switched or released).
+-- Ends an active link now (switched, released or left).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -111,11 +128,13 @@ end;
 $$;
 
 revoke all on function private.confirmed_user_id(extensions.citext) from public;
+revoke all on function private.my_confirmed_email() from public;
 revoke all on function private.close_expired_links(uuid, extensions.citext) from public;
 revoke all on function private.current_link_id(uuid) from public;
 revoke all on function private.activate_link(uuid, uuid) from public;
 revoke all on function private.end_link(uuid, public.link_end_reason) from public;
 grant execute on function private.confirmed_user_id(extensions.citext) to service_role;
+grant execute on function private.my_confirmed_email() to service_role;
 grant execute on function private.close_expired_links(uuid, extensions.citext) to service_role;
 grant execute on function private.current_link_id(uuid) to service_role;
 grant execute on function private.activate_link(uuid, uuid) to service_role;
@@ -123,6 +142,8 @@ grant execute on function private.end_link(uuid, public.link_end_reason) to serv
 
 comment on function private.confirmed_user_id(extensions.citext) is
   'The confirmed account with this email, or null. Unconfirmed addresses never match.';
+comment on function private.my_confirmed_email() is
+  'The caller''s email if confirmed, else null.';
 comment on function private.close_expired_links(uuid, extensions.citext) is
   'Marks active links past their month as ended (expired) for a learner or email.';
 comment on function private.current_link_id(uuid) is
@@ -130,4 +151,4 @@ comment on function private.current_link_id(uuid) is
 comment on function private.activate_link(uuid, uuid) is
   'Starts a pending link now, a month long.';
 comment on function private.end_link(uuid, public.link_end_reason) is
-  'Ends an active link early (switched or released).';
+  'Ends an active link early (switched, released or left).';

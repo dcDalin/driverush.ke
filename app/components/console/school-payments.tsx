@@ -23,7 +23,10 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import type { EarningRow, SchoolPassInfo } from "~/database/billing/school";
-import { useConsoleSchoolPath } from "~/lib/console/use-console-school";
+import {
+  useConsoleSchoolPath,
+  useConsoleSu,
+} from "~/lib/console/use-console-school";
 
 const WHEN = new Intl.DateTimeFormat("en-KE", {
   timeZone: "Africa/Nairobi",
@@ -45,6 +48,7 @@ export function SchoolPaymentsBlock({
   paymentsOn: boolean;
 }) {
   const consoleSchoolPath = useConsoleSchoolPath();
+  const su = useConsoleSu();
   const to = (page: string) => consoleSchoolPath(schoolId, page);
   const live = Boolean(payments?.ready);
   return (
@@ -96,7 +100,7 @@ export function SchoolPaymentsBlock({
                 </Link>
               </Button>
             ) : null}
-            {paymentsOn ? (
+            {paymentsOn && su ? (
               <Button asChild size="sm" variant="paper">
                 <Link to={to("payments/bank")} preventScrollReset>
                   {live ? "Change the bank yourself" : "Set the bank yourself"}

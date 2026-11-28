@@ -15,7 +15,7 @@ async function addStudent(page: Page, email: string) {
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Student's email").fill(email);
   await dialog.getByRole("button", { name: "Add student" }).click();
-  await expect(page.getByText("Student added.")).toBeVisible();
+  await expect(page.getByText(/Invite sent/)).toBeVisible();
 }
 
 test("the owner adds a student; a branch admin sees only their branch", async ({
@@ -59,7 +59,7 @@ test("a learner added by a school wears its livery once they sign up", async ({
   await signUp(page, email);
   await accountButton(page, "Your account").click();
   await expect(
-    page.getByText(/With Heltz Driving Academy until/),
+    page.getByText(/With Heltz Driving Academy.* until/),
   ).toBeVisible();
 
   await page.goto("/model-town-board/play");

@@ -32,6 +32,13 @@ process.env.PAYSTACK_SECRET_KEY = SECRET;
 /** What the stub says when asked to verify a reference. */
 const verdicts = new Map<string, { status: string; amount: number }>();
 const initialized: Record<string, unknown>[] = [];
+/** References Paystack has a processed refund for (listed by its own id). */
+const refunded = new Set<string>();
+const ids = new Map<string, number>();
+const idOf = (ref: string) => {
+  if (!ids.has(ref)) ids.set(ref, 7_000_000 + ids.size);
+  return ids.get(ref)!;
+};
 const realFetch = globalThis.fetch;
 
 function json(body: unknown, status = 200) {
@@ -62,6 +69,15 @@ beforeAll(() => {
           },
         });
       }
+      if (url.includes("/refund?transaction=")) {
+        const id = Number(new URL(url).searchParams.get("transaction"));
+        const ref = [...ids].find(([, n]) => n === id)?.[0] ?? "";
+        return json({
+          status: true,
+          message: "Refunds retrieved",
+          data: refunded.has(ref) ? [{ id: 1, status: "processed" }] : [],
+        });
+      }
       const ref = decodeURIComponent(
         url.split("/transaction/verify/")[1] ?? "",
       );
@@ -76,6 +92,7 @@ beforeAll(() => {
         status: true,
         message: "Verification successful",
         data: {
+          id: idOf(ref),
           reference: ref,
           status: verdict.status,
           amount: verdict.amount,
@@ -307,6 +324,8 @@ describe("paying, the webhook and the return page", () => {
   });
 
   it("stops the pass when Paystack reports a refund", async () => {
+    // Paystack's refund list says so too: a webhook alone is not believed.
+    refunded.add(schoolRef);
     const body = JSON.stringify({
       event: "refund.processed",
       data: { status: "processed", transaction_reference: schoolRef },

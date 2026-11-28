@@ -89,7 +89,7 @@ select ok(
            and user_id = (select id from founder) and role = 'owner'),
   'the founder''s sign-up makes them the owner');
 
-select is(tests.run_as(pg_temp.w('staff'), format('select public.admin_transfer_school_owner(%L, %L)',
+select is(tests.run_as(pg_temp.w('staff'), format('select public.admin_hand_over_school(%L, %L)',
   pg_temp.w('school_b'), (select email from auth.users where id = pg_temp.w('learner_free')::uuid))), 'added',
   'staff hand school B to an existing account');
 select is(

@@ -84,6 +84,25 @@
         "--strictPort"
       ],
       "port": 5731
+    },
+    {
+      "name": "personas",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "VITE_PASSES=on",
+        "PAYSTACK_SECRET_KEY=sk_test_e2e_fake",
+        "PAYSTACK_API_BASE=http://127.0.0.1:5738",
+        "APP_ORIGIN=http://localhost:5739",
+        "CRON_SECRET=e2e-cron-secret-0123456789",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5739",
+        "--strictPort"
+      ],
+      "port": 5739
     }
   ]
 }

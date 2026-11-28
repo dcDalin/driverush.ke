@@ -47,20 +47,6 @@ export async function setSchoolStatus(
   );
 }
 
-/** `added` (the account exists and now owns it) or `invited`. */
-export async function transferSchoolOwner(
-  supabase: Client,
-  schoolId: string,
-  email: string,
-) {
-  return toResult(
-    await supabase.rpc("admin_transfer_school_owner", {
-      p_school_id: schoolId,
-      p_email: email,
-    }),
-  );
-}
-
 export async function grantPlatformRole(
   supabase: Client,
   userId: string,

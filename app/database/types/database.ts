@@ -9,6 +9,146 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      journal_entries: {
+        Row: {
+          book_id: string;
+          entry_date: string;
+          id: string;
+          idempotency_key: string;
+          kind: Database["public"]["Enums"]["journal_kind"];
+          memo: string;
+          posted_at: string;
+          posted_by: string | null;
+          reverses_entry_id: string | null;
+          school_id: string | null;
+          source_id: string | null;
+          source_type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          book_id: string;
+          entry_date: string;
+          id?: string;
+          idempotency_key: string;
+          kind: Database["public"]["Enums"]["journal_kind"];
+          memo: string;
+          posted_at?: string;
+          posted_by?: string | null;
+          reverses_entry_id?: string | null;
+          school_id?: string | null;
+          source_id?: string | null;
+          source_type: string;
+        };
+        Update: {
+          book_id?: string;
+          entry_date?: string;
+          id?: string;
+          idempotency_key?: string;
+          kind?: Database["public"]["Enums"]["journal_kind"];
+          memo?: string;
+          posted_at?: string;
+          posted_by?: string | null;
+          reverses_entry_id?: string | null;
+          school_id?: string | null;
+          source_id?: string | null;
+          source_type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "journal_entries_book_id_fkey";
+            columns: ["book_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_books";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journal_entries_reverses_entry_id_fkey";
+            columns: ["reverses_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journal_entries_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      journal_lines: {
+        Row: {
+          account_id: string;
+          book_id: string;
+          branch_id: string | null;
+          credit_kes: number;
+          debit_kes: number;
+          entry_id: string;
+          id: string;
+          learner_user_id: string | null;
+          memo: string | null;
+          payment_id: string | null;
+          school_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          book_id: string;
+          branch_id?: string | null;
+          credit_kes?: number;
+          debit_kes?: number;
+          entry_id: string;
+          id?: string;
+          learner_user_id?: string | null;
+          memo?: string | null;
+          payment_id?: string | null;
+          school_id?: string | null;
+        };
+        Update: {
+          account_id?: string;
+          book_id?: string;
+          branch_id?: string | null;
+          credit_kes?: number;
+          debit_kes?: number;
+          entry_id?: string;
+          id?: string;
+          learner_user_id?: string | null;
+          memo?: string | null;
+          payment_id?: string | null;
+          school_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "journal_lines_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journal_lines_book_id_fkey";
+            columns: ["book_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_books";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journal_lines_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "journal_lines_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       learner_progress: {
         Row: {
           data: NonNullable<Json>;
@@ -89,10 +229,114 @@ export type Database = {
           },
         ];
       };
+      ledger_accounts: {
+        Row: {
+          book_id: string;
+          code: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          normal_side: Database["public"]["Enums"]["ledger_side"];
+          type: Database["public"]["Enums"]["ledger_account_type"];
+        };
+        ComputedFields: never;
+        Insert: {
+          book_id: string;
+          code: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          normal_side: Database["public"]["Enums"]["ledger_side"];
+          type: Database["public"]["Enums"]["ledger_account_type"];
+        };
+        Update: {
+          book_id?: string;
+          code?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          normal_side?: Database["public"]["Enums"]["ledger_side"];
+          type?: Database["public"]["Enums"]["ledger_account_type"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ledger_accounts_book_id_fkey";
+            columns: ["book_id"];
+            isOneToOne: false;
+            referencedRelation: "ledger_books";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ledger_books: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          school_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          school_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          school_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ledger_books_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: true;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ledger_periods: {
+        Row: {
+          close_reason: string | null;
+          closed_at: string | null;
+          closed_by: string | null;
+          month: string;
+          reopen_reason: string | null;
+          reopened_at: string | null;
+          reopened_by: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          close_reason?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          month: string;
+          reopen_reason?: string | null;
+          reopened_at?: string | null;
+          reopened_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          close_reason?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          month?: string;
+          reopen_reason?: string | null;
+          reopened_at?: string | null;
+          reopened_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       payments: {
         Row: {
           amount_kes: number;
           branch_id: string | null;
+          checkout_url: string | null;
           created_at: string;
           driverush_share_kes: number;
           fee_kes: number | null;
@@ -111,6 +355,7 @@ export type Database = {
         Insert: {
           amount_kes: number;
           branch_id?: string | null;
+          checkout_url?: string | null;
           created_at?: string;
           driverush_share_kes: number;
           fee_kes?: number | null;
@@ -128,6 +373,7 @@ export type Database = {
         Update: {
           amount_kes?: number;
           branch_id?: string | null;
+          checkout_url?: string | null;
           created_at?: string;
           driverush_share_kes?: number;
           fee_kes?: number | null;
@@ -159,6 +405,70 @@ export type Database = {
           },
           {
             foreignKeyName: "payments_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      paystack_settlements: {
+        Row: {
+          amount_kes: number;
+          entry_id: string | null;
+          expected_kes: number | null;
+          fees_kes: number;
+          id: string;
+          imported_at: string;
+          payment_refs: string[];
+          paystack_id: string;
+          raw: Json | null;
+          school_id: string | null;
+          settled_on: string;
+          status: string;
+          subaccount_code: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_kes: number;
+          entry_id?: string | null;
+          expected_kes?: number | null;
+          fees_kes?: number;
+          id?: string;
+          imported_at?: string;
+          payment_refs?: string[];
+          paystack_id: string;
+          raw?: Json | null;
+          school_id?: string | null;
+          settled_on: string;
+          status: string;
+          subaccount_code?: string | null;
+        };
+        Update: {
+          amount_kes?: number;
+          entry_id?: string | null;
+          expected_kes?: number | null;
+          fees_kes?: number;
+          id?: string;
+          imported_at?: string;
+          payment_refs?: string[];
+          paystack_id?: string;
+          raw?: Json | null;
+          school_id?: string | null;
+          settled_on?: string;
+          status?: string;
+          subaccount_code?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "paystack_settlements_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "journal_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "paystack_settlements_school_id_fkey";
             columns: ["school_id"];
             isOneToOne: false;
             referencedRelation: "schools";
@@ -230,6 +540,54 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      revenue_schedules: {
+        Row: {
+          amount_kes: number;
+          created_at: string;
+          ends_at: string;
+          id: string;
+          payment_id: string;
+          recognised_kes: number;
+          revenue_code: string;
+          starts_at: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_kes: number;
+          created_at?: string;
+          ends_at: string;
+          id?: string;
+          payment_id: string;
+          recognised_kes?: number;
+          revenue_code: string;
+          starts_at: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_kes?: number;
+          created_at?: string;
+          ends_at?: string;
+          id?: string;
+          payment_id?: string;
+          recognised_kes?: number;
+          revenue_code?: string;
+          starts_at?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "revenue_schedules_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: true;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       school_branches: {
         Row: {
@@ -661,6 +1019,7 @@ export type Database = {
           expires_at: string;
           id: string;
           last_sent_at: string;
+          reminded_at: string | null;
           school_id: string;
           sent_count: number;
           starts_at: string | null;
@@ -679,6 +1038,7 @@ export type Database = {
           expires_at?: string;
           id?: string;
           last_sent_at?: string;
+          reminded_at?: string | null;
           school_id: string;
           sent_count?: number;
           starts_at?: string | null;
@@ -696,6 +1056,7 @@ export type Database = {
           expires_at?: string;
           id?: string;
           last_sent_at?: string;
+          reminded_at?: string | null;
           school_id?: string;
           sent_count?: number;
           starts_at?: string | null;
@@ -823,6 +1184,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_close_period: {
+        Args: { p_month: string; p_reason: string };
+        Returns: undefined;
+      };
       admin_create_school: {
         Args: { p_name: string; p_owner_email: string; p_slug: string };
         Returns: string;
@@ -915,13 +1280,30 @@ export type Database = {
           schools_kes: number;
         }[];
       };
+      admin_post_adjustment: {
+        Args: {
+          p_book_id: string;
+          p_entry_date: string;
+          p_lines: Json;
+          p_memo: string;
+        };
+        Returns: string;
+      };
       admin_publish_livery: {
         Args: { p_livery_id: string };
+        Returns: undefined;
+      };
+      admin_reopen_period: {
+        Args: { p_month: string; p_reason: string };
         Returns: undefined;
       };
       admin_retire_livery: {
         Args: { p_livery_id: string };
         Returns: undefined;
+      };
+      admin_reverse_entry: {
+        Args: { p_entry_id: string; p_memo: string };
+        Returns: string;
       };
       admin_review_bank: {
         Args: { p_approve: boolean; p_note: string; p_school_id: string };
@@ -963,10 +1345,6 @@ export type Database = {
         };
         Returns: string;
       };
-      admin_transfer_school_owner: {
-        Args: { p_email: string; p_school_id: string };
-        Returns: string;
-      };
       board_schools: { Args: Record<PropertyKey, never>; Returns: Json };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       fail_payment: {
@@ -986,6 +1364,60 @@ export type Database = {
       };
       learner_decline_school_link: {
         Args: { p_link_id: string };
+        Returns: undefined;
+      };
+      learner_leave_school: { Args: { p_link_id: string }; Returns: undefined };
+      ledger_monthly: {
+        Args: { p_book_id: string; p_from: string; p_to: string };
+        Returns: {
+          code: string;
+          credit_kes: number;
+          debit_kes: number;
+          month: string;
+          name: string;
+          type: Database["public"]["Enums"]["ledger_account_type"];
+        }[];
+      };
+      ledger_recognise: { Args: { p_as_of: string }; Returns: number };
+      ledger_record_settlement: {
+        Args: {
+          p_amount_kes: number;
+          p_fees_kes: number;
+          p_payment_refs: string[];
+          p_paystack_id: string;
+          p_raw: Json;
+          p_settled_on: string;
+          p_status: string;
+          p_subaccount_code: string;
+        };
+        Returns: string;
+      };
+      ledger_trial_balance: {
+        Args: { p_as_of: string; p_book_id: string };
+        Returns: {
+          balance_kes: number;
+          code: string;
+          credit_kes: number;
+          debit_kes: number;
+          name: string;
+          normal_side: Database["public"]["Enums"]["ledger_side"];
+          type: Database["public"]["Enums"]["ledger_account_type"];
+        }[];
+      };
+      links_ending_soon: {
+        Args: { p_within: string };
+        Returns: {
+          branch_name: string;
+          ends_at: string;
+          learner_email: string;
+          link_id: string;
+          school_id: string;
+          school_name: string;
+          staff_emails: string[];
+        }[];
+      };
+      mark_links_reminded: {
+        Args: { p_link_ids: string[] };
         Returns: undefined;
       };
       my_entitlement: {
@@ -1011,6 +1443,15 @@ export type Database = {
           linked: boolean;
           price_kes: number;
           school_id: string;
+          school_name: string;
+        }[];
+      };
+      my_school_invites: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          added_at: string;
+          branch_name: string;
+          link_id: string;
           school_name: string;
         }[];
       };
@@ -1043,6 +1484,14 @@ export type Database = {
         Args: { p_branch_id: string; p_email: string };
         Returns: string;
       };
+      school_add_students: {
+        Args: { p_branch_id: string; p_emails: string[] };
+        Returns: {
+          email: string;
+          link_id: string;
+          outcome: string;
+        }[];
+      };
       school_cancel_member_invite: {
         Args: { p_invite_id: string };
         Returns: undefined;
@@ -1060,13 +1509,20 @@ export type Database = {
         Returns: {
           branch_id: string;
           branch_name: string;
+          driverush_share_kes: number;
+          fee_kes: number;
           learner_email: string;
+          net_kes: number;
           paid_at: string;
           payment_id: string;
           price_kes: number;
           school_share_kes: number;
           status: Database["public"]["Enums"]["payment_status"];
         }[];
+      };
+      school_leave_as_admin: {
+        Args: { p_school_id: string };
+        Returns: undefined;
       };
       school_members_list: {
         Args: { p_school_id: string };
@@ -1109,6 +1565,10 @@ export type Database = {
         Args: { p_member_id: string };
         Returns: undefined;
       };
+      school_renew_student_link: {
+        Args: { p_link_id: string };
+        Returns: string;
+      };
       school_request_bank: {
         Args: {
           p_account_name: string;
@@ -1124,6 +1584,7 @@ export type Database = {
         Returns: {
           branch_ids: string[];
           email: string;
+          joined: boolean;
           role: Database["public"]["Enums"]["school_role"];
           school_name: string;
         }[];
@@ -1221,6 +1682,7 @@ export type Database = {
         };
         Returns: {
           amount_kes: number;
+          checkout_url: string;
           email: string;
           payment_id: string;
           reference: string;
@@ -1232,7 +1694,18 @@ export type Database = {
     Enums: {
       app_role: "driverush_su" | "driverush_admin" | "user";
       invite_status: "pending" | "accepted" | "cancelled";
-      link_end_reason: "expired" | "switched" | "released";
+      journal_kind:
+        | "sale"
+        | "recognition"
+        | "payout"
+        | "refund"
+        | "chargeback"
+        | "adjustment"
+        | "reversal";
+      ledger_account_type:
+        "asset" | "liability" | "equity" | "revenue" | "expense";
+      ledger_side: "debit" | "credit";
+      link_end_reason: "expired" | "switched" | "released" | "left";
       livery_status: "draft" | "live" | "retired";
       payment_status: "pending" | "succeeded" | "failed" | "refunded";
       plan_audience: "learner" | "school";
@@ -1370,7 +1843,24 @@ export const Constants = {
     Enums: {
       app_role: ["driverush_su", "driverush_admin", "user"],
       invite_status: ["pending", "accepted", "cancelled"],
-      link_end_reason: ["expired", "switched", "released"],
+      journal_kind: [
+        "sale",
+        "recognition",
+        "payout",
+        "refund",
+        "chargeback",
+        "adjustment",
+        "reversal",
+      ],
+      ledger_account_type: [
+        "asset",
+        "liability",
+        "equity",
+        "revenue",
+        "expense",
+      ],
+      ledger_side: ["debit", "credit"],
+      link_end_reason: ["expired", "switched", "released", "left"],
       livery_status: ["draft", "live", "retired"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],
       plan_audience: ["learner", "school"],

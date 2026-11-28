@@ -16,6 +16,19 @@ import { getSupabaseServiceClient } from "../supabase/service.server";
 export const SCHOOL_MEDIA = "school-media";
 const YEAR = "31536000";
 const WIDTH = { logo: 1024, logo_mono: 2048 } as const;
+/** A phone photo of a sign fits; a picture made to exhaust memory does not. */
+const LOGO_MAX_PIXELS = 40_000_000;
+
+/** PNG, JPEG or WebP by the file's first bytes, else null. */
+export function logoFormat(bytes: Uint8Array): "png" | "jpeg" | "webp" | null {
+  const at = (i: number, ...want: number[]) =>
+    want.every((b, j) => bytes[i + j] === b);
+  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "png";
+  if (at(0, 0xff, 0xd8, 0xff)) return "jpeg";
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50))
+    return "webp";
+  return null;
+}
 
 export async function uploadSchoolLogo({
   schoolId,
@@ -28,12 +41,17 @@ export async function uploadSchoolLogo({
   file: File;
   actorId: string;
 }): Promise<Result<{ path: string }>> {
+  const input = Buffer.from(await file.arrayBuffer());
+  // The file's own bytes decide, not the type the browser declared: sharp
+  // would otherwise read an SVG (which can point at other addresses), a
+  // TIFF or anything else it knows (the pen test, 2026-11-28).
+  if (!logoFormat(input)) return fail("A PNG, JPEG or WebP picture.");
   const { default: sharp } = await import("sharp");
   let bytes: Buffer;
   let width: number;
   let height: number;
   try {
-    const out = await sharp(Buffer.from(await file.arrayBuffer()))
+    const out = await sharp(input, { limitInputPixels: LOGO_MAX_PIXELS })
       .rotate()
       .resize({ width: WIDTH[kind], withoutEnlargement: true })
       // A logo needs its edges: near-lossless keeps them at about half the
@@ -43,7 +61,10 @@ export async function uploadSchoolLogo({
     bytes = out.data;
     width = out.info.width;
     height = out.info.height;
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && /pixel limit/i.test(error.message)) {
+      return fail("That picture is too big. Use one under 40 megapixels.");
+    }
     return fail("That file is not a picture we can read.");
   }
 

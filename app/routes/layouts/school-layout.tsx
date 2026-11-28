@@ -23,6 +23,12 @@ import { SiteNav } from "~/components/brand/site-nav";
 import { DashShell } from "~/components/console/shell";
 import { FrameError } from "~/components/school/frame-error";
 import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
+import {
+  Alert,
+  AlertBody,
+  AlertDescription,
+  AlertTitle,
+} from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
@@ -80,6 +86,11 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
               title="School dashboard"
               body="Sign in with the email your school added you with to see your students and their progress."
             />
+          ) : loaderData.state === "setting-up" ? (
+            <NothingHere
+              title={`DriveRush is setting up ${loaderData.name}`}
+              body="You can work here once DriveRush hands the school to its owner. We will email you then."
+            />
           ) : loaderData.state === "staff" ? (
             <section className="mx-auto flex max-w-md flex-col items-start gap-4 py-16">
               <h1 className="font-display text-[28px] font-bold tracking-tight">
@@ -121,6 +132,18 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
       groups={schoolNav(school.id, { canManage, bankNeeded })}
       roleLabel={role === "staff" ? "DriveRush staff" : ROLE_LABEL[role]}
     >
+      {school.status === "suspended" || school.status === "archived" ? (
+        <Alert variant="warn" className="mb-4">
+          <AlertBody>
+            <AlertTitle>This school is paused</AlertTitle>
+            <AlertDescription>
+              DriveRush has paused {school.name}: it is off the site and the
+              board, its learners do not get its cars, and nothing here can
+              change. Ask DriveRush what is needed to open it again.
+            </AlertDescription>
+          </AlertBody>
+        </Alert>
+      ) : null}
       <Outlet />
     </DashShell>
   );

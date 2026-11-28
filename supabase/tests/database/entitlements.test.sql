@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(21);
+select plan(22);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -33,7 +33,12 @@ select is(pg_temp.access(pg_temp.w('learner_free')), 'true', 'and has full acces
 
 select isnt(tests.run_as(pg_temp.w('owner_a'), format('select public.school_add_student(%L, %L)',
   pg_temp.w('a1'), (select email from auth.users where id = pg_temp.w('learner_free')::uuid))), null,
-  'a school links them');
+  'a school invites them');
+select is(tests.run_as(pg_temp.w('learner_free'), format('select public.learner_accept_school_link(%L)',
+  (select id from public.school_student_links
+    where email = (select email from auth.users where id = pg_temp.w('learner_free')::uuid)::extensions.citext
+      and status = 'pending'))), '',
+  'and they say yes');
 select is(pg_temp.tier(pg_temp.w('learner_free')), 'school', 'the school car wins');
 select is(pg_temp.access(pg_temp.w('learner_free')), 'true', 'their own pass still opens everything');
 select is((pg_temp.sub(pg_temp.w('learner_free'))).ends_at, now() + interval '55 days',

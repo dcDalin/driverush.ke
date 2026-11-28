@@ -5,14 +5,16 @@
  * never trust the body for the outcome: `confirmPayment` asks Paystack again
  * and settles or fails the payment (idempotent, so a retry or the learner's
  * return page arriving first changes nothing). A refund done in the Paystack
- * dashboard stops the pass.
+ * dashboard stops the pass, once Paystack confirms it (`refundProcessed`).
  *
  * Answers 200 once the event is handled or not ours, 401 on a bad signature,
  * and 500 when our side failed, so Paystack tries again (every 3 minutes,
  * then hourly for 72 hours).
  */
 import { refundPayment } from "~/database/billing/settle.server";
+import { getPaystackEnv } from "~/lib/payments/env.server";
 import { confirmPayment } from "~/lib/payments/pass-flow.server";
+import { refundProcessed } from "~/lib/payments/paystack.server";
 import {
   ourReference,
   readSignedPaystackEvent,
@@ -43,6 +45,21 @@ export async function action({ request }: Route.ActionArgs) {
   if (event === "refund.processed") {
     const reference = refundReference(data);
     if (!reference) return new Response(null, { status: 200 });
+    // The signed body is not enough to end a pass: Paystack is asked whether
+    // it really refunded this payment (the pen test, 2026-11-28).
+    let confirmed: boolean;
+    try {
+      confirmed = await refundProcessed(getPaystackEnv().secretKey, reference);
+    } catch {
+      return new Response(null, { status: 500 });
+    }
+    if (!confirmed) {
+      console.error(
+        "paystack webhook: refund not found at Paystack",
+        reference,
+      );
+      return new Response(null, { status: 200 });
+    }
     const refunded = await refundPayment(reference, data as never);
     if (refunded.error && refunded.error !== NOT_OURS) {
       return new Response(null, { status: 500 });

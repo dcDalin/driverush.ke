@@ -6,6 +6,7 @@
  * the database checks the caller again (private.is_staff, private.is_su,
  * row level security).
  */
+import { isSuRole } from "~/database/auth/roles";
 import { reviewBank, setSchoolPayments } from "~/database/billing/school";
 import * as consoleDb from "~/database/console/mutations";
 import {
@@ -26,11 +27,12 @@ import {
   redirectWithSuccess,
 } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
+import { ledgerAction } from "~/lib/ledger/action.server";
 import {
   makeSubaccount,
   switchOffSubaccount,
 } from "~/lib/payments/subaccounts.server";
-import { emailHeldInvites } from "~/lib/school/action.server";
+import { emailHeldInvites, notSentProperly } from "~/lib/school/action.server";
 import { afterResponse } from "~/lib/server/after-response.server";
 import {
   ReviewBankSchema,
@@ -53,6 +55,7 @@ export async function consoleAction(
 ) {
   const { supabase, headers } = staff;
   const intent = readFormIntent(formData);
+  if (!intent) return notSentProperly(headers);
   const origin = originOf(request);
 
   const reply = (result: Result<unknown>, message: string) =>
@@ -181,6 +184,16 @@ export async function consoleAction(
   }
 
   if (intent === "set-up-payments") {
+    // A bank DriveRush sets itself skips the owner's request and a second
+    // look: su only, checked before Paystack makes anything (the database
+    // refuses too).
+    if (!isSuRole(staff.caller.role)) {
+      return dataWithError(
+        { ok: false as const },
+        "Only DriveRush su can set a school's bank directly. Review the owner's request instead.",
+        { status: 403, headers },
+      );
+    }
     const { errors, data: v } = await validateForm(
       formData,
       SetUpPaymentsSchema,
@@ -256,6 +269,26 @@ export async function consoleAction(
     );
   }
 
+  // The ledger: DriveRush su only (the database checks private.is_su too).
+  if (
+    [
+      "post-adjustment",
+      "reverse-entry",
+      "close-period",
+      "reopen-period",
+      "refund-payment",
+    ].includes(intent)
+  ) {
+    if (!isSuRole(staff.caller.role)) {
+      return dataWithError(
+        { ok: false as const },
+        "Only DriveRush su changes the books or refunds a payment.",
+        { status: 403, headers },
+      );
+    }
+    return ledgerAction(staff, formData, intent);
+  }
+
   if (intent === "grant-role") {
     const { errors, data: v } = await validateForm(formData, GrantRoleSchema);
     if (errors || !v) return invalid(errors);
@@ -268,7 +301,9 @@ export async function consoleAction(
   }
 
   // Inline actions from keyed fetchers.
-  const parsed = ConsoleActionSchema.safeParse(formFields(formData));
+  const fields = formFields(formData);
+  if (!fields || fields.intent !== intent) return notSentProperly(headers);
+  const parsed = ConsoleActionSchema.safeParse(fields);
   if (!parsed.success) {
     return dataWithError(
       { ok: false as const },

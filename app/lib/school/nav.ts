@@ -4,6 +4,7 @@
  * gets the team, the branches and the profile.
  */
 import {
+  BookIcon,
   GridIcon,
   LearnerIcon,
   PeopleIcon,
@@ -62,6 +63,19 @@ export function schoolNav(
           description: "Your code and link, your price, your bank, earnings.",
           badge: bankNeeded ? 1 : 0,
         },
+        // The owner's statement: every shilling in and out (owner only).
+        ...(canManage
+          ? [
+              {
+                id: "money",
+                label: "Money",
+                to: schoolPath(schoolId, "money"),
+                icon: BookIcon,
+                description:
+                  "Your statement: each pass sold, the fees, what reached your bank.",
+              },
+            ]
+          : []),
       ],
     },
   ];

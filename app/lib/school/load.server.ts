@@ -68,6 +68,11 @@ export async function loadSchool(
   if (role === "staff" && !asStaff) {
     return { state: "staff" as const, schoolId };
   }
+  // Admins staff added while the school is set up wait for the hand-over:
+  // the school is not theirs to run yet (they are emailed then).
+  if (role !== "staff" && school.school.status === "setup") {
+    return { state: "setting-up" as const, name: school.school.name };
+  }
   // The owner manages; so do staff, in the console only (structure, not
   // students: `schoolAction` and the database hold that line).
   const canManage = role === "owner" || role === "staff";

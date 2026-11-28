@@ -19,6 +19,47 @@ export const AddStudentSchema = z.object({
 });
 export type AddStudentSchemaTypes = z.infer<typeof AddStudentSchema>;
 
+/** How many emails one "Add many" may hold (the database says the same). */
+export const ADD_MANY_MAX = 200;
+
+/** Emails pasted or from a CSV: one per line, or split by commas or spaces. */
+export function emailsFrom(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .split(/[\s,;]+/)
+        .map((e) =>
+          e
+            .trim()
+            .replace(/^["'<(]+|["'>)]+$/g, "")
+            .toLowerCase(),
+        )
+        .filter((e) => e.includes("@")),
+    ),
+  ];
+}
+
+export const AddStudentsSchema = z.object({
+  intent: z.literal("add-students"),
+  branchId: IdSchema,
+  emails: z
+    .string()
+    .trim()
+    .min(1, "Paste at least one email.")
+    .refine((v) => emailsFrom(v).length > 0, {
+      message: "We found no email addresses in that.",
+    })
+    .refine((v) => emailsFrom(v).length <= ADD_MANY_MAX, {
+      message: `At most ${ADD_MANY_MAX} at a time.`,
+    }),
+});
+export type AddStudentsSchemaTypes = z.infer<typeof AddStudentsSchema>;
+
+/** An admin leaving the school they are on (no fields). */
+export const LeaveSchoolSchema = z.object({
+  intent: z.literal("leave-school"),
+});
+
 export const AddAdminSchema = z.object({
   intent: z.literal("add-admin"),
   email: EmailSchema,
@@ -54,6 +95,7 @@ export type SetAdminBranchesSchemaTypes = z.infer<
 /** Inline actions posted by keyed fetchers (no form fields to show). */
 export const StudentActionSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("release-student"), linkId: IdSchema }),
+  z.object({ intent: z.literal("renew-student"), linkId: IdSchema }),
   z.object({ intent: z.literal("cancel-student"), linkId: IdSchema }),
   z.object({ intent: z.literal("resend-student"), linkId: IdSchema }),
   z.object({
@@ -219,20 +261,3 @@ export const UploadLogoSchema = z.object({
       message: "A PNG, JPEG or WebP picture.",
     }),
 });
-
-export const SCHOOL_INTENTS = [
-  "add-student",
-  "add-admin",
-  "add-branch",
-  "update-branch",
-  "set-admin-branches",
-  "release-student",
-  "cancel-student",
-  "move-student",
-  "remove-admin",
-  "cancel-invite",
-  "update-profile",
-  "update-branch-details",
-  "upload-logo",
-] as const;
-export type SchoolIntent = (typeof SCHOOL_INTENTS)[number];

@@ -132,13 +132,13 @@ describe("school invites", () => {
       ).error,
     ).toBeNull();
 
-    const { data } = await serviceClient().auth.admin.createUser({
+    await serviceClient().auth.admin.createUser({
       email,
       password: "driverush-local-1",
       email_confirm: true,
     });
     const learner = await signInWithPassword(email);
-    const invites = await listMySchoolInvites(learner, data.user!.id);
+    const invites = await listMySchoolInvites(learner);
     expect(invites.map((i) => i.school).sort()).toEqual([
       "Heltz Driving Academy",
       "Top Gear Driving School",

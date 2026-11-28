@@ -22,6 +22,8 @@ const REASONS: Record<string, string> = {
   not_open: "That link is no longer open.",
   not_found: "We could not find that.",
   invalid_status: "A live school cannot go back to being set up.",
+  hand_over_first:
+    "A school being set up goes live by being handed over to its owner (Hand over), not by its status.",
   not_admin: "That person is not an admin of this school.",
   cannot_revoke_user: "Everyone keeps the user role.",
   cannot_revoke_own_su: "You cannot remove your own su role.",
@@ -44,7 +46,32 @@ const REASONS: Record<string, string> = {
   resend_limit:
     "It has been sent 5 times. Withdraw it, then add them again if you still need to.",
   already_linked: "That student is already with you this month.",
+  renew_too_early:
+    "A month can be renewed in its last 7 days. Come back closer to its end.",
+  too_many_emails: "At most 200 at a time.",
+  no_emails: "Paste at least one email.",
+  // The ledger (ledger/functions).
+  ledger_unbalanced:
+    "The debits and credits must be equal, on two lines or more.",
+  period_closed:
+    "That month is closed. Date it in an open month, or reopen the month first.",
+  reason_required: "Say why, in a few words: the books keep it.",
+  future_date: "An entry cannot be dated in the future.",
+  unknown_account: "One of those account codes is not in this book.",
+  bad_line: "Each line is a debit or a credit, never both or negative.",
+  cannot_reverse_reversal:
+    "A reversal is not reversed: post a new entry instead.",
+  month_not_over: "Only a month that is over can be closed.",
+  not_closed: "That month is not closed.",
+  ledger_immutable: "Ledger entries are never changed. Reverse it instead.",
   invite_expired: "That invite has expired. Ask the school to send it again.",
+  // Limits (_private/limits.sql, the pen test 2026-11-28).
+  invite_limit:
+    "That is 500 new students today, the most one school can invite in a day. Add the rest tomorrow.",
+  too_many_tries:
+    "That is a lot of payments started in an hour. Wait a while, then try again.",
+  bank_waiting:
+    "Your bank is waiting for DriveRush's check. To change it, wait an hour or ask DriveRush.",
 };
 
 export function reasonFor(error: DbError): string {

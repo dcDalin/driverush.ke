@@ -20,6 +20,30 @@ import { z } from "zod";
 
 const API = "https://api.paystack.co";
 
+/**
+ * Paystack's address. `PAYSTACK_API_BASE` points the end-to-end tests at a
+ * local fake (`e2e/support/fake-paystack.ts`); it is honoured only for a
+ * loopback address, so no setting can send a secret key anywhere else.
+ */
+export function paystackApi(
+  source: Record<string, string | undefined> = process.env,
+): string {
+  const base = source.PAYSTACK_API_BASE;
+  if (!base) return API;
+  try {
+    const url = new URL(base);
+    if (
+      url.protocol === "http:" &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+    ) {
+      return url.origin;
+    }
+  } catch {
+    // fall through
+  }
+  return API;
+}
+
 /** Signatures older than this are refused (Paystack's own advice). */
 export const SIGNATURE_MAX_AGE_S = 300;
 
@@ -60,7 +84,7 @@ async function call<T extends z.ZodType>(
   schema: T,
   init: { method?: "GET" | "POST" | "PUT"; body?: unknown; fetch?: Fetch } = {},
 ): Promise<z.infer<T>> {
-  const res = await (init.fetch ?? fetch)(`${API}${path}`, {
+  const res = await (init.fetch ?? fetch)(`${paystackApi()}${path}`, {
     method: init.method ?? "GET",
     headers: {
       Authorization: `Bearer ${secretKey}`,
@@ -136,6 +160,7 @@ export function initializeTransaction(
 }
 
 const verifyData = z.object({
+  id: z.number().optional(),
   reference: z.string(),
   status: z.string(),
   amount: z.number(),
@@ -147,6 +172,8 @@ const verifyData = z.object({
 });
 
 export type VerifiedTransaction = {
+  /** Paystack's own id for the transaction (refunds are listed by it). */
+  id: number | null;
   reference: string;
   /** Paystack's word: "success", "failed", "abandoned", "ongoing", "pending"… */
   status: string;
@@ -171,9 +198,14 @@ export async function verifyTransaction(
     { fetch: fetchFn },
   );
   return {
+    id: data.id ?? null,
     reference: data.reference,
     status: data.status,
-    succeeded: data.status === "success" && data.currency === "KES",
+    // Paystack's answer must be about the payment we asked about, in KES.
+    succeeded:
+      data.status === "success" &&
+      data.currency === "KES" &&
+      data.reference === reference,
     amountKes: fromSubunits(data.amount),
     feeKes: fromSubunits(data.fees ?? 0),
     currency: data.currency,
@@ -311,4 +343,123 @@ export function verifySignature(
   return sameHex(hmac512(keys.secretKey, rawBody), legacy)
     ? { ok: true, scheme: "legacy" }
     : { ok: false, reason: "mismatch" };
+}
+
+const refundList = z.array(
+  z.object({ status: z.string(), amount: z.number().optional() }).loose(),
+);
+
+/**
+ * Whether Paystack itself has a processed refund for this payment. A
+ * webhook's word alone never ends a pass (the pen test, 2026-11-28): the
+ * transaction is looked up by our reference, then its refunds by
+ * Paystack's id for it.
+ */
+export async function refundProcessed(
+  secretKey: string,
+  reference: string,
+  fetchFn?: Fetch,
+): Promise<boolean> {
+  const verified = await verifyTransaction(secretKey, reference, fetchFn);
+  if (verified.reference !== reference || verified.id === null) return false;
+  const refunds = await call(
+    secretKey,
+    `/refund?transaction=${encodeURIComponent(String(verified.id))}`,
+    refundList,
+    { fetch: fetchFn },
+  );
+  return refunds.some((r) => r.status === "processed");
+}
+
+/**
+ * Asks Paystack to refund a payment in full (DriveRush's own passes only:
+ * a school pass is never refunded by DriveRush, owner 2026-11-28). The
+ * money goes back over days; the pass ends when Paystack's
+ * `refund.processed` webhook arrives and is confirmed (`refundProcessed`).
+ */
+export function createRefund(
+  secretKey: string,
+  reference: string,
+  fetchFn?: Fetch,
+) {
+  return call(
+    secretKey,
+    "/refund",
+    z.object({ status: z.string().optional() }).loose(),
+    {
+      method: "POST",
+      fetch: fetchFn,
+      body: {
+        transaction: reference,
+        merchant_note: "Refunded by DriveRush",
+      },
+    },
+  );
+}
+
+const settlementList = z.array(
+  z
+    .object({
+      id: z.union([z.number(), z.string()]),
+      status: z.string(),
+      total_amount: z.number().nullable().optional(),
+      effective_amount: z.number().nullable().optional(),
+      total_fees: z.number().nullable().optional(),
+      settlement_date: z.string().nullable().optional(),
+    })
+    .loose(),
+);
+
+export type PaystackSettlement = {
+  id: string;
+  status: string;
+  /** What reached the bank (KES). */
+  amountKes: number;
+  feesKes: number;
+  settledOn: string;
+  raw: unknown;
+};
+
+/**
+ * Payouts Paystack made since `from`: DriveRush's own (`subaccount: "none"`)
+ * or one school's. Amounts are read as subunits like every other Paystack
+ * amount; the first live payout is checked against the bank (see
+ * docs/payments.md, "Payouts").
+ */
+export async function listSettlements(
+  secretKey: string,
+  { subaccount, from }: { subaccount: string; from: string },
+  fetchFn?: Fetch,
+): Promise<PaystackSettlement[]> {
+  const query = new URLSearchParams({
+    perPage: "100",
+    subaccount,
+    from: `${from}T00:00:00.000Z`,
+  });
+  const rows = await call(secretKey, `/settlement?${query}`, settlementList, {
+    fetch: fetchFn,
+  });
+  return rows.map((r) => ({
+    id: String(r.id),
+    status: r.status,
+    amountKes: fromSubunits(r.effective_amount ?? r.total_amount ?? 0),
+    feesKes: fromSubunits(r.total_fees ?? 0),
+    settledOn: (r.settlement_date ?? new Date().toISOString()).slice(0, 10),
+    raw: r,
+  }));
+}
+
+/** The references of the payments a payout paid out (ours start dr_). */
+export async function settlementReferences(
+  secretKey: string,
+  settlementId: string,
+  fetchFn?: Fetch,
+): Promise<string[]> {
+  const rows = await call(
+    secretKey,
+    `/settlement/${encodeURIComponent(settlementId)}/transactions?perPage=500`,
+    z.array(z.object({ reference: z.string() }).loose()),
+    { fetch: fetchFn },
+  );
+  return rows.map((r) => r.reference).filter((r) => /^dr_/.test(r));
 }

@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
 //   db      database functions through the real API (local stack), `npm run test:db`
 //   routes  route loaders and actions called directly with persona cookies
 //           (local stack), `npm run test:routes`
+//   security the pen test: attacks on the routes, the API and the database
+//           as each persona (local stack), `npm run test:security`
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
@@ -39,6 +41,18 @@ export default defineConfig({
           setupFiles: ["test/routes/setup.ts"],
           fileParallelism: false,
           testTimeout: 20_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "security",
+          include: ["test/security/**/*.test.ts"],
+          environment: "node",
+          globalSetup: ["test/db/global-setup.ts"],
+          setupFiles: ["test/routes/setup.ts"],
+          fileParallelism: false,
+          testTimeout: 30_000,
         },
       },
     ],

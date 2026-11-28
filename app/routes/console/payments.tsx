@@ -3,7 +3,7 @@
  * for a check; this month's and last month's totals; and every payment,
  * searched and filtered in the address (`?pq=&pstatus=&ppage=`).
  */
-import { data } from "react-router";
+import { data, Outlet, useLocation } from "react-router";
 
 import {
   BankRequests,
@@ -51,6 +51,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const pages = Math.max(1, Math.ceil(payments.total / PAYMENTS_PAGE_SIZE));
   return data(
     {
+      su: gate.su,
       bankRequests,
       totals,
       payments: { ...payments, page: Math.min(filters.page, pages) },
@@ -65,8 +66,9 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function ConsolePayments({ loaderData }: Route.ComponentProps) {
+  const { search } = useLocation();
   if ("gated" in loaderData) return null;
-  const { bankRequests, totals, payments } = loaderData;
+  const { bankRequests, totals, payments, su } = loaderData;
   return (
     <>
       <PageHeader
@@ -82,8 +84,12 @@ export default function ConsolePayments({ loaderData }: Route.ComponentProps) {
           rows={payments.rows}
           total={payments.total}
           page={payments.page}
+          refundTo={
+            su ? (r) => `/console/payments/${r.id}/refund${search}` : undefined
+          }
         />
       </Section>
+      <Outlet />
     </>
   );
 }

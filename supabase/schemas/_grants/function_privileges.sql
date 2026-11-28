@@ -54,6 +54,7 @@ grant execute on function private.is_active_school(uuid) to anon, authenticated;
 -- table, so any signed-in caller may run them.
 grant execute on function private.valid_hex_colour(text) to authenticated;
 grant execute on function private.valid_media_path(text, uuid) to authenticated;
+grant execute on function private.is_livery_path(text) to authenticated;
 grant execute on function private.valid_media_paths(jsonb, uuid) to authenticated;
 grant execute on function private.valid_media_ref(jsonb, uuid) to authenticated;
 grant execute on function private.valid_paint(jsonb, uuid) to authenticated;
@@ -65,6 +66,10 @@ grant execute on function public.learner_accept_school_link(uuid) to authenticat
 grant execute on function private.learner_accept_school_link(uuid) to authenticated;
 grant execute on function public.learner_decline_school_link(uuid) to authenticated;
 grant execute on function private.learner_decline_school_link(uuid) to authenticated;
+grant execute on function public.my_school_invites() to authenticated;
+grant execute on function private.my_school_invites() to authenticated;
+grant execute on function public.learner_leave_school(uuid) to authenticated;
+grant execute on function private.learner_leave_school(uuid) to authenticated;
 grant execute on function public.pass_school_by_code(text) to authenticated;
 grant execute on function private.pass_school_by_code(text) to authenticated;
 grant execute on function public.start_pass_checkout(text, text, uuid) to authenticated;
@@ -91,6 +96,12 @@ grant execute on function public.school_cancel_member_invite(uuid) to authentica
 grant execute on function private.school_cancel_member_invite(uuid) to authenticated;
 grant execute on function public.school_add_student(uuid, text) to authenticated;
 grant execute on function private.school_add_student(uuid, text) to authenticated;
+grant execute on function public.school_add_students(uuid, text[]) to authenticated;
+grant execute on function private.school_add_students(uuid, text[]) to authenticated;
+grant execute on function public.school_renew_student_link(uuid) to authenticated;
+grant execute on function private.school_renew_student_link(uuid) to authenticated;
+grant execute on function public.school_leave_as_admin(uuid) to authenticated;
+grant execute on function private.school_leave_as_admin(uuid) to authenticated;
 grant execute on function public.school_release_student(uuid) to authenticated;
 grant execute on function private.school_release_student(uuid) to authenticated;
 grant execute on function public.school_cancel_student_invite(uuid) to authenticated;
@@ -117,8 +128,6 @@ grant execute on function public.admin_create_school(text, text, text) to authen
 grant execute on function private.admin_create_school(text, text, text) to authenticated;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to authenticated;
-grant execute on function public.admin_transfer_school_owner(uuid, text) to authenticated;
-grant execute on function private.admin_transfer_school_owner(uuid, text) to authenticated;
 grant execute on function public.admin_hand_over_school(uuid, text, boolean) to authenticated;
 grant execute on function private.admin_hand_over_school(uuid, text, boolean) to authenticated;
 grant execute on function public.admin_list_schools(text, text, text, text, integer, integer) to authenticated;
@@ -152,3 +161,18 @@ grant execute on function private.revoke_platform_role(uuid, public.app_role) to
 
 -- ── 7. Supabase Auth ────────────────────────────────────────────────────
 grant execute on function public.custom_access_token_hook(jsonb) to supabase_auth_admin;
+
+-- ── The ledger ──────────────────────────────────────────────────────────
+-- Its policy helper; the reports (security invoker: row level security
+-- picks the book); DriveRush su's writes (each checks private.is_su).
+grant execute on function private.owns_ledger_book(uuid) to authenticated;
+grant execute on function public.ledger_trial_balance(uuid, date) to authenticated;
+grant execute on function public.ledger_monthly(uuid, date, date) to authenticated;
+grant execute on function public.admin_post_adjustment(uuid, date, text, jsonb) to authenticated;
+grant execute on function private.admin_post_adjustment(uuid, date, text, jsonb) to authenticated;
+grant execute on function public.admin_reverse_entry(uuid, text) to authenticated;
+grant execute on function private.admin_reverse_entry(uuid, text) to authenticated;
+grant execute on function public.admin_close_period(date, text) to authenticated;
+grant execute on function private.admin_close_period(date, text) to authenticated;
+grant execute on function public.admin_reopen_period(date, text) to authenticated;
+grant execute on function private.admin_reopen_period(date, text) to authenticated;

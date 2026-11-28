@@ -87,8 +87,9 @@ begin
       join public.school_payment_settings as ps
         on ps.school_id = s.id and ps.is_active and ps.paystack_subaccount_code is not null
       join public.school_branches as b on b.id = l.branch_id
-     where l.user_id = v_uid
-       and ((l.status = 'pending' and l.expires_at > now()) or (l.status = 'active' and l.ends_at > now()))
+     where ((l.status = 'pending' and l.expires_at > now()
+             and (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email())))
+            or (l.user_id = v_uid and l.status = 'active' and l.ends_at > now()))
      order by l.status = 'active' desc, s.name;
 end;
 $$;
@@ -97,7 +98,10 @@ $$;
 -- shares worked out here, never by the client. A school pass goes to the
 -- school of p_school_code, or (no code) the learner's current school; its
 -- branch is p_branch_id, else the learner's link's branch, else the school's
--- only branch. Each call is a new try with a new reference.
+-- only branch. A call that matches a try of the last 30 minutes still
+-- waiting (same pass, school, branch and amount) answers that try again,
+-- with its checkout page; otherwise it is a new try with a new reference, at
+-- most checkout_hourly_cap() an hour.
 --
 -- Access:  authenticated (the learner paying)
 -- Guard:   self (the payment is the caller's own)
@@ -113,7 +117,8 @@ returns table (
   amount_kes integer,
   email text,
   school_id uuid,
-  school_name text
+  school_name text,
+  checkout_url text
 )
 language plpgsql
 security definer
@@ -121,6 +126,7 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_again public.payments;
   v_email extensions.citext;
   v_plan public.plans;
   v_settings public.school_payment_settings;
@@ -209,6 +215,27 @@ begin
     v_share := v_plan.price_kes;
   end if;
 
+  select * into v_again from public.payments as p
+   where p.payer_user_id = v_uid and p.status = 'pending'
+     and p.plan_id = v_plan.id and p.amount_kes = v_amount
+     and p.school_id is not distinct from v_school.id
+     and p.branch_id is not distinct from v_branch_id
+     and p.checkout_url is not null
+     and p.created_at > now() - interval '30 minutes'
+   order by p.created_at desc
+   limit 1;
+  if v_again.id is not null then
+    return query select v_again.id, v_again.provider_ref, v_amount, v_email::text,
+                        v_school.id, v_school.name, v_again.checkout_url;
+    return;
+  end if;
+
+  if (select count(*) from public.payments as p
+       where p.payer_user_id = v_uid and p.created_at > now() - interval '1 hour')
+     >= private.checkout_hourly_cap() then
+    raise exception 'too_many_tries' using errcode = 'P0001';
+  end if;
+
   insert into public.payments (
     payer_user_id, school_id, branch_id, plan_id, amount_kes,
     driverush_share_kes, school_share_kes, provider, provider_ref
@@ -218,7 +245,8 @@ begin
   )
   returning id into v_payment_id;
 
-  return query select v_payment_id, v_ref, v_amount, v_email::text, v_school.id, v_school.name;
+  return query select v_payment_id, v_ref, v_amount, v_email::text, v_school.id, v_school.name,
+                      null::text;
 end;
 $$;
 
@@ -442,7 +470,8 @@ returns table (
   amount_kes integer,
   email text,
   school_id uuid,
-  school_name text
+  school_name text,
+  checkout_url text
 )
 language sql
 security invoker

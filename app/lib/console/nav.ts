@@ -4,6 +4,7 @@
  * overview's shortcuts never disagree.
  */
 import {
+  BookIcon,
   GridIcon,
   type IconDef,
   PeopleIcon,
@@ -65,6 +66,14 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: WalletIcon,
         description: "Every pass paid for, the month's totals, banks to check.",
         badge: "banks",
+      },
+      {
+        id: "finance",
+        label: "Finance",
+        to: "/console/finance",
+        icon: BookIcon,
+        description:
+          "The books: journal, accounts, statements, payouts and months, on accrual.",
       },
     ],
   },

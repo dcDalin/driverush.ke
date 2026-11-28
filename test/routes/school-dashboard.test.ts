@@ -164,7 +164,7 @@ describe("school dashboard action", () => {
       cookies["westlands.admin@heltz.test"],
     );
     expect(result.data.ok).toBe(true);
-    expect(await flashOf(result.headers)).toMatch(/Student added/);
+    expect(await flashOf(result.headers)).toMatch(/Invite sent/);
   });
 
   it("leaves the database's guard the last word on another branch", async () => {

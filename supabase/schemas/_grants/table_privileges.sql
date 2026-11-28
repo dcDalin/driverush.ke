@@ -49,7 +49,13 @@ grant delete on public.school_liveries to authenticated;
 -- ── 4. authenticated: reads (row level security picks the rows) ─────────
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
-grant select on public.payments to authenticated;
+-- Payments: every column but the raw Paystack bodies, the checkout page and
+-- the payer's account id (an owner reads the school's payments; the payer's
+-- email comes from school_earnings): the pen test, 2026-11-28.
+grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes,
+              school_share_kes, fee_kes, provider, provider_ref, status, created_at,
+              settled_at)
+  on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;
 grant select on public.school_branches to authenticated;
@@ -62,6 +68,14 @@ grant select on public.school_student_links to authenticated;
 grant select on public.school_subscriptions to authenticated;
 grant select on public.schools to authenticated;
 grant select on public.user_roles to authenticated;
+-- The ledger: row level security picks the book (staff all, an owner theirs).
+grant select on public.ledger_books to authenticated;
+grant select on public.ledger_accounts to authenticated;
+grant select on public.journal_entries to authenticated;
+grant select on public.journal_lines to authenticated;
+grant select on public.ledger_periods to authenticated;
+grant select on public.revenue_schedules to authenticated;
+grant select on public.paystack_settlements to authenticated;
 
 -- ── 5. authenticated: the only direct writes ────────────────────────────
 -- A learner's own profile fields.

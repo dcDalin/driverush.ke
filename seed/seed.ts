@@ -80,6 +80,12 @@ async function main() {
   const big = await step("big schools, and one being set up", () =>
     seedBigSchools(),
   );
+  // The books: the passes paid above post as they settle; earn what they
+  // have used so far, as the nightly job would.
+  await step("the books: revenue earned to today", async () => {
+    await sql`select private.ledger_recognise(
+      (now() at time zone 'Africa/Nairobi')::date)`;
+  });
 
   console.table(summary);
   console.log(

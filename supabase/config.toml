@@ -46,6 +46,7 @@ schema_paths = [
   './schemas/_private/signed_in_for_staff.sql',
   './schemas/_private/set_updated_at.sql',
   './schemas/_private/media_checks.sql',
+  './schemas/_private/limits.sql',
 
   # profiles: platform roles and the learner's profile
   './schemas/profiles/enums/app_role.sql',
@@ -78,6 +79,10 @@ schema_paths = [
   # progress: the learner's saved progress, one row per app store
   './schemas/progress/tables/learner_progress.sql',
 
+  # ledger: double-entry books for DriveRush and each school (accrual)
+  './schemas/ledger/enums/ledger_enums.sql',
+  './schemas/ledger/tables/ledger_tables.sql',
+
   # functions (helpers before the functions that call them)
   './schemas/profiles/functions/platform_roles.sql',
   './schemas/profiles/functions/custom_access_token_hook.sql',
@@ -96,16 +101,21 @@ schema_paths = [
   './schemas/students/functions/school_students.sql',
   './schemas/students/functions/invite_resend.sql',
   './schemas/students/functions/learner_links.sql',
+  './schemas/students/functions/student_months.sql',
   './schemas/billing/functions/my_entitlement.sql',
   './schemas/billing/functions/passes.sql',
   './schemas/billing/functions/school_passes.sql',
   './schemas/progress/functions/school_student_progress.sql',
+  './schemas/ledger/functions/ledger_core.sql',
+  './schemas/ledger/functions/ledger_postings.sql',
+  './schemas/ledger/functions/ledger_admin.sql',
 
   # triggers
   './schemas/profiles/triggers/auth_users_triggers.sql',
   './schemas/schools/triggers/school_triggers.sql',
   './schemas/billing/triggers/billing_triggers.sql',
   './schemas/progress/triggers/progress_triggers.sql',
+  './schemas/ledger/triggers/ledger_triggers.sql',
 
   # row level security
   './schemas/profiles/rls/profiles_rls.sql',
@@ -114,6 +124,7 @@ schema_paths = [
   './schemas/billing/rls/billing_rls.sql',
   './schemas/students/rls/school_student_links_rls.sql',
   './schemas/progress/rls/learner_progress_rls.sql',
+  './schemas/ledger/rls/ledger_rls.sql',
 
   # realtime: broadcast triggers and who may listen
   './schemas/realtime/school_broadcasts.sql',

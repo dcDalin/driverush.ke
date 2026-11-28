@@ -343,8 +343,11 @@ export function EarningsPanel({
               {r.status === "refunded" ? (
                 <Badge variant="amber">Refunded</Badge>
               ) : (
-                <span className="shrink-0 font-semibold">
-                  {kes(r.school_share_kes)}
+                <span
+                  className="shrink-0 text-right font-semibold"
+                  title={`Paid ${kes(r.price_kes)}: DriveRush ${kes(r.driverush_share_kes)}, Paystack ${kes(r.fee_kes)}`}
+                >
+                  {kes(r.net_kes)}
                 </span>
               )}
             </li>

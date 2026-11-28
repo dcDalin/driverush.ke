@@ -6,6 +6,7 @@
  */
 import { fail, ok, reasonFor, type Result } from "../result";
 import { getSupabaseServiceClient } from "../supabase/service.server";
+import type { TypedSupabaseClient } from "../types";
 
 /** Returns the earlier request it replaced (to switch off), or null. */
 export async function requestSchoolBank(input: {
@@ -27,4 +28,24 @@ export async function requestSchoolBank(input: {
   );
   if (error) return fail(reasonFor(error));
   return ok(data ?? null);
+}
+
+/**
+ * Whether a bank this school sent in the last hour still waits for
+ * DriveRush's check (read as the owner; row level security lets them).
+ */
+export async function bankWaiting(
+  supabase: TypedSupabaseClient,
+  schoolId: string,
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("school_payment_settings")
+    .select("pending_subaccount_code, requested_at")
+    .eq("school_id", schoolId)
+    .maybeSingle();
+  return Boolean(
+    data?.pending_subaccount_code &&
+    data.requested_at &&
+    Date.parse(data.requested_at) > Date.now() - 60 * 60 * 1000,
+  );
 }

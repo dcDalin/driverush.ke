@@ -41,6 +41,7 @@ import { dataWithError } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { paymentsEnabled } from "~/lib/payments/env.server";
 import { beginCheckout } from "~/lib/payments/pass-flow.server";
+import { appOrigin } from "~/lib/server/app-origin.server";
 import { BuyPassSchema, SchoolCodeSchema } from "~/schemas/billing";
 
 import type { Route } from "./+types/pass";
@@ -93,7 +94,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   );
 }
 
-export async function action({ request, url }: Route.ActionArgs) {
+export async function action({ request }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
   const formData = await request.formData();
   if (readFormIntent(formData) !== "buy") {
@@ -110,7 +111,9 @@ export async function action({ request, url }: Route.ActionArgs) {
       { headers },
     );
   }
-  const started = await beginCheckout(supabase, values, url.href);
+  // Paystack sends the learner back to the configured site, never to the
+  // request's Host (`appOrigin`).
+  const started = await beginCheckout(supabase, values, appOrigin(request));
   if (started.error !== null) {
     return dataWithError({ ok: false as const }, started.error, { headers });
   }

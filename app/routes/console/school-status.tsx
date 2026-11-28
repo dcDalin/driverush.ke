@@ -43,7 +43,7 @@ const CHOICES = ["active", "suspended", "archived"] as const;
 const MEANS: Record<(typeof CHOICES)[number], string> = {
   active: "On the site and the board; its owner and admins can work.",
   suspended: "Off the site and the board; nobody can add students.",
-  archived: "Put away: off everything, and out of the console's list.",
+  archived: "Put away: off everything; the list shows it under Archived.",
 };
 
 export default function SchoolStatusModal() {
@@ -82,12 +82,14 @@ export default function SchoolStatusModal() {
         <p className="m-0 text-[14px] text-ink-2">
           {MEANS[next as (typeof CHOICES)[number]]}
         </p>
-        {status === "setup" && next === "active" ? (
+        {status === "setup" ? (
           <Alert>
             <AlertBody>
-              <AlertTitle>It goes live with no owner</AlertTitle>
+              <AlertTitle>Hand it over to make it live</AlertTitle>
               <AlertDescription>
-                Handing it over makes it live and gives it an owner in one go.
+                A school being set up goes live when it is handed to its owner:
+                that gives it an owner and emails the admins you added. Its
+                status changes after that.
               </AlertDescription>
             </AlertBody>
           </Alert>
@@ -98,7 +100,7 @@ export default function SchoolStatusModal() {
           type="button"
           variant="rush"
           isLoading={busy}
-          disabled={next === status}
+          disabled={next === status || status === "setup"}
           onClick={() =>
             void fetcher.submit(
               { intent: "set-status", schoolId: id, status: next },

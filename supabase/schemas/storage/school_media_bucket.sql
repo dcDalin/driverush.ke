@@ -29,7 +29,9 @@ on conflict (id) do update
 -- ACCESS: storage.objects in school-media
 -- ===================================================
 -- Reads:  anyone, by public URL (no policy needed); listing: staff only.
--- Writes: DriveRush staff only. School owners' logos go through the server.
+-- Writes: DriveRush staff, livery files only, in a school's own folder
+--         (<school_id>/livery/<sha256, 16 hex>.<webp|png|jpg>). Logos, the
+--         owner's and staff's alike, go through the server (service role).
 drop policy if exists "school-media: staff list" on storage.objects;
 create policy "school-media: staff list"
   on storage.objects for select to authenticated
@@ -38,15 +40,15 @@ create policy "school-media: staff list"
 drop policy if exists "school-media: staff upload" on storage.objects;
 create policy "school-media: staff upload"
   on storage.objects for insert to authenticated
-  with check (bucket_id = 'school-media' and (select private.is_staff()));
+  with check (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name));
 
 drop policy if exists "school-media: staff replace" on storage.objects;
 create policy "school-media: staff replace"
   on storage.objects for update to authenticated
-  using (bucket_id = 'school-media' and (select private.is_staff()))
-  with check (bucket_id = 'school-media' and (select private.is_staff()));
+  using (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name))
+  with check (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name));
 
 drop policy if exists "school-media: staff delete" on storage.objects;
 create policy "school-media: staff delete"
   on storage.objects for delete to authenticated
-  using (bucket_id = 'school-media' and (select private.is_staff()));
+  using (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name));
