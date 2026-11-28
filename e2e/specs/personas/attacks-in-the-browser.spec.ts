@@ -19,10 +19,15 @@ test("the sign-in return never leaves the site", async ({ page, baseURL }) => {
   }
 });
 
+// A page rendered on request: prerendered pages (`/guides`) are files the
+// build's server sends as they are, and get these headers from vercel.json
+// (test/security/edges.test.ts holds the two lists equal).
+const RENDERED_PAGE = "/driving-schools-kenya";
+
 test("pages say how they may be used: no framing, no sniffing", async ({
   request,
 }) => {
-  const res = await request.get("/guides");
+  const res = await request.get(RENDERED_PAGE);
   expect(res.headers()["x-frame-options"]).toBe("DENY");
   expect(res.headers()["x-content-type-options"]).toBe("nosniff");
   expect(res.headers()["content-security-policy-report-only"]).toContain(
@@ -66,6 +71,6 @@ test("an answer about a person is never kept by a shared cache", async ({
     "/api/me/places.data?_routes=routes%2Fapi%2Fme.places",
   );
   expect(res.headers()["cache-control"]).toBe("private, no-store");
-  const page = await owner.request.get("/guides");
+  const page = await owner.request.get(RENDERED_PAGE);
   expect(page.headers()["cache-control"]).toBe("private, no-store");
 });
