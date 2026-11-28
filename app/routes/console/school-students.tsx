@@ -87,7 +87,8 @@ export default function SchoolStudents() {
         </p>
       ) : (
         <Table>
-          <TableHeader>
+          {/* On a phone only the student column shows: no heading needed. */}
+          <TableHeader className="max-sm:hidden">
             <TableRow>
               <TableHead>Student</TableHead>
               <TableHead className="hidden sm:table-cell">Branch</TableHead>
@@ -119,6 +120,9 @@ export default function SchoolStudents() {
                       sit under the name: the table needs no sideways scroll. */}
                   <span className="block truncate text-[12.5px] text-ink-3 sm:hidden">
                     {branchName(s.branchId)}
+                    {s.summary
+                      ? ` · ${s.summary.levels} ${s.summary.levels === 1 ? "level" : "levels"} · ${s.summary.signsMastered} ${s.summary.signsMastered === 1 ? "sign" : "signs"}`
+                      : ""}
                   </span>
                   <span className="mt-1 flex flex-wrap gap-1.5 sm:hidden">
                     {s.inviteExpired ? (
@@ -127,14 +131,15 @@ export default function SchoolStudents() {
                       <Badge variant="amber">Waiting to join</Badge>
                     ) : s.status === "active" && s.endsAt ? (
                       <Badge variant="green">
-                        Until {DATE.format(new Date(s.endsAt))}
+                        With the school to {DATE.format(new Date(s.endsAt))}
                       </Badge>
                     ) : (
                       <Badge variant="outline">Month over</Badge>
                     )}
                     {s.passEndsAt ? (
                       <Badge variant={s.passThroughSchool ? "green" : "blue"}>
-                        Pass to {DATE.format(new Date(s.passEndsAt))}
+                        {s.passThroughSchool ? "School pass" : "Own pass"} to{" "}
+                        {DATE.format(new Date(s.passEndsAt))}
                       </Badge>
                     ) : null}
                   </span>
