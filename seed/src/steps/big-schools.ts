@@ -89,7 +89,9 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
   });
 
   // Students across the open branches: some with an account (with the
-  // school now), the rest waiting to join.
+  // school now), the rest waiting to join. The school adds them first and
+  // they sign up after, so each starts on their own (an account that
+  // existed before would wait for its yes: owner, 2026-11-28).
   const total = spec.students.withAccount + spec.students.waiting;
   const students = Array.from({ length: total }, (_, i) => ({
     ...person(i, salt + 5),
@@ -98,7 +100,6 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
     hasAccount: i < spec.students.withAccount,
   }));
   await inBatches(students, 10, async (s) => {
-    if (s.hasAccount) await account(s.email, s.name);
     must(
       `school_add_student ${s.email}`,
       await owner.rpc("school_add_student", {
@@ -106,6 +107,7 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
         p_email: s.email,
       }),
     );
+    if (s.hasAccount) await account(s.email, s.name);
   });
 
   note({
