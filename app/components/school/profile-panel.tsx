@@ -69,7 +69,7 @@ export type ProfileBranch = Branch;
 export const LOGOS = {
   logo: {
     label: "Logo",
-    hint: "In colour, on a clear background. Shown beside your name.",
+    hint: "In colour, on a clear background. Shown beside the school's name.",
     dark: false,
   },
   logo_mono: {
@@ -162,7 +162,8 @@ export function ProfilePanel({
             className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
           >
             <LogoBox current={logos[kind]} dark={LOGOS[kind].dark} />
-            <div className="flex items-start justify-between gap-3">
+            {/* On a phone the button goes under the words, not beside. */}
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
               <p className="m-0 text-[13px] text-ink-3">
                 <strong className="block text-[14px] text-ink">
                   {LOGOS[kind].label}
@@ -179,7 +180,7 @@ export function ProfilePanel({
 
       <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="m-0 text-[15px] font-semibold">About your school</h3>
+          <h3 className="m-0 text-[15px] font-semibold">About the school</h3>
           <EditLink to={to("edit")}>Edit profile</EditLink>
         </div>
         {profile?.tagline || profile?.about ? (
