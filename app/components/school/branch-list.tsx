@@ -122,7 +122,8 @@ export function BranchList({ students: sp }: { students: StudentParams }) {
         </p>
       ) : (
         <Table>
-          <TableHeader>
+          {/* On a phone only the branch column shows: no heading needed. */}
+          <TableHeader className="max-sm:hidden">
             <TableRow>
               <TableHead>Branch</TableHead>
               <TableHead className="hidden text-right sm:table-cell">
@@ -158,8 +159,8 @@ export function BranchList({ students: sp }: { students: StudentParams }) {
                   {/* On a phone the counts sit here, so Edit stays in view. */}
                   <span className="flex flex-wrap gap-x-1 text-[12.5px] text-ink-2 sm:hidden">
                     {[
-                      `${r.admins} admins`,
-                      `${r.active} students`,
+                      `${r.admins} ${r.admins === 1 ? "admin" : "admins"}`,
+                      `${r.active} ${r.active === 1 ? "student" : "students"}`,
                       `${r.waiting} waiting`,
                       `${r.paid} with a pass`,
                     ].map((part, i) => (
