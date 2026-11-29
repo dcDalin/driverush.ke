@@ -2,11 +2,16 @@
 #   static    typecheck, lint, formatting, unit tests (no database)
 #   database  the local Supabase stack: pgTAP, every schema change has a
 #             migration, generated types current, db and route suites
-#   e2e       the built app against the local stack, in Chromium
+#   e2e       the built app against the local stack, in Chromium. The
+#             longest job, so a draft pull request skips it: it runs once a
+#             pull request is ready for review (and on every push after),
+#             on main, and when started by hand (Actions, "Run workflow").
 name: CI
 
 on:
   pull_request:
+    # ready_for_review: a draft marked ready runs everything, e2e included.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -86,6 +91,8 @@ jobs:
         run: npx supabase stop --no-backup
 
   e2e:
+    # Not on a draft pull request (see the top of this file).
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
