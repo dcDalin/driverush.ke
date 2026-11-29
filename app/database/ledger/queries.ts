@@ -1,0 +1,303 @@
+/**
+ * Reads of the ledger, as the signed-in person: row level security picks
+ * the book (DriveRush staff every book, a school's owner their school's,
+ * nobody else any). Reads throw. Amounts come back as numbers (KES, cents).
+ */
+import type { MonthlyRow, TrialBalanceRow } from "~/lib/ledger/reports";
+
+import { orThrow } from "../result";
+import type { TypedSupabaseClient } from "../types";
+
+type Client = TypedSupabaseClient;
+
+export type LedgerBook = { id: string; name: string; school_id: string | null };
+
+/** DriveRush's own book (null until its first entry). */
+export async function getPlatformBook(supabase: Client) {
+  return orThrow(
+    await supabase
+      .from("ledger_books")
+      .select("id, name, school_id")
+      .is("school_id", null)
+      .maybeSingle(),
+  ) as LedgerBook | null;
+}
+
+/** A school's statement book (null until its first sale). */
+export async function getSchoolBook(supabase: Client, schoolId: string) {
+  return orThrow(
+    await supabase
+      .from("ledger_books")
+      .select("id, name, school_id")
+      .eq("school_id", schoolId)
+      .maybeSingle(),
+  ) as LedgerBook | null;
+}
+
+/** Every book the caller may read: DriveRush's first, then schools by name. */
+export async function listBooks(supabase: Client): Promise<LedgerBook[]> {
+  const rows = orThrow(
+    await supabase.from("ledger_books").select("id, name, school_id"),
+  );
+  return rows.sort((a, b) =>
+    a.school_id === null
+      ? -1
+      : b.school_id === null
+        ? 1
+        : a.name.localeCompare(b.name),
+  );
+}
+
+const num = (v: unknown) => Number(v ?? 0);
+
+export async function getTrialBalance(
+  supabase: Client,
+  bookId: string,
+  asOf: string,
+): Promise<TrialBalanceRow[]> {
+  const rows = orThrow(
+    await supabase.rpc("ledger_trial_balance", {
+      p_book_id: bookId,
+      p_as_of: asOf,
+    }),
+  );
+  return rows.map((r) => ({
+    ...r,
+    debit_kes: num(r.debit_kes),
+    credit_kes: num(r.credit_kes),
+    balance_kes: num(r.balance_kes),
+  }));
+}
+
+export async function getMonthly(
+  supabase: Client,
+  bookId: string,
+  from: string,
+  to: string,
+): Promise<MonthlyRow[]> {
+  const rows = orThrow(
+    await supabase.rpc("ledger_monthly", {
+      p_book_id: bookId,
+      p_from: from,
+      p_to: to,
+    }),
+  );
+  return rows.map((r) => ({
+    ...r,
+    debit_kes: num(r.debit_kes),
+    credit_kes: num(r.credit_kes),
+  }));
+}
+
+export type JournalLine = {
+  id: string;
+  code: string;
+  account: string;
+  debit_kes: number;
+  credit_kes: number;
+  payment_id: string | null;
+  branch_id: string | null;
+};
+
+export type JournalEntry = {
+  id: string;
+  book_id: string;
+  book: string;
+  entry_date: string;
+  kind:
+    | "sale"
+    | "recognition"
+    | "payout"
+    | "refund"
+    | "chargeback"
+    | "adjustment"
+    | "reversal";
+  memo: string;
+  posted_at: string;
+  reverses_entry_id: string | null;
+  lines: JournalLine[];
+};
+
+export const JOURNAL_PAGE = 50;
+
+/** One page of the general journal, newest first, with each entry's lines. */
+export async function listJournal(
+  supabase: Client,
+  {
+    bookId,
+    kind,
+    from,
+    to,
+    page = 1,
+    pageSize = JOURNAL_PAGE,
+  }: {
+    bookId?: string;
+    kind?: JournalEntry["kind"];
+    from?: string;
+    to?: string;
+    page?: number;
+    /** A statement reads a whole month at once. */
+    pageSize?: number;
+  },
+) {
+  let query = supabase
+    .from("journal_entries")
+    .select(
+      "id, book_id, entry_date, kind, memo, posted_at, reverses_entry_id, ledger_books(name), journal_lines(id, debit_kes, credit_kes, payment_id, branch_id, ledger_accounts(code, name))",
+      { count: "exact" },
+    )
+    .order("entry_date", { ascending: false })
+    .order("posted_at", { ascending: false })
+    .range((page - 1) * pageSize, page * pageSize - 1);
+  if (bookId) query = query.eq("book_id", bookId);
+  if (kind) query = query.eq("kind", kind);
+  if (from) query = query.gte("entry_date", from);
+  if (to) query = query.lte("entry_date", to);
+  const { data, error, count } = await query;
+  if (error) throw error;
+  const entries: JournalEntry[] = (data ?? []).map((e) => ({
+    id: e.id,
+    book_id: e.book_id,
+    book: e.ledger_books?.name ?? "",
+    entry_date: e.entry_date,
+    kind: e.kind,
+    memo: e.memo,
+    posted_at: e.posted_at,
+    reverses_entry_id: e.reverses_entry_id,
+    lines: (e.journal_lines ?? [])
+      .map((l) => ({
+        id: l.id,
+        code: l.ledger_accounts?.code ?? "",
+        account: l.ledger_accounts?.name ?? "",
+        debit_kes: num(l.debit_kes),
+        credit_kes: num(l.credit_kes),
+        payment_id: l.payment_id,
+        branch_id: l.branch_id,
+      }))
+      .sort(
+        (a, b) => b.debit_kes - a.debit_kes || a.code.localeCompare(b.code),
+      ),
+  }));
+  return { entries, total: count ?? entries.length };
+}
+
+export type AccountLine = {
+  entry_id: string;
+  entry_date: string;
+  kind: JournalEntry["kind"];
+  memo: string;
+  debit_kes: number;
+  credit_kes: number;
+  payment_id: string | null;
+  branch_id: string | null;
+};
+
+/** One account's lines between two dates (oldest first), for its ledger page. */
+export async function listAccountLines(
+  supabase: Client,
+  bookId: string,
+  code: string,
+  from: string,
+  to: string,
+): Promise<AccountLine[]> {
+  const rows = orThrow(
+    await supabase
+      .from("journal_lines")
+      .select(
+        "entry_id, debit_kes, credit_kes, payment_id, branch_id, ledger_accounts!inner(code), journal_entries!inner(entry_date, kind, memo, posted_at)",
+      )
+      .eq("book_id", bookId)
+      .eq("ledger_accounts.code", code)
+      .gte("journal_entries.entry_date", from)
+      .lte("journal_entries.entry_date", to)
+      .limit(5000),
+  );
+  return rows
+    .map((l) => ({
+      entry_id: l.entry_id,
+      entry_date: l.journal_entries.entry_date,
+      posted_at: l.journal_entries.posted_at,
+      kind: l.journal_entries.kind,
+      memo: l.journal_entries.memo,
+      debit_kes: num(l.debit_kes),
+      credit_kes: num(l.credit_kes),
+      payment_id: l.payment_id,
+      branch_id: l.branch_id,
+    }))
+    .sort(
+      (a, b) =>
+        a.entry_date.localeCompare(b.entry_date) ||
+        a.posted_at.localeCompare(b.posted_at),
+    )
+    .map(({ posted_at: _posted, ...line }) => line);
+}
+
+export type Settlement = {
+  id: string;
+  paystack_id: string;
+  school_id: string | null;
+  school: string | null;
+  amount_kes: number;
+  fees_kes: number;
+  expected_kes: number | null;
+  settled_on: string;
+  status: string;
+  posted: boolean;
+};
+
+/** Paystack payouts, newest first (a school's own, or every one for staff). */
+export async function listSettlements(
+  supabase: Client,
+  { schoolId }: { schoolId?: string | null } = {},
+): Promise<Settlement[]> {
+  let query = supabase
+    .from("paystack_settlements")
+    .select(
+      "id, paystack_id, school_id, amount_kes, fees_kes, expected_kes, settled_on, status, entry_id, schools(name)",
+    )
+    .order("settled_on", { ascending: false })
+    .limit(500);
+  if (schoolId === null) query = query.is("school_id", null);
+  else if (schoolId) query = query.eq("school_id", schoolId);
+  const rows = orThrow(await query);
+  return rows.map((r) => ({
+    id: r.id,
+    paystack_id: r.paystack_id,
+    school_id: r.school_id,
+    school: r.schools?.name ?? null,
+    amount_kes: num(r.amount_kes),
+    fees_kes: num(r.fees_kes),
+    expected_kes: r.expected_kes === null ? null : num(r.expected_kes),
+    settled_on: r.settled_on,
+    status: r.status,
+    posted: Boolean(r.entry_id),
+  }));
+}
+
+export type Period = {
+  month: string;
+  closed_at: string | null;
+  close_reason: string | null;
+  reopened_at: string | null;
+  reopen_reason: string | null;
+};
+
+export async function listPeriods(supabase: Client): Promise<Period[]> {
+  return orThrow(
+    await supabase
+      .from("ledger_periods")
+      .select("month, closed_at, close_reason, reopened_at, reopen_reason")
+      .order("month", { ascending: false }),
+  );
+}
+
+/** What a refund needs to know of a payment (staff read every payment). */
+export async function getPaymentForRefund(supabase: Client, paymentId: string) {
+  return orThrow(
+    await supabase
+      .from("payments")
+      .select("provider_ref, status, school_id")
+      .eq("id", paymentId)
+      .maybeSingle(),
+  );
+}

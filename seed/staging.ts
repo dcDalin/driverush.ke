@@ -1,0 +1,502 @@
+/**
+ * The staging seed (`npm run seed:staging`): a small, real-looking set of
+ * people and schools on the hosted STAGING project, for trying the app end
+ * to end before it reaches production. The demo seed (`npm run db:seed`)
+ * only ever runs on the local stack; this one only ever runs on a database
+ * marked staging.
+ *
+ * What it makes, through the app's own functions signed in as each person
+ * (so every rule and guard applies), and nothing it does sends an email:
+ *
+ *   - DriveRush su and admin;
+ *   - Staging Driving School: handed over, public (logo, profile, two open
+ *     branches), a branch admin, learners who joined, one waiting with no
+ *     account, one with an account waiting for their yes;
+ *   - Staging Second School: handed over, one branch, so one learner can
+ *     choose between two schools;
+ *   - Staging Setup School: being set up by staff, no owner, an admin held.
+ *
+ * No bank and no payments: in staging, an owner sends a Paystack TEST bank
+ * and staff approve it in the console, then learners pay with Paystack's
+ * test cards. Run it again at any time: what exists is left as it is.
+ * `--remove` takes out everything it made.
+ *
+ * Safety:
+ *   - It refuses any database whose `app.environment` setting is not
+ *     `staging`. Set it once on the staging project, in its SQL editor:
+ *       alter database postgres set app.environment = 'staging';
+ *     Production never has it, so the seed cannot run there by a mixed-up
+ *     setting. (`--local` also accepts the local CLI stack, for trying it.)
+ *   - Passwords are not the public demo password (the repo is public and
+ *     staging is on the internet): STAGING_SEED_PASSWORD, 12+ characters.
+ *
+ * Settings (in `.env.staging`, never committed, or the shell):
+ *   STAGING_SUPABASE_URL          the project's API URL
+ *   STAGING_PUBLISHABLE_KEY       its publishable (anon) key
+ *   STAGING_SERVICE_ROLE_KEY      its service role key (accounts, the logo)
+ *   STAGING_DB_URL                its Postgres connection string
+ *   STAGING_SEED_PASSWORD         every staging persona's password
+ *   STAGING_EMAIL                 optional: `you@example.test` makes the
+ *                                 personas `you+staging-su@example.test`...,
+ *                                 so invites and resets reach your inbox;
+ *                                 without it they are @staging.driverush.test
+ *                                 (no mail is delivered).
+ */
+import { createClient } from "@supabase/supabase-js";
+import postgres from "postgres";
+import sharp from "sharp";
+
+import type { Database } from "~/database/types";
+
+type Client = ReturnType<typeof createClient<Database>>;
+
+const args = new Set(process.argv.slice(2));
+const LOCAL = args.has("--local");
+const REMOVE = args.has("--remove");
+
+// ── Settings ──────────────────────────────────────────────────────────────
+
+function setting(name: string, fallback?: string) {
+  const value = process.env[name] ?? fallback;
+  if (!value) throw new Error(`${name} is not set (see seed/staging.ts).`);
+  return value;
+}
+
+/** `--local` reads the CLI stack's own keys, as the demo seed does. */
+async function settings() {
+  if (LOCAL) {
+    const { execFileSync } = await import("node:child_process");
+    const out = execFileSync("npx", ["supabase", "status", "-o", "env"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const env = new Map(
+      out
+        .split("\n")
+        .map((line) => line.match(/^([A-Z_]+)="?(.*?)"?$/))
+        .filter((m): m is RegExpMatchArray => m !== null)
+        .map((m) => [m[1] ?? "", m[2] ?? ""]),
+    );
+    return {
+      url: env.get("API_URL")!,
+      publishableKey: env.get("PUBLISHABLE_KEY") || env.get("ANON_KEY")!,
+      serviceRoleKey: env.get("SERVICE_ROLE_KEY")!,
+      dbUrl: env.get("DB_URL")!,
+      password: setting("STAGING_SEED_PASSWORD", "staging-local-password-1"),
+    };
+  }
+  return {
+    url: setting("STAGING_SUPABASE_URL"),
+    publishableKey: setting("STAGING_PUBLISHABLE_KEY"),
+    serviceRoleKey: setting("STAGING_SERVICE_ROLE_KEY"),
+    dbUrl: setting("STAGING_DB_URL"),
+    password: setting("STAGING_SEED_PASSWORD"),
+  };
+}
+
+/** A persona's address: plus-addressed on STAGING_EMAIL, else a .test one. */
+function emailFor(who: string) {
+  const base = process.env.STAGING_EMAIL;
+  if (!base) return `${who}@staging.driverush.test`;
+  const [local, domain] = base.split("@");
+  if (!local || !domain) throw new Error("STAGING_EMAIL is not an email.");
+  return `${local}+staging-${who}@${domain}`;
+}
+
+// ── Who and what ──────────────────────────────────────────────────────────
+
+const PEOPLE = {
+  su: emailFor("su"),
+  admin: emailFor("admin"),
+  owner: emailFor("owner"),
+  branchAdmin: emailFor("branch-admin"),
+  secondOwner: emailFor("second-owner"),
+  heldAdmin: emailFor("held-admin"),
+  joined1: emailFor("learner-joined-1"),
+  joined2: emailFor("learner-joined-2"),
+  waiting: emailFor("learner-waiting"),
+  saysYes: emailFor("learner-says-yes"),
+  chooser: emailFor("learner-chooser"),
+};
+
+type SchoolSpec = {
+  slug: string;
+  name: string;
+  owner: string | null;
+  branches: { name: string; town: string }[];
+  tagline?: string;
+  about?: string;
+  logo?: string;
+};
+
+const SCHOOLS: SchoolSpec[] = [
+  {
+    slug: "staging-driving-school",
+    name: "Staging Driving School",
+    owner: PEOPLE.owner,
+    branches: [
+      { name: "Westlands", town: "Nairobi" },
+      { name: "Thika Road", town: "Kiambu" },
+    ],
+    tagline: "The school staging runs on.",
+    about:
+      "A school for trying DriveRush before it reaches learners: add students, send a test bank, pay with a test card.",
+    logo: "#e5243b",
+  },
+  {
+    slug: "staging-second-school",
+    name: "Staging Second School",
+    owner: PEOPLE.secondOwner,
+    branches: [{ name: "Mombasa Road", town: "Nairobi" }],
+  },
+  {
+    slug: "staging-setup-school",
+    name: "Staging Setup School",
+    owner: null,
+    branches: [{ name: "Karen", town: "Nairobi" }],
+  },
+];
+
+// ── The run ───────────────────────────────────────────────────────────────
+
+async function main() {
+  const s = await settings();
+  const sql = postgres(s.dbUrl, { max: 1, onnotice: () => {} });
+  try {
+    await assertStaging(sql);
+    const service = createClient<Database>(s.url, s.serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    if (REMOVE) {
+      await remove(sql, service);
+      return;
+    }
+    await seed(sql, service, s);
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Only a database marked staging (or, with --local, the CLI stack). */
+async function assertStaging(sql: postgres.Sql) {
+  const [row] = await sql<{ env: string | null; local: boolean }[]>`
+    select current_setting('app.environment', true) as env,
+           private.is_local_stack() as local`;
+  if (row?.env === "staging") return;
+  if (LOCAL && row?.local) return;
+  throw new Error(
+    LOCAL
+      ? "--local, but this is not the local CLI stack: refusing."
+      : `app.environment is ${JSON.stringify(row?.env ?? null)}, not "staging": refusing. ` +
+          "On the staging project only: alter database postgres set app.environment = 'staging';",
+  );
+}
+
+async function seed(
+  sql: postgres.Sql,
+  service: Client,
+  s: Awaited<ReturnType<typeof settings>>,
+) {
+  const signIn = signer(s);
+
+  // People who have an account from the start. Learners who join on sign-up
+  // get theirs after the school adds them (below).
+  for (const email of [
+    PEOPLE.su,
+    PEOPLE.admin,
+    PEOPLE.owner,
+    PEOPLE.branchAdmin,
+    PEOPLE.secondOwner,
+    PEOPLE.saysYes,
+  ]) {
+    await account(service, email, s.password);
+  }
+  await sql`
+    insert into public.user_roles (user_id, role)
+    select u.id, r.role::public.app_role
+      from (values (${PEOPLE.su}, 'driverush_su'), (${PEOPLE.admin}, 'driverush_admin'))
+           as r(email, role)
+      join auth.users as u on u.email = r.email
+    on conflict do nothing`;
+
+  const staff = await signIn(PEOPLE.admin);
+  const ids = new Map<string, { id: string; branches: Map<string, string> }>();
+  for (const spec of SCHOOLS) {
+    ids.set(spec.slug, await school(sql, service, staff, spec));
+  }
+  const live = ids.get("staging-driving-school")!;
+  const second = ids.get("staging-second-school")!;
+  const setup = ids.get("staging-setup-school")!;
+
+  // A branch admin at the live school; one held while the other is set up.
+  await ignoring(
+    "school_add_admin",
+    staff.rpc("school_add_admin", {
+      p_school_id: live.id,
+      p_email: PEOPLE.branchAdmin,
+      p_branch_ids: [live.branches.get("Westlands")!],
+    }),
+  );
+  await ignoring(
+    "school_add_admin (held)",
+    staff.rpc("school_add_admin", {
+      p_school_id: setup.id,
+      p_email: PEOPLE.heldAdmin,
+      p_branch_ids: [setup.branches.get("Karen")!],
+    }),
+  );
+
+  // Learners, added by the owners as a school does.
+  const owner = await signIn(PEOPLE.owner);
+  const secondOwner = await signIn(PEOPLE.secondOwner);
+  const westlands = live.branches.get("Westlands")!;
+  const thika = live.branches.get("Thika Road")!;
+  for (const [email, branch] of [
+    [PEOPLE.joined1, westlands],
+    [PEOPLE.joined2, thika],
+    [PEOPLE.waiting, westlands],
+    [PEOPLE.saysYes, thika],
+    [PEOPLE.chooser, westlands],
+  ] as const) {
+    await addStudent(owner, branch, email);
+  }
+  await addStudent(
+    secondOwner,
+    second.branches.get("Mombasa Road")!,
+    PEOPLE.chooser,
+  );
+  // They sign up after the school added them: the joined ones start on
+  // their own (one school waiting), the chooser waits on two.
+  for (const email of [PEOPLE.joined1, PEOPLE.joined2, PEOPLE.chooser]) {
+    await account(service, email, s.password);
+  }
+
+  console.table([
+    { email: PEOPLE.su, who: "DriveRush su" },
+    { email: PEOPLE.admin, who: "DriveRush admin" },
+    { email: PEOPLE.owner, who: "owner, Staging Driving School (public)" },
+    { email: PEOPLE.branchAdmin, who: "branch admin, Westlands" },
+    { email: PEOPLE.secondOwner, who: "owner, Staging Second School" },
+    {
+      email: PEOPLE.heldAdmin,
+      who: "held admin, Staging Setup School (no account)",
+    },
+    { email: PEOPLE.joined1, who: "learner, joined (Westlands)" },
+    { email: PEOPLE.joined2, who: "learner, joined (Thika Road)" },
+    { email: PEOPLE.waiting, who: "learner, invited, no account" },
+    {
+      email: PEOPLE.saysYes,
+      who: "learner, has an account, waiting for their yes",
+    },
+    { email: PEOPLE.chooser, who: "learner, two schools waiting" },
+  ]);
+  console.log(
+    "Every staging account's password is STAGING_SEED_PASSWORD. No bank or payments: send a Paystack test bank as the owner, approve it as staff.",
+  );
+}
+
+/** A confirmed account (an existing one is left as it is). */
+async function account(service: Client, email: string, password: string) {
+  const { error } = await service.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (error && !/already (been )?registered|exists/i.test(error.message)) {
+    throw new Error(`createUser ${email}: ${error.message}`);
+  }
+}
+
+function signer(s: Awaited<ReturnType<typeof settings>>) {
+  const sessions = new Map<string, Client>();
+  return async (email: string) => {
+    const known = sessions.get(email);
+    if (known) return known;
+    const client = createClient<Database>(s.url, s.publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error } = await client.auth.signInWithPassword({
+      email,
+      password: s.password,
+    });
+    if (error) throw new Error(`Sign-in as ${email}: ${error.message}`);
+    sessions.set(email, client);
+    return client;
+  };
+}
+
+/** A school with its branches (and, for a live one, profile, logo, owner). */
+async function school(
+  sql: postgres.Sql,
+  service: Client,
+  staff: Client,
+  spec: SchoolSpec,
+) {
+  const [found] = await sql<{ id: string }[]>`
+    select id from public.schools where slug = ${spec.slug}`;
+  const id =
+    found?.id ??
+    must(
+      `admin_create_school ${spec.slug}`,
+      await staff.rpc("admin_create_school", {
+        p_name: spec.name,
+        p_slug: spec.slug,
+        p_owner_email: "",
+      }),
+    )!;
+
+  const branches = new Map<string, string>();
+  for (const branch of spec.branches) {
+    const [have] = await sql<{ id: string }[]>`
+      select id from public.school_branches
+       where school_id = ${id} and name = ${branch.name}`;
+    if (!have) {
+      must(
+        `school_create_branch ${branch.name}`,
+        await staff.rpc("school_create_branch", {
+          p_school_id: id,
+          p_name: branch.name,
+          p_town: branch.town,
+        }),
+      );
+    }
+    const [row] = await sql<{ id: string }[]>`
+      select id from public.school_branches
+       where school_id = ${id} and name = ${branch.name}`;
+    branches.set(branch.name, row!.id);
+  }
+
+  if (spec.tagline) {
+    must(
+      `school_update_profile ${spec.slug}`,
+      await staff.rpc("school_update_profile", {
+        p_school_id: id,
+        p_tagline: spec.tagline,
+        p_about: spec.about ?? "",
+        p_phone: "",
+        p_whatsapp: "",
+        p_email: "",
+        p_website_url: "",
+        p_socials: {},
+        p_brand_paint: "",
+        p_brand_ink: "",
+      }),
+    );
+  }
+  if (spec.logo) await logo(sql, service, id, spec.logo);
+
+  const [status] = await sql<{ status: string }[]>`
+    select status::text from public.schools where id = ${id}`;
+  if (spec.owner && status?.status === "setup") {
+    must(
+      `admin_hand_over_school ${spec.slug}`,
+      await staff.rpc("admin_hand_over_school", {
+        p_school_id: id,
+        p_owner_email: spec.owner,
+      }),
+    );
+  }
+  return { id, branches };
+}
+
+/** A plain square logo in the school's colour, as the owner's upload makes. */
+async function logo(
+  sql: postgres.Sql,
+  service: Client,
+  schoolId: string,
+  colour: string,
+) {
+  const [has] = await sql<{ logo: unknown }[]>`
+    select logo from public.school_profiles where school_id = ${schoolId}`;
+  if (has?.logo) return;
+  const bytes = await sharp({
+    create: { width: 512, height: 512, channels: 4, background: colour },
+  })
+    .webp({ quality: 80 })
+    .toBuffer();
+  const { createHash } = await import("node:crypto");
+  const path = `${schoolId}/logo/${createHash("sha256").update(bytes).digest("hex").slice(0, 16)}.webp`;
+  const upload = await service.storage
+    .from("school-media")
+    .upload(path, bytes, {
+      contentType: "image/webp",
+      cacheControl: "31536000",
+      upsert: true,
+    });
+  if (upload.error) throw new Error(`logo upload: ${upload.error.message}`);
+  const [actor] = await sql<{ id: string }[]>`
+    select id from auth.users where email = ${PEOPLE.admin}`;
+  must(
+    "school_set_logo",
+    await service.rpc("school_set_logo", {
+      p_school_id: schoolId,
+      p_kind: "logo",
+      p_ref: { path, width: 512, height: 512 },
+      p_actor: actor!.id,
+    }),
+  );
+}
+
+/** Adds a learner; one already added (sent again too soon, or with the school) is fine. */
+async function addStudent(owner: Client, branchId: string, email: string) {
+  await ignoring(
+    `school_add_student ${email}`,
+    owner.rpc("school_add_student", { p_branch_id: branchId, p_email: email }),
+  );
+}
+
+const ALREADY = /already_linked|resend_too_soon|resend_limit|already_owner/;
+
+async function ignoring(
+  what: string,
+  call: PromiseLike<{ error: { message: string } | null }>,
+) {
+  const { error } = await call;
+  if (error && !ALREADY.test(error.message)) {
+    throw new Error(`${what}: ${error.message}`);
+  }
+}
+
+function must<T>(
+  what: string,
+  result: { data: T; error: { message: string } | null },
+) {
+  if (result.error) throw new Error(`${what}: ${result.error.message}`);
+  return result.data;
+}
+
+/** Takes out the staging schools (their books with them) and personas. */
+async function remove(sql: postgres.Sql, service: Client) {
+  const slugs = SCHOOLS.map((s) => s.slug);
+  // Their files in school-media first (a school's folder is its id).
+  const schools = await sql<{ id: string }[]>`
+    select id from public.schools where slug = any(${slugs})`;
+  for (const { id } of schools) {
+    for (const folder of ["logo", "livery"]) {
+      const { data } = await service.storage
+        .from("school-media")
+        .list(`${id}/${folder}`);
+      const paths = (data ?? []).map((f) => `${id}/${folder}/${f.name}`);
+      if (paths.length) {
+        await service.storage.from("school-media").remove(paths);
+      }
+    }
+  }
+  const gone =
+    await sql`delete from public.schools where slug = any(${slugs}) returning slug`;
+  const emails = Object.values(PEOPLE);
+  const users = await sql<{ id: string; email: string }[]>`
+    select id, email from auth.users where email = any(${emails})`;
+  for (const user of users) {
+    const { error } = await service.auth.admin.deleteUser(user.id);
+    if (error) throw new Error(`deleteUser ${user.email}: ${error.message}`);
+  }
+  console.log(
+    `Removed ${gone.length} staging schools and ${users.length} accounts.`,
+  );
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

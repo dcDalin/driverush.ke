@@ -1,0 +1,76 @@
+/**
+ * The pen test's browser half (the rest is `npm run test:security`):
+ * sign-in never sends anyone to another site, pages refuse to be framed,
+ * a post from another site is refused, and an owner meets only their own
+ * school.
+ */
+import { expect, schoolId, test } from "../../support/personas";
+
+test("the sign-in return never leaves the site", async ({ page, baseURL }) => {
+  for (const next of [
+    "//evil.test",
+    "/\\evil.test",
+    "/%5Cevil.test",
+    "javascript:alert(1)",
+  ]) {
+    await page.goto(`/auth/callback?next=${encodeURIComponent(next)}`);
+    await page.waitForURL((url) => url.pathname !== "/auth/callback");
+    expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
+  }
+});
+
+// A page rendered on request: prerendered pages (`/guides`) are files the
+// build's server sends as they are, and get these headers from vercel.json
+// (test/security/edges.test.ts holds the two lists equal).
+const RENDERED_PAGE = "/driving-schools-kenya";
+
+test("pages say how they may be used: no framing, no sniffing", async ({
+  request,
+}) => {
+  const res = await request.get(RENDERED_PAGE);
+  expect(res.headers()["x-frame-options"]).toBe("DENY");
+  expect(res.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(res.headers()["content-security-policy-report-only"]).toContain(
+    "frame-ancestors 'none'",
+  );
+});
+
+test("a post from another site is refused", async ({ request }) => {
+  // A page's action: React Router's own origin check answers first (400).
+  const page = await request.post("/pass", {
+    headers: { Origin: "https://evil.test" },
+    form: { intent: "buy", plan: "learner_pass" },
+  });
+  expect([400, 403]).toContain(page.status());
+  // A resource route: DriveRush's own check (`sameOriginPosts`, 403).
+  const api = await request.post("/api/me/school-invites", {
+    headers: { Origin: "https://evil.test" },
+    form: { intent: "join", linkId: "00000000-0000-0000-0000-000000000000" },
+  });
+  expect(api.status()).toBe(403);
+  expect(await api.text()).toContain("must come from DriveRush");
+});
+
+test("an owner meets only their own school", async ({ as }) => {
+  const topgear = await schoolId("topgear");
+  const owner = await as("owner@heltz.test");
+  for (const page of ["", "/students", "/money", "/passes"]) {
+    await owner.goto(`/school/${topgear}${page}`);
+    await expect(
+      owner.getByRole("heading", { name: "Not your school" }),
+    ).toBeVisible();
+  }
+});
+
+test("an answer about a person is never kept by a shared cache", async ({
+  as,
+}) => {
+  const owner = await as("owner@heltz.test");
+  await owner.goto("/guides");
+  const res = await owner.request.get(
+    "/api/me/places.data?_routes=routes%2Fapi%2Fme.places",
+  );
+  expect(res.headers()["cache-control"]).toBe("private, no-store");
+  const page = await owner.request.get(RENDERED_PAGE);
+  expect(page.headers()["cache-control"]).toBe("private, no-store");
+});

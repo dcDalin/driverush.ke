@@ -1,0 +1,216 @@
+# Payments, banks and the school journey
+
+How money moves on DriveRush, who sets what, and how to set it up for real.
+The database side is `supabase/schemas/billing/` (see `docs/database-access.md`);
+the Paystack calls are `app/lib/payments/`.
+
+## The money (owner, 2026-11-25 and 2026-11-26)
+
+- **Learners pay; schools pay nothing.** A pass is 60 days of the full course.
+- **On their own:** KES 1,000, all to DriveRush.
+- **Through a school** (its code, `driverush.ke/pass?code=HELTZ`): the school's
+  own price. There is no ceiling. The floor is DriveRush's share plus a little
+  for the school: `private.school_min_price()`, from the `school_pass` plan
+  (`driverush_share_kes` 300 + `min_school_share_kes` 50 = KES 350). Change
+  either in `supabase/migrations/*_reference_plans.sql`.
+- **The split happens at Paystack.** Each school pass carries the school's
+  subaccount and DriveRush's flat KES 300 (`transaction_charge`), with
+  `bearer: "subaccount"`. Paystack's fee comes out of the school's share, so
+  DriveRush always receives its whole KES 300. A school's earnings are shown
+  after that fee: what reaches its bank. Paystack settles the school's
+  share to its bank itself; DriveRush never holds a school's money.
+- **30 more days:** KES 300, all to DriveRush, for a learner who has had a pass.
+
+The amounts are fixed in the database when a checkout starts
+(`start_pass_checkout`), never by the browser, and a later price change never
+alters a payment. A price set before the floor went up is refused at checkout
+until the school sets a new one.
+
+## How a payment moves, start to finish
+
+```text
+learner ──pays──▶ Paystack checkout (M-PESA or card)
+                      │  our reference dr_…, amounts fixed by start_pass_checkout
+                      ▼
+            charge.success webhook + /pass/done ──▶ verify with Paystack
+                      │                               (reference, amount, KES)
+                      ▼
+            settle_payment: payment succeeded, pass starts,
+            journal entries post in the same transaction
+                      │
+        ┌─────────────┴──────────────┐
+        ▼                            ▼
+ DriveRush's share             the school's share less Paystack's fee
+ (Paystack balance)            (the school's subaccount)
+        │                            │
+        ▼  Paystack payout           ▼  Paystack payout (about 2 working days)
+ DriveRush's bank              the school's bank
+```
+
+Each night `/api/cron/nightly` (Vercel Cron, `CRON_SECRET`) earns what
+every running pass used that day and imports Paystack's payouts.
+
+## The books (owner, 2026-11-28)
+
+Double-entry, on accrual (IFRS 15): a pass is service owed until its days
+pass, so a sale is **unearned revenue** and becomes revenue day by day. The
+database keeps the rules (`supabase/schemas/ledger/`):
+
+- every entry balances (debits = credits, a deferred trigger at commit);
+- entries are never changed or removed: a correction is a **reversal**;
+- the same event posts once (an idempotency key per event);
+- nothing is dated in a **closed month**; a late event goes in the open one;
+- clients never write: `private.post_entry` is the one way in.
+
+There are two kinds of book:
+
+- **DriveRush's** (its own accounts): 1010 Bank, 1020 Paystack balance,
+  2010 Unearned pass revenue, 2030 VAT payable (off until DriveRush
+  registers), 3010 Retained earnings, 4010 Pass revenue, 4020 Platform fees,
+  4090 Refunds (contra-revenue), 5010 Payment processing fees, 5020
+  Chargebacks and disputes.
+- **Each school's statement** (its account with DriveRush and Paystack, not
+  the school's own books): 1010 Paid to your bank, 1020 Due from Paystack,
+  4010 Pass sales, 4090 Refunds and chargebacks, 5010 DriveRush fee, 5020
+  Paystack fees.
+
+DriveRush books only its own share of a school pass, as an agent for the
+rest: the school's share never passes through DriveRush.
+
+| Event                                                              | DriveRush's book                                                              | The school's book                                    |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Own pass, KES 1,000, fee 15                                        | Dr 1020 985, Dr 5010 15 / Cr 2010 1,000                                       |                                                      |
+| School pass, KES 1,000 (DriveRush 300, the school pays the 15 fee) | Dr 1020 300 / Cr 2010 300                                                     | Dr 1020 685, Dr 5010 300, Dr 5020 15 / Cr 4010 1,000 |
+| Each night                                                         | Dr 2010 / Cr 4010 or 4020, for the days used                                  |                                                      |
+| Paystack payout                                                    | Dr 1010 / Cr 1020                                                             | Dr 1010 / Cr 1020                                    |
+| Refund of an own pass (su, console Payments)                       | Dr 2010 (unearned part), Dr 4090 (earned part) / Cr 1020 1,000; the pass ends |                                                      |
+| A school pass reversed anyway (dispute)                            | Dr 2010 / Dr 5020 / Cr 1020 300, flagged                                      | Dr 4090 685 / Cr 1020 685                            |
+
+School passes are never refunded by DriveRush (owner, 2026-11-28). A refund
+webhook is believed only after Paystack's own refund list confirms it.
+
+Where to read them:
+
+- **Console, Finance** (staff; changes su only): overview, journal (and
+  adjusting entries and reversals), each account's ledger with a running
+  balance, the trial balance, income statement by month and balance sheet,
+  Paystack payouts checked against their sales, and closing months. CSV on
+  every table.
+- **A school's Money page** (its owner only): the month's statement: each
+  pass, DriveRush's fee, Paystack's fee, what is the school's, payouts, and
+  what Paystack still owes. Branch admins keep the Passes page's list.
+
+### Payouts
+
+Paystack sends no webhook for payouts, so the nightly job asks
+`GET /settlement` for DriveRush (`subaccount=none`) and each school's
+subaccount over the last 7 days, and `GET /settlement/:id/transactions` for
+the references each one paid. Paystack's docs do not say whether settlement
+amounts are subunits; the import reads them as subunits like every other
+amount. **Check the first live payout against the bank statement.**
+
+## A school's bank
+
+1. **The owner sends it.** Dashboard, Passes tab, "Your bank": bank, account
+   number, account name.
+   - The server checks the owner, makes a Paystack subaccount and records it
+     as **waiting** (`school_request_bank`, service role only).
+   - Only "Equity ••4321" and the account name are stored here; the details
+     stay with Paystack.
+   - DriveRush is emailed (`STAFF_ALERT_EMAIL`), and the console shows
+     "1 bank waiting for a check".
+2. **Staff check it.** Paystack cannot check a Kenyan account number, so call
+   the school and compare it with their bank letter. Then, on the school's
+   console page, Payments tab:
+   - **Approve:** it goes live and the old subaccount is switched off on
+     Paystack. The owner is emailed.
+   - **Turn it down, with a reason:** it is switched off. The owner reads the
+     reason on their dashboard and by email.
+3. **While a change waits,** the live bank keeps being paid.
+4. **A DriveRush su can also set a bank they have already checked** ("Set the
+   bank yourself"). It goes live at once. Other staff review the owner's
+   request instead (`consoleAction` in `app/lib/console/action.server.ts`
+   and `admin_set_school_payments` both refuse them).
+
+A school is not taking payments until it has a live bank. Its set-up
+checklist in the console says so.
+
+## Emails (`app/lib/email/`)
+
+| Who gets it                     | When                                   |
+| ------------------------------- | -------------------------------------- |
+| the owner                       | handed a school, or made its new owner |
+| an admin                        | added (or invited) to branches         |
+| a student                       | added by a school (and "Email again")  |
+| the owner                       | their bank approved or turned down     |
+| DriveRush (`STAFF_ALERT_EMAIL`) | an owner sent a bank                   |
+
+How they are sent:
+
+- **`RESEND_API_KEY`:** Resend, from `EMAIL_FROM`, which must be on a domain
+  verified in Resend.
+- **No key, `MAILPIT_URL` set:** the local Mailpit (http://127.0.0.1:54724),
+  next to the sign-in codes.
+- **Neither:** nothing is sent; the server logs one line.
+
+A failed email never undoes the change: the person also finds everything in
+the app.
+
+## Live dashboards (realtime)
+
+The school dashboard and the console update themselves
+(`app/lib/realtime/use-live-revalidate.ts`).
+
+- **Topics.** Triggers broadcast on private topics `school:<id>` and
+  `console` (`supabase/schemas/realtime/school_broadcasts.sql`) when a payment
+  settles, a student or admin changes, or a bank or price changes.
+- **No data in the message.** It says only which table changed. The page
+  re-runs its loaders, so row level security decides what it sees.
+- **Who may listen.** The policy on `realtime.messages`: a school's owner and
+  admins on their school, staff on everything.
+- **Fallback.** A slow poll while the tab is visible.
+- **Hosted:** Realtime settings, "Allow public access" off (private channels
+  only).
+
+## Setting it up for real
+
+1. **Paystack (Kenya).**
+   - Live keys in Vercel Production: `PAYSTACK_SECRET_KEY` (`sk_live_…`) and
+     `PAYSTACK_WEBHOOK_SECRET` (`whsec_…`). Test keys (`sk_test_…`) in
+     Preview.
+   - Webhook URL: `https://driverush.ke/api/webhooks/paystack`.
+   - Channels: M-PESA and card.
+2. **Resend.**
+   - Verify the sending domain (driverush.ke).
+   - Set `RESEND_API_KEY`, `EMAIL_FROM` and `STAFF_ALERT_EMAIL` in Vercel.
+3. **The site and the nightly job.**
+   - `APP_ORIGIN=https://driverush.ke` in Vercel Production: every link in
+     an email and Paystack's return address use it, never the request's
+     Host. Previews fall back to Vercel's own deployment name.
+   - `CRON_SECRET` (16+ characters) in Vercel: Vercel Cron sends it to
+     `/api/cron/nightly` (`vercel.json`, 03:00 UTC = 06:00 in Nairobi).
+4. **Launch switch.** `VITE_PASSES=on` locks past level 16 and sends learners
+   to `/pass`.
+   - Until then, `/pass` says passes are not on sale, and school dashboards
+     say the code starts working on launch day (no share buttons).
+5. **A test-mode rehearsal before going live.** Paystack has never been
+   called for real by these tests (they stub it).
+   - With `sk_test_` keys, a tunnel to the dev server for the webhook, and a
+     Paystack test bank account:
+     - an owner sends a bank;
+     - staff approve it;
+     - a learner pays through the code with a Paystack test card or test
+       M-PESA number.
+   - Then check that the payment settles once, the pass opens, the earnings
+     show the school's share, and Paystack's dashboard shows the split.
+6. **For each school:** the owner sends the bank and staff approve it, or
+   staff set a checked bank themselves.
+
+## Locally
+
+- `npm run db:seed` gives every demo school a made-up live bank
+  (`ACCT_demo_…`; Paystack is never called for these).
+- Petanns also has a new bank waiting, so the review shows in the console.
+- The `dev-passes` launch config runs with passes on and a placeholder
+  Paystack key: pages work, Paystack calls fail.
+- Use real test keys to try checkout.

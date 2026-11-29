@@ -1,0 +1,344 @@
+/**
+ * `/school/:schoolId/money`: the owner's statement (owner only, owner
+ * 2026-11-28), a month at a time (`?month=YYYY-MM`). It is the school's
+ * account with DriveRush and Paystack, read from the school's book in the
+ * ledger:
+ *
+ *   - what Paystack owed the school when the month began;
+ *   - each pass sold: what the learner paid, DriveRush's fee, Paystack's
+ *     fee, and the rest due to the school;
+ *   - each payout Paystack made to the school's bank, and any pass reversed;
+ *   - what Paystack owes at the month's end; totals per branch; a CSV.
+ *
+ * Branch admins keep the Passes page's list of who paid; this page is the
+ * owner's. How the money moves is said on the page itself.
+ */
+import { data } from "react-router";
+
+import { Section, StatTile } from "~/components/console/shell";
+import { CsvButton, KIND_LABEL } from "~/components/ledger/ledger-views";
+import { FilterBar } from "~/components/list/filter-bar";
+import { FilterSelect } from "~/components/list/filter-select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
+import { listSchoolEarnings } from "~/database/billing/school";
+import {
+  getSchoolBook,
+  getTrialBalance,
+  listJournal,
+} from "~/database/ledger/queries";
+import { getMySchoolRole } from "~/database/schools/queries";
+import { getRequestClient } from "~/lib/auth/require.server";
+import {
+  daySaid,
+  monthParam,
+  monthRange,
+  monthSaid,
+  previousMonth,
+  today,
+} from "~/lib/ledger/dates";
+import { amount, money } from "~/lib/money";
+import { useSchool } from "~/lib/school/use-school";
+
+import type { Route } from "./+types/money";
+
+const dayBefore = (day: string) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+type Row = {
+  id: string;
+  date: string;
+  kind: keyof typeof KIND_LABEL;
+  learner: string;
+  branchId: string | null;
+  paid: number;
+  driverushFee: number;
+  paystackFee: number;
+  toYou: number;
+  toBank: number;
+};
+
+export async function loader({ request, params, url }: Route.LoaderArgs) {
+  const { supabase, headers, caller } = await getRequestClient(request);
+  const schoolId = params.schoolId;
+  const role = caller.signedIn
+    ? await getMySchoolRole(supabase, schoolId, caller.userId)
+    : null;
+  if (role !== "owner")
+    return data({ state: "owner-only" as const }, { headers });
+  const month = monthParam(url.searchParams.get("month"));
+  const { first, last } = monthRange(month);
+  const book = await getSchoolBook(supabase, schoolId);
+  if (!book) {
+    return data({ state: "empty" as const, month }, { headers });
+  }
+  const [opening, closing, journal, earnings] = await Promise.all([
+    getTrialBalance(supabase, book.id, dayBefore(first)),
+    getTrialBalance(supabase, book.id, last),
+    listJournal(supabase, {
+      bookId: book.id,
+      from: first,
+      to: last,
+      pageSize: 2000,
+    }),
+    listSchoolEarnings(supabase, schoolId),
+  ]);
+  const email = new Map(earnings.map((e) => [e.payment_id, e.learner_email]));
+  const due = (rows: typeof opening) =>
+    rows.find((r) => r.code === "1020")?.balance_kes ?? 0;
+  const rows: Row[] = journal.entries
+    .map((e) => {
+      const line = (code: string) => e.lines.find((l) => l.code === code);
+      const paymentId = e.lines.find((l) => l.payment_id)?.payment_id ?? null;
+      const dueLine = line("1020");
+      return {
+        id: e.id,
+        date: e.entry_date,
+        kind: e.kind,
+        learner: (paymentId && email.get(paymentId)) || "",
+        branchId: e.lines.find((l) => l.branch_id)?.branch_id ?? null,
+        paid: line("4010")?.credit_kes ?? 0,
+        driverushFee: line("5010")?.debit_kes ?? 0,
+        paystackFee: line("5020")?.debit_kes ?? 0,
+        toYou: (dueLine?.debit_kes ?? 0) - (dueLine?.credit_kes ?? 0),
+        toBank: line("1010")?.debit_kes ?? 0,
+      };
+    })
+    .reverse();
+  const sales = rows.filter((r) => r.kind === "sale");
+  const sum = (
+    list: Row[],
+    key: "paid" | "driverushFee" | "paystackFee" | "toYou" | "toBank",
+  ) => Math.round(list.reduce((t, r) => t + r[key], 0) * 100) / 100;
+  return data(
+    {
+      state: "ok" as const,
+      month,
+      opening: due(opening),
+      closing: due(closing),
+      rows,
+      totals: {
+        sold: sales.length,
+        paid: sum(sales, "paid"),
+        driverushFee: sum(sales, "driverushFee"),
+        paystackFee: sum(sales, "paystackFee"),
+        toYou: sum(sales, "toYou"),
+        toBank: sum(rows, "toBank"),
+      },
+      byBranch: [...new Set(sales.map((r) => r.branchId))].map((branchId) => {
+        const here = sales.filter((r) => r.branchId === branchId);
+        return {
+          branchId,
+          sold: here.length,
+          paid: sum(here, "paid"),
+          toYou: sum(here, "toYou"),
+        };
+      }),
+    },
+    { headers },
+  );
+}
+
+export default function SchoolMoney({ loaderData }: Route.ComponentProps) {
+  const d = useSchool();
+  const branch = (id: string | null) =>
+    d.branches.find((b) => b.id === id)?.name ?? "No branch";
+  const months: string[] = [];
+  let m = today().slice(0, 7);
+  for (let i = 0; i < 12; i++) {
+    months.push(m);
+    m = previousMonth(m);
+  }
+  if (loaderData.state === "owner-only") {
+    return (
+      <Section
+        title="Money"
+        description="The school's statement is for its owner."
+      >
+        <p className="m-0 text-ink-3">Ask the owner for it.</p>
+      </Section>
+    );
+  }
+  return (
+    <>
+      <HowMoneyMoves />
+      <FilterBar params={["month"]}>
+        <FilterSelect
+          param="month"
+          label="Month"
+          options={months.map((value) => ({ value, label: monthSaid(value) }))}
+        />
+      </FilterBar>
+      {loaderData.state === "empty" ? (
+        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+          Your statement starts with the first pass a learner buys through you.
+        </p>
+      ) : (
+        <Statement data={loaderData} branch={branch} />
+      )}
+    </>
+  );
+}
+
+function Statement({
+  data: s,
+  branch,
+}: {
+  data: Extract<Route.ComponentProps["loaderData"], { state: "ok" }>;
+  branch: (id: string | null) => string;
+}) {
+  return (
+    <>
+      <Section title={monthSaid(s.month)}>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile
+            label="Passes sold"
+            value={String(s.totals.sold)}
+            note={`Learners paid ${money(s.totals.paid)}`}
+          />
+          <StatTile
+            label="Yours"
+            value={money(s.totals.toYou)}
+            note="After DriveRush's and Paystack's fees"
+            tone="good"
+          />
+          <StatTile label="Paid to your bank" value={money(s.totals.toBank)} />
+          <StatTile
+            label="Paystack owes you"
+            value={money(s.closing)}
+            note={`At the month's end (it began at ${money(s.opening)})`}
+          />
+        </div>
+      </Section>
+      <Section
+        title="Statement"
+        description="Every line, newest first. DriveRush's fee and Paystack's fee come out of each pass before it reaches you."
+        actions={
+          <CsvButton
+            name={`statement-${s.month}.csv`}
+            header={[
+              "date",
+              "what",
+              "learner",
+              "branch",
+              "learner_paid_kes",
+              "driverush_fee_kes",
+              "paystack_fee_kes",
+              "yours_kes",
+              "to_your_bank_kes",
+            ]}
+            rows={s.rows.map((r) => [
+              r.date,
+              KIND_LABEL[r.kind],
+              r.learner,
+              r.branchId ? branch(r.branchId) : "",
+              amount(r.paid),
+              amount(r.driverushFee),
+              amount(r.paystackFee),
+              amount(r.toYou),
+              amount(r.toBank),
+            ])}
+          />
+        }
+      >
+        {s.rows.length === 0 ? (
+          <p className="m-0 text-ink-3">Nothing this month.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Day</TableHead>
+                <TableHead>What</TableHead>
+                <TableHead className="text-right">Learner paid</TableHead>
+                <TableHead className="text-right">Fees</TableHead>
+                <TableHead className="text-right">Yours</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {s.rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="text-[13px] whitespace-nowrap">
+                    {daySaid(r.date)}
+                  </TableCell>
+                  <TableCell className="text-[13px]">
+                    {r.kind === "payout" ? (
+                      `Paystack paid ${money(r.toBank)} to your bank`
+                    ) : (
+                      <>
+                        {KIND_LABEL[r.kind]}
+                        {r.learner ? ` · ${r.learner}` : ""}
+                        {r.branchId ? ` · ${branch(r.branchId)}` : ""}
+                      </>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right text-[13px] tabular-nums">
+                    {r.paid ? money(r.paid) : ""}
+                  </TableCell>
+                  <TableCell className="text-right text-[13px] text-ink-3 tabular-nums">
+                    {r.driverushFee || r.paystackFee
+                      ? `${money(r.driverushFee)} + ${money(r.paystackFee)}`
+                      : ""}
+                  </TableCell>
+                  <TableCell className="text-right text-[13px] font-semibold tabular-nums">
+                    {r.toYou ? money(r.toYou) : ""}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Section>
+      {s.byBranch.length > 1 ? (
+        <Section title="By branch">
+          <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+            {s.byBranch.map((b) => (
+              <li
+                key={b.branchId ?? "none"}
+                className="flex justify-between gap-2 px-4 py-2.5 text-[14px]"
+              >
+                <span>{branch(b.branchId)}</span>
+                <span className="tabular-nums">
+                  {b.sold} sold · {money(b.toYou)} yours
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+    </>
+  );
+}
+
+/** How a learner's payment reaches the school, in five lines. */
+function HowMoneyMoves() {
+  return (
+    <Section
+      title="How your money moves"
+      description="DriveRush never holds your money: Paystack pays you directly."
+    >
+      <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-[14px] text-ink-2">
+        <li>A learner pays your price on Paystack with M-PESA or a card.</li>
+        <li>
+          Paystack keeps its fee and DriveRush's fee (KES 300) and holds the
+          rest for you.
+        </li>
+        <li>
+          Paystack pays that to your bank, usually two working days later.
+        </li>
+        <li>Each payout shows here as "Paid to your bank".</li>
+        <li>
+          "Paystack owes you" is what it holds for you that it has not paid yet.
+        </li>
+      </ol>
+    </Section>
+  );
+}

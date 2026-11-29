@@ -2,15 +2,14 @@
  * `/privacy`: what DriveRush stores and measures. Keep it in step with
  * `docs/analytics.md` and `app/lib/posthog.ts`.
  */
-import type { Route } from "./+types/privacy";
-
+import { GuideLayout } from "~/components/brand/guide-layout";
 import Body from "~/guides/privacy.mdx";
 import { breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
 
-import { GuideLayout } from "~/components/brand/guide-layout";
+import type { Route } from "./+types/privacy";
 
 const PATH = "/privacy";
-const CHECKED = "2026-11-24";
+const CHECKED = "2026-11-29";
 const TITLE = "Privacy: what DriveRush stores and measures";
 const DESCRIPTION =
   "DriveRush has no accounts. What stays in your browser, what our analytics use, who else is involved, and how to ask us about your data.";

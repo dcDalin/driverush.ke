@@ -34,9 +34,13 @@ const SOUNDS_DIR = path.join(
   "sounds",
 );
 
-/** Writes are only allowed while developing locally. */
+/**
+ * Writes are only allowed in the dev server (`npm run dev`): a production
+ * build answers no, whatever NODE_ENV says at run time (the pen test,
+ * 2026-11-28: a build served without NODE_ENV=production wrote files).
+ */
 export function isDevWriteEnabled(): boolean {
-  return process.env.NODE_ENV !== "production";
+  return import.meta.env.DEV === true && process.env.NODE_ENV !== "production";
 }
 
 function normalize(raw: Partial<Signs3DData> | null | undefined): Signs3DData {
