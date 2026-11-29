@@ -102,21 +102,37 @@ const PRINCE_BROCHURE = src(
   "Prince brochure and fee structure (PDF)",
   "https://www.princeschools.ac.ke/assets/files/Prince-CollegeDrivingschoolBrochureandFeeStructure.pdf",
 );
+const STEGA_COURSES = src(
+  "Stega programs page",
+  "https://stegadrivingschool.com/courses/",
+);
+const STEGA_CONTACT = src(
+  "Stega contact and branches page",
+  "https://stegadrivingschool.com/contact/",
+);
+const STEGA_ABOUT = src(
+  "Stega about page",
+  "https://stegadrivingschool.com/about/",
+);
+
 const BUDGET_COURSES = src(
   "Budget Driving School courses page",
   "https://bds.co.ke/courses/",
 );
 
+/** A school's page; `checked` and `published` default to the first round of checks. */
 function school(
   page: Omit<DrivingSchoolPage, "path" | "checked" | "published"> & {
+    checked?: string;
     published?: string;
   },
 ): DrivingSchoolPage {
+  const checked = page.checked ?? CHECKED;
   return {
-    published: CHECKED,
+    published: checked,
     ...page,
     path: `${DRIVING_SCHOOLS_PATH}/${page.slug}`,
-    checked: CHECKED,
+    checked,
   };
 }
 
@@ -943,6 +959,43 @@ export const DRIVING_SCHOOL_PAGES: readonly DrivingSchoolPage[] = [
         source: TAAWUN_SITE,
       },
     ],
+  }),
+  school({
+    slug: "stega-driving-school",
+    name: "Stega Driving School",
+    title: "Stega Driving School fees, branches and contacts",
+    description:
+      "Stega Driving School in Nairobi: its 5 branches, its courses from A2 to PSV and how long each takes, and contacts. It publishes no fees: what to ask.",
+    lede: "Stega's five Nairobi branches, its courses and how long each takes, and what to ask, since it publishes no fees.",
+    locations: [
+      "Main branch: Reli Co-op House, Mfangano Street, Nairobi CBD",
+      "Branches at Jevanjee Gardens, Embakasi, Savannah and Kayole (all Nairobi)",
+    ],
+    website: "https://stegadrivingschool.com/",
+    social: [],
+    phone: "0722 213 810; WhatsApp 0750 323 372",
+    classes: ["A2", "B1", "B2", "B3", "C1", "D1", "D2"],
+    prices: [],
+    courseLength: {
+      text: "B1 automatic 1 to 3 weeks, B2 manual 2 to 4 weeks, B1 and B2 combined 3 to 5 weeks, A2 motorcycle 2 to 3 weeks, C1 light truck 3 to 4 weeks, PSV (D1, D2, B3) 4 to 6 weeks, and 4 to 8 weeks from enrolment to licence, as its programs page puts it",
+      source: STEGA_COURSES,
+    },
+    notes: [
+      {
+        text: "Stega says it opened on Mfangano Street in 1995 and is approved by NTSA. It claims a 96% first-attempt pass rate and over 1,000 graduates; these are its own figures, and we can't check them.",
+        source: STEGA_ABOUT,
+      },
+      {
+        text: "Its branches open Monday to Saturday, 9am to 6pm, and take walk-ins. Registering is free, with nothing to pay upfront; bring your national ID. It takes M-Pesa, bank transfer and cash, and lets you pay in instalments.",
+        source: STEGA_CONTACT,
+      },
+      {
+        text: "Stega says its theory classes use a road-model table with junctions, roundabouts and parking before any driving: the kind of board our Model Town Board lets you practise on.",
+        source: STEGA_ABOUT,
+      },
+    ],
+    schoolSlug: "stega",
+    checked: "2026-11-28",
   }),
 ];
 
