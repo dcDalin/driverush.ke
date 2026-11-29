@@ -18,6 +18,7 @@ import {
 } from "~/components/brand/icons";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import type { ListedBranch } from "~/lib/driving-school-branches";
 import {
   clockTime,
   mapsHref,
@@ -199,6 +200,43 @@ export function SchoolBranches({ school }: { school: PublicSchool }) {
               ) : null}
             </div>
           ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The branches a school lists on its own site (`lib/driving-school-branches.ts`),
+ * for a page whose school has none on DriveRush: name, address as the school
+ * gives it, and a directions link from its pin. Compact, since some list 30
+ * or more.
+ */
+export function ListedBranchList({ branches }: { branches: ListedBranch[] }) {
+  return (
+    <ul className="not-prose my-5 grid list-none gap-x-6 gap-y-3 p-0 sm:grid-cols-2">
+      {branches.map((b) => (
+        <li
+          key={b.name}
+          className="flex flex-col gap-0.5 border-b border-line-soft pb-3"
+        >
+          <p className="m-0 flex flex-wrap items-center gap-2 font-semibold text-ink">
+            {b.name}
+            {b.town !== "Nairobi" && !b.name.includes(b.town) ? (
+              <Badge variant="outline">{b.town}</Badge>
+            ) : null}
+          </p>
+          <p className="m-0 text-[14px] text-ink-2">{b.address}</p>
+          <Button
+            asChild
+            size="sm"
+            variant="quiet"
+            className="h-auto self-start px-0 py-1"
+          >
+            <a href={mapsHref(b.pin)} target="_blank" rel="noopener">
+              Map and directions
+            </a>
+          </Button>
         </li>
       ))}
     </ul>

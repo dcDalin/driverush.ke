@@ -54,32 +54,32 @@ export const DEMO_LEARNERS: LearnerSpec[] = [
   // Blixen
   learner("Achieng Otieno", {
     kind: "schoolPass",
-    at: "blixen/Nairobi West",
+    at: "blixen/Kilimani",
     joins: "after",
   }),
   learner("Baraka Mwangi", {
     kind: "active",
-    at: "blixen/Nairobi West",
+    at: "blixen/Kilimani",
     joins: "before",
   }),
   learner("Cynthia Wanjiru", {
     kind: "active",
-    at: "blixen/Kitengela",
+    at: "blixen/Karen",
     joins: "after",
   }),
   learner(
     "David Kiprop",
-    { kind: "active", at: "blixen/Machakos", joins: "after" },
+    { kind: "active", at: "blixen/Yaya", joins: "after" },
     true,
   ),
-  learner("Faith Njeri", { kind: "pending", at: "blixen/Nairobi West" }),
-  learner("George Omondi", { kind: "expired", at: "blixen/Kitengela" }),
+  learner("Faith Njeri", { kind: "pending", at: "blixen/Kilimani" }),
+  learner("George Omondi", { kind: "expired", at: "blixen/Karen" }),
   learner("Halima Abdi", {
     kind: "moved",
-    at: "blixen/Nairobi West",
-    to: "Machakos",
+    at: "blixen/Kilimani",
+    to: "Yaya",
   }),
-  learner("Ian Kamau", { kind: "ownPassLinked", at: "blixen/Nairobi West" }),
+  learner("Ian Kamau", { kind: "ownPassLinked", at: "blixen/Kilimani" }),
   // AA
   learner("Joy Atieno", {
     kind: "active",
@@ -113,43 +113,43 @@ export const DEMO_LEARNERS: LearnerSpec[] = [
   // Petanns
   learner("Samuel Kibet", {
     kind: "active",
-    at: "petanns/Eldoret",
+    at: "petanns/Head office",
     joins: "after",
   }),
   learner("Tabitha Nduta", {
     kind: "active",
-    at: "petanns/Eldoret",
+    at: "petanns/Head office",
     joins: "before",
   }),
   learner("Victor Ochieng", {
     kind: "active",
-    at: "petanns/Kisumu",
+    at: "petanns/Head office",
     joins: "after",
   }),
   learner("Winnie Jepkosgei", {
     kind: "active",
-    at: "petanns/Kisumu",
+    at: "petanns/Head office",
     joins: "after",
   }),
-  learner("Yusuf Mohamed", { kind: "expired", at: "petanns/Kisumu" }),
+  learner("Yusuf Mohamed", { kind: "expired", at: "petanns/Head office" }),
   // Between schools
   learner("Zawadi Mwende", {
     kind: "choosing",
-    at: ["blixen/Kitengela", "aa/Hurlingham"],
+    at: ["blixen/Karen", "aa/Hurlingham"],
   }),
   learner(
     "Brenda Awino",
-    { kind: "choosing", at: ["petanns/Kisumu", "aa/Nakuru"] },
+    { kind: "choosing", at: ["petanns/Head office", "aa/Nakuru"] },
     true,
   ),
   learner("Collins Kiptoo", {
     kind: "switched",
     from: "aa/Nakuru",
-    to: "petanns/Eldoret",
+    to: "petanns/Head office",
   }),
   learner("Diana Muthoni", {
     kind: "declined",
-    at: "blixen/Machakos",
+    at: "blixen/Yaya",
     declined: "aa/Hurlingham",
   }),
   // No school

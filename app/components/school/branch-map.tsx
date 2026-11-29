@@ -8,7 +8,6 @@
 import * as React from "react";
 
 import { LoadingPanel } from "~/components/brand/traffic-loader";
-import type { PublicBranch } from "~/lib/school/public-profile";
 
 import type { MapBranch } from "./branch-map-leaflet";
 
@@ -22,7 +21,12 @@ export function BranchMap({
   branches,
 }: {
   school: string;
-  branches: PublicBranch[];
+  /** A school's own branches on DriveRush, or the ones it lists on its site. */
+  branches: readonly {
+    name: string;
+    address: string | null;
+    pin: { lat: number; lng: number } | null;
+  }[];
 }) {
   const pinned = React.useMemo(
     () =>

@@ -89,12 +89,12 @@ the demo):
 
 **Demo schools** (`src/data/schools.ts`, made through the real RPCs):
 
-| School                     | Owner                                     | Branches                                                              | Admins                                                                                                                                             |
-| -------------------------- | ----------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blixen Auto Driving School | `owner@blixen.test`                       | Nairobi West, Kitengela, Machakos                                     | `west.admin@blixen.test` (Nairobi West); `south.admin@blixen.test` (Kitengela and Machakos)                                                        |
-| AA Driving School          | `owner@aa.test` (invited, then signed up) | Hurlingham, Mombasa, Nakuru                                           | `mombasa.admin@aa.test`; `nakuru.admin@aa.test`; `wanjiru@schools.test` (Hurlingham, and Petanns Kisumu); `new.admin@aa.test` (invite, no account) |
-| Petanns Driving School     | `owner@petanns.test`                      | Kisumu, Eldoret                                                       | `eldoret.admin@petanns.test`; `wanjiru@schools.test` (Kisumu)                                                                                      |
-| Stega Driving School       | `owner@stega.test`                        | Nairobi CBD, Jevanjee, Embakasi, Savannah, Kayole (its real branches) | none (the owner adds learners)                                                                                                                     |
+| School                     | Owner                                     | Branches                                                              | Admins                                                                                                                                                   |
+| -------------------------- | ----------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blixen Auto Driving School | `owner@blixen.test`                       | Karen, Kilimani, Yaya (its real branches)                             | `west.admin@blixen.test` (Kilimani); `south.admin@blixen.test` (Karen and Yaya)                                                                          |
+| AA Driving School          | `owner@aa.test` (invited, then signed up) | Hurlingham, Mombasa, Nakuru (demo: AA names no driving branches)      | `mombasa.admin@aa.test`; `nakuru.admin@aa.test`; `wanjiru@schools.test` (Hurlingham, and Petanns' head office); `new.admin@aa.test` (invite, no account) |
+| Petanns Driving School     | `owner@petanns.test`                      | Head office (the one branch its site lists)                           | `office.admin@petanns.test`; `wanjiru@schools.test`                                                                                                      |
+| Stega Driving School       | `owner@stega.test`                        | Nairobi CBD, Jevanjee, Embakasi, Savannah, Kayole (its real branches) | none (the owner adds learners)                                                                                                                           |
 
 Every school takes passes: the fixture's `HELTZ` (KES 700) and `TOPGEAR`
 (KES 600), and the demo schools' `BLIXEN`, `AADS`, `PETANNS` and `STEGA` (KES 700),
@@ -111,10 +111,10 @@ one shows a link state:
 | pending, no account yet                    | faith (Blixen), ruth (AA)                           |
 | invite cancelled by the school             | queen                                               |
 | choosing between two schools               | zawadi (Blixen / AA), brenda (Petanns / AA)         |
-| switched school (accepted the second)      | collins (AA Nakuru, then Petanns Eldoret)           |
-| declined a second school                   | diana (stays at Blixen Machakos)                    |
+| switched school (accepted the second)      | collins (AA Nakuru, then Petanns' head office)      |
+| declined a second school                   | diana (stays at Blixen Yaya)                        |
 | released by the school                     | omar                                                |
-| moved to another branch                    | halima (Blixen Nairobi West, then Machakos)         |
+| moved to another branch                    | halima (Blixen Kilimani, then Yaya)                 |
 | month ran out                              | george, yusuf                                       |
 | month ran out, then added again            | purity                                              |
 | own pass, then added by a school           | ian                                                 |
@@ -162,7 +162,13 @@ show empty rows too. Every run gives the same people and the same numbers.
        in through `school_set_logo`.
      - The su starts a sponsorship.
    - Profiles use only what the schools publish (`src/data/school-profiles.ts`).
-     Branch addresses say "demo branch", and branch phones are made up.
+     The sponsors that list their branches get those real branches, with
+     addresses, pins, phones and hours from their own sites
+     (`app/lib/driving-school-branches.ts`, the same list their public pages
+     map): Heltz's 13 (its fixture "Nairobi CBD" and "Westlands" are two of
+     them), Top Gear's 26 (its "Thika Road" is the Roasters branch), Blixen's
+     3, Petanns' head office and Stega's 5. AA names no driving branches, so
+     its branches say "demo branch" and their phones are made up.
 
 Snaplet is used only for the reset. Nothing is generated at random, and
 Copycat is not used.

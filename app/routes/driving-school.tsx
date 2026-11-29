@@ -16,11 +16,16 @@ import { GuideLayout } from "~/components/brand/guide-layout";
 import { MDX } from "~/components/brand/mdx-components";
 import { BranchMap } from "~/components/school/branch-map";
 import {
+  ListedBranchList,
   SchoolBranches,
   SchoolOwnWords,
 } from "~/components/school/public-school";
 import { sponsorById, useCatalog } from "~/lib/board/school-catalog";
 import { loadSchoolProfiles } from "~/lib/board/school-catalog.server";
+import {
+  BRANCHES_CHECKED,
+  listedBranches,
+} from "~/lib/driving-school-branches";
 import {
   DRIVING_SCHOOL_PAGES,
   DRIVING_SCHOOLS_PATH,
@@ -140,6 +145,8 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
   const profile = loaderData.profile;
   const ownWords = profile && hasOwnWords(profile) ? profile : null;
   const branches = profile?.branches.length ? profile : null;
+  // Without branches on DriveRush, the ones the school lists on its own site.
+  const listed = branches ? undefined : listedBranches(school.slug);
   const schools = useCatalog();
   // Named as a sponsor only while it sponsors the board.
   const board = school.schoolSlug
@@ -149,16 +156,21 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
   const others = DRIVING_SCHOOL_PAGES.filter((s) => s.slug !== school.slug);
   const checked = readableDate(school.checked);
   const sources = [
-    ...(school.website
-      ? [{ label: `${school.name} website`, url: school.website }]
+    ...[
+      ...(school.website
+        ? [{ label: `${school.name} website`, url: school.website }]
+        : []),
+      ...school.social,
+      ...school.prices.map((p) => p.source),
+      ...(school.courseLength ? [school.courseLength.source] : []),
+      ...school.notes.map((n) => n.source),
+    ].map((source) => ({ source, checked })),
+    ...(listed
+      ? [{ source: listed.source, checked: readableDate(BRANCHES_CHECKED) }]
       : []),
-    ...school.social,
-    ...school.prices.map((p) => p.source),
-    ...(school.courseLength ? [school.courseLength.source] : []),
-    ...school.notes.map((n) => n.source),
   ].filter(
-    (source, index, all) =>
-      all.findIndex((other) => other.url === source.url) === index,
+    (entry, index, all) =>
+      all.findIndex((other) => other.source.url === entry.source.url) === index,
   );
 
   return (
@@ -249,8 +261,21 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
           <SchoolBranches school={branches} />
         </>
       ) : null}
+      {listed ? (
+        <>
+          <MDX.p>
+            {listed.branches.length === 1
+              ? `Its branch, as ${school.name} lists it.`
+              : `Its ${listed.branches.length} branches, as ${school.name} lists them.`}{" "}
+            {listed.note ? `${listed.note} ` : ""}Pins follow {listed.pins}.
+            Call the branch before you go.
+          </MDX.p>
+          <BranchMap school={school.name} branches={listed.branches} />
+          <ListedBranchList branches={listed.branches} />
+        </>
+      ) : null}
       <MDX.ul>
-        {!branches && school.locations.length > 0 ? (
+        {!branches && !listed && school.locations.length > 0 ? (
           <li>
             <strong>Locations:</strong> {school.locations.join("; ")}.
           </li>
@@ -364,9 +389,9 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
 
       <MDX.h2 id="sources">Sources</MDX.h2>
       <MDX.ul>
-        {sources.map((source) => (
+        {sources.map(({ source, checked: on }) => (
           <li key={source.url}>
-            <Source source={source} />, checked {checked}.
+            <Source source={source} />, checked {on}.
           </li>
         ))}
       </MDX.ul>

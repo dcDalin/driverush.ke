@@ -81,6 +81,25 @@ export async function seedMedia(root: string) {
       { logo: join(dir, "logo.png"), logo_mono: join(dir, "logo-mono.png") },
       count,
     );
+    // The school's real branches it has not made yet, made as the owner would.
+    const real = REAL_BRANCHES[profile.slug] ?? {};
+    const made = new Set(
+      (
+        await sql<{ name: string }[]>`
+          select name from public.school_branches where school_id = ${school.id}`
+      ).map((r) => r.name),
+    );
+    for (const [name, details] of Object.entries(real)) {
+      if (made.has(name)) continue;
+      must(
+        `school_create_branch ${profile.slug}/${name}`,
+        await owner.rpc("school_create_branch", {
+          p_school_id: school.id,
+          p_name: name,
+          p_town: details.town ?? "Nairobi",
+        }),
+      );
+    }
     const branches = await sql<{ id: string; name: string }[]>`
       select id, name from public.school_branches where school_id = ${school.id} order by name`;
     for (const branch of branches) {

@@ -35,22 +35,23 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
       joins: "before",
     },
     branches: [
-      { name: "Nairobi West", town: "Nairobi" },
-      { name: "Kitengela", town: "Kitengela" },
-      { name: "Machakos", town: "Machakos" },
+      // Its real branches (lib/driving-school-branches.ts).
+      { name: "Karen", town: "Nairobi" },
+      { name: "Kilimani", town: "Nairobi" },
+      { name: "Yaya", town: "Nairobi" },
     ],
     admins: [
       {
         email: "west.admin@blixen.test",
         name: "Esther Wangari",
-        branches: ["Nairobi West"],
+        branches: ["Kilimani"],
         joins: "before",
       },
       // One admin for two branches.
       {
         email: "south.admin@blixen.test",
         name: "Peter Musyoka",
-        branches: ["Kitengela", "Machakos"],
+        branches: ["Karen", "Yaya"],
         joins: "after",
       },
     ],
@@ -78,7 +79,7 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
         branches: ["Nakuru"],
         joins: "after",
       },
-      // An admin in two schools (AA Hurlingham and Petanns Kisumu).
+      // An admin in two schools (AA Hurlingham and Petanns' head office).
       {
         email: "wanjiru@schools.test",
         name: "Wanjiru Kamau",
@@ -102,21 +103,19 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
       name: "Peter Ann Owino",
       joins: "before",
     },
-    branches: [
-      { name: "Kisumu", town: "Kisumu" },
-      { name: "Eldoret", town: "Eldoret" },
-    ],
+    // The one branch its site lists (it says it has over 100).
+    branches: [{ name: "Head office", town: "Nairobi" }],
     admins: [
       {
-        email: "eldoret.admin@petanns.test",
+        email: "office.admin@petanns.test",
         name: "Kipchumba Rotich",
-        branches: ["Eldoret"],
+        branches: ["Head office"],
         joins: "before",
       },
       {
         email: "wanjiru@schools.test",
         name: "Wanjiru Kamau",
-        branches: ["Kisumu"],
+        branches: ["Head office"],
         joins: "before",
       },
     ],

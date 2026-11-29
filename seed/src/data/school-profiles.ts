@@ -4,9 +4,10 @@
  * driving-school pages (app/lib/driving-school-pages.ts, each with a
  * source), the phones from their own cars' lettering. Branches are demo
  * branches: their addresses say so, their pins are the towns' centres and
- * their phones are made up (0700 000 ...). The one exception is Stega, whose
- * real branches are in `REAL_BRANCHES`.
+ * their phones are made up (0700 000 ...). The sponsors that list their
+ * branches get those instead (`REAL_BRANCHES`); AA keeps demo ones.
  */
+import { LISTED_BRANCHES } from "~/lib/driving-school-branches";
 import { DRIVING_SCHOOL_PAGES } from "~/lib/driving-school-pages";
 
 export type ProfileSeed = {
@@ -20,11 +21,15 @@ export type ProfileSeed = {
 };
 
 export type BranchDetails = {
+  /** Where a branch the school has not made yet is made. */
+  town?: string;
   address: string;
   lat: number;
   lng: number;
   phone: string;
-  hours: typeof BRANCH_HOURS;
+  hours: Partial<
+    Record<keyof typeof BRANCH_HOURS, { open: string; close: string } | null>
+  >;
 };
 
 export const SCHOOL_PROFILES: ProfileSeed[] = [
@@ -104,22 +109,14 @@ export function socialsFor(slug: string): Record<string, string> {
   return out;
 }
 
-/** Town centre pins for the demo branches. */
+/** Town centre pins for AA's demo branches (AA names no driving branches). */
 export const BRANCH_DETAILS: Record<
   string,
   { area: string; lat: number; lng: number }
 > = {
-  "Nairobi CBD": { area: "Nairobi CBD", lat: -1.2841, lng: 36.8233 },
-  Westlands: { area: "Westlands, Nairobi", lat: -1.2676, lng: 36.8108 },
-  "Thika Road": { area: "Roysambu, Thika Road", lat: -1.2186, lng: 36.8869 },
-  "Nairobi West": { area: "Nairobi West", lat: -1.3074, lng: 36.8172 },
-  Kitengela: { area: "Kitengela", lat: -1.476, lng: 36.958 },
-  Machakos: { area: "Machakos town", lat: -1.5177, lng: 37.2634 },
   Hurlingham: { area: "Hurlingham, Nairobi", lat: -1.2966, lng: 36.7915 },
   Mombasa: { area: "Mombasa", lat: -4.0435, lng: 39.6682 },
   Nakuru: { area: "Nakuru town", lat: -0.3031, lng: 36.08 },
-  Kisumu: { area: "Kisumu", lat: -0.0917, lng: 34.768 },
-  Eldoret: { area: "Eldoret", lat: 0.5143, lng: 35.2698 },
 };
 
 export const BRANCH_HOURS = {
@@ -132,60 +129,105 @@ export const BRANCH_HOURS = {
   sun: null,
 };
 
-/** Stega's hours at every branch, from its contact page: Monday to Saturday, 9am to 6pm. */
-const STEGA_HOURS = {
-  mon: { open: "09:00", close: "18:00" },
-  tue: { open: "09:00", close: "18:00" },
-  wed: { open: "09:00", close: "18:00" },
-  thu: { open: "09:00", close: "18:00" },
-  fri: { open: "09:00", close: "18:00" },
-  sat: { open: "09:00", close: "18:00" },
-  sun: null,
+type Hours = Partial<
+  Record<keyof typeof BRANCH_HOURS, { open: string; close: string } | null>
+>;
+
+/** Monday to Saturday, `open` to `close`; closed on Sunday. */
+function monToSat(open: string, close: string): Hours {
+  const day = { open, close };
+  return {
+    mon: day,
+    tue: day,
+    wed: day,
+    thu: day,
+    fri: day,
+    sat: day,
+    sun: null,
+  };
+}
+
+/**
+ * The board's sponsor schools whose real branches the seed uses: each one's
+ * page in `lib/driving-school-branches.ts` (addresses and pins), with the
+ * phone and hours its own site gives (no hours given: none set). A listed
+ * branch the test fixture already has under another name keeps that name,
+ * because the specs pick it (Heltz's head office is "Nairobi CBD", Top
+ * Gear's Roasters branch on Thika Road is "Thika Road"). AA is not here: it
+ * names no driving branches, so it keeps demo ones.
+ */
+const SPONSOR_BRANCHES: Record<
+  string,
+  {
+    page: string;
+    phone: (branch: string) => string;
+    hours: Hours;
+    fixtureNames?: Record<string, string>;
+  }
+> = {
+  heltz: {
+    page: "heltz-driving-academy",
+    phone: () => "0733 340 082",
+    hours: {},
+    fixtureNames: { "Tom Mboya (head office)": "Nairobi CBD" },
+  },
+  topgear: {
+    page: "top-gear-driving-school",
+    phone: () => "0722 784 235",
+    hours: monToSat("07:00", "19:00"),
+    fixtureNames: { Roasters: "Thika Road" },
+  },
+  blixen: {
+    page: "blixen-auto-driving-school",
+    phone: (branch) =>
+      branch === "Kilimani"
+        ? "0748 625 999"
+        : branch === "Karen"
+          ? "0798 338 023"
+          : "",
+    hours: {},
+  },
+  petanns: {
+    page: "petanns-driving-school",
+    phone: () => "0721 328 383",
+    hours: {},
+  },
+  stega: {
+    page: "stega-driving-school",
+    phone: () => "0722 213 810",
+    hours: monToSat("09:00", "18:00"),
+  },
 };
 
 /**
- * Branches as the school itself publishes them, by school slug then branch
- * name: Stega's contact page (stegadrivingschool.com/contact/, read
- * 2026-11-28). It gives one phone for every branch, and an address only for
- * the main one; the others are the areas it names. Pins are OpenStreetMap's
- * for the street or area (Reli Co-op House has none of its own).
+ * Real branches by school slug, then by the branch's name in the database:
+ * the ones the school lists on its own site, read 2026-11-29.
  */
-export const REAL_BRANCHES: Record<string, Record<string, BranchDetails>> = {
-  stega: {
-    "Nairobi CBD": {
-      address: "Reli Co-op House, Mfangano Street, Nairobi CBD",
-      lat: -1.2866,
-      lng: 36.828,
-      phone: "0722 213 810",
-      hours: STEGA_HOURS,
-    },
-    Jevanjee: {
-      address: "Jevanjee Gardens area, Nairobi CBD",
-      lat: -1.2812,
-      lng: 36.8196,
-      phone: "0722 213 810",
-      hours: STEGA_HOURS,
-    },
-    Embakasi: {
-      address: "Embakasi, Nairobi",
-      lat: -1.3076,
-      lng: 36.9342,
-      phone: "0722 213 810",
-      hours: STEGA_HOURS,
-    },
-    Savannah: {
-      address: "Savannah, Embakasi, Nairobi",
-      lat: -1.2948,
-      lng: 36.8965,
-      phone: "0722 213 810",
-      hours: STEGA_HOURS,
-    },
-    Kayole: {
-      address: "Kayole, Nairobi",
-      lat: -1.2667,
-      lng: 36.9194,
-      phone: "0722 213 810",
-      hours: STEGA_HOURS,
-    },
-  },
-};
+export const REAL_BRANCHES: Record<
+  string,
+  Record<string, BranchDetails>
+> = Object.fromEntries(
+  Object.entries(SPONSOR_BRANCHES).map(([slug, school]) => {
+    const list = LISTED_BRANCHES[school.page];
+    if (!list) throw new Error(`No listed branches for ${school.page}`);
+    return [
+      slug,
+      Object.fromEntries(
+        list.branches.map((b) => {
+          const name = school.fixtureNames?.[b.name] ?? b.name;
+          return [
+            name,
+            {
+              town: b.town,
+              address: b.address,
+              lat: b.pin.lat,
+              lng: b.pin.lng,
+              phone: school.phone(b.name),
+              hours: school.hours,
+            },
+          ];
+        }),
+      ),
+    ];
+  }),
+);
