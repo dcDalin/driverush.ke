@@ -89,12 +89,12 @@ the demo):
 
 **Demo schools** (`src/data/schools.ts`, made through the real RPCs):
 
-| School                     | Owner                                     | Branches                          | Admins                                                                                                                                             |
-| -------------------------- | ----------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blixen Auto Driving School | `owner@blixen.test`                       | Nairobi West, Kitengela, Machakos | `west.admin@blixen.test` (Nairobi West); `south.admin@blixen.test` (Kitengela and Machakos)                                                        |
-| AA Driving School          | `owner@aa.test` (invited, then signed up) | Hurlingham, Mombasa, Nakuru       | `mombasa.admin@aa.test`; `nakuru.admin@aa.test`; `wanjiru@schools.test` (Hurlingham, and Petanns Kisumu); `new.admin@aa.test` (invite, no account) |
-| Petanns Driving School     | `owner@petanns.test`                      | Kisumu, Eldoret                   | `eldoret.admin@petanns.test`; `wanjiru@schools.test` (Kisumu)                                                                                      |
-| Stega Driving School       | `owner@stega.test`                        | Nairobi CBD                       | none (the owner adds learners)                                                                                                                     |
+| School                     | Owner                                     | Branches                                                              | Admins                                                                                                                                             |
+| -------------------------- | ----------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blixen Auto Driving School | `owner@blixen.test`                       | Nairobi West, Kitengela, Machakos                                     | `west.admin@blixen.test` (Nairobi West); `south.admin@blixen.test` (Kitengela and Machakos)                                                        |
+| AA Driving School          | `owner@aa.test` (invited, then signed up) | Hurlingham, Mombasa, Nakuru                                           | `mombasa.admin@aa.test`; `nakuru.admin@aa.test`; `wanjiru@schools.test` (Hurlingham, and Petanns Kisumu); `new.admin@aa.test` (invite, no account) |
+| Petanns Driving School     | `owner@petanns.test`                      | Kisumu, Eldoret                                                       | `eldoret.admin@petanns.test`; `wanjiru@schools.test` (Kisumu)                                                                                      |
+| Stega Driving School       | `owner@stega.test`                        | Nairobi CBD, Jevanjee, Embakasi, Savannah, Kayole (its real branches) | none (the owner adds learners)                                                                                                                     |
 
 Every school takes passes: the fixture's `HELTZ` (KES 700) and `TOPGEAR`
 (KES 600), and the demo schools' `BLIXEN`, `AADS`, `PETANNS` and `STEGA` (KES 700),

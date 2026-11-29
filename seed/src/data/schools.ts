@@ -129,7 +129,14 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
       name: "Grace Muthoni",
       joins: "before",
     },
-    branches: [{ name: "Nairobi CBD", town: "Nairobi" }],
+    // Its five real branches, as its contact page lists them (2026-11-28).
+    branches: [
+      { name: "Nairobi CBD", town: "Nairobi" },
+      { name: "Jevanjee", town: "Nairobi" },
+      { name: "Embakasi", town: "Nairobi" },
+      { name: "Savannah", town: "Nairobi" },
+      { name: "Kayole", town: "Nairobi" },
+    ],
     admins: [],
   },
 ];

@@ -15,6 +15,8 @@ import { join } from "node:path";
 import {
   BRANCH_DETAILS,
   BRANCH_HOURS,
+  type BranchDetails,
+  REAL_BRANCHES,
   SCHOOL_PROFILES,
   socialsFor,
 } from "../data/school-profiles";
@@ -82,18 +84,18 @@ export async function seedMedia(root: string) {
     const branches = await sql<{ id: string; name: string }[]>`
       select id, name from public.school_branches where school_id = ${school.id} order by name`;
     for (const branch of branches) {
-      const place = BRANCH_DETAILS[branch.name];
-      if (!place) continue;
-      branchPhone += 1;
+      const details = branchDetails(profile.slug, branch.name, branchPhone + 1);
+      if (!details) continue;
+      if (!REAL_BRANCHES[profile.slug]?.[branch.name]) branchPhone += 1;
       must(
         `school_update_branch_details ${profile.slug}/${branch.name}`,
         await owner.rpc("school_update_branch_details", {
           p_branch_id: branch.id,
-          p_address: `${place.area} (demo branch)`,
-          p_lat: place.lat,
-          p_lng: place.lng,
-          p_phone: `0700 000 ${branchPhone}`,
-          p_hours: BRANCH_HOURS,
+          p_address: details.address,
+          p_lat: details.lat,
+          p_lng: details.lng,
+          p_phone: details.phone,
+          p_hours: details.hours,
         }),
       );
     }
@@ -112,4 +114,23 @@ export async function seedMedia(root: string) {
     );
   }
   return count;
+}
+
+/** The school's own branch details when it publishes them, else a demo branch in the town. */
+function branchDetails(
+  slug: string,
+  name: string,
+  phoneNumber: number,
+): BranchDetails | undefined {
+  const real = REAL_BRANCHES[slug]?.[name];
+  if (real) return real;
+  const place = BRANCH_DETAILS[name];
+  if (!place) return undefined;
+  return {
+    address: `${place.area} (demo branch)`,
+    lat: place.lat,
+    lng: place.lng,
+    phone: `0700 000 ${phoneNumber}`,
+    hours: BRANCH_HOURS,
+  };
 }

@@ -4,7 +4,8 @@
  * driving-school pages (app/lib/driving-school-pages.ts, each with a
  * source), the phones from their own cars' lettering. Branches are demo
  * branches: their addresses say so, their pins are the towns' centres and
- * their phones are made up (0700 000 ...).
+ * their phones are made up (0700 000 ...). The one exception is Stega, whose
+ * real branches are in `REAL_BRANCHES`.
  */
 import { DRIVING_SCHOOL_PAGES } from "~/lib/driving-school-pages";
 
@@ -16,6 +17,14 @@ export type ProfileSeed = {
   phone?: string;
   whatsapp?: string;
   website: string;
+};
+
+export type BranchDetails = {
+  address: string;
+  lat: number;
+  lng: number;
+  phone: string;
+  hours: typeof BRANCH_HOURS;
 };
 
 export const SCHOOL_PROFILES: ProfileSeed[] = [
@@ -69,6 +78,7 @@ export const SCHOOL_PROFILES: ProfileSeed[] = [
     about:
       "Stega Driving School has taught learners in Nairobi since 1995, in its red, blue and white fleet.",
     phone: "0722 213 810",
+    whatsapp: "0750 323 372",
     website: "https://stegadrivingschool.com",
   },
 ];
@@ -120,4 +130,62 @@ export const BRANCH_HOURS = {
   fri: { open: "08:00", close: "17:00" },
   sat: { open: "08:00", close: "13:00" },
   sun: null,
+};
+
+/** Stega's hours at every branch, from its contact page: Monday to Saturday, 9am to 6pm. */
+const STEGA_HOURS = {
+  mon: { open: "09:00", close: "18:00" },
+  tue: { open: "09:00", close: "18:00" },
+  wed: { open: "09:00", close: "18:00" },
+  thu: { open: "09:00", close: "18:00" },
+  fri: { open: "09:00", close: "18:00" },
+  sat: { open: "09:00", close: "18:00" },
+  sun: null,
+};
+
+/**
+ * Branches as the school itself publishes them, by school slug then branch
+ * name: Stega's contact page (stegadrivingschool.com/contact/, read
+ * 2026-11-28). It gives one phone for every branch, and an address only for
+ * the main one; the others are the areas it names. Pins are OpenStreetMap's
+ * for the street or area (Reli Co-op House has none of its own).
+ */
+export const REAL_BRANCHES: Record<string, Record<string, BranchDetails>> = {
+  stega: {
+    "Nairobi CBD": {
+      address: "Reli Co-op House, Mfangano Street, Nairobi CBD",
+      lat: -1.2866,
+      lng: 36.828,
+      phone: "0722 213 810",
+      hours: STEGA_HOURS,
+    },
+    Jevanjee: {
+      address: "Jevanjee Gardens area, Nairobi CBD",
+      lat: -1.2812,
+      lng: 36.8196,
+      phone: "0722 213 810",
+      hours: STEGA_HOURS,
+    },
+    Embakasi: {
+      address: "Embakasi, Nairobi",
+      lat: -1.3076,
+      lng: 36.9342,
+      phone: "0722 213 810",
+      hours: STEGA_HOURS,
+    },
+    Savannah: {
+      address: "Savannah, Embakasi, Nairobi",
+      lat: -1.2948,
+      lng: 36.8965,
+      phone: "0722 213 810",
+      hours: STEGA_HOURS,
+    },
+    Kayole: {
+      address: "Kayole, Nairobi",
+      lat: -1.2667,
+      lng: 36.9194,
+      phone: "0722 213 810",
+      hours: STEGA_HOURS,
+    },
+  },
 };
