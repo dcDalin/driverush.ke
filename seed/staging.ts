@@ -36,8 +36,8 @@
  *   STAGING_SERVICE_ROLE_KEY      its service role key (accounts, the logo)
  *   STAGING_DB_URL                its Postgres connection string
  *   STAGING_SEED_PASSWORD         every staging persona's password
- *   STAGING_EMAIL                 optional: `you@example.com` makes the
- *                                 personas `you+staging-su@example.com`...,
+ *   STAGING_EMAIL                 optional: `you@example.test` makes the
+ *                                 personas `you+staging-su@example.test`...,
  *                                 so invites and resets reach your inbox;
  *                                 without it they are @staging.driverush.test
  *                                 (no mail is delivered).

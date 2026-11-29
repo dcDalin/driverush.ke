@@ -221,14 +221,14 @@ production by a mixed-up URL.
 
 **Settings,** in `.env.staging` (ignored by git) or the shell:
 
-| Setting                    | What                                                                                                                                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `STAGING_SUPABASE_URL`     | the staging project's API URL                                                                                                                                                                                |
-| `STAGING_PUBLISHABLE_KEY`  | its publishable (anon) key                                                                                                                                                                                   |
-| `STAGING_SERVICE_ROLE_KEY` | its service role key                                                                                                                                                                                         |
-| `STAGING_DB_URL`           | its Postgres connection string                                                                                                                                                                               |
-| `STAGING_SEED_PASSWORD`    | every staging persona's password: not the demo password, since the repo is public and staging is on the internet                                                                                             |
-| `STAGING_EMAIL`            | optional: `you@example.com` makes the personas `you+staging-owner@example.com` and so on, so invites and resets reach your inbox. Without it they are `@staging.driverush.test`, where nothing is delivered. |
+| Setting                    | What                                                                                                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STAGING_SUPABASE_URL`     | the staging project's API URL                                                                                                                                                                                  |
+| `STAGING_PUBLISHABLE_KEY`  | its publishable (anon) key                                                                                                                                                                                     |
+| `STAGING_SERVICE_ROLE_KEY` | its service role key                                                                                                                                                                                           |
+| `STAGING_DB_URL`           | its Postgres connection string                                                                                                                                                                                 |
+| `STAGING_SEED_PASSWORD`    | every staging persona's password: not the demo password, since the repo is public and staging is on the internet                                                                                               |
+| `STAGING_EMAIL`            | optional: `you@example.test` makes the personas `you+staging-owner@example.test` and so on, so invites and resets reach your inbox. Without it they are `@staging.driverush.test`, where nothing is delivered. |
 
 Run it again at any time: what is there already is left as it is.
 `npm run seed:staging -- --remove` takes out its schools (with their files
