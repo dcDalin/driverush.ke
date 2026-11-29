@@ -2,8 +2,12 @@
 
 Built like the thinkrush monorepo, as one app: React Router 8 (loaders,
 actions, fetchers), Supabase schema first, a typed data layer, zod forms on
-remix-hook-form, shadcn everywhere. Guides: `docs/forms-and-data.md`,
-`docs/ui.md`, `docs/database-access.md`.
+remix-hook-form, shadcn everywhere. Docs index: `docs/README.md` (thinkrush's
+layout: flat guides, and `docs/schools/` for the schools platform with
+overview, how-it-works, reference, console, operations, changing-things,
+payments, media, glossary). Guides: `docs/forms-and-data.md`, `docs/ui.md`,
+`docs/database-access.md`. `npm run docs:check` (in `check` and CI) fails on a
+missing backticked path, a broken link or an em dash in the docs.
 
 ## Layout
 
@@ -144,7 +148,7 @@ remix-hook-form, shadcn everywhere. Guides: `docs/forms-and-data.md`,
   over. The
   service worker and robots.txt leave `/school`, `/console`, `/auth`, `/api`
   alone.
-- Payments (owner, 2026-11-25/26; `docs/payments.md`): learners buy 60-day
+- Payments (owner, 2026-11-25/26; `docs/schools/payments.md`): learners buy 60-day
   passes through Paystack (`app/lib/payments/`); schools pay nothing and earn
   through a Paystack subaccount split. A school sets any price at or above
   `private.school_min_price()` (DriveRush's KES 300 + KES 50), no ceiling; the
@@ -166,7 +170,7 @@ remix-hook-form, shadcn everywhere. Guides: `docs/forms-and-data.md`,
   The account menu links to the pass, the person's schools and the console.
   Test suites remove the schools and accounts they made
   (`test/support/leftovers.ts`).
-- School profiles and liveries are data, not code (`docs/school-media.md`):
+- School profiles and liveries are data, not code (`docs/schools/media.md`):
   owners edit their profile and logos on the dashboard; DriveRush makes
   liveries (`scripts/sponsor-art`, `seed/fixtures/liveries/<slug>/`,
   `npm run livery:publish <slug>`) and publishes them from the console.

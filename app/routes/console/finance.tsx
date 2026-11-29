@@ -13,7 +13,7 @@
  *   Months       closing and reopening accounting months
  *
  * Any book can be read: DriveRush's own (the default) or a school's
- * statement (`?book=`). How the money moves: docs/payments.md.
+ * statement (`?book=`). How the money moves: docs/schools/payments.md.
  */
 import { Outlet } from "react-router";
 

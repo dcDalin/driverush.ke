@@ -15,9 +15,9 @@ app, so its packages are folders).
 
 ## `app/database`
 
-- `supabase/server.ts` (a request's client, as the signed-in person),
-  `supabase/browser.ts` (the browser's client, loaded lazily),
-  `supabase/service.server.ts` (service role: trusted server code only).
+- `app/database/supabase/server.ts` (a request's client, as the signed-in person),
+  `app/database/supabase/browser.ts` (the browser's client, loaded lazily),
+  `app/database/supabase/service.server.ts` (service role: trusted server code only).
 - `types/database.ts` is generated (`npm run db:gen-types`). `types/index.ts`
   names what the app uses: `TypedSupabaseClient`, `AppRole`, `Entitlement`,
   `FunctionArgs<"fn">`, `FunctionReturns<"fn">`. No hand-written row types.

@@ -185,7 +185,7 @@ Copycat is not used.
 - **A test persona**: only in `supabase/seeds/local_demo.sql`, and only when a
   test needs it.
 - **A school's look**: its art in `fixtures/liveries/<slug>/` (see
-  `docs/school-media.md`). `npm run livery:publish <slug>` sends one school
+  `docs/schools/media.md`). `npm run livery:publish <slug>` sends one school
   without reseeding.
 - Every email ends in `.test`, and every URL is loopback.
   `test/seed/local-only.test.ts` fails otherwise.

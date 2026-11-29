@@ -812,7 +812,7 @@ const CAR_PATIENCE = 8000;
  * 1024 px already gives more detail than that. A 2048 px picture costs about
  * 21 MB of graphics memory once drawn (1024 px: about 5 MB), once per model
  * in the line-up. The learner's own car, which the camera can follow up
- * close, keeps the tier's choice. See docs/school-media.md, "Graphics memory".
+ * close, keeps the tier's choice. See docs/schools/media.md, "Graphics memory".
  */
 function useSchoolWraps(
   livery: NonNullable<Sponsor["livery"]> | null,

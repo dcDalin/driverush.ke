@@ -1,6 +1,6 @@
 /**
  * How a school's pictures are saved (owner, 2026-11-29; the reasons are in
- * docs/school-media.md, "Formats").
+ * docs/schools/media.md, "Formats").
  *
  * Paint, roof boards, banners, posters and logos: crisp WebP, whichever of
  * three ways comes out smallest (`saveCrisp`). Ordinary lossy WebP halves the

@@ -26,8 +26,9 @@ read the same cached `board_schools()` manifest, so an owner's edit shows
 within its 5 minutes.
 
 A school's **own learners** see its live livery whether or not it sponsors.
-**Guests and free learners** see the sponsoring schools take turns. **Paid
-learners** see plain cars.
+Everyone else (guests, free learners, and learners with a pass but no
+school) sees the sponsoring schools take turns (`liveryRule` in
+`app/lib/auth/entitlement.ts`).
 
 ## The bucket
 

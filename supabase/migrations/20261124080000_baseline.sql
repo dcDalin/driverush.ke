@@ -1079,7 +1079,7 @@ comment on type public.journal_kind is
 -- ===================================================
 -- Double-entry books, on accrual: DriveRush's own book, and one book per
 -- school that is the school's statement of account with DriveRush and
--- Paystack (not the school's own books). docs/payments.md, "The books",
+-- Paystack (not the school's own books). docs/schools/payments.md, "The books",
 -- has the chart and the journal for every event.
 --
 -- Rules the database keeps (ledger/triggers):
@@ -6443,7 +6443,7 @@ comment on function private.post_entry(uuid, date, public.journal_kind, text, te
 
 -- ── supabase/schemas/ledger/functions/ledger_postings.sql
 -- ===================================================
--- FUNCTIONS: what each money event posts (docs/payments.md, "The books")
+-- FUNCTIONS: what each money event posts (docs/schools/payments.md, "The books")
 -- ===================================================
 -- KES, two decimals. A school pass is split at Paystack: DriveRush's share
 -- never passes through the school, the school's share never passes through

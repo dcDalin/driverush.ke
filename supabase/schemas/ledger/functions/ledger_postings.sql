@@ -1,5 +1,5 @@
 -- ===================================================
--- FUNCTIONS: what each money event posts (docs/payments.md, "The books")
+-- FUNCTIONS: what each money event posts (docs/schools/payments.md, "The books")
 -- ===================================================
 -- KES, two decimals. A school pass is split at Paystack: DriveRush's share
 -- never passes through the school, the school's share never passes through

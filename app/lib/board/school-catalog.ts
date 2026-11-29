@@ -18,7 +18,7 @@
  *
  * Adding or changing a school's look: `scripts/sponsor-art` (the art), then
  * `npm run livery:publish <slug>` and Publish in the console
- * (docs/school-media.md). No commit, no deploy.
+ * (docs/schools/media.md). No commit, no deploy.
  */
 import * as React from "react";
 

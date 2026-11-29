@@ -38,7 +38,7 @@ keeps the learner linked to that school while it runs. The functions are
 `school_passes.sql` (code, price, earnings, the bank: the owner asks with
 `school_request_bank` through the server, staff approve with
 `admin_review_bank`; staff money views). The whole flow and its set-up:
-`docs/payments.md`.
+`docs/schools/payments.md`.
 
 ## School links (`school_student_links`)
 
@@ -78,7 +78,7 @@ month is already running is refused (`already_linked`).
 | `admin_publish_livery`, `admin_retire_livery`, `admin_livery_draft_get`, `admin_set_sponsorship`, `admin_end_sponsorship`                                                      | DriveRush su or admin                   |
 | `admin_list_schools` (one page, searched and filtered), `admin_hand_over_school` (owner by email, optionally keeping the old owner as an admin; a school in `setup` goes live) | DriveRush su or admin                   |
 | `school_pass_info`, `school_earnings`                                                                                                                                          | owner, admins (their branches), staff   |
-| `school_set_pass_price`                                                                                                                                                        | owner, staff                            |
+| `school_set_pass_price`                                                                                                                                                        | owner only                              |
 | `school_request_bank`                                                                                                                                                          | the server only (after its owner check) |
 | `admin_set_school_payments`, `admin_review_bank`, `admin_list_bank_requests`, `admin_list_payments`, `admin_payment_totals`                                                    | DriveRush su or admin                   |
 | `board_schools()`                                                                                                                                                              | anyone, guests included                 |
@@ -124,7 +124,7 @@ Errors: `42501` refused (wrong caller), `P0001` a business rule (`admin_limit`,
 
 Progress rows (`learner_progress.data`) hold `{ "json": <the store's saved
 value> }`, the localStorage value of that store. The app syncs them
-(`app/lib/progress/`); `app/lib/school/progress-summary.ts` reads them for the
+(`app/lib/progress/`); `app/database/schools/progress-summary.ts` reads them for the
 dashboard.
 
 ## Trying it locally

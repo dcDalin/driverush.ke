@@ -127,8 +127,10 @@ amount. **Check the first live payout against the bank statement.**
    - **Turn it down, with a reason:** it is switched off. The owner reads the
      reason on their dashboard and by email.
 3. **While a change waits,** the live bank keeps being paid.
-4. **Staff can also set a bank they have already checked** ("Set the bank
-   yourself"). It goes live at once.
+4. **A DriveRush su can also set a bank they have already checked** ("Set the
+   bank yourself"). It goes live at once. Other staff review the owner's
+   request instead (`consoleAction` in `app/lib/console/action.server.ts`
+   and `admin_set_school_payments` both refuse them).
 
 A school is not taking payments until it has a live bank. Its set-up
 checklist in the console says so.

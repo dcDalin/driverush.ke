@@ -3,7 +3,7 @@
 -- ===================================================
 -- Double-entry books, on accrual: DriveRush's own book, and one book per
 -- school that is the school's statement of account with DriveRush and
--- Paystack (not the school's own books). docs/payments.md, "The books",
+-- Paystack (not the school's own books). docs/schools/payments.md, "The books",
 -- has the chart and the journal for every event.
 --
 -- Rules the database keeps (ledger/triggers):

@@ -22,7 +22,7 @@ new migration for tables and columns, with any function bodies, grants,
 comments and CHECK changes it misses copied in verbatim under a
 `-- ── supabase/schemas/<path>` header.
 
-CI (`.github/workflows/db.yml`) runs the same checks and fails on a schema
+CI (`.github/workflows/ci.yml`, its database job) runs the same checks and fails on a schema
 change without a migration or with stale types.
 
 The baseline migration (`20261124080000_baseline.sql`) is every file here

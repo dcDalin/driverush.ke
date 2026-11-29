@@ -424,7 +424,7 @@ export type PaystackSettlement = {
  * Payouts Paystack made since `from`: DriveRush's own (`subaccount: "none"`)
  * or one school's. Amounts are read as subunits like every other Paystack
  * amount; the first live payout is checked against the bank (see
- * docs/payments.md, "Payouts").
+ * docs/schools/payments.md, "Payouts").
  */
 export async function listSettlements(
   secretKey: string,

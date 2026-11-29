@@ -5,7 +5,7 @@
 **Status:** active. PostHog is the system of record for product analytics; GA4
 runs alongside it for traffic, acquisition and search reports (see
 [Google Analytics 4](#google-analytics-4)). There are no user accounts yet,
-so every learner is anonymous — person profiles carry the learner state instead
+so every learner is anonymous; person profiles carry the learner state instead
 (see [Learner profile](#learner-profile)).
 
 ---
@@ -58,15 +58,15 @@ POSTHOG_CLI_PROJECT_ID=12345   the number in the project's URL
 Configured in `app/lib/posthog.ts`, no call sites needed:
 
 - `$pageview` / `$pageleave` on SPA navigation (`defaults: '2026-01-30'` → `history_change`)
-- `$autocapture` — clicks, form interactions, so every link and button is already measurable
-- `$rageclick` and `$dead_click` — where the UI looks tappable and isn't
-- `$web_vitals` — LCP/CLS/INP per route
-- `$exception` — uncaught errors and unhandled rejections
+- `$autocapture`: clicks, form interactions, so every link and button is already measurable
+- `$rageclick` and `$dead_click`: where the UI looks tappable and isn't
+- `$web_vitals`: LCP/CLS/INP per route
+- `$exception`: uncaught errors and unhandled rejections
 - Session replay and heatmaps (both must also be enabled in PostHog project settings)
 
 Two filters are applied at the source:
 
-- `/tools/*` and `/design` traffic is dropped in `before_send` — internal surfaces never inflate funnels.
+- `/tools/*` and `/design` traffic is dropped in `before_send`: internal surfaces never inflate funnels.
 - Every event carries `app_env` (`production` | `development`), so localhost can be excluded with one filter.
 
 Every event also carries `app_version` (the deploy's commit), `display_mode`
@@ -86,7 +86,7 @@ Every event also carries `app_version` (the deploy's commit), `display_mode`
 ## Event taxonomy
 
 All custom events are declared in `app/lib/analytics.ts`. Adding one anywhere
-else is a bug — the file _is_ the taxonomy.
+else is a bug: the file _is_ the taxonomy.
 
 ### Top of funnel
 
@@ -236,7 +236,7 @@ number, levels or days>`), surface `proud_<moment>`, so `share_opened` and
 
 The project runs `person_profiles: 'identified_only'` and there is no
 `identify()` yet, so a profile is created by the first `setPersonProperties`
-call — which `use-learner-analytics.ts` deliberately withholds until
+call, which `use-learner-analytics.ts` deliberately withholds until
 `learner_stage` moves past `visitor`. Drive-by SEO traffic therefore stays
 anonymous (materially cheaper per event, and the person list stays meaningful);
 anyone who gets a sign into mastery gets a profile.
@@ -364,12 +364,12 @@ the bots that got in before 2026-11-21.
    object and snake_case event/property names.
 2. Call it from the component or store where the action completes.
 3. Prefer semantics autocapture can't infer (correctness, progress, state).
-   Don't hand-instrument ordinary link/button clicks — autocapture has them.
+   Don't hand-instrument ordinary link/button clicks: autocapture has them.
 4. Document it in the table above.
 
 ## Local development
 
-Dev builds capture too, with `debug: true` — every event is logged as
+Dev builds capture too, with `debug: true`: every event is logged as
 `[analytics] <name>` and `[PostHog.js] send "<name>"` in the console. They land
 in the same project tagged `app_env: development`; filter them out in PostHog
 (or exclude localhost under project settings → "Filter out internal and test
@@ -378,7 +378,7 @@ users") when reading production numbers.
 ## Known gaps
 
 - **No server-side SDK.** There are no auth endpoints, API routes, actions, or
-  webhooks — server work is read-only page data, so `posthog-node` would only
+  webhooks: server work is read-only page data, so `posthog-node` would only
   duplicate the client's pageviews. Add it (and `tracing_headers`) the day a
   real server mutation ships.
 - **No `identify()`.** Nothing identifies a learner yet. When accounts land,
