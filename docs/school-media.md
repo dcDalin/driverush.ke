@@ -79,7 +79,8 @@ and JPEG only. SVG is refused because it can carry script.
 3. **Sizes made before upload.** Hi and lo wraps and banners are made by the
    art pipeline; logos are made by sharp on the server.
    - Colour logos are 1024 px wide, white logos 2048 px, both WebP.
-   - The board picks hi or lo by quality tier.
+   - The board picks hi or lo by quality tier, and the line-up always lo
+     (see "Formats").
    - Supabase's image transformation is off: it is billed per request.
 4. **Offline.** The service worker (`public/sw.js`, registered as
    `/sw.js?media=<supabase origin>`):
@@ -89,6 +90,59 @@ and JPEG only. SVG is refused because it can carry script.
    A phone keeps every school it has seen. Every loader asks with
    `crossOrigin = "anonymous"`: WebGL and the plate canvas need it, and the
    worker only keeps CORS answers.
+
+## Formats (owner, 2026-11-29)
+
+Measured on the six schools' files, not guessed:
+
+| Picture                                          | Format                                               | Typical size        |
+| ------------------------------------------------ | ---------------------------------------------------- | ------------------- |
+| Car paint, 2048 and 1024 px                      | crisp WebP (`saveCrisp`), the smallest of three ways | 40 to 200 KB        |
+| Roof board, banner, posters                      | the same                                             | 20 to 45 KB each    |
+| Logos (colour 1024 px, white 2048 px)            | the same, with transparency                          | 15 to 30 KB         |
+| Board stills (`poster.webp`, `poster-2400.webp`) | lossy WebP, q80 and q82                              | about 40 and 130 KB |
+| Social card (`og.jpg`)                           | JPEG                                                 | about 130 KB        |
+
+- Every livery picture goes through `saveCrisp`
+  (`scripts/sponsor-art/encode.mjs`), which keeps the smallest of three:
+  near-lossless; the same near-lossless pixels packed by the lossless coder
+  (the identical picture, up to a fifth smaller on photo-like paint such as
+  Heltz's); true lossless. Near-lossless keeps every edge and colour a school
+  pays for; lossy WebP smears lettering.
+- The stills are screenshots of the 3D table, so they are lossy WebP:
+  about a quarter of the JPEGs they replaced, on the first thing the home
+  page shows. `scripts/school-stills.mjs` makes them from a capture.
+- The social card stays a JPEG: WhatsApp and Facebook previews want JPEG
+  or PNG.
+- A school costs a phone about 200 to 400 KB the first time it is seen
+  (one car's paint, roof board, banner, two posters, the logo), then
+  nothing for a year.
+- Folders from before 2026-11-29 have `logo.png` and `poster.jpg`; the
+  console and `livery:publish` still take those names (`planLivery`).
+
+Turned down:
+
+- **AVIF:** smaller only on flat art, slower to decode on cheap Androids.
+- **KTX2 / Basis (compressed textures):** 4 to 8 times less graphics
+  memory, but 5 to 10 times the download (300 KB to over 1 MB per wrap).
+  Data costs learners more than graphics memory does.
+- **Supabase's image transformation:** billed per request; sizes are made
+  before upload instead.
+- **`public/`:** every school or colour change would need a deploy.
+
+If egress ever costs real money, the same paths can move to another bucket
+(Cloudflare R2) by changing `mediaUrl`.
+
+### Graphics memory
+
+A picture takes its full size in graphics memory once drawn: a 2048 px wrap
+about 21 MB with mipmaps, a 1024 px one about 5 MB. So:
+
+- the learner's own car wears the 2048 px paint on the high tier (the
+  camera can follow it up close), the 1024 px on the low tier;
+- the cars of a lane lesson's line-up always wear the 1024 px paint, one
+  picture per model (`useSchoolWraps` in `board-table.tsx`);
+- textures are freed when no car wears them any more.
 
 ## Setting up a new school
 
@@ -122,8 +176,8 @@ lives in the address, so a filtered page can be shared.
    - `npm run livery:publish <slug> -- --live` on the local stack.
    - With the dev server up, `npm run build:car-thumbs` (car menu pictures,
      into `<slug>/thumbs/`).
-   - Then the stills: see the comments in `scripts/build-og-images.mjs`,
-     into `<slug>/stills/`.
+   - Then the stills: see the comments in `scripts/build-og-images.mjs`
+     (`scripts/school-stills.mjs` writes them), into `<slug>/stills/`.
    - Publish again. Only the new pictures upload.
 3. **Check it.** `/tools/sponsor?id=<slug>` shows every part; the board with
    `?sponsor=<slug>`.

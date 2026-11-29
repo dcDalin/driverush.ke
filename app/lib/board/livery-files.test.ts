@@ -47,7 +47,39 @@ describe("a livery folder", () => {
     const plan = planLivery(["saloon-wrap4-hi.webp", "topboard.webp"]);
     expect(plan.missing).toContain("at least one car's wrap4-hi and -lo");
     expect(plan.missing).toContain("banner-hi.webp");
-    expect(plan.missing).toContain("logo-mono.png");
+    expect(plan.missing).toContain("logo-mono.webp");
+  });
+
+  it("still takes the file names of folders made before WebP logos and stills", () => {
+    const plan = planLivery([
+      "saloon-wrap4-hi.webp",
+      "saloon-wrap4-lo.webp",
+      "topboard.webp",
+      "banner-hi.webp",
+      "banner-lo.webp",
+      "poster-logo.webp",
+      "poster-lessons.webp",
+      "logo.png",
+      "logo-mono.png",
+      "stills/poster.jpg",
+      "stills/poster-2400.jpg",
+    ]);
+    expect(plan.missing).toEqual([]);
+    const names = Object.fromEntries(plan.parts.map((p) => [p.key, p.name]));
+    expect(names["marks:mono"]).toBe("logo-mono.png");
+    expect(names["still:poster"]).toBe("stills/poster.jpg");
+  });
+
+  it("prefers the WebP when a folder has both", () => {
+    const plan = planLivery([
+      "logo.webp",
+      "logo.png",
+      "stills/poster.webp",
+      "stills/poster.jpg",
+    ]);
+    const names = Object.fromEntries(plan.parts.map((p) => [p.key, p.name]));
+    expect(names["marks:full"]).toBe("logo.webp");
+    expect(names["still:poster"]).toBe("stills/poster.webp");
   });
 
   it("becomes a row once every part is stored", () => {

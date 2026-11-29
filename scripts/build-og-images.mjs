@@ -63,13 +63,11 @@ const CARDS = [
   // The 3D still of the board game, one per live school, with the cars in its
   // paint (`app/lib/board/poster.ts` shows a different school each day). It
   // comes first because the board's social card below shows it. For each
-  // school, capture it at twice the size, make a large and a small file,
+  // school, capture it at twice the size, make a large and a small WebP,
   // which `board-thumb.tsx` offers with srcset, then capture the card:
   //   SPONSOR=heltz SCALE=2 npm run build:og -- board-3d
-  //   sips -s format jpeg -s formatOptions 82 -Z 2400 public/og/board-3d-heltz.png \
-  //     --out seed/fixtures/liveries/heltz/stills/poster-2400.jpg
-  //   sips -s format jpeg -s formatOptions 78 -Z 1200 public/og/board-3d-heltz.png \
-  //     --out seed/fixtures/liveries/heltz/stills/poster.jpg && rm public/og/board-3d-heltz.png
+  //   node scripts/school-stills.mjs heltz public/og/board-3d-heltz.png \
+  //     && rm public/og/board-3d-heltz.png
   //   SPONSOR=heltz npm run build:og -- board
   //   mv public/og/board-heltz.jpg seed/fixtures/liveries/heltz/stills/og.jpg
   // then `npm run livery:publish heltz` (the stills go with the livery).

@@ -10,6 +10,7 @@
  *    the server's upload path records their logos (school_set_logo);
  * 3. the su starts each school's sponsorship, so its cars take turns.
  */
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -78,7 +79,7 @@ export async function seedMedia(root: string) {
     await uploadLogos(
       admin,
       school.id,
-      { logo: join(dir, "logo.png"), logo_mono: join(dir, "logo-mono.png") },
+      { logo: markFile(dir, "logo"), logo_mono: markFile(dir, "logo-mono") },
       count,
     );
     // The school's real branches it has not made yet, made as the owner would.
@@ -152,4 +153,10 @@ function branchDetails(
     phone: `0700 000 ${phoneNumber}`,
     hours: BRANCH_HOURS,
   };
+}
+
+/** A livery folder's logo, WebP since 2026-11-29, PNG in older folders. */
+function markFile(dir: string, name: string) {
+  const webp = join(dir, `${name}.webp`);
+  return existsSync(webp) ? webp : join(dir, `${name}.png`);
 }

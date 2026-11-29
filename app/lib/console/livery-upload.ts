@@ -20,15 +20,16 @@ import {
   LiveryMetaSchema,
   liveryRow,
   planLivery,
+  STILL_FILE_NAMES,
 } from "~/lib/board/livery-files";
 
 const CAR_IDS = new Set<string>(BOARD_CARS.map((c) => c.id));
-const STILL_NAMES = new Set(["poster.jpg", "poster-2400.jpg", "og.jpg"]);
+const STILL_NAMES = new Set(STILL_FILE_NAMES);
 
 /**
  * Files picked one by one (not as a folder) come without their subfolder.
  * Their names are unique, so they go back where the folder keeps them:
- * `van.webp` is a car picture (`thumbs/`), `og.jpg` a still (`stills/`).
+ * `van.webp` is a car picture (`thumbs/`), `poster.webp` a still (`stills/`).
  */
 function placed(path: string) {
   if (path.includes("/")) return path;

@@ -19,7 +19,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 
 import type { Database, Json } from "~/database/types";
-import { BOARD_CARS } from "~/lib/board/cars";
+import { planLivery } from "~/lib/board/livery-files";
 
 export const BUCKET = "school-media";
 const YEAR = "31536000";
@@ -112,57 +112,31 @@ export async function sizeOf(file: string) {
   return { width, height };
 }
 
-/** The livery folder's files, checked: a missing one stops the upload. */
+/**
+ * The livery folder's files, checked: a missing one stops the upload. The
+ * same plan as the console's folder upload (`planLivery`), so both take the
+ * same names, old and new.
+ */
 export function liveryFiles(dir: string) {
-  const need = (name: string) => {
-    const file = join(dir, name);
-    if (!existsSync(file)) throw new Error(`Missing ${file}`);
-    return file;
-  };
-  const meta = JSON.parse(
-    readFileSync(need("livery.json"), "utf8"),
-  ) as LiveryMeta;
-  const cars = BOARD_CARS.map((c) => c.id).filter((car) =>
-    existsSync(join(dir, `${car}-wrap4-hi.webp`)),
-  );
-  if (cars.length === 0) throw new Error(`No car wraps in ${dir}`);
-  const thumbsDir = join(dir, "thumbs");
-  const stillsDir = join(dir, "stills");
-  const thumbs = existsSync(thumbsDir)
-    ? readdirSync(thumbsDir)
-        .filter((f) => f.endsWith(".webp"))
-        .map((f) => ({
-          key: `thumb:${f.replace(".webp", "")}`,
-          file: join(thumbsDir, f),
-        }))
-    : [];
-  const stills = (
-    [
-      ["still:poster", "poster.jpg"],
-      ["still:poster_2400", "poster-2400.jpg"],
-      ["still:og", "og.jpg"],
-    ] as const
-  )
-    .filter(([, f]) => existsSync(join(stillsDir, f)))
-    .map(([key, f]) => ({ key, file: join(stillsDir, f) }));
+  const metaFile = join(dir, "livery.json");
+  if (!existsSync(metaFile)) throw new Error(`Missing ${metaFile}`);
+  const meta = JSON.parse(readFileSync(metaFile, "utf8")) as LiveryMeta;
+  const inside = (sub: string) =>
+    existsSync(join(dir, sub))
+      ? readdirSync(join(dir, sub)).map((f) => `${sub}/${f}`)
+      : [];
+  const plan = planLivery([
+    ...readdirSync(dir),
+    ...inside("thumbs"),
+    ...inside("stills"),
+  ]);
+  if (plan.missing.length > 0) {
+    throw new Error(`Missing in ${dir}: ${plan.missing.join(", ")}`);
+  }
   return {
     meta,
-    cars,
-    files: [
-      ...cars.flatMap((car) => [
-        { key: `paint:${car}:hi`, file: need(`${car}-wrap4-hi.webp`) },
-        { key: `paint:${car}:lo`, file: need(`${car}-wrap4-lo.webp`) },
-      ]),
-      { key: "top_board", file: need("topboard.webp") },
-      { key: "banner:hi", file: need("banner-hi.webp") },
-      { key: "banner:lo", file: need("banner-lo.webp") },
-      { key: "poster:logo", file: need("poster-logo.webp") },
-      { key: "poster:lessons", file: need("poster-lessons.webp") },
-      { key: "marks:full", file: need("logo.png") },
-      { key: "marks:mono", file: need("logo-mono.png") },
-      ...thumbs,
-      ...stills,
-    ],
+    cars: plan.cars,
+    files: plan.parts.map((p) => ({ key: p.key, file: join(dir, p.name) })),
   };
 }
 

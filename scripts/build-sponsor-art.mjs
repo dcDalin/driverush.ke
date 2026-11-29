@@ -16,25 +16,23 @@
  *                                    "wrap4" goes with the cars' `?v=4` UVs: a new layout
  *                                    means new names, so no cache pairs old art with new UVs.
  *   topboard.webp                      the name board on the car's roof
- *   logo.png                           the lockup in colour, transparent
- *   logo-mono.png                      the lockup in white, for brass and board paint
+ *   logo.webp                          the lockup in colour, transparent
+ *   logo-mono.webp                     the lockup in white, for brass and board paint
+ *
+ * Every picture is saved by `saveCrisp` (sponsor-art/encode.mjs): near-lossless
+ * or lossless WebP, whichever is smaller.
  *
  * Run:  node scripts/build-sponsor-art.mjs [id ...] [--style <style>] [--out <dir>] [--cars saloon,suv]
  *       (every school and car if none given; --style and --out try another
  *       style without touching the files the board loads)
  */
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import sharp from "sharp";
 
+import { saveCrisp } from "./sponsor-art/encode.mjs";
 import { kit, loadFont, lockup } from "./sponsor-art/lib.mjs";
 
 const ROOT = process.cwd();
@@ -71,14 +69,6 @@ const schools = ids.length
       .map((f) => f.replace(/\.json$/, ""));
 const out = path.resolve(option("out") ?? LIVERIES);
 const cars = option("cars")?.split(",") ?? CARS;
-
-/**
- * How a school's pictures are saved: near-lossless WebP. Ordinary lossy WebP
- * halves the colour detail, which smears exactly what a school pays for: red
- * on white, blue lettering, the hard edge of a stripe. Near-lossless keeps
- * every edge and colour, at about half the size of true lossless.
- */
-const CRISP = { nearLossless: true, quality: 40, effort: 6 };
 
 const fontCache = new Map();
 function fontsFor(brand) {
@@ -129,27 +119,32 @@ async function roomArt(brand, fonts, dir) {
       ["hi", 4096],
       ["lo", 2048],
     ]) {
-      await sharp(svg, { density: 144 })
+      const png = await sharp(svg, { density: 144 })
         .resize(size, Math.round((size * 384) / 2048), { fit: "fill" })
         .flatten({ background: "#ffffff" })
-        .webp(CRISP)
-        .toFile(path.join(dir, `banner-${name}.webp`));
+        .png()
+        .toBuffer();
+      await saveCrisp(png, path.join(dir, `banner-${name}.webp`));
     }
   }
   for (const poster of design.posters?.({ fonts }) ?? []) {
-    await sharp(Buffer.from(poster.svg), { density: 72 })
+    const png = await sharp(Buffer.from(poster.svg), { density: 72 })
       .resize({ width: 1024 })
       .flatten({ background: "#ffffff" })
-      .webp(CRISP)
-      .toFile(path.join(dir, `poster-${poster.id}.webp`));
+      .png()
+      .toBuffer();
+    await saveCrisp(png, path.join(dir, `poster-${poster.id}.webp`));
   }
   // The name board on the car's roof (app/components/board/top-board.ts).
   if (design.topBoard) {
-    await sharp(Buffer.from(design.topBoard({ fonts })), { density: 72 })
+    const png = await sharp(Buffer.from(design.topBoard({ fonts })), {
+      density: 72,
+    })
       .resize({ width: 1024 })
       .flatten({ background: "#ffffff" })
-      .webp(CRISP)
-      .toFile(path.join(dir, "topboard.webp"));
+      .png()
+      .toBuffer();
+    await saveCrisp(png, path.join(dir, "topboard.webp"));
   }
 }
 
@@ -207,28 +202,27 @@ for (const id of schools) {
       .flatten({ background: brand.colors.base })
       .png()
       .toBuffer();
-    // The board's copies: the full picture for strong phones, half for weak
-    // ones. See CRISP: a school's edges and colours stay its own.
-    await sharp(full)
-      .webp(CRISP)
-      .toFile(path.join(dir, `${car}-wrap4-hi.webp`));
-    await sharp(full)
+    // The board's copies: the full picture for the learner's car on strong
+    // phones, half for weak ones and the line-up. See `saveCrisp`.
+    await saveCrisp(full, path.join(dir, `${car}-wrap4-hi.webp`));
+    const half = await sharp(full)
       .resize(width / 2, height / 2, { kernel: "lanczos3" })
-      .webp(CRISP)
-      .toFile(path.join(dir, `${car}-wrap4-lo.webp`));
+      .png()
+      .toBuffer();
+    await saveCrisp(half, path.join(dir, `${car}-wrap4-lo.webp`));
   }
 
   // The classroom's walls (app/lib/board/room.ts): a banner and posters, when
   // the school's design draws them.
   await roomArt(brand, fonts, dir);
 
-  writeFileSync(
-    path.join(dir, "logo.png"),
+  await saveCrisp(
     await logoOf(brand, fonts, "light"),
+    path.join(dir, "logo.webp"),
   );
-  writeFileSync(
-    path.join(dir, "logo-mono.png"),
+  await saveCrisp(
     await logoOf(brand, fonts, "mono"),
+    path.join(dir, "logo-mono.webp"),
   );
   console.log(
     id,

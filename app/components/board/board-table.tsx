@@ -806,6 +806,13 @@ const CAR_PATIENCE = 8000;
  * A school's paint for each of these car models (`models`: their ids, joined
  * by commas), fetched as they are asked for and kept while they are wanted.
  * What it returns is a new object whenever a picture arrives or goes.
+ *
+ * Always the 1024 px paint: the line-up's cars are only ever seen from the
+ * board's own view, where a car's side spans a few hundred screen pixels and
+ * 1024 px already gives more detail than that. A 2048 px picture costs about
+ * 21 MB of graphics memory once drawn (1024 px: about 5 MB), once per model
+ * in the line-up. The learner's own car, which the camera can follow up
+ * close, keeps the tier's choice. See docs/school-media.md, "Graphics memory".
  */
 function useSchoolWraps(
   livery: NonNullable<Sponsor["livery"]> | null,
@@ -824,7 +831,7 @@ function useSchoolWraps(
     if (livery && models) {
       for (const car of models.split(",") as BoardCarId[]) {
         const art = livery.cars[car];
-        if (art) urls.set(car, small ? art.lo : art.hi);
+        if (art) urls.set(car, art.lo);
       }
     }
     const tell = () =>
