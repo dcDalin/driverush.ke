@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import mdx from "@mdx-js/rollup";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
@@ -5,6 +7,8 @@ import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import { defineConfig, type Plugin } from "vite";
+
+const APP_DIR = fileURLToPath(new URL("./app", import.meta.url));
 
 /**
  * Writes `sw-board.json` into the client build: every file the board game
@@ -155,6 +159,9 @@ export default defineConfig({
   ],
   resolve: {
     tsconfigPaths: true,
+    // `~/` in the MDX pages too: Vite 8.1+ applies tsconfig paths to
+    // TypeScript files only, so an `.mdx` import of `~/...` needs the alias.
+    alias: [{ find: /^~\//, replacement: `${APP_DIR}/` }],
   },
   // PostHog ships browser-only ESM; bundling it into the SSR build (rather
   // than letting Node resolve it) avoids "document is not defined" style
