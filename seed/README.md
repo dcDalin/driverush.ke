@@ -190,11 +190,57 @@ Copycat is not used.
 - Every email ends in `.test`, and every URL is loopback.
   `test/seed/local-only.test.ts` fails otherwise.
 
+## Staging
+
+`npm run seed:staging` (`seed/staging.ts`) gives the hosted **staging**
+project a small set of people and schools to try the app end to end. It is
+a separate script from the demo seed: no Snaplet, no reset, nothing deleted.
+It writes through the app's own functions, signed in as each person, and
+sends no email.
+
+- DriveRush su and admin.
+- **Staging Driving School:** handed over and public (logo, profile, two
+  branches), with a branch admin and learners in each state: joined,
+  invited with no account, has an account and waiting for their yes, and
+  choosing between two schools.
+- **Staging Second School:** handed over, one branch.
+- **Staging Setup School:** being set up, no owner, an admin held.
+
+There is no bank and there are no payments. To try money, send a Paystack
+**test** bank as the owner, approve it as staff in the console, and pay
+with Paystack's test cards.
+
+**One-time setup on the staging project.** In its SQL editor:
+
+```sql
+alter database postgres set app.environment = 'staging';
+```
+
+The script refuses any database without that setting, so it cannot run on
+production by a mixed-up URL.
+
+**Settings,** in `.env.staging` (ignored by git) or the shell:
+
+| Setting                    | What                                                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `STAGING_SUPABASE_URL`     | the staging project's API URL                                                                                                                                                                                |
+| `STAGING_PUBLISHABLE_KEY`  | its publishable (anon) key                                                                                                                                                                                   |
+| `STAGING_SERVICE_ROLE_KEY` | its service role key                                                                                                                                                                                         |
+| `STAGING_DB_URL`           | its Postgres connection string                                                                                                                                                                               |
+| `STAGING_SEED_PASSWORD`    | every staging persona's password: not the demo password, since the repo is public and staging is on the internet                                                                                             |
+| `STAGING_EMAIL`            | optional: `you@example.com` makes the personas `you+staging-owner@example.com` and so on, so invites and resets reach your inbox. Without it they are `@staging.driverush.test`, where nothing is delivered. |
+
+Run it again at any time: what is there already is left as it is.
+`npm run seed:staging -- --remove` takes out its schools (with their files
+and books) and its people. `--local` runs it on the local CLI stack instead,
+to try it out.
+
 ## Production
 
-Seeds never reach a hosted database. `supabase db push` runs no seeds, so
-never pass `--include-seed`. `local_demo.sql` does nothing unless
-`is_local_stack()` is true, and this folder only knows `127.0.0.1`.
+Seeds never reach production. `supabase db push` runs no seeds, so never
+pass `--include-seed`. `local_demo.sql` does nothing unless
+`is_local_stack()` is true, this folder's demo seed only knows `127.0.0.1`,
+and the staging seed only runs where `app.environment` is `staging`.
 
 ## Troubleshooting
 

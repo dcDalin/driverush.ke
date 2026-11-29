@@ -46,6 +46,7 @@
     "db:seed": "SNAPLET_DISABLE_TELEMETRY=1 tsx seed/seed.ts",
     "db:refresh": "npm run db:sync && npm run db:seed --",
     "seed:typecheck": "tsc -p seed",
+    "seed:staging": "tsx --env-file-if-exists=.env.staging seed/staging.ts",
     "livery:publish": "tsx seed/livery-publish.ts"
   },
   "dependencies": {
