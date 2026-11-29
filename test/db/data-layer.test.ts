@@ -171,7 +171,14 @@ describe("school dashboard", () => {
       },
     );
     expect(owner?.role).toBe("owner");
-    expect(owner?.branches).toHaveLength(2);
+    // Every branch of the school (two in the fixture, its real ones in the
+    // full demo seed).
+    const { count: branches } = await serviceClient()
+      .from("school_branches")
+      .select("id", { count: "exact", head: true })
+      .eq("school_id", schoolId);
+    expect(owner?.branches).toHaveLength(branches ?? -1);
+    expect(branches).toBeGreaterThanOrEqual(2);
     expect(owner?.team.map((m) => m.role).sort()).toEqual([
       "admin",
       "admin",
