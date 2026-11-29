@@ -14,6 +14,7 @@
 import { BoardStartCard } from "~/components/board/board-start-card";
 import { GuideLayout } from "~/components/brand/guide-layout";
 import { MDX } from "~/components/brand/mdx-components";
+import { BranchMap } from "~/components/school/branch-map";
 import {
   SchoolBranches,
   SchoolOwnWords,
@@ -244,6 +245,7 @@ export default function DrivingSchool({ loaderData }: Route.ComponentProps) {
               ? "Its branch, as the school gives it on DriveRush:"
               : `Its ${branches.branches.length} branches, as the school gives them on DriveRush:`}
           </MDX.p>
+          <BranchMap school={school.name} branches={branches.branches} />
           <SchoolBranches school={branches} />
         </>
       ) : null}

@@ -9,7 +9,7 @@ import { breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
 import type { Route } from "./+types/privacy";
 
 const PATH = "/privacy";
-const CHECKED = "2026-11-24";
+const CHECKED = "2026-11-29";
 const TITLE = "Privacy: what DriveRush stores and measures";
 const DESCRIPTION =
   "DriveRush has no accounts. What stays in your browser, what our analytics use, who else is involved, and how to ask us about your data.";
