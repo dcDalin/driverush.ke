@@ -746,9 +746,9 @@ comment on function private.school_pass_info(uuid) is
 comment on function public.school_pass_info(uuid) is
   'School team: the school''s pass code, price, minimum and readiness; the bank (live and waiting) to owner and staff.';
 comment on function private.school_set_pass_price(uuid, integer) is
-  'School owner or staff: sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is
-  'School owner or staff: sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
 comment on function private.school_earnings(uuid, uuid) is
   'School team: settled payments through the school, by branch for admins.';
 comment on function public.school_earnings(uuid, uuid) is

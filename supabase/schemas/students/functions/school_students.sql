@@ -3,12 +3,15 @@
 -- ===================================================
 -- The owner (any branch) or an admin of the branch; never DriveRush staff.
 
--- Adds a learner's email to a branch and returns the link id. The month
--- starts now if a confirmed account has the email, it has no current school
--- link and no other school is waiting for it; otherwise the link is pending.
--- Adding an email whose month with this school is running is refused
--- (already_linked); one still waiting is sent again (private.invite_resend
--- limits) and renewed for 30 days.
+-- Invites a learner's email to a branch and returns the link id. The link is
+-- always pending: the learner says yes on DriveRush
+-- (learner_accept_school_link), or, if they sign up with that email and no
+-- other school is waiting for them, their month starts then
+-- (private.match_pending_invites). Adding an email whose month with this
+-- school is running is refused (already_linked); one still waiting is sent
+-- again (private.invite_resend limits) and renewed for 30 days. A school
+-- invites at most private.student_invite_daily_cap() new students in a
+-- Nairobi day (invite_limit).
 --
 -- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch: owner or admin of the branch, school active)

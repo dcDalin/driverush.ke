@@ -3694,12 +3694,15 @@ comment on function public.admin_end_sponsorship(uuid) is
 -- ===================================================
 -- The owner (any branch) or an admin of the branch; never DriveRush staff.
 
--- Adds a learner's email to a branch and returns the link id. The month
--- starts now if a confirmed account has the email, it has no current school
--- link and no other school is waiting for it; otherwise the link is pending.
--- Adding an email whose month with this school is running is refused
--- (already_linked); one still waiting is sent again (private.invite_resend
--- limits) and renewed for 30 days.
+-- Invites a learner's email to a branch and returns the link id. The link is
+-- always pending: the learner says yes on DriveRush
+-- (learner_accept_school_link), or, if they sign up with that email and no
+-- other school is waiting for them, their month starts then
+-- (private.match_pending_invites). Adding an email whose month with this
+-- school is running is refused (already_linked); one still waiting is sent
+-- again (private.invite_resend limits) and renewed for 30 days. A school
+-- invites at most private.student_invite_daily_cap() new students in a
+-- Nairobi day (invite_limit).
 --
 -- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch: owner or admin of the branch, school active)
@@ -6007,9 +6010,9 @@ comment on function private.school_pass_info(uuid) is
 comment on function public.school_pass_info(uuid) is
   'School team: the school''s pass code, price, minimum and readiness; the bank (live and waiting) to owner and staff.';
 comment on function private.school_set_pass_price(uuid, integer) is
-  'School owner or staff: sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is
-  'School owner or staff: sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
 comment on function private.school_earnings(uuid, uuid) is
   'School team: settled payments through the school, by branch for admins.';
 comment on function public.school_earnings(uuid, uuid) is
