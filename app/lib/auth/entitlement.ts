@@ -138,7 +138,9 @@ function useCachedEntitlement() {
     if (!cache || cache.userId !== userId) {
       const kept = keptEntitlement(userId);
       if (kept) {
-        cache = kept;
+        // Shown at once, but read again now: it may be minutes or weeks old
+        // (a pass bought or ended since).
+        cache = { ...kept, at: 0 };
         for (const fn of listeners) fn();
       }
     }

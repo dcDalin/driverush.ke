@@ -119,3 +119,17 @@ describe("sendEmail", () => {
     spy.mockRestore();
   });
 });
+
+describe("email links", () => {
+  it("has the button as the first link (no image preload before it)", () => {
+    const m = ownerEmail({
+      school: "Heltz",
+      result: "invited",
+      origin: "https://driverush.ke",
+    });
+    expect(m.html).not.toContain('rel="preload"');
+    expect(m.html.match(/href="([^"]+)"/)?.[1]).toBe(
+      "https://driverush.ke/school",
+    );
+  });
+});

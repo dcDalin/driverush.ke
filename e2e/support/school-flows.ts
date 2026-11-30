@@ -70,14 +70,14 @@ export async function addAdmin(
   await expect(dialog).toHaveCount(0);
 }
 
-/** Owner or branch admin: "Add student" on the students list. */
+/** Owner or branch admin: "Add student" over the students' invites list. */
 export async function addStudent(
   page: Page,
   base: string,
   email: string,
   branch?: string,
 ) {
-  await page.goto(`${base}/students/add`);
+  await page.goto(`${base}/students/add?tab=manage`);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Student's email").fill(email);
   if (branch) {

@@ -236,7 +236,7 @@ export default function SchoolOverview() {
         actions={
           noBranch ? null : (
             <Button asChild variant="rush">
-              <Link to={to("students/add")}>
+              <Link to={`${to("students/add")}?tab=manage`}>
                 <Icon icon={PlusIcon} size={18} />
                 Add student
               </Link>
@@ -334,7 +334,7 @@ export default function SchoolOverview() {
                     ? "After your first branch."
                     : "By email. Each one gets a link."
               }
-              to={to("students/add")}
+              to={`${to("students/add")}?tab=manage`}
               action="Add student"
               waiting={noBranch}
             />

@@ -50,32 +50,31 @@ export function EmailLayout({
       >
         <Container style={{ maxWidth: 520, padding: "28px 16px" }}>
           <Section style={{ paddingBottom: 16 }}>
-            <Link href={origin} style={{ textDecoration: "none" }}>
-              <Img
-                src={`${origin}/apple-touch-icon.png`}
-                width={36}
-                height={36}
-                alt=""
-                style={{
-                  display: "inline-block",
-                  verticalAlign: "middle",
-                  borderRadius: 8,
-                }}
-              />
-              <span
-                style={{
-                  display: "inline-block",
-                  verticalAlign: "middle",
-                  marginLeft: 10,
-                  fontSize: 20,
-                  fontWeight: 800,
-                  letterSpacing: "-0.01em",
-                  color: EMAIL.ink,
-                }}
-              >
-                DriveRush
-              </span>
-            </Link>
+            {/* Not a link: the button is the email's first and only action. */}
+            <Img
+              src={`${origin}/apple-touch-icon.png`}
+              width={36}
+              height={36}
+              alt=""
+              style={{
+                display: "inline-block",
+                verticalAlign: "middle",
+                borderRadius: 8,
+              }}
+            />
+            <span
+              style={{
+                display: "inline-block",
+                verticalAlign: "middle",
+                marginLeft: 10,
+                fontSize: 20,
+                fontWeight: 800,
+                letterSpacing: "-0.01em",
+                color: EMAIL.ink,
+              }}
+            >
+              DriveRush
+            </span>
           </Section>
           <Section
             style={{

@@ -11,7 +11,8 @@ import {
 /** "Add student" from the overview: a modal route over the students list. */
 async function addStudent(page: Page, email: string) {
   await page.getByRole("link", { name: "Add student" }).click();
-  await expect(page).toHaveURL(/\/students\/add$/);
+  // It opens over the invites list, where the new invite shows.
+  await expect(page).toHaveURL(/\/students\/add\?tab=manage$/);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Student's email").fill(email);
   await dialog.getByRole("button", { name: "Add student" }).click();
@@ -30,8 +31,8 @@ test("the owner adds a student; a branch admin sees only their branch", async ({
 
   const email = freshEmail("student");
   await addStudent(page, email);
-  // The modal closes back to the list, which now shows them.
-  await expect(page).toHaveURL(/\/students$/);
+  // The modal closes back to the invites list, which now shows them.
+  await expect(page).toHaveURL(/\/students\?tab=manage$/);
   await expect(page.getByText(email)).toBeVisible();
   await signOut(page);
 
@@ -42,6 +43,7 @@ test("the owner adds a student; a branch admin sees only their branch", async ({
   await expect(menu.getByRole("link", { name: "Team" })).toHaveCount(0);
   await expect(menu.getByRole("link", { name: "Passes" })).toBeVisible();
   await menu.getByRole("link", { name: "Students" }).click();
+  await page.getByRole("tab", { name: "Invites and passes" }).click();
   await expect(page.getByText(email)).toHaveCount(0);
   await expect(page.getByText("brian@learner.test")).toBeVisible();
 });
@@ -85,6 +87,12 @@ test("an owner reaches their school from the account menu, finds a student and s
   // Search, kept in the address.
   const menu = page.getByRole("navigation", { name: "School" });
   await menu.getByRole("link", { name: "Students" }).click();
+  // Progress first: who has joined and how they practise.
+  await expect(page.getByRole("tab", { name: "Progress" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("tab", { name: "Invites and passes" }).click();
   await page.getByLabel("Search by name or email").fill("amina");
   await expect(page).toHaveURL(/sq=amina/);
   await expect(page.getByText("amina@learner.test")).toBeVisible();
@@ -135,13 +143,14 @@ test("an owner's changes open as modals over their list and close back", async (
 
   // Moving a student asks first; Cancel goes back with the filters kept.
   await menu.getByRole("link", { name: "Students" }).click();
+  await page.getByRole("tab", { name: "Invites and passes" }).click();
   await page.getByLabel("Search by name or email").fill("amina");
   await expect(page).toHaveURL(/sq=amina/);
   await page.getByRole("link", { name: "Move" }).click();
   const move = page.getByRole("dialog");
   await expect(move.getByRole("heading", { name: /^Move / })).toBeVisible();
   await move.getByRole("link", { name: "Cancel" }).click();
-  await expect(page).toHaveURL(/\/students\?sq=amina$/);
+  await expect(page).toHaveURL(/\/students\?tab=manage&sq=amina$/);
 
   // The profile is a summary; its form is a modal.
   await menu.getByRole("link", { name: "Profile" }).click();

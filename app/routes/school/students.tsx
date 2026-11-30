@@ -100,7 +100,16 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
   const d = useSchool();
   const { search } = useLocation();
-  const [tab, setTab] = useTabParam(TABS);
+  // A link with the invites list's own filters (`?sstatus=` from the
+  // overview, an old bookmark) opens that tab.
+  const forManage = /[?&](sq|sbranch|sstatus|spage)=/.test(search);
+  const [tab, setTab] = useTabParam(TABS, forManage ? "manage" : "progress");
+  // Adding opens over the invites list, where the new invite shows at once.
+  const addSearch = (() => {
+    const next = new URLSearchParams(search);
+    next.set("tab", "manage");
+    return `?${next.toString()}`;
+  })();
   const canAdd = d.branches.some(
     (b) => b.is_active && d.myBranchIds.includes(b.id),
   );
@@ -117,7 +126,7 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="paper">
                 <Link
-                  to={`${schoolPath(d.school.id, "students/add-many")}${search}`}
+                  to={`${schoolPath(d.school.id, "students/add-many")}${addSearch}`}
                   preventScrollReset
                 >
                   Add many
@@ -125,7 +134,7 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
               </Button>
               <Button asChild variant="rush">
                 <Link
-                  to={`${schoolPath(d.school.id, "students/add")}${search}`}
+                  to={`${schoolPath(d.school.id, "students/add")}${addSearch}`}
                   preventScrollReset
                 >
                   <Icon icon={PlusIcon} size={18} />
