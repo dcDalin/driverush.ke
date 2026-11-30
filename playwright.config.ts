@@ -64,6 +64,7 @@ export default defineConfig({
       env: {
         FAKE_PAYSTACK_PORT: String(FAKE_PAYSTACK_PORT),
         PAYSTACK_SECRET_KEY: PERSONAS_ENV.PAYSTACK_SECRET_KEY,
+        PAYSTACK_WEBHOOK_SECRET: PERSONAS_ENV.PAYSTACK_WEBHOOK_SECRET,
         APP_WEBHOOK_URL: `http://localhost:${PERSONAS_PORT}/api/webhooks/paystack`,
       },
       timeout: 30_000,

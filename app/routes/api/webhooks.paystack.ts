@@ -11,7 +11,10 @@
  * and 500 when our side failed, so Paystack tries again (every 3 minutes,
  * then hourly for 72 hours).
  */
-import { refundPayment } from "~/database/billing/settle.server";
+import {
+  isFinalSettleRefusal,
+  refundPayment,
+} from "~/database/billing/settle.server";
 import { getPaystackEnv } from "~/lib/payments/env.server";
 import { confirmPayment } from "~/lib/payments/pass-flow.server";
 import { refundProcessed } from "~/lib/payments/paystack.server";
@@ -34,10 +37,18 @@ export async function action({ request }: Route.ActionArgs) {
     const reference = ourReference(data.reference);
     if (!reference) return new Response(null, { status: 200 });
     const confirmed = await confirmPayment(reference);
+    // Paystack could not be asked: let it send the event again.
+    if (confirmed.outcome === "waiting" && confirmed.status === "unknown") {
+      return new Response(null, { status: 500 });
+    }
     if (confirmed.outcome === "problem" && confirmed.message !== NOT_OURS) {
-      // Paid, but our side refused (an amount mismatch, say): keep it in the
-      // logs for staff, and do not ask Paystack to send it again.
       console.error("paystack webhook: settle refused", reference, confirmed);
+      // Paid, but our side refused. A refusal that will not change (an
+      // amount mismatch, say) stays in the logs for staff; anything else
+      // (the database was busy) is tried again by Paystack.
+      if (!isFinalSettleRefusal(confirmed.message)) {
+        return new Response(null, { status: 500 });
+      }
     }
     return new Response(null, { status: 200 });
   }

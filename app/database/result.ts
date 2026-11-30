@@ -32,8 +32,7 @@ const REASONS: Record<string, string> = {
   unknown_plan: "That pass is not on sale.",
   extension_not_allowed:
     "Extra days are for your own pass, once you have had one.",
-  bad_invite:
-    "That invite is no longer open. Ask the school to send it again.",
+  bad_invite: "That invite is no longer open. Ask the school to send it again.",
   payment_required:
     "Join this school by getting your pass through it, from the Join button.",
   bad_code:
@@ -45,6 +44,12 @@ const REASONS: Record<string, string> = {
   payments_not_set_up:
     "Add your bank first: your price is saved with your payment details.",
   nothing_to_review: "There is no bank waiting for review.",
+  // Settling (the payment flow, never shown to a learner as such).
+  amount_mismatch: "Paystack's amount is not this payment's amount.",
+  refunded: "That payment was refunded.",
+  no_payer: "That payment has no payer.",
+  no_branch: "That payment has no branch.",
+  not_settled: "That payment was never settled.",
   // Invites (students/functions/invite_resend.sql).
   resend_too_soon:
     "It was sent a few minutes ago. Wait 10 minutes before sending it again.",

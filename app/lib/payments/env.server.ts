@@ -20,7 +20,10 @@ const paystackEnvSchema = z.object({
     .optional(),
   PAYSTACK_WEBHOOK_SECRET: z
     .string()
-    .regex(/^whsec_\w+$/, "PAYSTACK_WEBHOOK_SECRET must be a whsec_ secret")
+    .regex(
+      /^whsec_[A-Za-z0-9_+/=-]+$/,
+      "PAYSTACK_WEBHOOK_SECRET must be a whsec_ secret",
+    )
     .optional(),
 });
 
@@ -30,11 +33,33 @@ export type PaystackEnv = {
   live: boolean;
 };
 
-let cached: z.infer<typeof paystackEnvSchema> | null = null;
+type Read = z.infer<typeof paystackEnvSchema>;
+let cached: Read | null = null;
+
+/**
+ * The settings, each checked on its own: a malformed one is logged and left
+ * out (a bad secret key turns payments off; a bad webhook secret falls back
+ * to the older signature), never an error thrown through every page that
+ * asks whether payments are on.
+ */
+function parse(source: Record<string, string | undefined>): Read {
+  const out: Read = {};
+  for (const key of [
+    "PAYSTACK_SECRET_KEY",
+    "PAYSTACK_WEBHOOK_SECRET",
+  ] as const) {
+    const value = source[key];
+    if (value === undefined || value === "") continue;
+    const field = paystackEnvSchema.shape[key].safeParse(value);
+    if (field.success) out[key] = field.data;
+    else console.error(`[payments] ${key} is not valid; it is ignored.`);
+  }
+  return out;
+}
 
 function read(source: Record<string, string | undefined>) {
-  if (source !== process.env) return paystackEnvSchema.parse(source);
-  if (!cached) cached = paystackEnvSchema.parse(source);
+  if (source !== process.env) return parse(source);
+  if (!cached) cached = parse(source);
   return cached;
 }
 

@@ -4,12 +4,16 @@
  * `Authorization: Bearer <CRON_SECRET>`; anything else is a 401. Each job
  * can run twice safely.
  *
+ *   - payments still pending after half an hour: Paystack is asked again,
+ *     so a missed webhook never leaves a paid learner without their pass
+ *     (`lib/cron/reconcile.server.ts`);
  *   - the books: each running pass's revenue earned today, and Paystack's
  *     payouts of the last week (`lib/cron/ledger.server.ts`).
  */
 import { timingSafeEqual } from "node:crypto";
 
 import { importPayouts, recogniseRevenue } from "~/lib/cron/ledger.server";
+import { reconcilePendingPayments } from "~/lib/cron/reconcile.server";
 
 import type { Route } from "./+types/cron.nightly";
 
@@ -23,12 +27,14 @@ function authorised(request: Request) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   if (!authorised(request)) return new Response(null, { status: 401 });
+  // Missed payments first, so their passes and sales are in before the books.
+  const pending = await reconcilePendingPayments();
   // Payouts first, so a refund or chargeback the import finds is in the books
   // before the night's revenue is earned.
   const payouts = await importPayouts();
   const revenue = await recogniseRevenue();
   return Response.json(
-    { ok: true, payouts, revenue },
+    { ok: true, pending, payouts, revenue },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

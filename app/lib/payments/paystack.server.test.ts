@@ -53,10 +53,22 @@ describe("env", () => {
       true,
     );
   });
-  it("refuses a public key in the secret's place", () => {
-    expect(() =>
-      paymentsEnabled({ PAYSTACK_SECRET_KEY: "pk_test_1" }),
-    ).toThrow();
+  it("ignores a public key in the secret's place: payments stay off", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(paymentsEnabled({ PAYSTACK_SECRET_KEY: "pk_test_1" })).toBe(false);
+    expect(error).toHaveBeenCalledWith(
+      "[payments] PAYSTACK_SECRET_KEY is not valid; it is ignored.",
+    );
+    error.mockRestore();
+  });
+  it("drops a malformed webhook secret and keeps the key", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const env = getPaystackEnv({
+      PAYSTACK_SECRET_KEY: "sk_test_1",
+      PAYSTACK_WEBHOOK_SECRET: "not-a-secret",
+    });
+    expect(env.webhookSecret).toBeNull();
+    error.mockRestore();
   });
 });
 

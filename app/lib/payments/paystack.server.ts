@@ -426,19 +426,32 @@ export type PaystackSettlement = {
  * amount; the first live payout is checked against the bank (see
  * docs/schools/payments.md, "Payouts").
  */
+const SETTLEMENTS_PER_PAGE = 100;
+const MAX_SETTLEMENT_PAGES = 20;
+
 export async function listSettlements(
   secretKey: string,
   { subaccount, from }: { subaccount: string; from: string },
   fetchFn?: Fetch,
 ): Promise<PaystackSettlement[]> {
-  const query = new URLSearchParams({
-    perPage: "100",
-    subaccount,
-    from: `${from}T00:00:00.000Z`,
-  });
-  const rows = await call(secretKey, `/settlement?${query}`, settlementList, {
-    fetch: fetchFn,
-  });
+  // A page at a time until a short one: a busy week can pass 100 payouts.
+  const rows: z.infer<typeof settlementList> = [];
+  for (let page = 1; page <= MAX_SETTLEMENT_PAGES; page += 1) {
+    const query = new URLSearchParams({
+      perPage: String(SETTLEMENTS_PER_PAGE),
+      page: String(page),
+      subaccount,
+      from: `${from}T00:00:00.000Z`,
+    });
+    const batch = await call(
+      secretKey,
+      `/settlement?${query}`,
+      settlementList,
+      { fetch: fetchFn },
+    );
+    rows.push(...batch);
+    if (batch.length < SETTLEMENTS_PER_PAGE) break;
+  }
   return rows.map((r) => ({
     id: String(r.id),
     status: r.status,
