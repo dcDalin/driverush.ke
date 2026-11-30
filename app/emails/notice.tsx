@@ -2,7 +2,7 @@
  * The shape of DriveRush's own emails: a heading, a few short paragraphs and
  * one button (one main action per screen, as in the app).
  */
-import { Button, Heading, Text } from "@react-email/components";
+import { Button, Heading, Text } from "react-email";
 
 import { EmailLayout } from "./layout";
 import { EMAIL } from "./theme";

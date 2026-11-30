@@ -4,7 +4,7 @@
  * into `supabase/templates/*.html` (`npm run emails:build`): Supabase fills
  * in `{{ .Token }}` and `{{ .SiteURL }}` when it sends them.
  */
-import { Heading, Section, Text } from "@react-email/components";
+import { Heading, Section, Text } from "react-email";
 
 import { EmailLayout } from "./layout";
 import { EMAIL } from "./theme";
