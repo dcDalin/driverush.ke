@@ -113,7 +113,7 @@ export function adminEmail({
     heading: `Welcome to ${school}`,
     lines: [
       `${school} added you as an admin${where}.`,
-      "You can add students to your branches and follow their progress on the Model Town Board course.",
+      "You can add students in any of its branches and follow their progress on the Model Town Board course.",
       result === "invited"
         ? "Sign in with this email address, with Google or by creating an account, to start."
         : "Sign in with this email address to open the school's dashboard.",

@@ -39,7 +39,8 @@ grant execute on function private.is_staff() to authenticated;
 grant execute on function private.is_su() to authenticated;
 grant execute on function private.is_school_owner(uuid) to authenticated;
 grant execute on function private.is_school_member(uuid) to authenticated;
-grant execute on function private.can_see_branch(uuid) to authenticated;
+grant execute on function private.my_school_ids() to authenticated;
+grant execute on function private.can_see_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to authenticated;
 grant execute on function private.can_write_progress(uuid, text) to authenticated;
 

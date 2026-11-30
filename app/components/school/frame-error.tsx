@@ -39,7 +39,7 @@ export function FrameError({ error }: { error: unknown }) {
     return (
       <NothingHere
         title="Not found"
-        body="This student is not in your branches, or has left the school."
+        body="This student is not in this school, or has left it."
       />
     );
   }

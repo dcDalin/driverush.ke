@@ -1,7 +1,7 @@
 /**
  * Reads for a school's dashboard. Each runs as the signed-in person, so row
  * level security decides the rows: an owner sees the whole school, a branch
- * admin only their branches, staff everything. Reads throw.
+ * admin the whole school (every branch), staff everything. Reads throw.
  */
 import { orThrow } from "../result";
 import type { FunctionReturns, TypedSupabaseClient } from "../types";

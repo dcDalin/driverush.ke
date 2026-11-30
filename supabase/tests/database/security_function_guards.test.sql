@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(110);
+select plan(114);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -93,20 +93,30 @@ select is(tests.sqlstate_as(pg_temp.w('learner_free'), format('select public.sch
   'a learner cannot cancel a member invite');
 
 -- ── School owners and branch admins ────────────────────────────────────
-select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_add_student(%L, %L)', pg_temp.w('a2'), 's@y.test')), '42501',
-  'a branch admin cannot add a student to another branch');
-select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_add_student(%L, %L)', pg_temp.w('a1'), 's@y.test')), 'ok',
-  'a branch admin adds a student to their branch');
-select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select public.school_add_student(%L, %L)', pg_temp.w('a1'), 's@y.test')), '42501',
+-- An admin runs every branch of their school (owner, 2026-11-30); never
+-- another school's, even when they work for both.
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_add_student(%L, %L)', pg_temp.w('a2'), 's@y.test')), 'ok',
+  'a branch admin adds a student to another branch of their school');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_add_student(%L, %L)', pg_temp.w('a1'), 's2@y.test')), 'ok',
+  'a branch admin adds a student to their own branch');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select public.school_add_student(%L, %L)', pg_temp.w('a1'), 's3@y.test')), '42501',
+  'another school''s admin cannot add a student');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select public.school_add_student(%L, %L)', pg_temp.w('a1'), 's3@y.test')), '42501',
   'another school''s owner cannot add a student');
-select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_release_student(%L)', pg_temp.w('link_a2'))), '42501',
-  'a branch admin cannot release a student of another branch');
-select is(tests.sqlstate_as(pg_temp.w('admin_a2'), format('select public.school_release_student(%L)', pg_temp.w('link_a2'))), 'ok',
-  'a branch admin releases a student of their branch');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select public.school_release_student(%L)', pg_temp.w('link_a2'))), '42501',
+  'another school''s admin cannot release a student');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_release_student(%L)', pg_temp.w('link_a2'))), 'ok',
+  'a branch admin releases a student of another branch');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.school_cancel_student_invite(%L)', pg_temp.w('link_a1'))), '42501',
   'a learner cannot cancel a school''s link');
-select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_move_student_branch(%L, %L)', pg_temp.w('link_a1'), pg_temp.w('a2'))), '42501',
-  'a branch admin cannot move a student to a branch they do not work in');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select public.school_move_student_branch(%L, %L)', pg_temp.w('link_a1'), pg_temp.w('a2'))), '42501',
+  'another school''s admin cannot move a student');
+select is(tests.sqlstate_as(pg_temp.w('admin_ab'), format('select public.school_move_student_branch(%L, %L)', pg_temp.w('link_a1'), pg_temp.w('b1'))), 'P0001',
+  'an admin of two schools cannot move a student into their other school');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_move_student_branch(%L, %L)', pg_temp.w('link_a1'), pg_temp.w('a2'))), 'ok',
+  'a branch admin moves a student to another branch');
+select is(tests.sqlstate_as(pg_temp.w('admin_a2'), format('select public.school_move_student_branch(%L, %L)', pg_temp.w('link_a1'), pg_temp.w('a1'))), 'ok',
+  'and another admin moves them back');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))), '42501',
   'a learner cannot read a school''s progress list');
 select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))), '42501',
@@ -134,8 +144,8 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) fro
   'a learner cannot read a school''s team');
 select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_members_list(%L)', pg_temp.w('school_a'))), '42501',
   'another school''s owner cannot read the team');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_members_list(%L)', pg_temp.w('school_a'))), '3',
-  'an admin reads their school''s team (owner and two admins)');
+select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_members_list(%L)', pg_temp.w('school_a'))), '4',
+  'an admin reads their school''s team (owner and three admins)');
 
 -- ── Learners ───────────────────────────────────────────────────────────
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), format('select public.learner_accept_school_link(%L)', pg_temp.w('link_a1'))), '42501',

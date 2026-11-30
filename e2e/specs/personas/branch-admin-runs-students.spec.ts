@@ -1,10 +1,11 @@
 /**
  * A branch admin, from their invite to leaving: Heltz's owner adds a new
- * admin for Westlands; they sign up from the email and see only their
- * branch; add one student, then a class at once; release a student who
- * paid to join from the invite (they are told), email an invite again,
- * withdraw one; are kept out of the team, the bank and other schools; then
- * leave the school.
+ * admin for Westlands; they sign up from the email and see every branch
+ * (Westlands is only their default: owner, 2026-11-30); add a student to
+ * their branch and one to another, then a class at once; release a student
+ * who paid to join from the invite (they are told), email an invite again,
+ * withdraw one; read the team but change nothing there; are kept out of the
+ * bank and other schools; then leave the school.
  */
 import { freshEmail, signUp } from "../../support/flows";
 import { latestEmail, linkIn } from "../../support/mail";
@@ -44,27 +45,29 @@ test("a branch admin joins, runs their students and leaves", async ({
   await signUp(admin, adminEmail);
   await admin.goto("/school");
   const menu = admin.getByRole("navigation", { name: "School" });
-  await expect(menu.getByRole("link", { name: "Team" })).toHaveCount(0);
+  // They read the team and the branches; the money stays the owner's.
+  await expect(menu.getByRole("link", { name: "Team" })).toBeVisible();
   await expect(menu.getByRole("link", { name: "Money" })).toHaveCount(0);
 
-  // Only Westlands: CBD's amina is not theirs.
+  // Assigned to Westlands, but they run every branch (owner, 2026-11-30).
   await say(
     admin,
     "Branch admin",
-    "Sees only their branch's students (Westlands), never CBD's",
+    "Assigned to Westlands, but sees every branch's students: CBD's too",
   );
   await admin.goto(`${base}/students?tab=manage`);
   await expect(admin.getByText("brian@learner.test")).toBeVisible();
-  await expect(admin.getByText("amina@learner.test")).toHaveCount(0);
+  await expect(admin.getByText("amina@learner.test")).toBeVisible();
 
-  // One student, then a class at once.
+  // One student in their branch, one in another, then a class at once.
   await say(
     admin,
     "Branch admin",
-    "Adds one student, then a whole class at once from pasted emails",
+    "Adds a student to Westlands (the default), one to Nairobi CBD, then a whole class from pasted emails",
   );
   const one = freshEmail("one");
   await addStudent(admin, base, one);
+  await addStudent(admin, base, freshEmail("cbd"), "Nairobi CBD");
   const a = freshEmail("class-a");
   const b = freshEmail("class-b");
   await admin.goto(`${base}/students/add-many?tab=manage`);
@@ -133,14 +136,20 @@ test("a branch admin joins, runs their students and leaves", async ({
     .click();
   await latestEmail(b, /withdrew its DriveRush invite/, since);
 
-  // Not theirs: the team, the bank, another school.
+  // The team to read, never to change; the bank and another school are not theirs.
   await say(
     admin,
     "Branch admin",
-    "Tries the team, the bank and another school: none of it is theirs",
+    "Reads the team (nothing to change), then tries the bank and another school: not theirs",
   );
   await admin.goto(`${base}/team`);
-  await expect(admin.getByRole("button", { name: "Add admin" })).toHaveCount(0);
+  await expect(
+    admin.getByRole("heading", { name: "Team", exact: true }),
+  ).toBeVisible();
+  await expect(admin.getByRole("link", { name: "Add admin" })).toHaveCount(0);
+  await expect(
+    admin.getByRole("link", { name: "Change branches" }),
+  ).toHaveCount(0);
   await admin.goto(`${base}/passes/bank`);
   await expect(
     admin.getByRole("button", { name: "Send to DriveRush" }),

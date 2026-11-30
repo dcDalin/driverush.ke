@@ -48,8 +48,8 @@ update public.school_student_links set sent_count = 5, last_sent_at = now() - in
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select * from public.school_resend_student_invite(%L)', (pg_temp.link('lapse@x.test')).id)),
   'P0001', 'a sixth send is refused (resend_limit)');
 
-select is(tests.sqlstate_as(pg_temp.w('admin_a2'), format('select * from public.school_resend_student_invite(%L)', (pg_temp.link('lapse@x.test')).id)),
-  '42501', 'an admin of another branch cannot send it');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select * from public.school_resend_student_invite(%L)', (pg_temp.link('lapse@x.test')).id)),
+  '42501', 'an admin of another school cannot send it');
 
 -- ── A lapsed invite matches nothing ────────────────────────────────────
 select tests.run_as(pg_temp.w('owner_a'), format($$select public.school_add_student(%L, 'gone@x.test')$$, pg_temp.w('a1')));

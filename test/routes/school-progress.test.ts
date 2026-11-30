@@ -53,11 +53,13 @@ describe("a school's students' practice", () => {
         }),
       ),
     );
+    // An admin runs every branch (owner, 2026-11-30): the Westlands admin
+    // sees Amina of Nairobi CBD.
     expect(
       other.data.students.some(
         (s: { email: string }) => s.email === "amina@learner.test",
       ),
-    ).toBe(false);
+    ).toBe(true);
 
     const ready = await run(() =>
       rosterLoader(
@@ -71,7 +73,7 @@ describe("a school's students' practice", () => {
     expect(ready.data.filtered).toBe(true);
   });
 
-  it("opens a student's page for their school only", async () => {
+  it("opens a student's page for anyone who runs their school, and no one else", async () => {
     const heltz = await schoolIdBySlug("heltz");
     const linkId = await aminaLink(heltz);
     const path = `/school/${heltz}/students/${linkId}`;
@@ -108,7 +110,7 @@ describe("a school's students' practice", () => {
         }),
       ),
     );
-    expect(otherBranch.status).toBe(404);
+    expect(otherBranch.status).toBe(200);
 
     const stranger = await run(() =>
       studentLoader(

@@ -179,7 +179,7 @@ $$;
 -- dashboard frame's list (every student, no paging).
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: school dashboard (session)
 create or replace function private.school_student_progress(p_school_id uuid, p_branch_id uuid default null)
 returns table (
@@ -222,7 +222,6 @@ begin
          r.signs_mastered, r.streak_days, r.last_active_at, r.total_seconds,
          r.stuck_level_id is not null and r.pass_running, r.ready, r.test_date, r.test_result
     from private.school_progress_rows(p_school_id, p_branch_id) as r
-   where v_staff or private.can_see_branch(r.branch_id)
    order by r.joined_at desc nulls last;
 end;
 $$;
@@ -234,7 +233,7 @@ $$;
 --   p_sort:   recent (last practised), readiness, name, time
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: the school's Students page, its CSV download, the console's school Students tab (session)
 create or replace function private.school_roster(
   p_school_id uuid,
@@ -295,8 +294,7 @@ begin
   return query
   with rows as (
     select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
-     where (v_staff or private.can_see_branch(r.branch_id))
-       and (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
+     where (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
        and case coalesce(p_filter, 'all')
              when 'all' then true
              when 'inactive' then r.pass_running and (r.last_active_at is null or r.last_active_at < v_now - v_inactive)
@@ -347,7 +345,7 @@ begin
   select r.*, b.name as branch_name into v_row
     from private.school_progress_rows(p_school_id) as r
     join public.school_branches as b on b.id = r.branch_id
-   where r.link_id = p_link_id and (v_staff or private.can_see_branch(r.branch_id));
+   where r.link_id = p_link_id;
   if v_row.link_id is null then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
@@ -382,7 +380,7 @@ $$;
 -- week for eight weeks, and up to 20 students who need attention.
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: the school's overview, the console's school page (session)
 create or replace function private.school_class_overview(p_school_id uuid, p_branch_id uuid default null)
 returns jsonb
@@ -404,7 +402,6 @@ begin
 
   with rows as (
     select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
-     where v_staff or private.can_see_branch(r.branch_id)
   ),
   live as (select * from rows where pass_running),
   week as (

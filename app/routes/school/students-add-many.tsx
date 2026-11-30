@@ -27,6 +27,7 @@ import { Label } from "~/components/ui/label";
 import { requireUser } from "~/lib/auth/require.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { schoolAction } from "~/lib/school/action.server";
+import { branchChoices } from "~/lib/school/branches";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 import { ADD_MANY_MAX, AddStudentsSchema, emailsFrom } from "~/schemas/school";
@@ -44,9 +45,8 @@ export default function StudentsAddMany() {
   const d = useSchool();
   const here = schoolPath(d.school.id, "students/add-many");
   const closeTo = useCloseTo(schoolPath(d.school.id, "students"));
-  const branches = d.branches.filter(
-    (b) => b.is_active && d.myBranchIds.includes(b.id),
-  );
+  // Every open branch (an admin runs the whole school), theirs first.
+  const branches = branchChoices(d.branches, d.defaultBranchId);
   const { methods, fetcher, formRef, busy } = useServerForm({
     schema: AddStudentsSchema,
     key: "add-students",
@@ -54,7 +54,7 @@ export default function StudentsAddMany() {
     defaultValues: {
       intent: "add-students",
       emails: "",
-      branchId: branches[0]?.id ?? "",
+      branchId: d.defaultBranchId ?? "",
     },
   });
   const answer = fetcher.data as { ok?: boolean; rows?: Row[] } | undefined;

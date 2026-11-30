@@ -77,16 +77,24 @@ describe("school dashboard loader", () => {
     ).toEqual(new Set([cbd, westlands]));
   });
 
-  it("shows a branch admin only their branch, and no team", async () => {
+  it("shows a branch admin every branch, their own as the default, the team to read", async () => {
     const { data } = await load(cookies["westlands.admin@heltz.test"]);
     expect(data.role).toBe("admin");
     expect(data.canManage).toBe(false);
+    // Member invites stay the owner's.
     expect(data.invites).toEqual([]);
-    expect(
-      data.students.every(
-        (s: { branchId: string }) => s.branchId === westlands,
-      ),
-    ).toBe(true);
+    // An admin runs every branch (owner, 2026-11-30).
+    const branchesSeen = new Set(
+      data.students.map((s: { branchId: string }) => s.branchId),
+    );
+    expect(branchesSeen.has(cbd)).toBe(true);
+    expect(branchesSeen.has(westlands)).toBe(true);
+    expect(data.defaultBranchId).toBe(westlands);
+    expect(data.assignedBranchIds).toEqual([westlands]);
+    expect(data.team.length).toBeGreaterThanOrEqual(3);
+    // ...but nothing that is the owner's alone.
+    expect(data.profile).toBeNull();
+    expect(data.banks).toEqual([]);
   });
 
   it("turns another school's owner away", async () => {
@@ -167,12 +175,24 @@ describe("school dashboard action", () => {
     expect(await flashOf(result.headers)).toMatch(/Invite sent/);
   });
 
-  it("leaves the database's guard the last word on another branch", async () => {
+  it("lets a branch admin add a student to another branch of their school", async () => {
+    const result = await post(
+      remixFields({
+        intent: "add-student",
+        email: `cbd-${crypto.randomUUID().slice(0, 8)}@routes.test`,
+        branchId: cbd,
+      }),
+      cookies["westlands.admin@heltz.test"],
+    );
+    expect(result.data.ok).toBe(true);
+  });
+
+  it("leaves the database's guard the last word on another school's branch", async () => {
     const result = await post(
       remixFields({
         intent: "add-student",
         email: "nope@routes.test",
-        branchId: cbd,
+        branchId: await seededBranchId("topgear", "Thika Road"),
       }),
       cookies["westlands.admin@heltz.test"],
     );

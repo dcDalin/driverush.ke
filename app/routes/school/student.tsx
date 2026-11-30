@@ -72,8 +72,7 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
   const change = (verb: "move" | "release") =>
     `${schoolPath(d.school.id, `students/${student.link_id}/${verb}`)}${search}`;
   const otherBranch = d.branches.some(
-    (b) =>
-      b.is_active && b.id !== student.branch_id && d.myBranchIds.includes(b.id),
+    (b) => b.is_active && b.id !== student.branch_id,
   );
   return (
     <>

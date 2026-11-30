@@ -24,6 +24,7 @@ import {
 import type { RosterRow } from "~/database/schools/progress";
 import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
 import { PROGRESS_LIMITS } from "~/lib/progress/limits";
+import { branchFilterOptions } from "~/lib/school/branches";
 import { schoolPath } from "~/lib/school/nav";
 
 const SHOW_OPTIONS = [
@@ -47,10 +48,13 @@ const SORT_OPTIONS = [
 export function RosterFilters({
   total,
   branches,
+  assignedBranchIds = [],
 }: {
   total: number;
-  /** The branches the person sees; a choice only when there are several. */
-  branches: { id: string; name: string }[];
+  /** The school's branches; a choice only when there are several. */
+  branches: { id: string; name: string; is_active: boolean }[];
+  /** The viewer's own branches, listed first and marked. */
+  assignedBranchIds?: string[];
 }) {
   return (
     <FilterBar
@@ -68,10 +72,7 @@ export function RosterFilters({
         <FilterSelect
           param="branch"
           label="Branch"
-          options={[
-            { value: "all", label: "Every branch" },
-            ...branches.map((b) => ({ value: b.id, label: b.name })),
-          ]}
+          options={branchFilterOptions(branches, assignedBranchIds, "all")}
         />
       ) : null}
       <FilterSelect param="sort" label="Sort" options={SORT_OPTIONS} />

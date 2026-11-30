@@ -102,8 +102,8 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.school_set_pass_price(uuid, integer)', 'authenticated', 'school', 'private.owns_open_school (the owner, never staff)', 'school dashboard (session)'),
   ('school_pass_info(uuid)', 'authenticated', 'school', 'is_school_member or is_staff; bank label to owner and staff', 'school dashboard (session)'),
   ('private.school_pass_info(uuid)', 'authenticated', 'school', 'is_school_member or is_staff; bank label to owner and staff', 'school dashboard (session)'),
-  ('school_earnings(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'school dashboard (session)'),
-  ('private.school_earnings(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'school dashboard (session)'),
+  ('school_earnings(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'school dashboard (session)'),
+  ('private.school_earnings(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'school dashboard (session)'),
   -- School owners and branch admins
   ('school_add_student(uuid, text)', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin; not staff)', 'school dashboard (session)'),
   ('private.school_add_student(uuid, text)', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin; not staff)', 'school dashboard (session)'),
@@ -113,14 +113,14 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.school_cancel_student_invite(uuid)', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin; not staff)', 'school dashboard (session)'),
   ('school_move_student_branch(uuid, uuid)', 'authenticated', 'school', 'private.can_manage_branch on both branches', 'school dashboard (session)'),
   ('private.school_move_student_branch(uuid, uuid)', 'authenticated', 'school', 'private.can_manage_branch on both branches', 'school dashboard (session)'),
-  ('school_student_progress(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'school dashboard (session)'),
-  ('private.school_student_progress(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'school dashboard (session)'),
-  ('school_roster(uuid, uuid, text, text, text, integer, integer)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'Students page, CSV, console (session)'),
-  ('private.school_roster(uuid, uuid, text, text, text, integer, integer)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'Students page, CSV, console (session)'),
+  ('school_student_progress(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'school dashboard (session)'),
+  ('private.school_student_progress(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'school dashboard (session)'),
+  ('school_roster(uuid, uuid, text, text, text, integer, integer)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'Students page, CSV, console (session)'),
+  ('private.school_roster(uuid, uuid, text, text, text, integer, integer)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'Students page, CSV, console (session)'),
   ('school_student_detail(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; link in a branch the caller sees', 'student page, console (session)'),
   ('private.school_student_detail(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; link in a branch the caller sees', 'student page, console (session)'),
-  ('school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'overview, console (session)'),
-  ('private.school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'overview, console (session)'),
+  ('school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'overview, console (session)'),
+  ('private.school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'overview, console (session)'),
   -- Learners
   ('learner_accept_school_link(uuid)', 'authenticated', 'self', 'the link is the caller''s (account or confirmed email)', 'web (learner session)'),
   ('private.learner_accept_school_link(uuid)', 'authenticated', 'self', 'the link is the caller''s (account or confirmed email)', 'web (learner session)'),
@@ -222,7 +222,8 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.is_su()', 'authenticated', 'public', 'answers for the caller', 'RLS policies; grant_platform_role, revoke_platform_role'),
   ('private.is_school_owner(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policies; school_* functions'),
   ('private.is_school_member(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policies; school_student_progress'),
-  ('private.can_see_branch(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policies; can_manage_branch, school_student_progress'),
+  ('private.my_school_ids()', 'authenticated', 'public', 'answers for the caller (the schools they run)', 'RLS policies (school_student_links)'),
+  ('private.can_see_branch(uuid)', 'service_role', 'none', 'the grant is the gate', 'can_manage_branch'),
   ('private.has_school_link(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policies (schools, school_branches)'),
   ('private.is_active_school(uuid)', 'anon', 'public', 'a public fact (is the school public: active and made ready); returns no row', 'RLS policies (school_profiles, school_liveries)'),
   -- Supabase Auth
@@ -383,7 +384,7 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('school_profiles', 'school_profiles: anyone reads active schools', 'SELECT', 'anon'),
   ('school_profiles', 'school_profiles: public if active; members and staff', 'SELECT', 'authenticated'),
   ('school_sponsorships', 'school_sponsorships: staff read', 'SELECT', 'authenticated'),
-  ('school_student_links', 'school_student_links: learner, branch staff or staff read', 'SELECT', 'authenticated'),
+  ('school_student_links', 'school_student_links: learner, school or staff read', 'SELECT', 'authenticated'),
   ('school_invite_declines', 'school_invite_declines: read own or staff', 'SELECT', 'authenticated'),
   ('school_subscriptions', 'school_subscriptions: owner or staff read', 'SELECT', 'authenticated'),
   ('schools', 'schools: staff, members and linked learners read', 'SELECT', 'authenticated'),
@@ -639,6 +640,26 @@ begin
   w := w || jsonb_build_object('member_a2', v_member);
   insert into public.school_member_branches (member_id, branch_id, school_id)
   values (v_member, (w ->> 'a2')::uuid, (w ->> 'school_a')::uuid);
+
+  -- School B's admin, and someone who is an admin of both schools (people
+  -- work for more than one school: owner, 2026-11-30).
+  w := w || jsonb_build_object('admin_b1', tests.make_persona('admin_b1'));
+  insert into public.school_members (school_id, user_id, role)
+  values ((w ->> 'school_b')::uuid, (w ->> 'admin_b1')::uuid, 'admin') returning id into v_member;
+  w := w || jsonb_build_object('member_b1', v_member);
+  insert into public.school_member_branches (member_id, branch_id, school_id)
+  values (v_member, (w ->> 'b1')::uuid, (w ->> 'school_b')::uuid);
+  w := w || jsonb_build_object('admin_ab', tests.make_persona('admin_ab'));
+  insert into public.school_members (school_id, user_id, role)
+  values ((w ->> 'school_a')::uuid, (w ->> 'admin_ab')::uuid, 'admin') returning id into v_member;
+  w := w || jsonb_build_object('member_ab_a', v_member);
+  insert into public.school_member_branches (member_id, branch_id, school_id)
+  values (v_member, (w ->> 'a1')::uuid, (w ->> 'school_a')::uuid);
+  insert into public.school_members (school_id, user_id, role)
+  values ((w ->> 'school_b')::uuid, (w ->> 'admin_ab')::uuid, 'admin') returning id into v_member;
+  w := w || jsonb_build_object('member_ab_b', v_member);
+  insert into public.school_member_branches (member_id, branch_id, school_id)
+  values (v_member, (w ->> 'b1')::uuid, (w ->> 'school_b')::uuid);
 
   w := w || jsonb_build_object('learner_a1', tests.make_persona('learner_a1'));
   w := w || jsonb_build_object('learner_a2', tests.make_persona('learner_a2'));

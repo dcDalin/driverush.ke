@@ -1913,12 +1913,32 @@ as $$
   );
 $$;
 
--- Whether the caller works in this branch: the school's owner, or an admin
--- tied to it. Staff are not included (callers add is_staff themselves).
+-- The schools the caller runs (owner or admin). For RLS policies as
+-- `school_id in (select private.my_school_ids())`: evaluated once per query,
+-- not once per row, so a school's list of thousands of links stays fast.
 --
--- Access:  authenticated (evaluated as the caller inside policies and functions)
+-- Access:  authenticated (evaluated as the caller inside policies)
 -- Guard:   public (answers for the caller)
--- Callers: RLS policies (school_student_links); private.can_manage_branch, school_student_progress
+-- Callers: RLS policies (school_student_links)
+create or replace function private.my_school_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.school_id from public.school_members as m where m.user_id = auth.uid();
+$$;
+
+-- Whether the caller works for this branch's school: its owner or any of its
+-- admins. An admin is still assigned to branches (school_member_branches),
+-- but that is only their default; they see and run every branch of their
+-- school (owner, 2026-11-30). Staff are not included (callers add
+-- is_staff themselves).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.can_manage_branch
 create or replace function private.can_see_branch(p_branch_id uuid)
 returns boolean
 language sql
@@ -1931,9 +1951,6 @@ as $$
       from public.school_branches as b
       join public.school_members as m on m.school_id = b.school_id and m.user_id = auth.uid()
      where b.id = p_branch_id
-       and (m.role = 'owner'
-            or exists (select 1 from public.school_member_branches as mb
-                        where mb.member_id = m.id and mb.branch_id = b.id))
   );
 $$;
 
@@ -1970,7 +1987,8 @@ as $$
 $$;
 
 -- Who may add, move, release or withdraw a student in this branch: the
--- school's own people (its owner, or an admin of the branch). Not DriveRush
+-- school's own people (its owner, or any of its admins: an admin runs every
+-- branch, owner 2026-11-30). Not DriveRush
 -- staff (owner, 2026-11-28): staff help a school set up its branches and
 -- team, but its learners are the school's alone. Staff still read them.
 --
@@ -2070,14 +2088,16 @@ comment on function private.is_school_owner(uuid) is
   'Whether the caller owns this school (is its school su).';
 comment on function private.is_school_member(uuid) is
   'Whether the caller is this school''s owner or one of its admins.';
+comment on function private.my_school_ids() is
+  'The schools the caller runs (owner or admin), for policies: school_id in (select private.my_school_ids()).';
 comment on function private.can_see_branch(uuid) is
-  'Whether the caller works in this branch: the school owner, or an admin tied to it.';
+  'Whether the caller works for this branch''s school: its owner or any of its admins (an admin''s assigned branches are only their default).';
 comment on function private.owns_open_school(uuid) is
   'Whether the caller owns this school and it is active (a paused school''s owner reads, never changes).';
 comment on function private.can_manage_school(uuid) is
   'Whether the caller may run this school: DriveRush staff, or its owner while it is active.';
 comment on function private.can_manage_branch(uuid) is
-  'Whether the caller may add and release students in this branch: its owner or its admin, while the school is active (never staff).';
+  'Whether the caller may add and release students in this branch: its school''s owner or any of its admins, while the school is active (never staff).';
 comment on function private.has_school_link(uuid) is
   'Whether the caller has a waiting or running student link with this school.';
 
@@ -6081,10 +6101,10 @@ end;
 $$;
 
 -- What the school earned: every settled payment through it, newest first.
--- The owner and staff see every branch; an admin only their branches.
+-- Its owner, its admins and staff all see every branch.
 --
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   school (is_school_member or is_staff; rows by can_see_branch)
+-- Guard:   school (is_school_member or is_staff)
 -- Callers: school dashboard (session), console (session)
 create or replace function private.school_earnings(p_school_id uuid, p_branch_id uuid default null)
 returns table (
@@ -6105,13 +6125,12 @@ stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_all boolean;
 begin
+  -- The school's owner, any of its admins (every branch: owner, 2026-11-30),
+  -- or staff.
   if not (private.is_school_member(p_school_id) or private.is_staff()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  v_all := private.is_school_owner(p_school_id) or private.is_staff();
   return query
     select p.id, p.settled_at, u.email::text, p.branch_id, b.name,
            p.amount_kes, p.school_share_kes, p.status, p.driverush_share_kes,
@@ -6124,7 +6143,6 @@ begin
      where p.school_id = p_school_id
        and p.status in ('succeeded', 'refunded')
        and (p_branch_id is null or p.branch_id = p_branch_id)
-       and (v_all or (p.branch_id is not null and private.can_see_branch(p.branch_id)))
      order by p.settled_at desc
      limit 1000;
 end;
@@ -6486,7 +6504,7 @@ as $$
 $$;
 
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   school (the private body checks membership; rows by can_see_branch)
+-- Guard:   school (the private body checks membership)
 -- Callers: school dashboard (session), console (session)
 create or replace function public.school_earnings(p_school_id uuid, p_branch_id uuid default null)
 returns table (
@@ -8301,7 +8319,7 @@ $$;
 -- dashboard frame's list (every student, no paging).
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: school dashboard (session)
 create or replace function private.school_student_progress(p_school_id uuid, p_branch_id uuid default null)
 returns table (
@@ -8344,7 +8362,6 @@ begin
          r.signs_mastered, r.streak_days, r.last_active_at, r.total_seconds,
          r.stuck_level_id is not null and r.pass_running, r.ready, r.test_date, r.test_result
     from private.school_progress_rows(p_school_id, p_branch_id) as r
-   where v_staff or private.can_see_branch(r.branch_id)
    order by r.joined_at desc nulls last;
 end;
 $$;
@@ -8356,7 +8373,7 @@ $$;
 --   p_sort:   recent (last practised), readiness, name, time
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: the school's Students page, its CSV download, the console's school Students tab (session)
 create or replace function private.school_roster(
   p_school_id uuid,
@@ -8417,8 +8434,7 @@ begin
   return query
   with rows as (
     select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
-     where (v_staff or private.can_see_branch(r.branch_id))
-       and (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
+     where (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
        and case coalesce(p_filter, 'all')
              when 'all' then true
              when 'inactive' then r.pass_running and (r.last_active_at is null or r.last_active_at < v_now - v_inactive)
@@ -8469,7 +8485,7 @@ begin
   select r.*, b.name as branch_name into v_row
     from private.school_progress_rows(p_school_id) as r
     join public.school_branches as b on b.id = r.branch_id
-   where r.link_id = p_link_id and (v_staff or private.can_see_branch(r.branch_id));
+   where r.link_id = p_link_id;
   if v_row.link_id is null then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
@@ -8504,7 +8520,7 @@ $$;
 -- week for eight weeks, and up to 20 students who need attention.
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: the school's overview, the console's school page (session)
 create or replace function private.school_class_overview(p_school_id uuid, p_branch_id uuid default null)
 returns jsonb
@@ -8526,7 +8542,6 @@ begin
 
   with rows as (
     select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
-     where v_staff or private.can_see_branch(r.branch_id)
   ),
   live as (select * from rows where pass_running),
   week as (
@@ -10807,8 +10822,9 @@ create policy "school_payment_settings: owner or staff read"
 -- ACCESS: public.school_student_links
 -- ===================================================
 -- Reads:  A learner reads their own links (pending invites included); the
---         school owner reads every link of the school; an admin reads links
---         in their branches; DriveRush staff read all.
+--         school's owner and every admin read every link of the school (an
+--         admin runs every branch, owner 2026-11-30); DriveRush staff read
+--         all.
 -- Writes: No client: school_add_student, school_release_student,
 --         school_cancel_student_invite, school_move_student_branch (school),
 --         learner_accept_school_link, learner_leave_school (learner),
@@ -10816,12 +10832,12 @@ create policy "school_payment_settings: owner or staff read"
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_student_links enable row level security;
 
-create policy "school_student_links: learner, branch staff or staff read"
+create policy "school_student_links: learner, school or staff read"
   on public.school_student_links for select to authenticated
   using (
     user_id = (select auth.uid())
     or (select private.is_staff())
-    or private.can_see_branch(branch_id)
+    or school_id in (select private.my_school_ids())
   );
 
 -- ===================================================
@@ -11172,7 +11188,8 @@ grant execute on function private.is_staff() to authenticated;
 grant execute on function private.is_su() to authenticated;
 grant execute on function private.is_school_owner(uuid) to authenticated;
 grant execute on function private.is_school_member(uuid) to authenticated;
-grant execute on function private.can_see_branch(uuid) to authenticated;
+grant execute on function private.my_school_ids() to authenticated;
+grant execute on function private.can_see_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to authenticated;
 grant execute on function private.can_write_progress(uuid, text) to authenticated;
 

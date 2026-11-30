@@ -37,12 +37,32 @@ as $$
   );
 $$;
 
--- Whether the caller works in this branch: the school's owner, or an admin
--- tied to it. Staff are not included (callers add is_staff themselves).
+-- The schools the caller runs (owner or admin). For RLS policies as
+-- `school_id in (select private.my_school_ids())`: evaluated once per query,
+-- not once per row, so a school's list of thousands of links stays fast.
 --
--- Access:  authenticated (evaluated as the caller inside policies and functions)
+-- Access:  authenticated (evaluated as the caller inside policies)
 -- Guard:   public (answers for the caller)
--- Callers: RLS policies (school_student_links); private.can_manage_branch, school_student_progress
+-- Callers: RLS policies (school_student_links)
+create or replace function private.my_school_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.school_id from public.school_members as m where m.user_id = auth.uid();
+$$;
+
+-- Whether the caller works for this branch's school: its owner or any of its
+-- admins. An admin is still assigned to branches (school_member_branches),
+-- but that is only their default; they see and run every branch of their
+-- school (owner, 2026-11-30). Staff are not included (callers add
+-- is_staff themselves).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.can_manage_branch
 create or replace function private.can_see_branch(p_branch_id uuid)
 returns boolean
 language sql
@@ -55,9 +75,6 @@ as $$
       from public.school_branches as b
       join public.school_members as m on m.school_id = b.school_id and m.user_id = auth.uid()
      where b.id = p_branch_id
-       and (m.role = 'owner'
-            or exists (select 1 from public.school_member_branches as mb
-                        where mb.member_id = m.id and mb.branch_id = b.id))
   );
 $$;
 
@@ -94,7 +111,8 @@ as $$
 $$;
 
 -- Who may add, move, release or withdraw a student in this branch: the
--- school's own people (its owner, or an admin of the branch). Not DriveRush
+-- school's own people (its owner, or any of its admins: an admin runs every
+-- branch, owner 2026-11-30). Not DriveRush
 -- staff (owner, 2026-11-28): staff help a school set up its branches and
 -- team, but its learners are the school's alone. Staff still read them.
 --
@@ -194,13 +212,15 @@ comment on function private.is_school_owner(uuid) is
   'Whether the caller owns this school (is its school su).';
 comment on function private.is_school_member(uuid) is
   'Whether the caller is this school''s owner or one of its admins.';
+comment on function private.my_school_ids() is
+  'The schools the caller runs (owner or admin), for policies: school_id in (select private.my_school_ids()).';
 comment on function private.can_see_branch(uuid) is
-  'Whether the caller works in this branch: the school owner, or an admin tied to it.';
+  'Whether the caller works for this branch''s school: its owner or any of its admins (an admin''s assigned branches are only their default).';
 comment on function private.owns_open_school(uuid) is
   'Whether the caller owns this school and it is active (a paused school''s owner reads, never changes).';
 comment on function private.can_manage_school(uuid) is
   'Whether the caller may run this school: DriveRush staff, or its owner while it is active.';
 comment on function private.can_manage_branch(uuid) is
-  'Whether the caller may add and release students in this branch: its owner or its admin, while the school is active (never staff).';
+  'Whether the caller may add and release students in this branch: its school''s owner or any of its admins, while the school is active (never staff).';
 comment on function private.has_school_link(uuid) is
   'Whether the caller has a waiting or running student link with this school.';

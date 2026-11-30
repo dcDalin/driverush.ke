@@ -17,6 +17,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import type { StudentRow } from "~/database/schools/dashboard";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
+import { branchFilterOptions } from "~/lib/school/branches";
 import { schoolPath } from "~/lib/school/nav";
 import {
   ALL,
@@ -38,15 +39,16 @@ export function StudentsPanel({
   schoolId,
   students,
   branches,
-  myBranchIds,
+  assignedBranchIds,
 }: {
   schoolId: string;
   students: StudentRow[];
   branches: Branch[];
-  myBranchIds: string[];
+  /** The viewer's own branches, listed first in the filter. */
+  assignedBranchIds: string[];
 }) {
-  const mine = branches.filter((b) => myBranchIds.includes(b.id));
-  const open = mine.filter((b) => b.is_active);
+  // Every member works in every branch (owner, 2026-11-30).
+  const open = branches.filter((b) => b.is_active);
   const { searchParams } = useListParams("spage");
   const filters = {
     q: searchParams.get("sq") ?? "",
@@ -79,15 +81,12 @@ export function StudentsPanel({
           }
           summary={`${matches.length} ${matches.length === 1 ? "student" : "students"}`}
         >
-          {mine.length > 1 ? (
+          {branches.length > 1 ? (
             <FilterSelect
               param="sbranch"
               pageKey="spage"
               label="Branch"
-              options={[
-                { value: ALL, label: "All my branches" },
-                ...mine.map((b) => ({ value: b.id, label: b.name })),
-              ]}
+              options={branchFilterOptions(branches, assignedBranchIds, ALL)}
             />
           ) : null}
           <FilterSelect

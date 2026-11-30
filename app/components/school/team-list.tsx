@@ -51,10 +51,13 @@ type Person = {
 
 export function TeamList({
   emailAgain = false,
+  readOnly = false,
   empty,
 }: {
   /** Shows "Email again" on invites (the owner; staff hold emails in set-up). */
   emailAgain?: boolean;
+  /** An admin reads the team; only the owner changes it (owner, 2026-11-30). */
+  readOnly?: boolean;
   /** What an empty team says. */
   empty: string;
 }) {
@@ -182,7 +185,7 @@ export function TeamList({
                     : names(p.branchIds) || "None"}
                 </TableCell>
                 <TableCell className="text-right align-top whitespace-nowrap sm:align-middle">
-                  {p.kind === "admin" ? (
+                  {readOnly ? null : p.kind === "admin" ? (
                     <span className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
                       <Button asChild size="sm" variant="ghost">
                         <Link

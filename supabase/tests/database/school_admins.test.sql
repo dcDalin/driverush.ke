@@ -33,8 +33,8 @@ select is(
   format('{%s}', pg_temp.w('a2')),
   'tied to the branch they were invited to');
 select is(tests.value_as((select id::text from mwangi),
-  format('select count(*) from public.school_student_links where school_id = %L', pg_temp.w('school_a'))), '1',
-  'and they see that branch''s student');
+  format('select count(*) from public.school_student_links where school_id = %L', pg_temp.w('school_a'))), '2',
+  'and they see every branch''s students (their branch is only their default)');
 
 -- ── Admins only on their own school's branches ─────────────────────────
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_add_admin(%L, %L, array[%L]::uuid[])',
@@ -59,9 +59,9 @@ select is(tests.value_as(pg_temp.w('admin_a1'), 'select count(distinct school_id
   'and sees both schools'' teams');
 
 -- ── At most 50 admins, pending invites included ────────────────────────
-select is(pg_temp.admins(), 3, 'school A starts with three admins');
+select is(pg_temp.admins(), 4, 'school A starts with four admins (one of them an admin of school B too)');
 select lives_ok(
-  $$ select pg_temp.add_admin(format('filler%s@example.test', n), 'a1') from generate_series(1, 47) as n $$,
+  $$ select pg_temp.add_admin(format('filler%s@example.test', n), 'a1') from generate_series(1, 46) as n $$,
   'the owner fills the school to 50 admins (most of them invites)');
 select is(pg_temp.admins(), 50, 'fifty admins');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_add_admin(%L, %L, array[%L]::uuid[])',

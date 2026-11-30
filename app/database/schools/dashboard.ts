@@ -7,6 +7,8 @@
  * 2026-11-30). Null when the school does not exist or the caller has
  * no place in it.
  */
+import { defaultBranchId } from "~/lib/school/branches";
+
 import { isStaffRole } from "../auth/roles";
 import type { AppRole, SchoolRole, TypedSupabaseClient } from "../types";
 import {
@@ -144,7 +146,14 @@ export async function getSchoolDashboard(
     school,
     role: myRole,
     canManage,
-    myBranchIds: canManage ? branches.map((b) => b.id) : (me?.branch_ids ?? []),
+    // Everyone who runs the school works in every branch (owner,
+    // 2026-11-30); an admin's assigned branches are only where forms start.
+    myBranchIds: branches.map((b) => b.id),
+    assignedBranchIds: canManage ? [] : (me?.branch_ids ?? []),
+    defaultBranchId: defaultBranchId(
+      branches,
+      canManage ? [] : (me?.branch_ids ?? []),
+    ),
     branches,
     team,
     invites,

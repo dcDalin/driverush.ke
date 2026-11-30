@@ -8,7 +8,7 @@
 -- ===================================================
 begin;
 
-select plan(24);
+select plan(27);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -48,10 +48,14 @@ select private.ingest_learner_events(pg_temp.w('learner_a1')::uuid, now(),
 -- ── The roster ─────────────────────────────────────────────────────────
 select is(pg_temp.as_('owner_a', format('select count(*) from public.school_roster(%L)', pg_temp.w('school_a'))), '2',
   'the owner sees every enrolled student');
-select is(pg_temp.as_('admin_a1', format('select count(*) from public.school_roster(%L)', pg_temp.w('school_a'))), '1',
-  'a branch admin sees only their branch');
-select is(pg_temp.as_('admin_a1', format('select count(*) from public.school_roster(%L, %L)', pg_temp.w('school_a'), pg_temp.w('a2'))), '0',
-  'asking for another branch returns nothing');
+select is(pg_temp.as_('admin_a1', format('select count(*) from public.school_roster(%L)', pg_temp.w('school_a'))), '2',
+  'a branch admin sees every branch (an admin runs the whole school)');
+select is(pg_temp.as_('admin_a1', format('select count(*) from public.school_roster(%L, %L)', pg_temp.w('school_a'), pg_temp.w('a2'))), '1',
+  'asking for another branch filters to it');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select count(*) from public.school_roster(%L)', pg_temp.w('school_a'))), '42501',
+  'another school''s admin is refused');
+select is(pg_temp.as_('admin_ab', format('select count(*) from public.school_roster(%L)', pg_temp.w('school_b'))), '1',
+  'an admin of two schools sees each school''s own students');
 select is(pg_temp.as_('owner_a', format('select string_agg(total_count::text, '','') from public.school_roster(%L, p_limit => 1)', pg_temp.w('school_a'))), '2',
   'a page of one still says how many matched in all');
 select is(pg_temp.as_('owner_a', format('select count(*) from public.school_roster(%L, p_limit => 1, p_offset => 1)', pg_temp.w('school_a'))), '1',
@@ -94,8 +98,10 @@ select is((select d #>> '{summary,stuck_level_title}' from detail), (select titl
 select is((select count(*)::int from detail, jsonb_array_elements(d -> 'units') as u, jsonb_array_elements(u -> 'levels') as l
             where (l ->> 'before_joining')::boolean), 1, 'a level brought from before joining says so');
 select is((select d #>> '{faults,0,rule}' from detail), 'kerb', 'and their mistakes by road rule');
-select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_student_detail(%L, %L)', pg_temp.w('school_a'), pg_temp.w('link_a2'))),
-  'P0002', 'a student in another branch is not found');
+select ok(tests.value_as(pg_temp.w('admin_a1'), format('select public.school_student_detail(%L, %L)', pg_temp.w('school_a'), pg_temp.w('link_a2'))) is not null,
+  'a branch admin opens a student of another branch');
+select is(tests.sqlstate_as(pg_temp.w('admin_ab'), format('select public.school_student_detail(%L, %L)', pg_temp.w('school_a'), pg_temp.w('link_b'))),
+  'P0002', 'an admin of two schools cannot open school B''s student through school A');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_student_detail(%L, %L)', pg_temp.w('school_a'), pg_temp.w('link_b'))),
   'P0002', 'another school''s student is not found');
 

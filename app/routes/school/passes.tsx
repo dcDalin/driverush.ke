@@ -1,7 +1,7 @@
 /**
  * `/school/:schoolId/passes`: the code learners pay through and the link
  * to hand out; the owner sets the price and sends the bank (DriveRush checks
- * it). Then what the school earned (an admin sees their branches).
+ * it). Then what the school earned (every branch, for the owner and admins).
  */
 import { Outlet } from "react-router";
 

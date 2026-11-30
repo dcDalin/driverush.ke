@@ -79,33 +79,40 @@ export function schoolNav(
       ],
     },
   ];
-  if (canManage) {
-    groups.push({
-      label: "School",
-      pages: [
-        {
-          id: "team",
-          label: "Team",
-          to: schoolPath(schoolId, "team"),
-          icon: PeopleIcon,
-          description: "The owner and admins, and each admin's branches.",
-        },
-        {
-          id: "branches",
-          label: "Branches",
-          to: schoolPath(schoolId, "branches"),
-          icon: PinIcon,
-          description: "Add, rename, close.",
-        },
-        {
-          id: "profile",
-          label: "Profile",
-          to: schoolPath(schoolId, "profile"),
-          icon: SchoolIcon,
-          description: "What learners read about you, logos, branch details.",
-        },
-      ],
-    });
-  }
+  // Admins read the team and the branches; only the owner changes them, and
+  // only the owner has the profile (owner, 2026-11-30).
+  groups.push({
+    label: "School",
+    pages: [
+      {
+        id: "team",
+        label: "Team",
+        to: schoolPath(schoolId, "team"),
+        icon: PeopleIcon,
+        description: canManage
+          ? "The owner and admins, and each admin's branches."
+          : "Who runs the school, and each admin's branch.",
+      },
+      {
+        id: "branches",
+        label: "Branches",
+        to: schoolPath(schoolId, "branches"),
+        icon: PinIcon,
+        description: canManage ? "Add, rename, close." : "Every branch.",
+      },
+      ...(canManage
+        ? [
+            {
+              id: "profile",
+              label: "Profile",
+              to: schoolPath(schoolId, "profile"),
+              icon: SchoolIcon,
+              description:
+                "What learners read about you, logos, branch details.",
+            },
+          ]
+        : []),
+    ],
+  });
   return groups;
 }
