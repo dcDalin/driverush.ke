@@ -96,7 +96,11 @@ missing backticked path, a broken link or an em dash in the docs.
   (`road-sign-guide.ts`), one MDX body per page (`mdx-bodies.tsx`), the
   blog list (`blog.ts`, server only).
 - Signed in: progress stores sync to `learner_progress` (`app/lib/progress/`),
-  one row per track and store. Guests' progress lasts one visit (owner
+  one row per track and store, merged across phones (`merge.ts`); every
+  moment of practice is also an event (`app/lib/progress/events/`: emit, an
+  IndexedDB outbox, flush triggers) the database builds progress tables
+  from, which schools and staff read. Guide: `docs/progress.md`. The course
+  catalog is built from code (`npm run catalog:build`). Guests' progress lasts one visit (owner
   decision): the head script in `guest-visit.ts` clears it on a new visit;
   `GUEST_PROGRESS_KEPT` reverses it.
 - Several passes, one progress each (owner, 2026-11-30): a learner has one
@@ -202,7 +206,10 @@ missing backticked path, a broken link or an em dash in the docs.
 - Emails DriveRush sends itself (invites, hand-overs, "you've been added",
   bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
   `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`). `STAFF_ALERT_EMAIL`
-  hears about banks to check.
+  hears about banks to check. Every email is a React Email
+  component (`app/emails/`); the Auth code emails in `supabase/templates/`
+  are built from them (`npm run emails:build`; a test catches drift,
+  `npm run emails:preview` to look).
 - Dashboards: tabs and lists keep their state in the address
   (`useTabParam`, `useListParams` and `app/components/list/`, as thinkrush's
   admin); the school dashboard and console update live through private
