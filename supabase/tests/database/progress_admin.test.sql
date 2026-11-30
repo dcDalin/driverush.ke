@@ -17,15 +17,19 @@ select private.ingest_learner_events(pg_temp.w('learner_free')::uuid, now(), jso
   jsonb_build_object('id', gen_random_uuid(), 'kind', 'practice_time', 'at', (extract(epoch from now()) * 1000)::bigint,
                      'payload', '{"surface": "board", "seconds": 600}'::jsonb)), now(), false);
 
-select ok(pg_temp.staff(format('select count(*) from public.admin_list_learners() where user_id = %L', pg_temp.w('learner_free')))::int = 1,
+select ok(pg_temp.staff(format('select count(*) from public.admin_list_learners(p_search => %L) where user_id = %L',
+  (select email from auth.users where id = pg_temp.w('learner_free')::uuid), pg_temp.w('learner_free')))::int = 1,
   'a learner with no school is listed');
 select ok(pg_temp.staff(format('select count(*) from public.admin_list_learners(p_scope => ''none'') where user_id = %L', pg_temp.w('learner_a1')))::int = 0,
   'no school: a school''s learner is left out');
 select ok(pg_temp.staff(format('select count(*) from public.admin_list_learners(p_school => %L) where user_id = %L', pg_temp.w('school_a'), pg_temp.w('learner_a1')))::int = 1,
   'one school: its learner is in');
-select is(pg_temp.staff(format('select (array_agg(user_id))[1]::text from public.admin_list_learners(p_activity => ''active'')')),
-  pg_temp.w('learner_free'), 'practised this week: the one who practised');
-select is(pg_temp.staff(format('select string_agg(array_to_string(schools, ''|''), '','') from public.admin_list_learners() where user_id = %L', pg_temp.w('learner_a1'))),
+select ok(pg_temp.staff(format('select count(*) from public.admin_list_learners(p_activity => ''active'', p_search => %L) where user_id = %L',
+  (select email from auth.users where id = pg_temp.w('learner_free')::uuid), pg_temp.w('learner_free')))::int = 1,
+  'practised this week: the one who practised is in');
+-- Searched by email: on a seeded database a learner may be past the first page.
+select is(pg_temp.staff(format('select string_agg(array_to_string(schools, ''|''), '','') from public.admin_list_learners(p_search => %L) where user_id = %L',
+  (select email from auth.users where id = pg_temp.w('learner_a1')::uuid), pg_temp.w('learner_a1'))),
   (select name from public.schools where id = pg_temp.w('school_a')::uuid), 'each learner''s schools are named');
 
 create temp table detail as select pg_temp.staff(format('select public.admin_learner_detail(%L)', pg_temp.w('learner_a1')))::jsonb as d;

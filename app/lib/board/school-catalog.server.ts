@@ -2,8 +2,9 @@
  * The board's schools on the server: `board_schools()` read with the
  * publishable key (the same answer for everyone, so no session), kept in
  * memory for a few minutes, and turned into the board's `Sponsor` shape with
- * full media URLs. The root loader hands the list to every page; a cold or
- * failed read gives an empty list (plain cars), never an error page. The
+ * full media URLs. The root loader hands the list to every page; a cold,
+ * failed or slow read (over 8 seconds) gives an empty list (plain cars),
+ * never an error page. The
  * same read also gives the public driving-school pages each school's own
  * profile and branches (`loadSchoolProfiles`), which the board does not need.
  */
@@ -18,6 +19,12 @@ import { type Sponsor, toSponsor } from "./school-catalog";
 
 /** How long one read serves every request (the CDN keeps /api/board-schools as long). */
 export const CATALOG_TTL_MS = 5 * 60_000;
+/**
+ * The longest one read may take. A slow or sleeping database must not hold a
+ * page (or the build's prerender, which gives up at 15 seconds): past this
+ * the read counts as failed and the page draws plain cars.
+ */
+export const CATALOG_READ_TIMEOUT_MS = 8_000;
 
 type Read = {
   list: readonly Sponsor[];
@@ -41,6 +48,13 @@ async function read(): Promise<Read> {
     env.SUPABASE_PUBLISHABLE_KEY,
     {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) =>
+          fetch(input, {
+            ...init,
+            signal: AbortSignal.timeout(CATALOG_READ_TIMEOUT_MS),
+          }),
+      },
     },
   );
   const rows = await getBoardSchools(client);
