@@ -84,6 +84,7 @@
     "react-easy-crop": "^5.5.7",
     "react-hook-form": "^7.92.0",
     "react-router": "8.5.3",
+    "recharts": "^3.11.3",
     "remix-hook-form": "^7.3.0",
     "remix-toast": "^4.0.0",
     "remix-utils": "^10.0.1",

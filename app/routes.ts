@@ -160,6 +160,10 @@ export default [
         ]),
       ]),
       // The list, and "New school" as a modal route over it.
+      // Learners (owner, 2026-11-30): everyone, one in full, the numbers.
+      route("learners", "routes/console/learners.tsx"),
+      route("learners/:userId", "routes/console/learner.tsx"),
+      route("insights", "routes/console/insights.tsx"),
       route("schools", "routes/console/schools.tsx", [
         route("new", "routes/console/school-new.tsx"),
       ]),

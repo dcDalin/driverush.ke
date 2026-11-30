@@ -1382,6 +1382,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      platform_daily_stats: {
+        Row: {
+          active_learners: number;
+          attempts: number;
+          day: string;
+          levels_done: number;
+          minutes: number;
+          paying_learners: number;
+          ready_learners: number;
+          signups: number;
+          taken_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active_learners?: number;
+          attempts?: number;
+          day: string;
+          levels_done?: number;
+          minutes?: number;
+          paying_learners?: number;
+          ready_learners?: number;
+          signups?: number;
+          taken_at?: string;
+        };
+        Update: {
+          active_learners?: number;
+          attempts?: number;
+          day?: string;
+          levels_done?: number;
+          minutes?: number;
+          paying_learners?: number;
+          ready_learners?: number;
+          signups?: number;
+          taken_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -2094,6 +2131,8 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_learner_detail: { Args: { p_user_id: string }; Returns: Json };
+      admin_learning_metrics: { Args: { p_days?: number }; Returns: Json };
       admin_list_bank_requests: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2104,6 +2143,35 @@ export type Database = {
           requested_by_email: string;
           school_id: string;
           school_name: string;
+        }[];
+      };
+      admin_list_learners: {
+        Args: {
+          p_activity?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_paid?: string;
+          p_school?: string;
+          p_scope?: string;
+          p_search?: string;
+          p_sort?: string;
+        };
+        Returns: {
+          email: string;
+          full_name: string;
+          joined_at: string;
+          last_active_at: string;
+          levels_done: number;
+          levels_total: number;
+          paying: boolean;
+          readiness: number;
+          ready: boolean;
+          schools: string[];
+          signs_mastered: number;
+          streak_days: number;
+          total_count: number;
+          total_seconds: number;
+          user_id: string;
         }[];
       };
       admin_list_payments: {
@@ -2362,6 +2430,7 @@ export type Database = {
           school_slug: string;
         }[];
       };
+      progress_nightly: { Args: Record<PropertyKey, never>; Returns: Json };
       record_learner_events: {
         Args: { p_events: Json; p_sent_at: string };
         Returns: Json;

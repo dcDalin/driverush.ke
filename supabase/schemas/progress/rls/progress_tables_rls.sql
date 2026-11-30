@@ -48,3 +48,8 @@ alter table public.learner_track_summary enable row level security;
 create policy "learner_track_summary: staff read"
   on public.learner_track_summary for select to authenticated
   using ((select private.is_staff()));
+
+alter table public.platform_daily_stats enable row level security;
+create policy "platform_daily_stats: staff read"
+  on public.platform_daily_stats for select to authenticated
+  using ((select private.is_staff()));

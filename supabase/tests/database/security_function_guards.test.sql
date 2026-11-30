@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(106);
+select plan(110);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -24,6 +24,7 @@ insert into probed values
   ('school_add_student'), ('school_release_student'), ('school_cancel_student_invite'),
   ('school_move_student_branch'), ('school_student_progress'), ('school_members_list'),
   ('school_roster'), ('school_student_detail'), ('school_class_overview'),
+  ('admin_list_learners'), ('admin_learner_detail'), ('admin_learning_metrics'),
   ('learner_accept_school_link'), ('learner_decline_school_link'), ('my_entitlement'),
   ('school_update_profile'), ('school_update_branch_details'),
   ('admin_livery_draft_get'), ('admin_publish_livery'), ('admin_retire_livery'),
@@ -120,6 +121,14 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_s
   'a student who is not the school''s is not found');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.school_class_overview(%L)', pg_temp.w('school_a'))), '42501',
   'a learner cannot read a school''s class overview');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_learners()'), '42501',
+  'a school owner cannot list every learner');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.admin_learner_detail(%L)', pg_temp.w('learner_a2'))), '42501',
+  'a learner cannot read another learner in full');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select public.admin_learning_metrics(30)'), '42501',
+  'a school owner cannot read the platform''s numbers');
+select is(tests.sqlstate_as('otp:' || pg_temp.w('su'), 'select count(*) from public.admin_list_learners()'), '42501',
+  'nor can staff on an emailed-code session');
 
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_members_list(%L)', pg_temp.w('school_a'))), '42501',
   'a learner cannot read a school''s team');

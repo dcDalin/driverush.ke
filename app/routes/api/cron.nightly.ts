@@ -8,11 +8,14 @@
  *     so a missed webhook never leaves a paid learner without their pass
  *     (`lib/cron/reconcile.server.ts`);
  *   - the books: each running pass's revenue earned today, and Paystack's
- *     payouts of the last week (`lib/cron/ledger.server.ts`).
+ *     payouts of the last week (`lib/cron/ledger.server.ts`);
+ *   - progress: stale summaries refreshed, raw events past 180 days pruned,
+ *     yesterday's platform numbers kept (`lib/cron/progress.server.ts`).
  */
 import { timingSafeEqual } from "node:crypto";
 
 import { importPayouts, recogniseRevenue } from "~/lib/cron/ledger.server";
+import { progressNightly } from "~/lib/cron/progress.server";
 import { reconcilePendingPayments } from "~/lib/cron/reconcile.server";
 
 import type { Route } from "./+types/cron.nightly";
@@ -33,8 +36,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   // before the night's revenue is earned.
   const payouts = await importPayouts();
   const revenue = await recogniseRevenue();
+  const progress = await progressNightly();
   return Response.json(
-    { ok: true, pending, payouts, revenue },
+    { ok: true, pending, payouts, revenue, progress },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

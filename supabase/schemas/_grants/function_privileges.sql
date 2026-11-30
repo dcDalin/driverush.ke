@@ -187,3 +187,9 @@ grant execute on function public.admin_close_period(date, text) to authenticated
 grant execute on function private.admin_close_period(date, text) to authenticated;
 grant execute on function public.admin_reopen_period(date, text) to authenticated;
 grant execute on function private.admin_reopen_period(date, text) to authenticated;
+grant execute on function public.admin_list_learners(text, uuid, text, text, text, text, integer, integer) to authenticated;
+grant execute on function private.admin_list_learners(text, uuid, text, text, text, text, integer, integer) to authenticated;
+grant execute on function public.admin_learner_detail(uuid) to authenticated;
+grant execute on function private.admin_learner_detail(uuid) to authenticated;
+grant execute on function public.admin_learning_metrics(integer) to authenticated;
+grant execute on function private.admin_learning_metrics(integer) to authenticated;

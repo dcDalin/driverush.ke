@@ -128,3 +128,21 @@ export const ConsoleActionSchema = z.discriminatedUnion("intent", [
     role: z.enum(["driverush_admin", "driverush_su"]),
   }),
 ]);
+
+/** The console's Learners list, all in the address; a bad value falls back. */
+export const LearnerFiltersSchema = z.object({
+  q: z.string().trim().max(80).catch(""),
+  school: z.uuid().nullable().catch(null),
+  scope: z.enum(["any", "school", "none"]).catch("any"),
+  activity: z.enum(["any", "active", "inactive", "never"]).catch("any"),
+  paid: z.enum(["any", "yes", "no"]).catch("any"),
+  sort: z
+    .enum(["recent", "joined", "readiness", "time", "name"])
+    .catch("recent"),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+
+/** The Insights period, in days. */
+export const InsightsPeriodSchema = z.object({
+  period: z.enum(["7", "30", "90"]).catch("30"),
+});

@@ -4,16 +4,19 @@
  * link into the page that owns each, this month's money, and the newest
  * schools. It adds nothing of its own; every figure opens the page behind it.
  */
-import { data, Link } from "react-router";
+import * as React from "react";
+import { Await, data, Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
 import {
   ArrowRightIcon,
+  LearnerIcon,
   PlusIcon,
   SchoolIcon,
   StarIcon,
   WalletIcon,
 } from "~/components/brand/icons";
+import { TrafficLoader } from "~/components/brand/traffic-loader";
 import {
   BankRequests,
   PaymentTotalsGrid,
@@ -28,6 +31,7 @@ import {
 } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { getPaymentTotals, listBankRequests } from "~/database/billing/school";
+import { getLearningMetrics } from "~/database/console/learners";
 import {
   countConsoleSchools,
   listConsoleSchools,
@@ -62,6 +66,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   ]);
   return data(
     {
+      // Learning this week, streamed (the page draws first).
+      learning: getLearningMetrics(supabase, 7),
       schools: { ...counts, latest: newest.schools.slice(0, LATEST) },
       bankRequests,
       // Newest month first; the overview shows only this month.
@@ -166,6 +172,62 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
             to="/console/payments"
           />
         </div>
+      </Section>
+
+      <Section
+        title="Learners this week"
+        actions={
+          <Link
+            to="/console/insights"
+            prefetch="intent"
+            className="text-[13px] font-semibold text-rush underline-offset-2 hover:underline"
+          >
+            Insights
+          </Link>
+        }
+      >
+        <React.Suspense
+          fallback={
+            <div className="flex justify-center rounded-lg border border-line bg-surface py-8">
+              <TrafficLoader size="sm" aria-label="Reading learners" />
+            </div>
+          }
+        >
+          <Await
+            resolve={loaderData.learning}
+            errorElement={
+              <p className="m-0 text-[14px] text-ink-3">
+                Did not load. Reload to try again.
+              </p>
+            }
+          >
+            {(m) => (
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <StatTile
+                  label="Active learners"
+                  icon={LearnerIcon}
+                  value={m.activity.week}
+                  note="practised in the last 7 days"
+                  to="/console/learners?activity=active"
+                />
+                <StatTile
+                  label="Sign-ups"
+                  icon={LearnerIcon}
+                  value={m.growth.signups}
+                  note="in the last 7 days"
+                  to="/console/learners?sort=joined"
+                />
+                <StatTile
+                  label="Ready for the test"
+                  icon={StarIcon}
+                  value={m.outcomes.ready_now}
+                  note="80% readiness or more"
+                  to="/console/insights"
+                />
+              </div>
+            )}
+          </Await>
+        </React.Suspense>
       </Section>
 
       <Section

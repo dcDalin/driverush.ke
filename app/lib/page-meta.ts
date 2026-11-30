@@ -301,6 +301,19 @@ const ROUTES: Record<string, Entry> = {
     group: "Console",
     path: "/console/staff/grant",
   },
+  "routes/console/learners": {
+    group: "Console",
+    path: "/console/learners",
+  },
+  "routes/console/learner": {
+    group: "Console",
+    template: "/console/learners/:userId",
+    path: "/console/learners/:userId",
+  },
+  "routes/console/insights": {
+    group: "Console",
+    path: "/console/insights",
+  },
   "routes/school/overview": {
     group: "School dashboard",
     template: "/school/:schoolId",

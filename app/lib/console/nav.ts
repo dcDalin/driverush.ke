@@ -7,8 +7,10 @@ import {
   BookIcon,
   GridIcon,
   type IconDef,
+  LearnerIcon,
   PeopleIcon,
   SchoolIcon,
+  StarIcon,
   WalletIcon,
 } from "~/components/brand/icons";
 
@@ -53,6 +55,27 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: SchoolIcon,
         description:
           "Every driving school: set-up, hand-over, liveries, sponsorship.",
+      },
+    ],
+  },
+  {
+    label: "Learners",
+    pages: [
+      {
+        id: "learners",
+        label: "Learners",
+        to: "/console/learners",
+        icon: LearnerIcon,
+        description:
+          "Every learner, with or without a school: practice, passes, schools.",
+      },
+      {
+        id: "insights",
+        label: "Insights",
+        to: "/console/insights",
+        icon: StarIcon,
+        description:
+          "Active learners, growth, the course funnel, outcomes, retention, schools.",
       },
     ],
   },
