@@ -42,11 +42,16 @@
  *                                 without it they are @staging.driverush.test
  *                                 (no mail is delivered).
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import sharp from "sharp";
 
 import type { Database } from "~/database/types";
+
+const ROOT = join(import.meta.dirname, "..");
 
 type Client = ReturnType<typeof createClient<Database>>;
 
@@ -198,6 +203,15 @@ async function seed(
   s: Awaited<ReturnType<typeof settings>>,
 ) {
   const signIn = signer(s);
+
+  // The course catalog first (the deploy loads it too; a reset empties it).
+  const catalog = JSON.parse(
+    readFileSync(join(ROOT, "supabase", "catalog", "catalog.json"), "utf8"),
+  ) as unknown;
+  const synced = await service.rpc("sync_course_catalog", {
+    p_catalog: catalog as never,
+  });
+  if (synced.error) throw new Error(`catalog: ${synced.error.message}`);
 
   // People who have an account from the start. Learners who join on sign-up
   // get theirs after the school adds them (below).

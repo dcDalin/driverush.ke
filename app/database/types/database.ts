@@ -9,6 +9,243 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      catalog_challenges: {
+        Row: {
+          content_hash: string;
+          id: string;
+          kind: string;
+          retired_at: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_hash: string;
+          id: string;
+          kind: string;
+          retired_at?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          content_hash?: string;
+          id?: string;
+          kind?: string;
+          retired_at?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      catalog_courses: {
+        Row: {
+          id: string;
+          position: number;
+          retired_at: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          position: number;
+          retired_at?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          position?: number;
+          retired_at?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      catalog_level_aliases: {
+        Row: {
+          alias: string;
+          level_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alias: string;
+          level_id: string;
+        };
+        Update: {
+          alias?: string;
+          level_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_level_aliases_level_id_fkey";
+            columns: ["level_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_levels";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      catalog_levels: {
+        Row: {
+          challenge_id: string | null;
+          content_hash: string;
+          course_id: string;
+          difficulty: string;
+          id: string;
+          kind: Database["public"]["Enums"]["level_kind"];
+          lesson_id: string | null;
+          n: number;
+          position: number;
+          retired_at: string | null;
+          revision: number;
+          title: string;
+          unit_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenge_id?: string | null;
+          content_hash: string;
+          course_id: string;
+          difficulty: string;
+          id: string;
+          kind: Database["public"]["Enums"]["level_kind"];
+          lesson_id?: string | null;
+          n: number;
+          position: number;
+          retired_at?: string | null;
+          revision?: number;
+          title: string;
+          unit_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          challenge_id?: string | null;
+          content_hash?: string;
+          course_id?: string;
+          difficulty?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["level_kind"];
+          lesson_id?: string | null;
+          n?: number;
+          position?: number;
+          retired_at?: string | null;
+          revision?: number;
+          title?: string;
+          unit_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_levels_challenge_id_fkey";
+            columns: ["challenge_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_challenges";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "catalog_levels_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "catalog_levels_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_units";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      catalog_meta: {
+        Row: {
+          hash: string;
+          id: boolean;
+          synced_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hash: string;
+          id?: boolean;
+          synced_at?: string;
+        };
+        Update: {
+          hash?: string;
+          id?: boolean;
+          synced_at?: string;
+        };
+        Relationships: [];
+      };
+      catalog_signs: {
+        Row: {
+          category: string;
+          code: string;
+          name: string;
+          pelican_id: string | null;
+          retired_at: string | null;
+          signs3d_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          code: string;
+          name: string;
+          pelican_id?: string | null;
+          retired_at?: string | null;
+          signs3d_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string;
+          code?: string;
+          name?: string;
+          pelican_id?: string | null;
+          retired_at?: string | null;
+          signs3d_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      catalog_units: {
+        Row: {
+          course_id: string;
+          id: string;
+          position: number;
+          retired_at: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          course_id: string;
+          id: string;
+          position: number;
+          retired_at?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          course_id?: string;
+          id?: string;
+          position?: number;
+          retired_at?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_units_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_courses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       journal_entries: {
         Row: {
           book_id: string;
@@ -1779,6 +2016,7 @@ export type Database = {
           school_name: string;
         }[];
       };
+      sync_course_catalog: { Args: { p_catalog: Json }; Returns: Json };
     };
     Enums: {
       app_role: "driverush_su" | "driverush_admin" | "user";
@@ -1794,6 +2032,7 @@ export type Database = {
       ledger_account_type:
         "asset" | "liability" | "equity" | "revenue" | "expense";
       ledger_side: "debit" | "credit";
+      level_kind: "warmup" | "slides" | "lanes" | "watch" | "drive" | "mock";
       link_end_reason: "released" | "left";
       livery_status: "draft" | "live" | "retired";
       payment_status: "pending" | "succeeded" | "failed" | "refunded";
@@ -1948,6 +2187,7 @@ export const Constants = {
         "expense",
       ],
       ledger_side: ["debit", "credit"],
+      level_kind: ["warmup", "slides", "lanes", "watch", "drive", "mock"],
       link_end_reason: ["released", "left"],
       livery_status: ["draft", "live", "retired"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],

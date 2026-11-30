@@ -1,0 +1,59 @@
+/**
+ * `npm run catalog:build`: writes the course catalog from the code
+ * (`app/lib/progress/catalog-build.server.ts`), next to the last one
+ * committed, so revisions and retirements carry over:
+ *
+ *   supabase/catalog/catalog.json              the catalog (committed)
+ *   supabase/seeds/catalog.sql                 loads it on `db:reset`
+ *   app/lib/progress/catalog-revisions.gen.ts  each level's revision, for events
+ *
+ * Run it after changing a level, a driving task or a sign, and commit all
+ * three. `catalog.test.ts` fails until you do.
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import {
+  buildCatalog,
+  type Catalog,
+} from "../app/lib/progress/catalog-build.server";
+
+const root = join(import.meta.dirname, "..");
+const jsonPath = join(root, "supabase/catalog/catalog.json");
+const previous: Catalog | null = existsSync(jsonPath)
+  ? (JSON.parse(readFileSync(jsonPath, "utf8")) as Catalog)
+  : null;
+
+const catalog = buildCatalog(previous);
+writeFileSync(jsonPath, `${JSON.stringify(catalog, null, 2)}\n`);
+
+const quote = "$catalog$";
+writeFileSync(
+  join(root, "supabase/seeds/catalog.sql"),
+  [
+    "-- The course catalog (supabase/catalog/catalog.json), loaded on every",
+    "-- `db:reset` before the demo people. Written by `npm run catalog:build`;",
+    "-- never edit by hand. Hosted projects get it from the deploy workflow.",
+    `select private.catalog_sync(${quote}${JSON.stringify(catalog)}${quote}::jsonb);`,
+    "",
+  ].join("\n"),
+);
+
+const revisions = Object.fromEntries(
+  catalog.levels.filter((l) => !l.retired).map((l) => [l.id, l.revision]),
+);
+writeFileSync(
+  join(root, "app/lib/progress/catalog-revisions.gen.ts"),
+  [
+    "// Written by `npm run catalog:build` from supabase/catalog/catalog.json.",
+    "// Each level's revision, sent with its events. Never edit by hand.",
+    `export const CATALOG_HASH = ${JSON.stringify(catalog.hash)};`,
+    "",
+    `export const LEVEL_REVISIONS: Readonly<Record<string, number>> = ${JSON.stringify(revisions, null, 2)};`,
+    "",
+  ].join("\n"),
+);
+
+console.log(
+  `Catalog ${catalog.hash}: ${catalog.levels.length} levels, ${catalog.challenges.length} tasks, ${catalog.signs.length} signs, ${catalog.aliases.length} aliases.`,
+);

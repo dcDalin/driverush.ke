@@ -29,13 +29,23 @@ const SEED_FILES = [
 ];
 
 describe("seeds stay local", () => {
-  it("db reset runs only local_demo.sql", () => {
+  it("db reset runs only the course catalog and local_demo.sql", () => {
     const config = read("supabase/config.toml");
     const block = config.slice(config.indexOf("[db.seed]"));
     const paths = block.match(/sql_paths\s*=\s*\[([^\]]*)\]/)?.[1];
     expect(paths?.split(",").map((p) => p.trim().replace(/"/g, ""))).toEqual([
+      "./seeds/catalog.sql",
       "./seeds/local_demo.sql",
     ]);
+  });
+
+  it("catalog.sql only loads the course catalog (safe on any database)", () => {
+    const sql = read("supabase/seeds/catalog.sql")
+      .replace(/--.*$/gm, "")
+      .trim();
+    expect(sql).toMatch(
+      /^select private\.catalog_sync\(\$catalog\$\{.*\}\$catalog\$::jsonb\);$/s,
+    );
   });
 
   it("local_demo.sql checks is_local_stack before it writes anything", () => {

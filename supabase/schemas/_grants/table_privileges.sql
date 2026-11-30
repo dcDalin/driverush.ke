@@ -50,6 +50,9 @@ grant delete on public.school_liveries to authenticated;
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
 grant select on public.learner_tracks to authenticated;
+grant select on public.catalog_courses, public.catalog_units, public.catalog_challenges,
+  public.catalog_levels, public.catalog_level_aliases, public.catalog_signs,
+  public.catalog_meta to authenticated;
 -- Payments: every column but the raw Paystack bodies, the checkout page and
 -- the payer's account id (an owner reads the school's payments; the payer's
 -- email comes from school_earnings): the pen test, 2026-11-28.

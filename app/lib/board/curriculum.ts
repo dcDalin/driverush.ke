@@ -36,6 +36,13 @@ type LevelBase = {
   id: string;
   title: string;
   difficulty: LevelDifficulty;
+  /**
+   * The ids this level had before (renamed, or split from an older level).
+   * Finishing an older one counts, a link to it opens this level, and the
+   * database's course catalog keeps them as aliases, so no progress is lost
+   * when the course changes (`npm run catalog:build`).
+   */
+  formerly?: string | readonly string[];
 };
 
 export type LevelDef =
@@ -44,15 +51,12 @@ export type LevelDef =
   | (LevelBase & { kind: "slides"; slides: readonly SlideRef[] })
   /**
    * The lanes of one road into the roundabout, and where each may go: every
-   * lane, or only `lanes` (counted from the kerb). `formerly` is the id of an
-   * older level that covered these cars: finishing it counts, and a link to
-   * it opens the first level that took its place.
+   * lane, or only `lanes` (counted from the kerb).
    */
   | (LevelBase & {
       kind: "lanes";
       arm: "S" | "N" | "W" | "E";
       lanes?: readonly number[];
-      formerly?: string;
     })
   /** A lesson from `lessons.ts`, driven by a car a step at a time. */
   | (LevelBase & { kind: "watch"; lesson: string })
@@ -461,12 +465,20 @@ export const COURSE_LEVELS: readonly Level[] = ALL_LEVELS.filter(
 );
 export const MOCK_LEVEL_ID = "mock-test";
 
+/** The ids a level had before (`formerly`), as a list. */
+export function formerIds(
+  level: Pick<LevelBase, "formerly">,
+): readonly string[] {
+  if (!level.formerly) return [];
+  return typeof level.formerly === "string" ? [level.formerly] : level.formerly;
+}
+
 export function levelById(id: string | null | undefined): Level | undefined {
   if (!id) return undefined;
   return (
     ALL_LEVELS.find((l) => l.id === id) ??
-    // An old link to a level since split: the first of its parts.
-    ALL_LEVELS.find((l) => l.kind === "lanes" && l.formerly === id)
+    // An old link to a level since renamed or split: the first of its parts.
+    ALL_LEVELS.find((l) => formerIds(l).includes(id))
   );
 }
 
@@ -490,6 +502,14 @@ export const DAILY_GOAL = 3;
 /** How a finished "slides" or "lanes" level is written in `learned`. */
 export const learnedKey = (level: Level) => `lv:${level.id}`;
 
+/** Finished under its id or any id it had before. */
+function learnedAny(level: Level, saved: CourseProgress): boolean {
+  if (!saved.learned) return false;
+  return [level.id, ...formerIds(level)].some((id) =>
+    saved.learned!.includes(`lv:${id}`),
+  );
+}
+
 /**
  * Done means: read to the last card, watched to the end, or driven to a pass.
  * Lessons watched and tasks passed before there were levels count too.
@@ -505,16 +525,11 @@ export function levelDone(level: Level, saved: CourseProgress): boolean {
     case "warmup":
       // Anyone who has passed a driving task has had their first drive.
       return (
-        Boolean(saved.learned?.includes(learnedKey(level))) ||
+        learnedAny(level, saved) ||
         Object.values(saved.bestStars).some((stars) => stars > 0)
       );
-    case "lanes":
-      return Boolean(
-        saved.learned?.includes(learnedKey(level)) ||
-        (level.formerly && saved.learned?.includes(`lv:${level.formerly}`)),
-      );
     default:
-      return Boolean(saved.learned?.includes(learnedKey(level)));
+      return learnedAny(level, saved);
   }
 }
 

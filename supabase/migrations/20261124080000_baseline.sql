@@ -1087,6 +1087,18 @@ create index school_invite_declines_user_idx on public.school_invite_declines (u
 comment on table public.school_invite_declines is
   'A learner''s decline of a school invite, private to the learner (the school sees it as unanswered).';
 
+-- ── supabase/schemas/progress/enums/progress_enums.sql
+-- ===================================================
+-- ENUMS: progress
+-- ===================================================
+-- The kinds of level in a course (`app/lib/board/curriculum.ts`): the first
+-- drive, cards to read, a road's lanes, a route to watch, a task to drive,
+-- and the mixed mock test.
+create type public.level_kind as enum ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock');
+
+comment on type public.level_kind is
+  'A course level''s kind: warmup, slides, lanes, watch, drive or mock.';
+
 -- ── supabase/schemas/progress/tables/learner_progress.sql
 -- ===================================================
 -- TABLE: public.learner_progress
@@ -1118,6 +1130,103 @@ create index learner_progress_track_user_idx on public.learner_progress (track_i
 
 comment on table public.learner_progress is
   'A learner''s saved progress, one row per app store and track (the board per track, the rest on the own track).';
+
+-- ── supabase/schemas/progress/tables/catalog.sql
+-- ===================================================
+-- TABLES: the course catalog (owner, 2026-11-30)
+-- ===================================================
+-- Every course, unit, level, driving task and road sign, kept in step with
+-- the code that defines them (`supabase/catalog/catalog.json`, written by
+-- `npm run catalog:build`, loaded by `private.catalog_sync` from the deploy
+-- and the seeds). Progress is stored per level and per sign against these
+-- ids, so the course can change without losing anyone's progress:
+--   revision    goes up when what a level teaches or asks changes
+--   retired_at  set when it left the course; its rows and progress stay
+--   aliases     the ids a level had before, folded in when progress arrives
+-- The catalog is data, not schema: a content change never needs a migration.
+
+create table public.catalog_courses (
+  id text primary key check (id ~ '^[a-z][a-z0-9-]{1,39}$'),
+  title text not null check (char_length(title) between 1 and 120),
+  position smallint not null,
+  retired_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table public.catalog_units (
+  id text primary key check (id ~ '^[a-z][a-z0-9-]{1,39}$'),
+  course_id text not null references public.catalog_courses (id),
+  title text not null check (char_length(title) between 1 and 120),
+  position smallint not null,
+  retired_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+create index catalog_units_course_idx on public.catalog_units (course_id, position);
+
+create table public.catalog_challenges (
+  id text primary key check (char_length(id) between 1 and 80),
+  title text not null check (char_length(title) between 1 and 160),
+  kind text not null check (kind in ('turn', 'route')),
+  content_hash text not null,
+  retired_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table public.catalog_levels (
+  id text primary key check (char_length(id) between 1 and 80),
+  course_id text not null references public.catalog_courses (id),
+  unit_id text not null references public.catalog_units (id),
+  n smallint not null,
+  position smallint not null,
+  kind public.level_kind not null,
+  title text not null check (char_length(title) between 1 and 160),
+  difficulty text not null,
+  challenge_id text references public.catalog_challenges (id),
+  lesson_id text,
+  revision smallint not null default 1 check (revision >= 1),
+  content_hash text not null,
+  retired_at timestamptz,
+  updated_at timestamptz not null default now(),
+  check ((kind = 'drive') = (challenge_id is not null))
+);
+create index catalog_levels_course_idx on public.catalog_levels (course_id, position);
+create index catalog_levels_unit_idx on public.catalog_levels (unit_id);
+create index catalog_levels_challenge_idx on public.catalog_levels (challenge_id);
+
+-- An id a level had before; one old id may have become several levels.
+create table public.catalog_level_aliases (
+  alias text not null check (char_length(alias) between 1 and 80),
+  level_id text not null references public.catalog_levels (id) on delete cascade,
+  primary key (alias, level_id)
+);
+create index catalog_level_aliases_level_idx on public.catalog_level_aliases (level_id);
+
+-- A road sign, by its code (W.1), with its id in each trainer.
+create table public.catalog_signs (
+  code text primary key check (char_length(code) between 1 and 20),
+  name text not null check (char_length(name) between 1 and 160),
+  category text not null check (char_length(category) between 1 and 40),
+  pelican_id text unique,
+  signs3d_id text unique,
+  retired_at timestamptz,
+  updated_at timestamptz not null default now(),
+  check (pelican_id is not null or signs3d_id is not null)
+);
+
+-- The catalog last loaded: its hash, to compare with the code's.
+create table public.catalog_meta (
+  id boolean primary key default true check (id),
+  hash text not null,
+  synced_at timestamptz not null default now()
+);
+
+comment on table public.catalog_courses is 'Course catalog: the courses (the Model Town Board; later theory).';
+comment on table public.catalog_units is 'Course catalog: units of a course, in order.';
+comment on table public.catalog_challenges is 'Course catalog: the driving tasks, with a hash of what they ask.';
+comment on table public.catalog_levels is 'Course catalog: every level ever in a course, its revision, and whether it is retired.';
+comment on table public.catalog_level_aliases is 'Course catalog: ids levels had before (renamed or split), for folding old progress in.';
+comment on table public.catalog_signs is 'Course catalog: road signs by code, with their ids in each trainer.';
+comment on table public.catalog_meta is 'Course catalog: the hash of the catalog last loaded.';
 
 -- ── supabase/schemas/ledger/enums/ledger_enums.sql
 -- ===================================================
@@ -6353,6 +6462,167 @@ comment on function private.school_student_progress(uuid, uuid) is
 comment on function public.school_student_progress(uuid, uuid) is
   'School owner, admin (own branches) or staff: enrolled learners with their progress on this school''s track and its pass.';
 
+-- ── supabase/schemas/progress/functions/catalog_sync.sql
+-- ===================================================
+-- FUNCTIONS: loading the course catalog (owner, 2026-11-30)
+-- ===================================================
+
+-- Loads a catalog (supabase/catalog/catalog.json): upserts every course,
+-- unit, task, level and sign, sets or clears retired_at from the file, and
+-- replaces the aliases. Nothing is ever deleted: a level that left the course
+-- arrives marked retired. Returns what changed:
+--   {"levels": n, "changed_levels": [ids new or with a new revision or
+--    retirement], "course_set_changed": bool}
+-- Loading the same file twice changes nothing.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: supabase/seeds/catalog.sql (db:reset), the demo and staging seeds, scripts/catalog-push.ts (deploy), tests
+create or replace function private.catalog_sync(p_catalog jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_counted_before text[];
+  v_counted_after text[];
+  v_changed text[];
+begin
+  if jsonb_typeof(p_catalog) is distinct from 'object'
+     or jsonb_typeof(p_catalog -> 'levels') is distinct from 'array' then
+    raise exception 'bad_catalog' using errcode = 'P0001';
+  end if;
+
+  select coalesce(array_agg(id order by id), '{}') into v_counted_before
+    from public.catalog_levels where retired_at is null and kind <> 'mock';
+
+  insert into public.catalog_courses (id, title, position, retired_at)
+  select c ->> 'id', c ->> 'title', (c ->> 'position')::smallint, (c ->> 'retired')::timestamptz
+    from jsonb_array_elements(p_catalog -> 'courses') as c
+  on conflict (id) do update
+    set title = excluded.title, position = excluded.position, retired_at = excluded.retired_at,
+        updated_at = now()
+  where (catalog_courses.title, catalog_courses.position, catalog_courses.retired_at)
+        is distinct from (excluded.title, excluded.position, excluded.retired_at);
+
+  insert into public.catalog_units (id, course_id, title, position, retired_at)
+  select u ->> 'id', u ->> 'course', u ->> 'title', (u ->> 'position')::smallint, (u ->> 'retired')::timestamptz
+    from jsonb_array_elements(p_catalog -> 'units') as u
+  on conflict (id) do update
+    set course_id = excluded.course_id, title = excluded.title, position = excluded.position,
+        retired_at = excluded.retired_at, updated_at = now()
+  where (catalog_units.course_id, catalog_units.title, catalog_units.position, catalog_units.retired_at)
+        is distinct from (excluded.course_id, excluded.title, excluded.position, excluded.retired_at);
+
+  insert into public.catalog_challenges (id, title, kind, content_hash, retired_at)
+  select t ->> 'id', t ->> 'title', t ->> 'kind', t ->> 'hash', (t ->> 'retired')::timestamptz
+    from jsonb_array_elements(p_catalog -> 'challenges') as t
+  on conflict (id) do update
+    set title = excluded.title, kind = excluded.kind, content_hash = excluded.content_hash,
+        retired_at = excluded.retired_at, updated_at = now()
+  where (catalog_challenges.title, catalog_challenges.kind, catalog_challenges.content_hash, catalog_challenges.retired_at)
+        is distinct from (excluded.title, excluded.kind, excluded.content_hash, excluded.retired_at);
+
+  with incoming as (
+    select l ->> 'id' as id, l ->> 'course' as course_id, l ->> 'unit' as unit_id,
+           (l ->> 'n')::smallint as n, (l ->> 'position')::smallint as position,
+           (l ->> 'kind')::public.level_kind as kind, l ->> 'title' as title,
+           l ->> 'difficulty' as difficulty, l ->> 'challenge' as challenge_id,
+           l ->> 'lesson' as lesson_id, (l ->> 'revision')::smallint as revision,
+           l ->> 'hash' as content_hash, (l ->> 'retired')::timestamptz as retired_at
+      from jsonb_array_elements(p_catalog -> 'levels') as l
+  ),
+  changed as (
+    select i.id from incoming as i
+      left join public.catalog_levels as c on c.id = i.id
+     where c.id is null
+        or c.revision is distinct from i.revision
+        or c.retired_at is distinct from i.retired_at
+  ),
+  upserted as (
+    insert into public.catalog_levels (id, course_id, unit_id, n, position, kind, title, difficulty,
+                                       challenge_id, lesson_id, revision, content_hash, retired_at)
+    select id, course_id, unit_id, n, position, kind, title, difficulty,
+           challenge_id, lesson_id, revision, content_hash, retired_at
+      from incoming
+    on conflict (id) do update
+      set course_id = excluded.course_id, unit_id = excluded.unit_id, n = excluded.n,
+          position = excluded.position, kind = excluded.kind, title = excluded.title,
+          difficulty = excluded.difficulty, challenge_id = excluded.challenge_id,
+          lesson_id = excluded.lesson_id,
+          -- A revision never goes back, whatever a file says.
+          revision = greatest(catalog_levels.revision, excluded.revision),
+          content_hash = excluded.content_hash, retired_at = excluded.retired_at,
+          updated_at = now()
+    where (catalog_levels.unit_id, catalog_levels.n, catalog_levels.position, catalog_levels.kind,
+           catalog_levels.title, catalog_levels.difficulty, catalog_levels.challenge_id,
+           catalog_levels.lesson_id, catalog_levels.revision, catalog_levels.content_hash,
+           catalog_levels.retired_at)
+          is distinct from (excluded.unit_id, excluded.n, excluded.position, excluded.kind,
+           excluded.title, excluded.difficulty, excluded.challenge_id, excluded.lesson_id,
+           excluded.revision, excluded.content_hash, excluded.retired_at)
+    returning id
+  )
+  select coalesce(array_agg(id order by id), '{}') into v_changed from changed;
+
+  delete from public.catalog_level_aliases as a
+   where not exists (
+     select 1 from jsonb_array_elements(p_catalog -> 'aliases') as x
+      where x ->> 'alias' = a.alias and x ->> 'level' = a.level_id
+   );
+  insert into public.catalog_level_aliases (alias, level_id)
+  select x ->> 'alias', x ->> 'level' from jsonb_array_elements(p_catalog -> 'aliases') as x
+  on conflict do nothing;
+
+  insert into public.catalog_signs (code, name, category, pelican_id, signs3d_id, retired_at)
+  select s ->> 'code', s ->> 'name', s ->> 'category', s ->> 'pelican', s ->> 'signs3d',
+         (s ->> 'retired')::timestamptz
+    from jsonb_array_elements(p_catalog -> 'signs') as s
+  on conflict (code) do update
+    set name = excluded.name, category = excluded.category, pelican_id = excluded.pelican_id,
+        signs3d_id = excluded.signs3d_id, retired_at = excluded.retired_at, updated_at = now()
+  where (catalog_signs.name, catalog_signs.category, catalog_signs.pelican_id,
+         catalog_signs.signs3d_id, catalog_signs.retired_at)
+        is distinct from (excluded.name, excluded.category, excluded.pelican_id,
+         excluded.signs3d_id, excluded.retired_at);
+
+  insert into public.catalog_meta (id, hash, synced_at) values (true, p_catalog ->> 'hash', now())
+  on conflict (id) do update set hash = excluded.hash, synced_at = excluded.synced_at;
+
+  select coalesce(array_agg(id order by id), '{}') into v_counted_after
+    from public.catalog_levels where retired_at is null and kind <> 'mock';
+
+  return jsonb_build_object(
+    'levels', jsonb_array_length(p_catalog -> 'levels'),
+    'changed_levels', to_jsonb(v_changed),
+    'course_set_changed', v_counted_before is distinct from v_counted_after
+  );
+end;
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: scripts/catalog-push.ts (deploy)
+create or replace function public.sync_course_catalog(p_catalog jsonb)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.catalog_sync(p_catalog);
+$$;
+
+revoke all on function private.catalog_sync(jsonb) from public;
+revoke all on function public.sync_course_catalog(jsonb) from public;
+grant execute on function private.catalog_sync(jsonb) to service_role;
+grant execute on function public.sync_course_catalog(jsonb) to service_role;
+
+comment on function private.catalog_sync(jsonb) is
+  'Loads the course catalog: upserts courses, units, tasks, levels, aliases and signs; never deletes. Idempotent.';
+comment on function public.sync_course_catalog(jsonb) is
+  'Deploy: loads the course catalog (service role only).';
+
 -- ── supabase/schemas/ledger/functions/ledger_core.sql
 -- ===================================================
 -- FUNCTIONS: the ledger's core (books, charts, posting)
@@ -7943,6 +8213,49 @@ create policy "learner_progress: delete own"
   on public.learner_progress for delete to authenticated
   using (user_id = (select auth.uid()));
 
+-- ── supabase/schemas/progress/rls/catalog_rls.sql
+-- ===================================================
+-- ACCESS: the course catalog
+-- ===================================================
+-- Reads:  DriveRush staff. The app reads the catalog through owner-rights
+--         functions (progress reads); the levels themselves ship in code.
+-- Writes: No client: private.catalog_sync (service role: seeds, deploy).
+-- Grants: anon: none; authenticated: SELECT (staff only, by policy)
+alter table public.catalog_courses enable row level security;
+create policy "catalog_courses: staff read"
+  on public.catalog_courses for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.catalog_units enable row level security;
+create policy "catalog_units: staff read"
+  on public.catalog_units for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.catalog_challenges enable row level security;
+create policy "catalog_challenges: staff read"
+  on public.catalog_challenges for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.catalog_levels enable row level security;
+create policy "catalog_levels: staff read"
+  on public.catalog_levels for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.catalog_level_aliases enable row level security;
+create policy "catalog_level_aliases: staff read"
+  on public.catalog_level_aliases for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.catalog_signs enable row level security;
+create policy "catalog_signs: staff read"
+  on public.catalog_signs for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.catalog_meta enable row level security;
+create policy "catalog_meta: staff read"
+  on public.catalog_meta for select to authenticated
+  using ((select private.is_staff()));
+
 -- ── supabase/schemas/ledger/rls/ledger_rls.sql
 -- ===================================================
 -- ACCESS: the ledger tables
@@ -8335,6 +8648,9 @@ grant delete on public.school_liveries to authenticated;
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
 grant select on public.learner_tracks to authenticated;
+grant select on public.catalog_courses, public.catalog_units, public.catalog_challenges,
+  public.catalog_levels, public.catalog_level_aliases, public.catalog_signs,
+  public.catalog_meta to authenticated;
 -- Payments: every column but the raw Paystack bodies, the checkout page and
 -- the payer's account id (an owner reads the school's payments; the payer's
 -- email comes from school_earnings): the pen test, 2026-11-28.

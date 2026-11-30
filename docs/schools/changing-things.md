@@ -284,6 +284,30 @@ at checkout until the school sets a new one. Update the worked numbers in
 `supabase/tests/database/passes.test.sql` and `test/routes/passes.test.ts`,
 and the money rules in [payments.md](payments.md#the-money-owner-2026-11-25-and-2026-11-26).
 
+## 7b. Changing a level, a driving task or a sign
+
+The course lives in code (`app/lib/board/curriculum.ts`,
+`app/lib/board/challenges.ts`, the two signs files in `app/data/`). The
+database keeps a copy, the course catalog, so progress is stored per level
+and still counts when the course changes (owner, 2026-11-30).
+
+1. Change the code.
+2. Run `npm run catalog:build`. It rewrites `supabase/catalog/catalog.json`,
+   `supabase/seeds/catalog.sql` and `app/lib/progress/catalog-revisions.gen.ts`.
+   Commit all three; `app/lib/progress/catalog.test.ts` fails until you do.
+3. What the builder does for you:
+   - a level whose task, lesson, slides or lanes changed gets the next
+     **revision**; a new title or note does not;
+   - a level removed from the code stays in the catalog, **retired** with
+     the day it left: its progress is kept, and it no longer counts;
+   - a level **renamed or split** keeps its old id in `formerly` (on the
+     level, in `curriculum.ts`), which becomes an alias: old progress and old
+     links still find it.
+4. The deploy loads the new catalog (`scripts/catalog-push.ts`); locally,
+   `npm run db:reset` or `npm run db:seed` does.
+
+Never delete a level's old id without adding it to `formerly`.
+
 ## 8. Adding an email
 
 1. **Words.** A function in `app/lib/email/messages.ts` that returns the
