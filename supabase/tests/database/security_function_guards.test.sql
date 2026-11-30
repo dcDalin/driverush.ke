@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(114);
+select plan(119);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -36,7 +36,8 @@ insert into probed values
   ('school_resend_student_invite'), ('school_resend_member_invite'),
   ('my_school_invites'), ('learner_leave_school'), ('school_add_students'),
   ('my_tracks'), ('choose_track'), ('record_learner_events'), ('school_leave_as_admin'),
-  ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period');
+  ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period'),
+  ('school_student_history'), ('school_activity');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -288,6 +289,18 @@ select is(tests.sqlstate_as(pg_temp.w('su'), $$select public.admin_close_period(
   'DriveRush su closes a past month');
 
 -- ── Coverage ───────────────────────────────────────────────────────────
+-- ── The audit trail (owner, 2026-11-30) ─────────────────────────────────
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_student_history(%L, %L)', pg_temp.w('school_a'), pg_temp.w('link_a1'))), '42501',
+  'a learner cannot read a student''s history, even their own');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_student_history(%L, %L)', pg_temp.w('school_a'), pg_temp.w('link_a1'))), '42501',
+  'another school''s owner cannot read a student''s history');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_activity(%L)', pg_temp.w('school_a'))), '42501',
+  'a learner cannot read a school''s activity');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select count(*) from public.school_activity(%L)', pg_temp.w('school_a'))), '42501',
+  'another school''s admin cannot read a school''s activity');
+select is(tests.sqlstate_as('anon', format('select count(*) from public.school_activity(%L)', pg_temp.w('school_a'))), '42501',
+  'anon cannot read a school''s activity');
+
 select is_empty(
   $$ select fn from tests.function_access
       where access in ('anon', 'authenticated') and guard not in ('none', 'public')

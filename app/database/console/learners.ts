@@ -152,6 +152,9 @@ export type LearningMetrics = {
     active_week: number;
     avg_readiness: number;
     ready: number;
+    /** Enrolled on their own with the school's code, or invited by it. */
+    self_joined: number;
+    invited: number;
     passes: number;
     revenue_kes: number;
   }[];

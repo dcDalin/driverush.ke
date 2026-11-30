@@ -78,6 +78,10 @@ schema_paths = [
   './schemas/students/tables/school_student_links.sql',
   './schemas/students/tables/school_invite_declines.sql',
 
+  # audit: who did what in a school (owner, 2026-11-30)
+  './schemas/audit/enums/audit_enums.sql',
+  './schemas/audit/tables/school_audit_events.sql',
+
   # progress: the learner's saved progress, one row per app store; the
   # course catalog progress is counted against
   './schemas/progress/enums/progress_enums.sql',
@@ -96,6 +100,7 @@ schema_paths = [
   './schemas/profiles/functions/custom_access_token_hook.sql',
   './schemas/schools/functions/school_access.sql',
   './schemas/schools/functions/admin_limit.sql',
+  './schemas/audit/functions/audit.sql',
   './schemas/students/functions/link_lifecycle.sql',
   './schemas/billing/functions/learner_tracks.sql',
   './schemas/profiles/functions/match_pending_invites.sql',
@@ -137,6 +142,7 @@ schema_paths = [
   './schemas/schools/rls/schools_rls.sql',
   './schemas/billing/rls/billing_rls.sql',
   './schemas/students/rls/school_student_links_rls.sql',
+  './schemas/audit/rls/audit_rls.sql',
   './schemas/progress/rls/learner_progress_rls.sql',
   './schemas/progress/rls/catalog_rls.sql',
   './schemas/progress/rls/progress_tables_rls.sql',

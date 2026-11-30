@@ -1040,6 +1040,15 @@ create type public.link_end_reason as enum ('released', 'left');
 comment on type public.link_end_reason is
   'Why an enrolment ended: the school released the learner, or the learner left.';
 
+-- How a learner came to a school (owner, 2026-11-30): invited by an owner or
+-- admin (invite), added with a class at once (bulk), or found the school and
+-- paid on their own with its code (school_code: self-onboarded, no one added
+-- them).
+create type public.enrolment_source as enum ('invite', 'bulk', 'school_code');
+
+comment on type public.enrolment_source is
+  'How a learner came to a school: invite (added by an owner or admin), bulk (a class at once), school_code (on their own).';
+
 -- ── supabase/schemas/students/tables/school_student_links.sql
 -- ===================================================
 -- TABLE: public.school_student_links
@@ -1064,6 +1073,9 @@ create table public.school_student_links (
   status public.student_link_status not null default 'pending',
   added_by uuid references auth.users (id) on delete set null,
   added_at timestamptz not null default now(),
+  -- How they came (owner, 2026-11-30): an invite or a class added by
+  -- added_by, or on their own with the school's code (added_by null).
+  source public.enrolment_source not null default 'invite',
   starts_at timestamptz,
   ended_at timestamptz,
   end_reason public.link_end_reason,
@@ -1075,6 +1087,8 @@ create table public.school_student_links (
   last_sent_at timestamptz not null default now(),
   foreign key (branch_id, school_id)
     references public.school_branches (id, school_id),
+  -- Self-onboarded: no one added them.
+  check (source <> 'school_code' or added_by is null),
   -- The dates each status carries.
   check (
     case status
@@ -1099,6 +1113,8 @@ create unique index school_student_links_open_idx
 create index school_student_links_email_idx
   on public.school_student_links (email) where status = 'pending';
 -- Covers the (branch_id, school_id) foreign key and a branch's list by status.
+create index school_student_links_source_idx
+  on public.school_student_links (school_id, source);
 create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx
@@ -1129,6 +1145,108 @@ create index school_invite_declines_user_idx on public.school_invite_declines (u
 
 comment on table public.school_invite_declines is
   'A learner''s decline of a school invite, private to the learner (the school sees it as unanswered).';
+
+-- ── supabase/schemas/audit/enums/audit_enums.sql
+-- ===================================================
+-- ENUMS: the school's audit trail
+-- ===================================================
+-- Who did what in a school (owner, 2026-11-30): every change to its
+-- students, team, branches, profile, price and bank, and every learner who
+-- joined, renewed or left. Values change only together with the functions
+-- that write them (in the same migration).
+
+create type public.school_audit_action as enum (
+  -- students
+  'student_invited',
+  'invite_resent',
+  'invite_withdrawn',
+  'student_moved',
+  'student_released',
+  -- learners
+  'learner_joined',
+  'pass_renewed',
+  'learner_left',
+  'learner_rejoined',
+  -- the team
+  'admin_invited',
+  'admin_invite_withdrawn',
+  'admin_joined',
+  'admin_declined',
+  'admin_branches_changed',
+  'admin_removed',
+  'admin_left',
+  'owner_changed',
+  -- the school
+  'branch_created',
+  'branch_updated',
+  'profile_updated',
+  'logo_changed',
+  'price_changed',
+  'bank_sent',
+  'bank_reviewed',
+  'livery_published',
+  'school_status_changed'
+);
+
+comment on type public.school_audit_action is
+  'What happened in a school, for its audit trail (school_audit_events).';
+
+create type public.audit_actor_role as enum ('owner', 'admin', 'staff', 'learner', 'system');
+
+comment on type public.audit_actor_role is
+  'Who did it, as they were then: the school''s owner or an admin, DriveRush staff, a learner, or the system (a payment, a job).';
+
+-- ── supabase/schemas/audit/tables/school_audit_events.sql
+-- ===================================================
+-- TABLE: public.school_audit_events
+-- ===================================================
+-- A school's audit trail (owner, 2026-11-30): one row per thing done, by
+-- whom, as they were then. Append-only: written by private.audit inside the
+-- function that made the change (same transaction), never by a client, and
+-- never changed or removed, by the owner either. Kept for good: rows are
+-- small (ids, and from/to values in detail, never text a client wrote).
+-- Read by the owner (all of their school), an admin (what they did) and
+-- staff (everything); a student's history through school_student_history.
+
+create table public.school_audit_events (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools (id) on delete cascade,
+  branch_id uuid references public.school_branches (id) on delete set null,
+  actor_id uuid references auth.users (id) on delete set null,
+  actor_role public.audit_actor_role not null,
+  action public.school_audit_action not null,
+  student_link_id uuid references public.school_student_links (id) on delete set null,
+  member_id uuid references public.school_members (id) on delete set null,
+  subject_user_id uuid references auth.users (id) on delete set null,
+  detail jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(detail) = 'object' and octet_length(detail::text) <= 1024),
+  -- The moment itself (clock_timestamp): rows of one transaction (a class
+  -- added at once) keep their order.
+  occurred_at timestamptz not null default clock_timestamp()
+);
+
+-- The activity page (newest first), an admin's own actions, a student's
+-- history; BRIN for range scans by time on a table that only grows.
+create index school_audit_events_school_idx
+  on public.school_audit_events (school_id, occurred_at desc);
+create index school_audit_events_actor_idx
+  on public.school_audit_events (actor_id, occurred_at desc);
+create index school_audit_events_link_idx
+  on public.school_audit_events (student_link_id, occurred_at)
+  where student_link_id is not null;
+create index school_audit_events_branch_idx
+  on public.school_audit_events (branch_id) where branch_id is not null;
+create index school_audit_events_member_idx
+  on public.school_audit_events (member_id) where member_id is not null;
+create index school_audit_events_subject_idx
+  on public.school_audit_events (subject_user_id) where subject_user_id is not null;
+create index school_audit_events_time_brin
+  on public.school_audit_events using brin (occurred_at);
+
+comment on table public.school_audit_events is
+  'A school''s audit trail: who did what, as they were then. Append-only; written by private.audit, never a client.';
+comment on column public.school_audit_events.detail is
+  'Ids and from/to values only (at most 1 KB), never text a client wrote.';
 
 -- ── supabase/schemas/progress/enums/progress_enums.sql
 -- ===================================================
@@ -1930,6 +2048,23 @@ as $$
   select m.school_id from public.school_members as m where m.user_id = auth.uid();
 $$;
 
+-- The schools the caller owns, for policies on what only an owner reads (the
+-- school's audit trail): evaluated once per query.
+--
+-- Access:  authenticated (evaluated as the caller inside policies)
+-- Guard:   public (answers for the caller)
+-- Callers: RLS policies (school_audit_events)
+create or replace function private.my_owned_school_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.school_id from public.school_members as m
+   where m.user_id = auth.uid() and m.role = 'owner';
+$$;
+
 -- Whether the caller works for this branch's school: its owner or any of its
 -- admins. An admin is still assigned to branches (school_member_branches),
 -- but that is only their default; they see and run every branch of their
@@ -2076,6 +2211,8 @@ revoke all on function private.owns_open_school(uuid) from public;
 revoke all on function private.can_manage_school(uuid) from public;
 revoke all on function private.can_manage_branch(uuid) from public;
 revoke all on function private.has_school_link(uuid) from public;
+revoke all on function private.my_school_ids() from public;
+revoke all on function private.my_owned_school_ids() from public;
 grant execute on function private.is_school_owner(uuid) to service_role;
 grant execute on function private.is_school_member(uuid) to service_role;
 grant execute on function private.can_see_branch(uuid) to service_role;
@@ -2083,6 +2220,8 @@ grant execute on function private.owns_open_school(uuid) to service_role;
 grant execute on function private.can_manage_school(uuid) to service_role;
 grant execute on function private.can_manage_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to service_role;
+grant execute on function private.my_school_ids() to service_role;
+grant execute on function private.my_owned_school_ids() to service_role;
 
 comment on function private.is_school_owner(uuid) is
   'Whether the caller owns this school (is its school su).';
@@ -2090,6 +2229,8 @@ comment on function private.is_school_member(uuid) is
   'Whether the caller is this school''s owner or one of its admins.';
 comment on function private.my_school_ids() is
   'The schools the caller runs (owner or admin), for policies: school_id in (select private.my_school_ids()).';
+comment on function private.my_owned_school_ids() is
+  'The schools the caller owns, for policies: school_id in (select private.my_owned_school_ids()).';
 comment on function private.can_see_branch(uuid) is
   'Whether the caller works for this branch''s school: its owner or any of its admins (an admin''s assigned branches are only their default).';
 comment on function private.owns_open_school(uuid) is
@@ -2184,6 +2325,294 @@ comment on function private.enforce_member_admin_limit() is
   'Trigger: a new or promoted school admin must fit within the 50.';
 comment on function private.enforce_invite_admin_limit() is
   'Trigger: a pending admin invite must fit within the 50.';
+
+-- ── supabase/schemas/audit/functions/audit.sql
+-- ===================================================
+-- FUNCTIONS: the school's audit trail
+-- ===================================================
+-- private.audit writes one row, inside the function that made the change.
+-- school_student_history and school_activity read it back, by role.
+
+-- Who the actor is in this school, as they are now: its owner or an admin,
+-- DriveRush staff, a learner (anyone else signed in), or the system.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.audit
+create or replace function private.audit_role(p_school_id uuid, p_actor uuid)
+returns public.audit_actor_role
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when p_actor is null then 'system'::public.audit_actor_role
+    when exists (select 1 from public.school_members as m
+                  where m.school_id = p_school_id and m.user_id = p_actor and m.role = 'owner')
+      then 'owner'
+    when exists (select 1 from public.school_members as m
+                  where m.school_id = p_school_id and m.user_id = p_actor and m.role = 'admin')
+      then 'admin'
+    when exists (select 1 from public.user_roles as r
+                  where r.user_id = p_actor and r.role in ('driverush_su', 'driverush_admin'))
+      then 'staff'
+    else 'learner'
+  end;
+$$;
+
+-- Records one thing done in a school. Called by the function that did it,
+-- in the same transaction (a change that rolls back leaves no trace). The
+-- actor is the caller unless given (a payment settled by the webhook names
+-- the learner who paid). The role is the actor's as it is now: an owner who
+-- steps down is recorded as the owner for what they did as one.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; only other functions call it)
+-- Callers: every function that changes a school (students, team, branches, profile, price, bank, payments)
+create or replace function private.audit(
+  p_school_id uuid,
+  p_action public.school_audit_action,
+  p_branch_id uuid default null,
+  p_link_id uuid default null,
+  p_member_id uuid default null,
+  p_subject_user_id uuid default null,
+  p_detail jsonb default '{}'::jsonb,
+  p_actor uuid default null,
+  p_actor_role public.audit_actor_role default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := coalesce(p_actor, auth.uid());
+  v_id uuid;
+  v_detail jsonb := coalesce(p_detail, '{}'::jsonb);
+  v_bulk text := current_setting('driverush.audit_bulk', true);
+begin
+  -- Students added in one go carry the batch, so one notification can
+  -- stand for the whole class.
+  if v_bulk is not null and v_bulk <> '' and p_action = 'student_invited' then
+    v_detail := v_detail || jsonb_build_object('bulk', v_bulk);
+  end if;
+  insert into public.school_audit_events
+    (school_id, branch_id, actor_id, actor_role, action, student_link_id, member_id, subject_user_id, detail)
+  values
+    (p_school_id, p_branch_id, v_actor,
+     coalesce(p_actor_role, private.audit_role(p_school_id, v_actor)),
+     p_action, p_link_id, p_member_id, p_subject_user_id, v_detail)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- A student's history on their page: everything done about them, oldest
+-- first, with who did it. Any of the school's people (an admin reads every
+-- student's history, not only their own actions) and staff.
+--
+-- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Guard:   school (is_school_member or is_staff; the link must be the school's)
+-- Callers: school dashboard (student page), console
+create or replace function private.school_student_history(p_school_id uuid, p_link_id uuid)
+returns table (
+  event_id uuid,
+  action public.school_audit_action,
+  actor_role public.audit_actor_role,
+  actor_name text,
+  branch_name text,
+  detail jsonb,
+  occurred_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (private.is_school_member(p_school_id) or private.is_staff()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.school_student_links
+                  where id = p_link_id and school_id = p_school_id) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  return query
+    select e.id, e.action, e.actor_role,
+           -- Learners and the system are not named to the school by email.
+           case when e.actor_role in ('owner', 'admin', 'staff')
+                then coalesce(nullif(btrim(p.full_name), ''), u.email::text)
+           end,
+           b.name, e.detail, e.occurred_at
+      from public.school_audit_events as e
+      left join auth.users as u on u.id = e.actor_id
+      left join public.profiles as p on p.id = e.actor_id
+      left join public.school_branches as b on b.id = e.branch_id
+     where e.school_id = p_school_id and e.student_link_id = p_link_id
+     order by e.occurred_at, e.id
+     limit 200;
+end;
+$$;
+
+-- The school's activity, newest first, filtered and paged (the dashboard's
+-- Activity page and the console's). The owner and staff read all of it; an
+-- admin reads what they did themselves (owner, 2026-11-30).
+--
+-- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Guard:   school (owner or staff: every row; admin: their own rows only)
+-- Callers: school dashboard (Activity), console (school's Activity tab)
+create or replace function private.school_activity(
+  p_school_id uuid,
+  p_actor_id uuid default null,
+  p_action text default null,
+  p_branch_id uuid default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns table (
+  event_id uuid,
+  action public.school_audit_action,
+  actor_id uuid,
+  actor_role public.audit_actor_role,
+  actor_name text,
+  branch_name text,
+  student_link_id uuid,
+  student_email text,
+  member_name text,
+  detail jsonb,
+  occurred_at timestamptz,
+  total_count bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_all boolean := private.is_school_owner(p_school_id) or private.is_staff();
+  v_self uuid := auth.uid();
+begin
+  if not (v_all or private.is_school_member(p_school_id)) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_action is not null
+     and not p_action = any (enum_range(null::public.school_audit_action)::text[]) then
+    raise exception 'invalid_action' using errcode = '22023';
+  end if;
+  return query
+  with rows as (
+    select e.*
+      from public.school_audit_events as e
+     where e.school_id = p_school_id
+       and (v_all or e.actor_id = v_self)
+       and (p_actor_id is null or e.actor_id = p_actor_id)
+       and (p_action is null or e.action::text = p_action)
+       and (p_branch_id is null or e.branch_id = p_branch_id)
+  )
+  select r.id, r.action, r.actor_id, r.actor_role,
+         case when r.actor_role in ('owner', 'admin', 'staff')
+              then coalesce(nullif(btrim(p.full_name), ''), u.email::text)
+         end,
+         b.name, r.student_link_id, l.email::text,
+         coalesce(nullif(btrim(mp.full_name), ''), mu.email::text),
+         r.detail, r.occurred_at,
+         count(*) over ()
+    from rows as r
+    left join auth.users as u on u.id = r.actor_id
+    left join public.profiles as p on p.id = r.actor_id
+    left join public.school_branches as b on b.id = r.branch_id
+    left join public.school_student_links as l on l.id = r.student_link_id
+    left join public.school_members as m on m.id = r.member_id
+    left join auth.users as mu on mu.id = m.user_id
+    left join public.profiles as mp on mp.id = m.user_id
+   order by r.occurred_at desc, r.id desc
+   limit least(greatest(coalesce(p_limit, 25), 1), 100)
+   offset greatest(coalesce(p_offset, 0), 0);
+end;
+$$;
+
+-- Public wrappers (security invoker; the private bodies check the caller).
+
+-- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Guard:   school (the private body checks membership and the link)
+-- Callers: school dashboard (student page), console
+create or replace function public.school_student_history(p_school_id uuid, p_link_id uuid)
+returns table (
+  event_id uuid,
+  action public.school_audit_action,
+  actor_role public.audit_actor_role,
+  actor_name text,
+  branch_name text,
+  detail jsonb,
+  occurred_at timestamptz
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_student_history(p_school_id, p_link_id);
+$$;
+
+-- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Guard:   school (the private body: owner or staff every row, an admin their own)
+-- Callers: school dashboard (Activity), console
+create or replace function public.school_activity(
+  p_school_id uuid,
+  p_actor_id uuid default null,
+  p_action text default null,
+  p_branch_id uuid default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns table (
+  event_id uuid,
+  action public.school_audit_action,
+  actor_id uuid,
+  actor_role public.audit_actor_role,
+  actor_name text,
+  branch_name text,
+  student_link_id uuid,
+  student_email text,
+  member_name text,
+  detail jsonb,
+  occurred_at timestamptz,
+  total_count bigint
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_activity(p_school_id, p_actor_id, p_action, p_branch_id, p_limit, p_offset);
+$$;
+
+revoke all on function private.audit_role(uuid, uuid) from public;
+revoke all on function private.audit(uuid, public.school_audit_action, uuid, uuid, uuid, uuid, jsonb, uuid, public.audit_actor_role) from public;
+revoke all on function private.school_student_history(uuid, uuid) from public;
+revoke all on function private.school_activity(uuid, uuid, text, uuid, integer, integer) from public;
+revoke all on function public.school_student_history(uuid, uuid) from public;
+revoke all on function public.school_activity(uuid, uuid, text, uuid, integer, integer) from public;
+grant execute on function private.audit_role(uuid, uuid) to service_role;
+grant execute on function private.audit(uuid, public.school_audit_action, uuid, uuid, uuid, uuid, jsonb, uuid, public.audit_actor_role) to service_role;
+grant execute on function private.school_student_history(uuid, uuid) to service_role;
+grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to service_role;
+grant execute on function public.school_student_history(uuid, uuid) to service_role;
+grant execute on function public.school_activity(uuid, uuid, text, uuid, integer, integer) to service_role;
+
+comment on function private.audit_role(uuid, uuid) is
+  'The actor''s role in this school as it is now: owner, admin, staff, learner or system.';
+comment on function private.audit(uuid, public.school_audit_action, uuid, uuid, uuid, uuid, jsonb, uuid, public.audit_actor_role) is
+  'Records one thing done in a school, in the transaction that did it (the audit trail).';
+comment on function private.school_student_history(uuid, uuid) is
+  'A student''s history for the school''s people and staff: everything done about them, oldest first.';
+comment on function private.school_activity(uuid, uuid, text, uuid, integer, integer) is
+  'The school''s activity, newest first: every row for the owner and staff, an admin''s own rows for an admin.';
+comment on function public.school_student_history(uuid, uuid) is
+  'A student''s history on their page (school owner, branch admin or staff).';
+comment on function public.school_activity(uuid, uuid, text, uuid, integer, integer) is
+  'The school''s activity, filtered and paged (owner and staff: all; an admin: their own).';
 
 -- ── supabase/schemas/students/functions/link_lifecycle.sql
 -- ===================================================
@@ -2979,6 +3408,8 @@ begin
   delete from public.school_member_branches as mb
    using public.school_members as m
    where mb.member_id = m.id and m.school_id = p_school_id and m.user_id = v_user_id;
+  perform private.audit(p_school_id, 'owner_changed', p_actor => p_actor,
+                        p_subject_user_id => v_user_id);
   return 'added';
 end;
 $$;
@@ -3051,6 +3482,8 @@ begin
   if not found then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
+  perform private.audit(p_school_id, 'school_status_changed',
+                        p_detail => jsonb_build_object('status', p_status));
 end;
 $$;
 
@@ -3410,6 +3843,7 @@ begin
   insert into public.school_branches (school_id, name, town)
   values (p_school_id, btrim(p_name), nullif(btrim(p_town), ''))
   returning id into v_id;
+  perform private.audit(p_school_id, 'branch_created', v_id);
   return v_id;
 end;
 $$;
@@ -3438,6 +3872,8 @@ begin
   update public.school_branches
      set name = btrim(p_name), town = nullif(btrim(p_town), ''), is_active = p_is_active
    where id = p_branch_id;
+  perform private.audit(v_school_id, 'branch_updated', p_branch_id,
+                        p_detail => jsonb_build_object('is_active', p_is_active));
 end;
 $$;
 
@@ -3945,6 +4381,7 @@ begin
         brand_paint = excluded.brand_paint,
         brand_ink = excluded.brand_ink,
         updated_by = excluded.updated_by;
+  perform private.audit(p_school_id, 'profile_updated');
 end;
 $$;
 
@@ -3979,6 +4416,8 @@ begin
     select logo_mono into v_old from public.school_profiles where school_id = p_school_id for update;
     update public.school_profiles set logo_mono = p_ref, updated_by = p_actor where school_id = p_school_id;
   end if;
+  perform private.audit(p_school_id, 'logo_changed', p_actor => p_actor,
+                        p_detail => jsonb_build_object('kind', p_kind));
   if v_old ->> 'path' is distinct from p_ref ->> 'path' then
     return v_old ->> 'path';
   end if;
@@ -4016,6 +4455,8 @@ begin
          phone = nullif(btrim(p_phone), ''),
          hours = p_hours
    where id = p_branch_id;
+  perform private.audit(v_school_id, 'branch_updated', p_branch_id,
+                        p_detail => jsonb_build_object('details', true));
 end;
 $$;
 
@@ -4252,6 +4693,8 @@ begin
   update public.school_liveries
      set status = 'live', published_at = coalesce(published_at, now())
    where id = p_livery_id;
+  perform private.audit(v_school_id, 'livery_published',
+                        p_detail => jsonb_build_object('livery_id', p_livery_id));
 end;
 $$;
 
@@ -4531,6 +4974,7 @@ begin
            sent_count = sent_count + 1,
            last_sent_at = now()
      where id = v_open.id;
+    perform private.audit(v_branch.school_id, 'invite_resent', v_open.branch_id, v_open.id);
     return v_open.id;
   end if;
 
@@ -4547,9 +4991,13 @@ begin
   -- 2026-11-28/30): the learner says yes by paying before the school sees
   -- their progress, and the school is never told whether an email has an
   -- account (no user_id until the learner pays).
-  insert into public.school_student_links (school_id, branch_id, email, added_by)
-  values (v_branch.school_id, p_branch_id, v_email, auth.uid())
+  -- Added in a class at once (school_add_students sets the batch) or alone.
+  insert into public.school_student_links (school_id, branch_id, email, added_by, source)
+  values (v_branch.school_id, p_branch_id, v_email, auth.uid(),
+          case when coalesce(current_setting('driverush.audit_bulk', true), '') <> ''
+               then 'bulk'::public.enrolment_source else 'invite' end)
   returning id into v_link_id;
+  perform private.audit(v_branch.school_id, 'student_invited', p_branch_id, v_link_id);
 
   return v_link_id;
 end;
@@ -4568,13 +5016,15 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_branch_id uuid;
+  v_link public.school_student_links;
 begin
-  select branch_id into v_branch_id from public.school_student_links where id = p_link_id;
-  if v_branch_id is null or not private.can_manage_branch(v_branch_id) then
+  select * into v_link from public.school_student_links where id = p_link_id;
+  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.end_link(p_link_id, 'released');
+  perform private.audit(v_link.school_id, 'student_released', v_link.branch_id, p_link_id,
+                        p_subject_user_id => v_link.user_id);
 end;
 $$;
 
@@ -4590,10 +5040,10 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_branch_id uuid;
+  v_link public.school_student_links;
 begin
-  select branch_id into v_branch_id from public.school_student_links where id = p_link_id;
-  if v_branch_id is null or not private.can_manage_branch(v_branch_id) then
+  select * into v_link from public.school_student_links where id = p_link_id;
+  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   update public.school_student_links
@@ -4602,6 +5052,7 @@ begin
   if not found then
     raise exception 'not_pending' using errcode = 'P0001';
   end if;
+  perform private.audit(v_link.school_id, 'invite_withdrawn', v_link.branch_id, p_link_id);
 end;
 $$;
 
@@ -4636,6 +5087,9 @@ begin
   if not found then
     raise exception 'not_open' using errcode = 'P0001';
   end if;
+  perform private.audit(v_link.school_id, 'student_moved', p_branch_id, p_link_id,
+                        p_subject_user_id => v_link.user_id,
+                        p_detail => jsonb_build_object('from_branch_id', v_link.branch_id, 'to_branch_id', p_branch_id));
 end;
 $$;
 
@@ -4782,6 +5236,7 @@ begin
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_link_id;
+  perform private.audit(v_link.school_id, 'invite_resent', v_link.branch_id, p_link_id);
   return query
     select v_link.email::text, b.name, s.name
       from public.school_branches as b
@@ -4939,6 +5394,8 @@ begin
 
   delete from public.school_invite_declines where link_id = p_link_id;
   perform private.activate_link(p_link_id, v_uid);
+  perform private.audit(v_link.school_id, 'learner_rejoined', v_link.branch_id, p_link_id,
+                        p_subject_user_id => v_uid, p_actor_role => 'learner');
 end;
 $$;
 
@@ -5072,6 +5529,9 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.end_link(p_link_id, 'left');
+  perform private.audit(l.school_id, 'learner_left', l.branch_id, l.id,
+                        p_subject_user_id => l.user_id, p_actor_role => 'learner')
+     from public.school_student_links as l where l.id = p_link_id;
 end;
 $$;
 
@@ -5101,6 +5561,10 @@ begin
   if array_length(p_emails, 1) > 200 then
     raise exception 'too_many_emails' using errcode = 'P0001';
   end if;
+  -- One batch (owner, 2026-11-30): each link's source is 'bulk', and each
+  -- student's audit row carries the batch, so a notification can stand for
+  -- the whole class. Local to this transaction.
+  perform set_config('driverush.audit_bulk', gen_random_uuid()::text, true);
   -- In the order they were given, each email once.
   for v_email in
     select x.e
@@ -5123,6 +5587,7 @@ begin
     end;
     return next;
   end loop;
+  perform set_config('driverush.audit_bulk', '', true);
 end;
 $$;
 
@@ -5709,9 +6174,17 @@ begin
   if v_pay.school_id is not null then
     select u.email::extensions.citext into v_email from auth.users as u where u.id = v_pay.payer_user_id;
 
-    if not exists (select 1 from public.school_student_links
-                    where school_id = v_pay.school_id and user_id = v_pay.payer_user_id
-                      and status = 'active') then
+    select id into v_link_id from public.school_student_links
+     where school_id = v_pay.school_id and user_id = v_pay.payer_user_id
+       and status = 'active';
+    if v_link_id is not null then
+      -- Already enrolled: a renewal (the audit trail says so; owner, 2026-11-30).
+      perform private.audit(v_pay.school_id, 'pass_renewed',
+        (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
+        p_subject_user_id => v_pay.payer_user_id,
+        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end),
+        p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
+    else
       select id into v_link_id from public.school_student_links
        where school_id = v_pay.school_id and email = v_email and status = 'pending'
        for update;
@@ -5725,9 +6198,17 @@ begin
         if v_pay.branch_id is null then
           raise exception 'no_branch' using errcode = 'P0001';
         end if;
-        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at)
-        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now());
+        -- No invite: they found the school and paid on their own (its code).
+        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at, source)
+        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now(), 'school_code')
+        returning id into v_link_id;
       end if;
+      perform private.audit(v_pay.school_id, 'learner_joined',
+        (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
+        p_subject_user_id => v_pay.payer_user_id,
+        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end,
+                      'source', (select source from public.school_student_links where id = v_link_id)),
+        p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
     end if;
   end if;
 
@@ -6097,6 +6578,8 @@ begin
   if not found then
     raise exception 'payments_not_set_up' using errcode = 'P0001';
   end if;
+  perform private.audit(p_school_id, 'price_changed',
+                        p_detail => jsonb_build_object('price_kes', p_price_kes));
 end;
 $$;
 
@@ -6204,6 +6687,7 @@ begin
         requested_at = excluded.requested_at,
         review_note = null,
         updated_by = excluded.updated_by;
+  perform private.audit(p_school_id, 'bank_sent', p_actor => p_actor);
   return v_replaced;
 end;
 $$;
@@ -6247,6 +6731,8 @@ begin
            reviewed_by = auth.uid(), reviewed_at = now(), review_note = null,
            updated_by = auth.uid()
      where school_id = p_school_id;
+    perform private.audit(p_school_id, 'bank_reviewed',
+                          p_detail => jsonb_build_object('approved', true));
     return v_settings.paystack_subaccount_code;
   end if;
   update public.school_payment_settings
@@ -6256,6 +6742,8 @@ begin
          review_note = coalesce(nullif(btrim(p_note), ''), 'Not approved. Call DriveRush.'),
          updated_by = auth.uid()
    where school_id = p_school_id;
+  perform private.audit(p_school_id, 'bank_reviewed',
+                        p_detail => jsonb_build_object('approved', false));
   return v_settings.pending_subaccount_code;
 end;
 $$;
@@ -8187,7 +8675,9 @@ returns table (
   mock_best_total integer,
   ready boolean,
   test_date date,
-  test_result text
+  test_result text,
+  source public.enrolment_source,
+  added_by_name text
 )
 language sql
 stable
@@ -8213,7 +8703,12 @@ as $$
          coalesce(s.mock_count, 0),
          s.mock_best_clean::integer, s.mock_best_total::integer,
          coalesce(s.readiness, 0) >= (select ready_readiness from private.progress_limits()),
-         os.test_date, os.test_result
+         os.test_date, os.test_result,
+         l.source,
+         -- Who enrolled them (owner, 2026-11-30): a school's own person, by
+         -- name or email; nobody for a learner who came on their own.
+         case when l.added_by is not null
+              then coalesce(nullif(btrim(ap.full_name), ''), au.email::text) end
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -8222,6 +8717,8 @@ as $$
     left join public.catalog_levels as nl on nl.id = s.next_level_id
     left join public.catalog_levels as sl on sl.id = s.stuck_level_id
     left join public.profiles as p on p.id = l.user_id
+    left join public.profiles as ap on ap.id = l.added_by
+    left join auth.users as au on au.id = l.added_by
    where l.school_id = p_school_id
      and l.status = 'active'
      and (p_branch_id is null or l.branch_id = p_branch_id);
@@ -8369,7 +8866,9 @@ $$;
 -- One page of a school's students, searched, filtered and sorted, with the
 -- total that matched.
 --   p_filter: all, inactive (no practice for a week), stuck, ready,
---             ending (pass ends within a week), ended
+--             ending (pass ends within a week), ended, self_joined (came
+--             on their own with the school's code), invited (an owner or
+--             admin added them, alone or with a class)
 --   p_sort:   recent (last practised), readiness, name, time
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
@@ -8407,6 +8906,8 @@ returns table (
   ready boolean,
   test_date date,
   test_result text,
+  source public.enrolment_source,
+  added_by_name text,
   total_count bigint
 )
 language plpgsql
@@ -8423,7 +8924,7 @@ begin
   if not v_staff and not private.is_school_member(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended')
+  if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended', 'self_joined', 'invited')
      or coalesce(p_sort, 'recent') not in ('recent', 'readiness', 'name', 'time') then
     raise exception 'bad_filter' using errcode = '22023';
   end if;
@@ -8442,12 +8943,15 @@ begin
              when 'ready' then r.ready
              when 'ending' then r.pass_running and r.pass_ends_at < v_now + interval '7 days'
              when 'ended' then not r.pass_running
+             when 'self_joined' then r.source = 'school_code'
+             when 'invited' then r.source <> 'school_code'
            end
   )
   select r.link_id, r.branch_id, r.email, r.full_name, r.joined_at, r.pass_ends_at, r.pass_running,
          r.levels_done, r.levels_total, r.readiness, r.next_level_title, r.stuck_level_title,
          r.signs_mastered, r.streak_days, r.practice_days, r.last_active_at, r.total_seconds,
          r.mock_best_clean, r.mock_best_total, r.ready, r.test_date, r.test_result,
+         r.source, r.added_by_name,
          count(*) over ()
     from rows as r
    order by
@@ -8495,7 +8999,8 @@ begin
       'link_id', v_row.link_id, 'email', v_row.email, 'full_name', v_row.full_name,
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
-      'pass_running', v_row.pass_running),
+      'pass_running', v_row.pass_running,
+      'source', v_row.source, 'added_by_name', v_row.added_by_name),
     'summary', jsonb_build_object(
       'levels_done', v_row.levels_done, 'levels_total', v_row.levels_total,
       'readiness', v_row.readiness, 'ready', v_row.ready,
@@ -8683,6 +9188,8 @@ returns table (
   ready boolean,
   test_date date,
   test_result text,
+  source public.enrolment_source,
+  added_by_name text,
   total_count bigint
 )
 language sql
@@ -9099,6 +9606,10 @@ begin
                    'active_week', count(r.link_id) filter (where r.pass_running and r.last_active_at >= v_now - interval '7 days'),
                    'avg_readiness', coalesce(round(avg(r.readiness) filter (where r.pass_running)), 0),
                    'ready', count(r.link_id) filter (where r.pass_running and r.ready),
+                   -- How they came (owner, 2026-11-30): on their own with the
+                   -- school's code, or invited by its people.
+                   'self_joined', count(r.link_id) filter (where r.pass_running and r.source = 'school_code'),
+                   'invited', count(r.link_id) filter (where r.pass_running and r.source <> 'school_code'),
                    'passes', (select count(*) from public.payments as py
                                where py.school_id = sc.id and py.status = 'succeeded' and py.settled_at >= v_from),
                    'revenue_kes', (select coalesce(sum(py.amount_kes), 0) from public.payments as py
@@ -10854,6 +11365,27 @@ create policy "school_invite_declines: read own or staff"
   on public.school_invite_declines for select to authenticated
   using (user_id = (select auth.uid()) or (select private.is_staff()));
 
+-- ── supabase/schemas/audit/rls/audit_rls.sql
+-- ===================================================
+-- ACCESS: public.school_audit_events
+-- ===================================================
+-- Reads:  The school's owner reads every row of their school; an admin
+--         reads the rows they did themselves; DriveRush staff read all
+--         (owner, 2026-11-30). A student's history and the activity page
+--         go through school_student_history and school_activity.
+-- Writes: No client, ever: private.audit inside the function that made the
+--         change. No update or delete for anyone (append-only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.school_audit_events enable row level security;
+
+create policy "school_audit_events: owner, own actions or staff read"
+  on public.school_audit_events for select to authenticated
+  using (
+    actor_id = (select auth.uid())
+    or (select private.is_staff())
+    or school_id in (select private.my_owned_school_ids())
+  );
+
 -- ── supabase/schemas/progress/rls/learner_progress_rls.sql
 -- ===================================================
 -- ACCESS: public.learner_progress
@@ -11189,6 +11721,7 @@ grant execute on function private.is_su() to authenticated;
 grant execute on function private.is_school_owner(uuid) to authenticated;
 grant execute on function private.is_school_member(uuid) to authenticated;
 grant execute on function private.my_school_ids() to authenticated;
+grant execute on function private.my_owned_school_ids() to authenticated;
 grant execute on function private.can_see_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to authenticated;
 grant execute on function private.can_write_progress(uuid, text) to authenticated;
@@ -11283,6 +11816,11 @@ grant execute on function private.school_resend_student_invite(uuid) to authenti
 grant execute on function public.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_earnings(uuid, uuid) to authenticated;
+-- The audit trail (owner, 2026-11-30): a student's history, the activity.
+grant execute on function public.school_student_history(uuid, uuid) to authenticated;
+grant execute on function private.school_student_history(uuid, uuid) to authenticated;
+grant execute on function public.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
+grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
 
 -- ── 6. DriveRush console (each checks is_staff or is_su) ────────────────
 grant execute on function public.admin_create_school(text, text, text) to authenticated;
@@ -11420,6 +11958,7 @@ grant select on public.school_members to authenticated;
 grant select on public.school_payment_settings to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
+grant select on public.school_audit_events to authenticated;
 grant select on public.school_invite_declines to authenticated;
 grant select on public.school_subscriptions to authenticated;
 grant select on public.schools to authenticated;

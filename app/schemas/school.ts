@@ -268,7 +268,16 @@ export const UploadLogoSchema = z.object({
 export const RosterParamsSchema = z.object({
   q: z.string().trim().max(80).catch(""),
   show: z
-    .enum(["all", "inactive", "stuck", "ready", "ending", "ended"])
+    .enum([
+      "all",
+      "inactive",
+      "stuck",
+      "ready",
+      "ending",
+      "ended",
+      "self_joined",
+      "invited",
+    ])
     .catch("all"),
   sort: z.enum(["recent", "readiness", "name", "time"]).catch("recent"),
   branch: z.uuid().nullable().catch(null),
@@ -284,5 +293,32 @@ export function rosterParams(search: URLSearchParams): RosterParams {
     sort: search.get("sort") ?? "recent",
     branch: search.get("branch"),
     page: search.get("page") ?? 1,
+  });
+}
+
+/**
+ * The Activity page's filters, all in the address
+ * (`?awhat=&abranch=&awho=&apage=`, prefixed so they sit beside a console
+ * page's own): a bad value falls back, never errors.
+ */
+export const ActivityParamsSchema = z.object({
+  what: z
+    .string()
+    .regex(/^[a-z_]{3,40}$/)
+    .nullable()
+    .catch(null),
+  branch: z.uuid().nullable().catch(null),
+  who: z.uuid().nullable().catch(null),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type ActivityParams = z.infer<typeof ActivityParamsSchema>;
+
+export function activityParams(search: URLSearchParams): ActivityParams {
+  const what = search.get("awhat");
+  return ActivityParamsSchema.parse({
+    what: what && what !== "all" ? what : null,
+    branch: search.get("abranch"),
+    who: search.get("awho"),
+    page: search.get("apage") ?? 1,
   });
 }

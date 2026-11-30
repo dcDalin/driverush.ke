@@ -73,6 +73,7 @@ grant select on public.school_members to authenticated;
 grant select on public.school_payment_settings to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
+grant select on public.school_audit_events to authenticated;
 grant select on public.school_invite_declines to authenticated;
 grant select on public.school_subscriptions to authenticated;
 grant select on public.schools to authenticated;

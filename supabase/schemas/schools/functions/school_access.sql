@@ -54,6 +54,23 @@ as $$
   select m.school_id from public.school_members as m where m.user_id = auth.uid();
 $$;
 
+-- The schools the caller owns, for policies on what only an owner reads (the
+-- school's audit trail): evaluated once per query.
+--
+-- Access:  authenticated (evaluated as the caller inside policies)
+-- Guard:   public (answers for the caller)
+-- Callers: RLS policies (school_audit_events)
+create or replace function private.my_owned_school_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.school_id from public.school_members as m
+   where m.user_id = auth.uid() and m.role = 'owner';
+$$;
+
 -- Whether the caller works for this branch's school: its owner or any of its
 -- admins. An admin is still assigned to branches (school_member_branches),
 -- but that is only their default; they see and run every branch of their
@@ -200,6 +217,8 @@ revoke all on function private.owns_open_school(uuid) from public;
 revoke all on function private.can_manage_school(uuid) from public;
 revoke all on function private.can_manage_branch(uuid) from public;
 revoke all on function private.has_school_link(uuid) from public;
+revoke all on function private.my_school_ids() from public;
+revoke all on function private.my_owned_school_ids() from public;
 grant execute on function private.is_school_owner(uuid) to service_role;
 grant execute on function private.is_school_member(uuid) to service_role;
 grant execute on function private.can_see_branch(uuid) to service_role;
@@ -207,6 +226,8 @@ grant execute on function private.owns_open_school(uuid) to service_role;
 grant execute on function private.can_manage_school(uuid) to service_role;
 grant execute on function private.can_manage_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to service_role;
+grant execute on function private.my_school_ids() to service_role;
+grant execute on function private.my_owned_school_ids() to service_role;
 
 comment on function private.is_school_owner(uuid) is
   'Whether the caller owns this school (is its school su).';
@@ -214,6 +235,8 @@ comment on function private.is_school_member(uuid) is
   'Whether the caller is this school''s owner or one of its admins.';
 comment on function private.my_school_ids() is
   'The schools the caller runs (owner or admin), for policies: school_id in (select private.my_school_ids()).';
+comment on function private.my_owned_school_ids() is
+  'The schools the caller owns, for policies: school_id in (select private.my_owned_school_ids()).';
 comment on function private.can_see_branch(uuid) is
   'Whether the caller works for this branch''s school: its owner or any of its admins (an admin''s assigned branches are only their default).';
 comment on function private.owns_open_school(uuid) is

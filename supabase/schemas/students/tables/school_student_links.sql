@@ -21,6 +21,9 @@ create table public.school_student_links (
   status public.student_link_status not null default 'pending',
   added_by uuid references auth.users (id) on delete set null,
   added_at timestamptz not null default now(),
+  -- How they came (owner, 2026-11-30): an invite or a class added by
+  -- added_by, or on their own with the school's code (added_by null).
+  source public.enrolment_source not null default 'invite',
   starts_at timestamptz,
   ended_at timestamptz,
   end_reason public.link_end_reason,
@@ -32,6 +35,8 @@ create table public.school_student_links (
   last_sent_at timestamptz not null default now(),
   foreign key (branch_id, school_id)
     references public.school_branches (id, school_id),
+  -- Self-onboarded: no one added them.
+  check (source <> 'school_code' or added_by is null),
   -- The dates each status carries.
   check (
     case status
@@ -56,6 +61,8 @@ create unique index school_student_links_open_idx
 create index school_student_links_email_idx
   on public.school_student_links (email) where status = 'pending';
 -- Covers the (branch_id, school_id) foreign key and a branch's list by status.
+create index school_student_links_source_idx
+  on public.school_student_links (school_id, source);
 create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx

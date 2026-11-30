@@ -343,6 +343,10 @@ begin
                    'active_week', count(r.link_id) filter (where r.pass_running and r.last_active_at >= v_now - interval '7 days'),
                    'avg_readiness', coalesce(round(avg(r.readiness) filter (where r.pass_running)), 0),
                    'ready', count(r.link_id) filter (where r.pass_running and r.ready),
+                   -- How they came (owner, 2026-11-30): on their own with the
+                   -- school's code, or invited by its people.
+                   'self_joined', count(r.link_id) filter (where r.pass_running and r.source = 'school_code'),
+                   'invited', count(r.link_id) filter (where r.pass_running and r.source <> 'school_code'),
                    'passes', (select count(*) from public.payments as py
                                where py.school_id = sc.id and py.status = 'succeeded' and py.settled_at >= v_from),
                    'revenue_kes', (select coalesce(sum(py.amount_kes), 0) from public.payments as py

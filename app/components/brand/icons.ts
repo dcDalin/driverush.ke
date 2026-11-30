@@ -247,6 +247,16 @@ export const CalendarIcon: IconDef = {
   s: "M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4",
   b: "M5 6h14v14H5z",
 };
+/** A clock with a turn back: what happened, the audit trail (Activity). */
+export const HistoryIcon: IconDef = {
+  s: `M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 3.5v4h4M12 7.5V12l3 2`,
+  b: circle(12, 12, 8.5),
+};
+/** A bell: notifications. */
+export const BellIcon: IconDef = {
+  s: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0M12 3v2",
+  b: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z",
+};
 export const PinIcon: IconDef = {
   s: `M12 21.5s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12z${circle(12, 9.5, 2.5)}`,
   b: "M12 21.5s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12z",

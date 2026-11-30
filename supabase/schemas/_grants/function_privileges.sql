@@ -40,6 +40,7 @@ grant execute on function private.is_su() to authenticated;
 grant execute on function private.is_school_owner(uuid) to authenticated;
 grant execute on function private.is_school_member(uuid) to authenticated;
 grant execute on function private.my_school_ids() to authenticated;
+grant execute on function private.my_owned_school_ids() to authenticated;
 grant execute on function private.can_see_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to authenticated;
 grant execute on function private.can_write_progress(uuid, text) to authenticated;
@@ -134,6 +135,11 @@ grant execute on function private.school_resend_student_invite(uuid) to authenti
 grant execute on function public.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_earnings(uuid, uuid) to authenticated;
+-- The audit trail (owner, 2026-11-30): a student's history, the activity.
+grant execute on function public.school_student_history(uuid, uuid) to authenticated;
+grant execute on function private.school_student_history(uuid, uuid) to authenticated;
+grant execute on function public.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
+grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
 
 -- ── 6. DriveRush console (each checks is_staff or is_su) ────────────────
 grant execute on function public.admin_create_school(text, text, text) to authenticated;

@@ -17,6 +17,8 @@ export const ROSTER_FILTERS = [
   "ready",
   "ending",
   "ended",
+  "self_joined",
+  "invited",
 ] as const;
 export const ROSTER_SORTS = ["recent", "readiness", "name", "time"] as const;
 export type RosterFilter = (typeof ROSTER_FILTERS)[number];
@@ -33,7 +35,8 @@ type MaybeEmpty =
   | "mock_best_clean"
   | "mock_best_total"
   | "test_date"
-  | "test_result";
+  | "test_result"
+  | "added_by_name";
 
 type RosterColumns = Omit<
   FunctionReturns<"school_roster">[number],
@@ -152,6 +155,9 @@ export type StudentDetail = TrackDetail & {
     joined_at: string | null;
     pass_ends_at: string | null;
     pass_running: boolean;
+    /** How they came (owner, 2026-11-30), and who enrolled them. */
+    source: "invite" | "bulk" | "school_code";
+    added_by_name: string | null;
   };
   summary: ProgressFigures;
 };

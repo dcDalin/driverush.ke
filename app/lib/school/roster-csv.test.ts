@@ -27,6 +27,8 @@ const row: RosterRow = {
   ready: false,
   test_date: null,
   test_result: null,
+  source: "invite",
+  added_by_name: "Jane Admin",
 };
 
 describe("csvCell", () => {
@@ -56,7 +58,20 @@ describe("rosterCsv", () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatch(/^Name,Email,Branch,/);
     expect(lines[1]).toBe(
-      '"Amina, Wanjiru",amina@learner.test,CBD,2026-11-01,2026-12-31,running,31,no,20,59,90,9,2,2026-11-29,,,4,,',
+      '"Amina, Wanjiru",amina@learner.test,CBD,2026-11-01,invited,Jane Admin,2026-12-31,running,31,no,20,59,90,9,2,2026-11-29,,,4,,',
     );
+  });
+
+  it("says who came on their own, and an adder's name is never a formula", () => {
+    const csv = rosterCsv(
+      [
+        { ...row, source: "school_code", added_by_name: null },
+        { ...row, source: "bulk", added_by_name: "=cmd()" },
+      ],
+      new Map([["b1", "CBD"]]),
+    );
+    const [, own, bulk] = csv.slice(1).trim().split("\r\n");
+    expect(own).toContain(",on their own,,");
+    expect(bulk).toContain(",invited with a class,'=cmd(),");
   });
 });

@@ -37,6 +37,8 @@ const SHOW_OPTIONS = [
   { value: "ready", label: "Ready for the test" },
   { value: "ending", label: "Pass ends this week" },
   { value: "ended", label: "Pass ended" },
+  { value: "self_joined", label: "Joined by themselves" },
+  { value: "invited", label: "Invited by the school" },
 ] as const;
 const SORT_OPTIONS = [
   { value: "all", label: "Last practised" },
@@ -141,6 +143,9 @@ export function RosterList({
                   <Badge variant="amber">Stuck</Badge>
                 ) : null}
                 {row.ready ? <Badge variant="green">Ready</Badge> : null}
+                {row.source === "school_code" ? (
+                  <Badge variant="outline">Joined by themselves</Badge>
+                ) : null}
               </ItemTitle>
               <ReadinessBar
                 value={row.readiness}
@@ -160,6 +165,7 @@ export function RosterList({
                   branchNames.size > 1
                     ? (branchNames.get(row.branch_id) ?? null)
                     : null,
+                  row.added_by_name ? `added by ${row.added_by_name}` : null,
                 ]
                   .filter(Boolean)
                   .map((part, j) => (

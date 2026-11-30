@@ -56,6 +56,9 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.end_link(p_link_id, 'left');
+  perform private.audit(l.school_id, 'learner_left', l.branch_id, l.id,
+                        p_subject_user_id => l.user_id, p_actor_role => 'learner')
+     from public.school_student_links as l where l.id = p_link_id;
 end;
 $$;
 
@@ -85,6 +88,10 @@ begin
   if array_length(p_emails, 1) > 200 then
     raise exception 'too_many_emails' using errcode = 'P0001';
   end if;
+  -- One batch (owner, 2026-11-30): each link's source is 'bulk', and each
+  -- student's audit row carries the batch, so a notification can stand for
+  -- the whole class. Local to this transaction.
+  perform set_config('driverush.audit_bulk', gen_random_uuid()::text, true);
   -- In the order they were given, each email once.
   for v_email in
     select x.e
@@ -107,6 +114,7 @@ begin
     end;
     return next;
   end loop;
+  perform set_config('driverush.audit_bulk', '', true);
 end;
 $$;
 

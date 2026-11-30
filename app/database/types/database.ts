@@ -1495,6 +1495,78 @@ export type Database = {
           },
         ];
       };
+      school_audit_events: {
+        Row: {
+          action: Database["public"]["Enums"]["school_audit_action"];
+          actor_id: string | null;
+          actor_role: Database["public"]["Enums"]["audit_actor_role"];
+          branch_id: string | null;
+          detail: NonNullable<Json>;
+          id: string;
+          member_id: string | null;
+          occurred_at: string;
+          school_id: string;
+          student_link_id: string | null;
+          subject_user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: Database["public"]["Enums"]["school_audit_action"];
+          actor_id?: string | null;
+          actor_role: Database["public"]["Enums"]["audit_actor_role"];
+          branch_id?: string | null;
+          detail?: NonNullable<Json>;
+          id?: string;
+          member_id?: string | null;
+          occurred_at?: string;
+          school_id: string;
+          student_link_id?: string | null;
+          subject_user_id?: string | null;
+        };
+        Update: {
+          action?: Database["public"]["Enums"]["school_audit_action"];
+          actor_id?: string | null;
+          actor_role?: Database["public"]["Enums"]["audit_actor_role"];
+          branch_id?: string | null;
+          detail?: NonNullable<Json>;
+          id?: string;
+          member_id?: string | null;
+          occurred_at?: string;
+          school_id?: string;
+          student_link_id?: string | null;
+          subject_user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_audit_events_branch_id_fkey";
+            columns: ["branch_id"];
+            isOneToOne: false;
+            referencedRelation: "school_branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "school_audit_events_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "school_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "school_audit_events_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "school_audit_events_student_link_id_fkey";
+            columns: ["student_link_id"];
+            isOneToOne: false;
+            referencedRelation: "school_student_links";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       school_branches: {
         Row: {
           address: string | null;
@@ -1953,6 +2025,7 @@ export type Database = {
           last_sent_at: string;
           school_id: string;
           sent_count: number;
+          source: Database["public"]["Enums"]["enrolment_source"];
           starts_at: string | null;
           status: Database["public"]["Enums"]["student_link_status"];
           user_id: string | null;
@@ -1970,6 +2043,7 @@ export type Database = {
           last_sent_at?: string;
           school_id: string;
           sent_count?: number;
+          source?: Database["public"]["Enums"]["enrolment_source"];
           starts_at?: string | null;
           status?: Database["public"]["Enums"]["student_link_status"];
           user_id?: string | null;
@@ -1986,6 +2060,7 @@ export type Database = {
           last_sent_at?: string;
           school_id?: string;
           sent_count?: number;
+          source?: Database["public"]["Enums"]["enrolment_source"];
           starts_at?: string | null;
           status?: Database["public"]["Enums"]["student_link_status"];
           user_id?: string | null;
@@ -2446,6 +2521,30 @@ export type Database = {
         };
         Returns: undefined;
       };
+      school_activity: {
+        Args: {
+          p_action?: string;
+          p_actor_id?: string;
+          p_branch_id?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_school_id: string;
+        };
+        Returns: {
+          action: Database["public"]["Enums"]["school_audit_action"];
+          actor_id: string;
+          actor_name: string;
+          actor_role: Database["public"]["Enums"]["audit_actor_role"];
+          branch_name: string;
+          detail: Json;
+          event_id: string;
+          member_name: string;
+          occurred_at: string;
+          student_email: string;
+          student_link_id: string;
+          total_count: number;
+        }[];
+      };
       school_add_admin: {
         Args: { p_branch_ids: string[]; p_email: string; p_school_id: string };
         Returns: string;
@@ -2578,6 +2677,7 @@ export type Database = {
           p_sort?: string;
         };
         Returns: {
+          added_by_name: string;
           branch_id: string;
           email: string;
           full_name: string;
@@ -2595,6 +2695,7 @@ export type Database = {
           readiness: number;
           ready: boolean;
           signs_mastered: number;
+          source: Database["public"]["Enums"]["enrolment_source"];
           streak_days: number;
           stuck_level_title: string;
           test_date: string;
@@ -2623,6 +2724,18 @@ export type Database = {
       school_student_detail: {
         Args: { p_link_id: string; p_school_id: string };
         Returns: Json;
+      };
+      school_student_history: {
+        Args: { p_link_id: string; p_school_id: string };
+        Returns: {
+          action: Database["public"]["Enums"]["school_audit_action"];
+          actor_name: string;
+          actor_role: Database["public"]["Enums"]["audit_actor_role"];
+          branch_name: string;
+          detail: Json;
+          event_id: string;
+          occurred_at: string;
+        }[];
       };
       school_student_progress: {
         Args: { p_branch_id?: string; p_school_id: string };
@@ -2714,6 +2827,8 @@ export type Database = {
     };
     Enums: {
       app_role: "driverush_su" | "driverush_admin" | "user";
+      audit_actor_role: "owner" | "admin" | "staff" | "learner" | "system";
+      enrolment_source: "invite" | "bulk" | "school_code";
       invite_status: "pending" | "accepted" | "cancelled";
       journal_kind:
         | "sale"
@@ -2740,6 +2855,33 @@ export type Database = {
       livery_status: "draft" | "live" | "retired";
       payment_status: "pending" | "succeeded" | "failed" | "refunded";
       plan_audience: "learner" | "school";
+      school_audit_action:
+        | "student_invited"
+        | "invite_resent"
+        | "invite_withdrawn"
+        | "student_moved"
+        | "student_released"
+        | "learner_joined"
+        | "pass_renewed"
+        | "learner_left"
+        | "learner_rejoined"
+        | "admin_invited"
+        | "admin_invite_withdrawn"
+        | "admin_joined"
+        | "admin_declined"
+        | "admin_branches_changed"
+        | "admin_removed"
+        | "admin_left"
+        | "owner_changed"
+        | "branch_created"
+        | "branch_updated"
+        | "profile_updated"
+        | "logo_changed"
+        | "price_changed"
+        | "bank_sent"
+        | "bank_reviewed"
+        | "livery_published"
+        | "school_status_changed";
       school_role: "owner" | "admin";
       school_status: "setup" | "active" | "suspended" | "archived";
       student_link_status: "pending" | "active" | "ended" | "cancelled";
@@ -2872,6 +3014,8 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["driverush_su", "driverush_admin", "user"],
+      audit_actor_role: ["owner", "admin", "staff", "learner", "system"],
+      enrolment_source: ["invite", "bulk", "school_code"],
       invite_status: ["pending", "accepted", "cancelled"],
       journal_kind: [
         "sale",
@@ -2905,6 +3049,34 @@ export const Constants = {
       livery_status: ["draft", "live", "retired"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],
       plan_audience: ["learner", "school"],
+      school_audit_action: [
+        "student_invited",
+        "invite_resent",
+        "invite_withdrawn",
+        "student_moved",
+        "student_released",
+        "learner_joined",
+        "pass_renewed",
+        "learner_left",
+        "learner_rejoined",
+        "admin_invited",
+        "admin_invite_withdrawn",
+        "admin_joined",
+        "admin_declined",
+        "admin_branches_changed",
+        "admin_removed",
+        "admin_left",
+        "owner_changed",
+        "branch_created",
+        "branch_updated",
+        "profile_updated",
+        "logo_changed",
+        "price_changed",
+        "bank_sent",
+        "bank_reviewed",
+        "livery_published",
+        "school_status_changed",
+      ],
       school_role: ["owner", "admin"],
       school_status: ["setup", "active", "suspended", "archived"],
       student_link_status: ["pending", "active", "ended", "cancelled"],

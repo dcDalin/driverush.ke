@@ -142,6 +142,8 @@ begin
   update public.school_liveries
      set status = 'live', published_at = coalesce(published_at, now())
    where id = p_livery_id;
+  perform private.audit(v_school_id, 'livery_published',
+                        p_detail => jsonb_build_object('livery_id', p_livery_id));
 end;
 $$;
 

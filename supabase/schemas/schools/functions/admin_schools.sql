@@ -80,6 +80,8 @@ begin
   delete from public.school_member_branches as mb
    using public.school_members as m
    where mb.member_id = m.id and m.school_id = p_school_id and m.user_id = v_user_id;
+  perform private.audit(p_school_id, 'owner_changed', p_actor => p_actor,
+                        p_subject_user_id => v_user_id);
   return 'added';
 end;
 $$;
@@ -152,6 +154,8 @@ begin
   if not found then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
+  perform private.audit(p_school_id, 'school_status_changed',
+                        p_detail => jsonb_build_object('status', p_status));
 end;
 $$;
 

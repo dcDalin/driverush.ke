@@ -98,6 +98,8 @@ export default [
       // One student's practice, and the roster as a CSV file.
       route("students/:linkId", "routes/school/student.tsx"),
       route("students.csv", "routes/school/students-export.ts"),
+      // Who did what (owner, 2026-11-30): the owner all, an admin their own.
+      route("activity", "routes/school/activity.tsx"),
       // The owner's statement, from the school's book in the ledger.
       route("money", "routes/school/money.tsx"),
       route("passes", "routes/school/passes.tsx", [
@@ -192,6 +194,7 @@ export default [
             route("code", "routes/console/school-code.tsx"),
             route("bank", "routes/console/school-bank.tsx"),
           ]),
+          route("activity", "routes/console/school-activity.tsx"),
           route("sponsorship", "routes/console/school-sponsorship.tsx", [
             route("new", "routes/console/school-sponsorship-new.tsx"),
           ]),

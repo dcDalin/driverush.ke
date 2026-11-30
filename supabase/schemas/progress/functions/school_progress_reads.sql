@@ -47,7 +47,9 @@ returns table (
   mock_best_total integer,
   ready boolean,
   test_date date,
-  test_result text
+  test_result text,
+  source public.enrolment_source,
+  added_by_name text
 )
 language sql
 stable
@@ -73,7 +75,12 @@ as $$
          coalesce(s.mock_count, 0),
          s.mock_best_clean::integer, s.mock_best_total::integer,
          coalesce(s.readiness, 0) >= (select ready_readiness from private.progress_limits()),
-         os.test_date, os.test_result
+         os.test_date, os.test_result,
+         l.source,
+         -- Who enrolled them (owner, 2026-11-30): a school's own person, by
+         -- name or email; nobody for a learner who came on their own.
+         case when l.added_by is not null
+              then coalesce(nullif(btrim(ap.full_name), ''), au.email::text) end
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -82,6 +89,8 @@ as $$
     left join public.catalog_levels as nl on nl.id = s.next_level_id
     left join public.catalog_levels as sl on sl.id = s.stuck_level_id
     left join public.profiles as p on p.id = l.user_id
+    left join public.profiles as ap on ap.id = l.added_by
+    left join auth.users as au on au.id = l.added_by
    where l.school_id = p_school_id
      and l.status = 'active'
      and (p_branch_id is null or l.branch_id = p_branch_id);
@@ -229,7 +238,9 @@ $$;
 -- One page of a school's students, searched, filtered and sorted, with the
 -- total that matched.
 --   p_filter: all, inactive (no practice for a week), stuck, ready,
---             ending (pass ends within a week), ended
+--             ending (pass ends within a week), ended, self_joined (came
+--             on their own with the school's code), invited (an owner or
+--             admin added them, alone or with a class)
 --   p_sort:   recent (last practised), readiness, name, time
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
@@ -267,6 +278,8 @@ returns table (
   ready boolean,
   test_date date,
   test_result text,
+  source public.enrolment_source,
+  added_by_name text,
   total_count bigint
 )
 language plpgsql
@@ -283,7 +296,7 @@ begin
   if not v_staff and not private.is_school_member(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended')
+  if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended', 'self_joined', 'invited')
      or coalesce(p_sort, 'recent') not in ('recent', 'readiness', 'name', 'time') then
     raise exception 'bad_filter' using errcode = '22023';
   end if;
@@ -302,12 +315,15 @@ begin
              when 'ready' then r.ready
              when 'ending' then r.pass_running and r.pass_ends_at < v_now + interval '7 days'
              when 'ended' then not r.pass_running
+             when 'self_joined' then r.source = 'school_code'
+             when 'invited' then r.source <> 'school_code'
            end
   )
   select r.link_id, r.branch_id, r.email, r.full_name, r.joined_at, r.pass_ends_at, r.pass_running,
          r.levels_done, r.levels_total, r.readiness, r.next_level_title, r.stuck_level_title,
          r.signs_mastered, r.streak_days, r.practice_days, r.last_active_at, r.total_seconds,
          r.mock_best_clean, r.mock_best_total, r.ready, r.test_date, r.test_result,
+         r.source, r.added_by_name,
          count(*) over ()
     from rows as r
    order by
@@ -355,7 +371,8 @@ begin
       'link_id', v_row.link_id, 'email', v_row.email, 'full_name', v_row.full_name,
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
-      'pass_running', v_row.pass_running),
+      'pass_running', v_row.pass_running,
+      'source', v_row.source, 'added_by_name', v_row.added_by_name),
     'summary', jsonb_build_object(
       'levels_done', v_row.levels_done, 'levels_total', v_row.levels_total,
       'readiness', v_row.readiness, 'ready', v_row.ready,
@@ -543,6 +560,8 @@ returns table (
   ready boolean,
   test_date date,
   test_result text,
+  source public.enrolment_source,
+  added_by_name text,
   total_count bigint
 )
 language sql

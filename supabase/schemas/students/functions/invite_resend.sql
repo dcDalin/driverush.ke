@@ -58,6 +58,7 @@ begin
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_link_id;
+  perform private.audit(v_link.school_id, 'invite_resent', v_link.branch_id, p_link_id);
   return query
     select v_link.email::text, b.name, s.name
       from public.school_branches as b

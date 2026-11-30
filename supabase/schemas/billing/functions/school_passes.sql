@@ -136,6 +136,8 @@ begin
   if not found then
     raise exception 'payments_not_set_up' using errcode = 'P0001';
   end if;
+  perform private.audit(p_school_id, 'price_changed',
+                        p_detail => jsonb_build_object('price_kes', p_price_kes));
 end;
 $$;
 
@@ -243,6 +245,7 @@ begin
         requested_at = excluded.requested_at,
         review_note = null,
         updated_by = excluded.updated_by;
+  perform private.audit(p_school_id, 'bank_sent', p_actor => p_actor);
   return v_replaced;
 end;
 $$;
@@ -286,6 +289,8 @@ begin
            reviewed_by = auth.uid(), reviewed_at = now(), review_note = null,
            updated_by = auth.uid()
      where school_id = p_school_id;
+    perform private.audit(p_school_id, 'bank_reviewed',
+                          p_detail => jsonb_build_object('approved', true));
     return v_settings.paystack_subaccount_code;
   end if;
   update public.school_payment_settings
@@ -295,6 +300,8 @@ begin
          review_note = coalesce(nullif(btrim(p_note), ''), 'Not approved. Call DriveRush.'),
          updated_by = auth.uid()
    where school_id = p_school_id;
+  perform private.audit(p_school_id, 'bank_reviewed',
+                        p_detail => jsonb_build_object('approved', false));
   return v_settings.pending_subaccount_code;
 end;
 $$;

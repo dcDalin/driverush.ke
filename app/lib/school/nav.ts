@@ -6,6 +6,7 @@
 import {
   BookIcon,
   GridIcon,
+  HistoryIcon,
   LearnerIcon,
   PeopleIcon,
   PinIcon,
@@ -49,6 +50,15 @@ export function schoolNav(
           to: schoolPath(schoolId, "students"),
           icon: LearnerIcon,
           description: "Everyone you have added, their progress and pass.",
+        },
+        {
+          id: "activity",
+          label: "Activity",
+          to: schoolPath(schoolId, "activity"),
+          icon: HistoryIcon,
+          description: canManage
+            ? "Who did what in the school."
+            : "What you have done in the school.",
         },
       ],
     },
