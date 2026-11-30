@@ -160,3 +160,59 @@ export async function payThroughSchool(
   if (settled.error) throw settled.error;
   return reference;
 }
+
+/**
+ * The learner pays for a pass of their own (KES 1,000, on their own track),
+ * as the webhook leaves it.
+ */
+export async function payOwnPass(userId: string) {
+  const service = serviceClient();
+  const plan = await service
+    .from("plans")
+    .select("id, price_kes")
+    .eq("code", "learner_pass")
+    .single();
+  const amount = plan.data!.price_kes;
+  const reference = `dr_${crypto.randomUUID().replaceAll("-", "")}`;
+  const inserted = await service.from("payments").insert({
+    payer_user_id: userId,
+    plan_id: plan.data!.id,
+    amount_kes: amount,
+    driverush_share_kes: amount,
+    school_share_kes: 0,
+    provider: "paystack",
+    provider_ref: reference,
+  });
+  if (inserted.error) throw inserted.error;
+  const settled = await service.rpc("settle_payment", {
+    p_reference: reference,
+    p_amount_kes: amount,
+    p_fee_kes: 15,
+    p_raw: {},
+  });
+  if (settled.error) throw settled.error;
+  return reference;
+}
+
+/** Ends every pass on one of the learner's tracks (it ran out ten days ago). */
+export async function endTrackPasses(trackId: string) {
+  const { error } = await serviceClient()
+    .from("learner_subscriptions")
+    .update({
+      starts_at: new Date(Date.now() - 70 * 86_400_000).toISOString(),
+      ends_at: new Date(Date.now() - 10 * 86_400_000).toISOString(),
+    })
+    .eq("track_id", trackId);
+  if (error) throw error;
+}
+
+/** The learner's tracks, read past row level security: own first. */
+export async function tracksOf(userId: string) {
+  const { data, error } = await serviceClient()
+    .from("learner_tracks")
+    .select("id, school_id")
+    .eq("user_id", userId)
+    .order("school_id", { nullsFirst: true });
+  if (error) throw error;
+  return data;
+}

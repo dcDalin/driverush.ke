@@ -70,6 +70,26 @@ describe("env", () => {
     expect(env.webhookSecret).toBeNull();
     error.mockRestore();
   });
+  it("accepts a webhook secret with base64 characters", () => {
+    const secret = "whsec_Ab3+/xY9=_-z";
+    expect(
+      getPaystackEnv({
+        PAYSTACK_SECRET_KEY: "sk_test_1",
+        PAYSTACK_WEBHOOK_SECRET: secret,
+      }).webhookSecret,
+    ).toBe(secret);
+  });
+  it("treats an empty setting as unset, without logging", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(paymentsEnabled({ PAYSTACK_SECRET_KEY: "" })).toBe(false);
+    const env = getPaystackEnv({
+      PAYSTACK_SECRET_KEY: "sk_test_1",
+      PAYSTACK_WEBHOOK_SECRET: "",
+    });
+    expect(env.webhookSecret).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
 });
 
 describe("verifySignature", () => {

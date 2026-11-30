@@ -57,6 +57,11 @@ function parse(source: Record<string, string | undefined>): Read {
   return out;
 }
 
+/** Tests that change the settings mid-run read them again (never in the app). */
+export function forgetPaystackEnv() {
+  cached = null;
+}
+
 function read(source: Record<string, string | undefined>) {
   if (source !== process.env) return parse(source);
   if (!cached) cached = parse(source);

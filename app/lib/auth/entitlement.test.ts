@@ -44,6 +44,36 @@ describe("liveryRule", () => {
   });
 });
 
+describe("liveryRule on a chosen track", () => {
+  it("lets the schools take turns on a school pass that has ended", () => {
+    // my_entitlement() says free once the pass ends, with the school still named.
+    const endedSchool: Entitlement = {
+      ...base,
+      tier: "free",
+      school_id: "school-1",
+      school_name: "Heltz Driving Academy",
+      school_slug: "heltz",
+      branch_id: "branch-1",
+      pass_ends_at: "2026-01-01T00:00:00Z",
+      chosen_track_id: "school-track",
+      writable: false,
+    };
+    expect(liveryRule(endedSchool)).toEqual({ kind: "rotate" });
+  });
+  it("pins a running school pass to that school's livery", () => {
+    expect(
+      liveryRule({
+        ...base,
+        tier: "school",
+        school_slug: "topgear",
+        full_access: true,
+        pass_ends_at: PASS_END,
+        chosen_track_id: "school-track",
+      }),
+    ).toEqual({ kind: "school", sponsorId: "topgear" });
+  });
+});
+
 describe("hasFullAccess", () => {
   it("opens while a pass runs, alone or through a school", () => {
     const pass = { full_access: true, pass_ends_at: PASS_END };
