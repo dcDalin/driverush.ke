@@ -229,6 +229,39 @@ begin
 end;
 $$;
 
+-- Tells the learner's other phones that progress was saved (a data-free
+-- message on their private `user:<id>` topic); they pull and merge. Never
+-- fails the save.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on learner_progress (insert, update of data)
+create or replace function private.broadcast_progress_saved()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' and new.data is not distinct from old.data then
+    return null;
+  end if;
+  begin
+    execute 'select realtime.send($1, $2, $3, $4)'
+      using jsonb_build_object('store', new.store), 'progress', 'user:' || new.user_id::text, true;
+  exception
+    when others then
+      raise warning '[progress-saved] %: % (sqlstate %)', new.user_id, sqlerrm, sqlstate;
+  end;
+  return null;
+end;
+$$;
+
+revoke all on function private.broadcast_progress_saved() from public;
+grant execute on function private.broadcast_progress_saved() to service_role;
+comment on function private.broadcast_progress_saved() is
+  'Trigger: a data-free message to the learner''s other phones that a store was saved.';
+
 revoke all on function private.merge_progress_blob() from public;
 revoke all on function private.backfill_progress_tables() from public;
 grant execute on function private.merge_progress_blob() to service_role;

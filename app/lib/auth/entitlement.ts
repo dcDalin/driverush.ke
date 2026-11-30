@@ -14,6 +14,12 @@
  * `useTracks()` lists every track, for the pass switcher. Guests have no
  * entitlement (null): free, no pass. `hasFullAccess` is the one gate for
  * locked content.
+ *
+ * Offline first (owner, 2026-11-30): the last answer is kept on the phone per
+ * learner (`driverush:entitlement:<id>`), so the app starts with it and a
+ * running pass is never locked out without a connection. Kept past the
+ * pass's end, it lapses on the phone too: the pass's locked content closes,
+ * as the server would say.
  */
 import * as React from "react";
 
@@ -24,13 +30,52 @@ import type { Entitlement, Track } from "~/database/types";
 import { loadClient, useSession } from "./session";
 
 const REFRESH_MS = 10 * 60 * 1000;
+const KEPT_KEY = "driverush:entitlement:";
 
-let cache: {
+type Cached = {
   userId: string;
   value: Entitlement;
   tracks: Track[];
   at: number;
-} | null = null;
+};
+
+let cache: Cached | null = null;
+
+/** The answer kept on this phone for this learner, if any. */
+export function keptEntitlement(userId: string): Cached | null {
+  try {
+    const raw = window.localStorage.getItem(KEPT_KEY + userId);
+    if (!raw) return null;
+    const kept = JSON.parse(raw) as Cached;
+    return kept.userId === userId && kept.value ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+function keep(entry: Cached) {
+  try {
+    window.localStorage.setItem(KEPT_KEY + entry.userId, JSON.stringify(entry));
+  } catch {
+    // Storage full or blocked: only this visit has it.
+  }
+}
+
+/**
+ * A kept answer as it stands now: once the chosen pass's end has passed, it
+ * no longer opens anything (the server would say the same).
+ */
+export function lapsed(value: Entitlement, now = Date.now()): Entitlement {
+  const ends = value.pass_ends_at ? Date.parse(value.pass_ends_at) : NaN;
+  if (!value.full_access || Number.isNaN(ends) || ends > now) return value;
+  return {
+    ...value,
+    full_access: false,
+    // An ended pass's track is read-only; the own track never is.
+    writable: value.chosen_track_id === value.own_track_id,
+    tier: "free",
+  };
+}
 const listeners = new Set<() => void>();
 let inFlight: Promise<void> | null = null;
 
@@ -48,6 +93,7 @@ async function fetchEntitlement(userId: string) {
   }
   if (!value) return;
   cache = { userId, value, tracks, at: Date.now() };
+  keep(cache);
   for (const fn of listeners) fn();
 }
 
@@ -88,6 +134,14 @@ function useCachedEntitlement() {
 
   React.useEffect(() => {
     if (!userId) return;
+    // Start from what this phone kept, so an offline start has the pass.
+    if (!cache || cache.userId !== userId) {
+      const kept = keptEntitlement(userId);
+      if (kept) {
+        cache = kept;
+        for (const fn of listeners) fn();
+      }
+    }
     const stale =
       !cache || cache.userId !== userId || Date.now() - cache.at > REFRESH_MS;
     if (stale && !inFlight) void refreshEntitlement(userId);
@@ -96,11 +150,19 @@ function useCachedEntitlement() {
         void refreshEntitlement(userId);
     };
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    window.addEventListener("online", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onFocus);
+    };
   }, [userId]);
 
-  if (!userId || !value || value.userId !== userId) return null;
-  return value;
+  const current = React.useMemo(
+    () => (value ? { ...value, value: lapsed(value.value) } : null),
+    [value],
+  );
+  if (!userId || !current || current.userId !== userId) return null;
+  return current;
 }
 
 /** Whether locked content is open: the chosen track's pass is running. */

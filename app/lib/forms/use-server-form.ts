@@ -19,6 +19,8 @@ import { useFetcher, useLocation } from "react-router";
 import { useRemixForm } from "remix-hook-form";
 import type { z } from "zod";
 
+import { refuseOffline } from "~/lib/offline/use-online";
+
 import { withNativeFields } from "./with-native-fields";
 
 export function useServerForm<S extends z.ZodType<FieldValues, FieldValues>>({
@@ -55,7 +57,7 @@ export function useServerForm<S extends z.ZodType<FieldValues, FieldValues>>({
     fetcher,
     submitHandlers: {
       onValid: (values) => {
-        if (!formRef.current) return;
+        if (!formRef.current || refuseOffline()) return;
         void fetcher.submit(
           withNativeFields(values as Record<string, unknown>, formRef.current),
           {

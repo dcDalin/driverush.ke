@@ -6,8 +6,9 @@
  *   - Only the account has it: bring it down.
  *   - Both, and they differ:
  *       - this phone was already syncing for this account (and, for the
- *         board, for this track), so the phone's copy is the newer one:
- *         upload it;
+ *         board, for this track): another phone saved since, so the two are
+ *         merged (`mergeStore`: nothing either phone earned is lost), kept
+ *         here and uploaded;
  *       - otherwise (first sign-in on this phone): the account wins and the
  *         phone's copy is replaced.
  *   - Old progress set aside before accounts (legacy) fills a store only when
@@ -16,8 +17,9 @@
 import type { Json } from "~/database/types";
 
 import type { ProgressStore } from "./keys";
+import { mergeStore } from "./merge";
 
-export type StoreAction = "upload" | "download" | "none";
+export type StoreAction = "upload" | "download" | "merge" | "none";
 
 export type SyncPlan = {
   actions: Record<ProgressStore, StoreAction>;
@@ -90,7 +92,15 @@ export function planSync(input: {
         ? input.alreadySyncing
         : input.alreadySyncing[store] === true
     ) {
-      actions[store] = "upload";
+      const merged = mergeStore(store, local, cloud);
+      if (sameValue(merged, cloud)) {
+        // The account already has everything this phone has.
+        actions[store] = "none";
+        writes[store] = cloud;
+      } else {
+        actions[store] = sameValue(merged, local) ? "upload" : "merge";
+        if (!sameValue(merged, local)) writes[store] = merged;
+      }
     } else {
       actions[store] = "download";
       writes[store] = cloud;

@@ -18,6 +18,7 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { getStudentDetail } from "~/database/schools/progress";
 import { getRequestClient } from "~/lib/auth/require.server";
+import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
@@ -54,6 +55,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!detail) throw data(null, { status: 404, headers });
   return data(detail, { headers });
 }
+
+/** Offline, the last answer stays on screen (`cachedClientLoader`). */
+export const clientLoader = (args: Route.ClientLoaderArgs) =>
+  cachedClientLoader(args);
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return <FrameError error={error} />;

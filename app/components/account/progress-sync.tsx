@@ -43,6 +43,12 @@ export function ProgressSync() {
     if (!own || !chosen) return;
     let stop: (() => void) | undefined;
     let live = true;
+    let stopEvents: (() => void) | undefined;
+    void import("~/lib/progress/events/flush-triggers").then(
+      ({ startEventFlush }) => {
+        if (live) stopEvents = startEventFlush(userId);
+      },
+    );
     void import("~/lib/progress/sync").then(({ startProgressSync }) => {
       if (!live) return;
       stop = startProgressSync(
@@ -57,6 +63,7 @@ export function ProgressSync() {
     return () => {
       live = false;
       stop?.();
+      stopEvents?.();
     };
   }, [userId, own, chosen, writable]);
 
@@ -64,7 +71,14 @@ export function ProgressSync() {
   React.useEffect(() => {
     if (session.status !== "signed-out" || !wasSignedIn.current) return;
     wasSignedIn.current = false;
-    void import("~/lib/progress/sync").then(({ clearAccountProgress }) => {
+    void Promise.all([
+      import("~/lib/progress/sync"),
+      // The next person on this phone gets a new device id; the account's
+      // unsent events stay, tagged, for its next sign-in.
+      import("~/lib/progress/events/outbox")
+        .then(({ rotateDevice }) => rotateDevice())
+        .catch(() => undefined),
+    ]).then(([{ clearAccountProgress }]) => {
       clearAccountProgress();
       window.location.reload();
     });

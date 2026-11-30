@@ -63,6 +63,7 @@ import {
 import { FIRST_DRIVE } from "./board/warmup";
 import { applyGrade, type SignProgress } from "./pelican-progress";
 import { bumpPracticeStreak, dayKey } from "./practice-streak";
+import { emitEvent } from "./progress/events/emit";
 import { BUZZ, buzz, playSfx, stopAllSfx, warmSfx } from "./sounds";
 import { pickRound } from "./trainer-rounds";
 
@@ -152,6 +153,11 @@ type BoardState = {
   daily?: { day: string; done: number };
   /** The best mock test so far: tasks driven clean, out of how many. */
   mockBest?: { clean: number; total: number; day: string };
+  /**
+   * When this board was last reset (ms): another phone's older progress is
+   * not brought back over it (`mergeStores`).
+   */
+  resetAt?: number;
   /** The whole course has been finished once, and that has been marked. */
   courseCheered?: boolean;
   /** The card a deck of slides was left at, by level id. */
@@ -299,6 +305,53 @@ export function rulesBroken(log: readonly FreeEntry[]): FreeEntry[] {
   return log.filter((entry) => entry.id !== "board_edge");
 }
 
+/** This attempt's mistakes, sent with its practice event. */
+let attemptFaults: { rule: string; sev: "small" | "serious" | "route" }[] = [];
+
+/**
+ * Whether an attempt counts as practice: not the free first drive, a lane
+ * lesson's car or a free drive.
+ */
+function graded(s: {
+  queue: BoardChallenge[];
+  pos: number;
+  lanes: unknown;
+  level: string | null;
+}) {
+  return !isFreeRun(s) && !s.lanes && levelById(s.level)?.kind !== "warmup";
+}
+
+/** Records one attempt at a driving task as a practice event. */
+function emitAttempt(
+  s: {
+    queue: BoardChallenge[];
+    pos: number;
+    lanes: unknown;
+    level: string | null;
+    round: boolean;
+    hinted: boolean;
+  },
+  challengeId: string,
+  outcome: "passed" | "stopped" | "missed" | "abandoned",
+  result: { stars: number; score: number; seconds: number; clean: boolean },
+) {
+  if (!graded(s)) return;
+  emitEvent("task_attempt", {
+    challenge: challengeId,
+    ...(s.level ? { level: s.level } : {}),
+    payload: {
+      context: s.level ? "level" : s.round ? "mock" : "drill",
+      outcome,
+      stars: Math.max(0, Math.min(3, result.stars)),
+      score: Math.max(0, Math.min(1000, Math.round(result.score))),
+      ms: Math.max(0, Math.min(3_600_000, Math.round(result.seconds * 1000))),
+      clean: result.clean,
+      hinted: s.hinted,
+      faults: attemptFaults.slice(0, 30),
+    },
+  });
+}
+
 export function starsFor(faults: number): number {
   return faults === 0 ? 3 : faults === 1 ? 2 : 1;
 }
@@ -344,6 +397,10 @@ export const useBoardStore = create<BoardState>()(
           rule: fault.id,
           severity: fault.serious ? "serious" : "small",
           fault_number: taskFaults + 1,
+        });
+        attemptFaults.push({
+          rule: fault.id,
+          sev: fault.serious ? "serious" : "small",
         });
       };
 
@@ -450,6 +507,7 @@ export const useBoardStore = create<BoardState>()(
           severity: "route",
           fault_number: taskFaults + 1,
         });
+        attemptFaults.push({ rule: fault.id, sev: "route" });
       };
 
       /** In the box, but not by the task's route: the drive ends, not passed. */
@@ -457,7 +515,7 @@ export const useBoardStore = create<BoardState>()(
         if (get().settings.sound) playSfx("wrong");
         buzz(BUZZ.miss);
         const seconds = elapsedSeconds();
-        stopped(fault);
+        stopped(fault, "missed");
         set({ missed: true, lastScore: OFF_ROUTE_SCORE, lastSeconds: seconds });
         analytics.boardChallengeMissed({
           challenge_id: challenge.id,
@@ -470,7 +528,20 @@ export const useBoardStore = create<BoardState>()(
       };
 
       /** The attempt is over: the card, and the line the car drove. */
-      const stopped = (fault: Fault) => {
+      const stopped = (
+        fault: Fault,
+        outcome: "stopped" | "missed" = "stopped",
+      ) => {
+        const before = get();
+        const task = before.queue[before.pos];
+        if (task) {
+          emitAttempt(before, task.id, outcome, {
+            stars: 0,
+            score: 0,
+            seconds: elapsedSeconds(),
+            clean: false,
+          });
+        }
         set({ phase: "fault", fault, notice: null });
         if (trail.length > 1) {
           useStage.getState().show([
@@ -679,6 +750,12 @@ export const useBoardStore = create<BoardState>()(
           par_seconds: par,
           best,
         });
+        emitAttempt(get(), challenge.id, "passed", {
+          stars,
+          score: scored.score,
+          seconds,
+          clean,
+        });
         const level = levelById(get().level);
         if (level?.kind === "drive") levelCompleted(level);
       };
@@ -698,9 +775,14 @@ export const useBoardStore = create<BoardState>()(
           kind: level.kind,
           unit: unitOf(level).id,
         });
+        emitEvent("level_completed", {
+          level: level.id,
+          payload: { kind: level.kind },
+        });
       };
 
       const begin = () => {
+        attemptFaults = [];
         const { queue, pos } = get();
         const challenge = queue[pos];
         if (!challenge) return;
@@ -820,6 +902,16 @@ export const useBoardStore = create<BoardState>()(
                   }
                 : {}),
             });
+            if (s.round) {
+              emitEvent("mock_finished", {
+                level: "mock-test",
+                payload: {
+                  total: Math.min(10, s.queue.length),
+                  clean: Math.min(clean, s.queue.length, 10),
+                  challenges: s.queue.slice(0, 10).map((c) => c.id),
+                },
+              });
+            }
             set({
               phase: "complete",
               mockBest:
@@ -873,6 +965,15 @@ export const useBoardStore = create<BoardState>()(
               moved: hasMoved(),
               off_route: before.offRoute != null,
             });
+            // Walked away mid-drive: an attempt, if the car moved.
+            if (before.phase === "driving" && hasMoved()) {
+              emitAttempt(before, task.id, "abandoned", {
+                stars: 0,
+                score: 0,
+                seconds: elapsedSeconds(),
+                clean: false,
+              });
+            }
           }
           stopDriving();
           stopAllSfx();
@@ -933,6 +1034,7 @@ export const useBoardStore = create<BoardState>()(
             kind: level.kind,
             unit: unitOf(level).id,
           });
+          emitEvent("level_started", { level: level.id });
           if (level.kind === "drive") {
             get().start([level.challenge], level.id);
             return;
@@ -1083,7 +1185,8 @@ export const useBoardStore = create<BoardState>()(
             });
           }
         },
-        resetProgress: () =>
+        resetProgress: () => {
+          emitEvent("progress_reset", { payload: { store: "board" } });
           set({
             progress: {},
             bestStars: {},
@@ -1091,7 +1194,9 @@ export const useBoardStore = create<BoardState>()(
             learned: [],
             places: {},
             homes: {},
-          }),
+            resetAt: Date.now(),
+          });
+        },
       };
     },
     {
@@ -1111,6 +1216,7 @@ export const useBoardStore = create<BoardState>()(
         daily: s.daily,
         mockBest: s.mockBest,
         courseCheered: s.courseCheered,
+        resetAt: s.resetAt,
       }),
       // Here from day one, so a later version bump can keep progress instead
       // of wiping it. New optional fields don't need a bump at all.

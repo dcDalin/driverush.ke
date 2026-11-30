@@ -192,6 +192,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.track_course_state(uuid, text)', 'service_role', 'none', '', 'called by refresh_track_summary'),
   ('private.refresh_track_summary(uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by ingest, merge_progress_blob, nightly job'),
   ('private.school_progress_rows(uuid, uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by the school progress reads'),
+  ('private.broadcast_progress_saved()', 'trigger', 'none', '', 'trigger on learner_progress'),
   ('private.track_detail(uuid, uuid, timestamp with time zone, timestamp with time zone)', 'service_role', 'none', '', 'called by school_student_detail, console learner page'),
   ('private.json_num_in(jsonb, text, numeric, numeric)', 'service_role', 'none', '', 'called by valid_event_payload, merge_progress_blob'),
   ('private.valid_event_payload(learner_event_kind, jsonb)', 'service_role', 'none', '', 'called by ingest_learner_events'),

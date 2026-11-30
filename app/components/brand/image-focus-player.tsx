@@ -36,6 +36,7 @@ import {
   selectCanResume,
   usePelicanStore,
 } from "~/lib/pelican-store";
+import { useActiveTime } from "~/lib/progress/events/active-time";
 import { type RunScope, runTally } from "~/lib/trainer-rounds";
 import { cn } from "~/lib/utils";
 
@@ -79,6 +80,7 @@ export function ImageFocusPlayer({
   link: RunScope | null;
   onStart: (scope?: RunScope) => void;
 }) {
+  useActiveTime("pelican");
   const s = usePelicanStore(
     useShallow((st) => ({
       board: st.board,

@@ -87,7 +87,8 @@ create or replace trigger school_payment_settings_broadcast
 -- ACCESS: realtime.messages (who hears which topic)
 -- ===================================================
 -- Reads:  school:<id>: that school's owner and admins, and DriveRush staff.
---         console: DriveRush staff. Any other topic: nobody.
+--         console: DriveRush staff. user:<id>: that learner only (their
+--         other phones hear that progress was saved). Any other topic: nobody.
 -- Writes: No client (no INSERT policy): only realtime.send in the database.
 drop policy if exists "realtime.messages: topic-gated read" on realtime.messages;
 
@@ -100,6 +101,8 @@ create policy "realtime.messages: topic-gated read"
       when topic ~ '^school:[0-9a-f-]{36}$' then
         (select private.is_staff())
         or private.is_school_member(substr(topic, 8)::uuid)
+      when topic ~ '^user:[0-9a-f-]{36}$' then
+        substr(topic, 6)::uuid = (select auth.uid())
       else false
     end
   );

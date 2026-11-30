@@ -8054,6 +8054,39 @@ begin
 end;
 $$;
 
+-- Tells the learner's other phones that progress was saved (a data-free
+-- message on their private `user:<id>` topic); they pull and merge. Never
+-- fails the save.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on learner_progress (insert, update of data)
+create or replace function private.broadcast_progress_saved()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' and new.data is not distinct from old.data then
+    return null;
+  end if;
+  begin
+    execute 'select realtime.send($1, $2, $3, $4)'
+      using jsonb_build_object('store', new.store), 'progress', 'user:' || new.user_id::text, true;
+  exception
+    when others then
+      raise warning '[progress-saved] %: % (sqlstate %)', new.user_id, sqlerrm, sqlstate;
+  end;
+  return null;
+end;
+$$;
+
+revoke all on function private.broadcast_progress_saved() from public;
+grant execute on function private.broadcast_progress_saved() to service_role;
+comment on function private.broadcast_progress_saved() is
+  'Trigger: a data-free message to the learner''s other phones that a store was saved.';
+
 revoke all on function private.merge_progress_blob() from public;
 revoke all on function private.backfill_progress_tables() from public;
 grant execute on function private.merge_progress_blob() to service_role;
@@ -9774,6 +9807,12 @@ create or replace trigger learner_progress_merge
   after insert or update of data on public.learner_progress
   for each row execute function private.merge_progress_blob();
 
+-- The learner's other phones hear that a store was saved:
+-- private.broadcast_progress_saved.
+create or replace trigger learner_progress_broadcast
+  after insert or update of data on public.learner_progress
+  for each row execute function private.broadcast_progress_saved();
+
 -- ── supabase/schemas/ledger/triggers/ledger_triggers.sql
 -- ===================================================
 -- TRIGGERS: the ledger keeps its rules, and money events post themselves
@@ -10513,7 +10552,8 @@ create or replace trigger school_payment_settings_broadcast
 -- ACCESS: realtime.messages (who hears which topic)
 -- ===================================================
 -- Reads:  school:<id>: that school's owner and admins, and DriveRush staff.
---         console: DriveRush staff. Any other topic: nobody.
+--         console: DriveRush staff. user:<id>: that learner only (their
+--         other phones hear that progress was saved). Any other topic: nobody.
 -- Writes: No client (no INSERT policy): only realtime.send in the database.
 drop policy if exists "realtime.messages: topic-gated read" on realtime.messages;
 
@@ -10526,6 +10566,8 @@ create policy "realtime.messages: topic-gated read"
       when topic ~ '^school:[0-9a-f-]{36}$' then
         (select private.is_staff())
         or private.is_school_member(substr(topic, 8)::uuid)
+      when topic ~ '^user:[0-9a-f-]{36}$' then
+        substr(topic, 6)::uuid = (select auth.uid())
       else false
     end
   );

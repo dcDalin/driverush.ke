@@ -20,6 +20,7 @@ import {
 } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { ThemeToggle } from "~/components/brand/theme-toggle";
+import { OfflineBanner } from "~/components/offline/offline-banner";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import {
@@ -186,6 +187,7 @@ export function DashShell({
           </div>
         </header>
         <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:gap-6 sm:px-6 sm:py-8">
+          <OfflineBanner />
           {children}
         </main>
       </div>

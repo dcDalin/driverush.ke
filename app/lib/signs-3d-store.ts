@@ -28,6 +28,7 @@ import {
   type SignProgress,
 } from "./pelican-progress";
 import { bumpPracticeStreak } from "./practice-streak";
+import { emitEvent } from "./progress/events/emit";
 import {
   orderSigns,
   type Sign3D,
@@ -201,6 +202,8 @@ type Signs3DState = {
   settings: Signs3DUserSettings;
   progress: SignProgress;
   inProgressRun: InProgressRun | null;
+  /** When progress was last reset (ms): older boxes from another phone stay gone. */
+  resetAt?: number;
   // ---- transient ----
   board: Signs3DData | null;
   assetStatus: AssetStatus;
@@ -335,7 +338,10 @@ export const useSigns3DStore = create<Signs3DState>()(
         }
       },
       resetSettings: () => get().setSetting({ ...DEFAULT_SIGNS_3D_SETTINGS }),
-      resetProgress: () => set({ progress: {}, inProgressRun: null }),
+      resetProgress: () => {
+        emitEvent("progress_reset", { payload: { store: "signs3d" } });
+        set({ progress: {}, inProgressRun: null, resetAt: Date.now() });
+      },
 
       setSettingsOpen: (open) => {
         set({ settingsOpen: open });
@@ -501,6 +507,17 @@ export const useSigns3DStore = create<Signs3DState>()(
           scope: get().runScope.kind,
           miss_tip: r === "missed" ? missTip(sign).source : undefined,
         });
+        // Signs are counted by their code; one without a code is not a road sign.
+        if (sign.code) {
+          emitEvent("sign_graded", {
+            sign: sign.code,
+            payload: {
+              trainer: "signs3d",
+              result: r,
+              box: Math.min(5, boxOf(progress, sign.id)),
+            },
+          });
+        }
         if (r === "knew") {
           set((s) => ({
             runRecalled: s.runRecalled.includes(sign.id)
@@ -690,6 +707,7 @@ export const useSigns3DStore = create<Signs3DState>()(
         settings: s.settings,
         progress: s.progress,
         inProgressRun: s.inProgressRun,
+        resetAt: s.resetAt,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) state.settings = normalizeSettings(state.settings);

@@ -45,6 +45,9 @@ export function useLiveRevalidate(topics: string[]) {
     let lastRead = 0;
     let slowTimer: ReturnType<typeof setTimeout> | undefined;
     const read = () => {
+      // Offline, a re-read can only fail: the page keeps what it shows, and
+      // reads again when the connection is back.
+      if (!navigator.onLine) return;
       lastRead = Date.now();
       if (revalidateRef.current.state === "idle") {
         void revalidateRef.current.revalidate();
@@ -113,8 +116,10 @@ export function useLiveRevalidate(topics: string[]) {
       else if (hiddenAt && Date.now() - hiddenAt > POLL_MS) revalidate();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", revalidate);
 
     return () => {
+      window.removeEventListener("online", revalidate);
       cancelled = true;
       clearTimeout(timer);
       clearTimeout(slowTimer);

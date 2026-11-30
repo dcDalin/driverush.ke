@@ -27,6 +27,7 @@ import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { consoleAction } from "~/lib/console/action.server";
 import { consoleGate } from "~/lib/console/gate.server";
+import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { useLiveRevalidate } from "~/lib/realtime/use-live-revalidate";
 import { oncePerRequest } from "~/lib/server/once-per-request";
 import { frameShouldRevalidate } from "~/lib/ui/frame-revalidate";
@@ -57,6 +58,10 @@ export async function loader({ request }: Route.LoaderArgs) {
     { headers },
   );
 }
+
+/** Offline, the last answer stays on screen (`cachedClientLoader`). */
+export const clientLoader = (args: Route.ClientLoaderArgs) =>
+  cachedClientLoader(args);
 
 export async function action({ request }: Route.ActionArgs) {
   const staff = await requireStaff(request);

@@ -116,6 +116,7 @@ import {
 import { isDailyDrive, kenyaDay, recordDailyPass } from "~/lib/daily-drive";
 import { signCounts } from "~/lib/pelican-progress";
 import { liveStreak, readPracticeStreak } from "~/lib/practice-streak";
+import { useActiveTime } from "~/lib/progress/events/active-time";
 import { cn } from "~/lib/utils";
 
 // Only needed at the end of a round, and it brings framer-motion with it, so
@@ -747,6 +748,12 @@ export function BoardGame() {
       resetProgress: st.resetProgress,
     })),
   );
+  // Time practised counts while the board is open; a watched level lets a
+  // longer quiet gap count (the learner is watching, not tapping).
+  useActiveTime("board", {
+    enabled: s.overlayOpen,
+    capMs: levelById(s.level)?.kind === "watch" ? 180_000 : 60_000,
+  });
   const [mounted, setMounted] = React.useState(false);
   const [unsupported, setUnsupported] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);

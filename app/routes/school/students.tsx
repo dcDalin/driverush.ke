@@ -30,6 +30,7 @@ import {
   ROSTER_PAGE_SIZE,
 } from "~/database/schools/progress";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
+import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { schoolAction } from "~/lib/school/action.server";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
@@ -68,6 +69,10 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
     throw error;
   }
 }
+
+/** Offline, the last answer stays on screen (`cachedClientLoader`). */
+export const clientLoader = (args: Route.ClientLoaderArgs) =>
+  cachedClientLoader(args);
 
 /**
  * The roster reads again when its own params change, after a change is
