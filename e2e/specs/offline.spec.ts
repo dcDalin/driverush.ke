@@ -12,6 +12,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { signInWithPassword } from "../support/flows";
+import { say } from "../support/teach";
 
 const BUILT = Boolean(process.env.CI || process.env.E2E_BUILT);
 
@@ -30,6 +31,11 @@ test.describe("the board offline", () => {
     context,
   }) => {
     await page.goto("/model-town-board");
+    await say(
+      page,
+      "Learner",
+      "Opens the board once: the app saves itself for offline",
+    );
     await workerReady(page);
     await page.goto("/model-town-board/levels");
     await expect(
@@ -56,6 +62,11 @@ test.describe("the board offline", () => {
   }) => {
     await page.goto("/model-town-board");
     await signInWithPassword(page, "dan@learner.test");
+    await say(
+      page,
+      "Learner",
+      "A learner with their own pass signs in and opens level 17",
+    );
     await workerReady(page);
     // Level 17 is past the free levels: open with dan's own pass.
     await page.goto("/model-town-board/play?level=watch-first-exit");
@@ -67,6 +78,7 @@ test.describe("the board offline", () => {
     ).toHaveCount(0);
 
     await context.setOffline(true);
+    await say(page, "Learner", "Loses the connection");
     await page.reload();
     await expect(
       page.getByText("Left at the roundabout").first(),
@@ -86,6 +98,7 @@ test("a school's dashboard offline keeps its screen, says so, and refuses a chan
 }) => {
   await page.goto("/guides");
   await signInWithPassword(page, "owner@heltz.test");
+  await say(page, "Owner", "Opens Students, the invites list");
   await page.goto("/school");
   const menu = page.getByRole("navigation", { name: "School" });
   await menu.getByRole("link", { name: "Students" }).click();
@@ -102,6 +115,11 @@ test("a school's dashboard offline keeps its screen, says so, and refuses a chan
   // What it showed stays.
   await expect(brian).toBeVisible();
   // A change is refused, not kept to send hours later.
+  await say(
+    page,
+    "Owner",
+    "Taps Email again offline: refused, never sent hours later",
+  );
   await brian.getByRole("button", { name: "Email again" }).click();
   await expect(
     page.getByText("You're offline. Connect to save this change."),

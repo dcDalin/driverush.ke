@@ -14,20 +14,22 @@ import {
   createSchool,
   slugFor,
 } from "../../support/school-flows";
+import { say } from "../../support/teach";
 
 test("su makes a new staff member, who sets a school up and hands it over", async ({
   as,
-  browser,
-  baseURL,
+  person,
 }) => {
   // A new person signs up, and su gives them the admin role.
   const staffEmail = freshEmail("staff");
-  const newcomer = await (await browser.newContext({ baseURL })).newPage();
+  const newcomer = await person();
+  await say(newcomer, "Learner", "A new team member makes an ordinary account");
   await newcomer.goto("/guides");
   await signUp(newcomer, staffEmail);
   await newcomer.context().close();
 
   const su = await as("su@driverush.test");
+  await say(su, "DriveRush su", "Gives them the DriveRush admin role");
   await su.goto("/console/staff/grant");
   const grant = su.getByRole("dialog");
   await grant.getByLabel("Email").fill(staffEmail);
@@ -36,6 +38,11 @@ test("su makes a new staff member, who sets a school up and hands it over", asyn
 
   // They work as DriveRush admin from now on.
   const staff = await as(staffEmail);
+  await say(
+    staff,
+    "DriveRush staff",
+    "Works as DriveRush admin from now on: sets a school up",
+  );
   await staff.goto("/console");
   await expect(staff.getByRole("heading", { name: "Overview" })).toBeVisible();
 
@@ -48,9 +55,19 @@ test("su makes a new staff member, who sets a school up and hands it over", asyn
   const since = Date.now();
   await addAdmin(staff, base, adminEmail, ["Upper Hill"]);
   // Held: nobody hears about a school while it is set up.
+  await say(
+    staff,
+    "DriveRush staff",
+    "Nobody is emailed while the school is being set up",
+  );
   expect(await emailsTo(adminEmail, since)).toHaveLength(0);
 
   // A school leaves set-up only by its hand-over, not its status.
+  await say(
+    staff,
+    "DriveRush staff",
+    "Hands the school over: only the hand-over takes it out of set-up",
+  );
   await staff.goto(`${base}/status`);
   const status = staff.getByRole("dialog");
   await expect(status.getByText("Hand it over to make it live")).toBeVisible();
@@ -67,6 +84,11 @@ test("su makes a new staff member, who sets a school up and hands it over", asyn
   await expect(staff.getByText(/Handed over/)).toBeVisible();
 
   // Now both are emailed: the owner with what is done and left.
+  await say(
+    staff,
+    "Owner",
+    "Is emailed now, with what DriveRush did and what is left for them",
+  );
   const toOwner = await latestEmail(
     ownerEmail,
     /You now run Persona Set Up School/,

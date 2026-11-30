@@ -21,29 +21,39 @@ import {
   test,
 } from "../../support/personas";
 import { addStudent, payOnPaystack } from "../../support/school-flows";
+import { say } from "../../support/teach";
 
 test.describe.configure({ mode: "serial" });
 
 test("an existing learner joins by paying the school's price, and the books follow", async ({
   as,
-  browser,
-  baseURL,
+  person,
   db,
 }) => {
   const heltz = await schoolId("heltz");
   const base = `/school/${heltz}`;
   const email = freshEmail("existing");
-  const learner = await (await browser.newContext({ baseURL })).newPage();
+  const learner = await person();
   await learner.goto("/guides");
   await signUp(learner, email);
 
   // Level 17 needs a pass.
+  await say(
+    learner,
+    "Learner",
+    "Opens level 17 before joining: it needs a pass",
+  );
   await learner.goto("/model-town-board/play?level=watch-first-exit");
   await expect(
     learner.getByRole("heading", { name: "Level 17 needs a pass" }),
   ).toBeVisible();
 
   const owner = await as("owner@heltz.test");
+  await say(
+    owner,
+    "Owner",
+    "Adds them as a student: an invite, waiting until they pay",
+  );
   await addStudent(owner, base, email, "Nairobi CBD");
   // Waiting for them: no account shown, no progress shared yet.
   const { data: link } = await db
@@ -58,6 +68,11 @@ test("an existing learner joins by paying the school's price, and the books foll
     learner.getByText(/Heltz Driving Academy.*added you/),
   ).toBeVisible();
   // Join is the school's checkout: they pay Heltz's price, KES 700.
+  await say(
+    learner,
+    "Learner",
+    "Taps Join: the school's checkout, KES 700 on Paystack",
+  );
   await learner.getByRole("link", { name: "Join" }).click();
   await expect(
     learner.getByText("Through Heltz Driving Academy", { exact: true }),
@@ -71,6 +86,11 @@ test("an existing learner joins by paying the school's price, and the books foll
     learner.getByRole("heading", { name: "Level 17 needs a pass" }),
   ).toHaveCount(0);
   // The board wears the school's cars.
+  await say(
+    learner,
+    "Learner",
+    "Now with the school: the board wears Heltz's cars",
+  );
   await expect(learner.getByText(/Board by Heltz/)).toBeVisible();
   const { data: enrolled } = await db
     .from("school_student_links")
@@ -80,6 +100,11 @@ test("an existing learner joins by paying the school's price, and the books foll
   expect(enrolled?.status).toBe("active");
 
   // The owner's statement: 700 paid, DriveRush 300, Paystack's fee, the rest theirs.
+  await say(
+    owner,
+    "Owner",
+    "Reads the statement: KES 700 paid, DriveRush's 300, Paystack's fee, the rest theirs",
+  );
   await owner.goto(`${base}/money`);
   const sale = owner.getByRole("row").filter({ hasText: email });
   await expect(sale).toContainText("KES 700");
@@ -88,6 +113,11 @@ test("an existing learner joins by paying the school's price, and the books foll
 
   // DriveRush's books: the sale, and debits equal credits.
   const su = await as("su@driverush.test");
+  await say(
+    su,
+    "DriveRush su",
+    "Checks DriveRush's books: the sale is there, debits equal credits",
+  );
   await su.goto("/console/finance/journal?kind=sale");
   await expect(
     su
@@ -98,6 +128,11 @@ test("an existing learner joins by paying the school's price, and the books foll
   await expect(su.getByText("Debits equal credits")).toBeVisible();
 
   // Paystack pays out; the nightly job brings it into both books.
+  await say(
+    su,
+    "Time",
+    "Paystack pays out; the nightly job brings it into both books",
+  );
   await payout();
   const night = await runNightly();
   expect(night.ok).toBe(true);
@@ -113,8 +148,7 @@ test("an existing learner joins by paying the school's price, and the books foll
 
 test("someone two schools added says no to one, joins the other, then leaves it", async ({
   as,
-  browser,
-  baseURL,
+  person,
   db,
 }) => {
   const email = freshEmail("chooser");
@@ -130,11 +164,16 @@ test("someone two schools added says no to one, joins the other, then leaves it"
     email,
   );
 
-  const learner = await (await browser.newContext({ baseURL })).newPage();
+  const learner = await person();
   await learner.goto("/account/schools");
   await signUp(learner, email);
   await learner.goto("/account/schools");
   // Two waiting: neither starts on its own.
+  await say(
+    learner,
+    "Learner",
+    "Two schools added them: two invites, neither starts on its own",
+  );
   await expect(learner.getByRole("link", { name: "Join" })).toHaveCount(2);
   await learner
     .locator("div", { hasText: /^Heltz Driving Academy/ })
@@ -143,6 +182,11 @@ test("someone two schools added says no to one, joins the other, then leaves it"
     .click();
   await expect(learner.getByRole("link", { name: "Join" })).toHaveCount(1);
   // Heltz is never told: to the school the invite is still waiting.
+  await say(
+    learner,
+    "Learner",
+    "Says no to Heltz: Heltz is never told, to them it still waits",
+  );
   const { data: heltzInvite } = await db
     .from("school_student_links")
     .select("status, user_id")
@@ -175,11 +219,10 @@ test("someone two schools added says no to one, joins the other, then leaves it"
 
 test("a learner with their own pass is told of it, pays a school too, and switches", async ({
   as,
-  browser,
-  baseURL,
+  person,
 }) => {
   const email = freshEmail("two-passes");
-  const learner = await (await browser.newContext({ baseURL })).newPage();
+  const learner = await person();
   await learner.goto("/guides");
   await signUp(learner, email);
   await learner.goto("/pass");
@@ -201,6 +244,11 @@ test("a learner with their own pass is told of it, pays a school too, and switch
   await payOnPaystack(learner);
 
   // Two passes: the new one is in use; the switcher brings the other back.
+  await say(
+    learner,
+    "Learner",
+    "Has two passes: the new one is in use; the switcher brings the other back",
+  );
   await learner.goto("/model-town-board/levels");
   await expect(
     learner.getByRole("button", { name: /Playing on: Heltz Driving Academy/ }),
@@ -220,11 +268,10 @@ test("a learner with their own pass is told of it, pays a school too, and switch
 
 test("su refunds DriveRush's own pass; a school pass has no refund", async ({
   as,
-  browser,
-  baseURL,
+  person,
 }) => {
   const email = freshEmail("own-pass");
-  const learner = await (await browser.newContext({ baseURL })).newPage();
+  const learner = await person();
   await learner.goto("/guides");
   await signUp(learner, email);
   await learner.goto("/pass");
@@ -238,6 +285,11 @@ test("su refunds DriveRush's own pass; a school pass has no refund", async ({
   await expect(su.getByText(/Refund asked of Paystack/)).toBeVisible();
 
   // Paystack's webhook (checked with Paystack) ends the pass and posts it.
+  await say(
+    su,
+    "DriveRush su",
+    "Refunds the learner's own pass: it ends, and the books show it",
+  );
   await learner.goto("/model-town-board/play?level=watch-first-exit");
   await expect(
     learner.getByRole("heading", { name: "Level 17 needs a pass" }),
@@ -246,6 +298,11 @@ test("su refunds DriveRush's own pass; a school pass has no refund", async ({
   await expect(su.getByText(/Pass refunded, KES 1000/).first()).toBeVisible();
 
   // A payment through a school opens the school, never a refund.
+  await say(
+    su,
+    "DriveRush su",
+    "A payment through a school has no refund button: it opens the school",
+  );
   await su.goto("/console/payments?pq=heltz");
   await expect(
     su.getByRole("link", { name: "Refund", exact: true }),

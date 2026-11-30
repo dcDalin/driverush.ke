@@ -7,6 +7,7 @@ import {
   signOut,
   signUp,
 } from "../support/flows";
+import { say } from "../support/teach";
 
 /** "Add student" from the overview: a modal route over the students list. */
 async function addStudent(page: Page, email: string) {
@@ -24,6 +25,7 @@ test("the owner adds a student; a branch admin sees only their branch", async ({
 }) => {
   await page.goto("/guides");
   await signInWithPassword(page, "owner@heltz.test");
+  await say(page, "Owner", "Signs in and opens their school dashboard");
   await page.goto("/school");
   await expect(
     page.getByRole("heading", { name: "Heltz Driving Academy" }),
@@ -37,6 +39,11 @@ test("the owner adds a student; a branch admin sees only their branch", async ({
   await signOut(page);
 
   await signInWithPassword(page, "westlands.admin@heltz.test");
+  await say(
+    page,
+    "Branch admin",
+    "Signs in: Students and Passes, no Team, only their branch",
+  );
   await page.goto("/school");
   // A branch admin's menu: Students and Passes, no Team.
   const menu = page.getByRole("navigation", { name: "School" });
@@ -59,6 +66,11 @@ test("a learner added by a school is invited to join by paying, never joined by 
   await signOut(page);
 
   await signUp(page, email);
+  await say(
+    page,
+    "Learner",
+    "Signs up with the email the school added: invited to join by paying, not joined",
+  );
   await accountButton(page, "Your account").click();
   await expect(
     page.getByText(/Heltz Driving Academy.*added you/),
@@ -85,6 +97,11 @@ test("an owner reaches their school from the account menu, finds a student and s
   ).toBeVisible();
 
   // Search, kept in the address.
+  await say(
+    page,
+    "Owner",
+    "Opens Students: Progress first, then the invites list, and searches",
+  );
   const menu = page.getByRole("navigation", { name: "School" });
   await menu.getByRole("link", { name: "Students" }).click();
   // Progress first: who has joined and how they practise.
@@ -100,6 +117,11 @@ test("an owner reaches their school from the account menu, finds a student and s
   await expect(page.getByText(/Paid until/)).toBeVisible();
 
   // Each section is its own page: a reload stays on Passes.
+  await say(
+    page,
+    "Owner",
+    "Opens Passes: their code and link, and what learners paid",
+  );
   await menu.getByRole("link", { name: "Passes" }).click();
   await expect(page).toHaveURL(/\/passes$/);
   await page.reload();
@@ -120,6 +142,7 @@ test("an owner's changes open as modals over their list and close back", async (
   const menu = page.getByRole("navigation", { name: "School" });
 
   // A branch: saved as it is, so the seed stays the same.
+  await say(page, "Owner", "Edits a branch in a modal over the list");
   await menu.getByRole("link", { name: "Branches" }).click();
   await page.getByRole("link", { name: "Edit" }).first().click();
   await expect(page).toHaveURL(/\/branches\/[0-9a-f-]{36}\/edit$/);
@@ -131,6 +154,7 @@ test("an owner's changes open as modals over their list and close back", async (
   await expect(page).toHaveURL(/\/branches$/);
 
   // An admin's branches, the same way.
+  await say(page, "Owner", "Changes an admin's branches, the same way");
   await menu.getByRole("link", { name: "Team" }).click();
   await page.getByRole("link", { name: "Change branches" }).first().click();
   await expect(page).toHaveURL(/\/team\/[0-9a-f-]{36}\/branches$/);
@@ -142,6 +166,11 @@ test("an owner's changes open as modals over their list and close back", async (
   await expect(page).toHaveURL(/\/team$/);
 
   // Moving a student asks first; Cancel goes back with the filters kept.
+  await say(
+    page,
+    "Owner",
+    "Starts moving a student, then cancels: back with the filters kept",
+  );
   await menu.getByRole("link", { name: "Students" }).click();
   await page.getByRole("tab", { name: "Invites and passes" }).click();
   await page.getByLabel("Search by name or email").fill("amina");
@@ -153,6 +182,7 @@ test("an owner's changes open as modals over their list and close back", async (
   await expect(page).toHaveURL(/\/students\?tab=manage&sq=amina$/);
 
   // The profile is a summary; its form is a modal.
+  await say(page, "Owner", "Opens the profile: a summary, its form a modal");
   await menu.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("link", { name: "Edit profile" }).click();
   await expect(page).toHaveURL(/\/profile\/edit$/);

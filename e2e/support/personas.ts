@@ -1,6 +1,9 @@
 /**
  * What the persona specs share (`e2e/specs/personas/`):
  *
+ *   - `person()`: a page in a new browser of its own, for someone not
+ *     signed in yet (a learner about to sign up), on the project's device
+ *     (a phone in the `phone-personas` project).
  *   - `as(email)`: a page in its own browser, signed in as that person
  *     through the sign-in sheet once per run (the session is kept and
  *     reused), so two people can act side by side in one test: an owner
@@ -18,6 +21,7 @@ import { execFileSync } from "node:child_process";
 import {
   type Browser,
   type BrowserContext,
+  type BrowserContextOptions,
   type Page,
   test as base,
 } from "@playwright/test";
@@ -60,13 +64,24 @@ const sessions = new Map<
   Awaited<ReturnType<BrowserContext["storageState"]>>
 >();
 
+/** The project's device: a phone's screen, touch and browser, or a desktop's. */
+type Device = Pick<
+  BrowserContextOptions,
+  "viewport" | "isMobile" | "hasTouch" | "userAgent" | "deviceScaleFactor"
+>;
+
 async function signedInContext(
   browser: Browser,
   baseURL: string,
   email: string,
+  device: Device,
 ) {
   const kept = sessions.get(email);
-  const context = await browser.newContext({ baseURL, storageState: kept });
+  const context = await browser.newContext({
+    ...device,
+    baseURL,
+    storageState: kept,
+  });
   if (!kept) {
     const page = await context.newPage();
     await page.goto("/guides");
@@ -110,16 +125,43 @@ export async function schoolId(slug: string) {
 }
 
 export const test = base.extend<{
+  device: Device;
+  person: () => Promise<Page>;
   as: (email: string) => Promise<Page>;
   db: ReturnType<typeof serviceDb>;
 }>({
-  as: async ({ browser, baseURL }, provide) => {
+  device: async (
+    { viewport, isMobile, hasTouch, userAgent, deviceScaleFactor },
+    provide,
+  ) => {
+    await provide({
+      viewport,
+      isMobile,
+      hasTouch,
+      userAgent,
+      deviceScaleFactor,
+    });
+  },
+  person: async ({ browser, baseURL, device }, provide) => {
+    const opened: BrowserContext[] = [];
+    await provide(async () => {
+      const context = await browser.newContext({
+        ...device,
+        baseURL: baseURL ?? PERSONAS_BASE,
+      });
+      opened.push(context);
+      return context.newPage();
+    });
+    for (const context of opened) await context.close();
+  },
+  as: async ({ browser, baseURL, device }, provide) => {
     const opened: BrowserContext[] = [];
     await provide(async (email) => {
       const context = await signedInContext(
         browser,
         baseURL ?? PERSONAS_BASE,
         email,
+        device,
       );
       opened.push(context);
       return context.newPage();

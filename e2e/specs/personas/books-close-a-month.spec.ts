@@ -6,9 +6,15 @@
 import { monthRange, previousMonth, today } from "~/lib/ledger/dates";
 
 import { expect, test } from "../../support/personas";
+import { say } from "../../support/teach";
 
 test("su closes last month; the books hold", async ({ as }) => {
   const su = await as("su@driverush.test");
+  await say(
+    su,
+    "DriveRush su",
+    "Closes last month in the books, so nothing more is posted to it",
+  );
   const last = previousMonth(today().slice(0, 7));
 
   await su.goto("/console/finance/periods");
@@ -35,6 +41,11 @@ test("su closes last month; the books hold", async ({ as }) => {
   await expect(su.getByText("Month closed.")).toBeVisible();
 
   // An adjusting entry dated in the closed month is refused.
+  await say(
+    su,
+    "DriveRush su",
+    "Tries an adjusting entry dated in the closed month: refused",
+  );
   await su.goto("/console/finance/journal/adjust");
   const adjust = su.getByRole("dialog");
   await adjust.getByLabel("Date").fill(monthRange(last).first);
@@ -46,6 +57,11 @@ test("su closes last month; the books hold", async ({ as }) => {
   await adjust.getByLabel("Why").fill("Testing a closed month");
   await adjust.getByRole("button", { name: "Post the entry" }).click();
   // Same account twice is refused before it is sent.
+  await say(
+    su,
+    "DriveRush su",
+    "Puts the same account on both sides: refused before it is sent",
+  );
   await expect(
     adjust.getByText("Debit and credit go to two different accounts."),
   ).toBeVisible();
@@ -55,6 +71,7 @@ test("su closes last month; the books hold", async ({ as }) => {
   await expect(su.getByText(/That month is closed/)).toBeVisible();
 
   // Reopen it again for the next run, with the reason kept.
+  await say(su, "DriveRush su", "Reopens the month, with the reason kept");
   await su.goto("/console/finance/periods");
   await row.getByRole("link", { name: "Reopen" }).click();
   await su
@@ -68,6 +85,7 @@ test("su closes last month; the books hold", async ({ as }) => {
   await expect(su.getByText("Month reopened.")).toBeVisible();
 
   // The journal as a CSV.
+  await say(su, "DriveRush su", "Downloads the journal as a CSV");
   await su.goto("/console/finance/journal");
   const download = su.waitForEvent("download");
   await su.getByRole("button", { name: "CSV" }).click();

@@ -10,7 +10,7 @@ import {
 // Supabase stack (thinkrush `apps/e2e`). Chromium only, one worker: the specs
 // sign real accounts in and share the demo seed.
 //
-// Two projects:
+// Four projects:
 //   app       the first specs (`e2e/specs/*.spec.ts`), on 5730: locally the
 //             dev server if it is up, else started; in CI the build
 //   personas  each person's journey from start to finish
@@ -18,9 +18,21 @@ import {
 //             answered by a local fake on 5738 (`e2e/support/fake-paystack.ts`)
 //             and the nightly job's secret. Always its own server: a dev
 //             server started for something else would not have these.
+//   phone, phone-personas
+//             the journeys DriveRush is built for, again on a phone's screen
+//             (a Pixel 7: touch, a narrow screen, a mobile browser): signing
+//             up, reading a level, progress, buying a pass, a school
+//             following practice, a branch admin's day.
 //
 // `npm run test:e2e` runs both; `npx playwright test --project personas` one.
+//
+// Watching (the tests teach: `e2e/support/teach.ts`, `e2e/README.md`):
+//   npm run e2e:teach -- <spec>   a real browser, slowed down, a caption for
+//                                 each step: who is acting and what they do
+//   npm run e2e:ui                Playwright's UI: pick a test, step through
+//                                 it, see every screen it passed through
 const CI = !!process.env.CI;
+const TEACHING = !!process.env.E2E_TEACH;
 const PORT = 5730;
 
 export default defineConfig({
@@ -29,14 +41,22 @@ export default defineConfig({
   globalTeardown: "./e2e/support/global-teardown.ts",
   fullyParallel: false,
   workers: 1,
-  retries: CI ? 1 : 0,
+  retries: CI && !TEACHING ? 1 : 0,
   forbidOnly: CI,
   reporter: CI ? [["list"], ["html", { open: "never" }]] : "list",
-  timeout: 90_000,
-  expect: { timeout: 15_000 },
+  // Slowed down to watch, a journey takes minutes.
+  timeout: TEACHING ? 15 * 60_000 : 90_000,
+  expect: { timeout: TEACHING ? 45_000 : 15_000 },
   use: {
     ...devices["Desktop Chrome"],
     trace: CI ? "on-first-retry" : "retain-on-failure",
+    ...(TEACHING
+      ? {
+          // E2E_HEADLESS=1: teaching captions without a window (screenshots).
+          headless: Boolean(process.env.E2E_HEADLESS),
+          launchOptions: { slowMo: Number(process.env.E2E_SLOWMO ?? 350) },
+        }
+      : {}),
   },
   projects: [
     {
@@ -48,6 +68,20 @@ export default defineConfig({
       name: "personas",
       testMatch: /personas\/.*\.spec\.ts/,
       use: { baseURL: `http://localhost:${PERSONAS_PORT}` },
+    },
+    {
+      name: "phone",
+      testMatch: /\/(sign-in|learner-basics|progress)\.spec\.ts$/,
+      use: { ...devices["Pixel 7"], baseURL: `http://localhost:${PORT}` },
+    },
+    {
+      name: "phone-personas",
+      testMatch:
+        /personas\/(learner-buys-a-pass|school-follows-practice|branch-admin-runs-students)\.spec\.ts$/,
+      use: {
+        ...devices["Pixel 7"],
+        baseURL: `http://localhost:${PERSONAS_PORT}`,
+      },
     },
   ],
   webServer: [

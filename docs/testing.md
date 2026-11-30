@@ -1,0 +1,166 @@
+# Testing: who is covered, and how to watch
+
+DriveRush is tested at four levels: unit tests (`npm run check`), the
+database (`npm run test:db`: pgTAP, data layer, routes), the pen test
+(`npm run test:security`), and end to end in a real browser with Playwright
+(`npm run test:e2e`). This page is about the last: every kind of person who
+uses DriveRush, the journeys they take, and which spec walks each one.
+
+The end-to-end specs are written to teach. Each one is a person's journey,
+narrated step by step (`say(page, "Owner", "Adds a student by email")`), so
+watching one explains who does what in DriveRush and why.
+
+## Watching a test
+
+```bash
+npm run e2e:teach -- e2e/specs/personas/owner-gets-ready.spec.ts
+```
+
+opens a real browser, slows every action down, and shows a caption at the
+bottom of the page for each step: who is acting (a coloured label: Learner,
+Owner, Branch admin, DriveRush staff, su, Time) and what they are doing, with
+a pause to read it. When a journey has several people (an owner and a learner,
+staff and an owner), each has their own browser window.
+
+```bash
+npm run e2e:ui
+```
+
+opens Playwright's own window: pick any test, run it, and step back and
+forth through every screen it passed through, with the narrated steps listed
+on the left. The best way to study one journey closely.
+
+Settings for `e2e:teach` (as environment variables before the command):
+
+| Setting           | Default | What it does                                           |
+| ----------------- | ------- | ------------------------------------------------------ |
+| `E2E_SLOWMO`      | `350`   | Milliseconds between actions                           |
+| `E2E_TEACH_PAUSE` | `1600`  | Milliseconds each caption stays before the next action |
+| `E2E_HEADLESS`    | off     | Captions without a window (for screenshots)            |
+
+The specs run against the full demo, as in CI: start the local stack
+(`npm run db:start`), then `npm run db:seed -- --yes` (it resets the database,
+adds the test personas and the demo schools). The specs start their own app
+servers, so nothing else may use ports 5730, 5738 and 5739. Run the seed
+again before a full run: journeys leave things behind (an approved bank, a
+released student) that the next run would trip on.
+
+## How the specs run
+
+Four Playwright projects (`playwright.config.ts`):
+
+| Project          | What                                                                                         | Server                                        |
+| ---------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `app`            | The core flows                                                                               | 5730: the dev server locally, the build in CI |
+| `personas`       | Each person's journey, start to finish, with passes on and Paystack answered by a local fake | 5739, its own server; fake Paystack on 5738   |
+| `phone`          | Key `app` journeys again on a phone (Pixel 7: touch, narrow screen, mobile browser)          | 5730                                          |
+| `phone-personas` | Key persona journeys again on a phone                                                        | 5739                                          |
+
+Emails are read from the local Mailpit; nothing a test needs is done in the
+database except moving time (a pass that ran out, ten minutes passing) and
+looking at what a step did. Everything a run makes (accounts `@e2e.test`,
+schools `e2e-…`) is removed after it (`e2e/support/global-teardown.ts`).
+
+The offline board specs need the service worker, which only runs in a
+build: they run in CI, or locally with `npm run build` and then
+`CI=1 npx playwright test e2e/specs/offline.spec.ts --project app`.
+
+## The matrix
+
+Who, what they do, and the spec that walks it. "Phone" means the journey also
+runs on a phone's screen.
+
+### Guest (no account)
+
+| Journey                                                                        | Spec                                         | Phone |
+| ------------------------------------------------------------------------------ | -------------------------------------------- | ----- |
+| Practice lasts the visit and is gone on the next                               | `e2e/specs/progress.spec.ts`                 | yes   |
+| Dashboards, the console and `/pass` ask them to sign in; level 17 needs a pass | `e2e/specs/personas/guest-and-gates.spec.ts` |       |
+| A school not ready (no profile, or being set up) is not public                 | `e2e/specs/personas/guest-and-gates.spec.ts` |       |
+
+### Learner
+
+| Journey                                                                                 | Spec                                                 | Phone |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| Makes an account, confirms the email with a code, signs out; a wrong email is explained | `e2e/specs/sign-in.spec.ts`                          | yes   |
+| Forgot the password: a code by email, a new password                                    | `e2e/specs/learner-basics.spec.ts`                   | yes   |
+| Reads a level card by card, answers on the board; it counts in their progress           | `e2e/specs/learner-basics.spec.ts`                   | yes   |
+| Progress saved to the account and back after signing out                                | `e2e/specs/progress.spec.ts`                         | yes   |
+| Two phones, one offline: every practice arrives once, both phones get it all            | `e2e/specs/two-devices.spec.ts`                      |       |
+| Offline: the board and a level open; a running pass is not locked out                   | `e2e/specs/offline.spec.ts`                          |       |
+| Meets the paywall, buys DriveRush's own pass, back to the level                         | `e2e/specs/personas/learner-buys-a-pass.spec.ts`     | yes   |
+| Adds 30 more days to a pass                                                             | `e2e/specs/personas/learner-buys-a-pass.spec.ts`     | yes   |
+| Invited by a school, joins by paying its price; the board wears its cars                | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
+| Invited by two schools: says no to one (never told), joins the other, leaves it         | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
+| Has their own pass, pays a school too, switches between the two                         | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
+| A school pass ends: view only, renew or go back to their own progress                   | `e2e/specs/personas/pass-ends.spec.ts`               |       |
+| Renews an ended school pass and plays on with the same progress                         | `e2e/specs/personas/learner-buys-a-pass.spec.ts`     | yes   |
+| Practises signs; their school sees it                                                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
+
+### School owner
+
+| Journey                                                                                             | Spec                                                 | Phone |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| From the hand-over email to taking payments: profile, logo, branches, an admin, the bank, the price | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
+| Adds a student; the invite shows                                                                    | `e2e/specs/school.spec.ts`                           |       |
+| Finds a student, sees who paid; Passes and earnings                                                 | `e2e/specs/school.spec.ts`                           |       |
+| Changes open as modals over their list and close back                                               | `e2e/specs/school.spec.ts`                           |       |
+| Follows practice live; a student's page; the class as a CSV; Your class this week                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
+| Reads the statement: what learners paid, DriveRush's share, Paystack's fee                          | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
+| Offline: the dashboard keeps its screen and refuses a change                                        | `e2e/specs/offline.spec.ts`                          |       |
+| Meets only their own school                                                                         | `e2e/specs/personas/attacks-in-the-browser.spec.ts`  |       |
+
+### Branch admin
+
+| Journey                                                                   | Spec                                                    | Phone |
+| ------------------------------------------------------------------------- | ------------------------------------------------------- | ----- |
+| Joins by invite; sees only their branch                                   | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
+| Adds one student, then a class at once; emails again, withdraws, releases | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
+| Cannot reach the team, the bank or another school; leaves the school      | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
+
+### DriveRush staff (admin)
+
+| Journey                                                                              | Spec                                                 | Phone |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------- | ----- |
+| Creates a school for an owner with no account; sets one up first, then hands it over | `e2e/specs/console.spec.ts`                          |       |
+| Helps a school from the console, never from its dashboard                            | `e2e/specs/console.spec.ts`                          |       |
+| Sets a school up: branches by size, team, profile                                    | `e2e/specs/console.spec.ts`                          |       |
+| Approves an owner's bank                                                             | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
+| Finds any learner, with each of their passes; reads Insights                         | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
+| On an emailed-code session, asked to sign in again                                   | `e2e/specs/console.spec.ts`                          |       |
+
+### DriveRush su
+
+| Journey                                                          | Spec                                                | Phone |
+| ---------------------------------------------------------------- | --------------------------------------------------- | ----- |
+| Makes a new staff member, who sets a school up and hands it over | `e2e/specs/personas/staff-sets-up-a-school.spec.ts` |       |
+| Refunds DriveRush's own pass; a school pass has none             | `e2e/specs/personas/learner-joins-and-pays.spec.ts` |       |
+| Closes a month; the books hold                                   | `e2e/specs/personas/books-close-a-month.spec.ts`    |       |
+
+### Someone trying to break in
+
+| Journey                                                            | Spec                                                |
+| ------------------------------------------------------------------ | --------------------------------------------------- |
+| A sign-in return to another site; framing; posts from another site | `e2e/specs/personas/attacks-in-the-browser.spec.ts` |
+| A person's page kept by a shared cache                             | `e2e/specs/personas/attacks-in-the-browser.spec.ts` |
+| Everything the browser cannot reach (the API, the database)        | `npm run test:security` (`test/security/`)          |
+
+### Not walked end to end, and where it is tested instead
+
+| What                                                      | Why not in a browser                                 | Where                                                                                                                                                                 |
+| --------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Driving the 3D board (tasks, mistakes, stars, mock tests) | Steering a 3D car through clicks is slow and fragile | Unit tests on the board and its referee (`app/lib/board-store*.test.ts`, `app/lib/board/*.test.ts`); practice events in `supabase/tests/database/progress_*.test.sql` |
+| Sign in with Google                                       | Google's own page cannot be automated                | By hand before a release (`docs/deploying.md`)                                                                                                                        |
+| Paystack's real checkout                                  | A test never pays real money                         | The fake in `e2e/support/fake-paystack.ts`, signed like Paystack's webhooks                                                                                           |
+| Emails' look                                              | Content is checked, not pixels                       | `npm run emails:preview`, and `app/lib/email/messages.test.ts`                                                                                                        |
+
+## Adding a journey
+
+1. Write it as one person's day, in `e2e/specs/personas/` when it needs
+   passes or payments, else `e2e/specs/`.
+2. Open each moment with `say(page, who, what)`: a short sentence a new
+   colleague would understand.
+3. Do every step through the screen, as the person would; use `db` only to
+   look or to move time.
+4. Add it to the matrix above, and to a phone project if people do it on a
+   phone.

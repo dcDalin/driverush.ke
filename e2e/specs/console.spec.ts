@@ -1,12 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 import { resetPassword, signInWithPassword } from "../support/flows";
+import { say } from "../support/teach";
 
 test("DriveRush staff create a school for an owner who has not signed up", async ({
   page,
 }) => {
   await page.goto("/guides");
   await signInWithPassword(page, "admin@driverush.test");
+  await say(
+    page,
+    "DriveRush staff",
+    "Creates a school in the console for an owner who has no account yet",
+  );
   await page.goto("/console/schools");
   const slug = `e2e-${Date.now().toString(36)}`;
   await page.getByRole("link", { name: "New school" }).click();
@@ -35,6 +41,11 @@ test("DriveRush staff create a school for an owner who has not signed up", async
 test("staff set a school up first, then hand it over", async ({ page }) => {
   await page.goto("/guides");
   await signInWithPassword(page, "admin@driverush.test");
+  await say(
+    page,
+    "DriveRush staff",
+    "Sets a school up first (profile, branches), then hands it over",
+  );
   await page.goto("/console/schools");
   const slug = `e2e-setup-${Date.now().toString(36)}`;
   await page.getByRole("link", { name: "New school" }).click();
@@ -73,6 +84,11 @@ test("staff who signed in with a reset code, not their password, are asked to si
 }) => {
   await page.goto("/guides");
   await resetPassword(page, "admin@driverush.test");
+  await say(
+    page,
+    "DriveRush staff",
+    "Signed in with an emailed reset code, not a password: asked to sign in again before the console opens",
+  );
   await page.goto("/console");
   await expect(
     page.getByRole("heading", { name: "Sign in again" }),
@@ -84,6 +100,11 @@ test("staff help a school from the console, never from its dashboard", async ({
 }) => {
   await page.goto("/guides");
   await signInWithPassword(page, "admin@driverush.test");
+  await say(
+    page,
+    "DriveRush staff",
+    "Helps a school from the console; its own dashboard is not theirs to open",
+  );
   await page.goto("/console/schools");
   await page.getByLabel("Search schools").fill("heltz");
   // The search reaches the address a moment later; the school keeps it.
@@ -121,6 +142,11 @@ test("staff set a school up: its branches by size, its team, its profile", async
 }) => {
   await page.goto("/guides");
   await signInWithPassword(page, "admin@driverush.test");
+  await say(
+    page,
+    "DriveRush staff",
+    "Sets a school up: branches by size, its team, its profile",
+  );
   await page.goto("/console/schools");
   await page.getByLabel("Search schools").fill("academy");
   await expect(page).toHaveURL(/q=academy/);

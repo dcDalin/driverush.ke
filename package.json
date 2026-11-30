@@ -45,6 +45,8 @@
     "emails:preview": "tsx scripts/emails.tsx preview",
     "test:routes": "vitest run --project routes",
     "test:security": "vitest run --project security",
+    "e2e:teach": "E2E_TEACH=1 playwright test",
+    "e2e:ui": "playwright test --ui",
     "test:e2e": "playwright test",
     "db:advisors": "supabase db advisors --local --level warn --fail-on warn",
     "db:lint": "supabase db lint --local --schema public,private --level warning --fail-on warning",

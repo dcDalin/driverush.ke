@@ -17,6 +17,8 @@ and the house rules for code.
 | Deploying, or adding a setting          | [deploying.md](deploying.md), then [schools/operations.md](schools/operations.md#3-going-live-the-hosted-cutover)                             |
 | Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                  |
 | Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                    |
+| [testing.md](testing.md)                | Guide                                                                                                                                         | Who is tested end to end, the matrix, and watching a test live (teaching mode) |
+| Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                      |
 | Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
 
 ## What is documented
@@ -35,6 +37,88 @@ and the house rules for code.
 
 The database's own rules (how a schema file is laid out, grants, tests) are in
 `supabase/schemas/README.md`; the demo seed is described in `seed/README.md`.
+
+## Commands
+
+Every `npm run` script, by what you are doing. Run them from the repository
+root.
+
+### Running the app
+
+| Command         | What it does                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`   | The app on http://localhost:5730, reloading as you edit                                                                               |
+| `npm run build` | The production build (prerenders the public pages; sends source maps to PostHog when `POSTHOG_CLI_API_KEY` is set, then deletes them) |
+| `npm run start` | Serves the production build (`PORT` to choose the port)                                                                               |
+
+### The local database
+
+| Command                                               | What it does                                                                                                                                              |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:start` / `npm run db:stop`                | Starts or stops the local Supabase stack (ports 54720-54729; emails land in Mailpit at http://127.0.0.1:54724)                                            |
+| `npm run db:reset`                                    | Rebuilds the database from the migrations, the course catalog and the test personas (`supabase/seeds/local_demo.sql`; every password `driverush-local-1`) |
+| `npm run db:seed`                                     | The full demo on top: six schools, about 45 learners in every state, with practice (`seed/README.md`)                                                     |
+| `npm run db:refresh`                                  | `db:sync` then `db:seed`                                                                                                                                  |
+| `npm run db:sync`                                     | Lets the seed read the current schema (after a schema change)                                                                                             |
+| `npm run db:baseline`                                 | Rebuilds the one baseline migration from `supabase/schemas/` (only until the first hosted push)                                                           |
+| `npm run db:gen-types`                                | Regenerates `app/database/types/database.ts` from the local database                                                                                      |
+| `npm run db:types:check`                              | Fails if those types are out of date                                                                                                                      |
+| `npm run db:diff -- <name>` / `npm run db:diff:check` | Writes a migration from the schema files / fails if one is needed                                                                                         |
+| `npm run db:migration:new -- <name>`                  | An empty migration                                                                                                                                        |
+| `npm run db:advisors`                                 | Supabase's security and performance advisors (must stay clean)                                                                                            |
+| `npm run db:lint`                                     | Type-checks the database functions' bodies                                                                                                                |
+| `npm run seed:typecheck`                              | Type-checks the seed                                                                                                                                      |
+| `npm run seed:staging`                                | Seeds the hosted staging project (only where it is staging; settings in `.env.staging`)                                                                   |
+
+### Checking and tests
+
+| Command                                                       | What it does                                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run check`                                               | Everything quick, as CI runs it: types, lint, formatting, docs, unit tests            |
+| `npm run typecheck` / `npm run lint` / `npm run format:check` | Each of those on its own (`npm run lint:fix`, `npm run format` to fix)                |
+| `npm test`                                                    | The unit tests                                                                        |
+| `npm run docs:check`                                          | Checks the docs (below)                                                               |
+| `npm run test:db`                                             | The database tests (pgTAP) and the data-layer and route tests against the local stack |
+| `npm run test:pgtap` / `npm run test:routes`                  | One half of `test:db`                                                                 |
+| `npm run test:security`                                       | The pen test: attacks on the routes, the API and the database                         |
+| `npm run test:e2e`                                            | Every journey in a real browser, desktop and phone ([testing.md](testing.md))         |
+
+### Watching a journey (the tests teach)
+
+| Command                       | What it does                                                                                                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run e2e:teach -- <spec>` | Runs a journey in a real browser window, slowed down, with a caption for each step: who is acting and what they do. For example `npm run e2e:teach -- e2e/specs/personas/owner-gets-ready.spec.ts` |
+| `npm run e2e:ui`              | Playwright's own window: pick a test, run it, step back and forth through every screen                                                                                                             |
+
+`E2E_SLOWMO` (default 350) and `E2E_TEACH_PAUSE` (default 1600) slow
+`e2e:teach` down further, in milliseconds. Needs the local stack with the
+full demo (`npm run db:seed -- --yes`, as CI), and nothing else using ports
+5730, 5738 and 5739. The
+matrix of who is covered is in [testing.md](testing.md).
+
+### Course content and emails
+
+| Command                  | What it does                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `npm run catalog:build`  | Rebuilds the course catalog from the code, after a level, task or sign changes ([progress.md](progress.md)) |
+| `npm run emails:build`   | Rebuilds Supabase Auth's code emails (`supabase/templates/`) from the React Email components                |
+| `npm run emails:preview` | Writes every email with sample words to `.email-preview/` to open in a browser                              |
+
+### Pictures, cars and files
+
+| Command                            | What it does                                                                                                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build:cars`               | Builds the board's cars from their downloaded models, their wrap templates and finish (`build:car-wrap`, `build:car-finish` on their own) |
+| `npm run build:car-thumbs`         | Photographs each car, plain and in each school's paint                                                                                    |
+| `npm run build:sponsors`           | Builds each sponsoring school's paint and logo from its brand file                                                                        |
+| `npm run render:sponsor`           | Renders a school's paint on every car with Blender, to check it                                                                           |
+| `npm run livery:publish -- <slug>` | Uploads a school's livery as a draft for staff to preview and publish                                                                     |
+| `npm run build:brand`              | Draws every icon from the mark in `app/lib/brand-mark.ts`                                                                                 |
+| `npm run build:pwa`                | Takes the installed app's install screenshots                                                                                             |
+| `npm run build:og`                 | Captures the social cards                                                                                                                 |
+| `npm run build:sign-images`        | One picture per sign page, and the printable signs chart                                                                                  |
+| `npm run build:board-pdf`          | The Model Town Board questions as a PDF to print                                                                                          |
+| `npm run ping-indexnow`            | Tells Bing and the other IndexNow search engines about the sitemap's pages                                                                |
 
 ## How these docs stay true
 
