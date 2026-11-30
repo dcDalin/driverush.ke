@@ -168,10 +168,10 @@ export function studentReleasedEmail({
   origin: string;
 }): Message {
   return message({
-    subject: `${school} ended your month on DriveRush`,
+    subject: `${school} removed you from its students on DriveRush`,
     lines: [
-      `${school} ended your month with them on DriveRush.`,
-      "Your progress is still yours, and a pass you paid for yourself goes on.",
+      `${school} no longer sees your progress on DriveRush.`,
+      "Your progress is still yours, and the pass you paid for goes on until it ends.",
     ],
     button: { label: "Keep practising", href: `${origin}/model-town-board` },
   });

@@ -99,3 +99,14 @@ export async function sendBank(page: Page, base: string, accountName: string) {
   await dialog.getByRole("button", { name: "Send to DriveRush" }).click();
   await expect(page.getByText(/Bank sent to DriveRush/)).toBeVisible();
 }
+
+/** On Paystack's (fake) page, pay; back on /pass/done. */
+export async function payOnPaystack(page: Page) {
+  await expect(
+    page.getByRole("heading", { name: "Fake Paystack" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^Pay KES/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "You have the full course" }),
+  ).toBeVisible();
+}

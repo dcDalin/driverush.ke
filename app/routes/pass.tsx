@@ -44,6 +44,7 @@ import { acceptSchoolInvite } from "~/database/learner/school-invites";
 import { listMyTracks } from "~/database/learner/tracks";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
+import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { levelById } from "~/lib/board/curriculum";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
@@ -110,7 +111,8 @@ export async function loader({ request, url }: Route.LoaderArgs) {
         })),
       offers,
       invite,
-      inviteMissing: invite !== null && !offers.some((o) => o.link_id === invite),
+      inviteMissing:
+        invite !== null && !offers.some((o) => o.link_id === invite),
       typed: typed ?? "",
       code: code?.success ? code.data : null,
       codeOffer,
@@ -172,6 +174,8 @@ const dateSaid = (iso: string) =>
   }).format(new Date(iso));
 
 export default function Pass({ loaderData }: Route.ComponentProps) {
+  // Signed in from the sheet (an invite link opened signed out): read again.
+  useRevalidateOnSession();
   if (loaderData.state === "off") {
     return (
       <Shell>
@@ -219,8 +223,9 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             <div className="rounded-soft border border-success-line bg-success-soft px-3 py-2 text-[14px] text-success-strong">
               {d.running.map((r) => (
                 <p key={r.name ?? "own"} className="m-0 font-semibold">
-                  You already have {r.name ? `a pass with ${r.name}` : "your own pass"}{" "}
-                  that ends in {daysLeft(r.endsAt, now)} ({dateSaid(r.endsAt)}).
+                  You already have{" "}
+                  {r.name ? `a pass with ${r.name}` : "your own pass"} that ends
+                  in {daysLeft(r.endsAt, now)} ({dateSaid(r.endsAt)}).
                 </p>
               ))}
               <p className="m-0 mt-1">
@@ -232,8 +237,8 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
           )}
           {d.inviteMissing && (
             <p className="m-0 rounded-soft border border-warning-line bg-warning-soft px-3 py-2 text-[14px] text-warning-strong">
-              That school is not taking payments on DriveRush yet, or its
-              invite has lapsed. Ask the school, then open the invite again.
+              That school is not taking payments on DriveRush yet, or its invite
+              has lapsed. Ask the school, then open the invite again.
             </p>
           )}
         </header>
@@ -241,7 +246,11 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
         {d.school &&
           ordered.map((o) =>
             !o.linked && runs(o.track_ends_at) ? (
-              <Rejoin key={o.link_id} linkId={o.link_id} school={o.school_name} />
+              <Rejoin
+                key={o.link_id}
+                linkId={o.link_id}
+                school={o.school_name}
+              />
             ) : (
               <SchoolPass
                 key={o.link_id}

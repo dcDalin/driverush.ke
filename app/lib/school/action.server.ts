@@ -82,7 +82,7 @@ const STAFF_INTENTS = new Set([
 ]);
 
 const DONE = {
-  "add-student": "Invite sent. They join from their account.",
+  "add-student": "Invite sent. They join by getting their pass through you.",
   "leave-school": "You have left the school.",
   "add-admin": "Admin added.",
   "add-branch": "Branch added.",
