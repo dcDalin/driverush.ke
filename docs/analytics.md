@@ -114,25 +114,26 @@ get wrong" report.
 
 ### Model Town Board
 
-| Event                    | Fires when                                                               | Key properties                                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `board_level_started`    | A course level opens, from the list or Continue                          | `level`, `number`, `kind`, `unit`                                                                                           |
-| `board_level_completed`  | A level is read, watched or passed for the first time                    | `level`, `number`, `kind`, `unit`                                                                                           |
-| `board_skip_ahead`       | A locked level is opened after the "Skip ahead?" ask                     | `to_level`, `next_level` (where Continue would go), `surface` (`levels_page`, `levels_sheet`)                               |
-| `board_started`          | A round or drill starts. A round is the mock test                        | `challenges`, `scope`, `mock`                                                                                               |
-| `board_faulted`          | The referee calls a mistake                                              | `challenge_id`, `rule`, `severity`, `fault_number`                                                                          |
-| `board_challenge_passed` | A task is passed                                                         | `challenge_id`, `clean`, `faults`, `stars`, `seconds`, `tries`, `score`, `best`                                             |
-| `board_challenge_missed` | Stopped in the box after leaving the route                               | `challenge_id`, `rule`, `tries`, `seconds`                                                                                  |
-| `board_abandoned`        | Left a round before the end                                              | `challenge_id`, `phase`, `task`, `of`, `tries`, `moved`, `off_route`                                                        |
-| `board_completed`        | A round finishes                                                         | `challenges`, `clean`, `fault_count`, `scope`, `mock`; for the mock also `best_before`, `new_best`                          |
-| `board_hint_used`        | A hint is used on a task                                                 | `challenge_id`, `kind`                                                                                                      |
-| `board_first_move`       | The stick is pushed for the first time on the first drive (PostHog only) | `challenge_id`, `ms` (from the stick coming alive), `input` (`touch`, `keys`), `nudged` (the stick had started showing how) |
-| `board_learn_opened`     | Learn mode opens                                                         |                                                                                                                             |
-| `board_lesson_viewed`    | A lesson route or board feature is looked at                             | `kind`, `lesson_id`                                                                                                         |
-| `board_loaded`           | The 3D board is drawn (PostHog only)                                     | `ms` (from the viewer opening), `tier`, `start_rung`, `weak_gpu`                                                            |
-| `board_load_failed`      | The board can't be shown as it should                                    | `reason` (`no_webgl`, `download`, `models`), `tier`                                                                         |
-| `board_quality_dropped`  | A slow phone gives up a rung of picture (PostHog only)                   | `tier`, `from`, `to`                                                                                                        |
-| `board_setting_changed`  | A setting is changed in the board's sheet (PostHog only)                 | `setting` (`assist`, `seat`, `quality`, `sound`, `car`), `value`                                                            |
+| Event                    | Fires when                                                                | Key properties                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `board_level_started`    | A course level opens, from the list or Continue                           | `level`, `number`, `kind`, `unit`                                                                                           |
+| `board_level_completed`  | A level is read, watched or passed for the first time                     | `level`, `number`, `kind`, `unit`                                                                                           |
+| `board_find_answered`    | "Find it on the board", after a level's cards, is answered (PostHog only) | `level`, `number`, `correct`, `via` (`pin` on the table, `letter` in the panel), `tries` (this one included)                |
+| `board_skip_ahead`       | A locked level is opened after the "Skip ahead?" ask                      | `to_level`, `next_level` (where Continue would go), `surface` (`levels_page`, `levels_sheet`)                               |
+| `board_started`          | A round or drill starts. A round is the mock test                         | `challenges`, `scope`, `mock`                                                                                               |
+| `board_faulted`          | The referee calls a mistake                                               | `challenge_id`, `rule`, `severity`, `fault_number`                                                                          |
+| `board_challenge_passed` | A task is passed                                                          | `challenge_id`, `clean`, `faults`, `stars`, `seconds`, `tries`, `score`, `best`                                             |
+| `board_challenge_missed` | Stopped in the box after leaving the route                                | `challenge_id`, `rule`, `tries`, `seconds`                                                                                  |
+| `board_abandoned`        | Left a round before the end                                               | `challenge_id`, `phase`, `task`, `of`, `tries`, `moved`, `off_route`                                                        |
+| `board_completed`        | A round finishes                                                          | `challenges`, `clean`, `fault_count`, `scope`, `mock`; for the mock also `best_before`, `new_best`                          |
+| `board_hint_used`        | A hint is used on a task                                                  | `challenge_id`, `kind`                                                                                                      |
+| `board_first_move`       | The stick is pushed for the first time on the first drive (PostHog only)  | `challenge_id`, `ms` (from the stick coming alive), `input` (`touch`, `keys`), `nudged` (the stick had started showing how) |
+| `board_learn_opened`     | Learn mode opens                                                          |                                                                                                                             |
+| `board_lesson_viewed`    | A lesson route or board feature is looked at                              | `kind`, `lesson_id`                                                                                                         |
+| `board_loaded`           | The 3D board is drawn (PostHog only)                                      | `ms` (from the viewer opening), `tier`, `start_rung`, `weak_gpu`                                                            |
+| `board_load_failed`      | The board can't be shown as it should                                     | `reason` (`no_webgl`, `download`, `models`), `tier`                                                                         |
+| `board_quality_dropped`  | A slow phone gives up a rung of picture (PostHog only)                    | `tier`, `from`, `to`                                                                                                        |
+| `board_setting_changed`  | A setting is changed in the board's sheet (PostHog only)                  | `setting` (`assist`, `seat`, `quality`, `sound`, `car`), `value`                                                            |
 
 ### Driving schools
 

@@ -430,6 +430,19 @@ export const analytics = {
       params: { ...gaLevel(args), success: true },
     }),
 
+  /**
+   * "Find it on the board", at the end of a level's cards, was answered: a
+   * pin on the table or its letter in the panel. `tries` counts this one, so
+   * a first-time right answer is 1. PostHog only.
+   */
+  boardFindAnswered: (args: {
+    level: string;
+    number: number;
+    correct: boolean;
+    via: "pin" | "letter";
+    tries: number;
+  }) => emit("board_find_answered", args, false),
+
   /** A hint was used on a driving task. */
   boardHintUsed: (args: {
     challenge_id: string;

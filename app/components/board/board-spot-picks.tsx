@@ -68,23 +68,29 @@ export function BoardSpotPicks({
             style={{ visibility: "hidden" }}
             className="pointer-events-auto absolute top-0 left-0 flex min-h-11 min-w-11 flex-col items-center justify-end pb-0.5 outline-none"
           >
+            {/* Each pin pops up in turn, so the eye finds them on the table. */}
             <span
-              className={cn(
-                "flex size-9 items-center justify-center rounded-full border-2 border-[#17181b] font-mono text-[15px] leading-none font-bold shadow-[0_3px_0_rgba(0,0,0,0.45)]",
-                tried
-                  ? "bg-[#3a3c42] text-white/60"
-                  : "bg-[#f6c416] text-[#17181b]",
-              )}
+              className="dr-pop flex flex-col items-center"
+              style={{ "--i": i } as React.CSSProperties}
             >
-              {LETTERS[i]}
+              <span
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-full border-2 border-[#17181b] font-mono text-[15px] leading-none font-bold shadow-[0_3px_0_rgba(0,0,0,0.45)]",
+                  tried
+                    ? "bg-[#3a3c42] text-white/60"
+                    : "bg-[#f6c416] text-[#17181b]",
+                )}
+              >
+                {LETTERS[i]}
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "-mt-px size-0 border-x-[6px] border-t-[8px] border-x-transparent",
+                  tried ? "border-t-[#3a3c42]" : "border-t-[#f6c416]",
+                )}
+              />
             </span>
-            <span
-              aria-hidden
-              className={cn(
-                "-mt-px size-0 border-x-[6px] border-t-[8px] border-x-transparent",
-                tried ? "border-t-[#3a3c42]" : "border-t-[#f6c416]",
-              )}
-            />
           </button>
         );
       })}

@@ -1,9 +1,37 @@
+import * as React from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
+/**
+ * Upright screens keep their one thing to do at the bottom: the board's
+ * action bar, the phone's tab bar. A toast there covered "Next card" and
+ * "Find it on the board" for its whole 10 s, so on an upright screen toasts
+ * come down from the top. Wide and sideways screens keep them bottom right,
+ * clear of the board's panel on the left. The same test as the board's own
+ * layout (`board-player.tsx`).
+ */
+const UPRIGHT = "(max-aspect-ratio: 1/1)";
+
+function subscribe(change: () => void) {
+  const query = window.matchMedia(UPRIGHT);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
+
+function useUpright() {
+  return React.useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(UPRIGHT).matches,
+    () => false,
+  );
+}
+
 function Toaster({ ...props }: ToasterProps) {
+  const upright = useUpright();
   return (
     <Sonner
-      position="bottom-right"
+      position={upright ? "top-center" : "bottom-right"}
+      // Below a notch or the status bar of the installed app.
+      mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
       // Project default: ink panel, paper text, rush stamp shadow. Per-toast
       // overrides still work via the `style`/`className` props on toast().
       toastOptions={{
