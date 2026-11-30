@@ -14,17 +14,22 @@ import {
   addStudent,
   payOnPaystack,
 } from "../../support/school-flows";
+import { say } from "../../support/teach";
 
 test("a branch admin joins, runs their students and leaves", async ({
   as,
-  browser,
-  baseURL,
+  person,
   db,
 }) => {
   const heltz = await schoolId("heltz");
   const topgear = await schoolId("topgear");
   const base = `/school/${heltz}`;
   const owner = await as("owner@heltz.test");
+  await say(
+    owner,
+    "Owner",
+    "Adds a branch admin for Westlands; they are emailed an invite",
+  );
   const adminEmail = freshEmail("westlands-admin");
   const since = Date.now();
   await addAdmin(owner, base, adminEmail, ["Westlands"]);
@@ -34,7 +39,7 @@ test("a branch admin joins, runs their students and leaves", async ({
     since,
   );
 
-  const admin = await (await browser.newContext({ baseURL })).newPage();
+  const admin = await person();
   await admin.goto(linkIn(invite));
   await signUp(admin, adminEmail);
   await admin.goto("/school");
@@ -43,11 +48,21 @@ test("a branch admin joins, runs their students and leaves", async ({
   await expect(menu.getByRole("link", { name: "Money" })).toHaveCount(0);
 
   // Only Westlands: CBD's amina is not theirs.
+  await say(
+    admin,
+    "Branch admin",
+    "Sees only their branch's students (Westlands), never CBD's",
+  );
   await admin.goto(`${base}/students?tab=manage`);
   await expect(admin.getByText("brian@learner.test")).toBeVisible();
   await expect(admin.getByText("amina@learner.test")).toHaveCount(0);
 
   // One student, then a class at once.
+  await say(
+    admin,
+    "Branch admin",
+    "Adds one student, then a whole class at once from pasted emails",
+  );
   const one = freshEmail("one");
   await addStudent(admin, base, one);
   const a = freshEmail("class-a");
@@ -63,7 +78,12 @@ test("a branch admin joins, runs their students and leaves", async ({
   await latestEmail(b, /Heltz Driving Academy added you/, since);
 
   // The invite's link is the school's checkout: they sign up and pay; then release them.
-  const learner = await (await browser.newContext({ baseURL })).newPage();
+  const learner = await person();
+  await say(
+    learner,
+    "Learner",
+    "Opens the invite, signs up and pays; then the admin releases them",
+  );
   await learner.goto(linkIn(await latestEmail(one, /added you/, since)));
   await signUp(learner, one);
   await learner
@@ -85,10 +105,16 @@ test("a branch admin joins, runs their students and leaves", async ({
 
   // Email an invite again; withdraw another (they are told).
   // Too soon: an invite goes again only 10 minutes after the last one.
+  await say(
+    admin,
+    "Branch admin",
+    "Emails an invite again (too soon at first), and withdraws another",
+  );
   const waiting = admin.getByRole("listitem").filter({ hasText: a });
   await waiting.getByRole("button", { name: "Email again" }).click();
   await expect(admin.getByText(/Wait 10 minutes/)).toBeVisible();
   // Time passes (the one step done by hand).
+  await say(admin, "Time", "Ten minutes go by");
   await db
     .from("school_student_links")
     .update({ last_sent_at: new Date(Date.now() - 11 * 60_000).toISOString() })
@@ -108,6 +134,11 @@ test("a branch admin joins, runs their students and leaves", async ({
   await latestEmail(b, /withdrew its DriveRush invite/, since);
 
   // Not theirs: the team, the bank, another school.
+  await say(
+    admin,
+    "Branch admin",
+    "Tries the team, the bank and another school: none of it is theirs",
+  );
   await admin.goto(`${base}/team`);
   await expect(admin.getByRole("button", { name: "Add admin" })).toHaveCount(0);
   await admin.goto(`${base}/passes/bank`);
@@ -120,6 +151,7 @@ test("a branch admin joins, runs their students and leaves", async ({
   ).toBeVisible();
 
   // They leave Heltz.
+  await say(admin, "Branch admin", "Leaves the school");
   await admin.goto(base);
   await admin.getByRole("button", { name: "Leave this school" }).click();
   await admin

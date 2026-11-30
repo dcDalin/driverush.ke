@@ -138,6 +138,10 @@ export default defineConfig({
       "remix-hook-form",
       "remix-utils/honeypot/react",
       "zod",
+      // The console's Insights chart and the practice-event outbox, both
+      // loaded only when first needed.
+      "recharts",
+      "idb",
     ],
   },
   plugins: [

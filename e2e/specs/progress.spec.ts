@@ -7,6 +7,7 @@ import {
   signUp,
 } from "../support/flows";
 import { serviceDb } from "../support/personas";
+import { say } from "../support/teach";
 
 const STREAK = "driverush:streak";
 const SAVED = JSON.stringify({ days: 4, best: 6, lastDay: "2026-11-25" });
@@ -15,6 +16,11 @@ test("a guest's progress lasts the visit and is gone on the next", async ({
   context,
 }) => {
   const first = await context.newPage();
+  await say(
+    first,
+    "Guest",
+    "Practises without an account: progress lasts this visit only",
+  );
   await first.goto("/guides");
   await first.evaluate(([key, value]) => localStorage.setItem(key, value), [
     STREAK,
@@ -26,6 +32,11 @@ test("a guest's progress lasts the visit and is gone on the next", async ({
   );
 
   // A new tab is a new visit.
+  await say(
+    null,
+    "Guest",
+    "Comes back in a new tab: a new visit, the progress is gone",
+  );
   const next = await context.newPage();
   await next.goto("/guides");
   expect(
@@ -39,6 +50,7 @@ test("a signed-in learner's progress is saved and comes back after signing out",
   const email = freshEmail("progress");
   await page.goto("/guides");
   await signUp(page, email);
+  await say(page, "Learner", "Makes an account: progress is saved to it");
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     STREAK,
     SAVED,
@@ -65,6 +77,11 @@ test("a signed-in learner's progress is saved and comes back after signing out",
     .toBeGreaterThan(0);
 
   await signOut(page);
+  await say(
+    page,
+    "Learner",
+    "Signs out (the phone is cleared), then signs in again: progress comes back",
+  );
   expect(
     await page.evaluate((key) => localStorage.getItem(key), STREAK),
   ).toBeNull();

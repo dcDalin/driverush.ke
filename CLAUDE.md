@@ -56,7 +56,13 @@ missing backticked path, a broken link or an em dash in the docs.
 - `npm run db:advisors` (Supabase's dashboard advisors; must stay clean at WARN),
   `npm run db:lint` (function bodies).
 - `npm run test:db` (pgTAP, database and route suites), `npm run test:e2e`
-  (Playwright; reuses the dev server on 5730).
+  (Playwright, on the full demo: `npm run db:seed -- --yes` first, as CI;
+  reuses the dev server on 5730; desktop and phone projects).
+  The specs are narrated journeys per persona. `npm run e2e:all` reseeds
+  and runs everything at full speed; `npm run e2e:tour` reseeds and walks
+  every journey at human speed with captions (`scripts/e2e.ts`); one spec:
+  `npm run e2e:teach -- <spec>` or `npm run e2e:ui`. Who is covered:
+  `docs/testing.md`.
 
 ## Database (Supabase, schema first)
 

@@ -5,8 +5,14 @@
  * school.
  */
 import { expect, schoolId, test } from "../../support/personas";
+import { say } from "../../support/teach";
 
 test("the sign-in return never leaves the site", async ({ page, baseURL }) => {
+  await say(
+    page,
+    "Attacker",
+    "Sends a sign-in link that would return to another site",
+  );
   for (const next of [
     "//evil.test",
     "/\\evil.test",
@@ -37,6 +43,11 @@ test("pages say how they may be used: no framing, no sniffing", async ({
 
 test("a post from another site is refused", async ({ request }) => {
   // A page's action: React Router's own origin check answers first (400).
+  await say(
+    null,
+    "Attacker",
+    "Posts to DriveRush's pages from another site: refused",
+  );
   const page = await request.post("/pass", {
     headers: { Origin: "https://evil.test" },
     form: { intent: "buy", plan: "learner_pass" },
@@ -54,6 +65,11 @@ test("a post from another site is refused", async ({ request }) => {
 test("an owner meets only their own school", async ({ as }) => {
   const topgear = await schoolId("topgear");
   const owner = await as("owner@heltz.test");
+  await say(
+    owner,
+    "Owner",
+    "Tries another school's dashboard: nothing there for them",
+  );
   for (const page of ["", "/students", "/money", "/passes"]) {
     await owner.goto(`/school/${topgear}${page}`);
     await expect(
