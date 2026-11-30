@@ -6,7 +6,7 @@
  * (`revalidator.revalidate()`). A learner paying through the school, a
  * student joining, an owner sending a bank: the page shows it without a
  * reload. The messages carry no data; the loaders re-read through row level
- * security.
+ * security. A learner's practice (`progress`) re-reads at most every 30 s.
  *
  * A fallback for when realtime is off or the socket drops: a slow poll while
  * the tab is visible (never while hidden, never stacked), only while a topic
@@ -23,6 +23,11 @@ import { loadClient } from "~/lib/auth/session";
 const QUIET_MS = 1500;
 /** The fallback poll while the tab is visible. */
 const POLL_MS = 60_000;
+/**
+ * Practice (`progress` messages, from every learner's phone) re-reads at most
+ * this often: a class practising at once must not reload the page each tap.
+ */
+const PROGRESS_MS = 30_000;
 
 export function useLiveRevalidate(topics: string[]) {
   const revalidator = useRevalidator();
@@ -37,14 +42,31 @@ export function useLiveRevalidate(topics: string[]) {
     const channels: RealtimeChannel[] = [];
     let client: Awaited<ReturnType<typeof loadClient>> | null = null;
 
+    let lastRead = 0;
+    let slowTimer: ReturnType<typeof setTimeout> | undefined;
+    const read = () => {
+      lastRead = Date.now();
+      if (revalidateRef.current.state === "idle") {
+        void revalidateRef.current.revalidate();
+      }
+    };
     const revalidate = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (revalidateRef.current.state === "idle") {
-          void revalidateRef.current.revalidate();
-        }
-      }, QUIET_MS);
+      timer = setTimeout(read, QUIET_MS);
     };
+    // Practice: once, no sooner than PROGRESS_MS after the last read.
+    const revalidateSlowly = () => {
+      if (slowTimer) return;
+      slowTimer = setTimeout(
+        () => {
+          slowTimer = undefined;
+          read();
+        },
+        Math.max(QUIET_MS, PROGRESS_MS - (Date.now() - lastRead)),
+      );
+    };
+    const onMessage = (message: { event?: string }) =>
+      message.event === "progress" ? revalidateSlowly() : revalidate();
 
     // Which topics are joined right now; the poll covers any that are not.
     const topicList = key.split("|");
@@ -70,7 +92,7 @@ export function useLiveRevalidate(topics: string[]) {
         channels.push(
           client
             .channel(topic, { config: { private: true } })
-            .on("broadcast", { event: "*" }, revalidate)
+            .on("broadcast", { event: "*" }, onMessage)
             .subscribe(onStatus(topic)),
         );
       }
@@ -95,6 +117,7 @@ export function useLiveRevalidate(topics: string[]) {
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      clearTimeout(slowTimer);
       clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisibility);
       for (const channel of channels) void client?.removeChannel(channel);

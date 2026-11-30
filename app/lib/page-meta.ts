@@ -311,6 +311,11 @@ const ROUTES: Record<string, Entry> = {
     template: "/school/:schoolId/students",
     path: "/school/:schoolId/students",
   },
+  "routes/school/student": {
+    group: "School dashboard",
+    template: "/school/:schoolId/students/:linkId",
+    path: "/school/:schoolId/students/:linkId",
+  },
   "routes/school/student-add": {
     group: "School dashboard",
     template: "/school/:schoolId/students/add",

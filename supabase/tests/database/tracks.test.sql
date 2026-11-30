@@ -96,7 +96,7 @@ select is(pg_temp.ent(pg_temp.p('nia'), 'chosen_track_id'), pg_temp.track(pg_tem
   'the new pass is the one in use');
 
 -- She practises on A, then pays A again: same track, nothing copied again.
-update public.learner_progress set data = '{"at": "school A level 30"}'
+update public.learner_progress set data = '{"at": "school A level 30", "json": {"state": {"learned": ["lv:roads", "lv:lines", "lv:kerbs"]}}}'
  where track_id = pg_temp.track(pg_temp.p('nia'), 'school_a') and store = 'board';
 select isnt(pg_temp.pay(pg_temp.p('nia'), 'school_pass', 'TRKA', pg_temp.w('a1')), '', 'she renews school A by its code');
 select is((select count(*)::int from public.learner_tracks where user_id = pg_temp.p('nia') and school_id is not null), 1,
@@ -117,19 +117,21 @@ select is((select count(*)::int from public.school_student_links where user_id =
 
 -- ── Each school sees only its own track ────────────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format(
-  $$select progress -> 'board' ->> 'at' from public.school_student_progress(%L) where user_id = %L$$,
-  pg_temp.w('school_a'), pg_temp.p('nia'))), 'school A level 30', 'school A sees her board on A''s track');
-update public.learner_progress set data = '{"at": "school B level 31"}'
+  $$select levels_done from public.school_student_progress(%L) where user_id = %L$$,
+  pg_temp.w('school_a'), pg_temp.p('nia'))), '3', 'school A sees her board on A''s track');
+update public.learner_progress set data = '{"at": "school B level 31", "json": {"state": {"learned": ["lv:roads", "lv:lines", "lv:kerbs", "lv:stops"]}}}'
  where track_id = pg_temp.track(pg_temp.p('nia'), 'school_b') and store = 'board';
 select is(tests.value_as(pg_temp.w('owner_b'), format(
-  $$select progress -> 'board' ->> 'at' from public.school_student_progress(%L) where user_id = %L$$,
-  pg_temp.w('school_b'), pg_temp.p('nia'))), 'school B level 31', 'school B sees only hers on B''s track');
+  $$select levels_done from public.school_student_progress(%L) where user_id = %L$$,
+  pg_temp.w('school_b'), pg_temp.p('nia'))), '4', 'school B sees only hers on B''s track (A''s stays at 3)');
 select is(tests.value_as(pg_temp.w('owner_a'), format(
   $$select (pass_ends_at = now() + interval '120 days')::text from public.school_student_progress(%L) where user_id = %L$$,
   pg_temp.w('school_a'), pg_temp.p('nia'))), 'true', 'each school sees the end of its own pass, not the other''s');
+insert into public.learner_progress (user_id, track_id, store, data)
+values (pg_temp.p('nia'), pg_temp.own(pg_temp.p('nia')), 'test', '{"json": {"date": "2026-12-20"}}');
 select is(tests.value_as(pg_temp.w('owner_a'), format(
-  $$select progress -> 'streak' ->> 'at' from public.school_student_progress(%L) where user_id = %L$$,
-  pg_temp.w('school_a'), pg_temp.p('nia'))), 'own streak', 'and both see the shared stores from her own track');
+  $$select test_date::text from public.school_student_progress(%L) where user_id = %L$$,
+  pg_temp.w('school_a'), pg_temp.p('nia'))), '2026-12-20', 'and both see the shared stores from her own track');
 
 -- ── Her own pass lands on her own track ────────────────────────────────
 select isnt(pg_temp.pay(pg_temp.p('nia'), 'learner_pass'), '', 'she buys her own pass while on school B');

@@ -2401,6 +2401,10 @@ export type Database = {
         Args: { p_link_id: string };
         Returns: undefined;
       };
+      school_class_overview: {
+        Args: { p_branch_id?: string; p_school_id: string };
+        Returns: Json;
+      };
       school_create_branch: {
         Args: { p_name: string; p_school_id: string; p_town: string };
         Returns: string;
@@ -2494,6 +2498,42 @@ export type Database = {
           school_name: string;
         }[];
       };
+      school_roster: {
+        Args: {
+          p_branch_id?: string;
+          p_filter?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_school_id: string;
+          p_search?: string;
+          p_sort?: string;
+        };
+        Returns: {
+          branch_id: string;
+          email: string;
+          full_name: string;
+          joined_at: string;
+          last_active_at: string;
+          levels_done: number;
+          levels_total: number;
+          link_id: string;
+          mock_best_clean: number;
+          mock_best_total: number;
+          next_level_title: string;
+          pass_ends_at: string;
+          pass_running: boolean;
+          practice_days: number;
+          readiness: number;
+          ready: boolean;
+          signs_mastered: number;
+          streak_days: number;
+          stuck_level_title: string;
+          test_date: string;
+          test_result: string;
+          total_count: number;
+          total_seconds: number;
+        }[];
+      };
       school_set_admin_branches: {
         Args: { p_branch_ids: string[]; p_member_id: string };
         Returns: undefined;
@@ -2511,18 +2551,31 @@ export type Database = {
         Args: { p_price_kes: number; p_school_id: string };
         Returns: undefined;
       };
+      school_student_detail: {
+        Args: { p_link_id: string; p_school_id: string };
+        Returns: Json;
+      };
       school_student_progress: {
         Args: { p_branch_id?: string; p_school_id: string };
         Returns: {
           branch_id: string;
           email: string;
           full_name: string;
+          last_active_at: string;
+          levels_done: number;
+          levels_total: number;
           link_id: string;
           pass_ends_at: string;
           pass_running: boolean;
-          progress: Json;
-          progress_updated_at: string;
+          readiness: number;
+          ready: boolean;
+          signs_mastered: number;
           starts_at: string;
+          streak_days: number;
+          stuck: boolean;
+          test_date: string;
+          test_result: string;
+          total_seconds: number;
           track_id: string;
           user_id: string;
         }[];

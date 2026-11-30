@@ -42,6 +42,10 @@ afterAll(() => {
 const boardOf = (done: string[]): Json => ({
   json: { state: { done }, version: 1 },
 });
+/** A board with these levels read, as the app saves it. */
+const learnedOf = (learned: string[]): Json => ({
+  json: { state: { learned, bestStars: {} }, version: 1 },
+});
 
 function save(
   db: Client,
@@ -221,21 +225,21 @@ describe("what a school reads", () => {
     const heltzTrack = tracks.find((t) => t.school_id === heltz)!;
     const topgearTrack = tracks.find((t) => t.school_id === topgear)!;
     for (const [track, done] of [
-      [heltzTrack.id, ["heltz-only"]],
-      [topgearTrack.id, ["topgear-only"]],
+      [heltzTrack.id, ["lv:roads"]],
+      [topgearTrack.id, ["lv:roads", "lv:lines", "lv:kerbs"]],
     ] as const) {
       const { error } = await save(me.db, {
         user_id: me.id,
         track_id: track,
         store: "board",
-        data: boardOf([...done]),
+        data: learnedOf([...done]),
       });
       expect(error).toBeNull();
     }
 
     for (const [ownerEmail, schoolId, track, done] of [
-      ["owner@heltz.test", heltz, heltzTrack.id, "heltz-only"],
-      ["owner@topgear.test", topgear, topgearTrack.id, "topgear-only"],
+      ["owner@heltz.test", heltz, heltzTrack.id, 1],
+      ["owner@topgear.test", topgear, topgearTrack.id, 3],
     ] as const) {
       const owner = await signInWithPassword(ownerEmail);
       const { data, error } = await owner.rpc("school_student_progress", {
@@ -245,11 +249,8 @@ describe("what a school reads", () => {
       const rows = (data ?? []).filter((r) => r.user_id === me.id);
       expect(rows, ownerEmail).toHaveLength(1);
       expect(rows[0]!.track_id).toBe(track);
-      const progress = rows[0]!.progress as Record<string, Json>;
-      expect(progress.board).toEqual(boardOf([done]));
-      expect(JSON.stringify(rows[0])).not.toContain(
-        done === "heltz-only" ? "topgear-only" : "heltz-only",
-      );
+      // Its own track's board only: Heltz 1 level, Top Gear 3.
+      expect(rows[0]!.levels_done, ownerEmail).toBe(done);
       // And never the other school's learners through its id.
       const other = await owner.rpc("school_student_progress", {
         p_school_id: schoolId === heltz ? topgear : heltz,

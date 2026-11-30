@@ -353,3 +353,6 @@ export const THREE_LANE_TABLE: readonly { lane: number; does: string }[] = [
     does: "Five options. Maintain lane 3 to go straight (0°) or turn right (90°) into lane 3. Shift to lane 4 to turn right (90°) into lane 4, U-turn (180°) back onto the minor road, or Q-turn (270°) onto the road on the left.",
   },
 ];
+
+/** Every rule the referee can call, for lists that must name them all. */
+export const BOARD_RULE_IDS = Object.keys(RULES) as FaultId[];

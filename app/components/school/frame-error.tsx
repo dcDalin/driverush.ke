@@ -27,6 +27,14 @@ export function FrameError({ error }: { error: unknown }) {
       />
     );
   }
+  if (known && error.status === 404) {
+    return (
+      <NothingHere
+        title="Not found"
+        body="This student is not in your branches, or has left the school."
+      />
+    );
+  }
   if (known && error.status === 403) {
     return (
       <NothingHere

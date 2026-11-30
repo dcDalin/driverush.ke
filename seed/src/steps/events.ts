@@ -63,12 +63,20 @@ export async function seedEvents(
           from public.learner_tracks as t
          where t.id = s.track_id and t.school_id is not null and s.user_id = ${user.id}
            and s.status = 'active' and s.starts_at > now() - interval '5 days'
-        returning s.payment_id
+        returning s.payment_id, t.school_id
+      ), schedules as (
+        update public.revenue_schedules
+           set starts_at = starts_at - make_interval(days => ${JOINED_DAYS_AGO}),
+               ends_at = ends_at - make_interval(days => ${JOINED_DAYS_AGO})
+         where payment_id in (select payment_id from moved)
       )
-      update public.revenue_schedules
-         set starts_at = starts_at - make_interval(days => ${JOINED_DAYS_AGO}),
-             ends_at = ends_at - make_interval(days => ${JOINED_DAYS_AGO})
-       where payment_id in (select payment_id from moved)`;
+      -- Joined the school then too (the enrolment the school sees).
+      update public.school_student_links as l
+         set starts_at = l.starts_at - make_interval(days => ${JOINED_DAYS_AGO}),
+             added_at = least(l.added_at, l.starts_at - make_interval(days => ${JOINED_DAYS_AGO}))
+       where l.user_id = ${user.id} and l.status = 'active'
+         and l.school_id in (select school_id from moved)
+         and l.starts_at > now() - interval '5 days'`;
 
     const passes = await sql<Pass[]>`
       select s.track_id, s.starts_at, s.ends_at

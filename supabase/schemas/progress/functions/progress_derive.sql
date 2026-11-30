@@ -520,6 +520,25 @@ begin
     last_mock_at = excluded.last_mock_at, signs_mastered = excluded.signs_mastered,
     ready_at = coalesce(ts.ready_at, excluded.ready_at),
     refreshed_at = excluded.refreshed_at;
+
+  -- Tell the school's dashboard (a data-free message on `school:<id>`) when
+  -- something it shows changed: a level, readiness, a mock test, stuck. At
+  -- most every 5 minutes for time alone. Never fails the write.
+  if v_track.school_id is not null and (
+       v_old.track_id is null
+       or (v_old.levels_done, v_old.readiness, v_old.mock_count, v_old.stuck_level_id)
+          is distinct from (v_state.levels_done, v_state.readiness, v_mock.n, v_stuck_level)
+       or v_old.broadcast_at is null or v_old.broadcast_at < p_now - interval '5 minutes') then
+    update public.learner_track_summary set broadcast_at = p_now where track_id = p_track_id;
+    begin
+      execute 'select realtime.send($1, $2, $3, $4)'
+        using jsonb_build_object('table', 'learner_track_summary', 'op', 'UPDATE'), 'progress',
+              'school:' || v_track.school_id::text, true;
+    exception
+      when others then
+        raise warning '[progress-broadcast] %: % (sqlstate %)', p_track_id, sqlerrm, sqlstate;
+    end;
+  end if;
 end;
 $$;
 

@@ -27,6 +27,7 @@ import {
 } from "~/components/brand/icons";
 import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
+import { ClassThisWeek } from "~/components/school/class-overview";
 import {
   Alert,
   AlertBody,
@@ -366,7 +367,7 @@ export default function SchoolOverview() {
                 >
                   An invite lasts 30 days.{" "}
                   <Link
-                    to={`${to("students")}?sstatus=expired`}
+                    to={`${to("students")}?tab=manage&sstatus=expired`}
                     className={link}
                   >
                     Send {expired === 1 ? "it" : "them"} again
@@ -388,25 +389,31 @@ export default function SchoolOverview() {
                 icon={LearnerIcon}
                 value={active.length}
                 note="Paid, their pass running"
-                to={`${to("students")}?sstatus=active`}
+                to={`${to("students")}?tab=manage&sstatus=active`}
               />
               <StatTile
                 label="Pass ended"
                 icon={StarIcon}
                 value={ended}
                 note="View only, until they renew"
-                to={`${to("students")}?sstatus=ended`}
+                to={`${to("students")}?tab=manage&sstatus=ended`}
               />
               <StatTile
                 label="Waiting to join"
                 icon={LearnerIcon}
                 value={waiting}
                 note="Invited, not signed in yet"
-                to={`${to("students")}?sstatus=pending`}
+                to={`${to("students")}?tab=manage&sstatus=pending`}
               />
               <EarnedThisMonth rows={d.earnings} to={to("passes")} />
             </div>
           </Section>
+
+          <ClassThisWeek
+            schoolId={d.school.id}
+            overview={d.classOverview}
+            multiBranch={d.myBranchIds.length > 1}
+          />
 
           <Section
             title="Newest students"

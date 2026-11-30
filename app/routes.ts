@@ -95,6 +95,9 @@ export default [
         route("add-many", "routes/school/students-add-many.tsx"),
         route(":linkId/:verb", "routes/school/student-change.tsx"),
       ]),
+      // One student's practice, and the roster as a CSV file.
+      route("students/:linkId", "routes/school/student.tsx"),
+      route("students.csv", "routes/school/students-export.ts"),
       // The owner's statement, from the school's book in the ledger.
       route("money", "routes/school/money.tsx"),
       route("passes", "routes/school/passes.tsx", [
