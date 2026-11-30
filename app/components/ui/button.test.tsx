@@ -13,17 +13,18 @@ describe("Button", () => {
     expect(html).toMatch(/^<a[^>]*href="\/levels"/);
   });
 
-  it("shows the loader, stays busy and disabled while loading", () => {
+  it("shows a spinner, stays busy and disabled while loading", () => {
     const html = renderToString(<Button isLoading>Save</Button>);
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain("disabled");
-    expect(html).toContain("dr-traffic");
+    expect(html).toContain('data-slot="spinner"');
+    expect(html).not.toContain("dr-traffic");
     expect(html).toContain("Save");
   });
 
   it("renders plainly when not loading", () => {
     const html = renderToString(<Button>Save</Button>);
     expect(html).not.toContain("aria-busy");
-    expect(html).not.toContain("dr-traffic");
+    expect(html).not.toContain('data-slot="spinner"');
   });
 });

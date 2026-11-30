@@ -2,8 +2,9 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { cn } from "~/lib/utils";
+
+import { Spinner } from "./spinner";
 
 const buttonVariants = cva(
   [
@@ -90,7 +91,7 @@ const buttonVariants = cva(
 type ButtonProps = React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
-    /** Waiting on its action: disabled, marked busy, with the traffic-light loader. */
+    /** Waiting on its action: disabled, marked busy, with a spinner (shadcn's). */
     isLoading?: boolean;
   };
 
@@ -121,7 +122,7 @@ function Button({
         children
       ) : (
         <>
-          {isLoading && <TrafficLoader size="sm" aria-hidden />}
+          {isLoading && <Spinner aria-hidden />}
           {children}
         </>
       )}
