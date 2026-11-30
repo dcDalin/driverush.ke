@@ -176,7 +176,7 @@ export default function SchoolOverview() {
     (s) => s.status === "pending" && !s.inviteExpired,
   ).length;
   const expired = d.students.filter((s) => s.inviteExpired).length;
-  const paid = active.filter((s) => s.passEndsAt).length;
+  const ended = d.students.filter((s) => s.status === "ended").length;
   const bankWaiting = Boolean(d.passInfo?.pending_bank_label);
   const openBranches = d.branches.filter(
     (b) => b.is_active && d.myBranchIds.includes(b.id),
@@ -387,15 +387,15 @@ export default function SchoolOverview() {
                 label="Students"
                 icon={LearnerIcon}
                 value={active.length}
-                note="With you this month"
+                note="Paid, their pass running"
                 to={`${to("students")}?sstatus=active`}
               />
               <StatTile
-                label="With a pass"
+                label="Pass ended"
                 icon={StarIcon}
-                value={paid}
-                note={`${active.length - paid} without one yet`}
-                to={`${to("students")}?sstatus=paid`}
+                value={ended}
+                note="View only, until they renew"
+                to={`${to("students")}?sstatus=ended`}
               />
               <StatTile
                 label="Waiting to join"
@@ -445,9 +445,9 @@ export default function SchoolOverview() {
                     ) : s.status === "pending" ? (
                       <Badge variant="amber">Waiting for them</Badge>
                     ) : s.status === "active" ? (
-                      <Badge variant="green">With you</Badge>
+                      <Badge variant="green">Paid</Badge>
                     ) : (
-                      <Badge variant="outline">Month over</Badge>
+                      <Badge variant="outline">Pass ended</Badge>
                     )}
                   </li>
                 ))}

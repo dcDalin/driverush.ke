@@ -91,7 +91,9 @@ export function OwnPass({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{renewFrom ? "Renew your own pass" : "On your own"}</CardTitle>
+        <CardTitle>
+          {renewFrom ? "Renew your own pass" : "On your own"}
+        </CardTitle>
         <CardDescription>
           {kes(price)} once, for {days} days
           {renewFrom ? `, from ${renewFrom}` : ""}. No subscription.

@@ -147,7 +147,9 @@ describe("a school's add is an invite, joined by paying", () => {
     // Ten minutes later the school sends it again: counted, never delivered.
     await serviceClient()
       .from("school_student_links")
-      .update({ last_sent_at: new Date(Date.now() - 11 * 60_000).toISOString() })
+      .update({
+        last_sent_at: new Date(Date.now() - 11 * 60_000).toISOString(),
+      })
       .eq("id", link.id);
     const before = emails.filter((e) => e.to === learner.email).length;
     const resent = await inline({ intent: "resend-student", linkId: link.id });

@@ -1,0 +1,80 @@
+# Fills the hosted STAGING project with its people and schools
+# (`seed/staging.ts`), by hand: Actions, "Staging seed", "Run workflow".
+#
+#   reset   first wipes the staging database and runs every migration again
+#           (`supabase db reset --linked`): every account and payment there
+#           goes. For when the schema was rebuilt rather than migrated.
+#   remove  takes out only what the seed made.
+#
+# Runs in the `staging` environment only; the seed itself refuses a database
+# whose app.environment is not 'staging' (docs/deploying.md).
+name: Staging seed
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [seed, reset and seed, remove]
+        default: seed
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      STAGING_PUBLISHABLE_KEY: ${{ vars.STAGING_PUBLISHABLE_KEY }}
+      STAGING_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
+      STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+      STAGING_SEED_PASSWORD: ${{ secrets.STAGING_SEED_PASSWORD }}
+      STAGING_EMAIL: ${{ vars.STAGING_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Only ever the staging project
+        run: |
+          if [ "$SUPABASE_PROJECT_REF" = "${{ vars.PRODUCTION_PROJECT_REF }}" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "::error::The staging environment must name the staging project (SUPABASE_PROJECT_REF)."
+            exit 1
+          fi
+          # The connection string names its project: it must be this one.
+          case "$STAGING_DB_URL" in
+            *"$SUPABASE_PROJECT_REF"*) ;;
+            *) echo "::error::STAGING_DB_URL is not the staging project's database."; exit 1 ;;
+          esac
+
+      - name: Reset the staging database
+        if: inputs.action == 'reset and seed'
+        run: |
+          npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          npx supabase db reset --linked --no-seed --yes
+
+      - name: Mark the database as staging
+        # A reset keeps database settings, but this costs nothing to repeat.
+        run: |
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 \
+            -c "alter database postgres set app.environment = 'staging';"
+
+      - name: Seed
+        if: inputs.action != 'remove'
+        run: npm run seed:staging
+
+      - name: Remove what the seed made
+        if: inputs.action == 'remove'
+        run: npm run seed:staging -- --remove

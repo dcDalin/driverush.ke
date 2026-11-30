@@ -2,9 +2,9 @@
 
 The schools platform lets Kenyan driving schools use DriveRush with their own
 learners: DriveRush staff set a school up and hand it over, its owner and
-branch admins add learners, learners say yes and practise in the school's
-colours, and a school can sell passes at its own price through a Paystack
-split. Everything lives in the one Supabase database (`supabase/schemas/`)
+branch admins invite learners, learners join by paying the school's pass
+(its own price, through a Paystack split) and practise in the school's
+colours, each pass with its own progress. Everything lives in the one Supabase database (`supabase/schemas/`)
 and the one React Router app (`app/`).
 
 ## Pick your doc
@@ -39,22 +39,22 @@ and the one React Router app (`app/`).
 
 ## Where the code lives
 
-| Area                                  | Path                                                                                                                    |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Tables, functions, row level security | `supabase/schemas/` (`schools/`, `students/`, `profiles/`, `billing/`, `ledger/`, `realtime/`, `storage/`, `_private/`) |
-| Grants and the security manifest      | `supabase/schemas/_grants/`, `supabase/tests/database/000_security_manifest.test.sql`                                   |
-| Database tests (pgTAP)                | `supabase/tests/database/`                                                                                              |
-| Typed data layer                      | `app/database/` (`schools/`, `console/`, `billing/`, `ledger/`, `learner/`, `storage/`)                                 |
-| Form and action schemas               | `app/schemas/`                                                                                                          |
-| School dashboard pages                | `app/routes/layouts/school-layout.tsx`, `app/routes/school/`                                                            |
-| Staff console pages                   | `app/routes/layouts/console-layout.tsx`, `app/routes/console/`                                                          |
-| Loaders, actions and nav              | `app/lib/school/`, `app/lib/console/`                                                                                   |
-| Components                            | `app/components/school/`, `app/components/console/`, `app/components/list/`                                             |
-| Learner pages                         | `app/routes/account-schools.tsx`, `app/routes/pass.tsx`, `app/routes/pass-done.tsx`                                     |
-| Payments and emails                   | `app/lib/payments/`, `app/lib/email/`                                                                                   |
-| Public school pages and branch data   | `app/routes/driving-school.tsx`, `app/lib/driving-school-pages.ts`, `app/lib/driving-school-branches.ts`                |
-| Board catalog (liveries on the board) | `app/lib/board/school-catalog.ts`, `app/lib/board/school-catalog.server.ts`                                             |
-| Livery art and publishing             | `scripts/sponsor-art/`, `scripts/build-sponsor-art.mjs`, `seed/fixtures/liveries/`                                      |
-| Full demo seed                        | `seed/` (see `seed/README.md`)                                                                                          |
-| Route and database tests              | `test/routes/`, `test/db/`, `test/security/`                                                                            |
-| End-to-end tests (one per person)     | `e2e/specs/personas/`                                                                                                   |
+| Area                                  | Path                                                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Tables, functions, row level security | `supabase/schemas/` (`schools/`, `students/`, `profiles/`, `billing/`, `ledger/`, `realtime/`, `storage/`, `_private/`)     |
+| Grants and the security manifest      | `supabase/schemas/_grants/`, `supabase/tests/database/000_security_manifest.test.sql`                                       |
+| Database tests (pgTAP)                | `supabase/tests/database/`                                                                                                  |
+| Typed data layer                      | `app/database/` (`schools/`, `console/`, `billing/`, `ledger/`, `learner/`, `storage/`)                                     |
+| Form and action schemas               | `app/schemas/`                                                                                                              |
+| School dashboard pages                | `app/routes/layouts/school-layout.tsx`, `app/routes/school/`                                                                |
+| Staff console pages                   | `app/routes/layouts/console-layout.tsx`, `app/routes/console/`                                                              |
+| Loaders, actions and nav              | `app/lib/school/`, `app/lib/console/`                                                                                       |
+| Components                            | `app/components/school/`, `app/components/console/`, `app/components/list/`                                                 |
+| Learner pages                         | `app/routes/account-schools.tsx`, `app/routes/pass.tsx`, `app/routes/pass-done.tsx`, `app/components/account/my-passes.tsx` |
+| Payments and emails                   | `app/lib/payments/`, `app/lib/email/`                                                                                       |
+| Public school pages and branch data   | `app/routes/driving-school.tsx`, `app/lib/driving-school-pages.ts`, `app/lib/driving-school-branches.ts`                    |
+| Board catalog (liveries on the board) | `app/lib/board/school-catalog.ts`, `app/lib/board/school-catalog.server.ts`                                                 |
+| Livery art and publishing             | `scripts/sponsor-art/`, `scripts/build-sponsor-art.mjs`, `seed/fixtures/liveries/`                                          |
+| Full demo seed                        | `seed/` (see `seed/README.md`)                                                                                              |
+| Route and database tests              | `test/routes/`, `test/db/`, `test/security/`                                                                                |
+| End-to-end tests (one per person)     | `e2e/specs/personas/`                                                                                                       |

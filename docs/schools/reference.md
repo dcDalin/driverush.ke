@@ -32,7 +32,7 @@ the pieces fit is [how-it-works.md](how-it-works.md); the terms are in
 
 | Role              | Who                   | How it is granted                                                                                                                      | What it may do                                                                                                                                                                             |
 | ----------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `user`            | every account         | added at sign-up by `private.handle_new_user` (`supabase/schemas/profiles/functions/handle_auth_users.sql`); never revoked             | its own profile, progress, school links and passes                                                                                                                                         |
+| `user`            | every account         | added at sign-up by `private.handle_new_user` (`supabase/schemas/profiles/functions/handle_auth_users.sql`); never revoked             | its own profile, progress tracks, school links and passes                                                                                                                                  |
 | `driverush_admin` | DriveRush staff       | a su grants it with `grant_platform_role` (`supabase/schemas/profiles/functions/grant_platform_role.sql`), from `/console/staff/grant` | the console: create, set up, hand over, suspend and archive schools; liveries and sponsorship; review banks; a school's pass code; read every school, payment and book                     |
 | `driverush_su`    | DriveRush super-users | the same function, by another su; locally the seed makes one (`SEED_SU_EMAIL`, `seed/README.md`)                                       | everything staff may, plus: grant and revoke platform roles, set a school's bank directly, refund DriveRush's own passes, post adjusting entries, reverse entries, close and reopen months |
 
@@ -61,11 +61,11 @@ learner:
 
 ### 2.3 School roles and learners
 
-| Who          | Where it lives                                                         | How someone gets it                                                                                                               | What it may do                                                                                                                                                     |
-| ------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Owner        | `school_members.role = 'owner'` (`public.school_role`), one per school | staff: `admin_create_school` with an email, or `admin_hand_over_school`                                                           | every branch; branches, team, profile, logos, price, bank, students; the Money page. Changes nothing while the school is not `active` (`private.owns_open_school`) |
-| Branch admin | `school_members.role = 'admin'` plus `school_member_branches`          | the owner (or staff) with `school_add_admin`                                                                                      | students and earnings in their branches only; can leave (`school_leave_as_admin`); an admin of several schools is fine                                             |
-| Learner      | `school_student_links` (a month at a time)                             | a school's add is an invite; the learner says yes (`learner_accept_school_link`), or it starts on sign-up if it is their only one | their own links: join, decline, leave; a pass of their own                                                                                                         |
+| Who          | Where it lives                                                         | How someone gets it                                                                                             | What it may do                                                                                                                                                     |
+| ------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Owner        | `school_members.role = 'owner'` (`public.school_role`), one per school | staff: `admin_create_school` with an email, or `admin_hand_over_school`                                         | every branch; branches, team, profile, logos, price, bank, students; the Money page. Changes nothing while the school is not `active` (`private.owns_open_school`) |
+| Branch admin | `school_members.role = 'admin'` plus `school_member_branches`          | the owner (or staff) with `school_add_admin`                                                                    | students and earnings in their branches only; can leave (`school_leave_as_admin`); an admin of several schools is fine                                             |
+| Learner      | `school_student_links` (invited, then enrolled by paying)              | a school's add is an invite; the learner joins by paying the school's pass (`settle_payment`), owner 2026-11-30 | their own links: pay to join, decline (privately), leave; their passes and tracks                                                                                  |
 
 The branch checks are in `supabase/schemas/schools/functions/school_access.sql`:
 
@@ -86,21 +86,21 @@ What the database allows, and the app's own gate in front of it
 (`STAFF_INTENTS` in `app/lib/school/action.server.ts`, the su checks in
 `app/lib/console/action.server.ts`).
 
-| Change                                               | Owner | Branch admin   | Staff           | su  |
-| ---------------------------------------------------- | ----- | -------------- | --------------- | --- |
-| Add, move, release, renew, withdraw, resend students | yes   | their branches | no (reads only) | no  |
-| Branches, branch details                             | yes   | no             | yes             | yes |
-| Add, re-branch, remove admins; admin invites         | yes   | no             | yes             | yes |
-| Owner invites (withdraw, send again)                 | no    | no             | yes             | yes |
-| Profile words, logos                                 | yes   | no             | yes             | yes |
-| Pass price                                           | yes   | no             | no              | no  |
-| Send a bank for review                               | yes   | no             | no              | no  |
-| Review a bank; set the pass code                     | no    | no             | yes             | yes |
-| Set a bank directly                                  | no    | no             | no              | yes |
-| Create, hand over, set status                        | no    | no             | yes             | yes |
-| Liveries, sponsorship                                | no    | no             | yes             | yes |
-| Refund DriveRush's own pass; change the books        | no    | no             | no              | yes |
-| Grant and revoke staff roles                         | no    | no             | no              | yes |
+| Change                                        | Owner | Branch admin   | Staff           | su  |
+| --------------------------------------------- | ----- | -------------- | --------------- | --- |
+| Add, move, release, withdraw, resend students | yes   | their branches | no (reads only) | no  |
+| Branches, branch details                      | yes   | no             | yes             | yes |
+| Add, re-branch, remove admins; admin invites  | yes   | no             | yes             | yes |
+| Owner invites (withdraw, send again)          | no    | no             | yes             | yes |
+| Profile words, logos                          | yes   | no             | yes             | yes |
+| Pass price                                    | yes   | no             | no              | no  |
+| Send a bank for review                        | yes   | no             | no              | no  |
+| Review a bank; set the pass code              | no    | no             | yes             | yes |
+| Set a bank directly                           | no    | no             | no              | yes |
+| Create, hand over, set status                 | no    | no             | yes             | yes |
+| Liveries, sponsorship                         | no    | no             | yes             | yes |
+| Refund DriveRush's own pass; change the books | no    | no             | no              | yes |
+| Grant and revoke staff roles                  | no    | no             | no              | yes |
 
 Staff never open `/school/:schoolId`: its loader answers staff with the
 state `staff` and points them to the console.
@@ -115,7 +115,7 @@ Console labels: `STATUS_LABEL` in `app/components/console/school-status.ts`.
 | Value       | Console label | Meaning                                                                                                                          |
 | ----------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `setup`     | Setting up    | Created with no owner. Hidden from learners, the board and the site; nobody is emailed. Leaves only by `admin_hand_over_school`. |
-| `active`    | Active        | Links learners; its owner and admins work. Public only once also ready (`private.is_active_school`).                             |
+| `active`    | Active        | Invites learners; its owner and admins work. Public only once also ready (`private.is_active_school`).                           |
 | `suspended` | Suspended     | Off the site and the board; its owner and admins read but change nothing.                                                        |
 | `archived`  | Archived      | Put away: off everything; cannot be handed over.                                                                                 |
 
@@ -128,24 +128,25 @@ school still in set-up (`hand_over_first`).
 (`supabase/schemas/students/enums/student_enums.sql`). The CHECK on
 `school_student_links` keeps each status's dates consistent.
 
-| Status      | Meaning                                                                                                           |
-| ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| `pending`   | An invite: waiting for the email to sign up or for the learner's yes. Lapses at `expires_at` but stays `pending`. |
-| `active`    | The learner's school month, counted only while `now() < ends_at`. At most one per learner.                        |
-| `ended`     | The month is over or ended early; `end_reason` says why.                                                          |
-| `declined`  | The learner said no.                                                                                              |
-| `cancelled` | The school withdrew it before it started ("Withdraw").                                                            |
+| Status      | Meaning                                                                                                                                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pending`   | An invite, waiting for the learner to pay the school's pass. Lapses at `expires_at` but stays `pending`. A learner's "no thanks" is kept apart (`school_invite_declines`), so it stays `pending` to the school. |
+| `active`    | Enrolled: the learner paid this school (`settle_payment`). It stays `active` after the pass ends, so the school keeps a read-only view. A learner may be enrolled with several schools.                         |
+| `ended`     | The school released them or they left; `end_reason` says which.                                                                                                                                                 |
+| `cancelled` | The school withdrew the invite before it started ("Withdraw").                                                                                                                                                  |
 
-| End reason | When                                                                                   |
-| ---------- | -------------------------------------------------------------------------------------- |
-| `expired`  | the month ran out (`private.close_expired_links`)                                      |
-| `switched` | the learner joined another school, or paid through another school (`private.end_link`) |
-| `released` | the school ended it (`school_release_student`)                                         |
-| `left`     | the learner left (`learner_leave_school`)                                              |
+| End reason | When                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------ |
+| `released` | the school ended it (`school_release_student`); the learner keeps the pass and its track until it ends |
+| `left`     | the learner left (`learner_leave_school`); the same                                                    |
 
-The students list filters (`STUDENT_STATUSES` in
-`app/lib/school/student-filters.ts`): Everyone, With you now, Has a pass, No
-pass yet, Waiting to join, Invite expired.
+A link has no end date of its own (owner, 2026-11-30): a pass that ends
+leaves the link `active`, and only a release or a leave ends it.
+
+The students list shows Waiting for them, Invite expired, Paid until a date,
+or Pass ended (view only) (`app/components/school/students-panel.tsx`). Its
+filters (`STUDENT_STATUSES` in `app/lib/school/student-filters.ts`):
+Everyone, Paid now, Pass ended, Waiting to join, Invite expired.
 
 ### 3.3 Member invite status
 
@@ -208,9 +209,7 @@ here.
 | Sends per invite, and the gap between them           | 5, at least 10 minutes apart                   | `private.invite_resend` in `supabase/schemas/students/functions/invite_resend.sql`; `MAX_SENDS` in `app/lib/school/student-filters.ts`                             |
 | New student invites per school per Nairobi day       | 500                                            | `private.student_invite_daily_cap` in `supabase/schemas/_private/limits.sql`                                                                                       |
 | Emails in one "Add many"                             | 200                                            | `private.school_add_students` in `supabase/schemas/students/functions/student_months.sql`                                                                          |
-| A school month                                       | 1 month                                        | `private.activate_link` in `supabase/schemas/students/functions/link_lifecycle.sql`                                                                                |
-| Renewing a month opens                               | its last 7 days                                | `private.school_renew_student_link`; `RENEW_WINDOW_MS` in `app/lib/school/months.ts`                                                                               |
-| Month-ending reminder                                | 3 days before                                  | `REMIND_BEFORE` in `app/lib/cron/reminders.server.ts`                                                                                                              |
+| Stores kept per track                                | the board only                                 | `private.track_stores` in `supabase/schemas/billing/functions/learner_tracks.sql`; `TRACK_STORES` in `app/lib/progress/keys.ts`                                    |
 | Checkouts per learner per hour                       | 10                                             | `private.checkout_hourly_cap` in `supabase/schemas/_private/limits.sql`                                                                                            |
 | A waiting checkout is reused for                     | 30 minutes                                     | `private.start_pass_checkout` in `supabase/schemas/billing/functions/passes.sql`                                                                                   |
 | Pass prices and lengths                              | per plan                                       | `supabase/migrations/20261124080100_reference_plans.sql`                                                                                                           |
@@ -251,20 +250,22 @@ manifest.
 
 ### 5.3 Students and progress
 
-| Table                  | File                                                        | One row per                                     | Key columns                                                                                                                                   |
-| ---------------------- | ----------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `school_student_links` | `supabase/schemas/students/tables/school_student_links.sql` | school's link to a learner email (history kept) | `branch_id`, `email`, `user_id` (only once joined), `status`, `starts_at`, `ends_at`, `end_reason`, `expires_at`, `sent_count`, `reminded_at` |
-| `learner_progress`     | `supabase/schemas/progress/tables/learner_progress.sql`     | learner and app store                           | `store`, `data`, `version`                                                                                                                    |
+| Table                    | File                                                          | One row per                                     | Key columns                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `school_student_links`   | `supabase/schemas/students/tables/school_student_links.sql`   | school's link to a learner email (history kept) | `branch_id`, `email`, `user_id` (only once they pay), `status`, `starts_at`, `ended_at`, `end_reason`, `expires_at`, `sent_count` |
+| `school_invite_declines` | `supabase/schemas/students/tables/school_invite_declines.sql` | invite the learner said no to                   | `link_id`, `user_id`, `declined_at`; read by the learner and staff, never the school                                              |
+| `learner_progress`       | `supabase/schemas/progress/tables/learner_progress.sql`       | track and app store                             | primary key (`track_id`, `store`); `user_id`, `data`, `version`                                                                   |
 
 ### 5.4 Billing (`supabase/schemas/billing/tables/`)
 
-| Table                     | One row per                    | Key columns                                                                                                                                  |
-| ------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `plans`                   | thing on sale (reference rows) | `code` (`learner_pass`, `school_pass`, `learner_extension`; two old ones off), `price_kes`, `period`, `limits`                               |
-| `payments`                | checkout try                   | `amount_kes`, `driverush_share_kes`, `school_share_kes`, `fee_kes`, `provider_ref` (our `dr_` reference), `status`, `school_id`, `branch_id` |
-| `learner_subscriptions`   | pass                           | `starts_at`, `ends_at` (back to back), `status`, `source`, `payment_id`                                                                      |
-| `school_payment_settings` | school that takes payments     | `code` (HELTZ), `price_kes`, `paystack_subaccount_code`, `bank_label`, the `pending_*` bank waiting for review, `review_note`, `is_active`   |
-| `school_subscriptions`    | school plan period             | unused by the app: schools pay nothing                                                                                                       |
+| Table                     | One row per                                                                   | Key columns                                                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plans`                   | thing on sale (reference rows)                                                | `code` (`learner_pass`, `school_pass`, `learner_extension`; two old ones off), `price_kes`, `period`, `limits`                               |
+| `payments`                | checkout try                                                                  | `amount_kes`, `driverush_share_kes`, `school_share_kes`, `fee_kes`, `provider_ref` (our `dr_` reference), `status`, `school_id`, `branch_id` |
+| `learner_subscriptions`   | pass                                                                          | `track_id`, `starts_at`, `ends_at` (back to back on one track, parallel across tracks), `status`, `source`, `payment_id`                     |
+| `learner_tracks`          | learner's progress track: one own (`school_id` null), one per school paid for | `school_id`, `copied_from`, `chosen_at` (the latest is the one the app loads)                                                                |
+| `school_payment_settings` | school that takes payments                                                    | `code` (HELTZ), `price_kes`, `paystack_subaccount_code`, `bank_label`, the `pending_*` bank waiting for review, `review_note`, `is_active`   |
+| `school_subscriptions`    | school plan period                                                            | unused by the app: schools pay nothing                                                                                                       |
 
 ### 5.5 Ledger (`supabase/schemas/ledger/tables/ledger_tables.sql`)
 
@@ -318,30 +319,28 @@ school role check, `self` the caller's own rows, `public` safe for anyone.
 
 ### 6.2 Students and links
 
-| Function                                 | Access        | Guard  | What it does                                                                                                           | File                                                              |
-| ---------------------------------------- | ------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `school_add_student(uuid, text)`         | authenticated | school | Invites an email to a branch; always `pending`. A waiting one is sent again; a running one refused (`already_linked`). | `supabase/schemas/students/functions/school_students.sql`         |
-| `school_add_students(uuid, text[])`      | authenticated | school | The same for a class at once, one answer per email.                                                                    | `supabase/schemas/students/functions/student_months.sql`          |
-| `school_release_student(uuid)`           | authenticated | school | Ends a current link now (`released`).                                                                                  | `supabase/schemas/students/functions/school_students.sql`         |
-| `school_cancel_student_invite(uuid)`     | authenticated | school | Withdraws a link that has not started (`cancelled`).                                                                   | same                                                              |
-| `school_move_student_branch(uuid, uuid)` | authenticated | school | Moves an open link to another branch; the caller works in both.                                                        | same                                                              |
-| `school_resend_student_invite(uuid)`     | authenticated | admin  | Sends a waiting invite again and renews it.                                                                            | `supabase/schemas/students/functions/invite_resend.sql`           |
-| `school_renew_student_link(uuid)`        | authenticated | school | Another month from the end of this one, inside the renew window.                                                       | `supabase/schemas/students/functions/student_months.sql`          |
-| `school_student_progress(uuid, uuid)`    | authenticated | school | Currently linked learners with their saved progress and pass, by branch.                                               | `supabase/schemas/progress/functions/school_student_progress.sql` |
-| `learner_accept_school_link(uuid)`       | authenticated | self   | The learner says yes: the link starts, a current one ends `switched`.                                                  | `supabase/schemas/students/functions/learner_links.sql`           |
-| `learner_decline_school_link(uuid)`      | authenticated | self   | The learner says no (`declined`).                                                                                      | same                                                              |
-| `learner_leave_school(uuid)`             | authenticated | self   | The learner leaves their current school (`left`).                                                                      | `supabase/schemas/students/functions/student_months.sql`          |
-| `my_school_invites()`                    | authenticated | self   | The schools waiting for the caller's confirmed email.                                                                  | same                                                              |
-| `links_ending_soon(interval)`            | service       | none   | Nightly: months ending soon, not yet reminded, with who to tell.                                                       | same                                                              |
-| `mark_links_reminded(uuid[])`            | service       | none   | Nightly: marks the links whose people were told.                                                                       | same                                                              |
+| Function                                 | Access        | Guard  | What it does                                                                                                                       | File                                                              |
+| ---------------------------------------- | ------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `school_add_student(uuid, text)`         | authenticated | school | Invites an email to a branch; always `pending`. A waiting one is sent again; an enrolled one refused (`already_linked`).           | `supabase/schemas/students/functions/school_students.sql`         |
+| `school_add_students(uuid, text[])`      | authenticated | school | The same for a class at once, one answer per email.                                                                                | `supabase/schemas/students/functions/student_months.sql`          |
+| `school_release_student(uuid)`           | authenticated | school | Ends an enrolment now (`released`); the learner keeps the pass.                                                                    | `supabase/schemas/students/functions/school_students.sql`         |
+| `school_cancel_student_invite(uuid)`     | authenticated | school | Withdraws a link that has not started (`cancelled`).                                                                               | same                                                              |
+| `school_move_student_branch(uuid, uuid)` | authenticated | school | Moves an open link to another branch; the caller works in both.                                                                    | same                                                              |
+| `school_resend_student_invite(uuid)`     | authenticated | admin  | Sends a waiting invite again and renews it.                                                                                        | `supabase/schemas/students/functions/invite_resend.sql`           |
+| `school_student_progress(uuid, uuid)`    | authenticated | school | Enrolled learners, by branch: the board from the school's own track, the shared stores, and this school's pass (running or ended). | `supabase/schemas/progress/functions/school_student_progress.sql` |
+| `learner_accept_school_link(uuid)`       | authenticated | self   | Rejoins a school whose pass still runs on the learner's track for it; otherwise `payment_required`.                                | `supabase/schemas/students/functions/learner_links.sql`           |
+| `learner_decline_school_link(uuid)`      | authenticated | self   | The learner says no: a row in `school_invite_declines`; the link stays `pending` to the school.                                    | same                                                              |
+| `learner_leave_school(uuid)`             | authenticated | self   | The learner leaves a school (`left`); the pass goes on.                                                                            | `supabase/schemas/students/functions/student_months.sql`          |
+| `my_school_invites()`                    | authenticated | self   | The schools waiting for the caller's confirmed email, not declined.                                                                | same                                                              |
 
-Internal (service role or trigger only): `private.activate_link`,
-`private.end_link`, `private.close_expired_links`, `private.current_link_id`,
-`private.confirmed_user_id`, `private.my_confirmed_email`
+Internal (service role or trigger only): `private.activate_link` (enrols,
+called by `settle_payment`), `private.end_link`, `private.confirmed_user_id`,
+`private.my_confirmed_email`
 (`supabase/schemas/students/functions/link_lifecycle.sql`);
 `private.match_pending_invites` and `private.accept_member_invites`
 (`supabase/schemas/profiles/functions/match_pending_invites.sql`), run by
-the `auth.users` triggers when an email is confirmed;
+the `auth.users` triggers when an email is confirmed (owner and admin
+invites only: a student invite is never taken up at sign-up);
 `private.set_school_owner` and `private.step_down_owner`
 (`admin_schools.sql`); `private.assert_school_branches`;
 `private.invite_resend`; `private.enforce_member_admin_limit` and
@@ -368,26 +367,32 @@ Pure CHECK helpers in `supabase/schemas/_private/media_checks.sql`:
 
 ### 6.4 Billing, passes and banks
 
-| Function                                                           | Access        | Guard  | What it does                                                                                 | File                                                    |
-| ------------------------------------------------------------------ | ------------- | ------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `my_entitlement()`                                                 | authenticated | self   | The learner's tier, whether a pass runs, the school livery and waiting invites.              | `supabase/schemas/billing/functions/my_entitlement.sql` |
-| `pass_school_by_code(text)`                                        | authenticated | public | A school's offer (name, price, open branches) from its code, if it takes payments.           | `supabase/schemas/billing/functions/passes.sql`         |
-| `my_pass_offers()`                                                 | authenticated | self   | The caller's current and waiting schools that take payments.                                 | same                                                    |
-| `start_pass_checkout(text, text, uuid)`                            | authenticated | self   | A pending payment with the amounts and shares worked out here; returns our reference.        | same                                                    |
-| `settle_payment(text, integer, numeric, jsonb)`                    | service       | none   | A verified payment paid, its pass added, a school pass's link kept open. Idempotent.         | same                                                    |
-| `fail_payment(text, jsonb)`                                        | service       | none   | A pending payment failed.                                                                    | same                                                    |
-| `refund_payment(text, jsonb)`                                      | service       | none   | A payment refunded and its pass cancelled. Idempotent.                                       | same                                                    |
-| `school_pass_info(uuid)`                                           | authenticated | school | Code, price, minimum and readiness; the bank (live and waiting) to the owner and staff.      | `supabase/schemas/billing/functions/school_passes.sql`  |
-| `school_set_pass_price(uuid, integer)`                             | authenticated | school | The owner sets the price (`owns_open_school`; never staff).                                  | same                                                    |
-| `school_earnings(uuid, uuid)`                                      | authenticated | school | Settled payments through the school; admins see their branches.                              | same                                                    |
-| `school_request_bank(uuid, uuid, text, text, text)`                | service       | none   | Records the owner's bank as waiting; returns the earlier request's subaccount to switch off. | same                                                    |
-| `admin_review_bank(uuid, boolean, text)`                           | authenticated | admin  | Approve (goes live) or turn down with a note; returns the subaccount to switch off.          | same                                                    |
-| `admin_set_school_payments(uuid, text, text, text, text, boolean)` | authenticated | admin  | The pass code, and a checked bank live at once (a bank: su only).                            | same                                                    |
-| `admin_list_bank_requests()`                                       | authenticated | admin  | Banks waiting for review, oldest first.                                                      | same                                                    |
-| `admin_list_payments(text, text, integer, integer, uuid)`          | authenticated | admin  | One page of every payment, searched and filtered.                                            | same                                                    |
-| `admin_payment_totals()`                                           | authenticated | admin  | This month's and last month's money (Kenyan calendar).                                       | same                                                    |
+| Function                                                           | Access        | Guard  | What it does                                                                                                                                                                      | File                                                    |
+| ------------------------------------------------------------------ | ------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `my_entitlement()`                                                 | authenticated | self   | For the chosen track: tier, whether its pass runs and when it ends, the school livery, `writable`, `other_running`, the track ids, and waiting invites.                           | `supabase/schemas/billing/functions/my_entitlement.sql` |
+| `my_tracks()`                                                      | authenticated | self   | The caller's tracks with school, pass end, running and chosen; the own track first.                                                                                               | `supabase/schemas/billing/functions/learner_tracks.sql` |
+| `choose_track(uuid)`                                               | authenticated | self   | The track the app loads from now on (an ended one opens read-only).                                                                                                               | same                                                    |
+| `pass_school_by_code(text)`                                        | authenticated | public | A school's offer (name, price, open branches) from its code, if it is public and takes payments.                                                                                  | `supabase/schemas/billing/functions/passes.sql`         |
+| `my_pass_offers()`                                                 | authenticated | self   | The schools waiting for the caller (not declined or lapsed) and the ones they are enrolled with, if public and taking payments, each with its link and the learner's track there. | same                                                    |
+| `start_pass_checkout(text, text, uuid, uuid)`                      | authenticated | self   | A pending payment with the amounts and shares worked out here; a school pass needs an invite or enrolment link or a code, and a public school. Returns our reference.             | same                                                    |
+| `settle_payment(text, integer, numeric, jsonb)`                    | service       | none   | A verified payment paid; its pass on its track (a school's track made at the first payment, a copy of the board); a school pass enrols the learner; the track chosen. Idempotent. | same                                                    |
+| `fail_payment(text, jsonb)`                                        | service       | none   | A pending payment failed.                                                                                                                                                         | same                                                    |
+| `refund_payment(text, jsonb)`                                      | service       | none   | A payment refunded and its pass cancelled; the enrolment stays. Idempotent.                                                                                                       | same                                                    |
+| `school_pass_info(uuid)`                                           | authenticated | school | Code, price, minimum and readiness; the bank (live and waiting) to the owner and staff.                                                                                           | `supabase/schemas/billing/functions/school_passes.sql`  |
+| `school_set_pass_price(uuid, integer)`                             | authenticated | school | The owner sets the price (`owns_open_school`; never staff).                                                                                                                       | same                                                    |
+| `school_earnings(uuid, uuid)`                                      | authenticated | school | Settled payments through the school; admins see their branches.                                                                                                                   | same                                                    |
+| `school_request_bank(uuid, uuid, text, text, text)`                | service       | none   | Records the owner's bank as waiting; returns the earlier request's subaccount to switch off.                                                                                      | same                                                    |
+| `admin_review_bank(uuid, boolean, text)`                           | authenticated | admin  | Approve (goes live) or turn down with a note; returns the subaccount to switch off.                                                                                               | same                                                    |
+| `admin_set_school_payments(uuid, text, text, text, text, boolean)` | authenticated | admin  | The pass code, and a checked bank live at once (a bank: su only).                                                                                                                 | same                                                    |
+| `admin_list_bank_requests()`                                       | authenticated | admin  | Banks waiting for review, oldest first.                                                                                                                                           | same                                                    |
+| `admin_list_payments(text, text, integer, integer, uuid)`          | authenticated | admin  | One page of every payment, searched and filtered.                                                                                                                                 | same                                                    |
+| `admin_payment_totals()`                                           | authenticated | admin  | This month's and last month's money (Kenyan calendar).                                                                                                                            | same                                                    |
 
-Internal: `private.school_min_price()`, `private.new_pass_code` (`school_passes.sql`).
+Internal: `private.school_min_price()`, `private.new_pass_code` (`school_passes.sql`);
+`private.track_stores`, `private.ensure_own_track`, `private.chosen_track_id`,
+`private.track_running`, `private.track_pass_ends_at`,
+`private.copy_track_progress` and `private.can_write_progress` (the
+`learner_progress` write policy) in `learner_tracks.sql`.
 
 ### 6.5 Ledger
 
@@ -435,12 +440,13 @@ reads is `reasonFor` in `app/database/result.ts`; change the wording there.
 | `admin_limit`                                                                                                                                                                        | the school has its full count of admins                                            |
 | `already_owner`, `not_admin`, `invalid_branches`                                                                                                                                     | the team: owner already, not an admin of this school, no branch of this school     |
 | `school_inactive`, `branch_inactive`                                                                                                                                                 | the school is not `active` (or is archived, for a hand-over); the branch is closed |
-| `already_linked`, `not_pending`, `not_active`, `not_open`, `renew_too_early`                                                                                                         | a student link in the wrong state for the change                                   |
+| `already_linked`, `not_pending`, `not_active`, `not_open`                                                                                                                            | a student link in the wrong state for the change                                   |
 | `invite_expired`, `invite_limit`, `resend_too_soon`, `resend_limit`                                                                                                                  | an invite lapsed, today's cap, a send too soon, too many sends                     |
+| `payment_required`                                                                                                                                                                   | a learner tried to rejoin a school with no pass running there: they pay instead    |
 | `too_many_emails`, `no_emails`                                                                                                                                                       | "Add many" with too many or none                                                   |
 | `invalid_status`, `hand_over_first`                                                                                                                                                  | `setup` asked for, or a set-up school's status changed before the hand-over        |
 | `cannot_revoke_user`, `cannot_revoke_own_su`                                                                                                                                         | revoking `user`, or your own su                                                    |
-| `email_unconfirmed`, `unknown_plan`, `extension_not_allowed`, `bad_code`, `branch_required`, `too_many_tries`                                                                        | starting a checkout                                                                |
+| `email_unconfirmed`, `unknown_plan`, `extension_not_allowed`, `bad_invite`, `bad_code`, `branch_required`, `too_many_tries`                                                          | starting a checkout                                                                |
 | `price_below_share`, `price_out_of_range`, `payments_not_set_up`                                                                                                                     | a school price under the minimum, or a school that cannot take payments            |
 | `bank_waiting`, `nothing_to_review`                                                                                                                                                  | a bank already waiting; none to review                                             |
 | `amount_mismatch`, `not_settled`, `no_payer`, `refunded`                                                                                                                             | the payment flow and refunds                                                       |
@@ -460,29 +466,29 @@ The frame `app/routes/layouts/school-layout.tsx` reads everything once
 read it with `useSchool()` (`app/lib/school/use-school.tsx`). Every action
 opens with `requireUser` and hands to `schoolAction`.
 
-| Path under `/school/:schoolId`    | File                                      | Who          | Purpose                                                    |
-| --------------------------------- | ----------------------------------------- | ------------ | ---------------------------------------------------------- |
-| `/school` (no id)                 | `app/routes/school-home.tsx`              | owner, admin | One school opens its dashboard; several are listed         |
-| (index)                           | `app/routes/school/overview.tsx`          | owner, admin | "Get your school ready", what needs you, the numbers       |
-| `students`                        | `app/routes/school/students.tsx`          | owner, admin | Everyone added in the person's branches, progress and pass |
-| `students/add`                    | `app/routes/school/student-add.tsx`       | owner, admin | Modal: invite one email to a branch                        |
-| `students/add-many`               | `app/routes/school/students-add-many.tsx` | owner, admin | Modal: up to a class of emails to one branch               |
-| `students/:linkId/:verb`          | `app/routes/school/student-change.tsx`    | owner, admin | Modal: `move`, `release`, `renew`, `withdraw`              |
-| `passes`                          | `app/routes/school/passes.tsx`            | owner, admin | Code and link, price, bank, earnings                       |
-| `passes/price`                    | `app/routes/school/pass-price.tsx`        | owner        | Modal: the price                                           |
-| `passes/bank`                     | `app/routes/school/pass-bank.tsx`         | owner        | Modal: send the bank for review                            |
-| `money`                           | `app/routes/school/money.tsx`             | owner        | The month's statement from the school's book               |
-| `team`                            | `app/routes/school/team.tsx`              | owner        | Owner, admins, invites                                     |
-| `team/add`                        | `app/routes/school/admin-add.tsx`         | owner        | Modal: add an admin                                        |
-| `team/invites/:inviteId/withdraw` | `app/routes/school/invite-withdraw.tsx`   | owner        | Modal: withdraw an admin invite                            |
-| `team/:memberId/:verb`            | `app/routes/school/admin-change.tsx`      | owner        | Modal: `branches` or `remove`                              |
-| `branches`                        | `app/routes/school/branches.tsx`          | owner        | Every branch with its people                               |
-| `branches/add`                    | `app/routes/school/branch-add.tsx`        | owner        | Modal: add a branch                                        |
-| `branches/:branchId/edit`         | `app/routes/school/branch-edit.tsx`       | owner        | Modal: rename, move, close, reopen                         |
-| `profile`                         | `app/routes/school/profile.tsx`           | owner        | What learners read, logos, branch details                  |
-| `profile/edit`                    | `app/routes/school/profile-edit.tsx`      | owner        | Modal: words, contacts, socials, colours                   |
-| `profile/logo/:kind`              | `app/routes/school/profile-logo.tsx`      | owner        | Modal: `logo` or `logo_mono`                               |
-| `profile/branches/:branchId`      | `app/routes/school/profile-branch.tsx`    | owner        | Modal: address, map pin, phone, hours                      |
+| Path under `/school/:schoolId`    | File                                      | Who          | Purpose                                                                                         |
+| --------------------------------- | ----------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
+| `/school` (no id)                 | `app/routes/school-home.tsx`              | owner, admin | One school opens its dashboard; several are listed                                              |
+| (index)                           | `app/routes/school/overview.tsx`          | owner, admin | "Get your school ready", what needs you, the numbers                                            |
+| `students`                        | `app/routes/school/students.tsx`          | owner, admin | Everyone added in the person's branches, with their progress on the school's track and its pass |
+| `students/add`                    | `app/routes/school/student-add.tsx`       | owner, admin | Modal: invite one email to a branch                                                             |
+| `students/add-many`               | `app/routes/school/students-add-many.tsx` | owner, admin | Modal: up to a class of emails to one branch                                                    |
+| `students/:linkId/:verb`          | `app/routes/school/student-change.tsx`    | owner, admin | Modal: `move`, `release`, `withdraw`                                                            |
+| `passes`                          | `app/routes/school/passes.tsx`            | owner, admin | Code and link, price, bank, earnings                                                            |
+| `passes/price`                    | `app/routes/school/pass-price.tsx`        | owner        | Modal: the price                                                                                |
+| `passes/bank`                     | `app/routes/school/pass-bank.tsx`         | owner        | Modal: send the bank for review                                                                 |
+| `money`                           | `app/routes/school/money.tsx`             | owner        | The month's statement from the school's book                                                    |
+| `team`                            | `app/routes/school/team.tsx`              | owner        | Owner, admins, invites                                                                          |
+| `team/add`                        | `app/routes/school/admin-add.tsx`         | owner        | Modal: add an admin                                                                             |
+| `team/invites/:inviteId/withdraw` | `app/routes/school/invite-withdraw.tsx`   | owner        | Modal: withdraw an admin invite                                                                 |
+| `team/:memberId/:verb`            | `app/routes/school/admin-change.tsx`      | owner        | Modal: `branches` or `remove`                                                                   |
+| `branches`                        | `app/routes/school/branches.tsx`          | owner        | Every branch with its people                                                                    |
+| `branches/add`                    | `app/routes/school/branch-add.tsx`        | owner        | Modal: add a branch                                                                             |
+| `branches/:branchId/edit`         | `app/routes/school/branch-edit.tsx`       | owner        | Modal: rename, move, close, reopen                                                              |
+| `profile`                         | `app/routes/school/profile.tsx`           | owner        | What learners read, logos, branch details                                                       |
+| `profile/edit`                    | `app/routes/school/profile-edit.tsx`      | owner        | Modal: words, contacts, socials, colours                                                        |
+| `profile/logo/:kind`              | `app/routes/school/profile-logo.tsx`      | owner        | Modal: `logo` or `logo_mono`                                                                    |
+| `profile/branches/:branchId`      | `app/routes/school/profile-branch.tsx`    | owner        | Modal: address, map pin, phone, hours                                                           |
 
 ### 8.2 Console (`/console`)
 
@@ -537,9 +543,9 @@ with console route ids, fed through `SchoolScopeProvider`.
 | ------------------------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/driving-schools-kenya`       | `app/routes/driving-schools-kenya.tsx` | The guide to Kenyan driving schools; schools on DriveRush marked with their tagline                                                                             |
 | `/driving-schools-kenya/:slug` | `app/routes/driving-school.tsx`        | One school; a school on DriveRush adds "From the school" and its branches on a map (`app/components/school/branch-map.tsx`, `app/lib/school/public-profile.ts`) |
-| `/pass`                        | `app/routes/pass.tsx`                  | Buy a pass: on your own, through a school (`?code=`), or 30 more days                                                                                           |
+| `/pass`                        | `app/routes/pass.tsx`                  | Buy a pass: on your own, through a school (`?invite=`, `?code=`), renew, or 30 more days on your own pass; `rejoin` for a school whose pass still runs          |
 | `/pass/done`                   | `app/routes/pass-done.tsx`             | Paystack's return: verify, settle, show the result                                                                                                              |
-| `/account/schools`             | `app/routes/account-schools.tsx`       | A learner's schools: Join, No thanks, Leave this school                                                                                                         |
+| `/account/schools`             | `app/routes/account-schools.tsx`       | A learner's schools and passes: Join (to `/pass?invite=`), No thanks, Leave, and which pass to play (`MyPasses`)                                                |
 
 ### 8.4 Resource routes
 
@@ -548,7 +554,8 @@ with console route ids, fed through `SchoolScopeProvider`.
 | `/api/board-schools`     | `app/routes/api/board-schools.ts`     | GET the manifest, CDN-cached                                                                     |
 | `/api/webhooks/paystack` | `app/routes/api/webhooks.paystack.ts` | POST from Paystack, signature-gated: `charge.success` and `refund.processed`, always re-verified |
 | `/api/cron/nightly`      | `app/routes/api/cron.nightly.ts`      | GET from Vercel Cron with `CRON_SECRET` (section 12)                                             |
-| `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's schools; POST `join`, `decline`, `leave`                                       |
+| `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's invites and enrolments; POST `decline`, `leave`                                |
+| `/api/me/tracks`         | `app/routes/api/me.tracks.ts`         | POST `choose` (`ChooseTrackSchema`): the track the app loads                                     |
 | `/api/me/places`         | `app/routes/api/me.places.ts`         | The account menu's links: the console and the person's schools                                   |
 
 ## 9. Action intents
@@ -564,7 +571,6 @@ Every form posts an `intent` (`readFormIntent`); the schemas are in
 | `add-student`           | form   | `school_add_student`                               | no        |
 | `add-students`          | form   | `school_add_students`                              | no        |
 | `release-student`       | inline | `school_release_student`                           | no        |
-| `renew-student`         | inline | `school_renew_student_link`                        | no        |
 | `cancel-student`        | inline | `school_cancel_student_invite`                     | no        |
 | `resend-student`        | inline | `school_resend_student_invite`                     | no        |
 | `move-student`          | inline | `school_move_student_branch`                       | no        |
@@ -615,10 +621,12 @@ branches, team): those go to `schoolAction`, limited by `STAFF_INTENTS`.
 
 ### 9.3 Learner
 
-| Where                    | Intent                     | Calls                                                                                          |
-| ------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `/pass`                  | `buy` (`BuyPassSchema`)    | `start_pass_checkout`, then Paystack (`beginCheckout`, `app/lib/payments/pass-flow.server.ts`) |
-| `/api/me/school-invites` | `join`, `decline`, `leave` | `learner_accept_school_link`, `learner_decline_school_link`, `learner_leave_school`            |
+| Where                    | Intent                                                                   | Calls                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `/pass`                  | `buy` (`BuyPassSchema`, with `linkId` or `schoolCode` for a school pass) | `start_pass_checkout`, then Paystack (`beginCheckout`, `app/lib/payments/pass-flow.server.ts`) |
+| `/pass`                  | `rejoin`                                                                 | `learner_accept_school_link`                                                                   |
+| `/api/me/school-invites` | `decline`, `leave`                                                       | `learner_decline_school_link`, `learner_leave_school`                                          |
+| `/api/me/tracks`         | `choose`                                                                 | `choose_track`                                                                                 |
 
 ## 10. Emails
 
@@ -628,18 +636,16 @@ Sent by the functions in `app/lib/email/notify.server.ts`, worded in
 failed email never undoes the change. Actions send through `afterResponse`.
 Sign-in and reset codes are Supabase Auth's (`supabase/templates/`).
 
-| Function                 | To                                | When                                                                                                                             | Sent from                                                             |
-| ------------------------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `tellOwner`              | the new owner                     | a school created with an owner email; a hand-over (with what is done and left, the first time); "Email again" on an owner invite | `app/lib/console/action.server.ts`, `app/lib/school/action.server.ts` |
-| `tellAdmin`              | the admin                         | added or invited (not while in set-up); "Email again"; every held admin at the first hand-over (`emailHeldInvites`)              | `app/lib/school/action.server.ts`                                     |
-| `tellAdminRemoved`       | the admin                         | removed (not while in set-up)                                                                                                    | same                                                                  |
-| `tellInviteWithdrawn`    | the student or admin              | a waiting invite withdrawn (an admin's only if it was sent)                                                                      | same                                                                  |
-| `tellStudent`            | the student                       | added, in a class, or "Email again"                                                                                              | same                                                                  |
-| `tellStudentReleased`    | the student                       | released                                                                                                                         | same                                                                  |
-| `tellStaffBankRequested` | `STAFF_ALERT_EMAIL`               | an owner sent a bank (nothing if unset)                                                                                          | same                                                                  |
-| `tellBankDecision`       | the owner                         | staff approved or turned down the bank                                                                                           | `app/lib/console/action.server.ts`                                    |
-| `tellMonthEndingLearner` | the learner                       | their school month ends soon                                                                                                     | `app/lib/cron/reminders.server.ts`                                    |
-| `tellMonthEndingSchool`  | the owner and the branch's admins | a learner's month ends soon                                                                                                      | same                                                                  |
+| Function                 | To                   | When                                                                                                                             | Sent from                                                             |
+| ------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `tellOwner`              | the new owner        | a school created with an owner email; a hand-over (with what is done and left, the first time); "Email again" on an owner invite | `app/lib/console/action.server.ts`, `app/lib/school/action.server.ts` |
+| `tellAdmin`              | the admin            | added or invited (not while in set-up); "Email again"; every held admin at the first hand-over (`emailHeldInvites`)              | `app/lib/school/action.server.ts`                                     |
+| `tellAdminRemoved`       | the admin            | removed (not while in set-up)                                                                                                    | same                                                                  |
+| `tellInviteWithdrawn`    | the student or admin | a waiting invite withdrawn (an admin's only if it was sent)                                                                      | same                                                                  |
+| `tellStudent`            | the student          | added, in a class, or "Email again"; never to a learner who said no. Its button is `/pass?invite=<linkId>`                       | same                                                                  |
+| `tellStudentReleased`    | the student          | released                                                                                                                         | same                                                                  |
+| `tellStaffBankRequested` | `STAFF_ALERT_EMAIL`  | an owner sent a bank (nothing if unset)                                                                                          | same                                                                  |
+| `tellBankDecision`       | the owner            | staff approved or turned down the bank                                                                                           | `app/lib/console/action.server.ts`                                    |
 
 ## 11. Realtime
 
@@ -659,15 +665,13 @@ sponsorships, profiles and branches send nothing.
 
 `/api/cron/nightly` (`app/routes/api/cron.nightly.ts`), scheduled in
 `vercel.json`, refuses anything without `Authorization: Bearer <CRON_SECRET>`.
-In order, each safe to run twice:
+It does the books only (owner, 2026-11-30: a pass that ends needs no job,
+its track turns read-only by itself). In order, each safe to run twice:
 
-1. **Month reminders:** `sendMonthReminders` (`app/lib/cron/reminders.server.ts`)
-   reads `links_ending_soon`, emails the learner and the school, then
-   `mark_links_reminded`.
-2. **Payouts:** `importPayouts` (`app/lib/cron/ledger.server.ts`) lists
+1. **Payouts:** `importPayouts` (`app/lib/cron/ledger.server.ts`) lists
    Paystack's settlements for DriveRush and each school's subaccount and
    records each with `ledger_record_settlement`.
-3. **Revenue:** `recogniseRevenue` calls `ledger_recognise` for today.
+2. **Revenue:** `recogniseRevenue` calls `ledger_recognise` for today.
 
 There are no `pg_cron` jobs.
 
@@ -723,18 +727,18 @@ From `package.json`.
 
 ## 15. Tests
 
-| Suite                    | Where                                                                                                                                                                                                                                                                            | What                                                                                           |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Security manifest        | `supabase/tests/database/000_security_manifest.test.sql`                                                                                                                                                                                                                         | Declared access for every function, table and policy; the test personas and `tests.make_world` |
-| Security checks          | `supabase/tests/database/security_function_access.test.sql`, `security_function_guards.test.sql`, `security_table_access.test.sql`, `security_rls_matrix.test.sql`, `security_advisors.test.sql`, `security_default_privileges.test.sql`                                         | Live grants, guards and policies against the manifest                                          |
-| School behaviour (pgTAP) | `supabase/tests/database/school_setup.test.sql`, `school_admins.test.sql`, `student_links.test.sql`, `invite_limits.test.sql`, `school_bank.test.sql`, `school_media.test.sql`, `realtime_topics.test.sql`                                                                       | Set-up and hand-over, the team, links, invite limits, banks, media, topics                     |
-| Money (pgTAP)            | `supabase/tests/database/passes.test.sql`, `entitlements.test.sql`, `ledger.test.sql`                                                                                                                                                                                            | Checkout, settle, prices, tiers, the books                                                     |
-| Database through the API | `test/db/auth-and-schools.test.ts`, `test/db/data-layer.test.ts`, `test/db/school-media.test.ts`                                                                                                                                                                                 | Real Auth and Data API as each person; `app/database` functions; Storage                       |
-| Routes                   | `test/routes/school-dashboard.test.ts`, `test/routes/school-journey.test.ts`, `test/routes/school-months.test.ts`, `test/routes/school-profile.test.ts`, `test/routes/console-and-invites.test.ts`, `test/routes/passes.test.ts`                                                 | Loaders and actions with persona cookies, Paystack stubbed                                     |
-| Pen test                 | `test/security/school-actions.test.ts`, `test/security/money-and-data.test.ts`, `test/security/edges.test.ts`                                                                                                                                                                    | Hand-written attacks on the actions, money, files and request edges                            |
-| End to end (personas)    | `e2e/specs/personas/staff-sets-up-a-school.spec.ts`, `owner-gets-ready.spec.ts`, `branch-admin-runs-students.spec.ts`, `learner-joins-and-pays.spec.ts`, `school-month-ends.spec.ts`, `books-close-a-month.spec.ts`, `guest-and-gates.spec.ts`, `attacks-in-the-browser.spec.ts` | Each person's journey in the browser                                                           |
-| End to end (older)       | `e2e/specs/school.spec.ts`, `e2e/specs/console.spec.ts`                                                                                                                                                                                                                          | The dashboard and console pages                                                                |
-| Clean-up                 | `test/support/leftovers.ts`                                                                                                                                                                                                                                                      | Removes the schools and accounts the suites made, so the seeded demo stays as seeded           |
-| Seeds stay local         | `test/seed/local-only.test.ts`                                                                                                                                                                                                                                                   | The SQL and TypeScript seeds refuse a hosted database                                          |
+| Suite                    | Where                                                                                                                                                                                                                                                                    | What                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Security manifest        | `supabase/tests/database/000_security_manifest.test.sql`                                                                                                                                                                                                                 | Declared access for every function, table and policy; the test personas and `tests.make_world`                 |
+| Security checks          | `supabase/tests/database/security_function_access.test.sql`, `security_function_guards.test.sql`, `security_table_access.test.sql`, `security_rls_matrix.test.sql`, `security_advisors.test.sql`, `security_default_privileges.test.sql`                                 | Live grants, guards and policies against the manifest                                                          |
+| School behaviour (pgTAP) | `supabase/tests/database/school_setup.test.sql`, `school_admins.test.sql`, `student_links.test.sql`, `invite_limits.test.sql`, `school_bank.test.sql`, `school_media.test.sql`, `realtime_topics.test.sql`                                                               | Set-up and hand-over, the team, invites, paying to join, private declines, invite limits, banks, media, topics |
+| Money (pgTAP)            | `supabase/tests/database/passes.test.sql`, `entitlements.test.sql`, `ledger.test.sql`                                                                                                                                                                                    | Checkout, settle, tracks and parallel passes, prices, tiers, the books                                         |
+| Database through the API | `test/db/auth-and-schools.test.ts`, `test/db/data-layer.test.ts`, `test/db/school-media.test.ts`                                                                                                                                                                         | Real Auth and Data API as each person; `app/database` functions; Storage                                       |
+| Routes                   | `test/routes/school-dashboard.test.ts`, `test/routes/school-journey.test.ts`, `test/routes/school-invites.test.ts`, `test/routes/school-profile.test.ts`, `test/routes/console-and-invites.test.ts`, `test/routes/passes.test.ts`                                        | Loaders and actions with persona cookies, Paystack stubbed                                                     |
+| Pen test                 | `test/security/school-actions.test.ts`, `test/security/money-and-data.test.ts`, `test/security/edges.test.ts`                                                                                                                                                            | Hand-written attacks on the actions, money, files and request edges                                            |
+| End to end (personas)    | `e2e/specs/personas/staff-sets-up-a-school.spec.ts`, `owner-gets-ready.spec.ts`, `branch-admin-runs-students.spec.ts`, `learner-joins-and-pays.spec.ts`, `pass-ends.spec.ts`, `books-close-a-month.spec.ts`, `guest-and-gates.spec.ts`, `attacks-in-the-browser.spec.ts` | Each person's journey in the browser                                                                           |
+| End to end (older)       | `e2e/specs/school.spec.ts`, `e2e/specs/console.spec.ts`                                                                                                                                                                                                                  | The dashboard and console pages                                                                                |
+| Clean-up                 | `test/support/leftovers.ts`                                                                                                                                                                                                                                              | Removes the schools and accounts the suites made, so the seeded demo stays as seeded                           |
+| Seeds stay local         | `test/seed/local-only.test.ts`                                                                                                                                                                                                                                           | The SQL and TypeScript seeds refuse a hosted database                                                          |
 
 The personas (who is who, every password) are in `seed/README.md`.

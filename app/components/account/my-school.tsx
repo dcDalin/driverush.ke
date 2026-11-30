@@ -73,7 +73,11 @@ export function MySchool({
       )}
     >
       {enrolments.map((enrolment) => (
-        <EnrolmentRow key={enrolment.id} enrolment={enrolment} onDone={reload} />
+        <EnrolmentRow
+          key={enrolment.id}
+          enrolment={enrolment}
+          onDone={reload}
+        />
       ))}
       {invites.map((invite) => (
         <InviteRow
@@ -138,8 +142,8 @@ function EnrolmentRow({
             <AlertDialogTitle>Leave {enrolment.school}?</AlertDialogTitle>
             <AlertDialogDescription>
               They stop seeing your progress now. Your {enrolment.school} pass
-              and its progress stay yours until the pass ends. To come back,
-              ask the school to add you again.
+              and its progress stay yours until the pass ends. To come back, ask
+              the school to add you again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -173,8 +177,8 @@ function InviteRow({
     <div className="flex flex-col gap-1.5" aria-busy={busy || undefined}>
       <p className="text-[13px] text-ink-2">
         <span className="font-semibold text-ink">{invite.school}</span>
-        {invite.branch && ` (${invite.branch})`} added you. Join by getting
-        your pass through them.
+        {invite.branch && ` (${invite.branch})`} added you. Join by getting your
+        pass through them.
       </p>
       <div className="flex gap-2">
         <Button asChild size="sm" variant="rush" disabled={busy}>

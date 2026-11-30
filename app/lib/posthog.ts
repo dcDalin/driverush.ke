@@ -31,11 +31,16 @@ const HOST = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
 const INTERNAL_PATH_RE = /^\/tools(\/|$)/;
 
 /**
- * Stamped on every event so localhost and preview traffic can be excluded in
- * PostHog with a single `app_env = production` filter (or kept, when you want
- * to verify an integration).
+ * Stamped on every event so localhost, staging and preview traffic can be
+ * excluded in PostHog with a single `app_env = production` filter (or kept,
+ * when you want to verify an integration). `VITE_APP_ENV` when the build sets
+ * it (`staging` in Vercel's staging scope; `vite.config.ts` falls back to
+ * Vercel's own VERCEL_ENV), else production for a build and development for
+ * the dev server.
  */
-export const APP_ENV = import.meta.env.PROD ? "production" : "development";
+export const APP_ENV: string =
+  import.meta.env.VITE_APP_ENV ||
+  (import.meta.env.PROD ? "production" : "development");
 
 const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? "dev";
 

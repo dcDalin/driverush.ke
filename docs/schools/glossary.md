@@ -5,7 +5,7 @@ code and these docs use, in alphabetical order. Values (how many, how long,
 how much) are left out on purpose: they live in
 [reference.md](reference.md#4-limits) and [payments.md](payments.md).
 
-- **Active (school):** The status of a school that links learners and whose
+- **Active (school):** The status of a school that invites learners and whose
   owner and admins can work. It is public only once it is also ready (see
   _Readiness_). [Reference](reference.md#31-school-status).
 - **Add many:** The dashboard's way to invite a whole class to one branch at
@@ -47,38 +47,46 @@ how much) are left out on purpose: they live in
 - **Checkout:** A learner starting to pay for a pass. The database fixes the
   amounts and shares (`start_pass_checkout`), never the browser, and Paystack
   takes the money on its own page. [Payments](payments.md).
-- **Choosing:** A learner with two or more schools waiting and no current
-  school: nothing starts until they pick one.
+- **Chosen pass (chosen track):** The track the app loads for a learner:
+  its board progress, its livery, its pass. The latest `chosen_at` in
+  `learner_tracks` wins; a new pass is chosen at once. The learner switches
+  from the account menu (`MyPasses`) or the "Playing on" chip above the
+  levels (`choose_track`, `/api/me/tracks`). Owner, 2026-11-30.
 - **Closed month:** An accounting month a su has closed: no entry may be dated
   inside it, and a late event goes in the open month. See _Period close_.
 - **Console:** DriveRush staff's dashboard at `/console`: schools, payments,
   finance and staff. [Console guide](console.md).
-- **Current link:** A learner's `active` link that is still inside its month.
-  A learner has at most one; it is what lets a school see their progress.
-- **Declined:** A link the learner said no to.
+- **Declined:** An invite the learner said no to. The "no thanks" is theirs
+  alone (`school_invite_declines`): to the school the invite stays pending
+  until it lapses, and "Email again" sends nothing.
 - **Draft (livery):** A livery staff have uploaded but not published. Only
   staff see it, by preview (`?livery=` on the board).
 - **DriveRush pass:** The pass a learner buys on their own (`learner_pass`).
   All of it goes to DriveRush. Compare _School pass_.
 - **Email again:** Sending a waiting invite again, which renews it. Limited in
   number and spacing (see _Resend limit_). One tap, with no modal.
-- **End reason:** Why an active link ended: `expired`, `switched`,
-  `released` or `left`. [Reference](reference.md#32-student-link-status-and-end-reason).
-- **Ended:** A link whose month ran out or was ended early; its end reason
-  says which.
-- **Entitlement:** What a learner gets now, from `my_entitlement()`: their
-  tier and whether a pass is running. [Database access](../database-access.md).
-- **Expired:** Either a month that ran out (end reason `expired`), or an invite
-  past its `expires_at` ("Invite expired" on the students list). See _Lapsed_.
-- **Extension:** "30 more days" (`learner_extension`), for a learner who has
-  had a pass.
+- **End reason:** Why an enrolment ended: `released` (the school) or `left`
+  (the learner). [Reference](reference.md#32-student-link-status-and-end-reason).
+- **Ended:** An enrolment the school released or the learner left; its end
+  reason says which. A pass running out ends no link: see _Read-only track_.
+- **Enrolled:** A learner who paid a school's pass: their link is `active`.
+  It stays so after the pass ends, so the school keeps a view.
+- **Entitlement:** What a learner gets now, from `my_entitlement()`, for the
+  track they chose: their tier, whether its pass runs, and whether its
+  progress may be saved (`writable`). [Database access](../database-access.md).
+- **Expired:** An invite past its `expires_at` ("Invite expired" on the
+  students list). See _Lapsed_. A pass that ran out shows as "Pass ended";
+  see _Read-only track_.
+- **Extension:** "30 more days" (`learner_extension`), on the learner's own
+  track only, once it has had a pass.
 - **Frame:** The dashboard shell (side menu, top bar) that reads everything
   once, with one page per section under it: `app/routes/layouts/school-layout.tsx`
   and `app/routes/layouts/console-layout.tsx`.
-- **Free tier:** A signed-in learner with no current school and no pass.
+- **Free tier:** A signed-in learner whose chosen track has no pass running.
   Sponsoring schools' cars take turns on their board.
-- **Full access:** Whether a pass is running. It is the one gate for locked
-  content (`hasFullAccess`), and only bites when the build has passes on.
+- **Full access:** Whether a pass is running on the chosen track. It is the
+  one gate for locked content (`hasFullAccess`), and only bites when the
+  build has passes on.
 - **Get your school ready:** The owner's guided list on their overview:
   profile, logo, a first branch, a bank, first students. The first three make
   the school public.
@@ -96,9 +104,9 @@ how much) are left out on purpose: they live in
   [Media](media.md#graphics-memory).
 - **Idempotency key:** The key every journal entry carries so the same event
   posts once, however many times it is reported.
-- **Invite:** A school's add of an email: a student link or a member invite
-  that waits as `pending` until the person says yes or signs up. It lapses
-  if not sent again. [Database access](../database-access.md#school-links-school_student_links).
+- **Invite:** A school's add of an email: a student link that waits as
+  `pending` until the learner pays the school's pass, or a member invite that
+  waits until the person signs up. It lapses if not sent again. [Database access](../database-access.md#school-links-school_student_links).
 - **Journal entry:** One event in a book (a sale, a day's earnings, a payout,
   a refund, a chargeback, an adjustment, a reversal), with two or more lines
   that balance (`journal_entries`, `journal_lines`).
@@ -109,12 +117,14 @@ how much) are left out on purpose: they live in
 - **Ledger:** DriveRush's double-entry books on accrual, in
   `supabase/schemas/ledger/`. Clients never write to it: `private.post_entry`
   is the one way in. [Payments](payments.md#the-books-owner-2026-11-28).
-- **Left:** The end reason when a learner leaves their school themselves.
+- **Left:** The end reason when a learner leaves a school themselves. They
+  keep the pass until it ends.
 - **Line-up:** The row of cars in a lane options lesson. They all wear one
   school's paint per lesson visit, at the lo size.
 - **Link (student link):** A school's tie to a learner's email in one branch
-  (`school_student_links`). It starts as an invite and becomes the learner's
-  school month. History is kept: re-adding makes a new row.
+  (`school_student_links`). It starts as an invite and becomes an enrolment
+  once the learner pays the school's pass. History is kept: re-adding makes
+  a new row.
 - **Live (livery):** The school's one shown livery. Publishing another retires
   it (`admin_publish_livery`).
 - **Livery:** A school's look on the board, made by DriveRush: car wraps, roof
@@ -131,23 +141,28 @@ how much) are left out on purpose: they live in
   [Console guide](console.md).
 - **Money page:** The owner's monthly statement at `/school/:schoolId/money`,
   read from the school's book. Owner only.
-- **Month (school month):** How long a link runs once it starts. The school can
-  renew it near its end; the nightly job reminds both sides before it ends.
-- **Nightly job:** `/api/cron/nightly`: month reminders, Paystack payouts and
-  the day's revenue. [Reference](reference.md#12-the-nightly-job).
+- **Nightly job:** `/api/cron/nightly`: Paystack payouts and the day's
+  revenue. [Reference](reference.md#12-the-nightly-job).
 - **Owner:** The school's one su, set by DriveRush staff at creation or
   hand-over. Runs branches, team, profile, price and bank; sees every branch.
-- **Paid tier:** A learner with a pass running and no current school.
+- **Paid tier:** A learner on their own track with its pass running.
 - **Pass:** A fixed run of days of the full course, bought through Paystack
-  (`learner_subscriptions`; the plans are in [payments.md](payments.md)). Passes run back to back. A school link is free and
-  opens nothing by itself; a pass unlocks.
+  (`learner_subscriptions`; the plans are in [payments.md](payments.md)).
+  Each pass belongs to a track: passes on different tracks run at once, on
+  one track back to back. An invite opens nothing; paying the school's pass
+  is how a learner joins it.
 - **Pass code:** The short code a school hands out (HELTZ), made from its
   short name. `driverush.ke/pass?code=` opens its school pass.
+- **Pay to join:** How a learner joins a school (owner, 2026-11-30): the
+  invite's Join, in the account menu, on `/account/schools` and in the email,
+  opens the school's checkout (`/pass?invite=`), and `settle_payment` enrols
+  them. A school sees a learner's progress only after it. Signing up joins
+  nothing by itself.
 - **Payout:** Paystack sending money to a bank: DriveRush's, or a school's
   through its subaccount. Imported each night (`paystack_settlements`) and
   posted as a journal entry. [Payments](payments.md#payouts).
-- **Pending:** A link or member invite still waiting; a payment started and
-  not paid.
+- **Pending:** A student link not paid yet, or a member invite still waiting;
+  a payment started and not paid.
 - **Period close:** A su closing an accounting month that is over
   (`admin_close_period`). It can be reopened with a reason
   (`admin_reopen_period`).
@@ -155,6 +170,10 @@ how much) are left out on purpose: they live in
   who: `seed/README.md`.
 - **Platform role:** `driverush_su`, `driverush_admin` or `user`
   (`user_roles`). School rights are separate, in `school_members`.
+- **Read-only track:** A track whose pass has ended (`writable` false). Its
+  progress stays to look at but cannot be saved, and every level is walled
+  there; the learner can renew it or go back to their own progress. The
+  school sees "Pass ended (view only)".
 - **Readiness:** Whether an active school is public: a logo, a tagline or about
   text, and an open branch (`private.is_active_school`, mirrored by
   `app/database/schools/readiness.ts`). Until then it is on no page and no
@@ -164,10 +183,16 @@ how much) are left out on purpose: they live in
   the page re-reads its loaders. [Reference](reference.md#11-realtime).
 - **Recognition:** Earning a pass's DriveRush share day by day, moved from
   unearned to revenue each night (`ledger_recognise`).
-- **Release:** A school ending a learner's month now (`school_release_student`;
-  end reason `released`). The learner is emailed.
-- **Renew:** A school giving a learner another month from the end of this one,
-  only in the month's last days (`school_renew_student_link`).
+- **Rejoin:** A learner coming back to a school that released them (or that
+  they left) and invited them again, while their pass with it still runs:
+  no payment (`learner_accept_school_link`, "Rejoin" on `/pass`).
+- **Release:** A school ending a learner's enrolment now
+  (`school_release_student`; end reason `released`). The learner is emailed,
+  and keeps the pass and its livery until it ends; the school stops seeing
+  them.
+- **Renew:** The learner buying the same pass again (a school's at its
+  price, or their own). It goes on the same track and starts when the
+  running one ends.
 - **Resend limit:** An invite is sent a capped number of times, with a minimum
   gap between sends (`private.invite_resend`). After the last, withdraw it and
   add the person again. [Reference](reference.md#4-limits).
@@ -180,15 +205,12 @@ how much) are left out on purpose: they live in
 - **`saveCrisp`:** The encoder every livery picture goes through
   (`scripts/sponsor-art/encode.mjs`): it keeps the smallest of three
   near-lossless or lossless WebP encodings. [Media](media.md#formats-owner-2026-11-29).
-- **Says yes:** A learner joining a school that invited them
-  (`learner_accept_school_link`), from the account menu or
-  `/account/schools`. A school sees a learner's progress only after it. A new
-  sign-up with only one school waiting joins it without being asked.
 - **School pass:** A pass bought through a school (`school_pass`), at the
   school's own price. Paystack splits it: DriveRush's share to DriveRush, the
   rest less Paystack's fee to the school's bank. Compare _DriveRush pass_.
-- **School tier:** A learner with a current link to an active school. Their
-  board shows that school's live livery.
+- **School tier:** A learner whose chosen track is a school's, with its pass
+  running and the school active. Their board shows that school's live
+  livery.
 - **School-media bucket:** The public Supabase Storage bucket for logos and
   livery files, named by content and cached a year. Only staff write livery
   files; logos go through the server. [Media](media.md#the-bucket).
@@ -197,9 +219,9 @@ how much) are left out on purpose: they live in
 - **Set-up (status `setup`):** A school created with no owner. Staff prepare
   its profile, branches, team and livery while it is hidden from everyone and
   nobody is emailed. It leaves set-up only by a hand-over.
-- **Settle:** Marking a verified payment paid, adding its pass and posting its
-  entries, in one transaction (`settle_payment`). Settling twice changes
-  nothing.
+- **Settle:** Marking a verified payment paid, adding its pass to its track,
+  enrolling the learner for a school pass and posting its entries, in one
+  transaction (`settle_payment`). Settling twice changes nothing.
 - **Signed in for staff:** A password or Google session. A console role counts
   only on one; an emailed code plays as a plain learner
   (`private.signed_in_for_staff`). [Reference](reference.md#22-the-staff-session-rule).
@@ -227,10 +249,12 @@ how much) are left out on purpose: they live in
   owner's bank; switched off when replaced.
 - **Suspended:** A school taken off the site and the board. Its owner and
   admins read but change nothing until DriveRush opens it again.
-- **Switched:** The end reason when a learner joins another school, or pays
-  through another school, while a link is running.
-- **Tier:** Whose cars a learner sees: `school`, `paid` or `free` (guests
-  see what free learners see). Separate from full access.
+- **Tier:** Whose cars a learner sees on the chosen track: `school`, `paid`
+  or `free` (guests see what free learners see). Separate from full access.
+- **Track:** One line of a learner's progress (`learner_tracks`, owner,
+  2026-11-30): their own, made at sign-up, and one per school they paid,
+  made at the first payment as a copy of the board they were on. Only the
+  board course is kept per track; every other store stays on the own track.
 - **Trial balance:** Every account's debits, credits and balance in a book on a
   day (`ledger_trial_balance`).
 - **Unearned revenue:** A pass's DriveRush share not yet earned: service still

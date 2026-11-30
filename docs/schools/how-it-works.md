@@ -16,10 +16,11 @@ console (staff) ──consoleAction──▶ admin_create_school (status setup)
 dashboard (owner) ──schoolAction─▶ school_update_profile, school_set_logo, school_request_bank
 console (staff) ──review-bank────▶ admin_review_bank ─▶ public once private.is_active_school
 dashboard (admin) ──add-student──▶ school_add_student (pending link) ─▶ tellStudent
-learner ──/account/schools───────▶ learner_accept_school_link (a month starts)
-learner ──/pass──────────────────▶ start_pass_checkout ─▶ Paystack (split) ─▶ settle_payment
+learner ──/pass?invite=──────────▶ start_pass_checkout ─▶ Paystack (split) ─▶ settle_payment
+                                   ─▶ the school's track, the link active (enrolled)
                                    ─▶ ledger_post_sale, ledger_open_schedule (triggers)
-/api/cron/nightly ───────────────▶ links_ending_soon, ledger_record_settlement, ledger_recognise
+learner ──account menu───────────▶ choose_track (which pass the app loads)
+/api/cron/nightly ───────────────▶ ledger_record_settlement, ledger_recognise
 any write ─▶ broadcast_school_change ─▶ school:<id>, console ─▶ useLiveRevalidate
 ```
 
@@ -290,85 +291,107 @@ that is `school_add_student`
 - `private.can_manage_branch`: the owner, or an admin tied to that branch, of
   an active school. Never staff.
 - The branch must be open and the school active.
-- Already open with this school: a running month is refused
-  (`already_linked`); a waiting invite is sent again within the limits below.
+- Already open with this school: an enrolment is refused (`already_linked`);
+  a waiting invite is sent again within the limits below.
 - At most `private.student_invite_daily_cap()` new invites a school a Nairobi
   day (`supabase/schemas/_private/limits.sql`).
 - Otherwise a `pending` row in `school_student_links` with the email and no
   account. **Always an invite**: the school is never told whether the email
-  has an account, and sees no progress until the learner says yes.
+  has an account, and sees no progress until the learner pays.
 
 After the answer, `emailStudent` reads the link back and `tellStudent` sends
-"Upendo Driving School added you on DriveRush" with a link to
-`/account/schools`. "Add many" (`app/routes/school/students-add-many.tsx`,
-`add-students`) sends up to 200 emails to `school_add_students`, which runs
-each one through `school_add_student` and answers one row per email
-(invited, or why not).
+"Upendo Driving School added you on DriveRush" with a "Join Upendo Driving
+School" button to `/pass?invite=<linkId>`: the school's checkout. "Add many"
+(`app/routes/school/students-add-many.tsx`, `add-students`) sends up to 200
+emails to `school_add_students`, which runs each one through
+`school_add_student` and answers one row per email (invited, or why not).
 
 ### Expiry and "Email again"
 
 `supabase/schemas/students/functions/invite_resend.sql`:
 
 - A waiting student link (and an owner or admin invite) lapses 30 days after
-  it was last sent. It stays `pending` but nothing takes it up, offers it or
-  counts it.
+  it was last sent. It stays `pending` but nothing offers it or counts it.
 - "Email again" (`resend-student`, `school_resend_student_invite`) renews it
   for 30 days, at most 5 sends, at least 10 minutes apart
   (`private.invite_resend`: `resend_too_soon`, `resend_limit`). After 5,
   withdraw it and add the person again.
+- A learner who said no is never emailed again. The school is not told:
+  the send counts and the toast says it was sent (`inviteDeclined`,
+  `app/database/learner/declines.server.ts`, asked with the service role).
 - The same rules hold for admin invites (`resend-invite`,
   `school_resend_member_invite`). If the person has signed up since, they
   join at once and the email says "added".
 
-### The learner says yes
+### The learner pays to join
 
-Two ways, both in the database:
+Owner, 2026-11-30: a learner joins a school only by paying its pass.
 
-- **They sign up with that email.** `private.match_pending_invites` starts
-  the link at once if it is their only waiting school and they have no
-  current one (`private.activate_link`: `active`, a month from now). With two
-  or more waiting, nothing starts: they choose.
-- **They already have an account.** `/account/schools`
-  (`app/routes/account-schools.tsx`) draws `MySchool`
-  (`app/components/account/my-school.tsx`), which reads and posts to
-  `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`). "Join" is
+- **Signing up takes nothing up.** `private.match_pending_invites` turns
+  only owner and admin invites into memberships. A student invite carries no
+  account; the learner finds it by their confirmed email (`my_school_invites`,
+  `supabase/schemas/students/functions/student_months.sql`; the count is
+  `pending_invites` in `my_entitlement()`).
+- **Join is the school's checkout.** The account menu and `/account/schools`
+  (`app/routes/account-schools.tsx`) draw `MySchool`
+  (`app/components/account/my-school.tsx`), which reads
+  `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`). Each
+  invite's "Join" is a link to `/pass?invite=<linkId>`, like the email's
+  button. Paying is the yes: `settle_payment` enrols them on that invite
+  (`private.activate_link`: `active`, `starts_at` now). Section 6 follows
+  the money.
+- **"No thanks" is private.** `learner_decline_school_link`
+  (`supabase/schemas/students/functions/learner_links.sql`) writes a row in
+  `school_invite_declines`, which only the learner and staff read. The
+  invite leaves the learner's list and offers. To the school it stays
+  `pending` until it lapses, exactly like one nobody answered.
+- **Back with a school whose pass still runs.** A school that released a
+  learner (or that they left) can invite them again. If their pass with that
+  school is still running, `/pass` shows "Rejoin" (intent `rejoin`), which is
   `acceptSchoolInvite` (`app/database/learner/school-invites.ts`), that is
-  `learner_accept_school_link`
-  (`supabase/schemas/students/functions/learner_links.sql`): the link must be
-  for the caller's confirmed email, still pending and not lapsed, from an
-  active school. A current link with another school ends (`switched`), then
-  this one starts. "No thanks" is `learner_decline_school_link`.
-
-A learner has one current link at a time (`private.current_link_id`). The
-waiting list comes from `my_school_invites`
-(`supabase/schemas/students/functions/student_months.sql`).
+  `learner_accept_school_link`: the link starts with no payment. With no pass
+  running there it answers `payment_required`, and they pay as anyone does.
+- **Several schools at once.** A learner may be enrolled with several schools,
+  each with its own pass and progress (section 7).
 
 ### The school's cars on the board
 
 `my_entitlement()` (`supabase/schemas/billing/functions/my_entitlement.sql`)
-answers `tier: school` with the school's slug while the link runs and the
-school is active. In the browser, `useEntitlement` and `liveryRule`
-(`app/lib/auth/entitlement.ts`) turn that into "this school's livery"; for
-everyone else, "the sponsor schools take turns". The board finds the livery
-in the `board_schools()` manifest (`app/lib/board/school-catalog.ts`, cached
-on the server by `app/lib/board/school-catalog.server.ts`). A school link
-opens no locked content by itself: `hasFullAccess` asks only whether a pass
-runs.
+answers for the track the learner chose (section 7): `tier: school` with
+the school's slug while that school's pass runs and the school is active,
+`paid` on their own track with a pass running, otherwise `free`. In the
+browser, `useEntitlement` and `liveryRule` (`app/lib/auth/entitlement.ts`)
+turn that into "this school's livery"; for everyone else, "the sponsor
+schools take turns". The board finds the livery in the `board_schools()`
+manifest (`app/lib/board/school-catalog.ts`, cached on the server by
+`app/lib/board/school-catalog.server.ts`). An invite opens nothing:
+`hasFullAccess` asks only whether a pass runs on the chosen track.
 
-## 6. The learner buys a pass through the school
+## 6. The learner pays the school's pass
 
 1. **`/pass`** (`app/routes/pass.tsx`). The offers come from `my_pass_offers`
    (`listMyPassOffers`, `app/database/billing/checkout.ts`): on their own
-   (KES 1,000), through their school (its price), through a school whose
-   code they typed (`/pass?code=UPENDODRIV`, the link the Passes page hands out),
-   and 30 more days for someone who has had a pass.
+   (KES 1,000), through a school waiting for them (its price; the invite
+   they opened, `?invite=<linkId>`, comes first), through a school they are
+   enrolled with (to renew), through a school whose code they typed
+   (`/pass?code=UPENDODRIV`, the link the Passes page hands out), and 30
+   more days on their own pass once it has had one. Only a school that is
+   public (`private.is_active_school`) and takes payments is offered. A
+   learner with a pass running reads "You already have a pass with X that
+   ends in N days" and that another pass is a second one, with its own 60
+   days and its own progress (`listMyTracks`,
+   `app/database/learner/tracks.ts`).
 2. **The checkout starts in the database.** The action calls `beginCheckout`
    (`app/lib/payments/pass-flow.server.ts`), whose `startPassCheckout` is
-   `start_pass_checkout` (`supabase/schemas/billing/functions/passes.sql`): a
-   `pending` row in `payments` with the amount, DriveRush's share and the
-   school's share fixed here, never by the browser. A try of the last 30
-   minutes still waiting is answered again; otherwise a new `dr_` reference,
-   at most `private.checkout_hourly_cap()` an hour.
+   `start_pass_checkout(p_plan_code, p_school_code, p_branch_id, p_link_id)`
+   (`supabase/schemas/billing/functions/passes.sql`): a school pass needs the
+   learner's own invite or enrolment (`p_link_id`; `bad_invite` otherwise)
+   or the school's code (`bad_code`), and the school must be public and take
+   payments. It writes a `pending` row in `payments` with the amount,
+   DriveRush's share and the school's share fixed here, never by the
+   browser. A try of the last 30 minutes still waiting is answered again;
+   otherwise a new `dr_` reference, at most `private.checkout_hourly_cap()`
+   an hour.
 3. **Paystack with the split.** `initializeTransaction`
    (`app/lib/payments/paystack.server.ts`) sends the school's subaccount,
    `transaction_charge` (DriveRush's share, KES 300) and
@@ -381,10 +404,14 @@ runs.
    call `confirmPayment`, which asks Paystack (`verifyTransaction`) and then
    `settlePayment` (`app/database/billing/settle.server.ts`), that is
    `settle_payment`. It is idempotent, so whichever comes first wins. It
-   marks the payment `succeeded`, adds a 60-day pass in
-   `learner_subscriptions` (back to back after any pass still running) and,
-   for a school pass, keeps the learner's link with that school open at
-   least as long as the pass.
+   marks the payment `succeeded` and adds a 60-day pass in
+   `learner_subscriptions` on the learner's track for that school (made now
+   if it is the first, section 7). On that track it starts when a running
+   pass ends; passes on other tracks are not touched. A school pass enrols
+   the learner: their pending invite turns `active` (and a private "no
+   thanks" on it is removed), or, paid by code with no invite, a new
+   `active` link on the chosen branch. The new pass's track becomes the
+   chosen one.
 5. **The books post themselves** in the same transaction: the trigger
    `payments_post_to_ledger`
    (`supabase/schemas/ledger/triggers/ledger_triggers.sql`) runs
@@ -403,36 +430,101 @@ the school. The postings are tabled in [payments.md](payments.md).
 (`app/lib/board/paywall.ts`, `app/lib/board/use-paywall.ts`) once
 `VITE_PASSES=on`.
 
-## 7. Month end
+## 7. Passes and tracks
 
-### A free school month
+Owner, 2026-11-30: a learner may hold several passes at once, each with its
+own progress.
 
-A link runs one month (`private.activate_link`). Then:
+- **A track** is one line of progress: a row in `learner_tracks`
+  (`supabase/schemas/billing/tables/learner_tracks.sql`). Every account has
+  one own track (`school_id` null), made at sign-up by
+  `private.ensure_own_track`
+  (`supabase/schemas/billing/functions/learner_tracks.sql`). Each school the
+  learner pays for adds one track, made at the first payment.
+- **A copy at the first payment.** `settle_payment` makes the school's track
+  with `copied_from` set to the track they were on (the chosen one), and
+  `private.copy_track_progress` copies its board onto it. The learner starts
+  the school's pass where they were.
+- **Passes belong to a track** (`learner_subscriptions.track_id`). A learner
+  pass or an extension goes on the own track, a school pass on that school's
+  track. Passes on different tracks run in parallel from purchase; on the
+  same track a new pass starts when the running one ends (a renewal). The
+  extension (KES 300, 30 days) is for the own track only, once it has had a
+  pass (`extension_not_allowed` otherwise).
+- **Only the board is per track.** `private.track_stores()` is the `board`
+  store: the course levels and mock-test results. The Pelican and 3D sign
+  trainers, the streak, today's drive, the test date and the proud moments
+  stay on the own track whichever track is chosen. In the browser the same
+  list is `TRACK_STORES` in `app/lib/progress/keys.ts`.
+- **The learner chooses.** The latest `chosen_at` is the track the app
+  loads: its board, its livery, its pass. A new pass's track is chosen at
+  once. `MyPasses` (`app/components/account/my-passes.tsx`) lists the tracks
+  (`my_tracks()`) in the account menu and on `/account/schools`, and
+  `PassChip` shows "Playing on: Heltz" above the levels for a learner with
+  more than one. Choosing posts to `/api/me/tracks`
+  (`app/routes/api/me.tracks.ts`, `ChooseTrackSchema` in
+  `app/schemas/learner.ts`), which is `chooseTrack`
+  (`app/database/learner/tracks.ts`), that is `choose_track`.
+- **The switch on the phone.** `app/lib/progress/sync.ts` remembers which
+  track the phone's board copy is (`ACTIVE_TRACK_KEY`). When the chosen
+  track changes (the switcher, a new pass, another device), it saves the old
+  board to its track, brings the new track's board down, keeps the board's
+  own settings (sound, quality: `keepBoardSettings` in
+  `app/lib/progress/sync-plan.ts`) and reloads the page.
+- **Who may save.** `learner_progress` is keyed by track and store. Row
+  level security lets a write through `private.can_write_progress`: any
+  store on the own track; on a school track only the board, and only while
+  its pass runs.
+- **What `my_entitlement()` says**, for the chosen track: `tier`,
+  `full_access`, `pass_ends_at`, and `chosen_track_id`, `own_track_id`,
+  `writable` and `other_running` (another track has a pass running, so the
+  app can offer a switch).
 
-- **The reminder.** `/api/cron/nightly` (`app/routes/api/cron.nightly.ts`,
-  Vercel Cron with `CRON_SECRET`) runs `sendMonthReminders`
-  (`app/lib/cron/reminders.server.ts`): `links_ending_soon('3 days')` lists
-  months ending within 3 days that were not reminded, leaving out a month a
-  school pass keeps open. The learner and the school (its owner and the
-  branch's admins) are emailed once, and `mark_links_reminded` stamps
-  `reminded_at`.
-- **Renewal.** "Renew a month" on the students list
-  (`app/routes/school/student-change.tsx`, verb `renew`, intent
-  `renew-student`) is `school_renew_student_link`: only an active link in its
-  last 7 days (`renew_too_early` otherwise); it adds a month from the end and
-  clears `reminded_at`.
-- **Release, leave, switch, expire.** All end through `private.end_link`
-  (`supabase/schemas/students/functions/link_lifecycle.sql`) with a reason:
-  `released` (the school, `school_release_student`, the learner is emailed),
-  `left` (the learner, `learner_leave_school`, from `/account/schools`),
-  `switched` (they joined another school), and `expired` (the month ran out;
-  `private.close_expired_links` closes it the next time anything looks).
-  A school sees a learner's progress only while the link runs
-  (`school_student_progress`, `supabase/schemas/progress/functions/school_student_progress.sql`).
+## 8. When a pass ends
 
-### The books
+- **The track turns read-only.** `writable` is false: its board can no
+  longer be saved (`private.can_write_progress`), and the phone stops
+  uploading it. `trackEnded` in `app/lib/board/paywall.ts` walls every level
+  there; `app/components/board/pass-wall.tsx` says "Your Heltz pass has
+  ended", keeps the progress to look at, and offers "Renew it" (the school's
+  price again at `/pass`) and "Use my own progress" (`UseOwnProgress`: back
+  to the own track, where the free levels are open).
+- **The school keeps a view.** The link stays `active`. The students list
+  shows "Pass ended (view only)" with the date and the progress as it was.
+  Nothing ends a link by itself, and the nightly job does nothing here.
+- **Renewing** at the school's price adds 60 days on the same track, from
+  the end of the running pass or from now. The progress picks up where it
+  stopped.
+- **A refund** (`refund_payment`) cancels the pass; the track turns
+  read-only if no other pass runs on it, and the school sees the pass ended.
 
-- **Every night** the same job runs `importPayouts` and then
+### Release and leave
+
+Both end the link through `private.end_link`
+(`supabase/schemas/students/functions/link_lifecycle.sql`) with a reason:
+`released` (the school, `school_release_student`, the learner is emailed) or
+`left` (the learner, `learner_leave_school`, from `/account/schools`). The
+school stops seeing them at once. The learner keeps the pass, its track and
+its livery until the pass ends. If the school invites them again while that
+pass runs, they rejoin free (section 5).
+
+### What a school sees
+
+`school_student_progress`
+(`supabase/schemas/progress/functions/school_student_progress.sql`) returns
+only learners enrolled with the school: the board from the school's own
+track, the shared stores (signs, streak, test date) from the own track, and
+`pass_ends_at` and `pass_running` of that school's pass. Never another
+school's track or pass, never which track is chosen, never a "no thanks".
+`getSchoolDashboard` (`app/database/schools/dashboard.ts`) turns it into
+what the students list shows: Waiting for them, Invite expired, Paid until a
+date, Pass ended (view only). Its filters are in
+`app/lib/school/student-filters.ts`.
+
+## 9. The books
+
+- **Every night** `/api/cron/nightly` (`app/routes/api/cron.nightly.ts`,
+  Vercel Cron with `CRON_SECRET`) runs `importPayouts` and then
   `recogniseRevenue` (`app/lib/cron/ledger.server.ts`). `ledger_recognise`
   moves what each running pass earned up to today from unearned to revenue;
   a missed night is caught up. `ledger_record_settlement` records each
@@ -461,7 +553,7 @@ A link runs one month (`private.activate_link`). Then:
   working days after each payment; DriveRush never holds a school's money.
   The import's caveats are in [payments.md](payments.md).
 
-## 8. How the pages stay live and how data flows
+## 10. How the pages stay live and how data flows
 
 ### One read per frame
 
@@ -521,7 +613,7 @@ while the tab is visible. That is how, in
 `e2e/specs/personas/owner-gets-ready.spec.ts`, the owner's Passes page shows
 "Change bank" with no reload once staff approve it.
 
-## 9. Where to look next
+## 11. Where to look next
 
 - Every role, status, table and function: [reference.md](reference.md) and
   [../database-access.md](../database-access.md).

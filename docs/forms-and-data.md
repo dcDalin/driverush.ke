@@ -156,8 +156,8 @@ parses them with the matching schema (`StudentActionSchema`, ...).
 
 On-demand data for a component that is not a page of its own lives under
 `app/routes/api/` (no default export), read and written through typed
-fetchers: `useFetcher<typeof loader>()`. Example: the account menu's school
-invites, `/api/me/school-invites`.
+fetchers: `useFetcher<typeof loader>()`. Examples: the account menu's school
+invites, `/api/me/school-invites`, and the pass switcher, `/api/me/tracks`.
 
 ## Forms handled in the browser
 

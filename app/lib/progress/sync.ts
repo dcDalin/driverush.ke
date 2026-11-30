@@ -144,7 +144,11 @@ export function startProgressSync(
       const board = readLocal();
       const rows = PROGRESS_STORES.filter(
         (s) => isTrackStore(s) && board[s] != null,
-      ).map((store) => ({ store, trackId: phoneTrack, ...toRow(board[store]!) }));
+      ).map((store) => ({
+        store,
+        trackId: phoneTrack,
+        ...toRow(board[store]!),
+      }));
       try {
         await upsertMyProgress(await loadClient(), userId, rows);
       } catch {

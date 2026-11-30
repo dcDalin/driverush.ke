@@ -1,0 +1,226 @@
+# Deploying: staging and production
+
+**Audience: the owner, setting DriveRush up once, and whoever adds a setting
+later.** GitHub is the source of truth (owner, 2026-11-30): a push to
+`staging` that passes CI deploys staging, and a push to `main` deploys
+production. Nothing is deployed by hand from a laptop. This page lists every
+account, key and setting each environment needs, and where each one goes.
+
+| Branch    | Supabase project  | Site                         | Paystack mode |
+| --------- | ----------------- | ---------------------------- | ------------- |
+| `staging` | DriveRush staging | https://staging.driverush.ke | test          |
+| `main`    | DriveRush prod    | https://driverush.ke         | live          |
+
+## How a deploy runs
+
+`.github/workflows/deploy.yml` starts when CI passes on a push to `staging` or
+`main` (or by hand: Actions, Deploy, Run workflow). In order:
+
+1. `supabase db push`: the migrations the project has not run. Never seeds.
+2. `supabase config push`: Auth, the API and storage from
+   `supabase/config.toml`, with the hosted overrides in
+   `supabase/remotes.toml` (site URL, redirect URLs, Resend as the email
+   sender, Google). The three email templates, the 6-digit codes, password
+   rules and the access-token hook all come from `config.toml`.
+3. The site: `vercel pull`, `vercel build`, `vercel deploy --prebuilt`, with
+   that environment's Vercel settings. Staging is aliased to
+   staging.driverush.ke. Vercel's own Git deploys are off for `staging` and
+   `main` (`vercel.json`), so the site never runs ahead of its database.
+   Other branches still get Vercel previews, with no Supabase settings
+   (accounts off).
+
+The production job waits for a reviewer you name in the `production`
+environment.
+
+`.github/workflows/staging-seed.yml` (by hand only) fills staging with its
+people and schools (`seed/staging.ts`), can wipe staging first ("reset and
+seed"), or take out what the seed made ("remove"). It refuses anything but
+the staging project.
+
+**Migrations.** The schema is in one baseline migration until the first push
+to a hosted project. From then on every schema change is a new migration
+(`npm run db:diff <name>`), never `npm run db:baseline`
+([schools/changing-things.md](schools/changing-things.md)).
+
+## What to set up
+
+Make these accounts and keys, then put each value where the last column
+says. "Both" means one value per environment unless the row says it is
+shared.
+
+### 1. Supabase (both projects exist)
+
+| What                  | Staging                 | Production             | Where it goes                                                                                                               |
+| --------------------- | ----------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Project ref           | from the project's URL  | from the project's URL | GitHub variables `STAGING_PROJECT_REF`, `PRODUCTION_PROJECT_REF` (repository) and `SUPABASE_PROJECT_REF` (each environment) |
+| Database password     | Settings, Database      | Settings, Database     | GitHub secret `SUPABASE_DB_PASSWORD` (each environment)                                                                     |
+| Personal access token | one for both            | (shared)               | GitHub secret `SUPABASE_ACCESS_TOKEN` (repository); Account, Access Tokens                                                  |
+| Project URL           | Settings, API           | Settings, API          | Vercel `SUPABASE_URL`, `VITE_SUPABASE_URL`; staging also GitHub variable `STAGING_SUPABASE_URL`                             |
+| Publishable key       | Settings, API Keys      | Settings, API Keys     | Vercel `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`; staging also GitHub variable `STAGING_PUBLISHABLE_KEY`  |
+| Secret (service) key  | Settings, API Keys      | Settings, API Keys     | Vercel `SUPABASE_SERVICE_ROLE_KEY`; staging also GitHub secret `STAGING_SERVICE_ROLE_KEY`                                   |
+| Connection string     | Connect, Session pooler | not needed             | staging GitHub secret `STAGING_DB_URL` (port 5432, the session pooler: the direct host is IPv6 only)                        |
+
+Once per project, in the dashboard (`config push` does not reach these):
+
+- Realtime, Settings: turn "Allow public access" off (only private channels).
+- Authentication, Attack Protection: turn leaked password protection on.
+- Use the region nearest Kenya you picked for both, and set Vercel's function
+  region next to it (below).
+
+After the first deploy, make yourself su: sign up on the site (Google or a
+password), then in the SQL editor:
+
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'driverush_su' from auth.users where email = 'you@example.com';
+```
+
+Sign out and in again, then grant other staff from `/console/staff`.
+
+### 2. Google sign-in
+
+In the Google Cloud project `driverush`, the "DriveRush (prod)" OAuth client
+serves both environments:
+
+- Authorized JavaScript origins: `https://driverush.ke` and
+  `https://staging.driverush.ke`.
+- Authorized redirect URIs: `https://<staging-ref>.supabase.co/auth/v1/callback`
+  and `https://<production-ref>.supabase.co/auth/v1/callback`.
+- Its client ID goes in the GitHub variable `GOOGLE_OAUTH_CLIENT_ID` and its
+  secret in the GitHub secret `GOOGLE_OAUTH_SECRET` (each environment, the
+  same values).
+- Before launch: Audience, Publish app. Google asks for the Branding page
+  first: home page `https://driverush.ke`, privacy policy
+  `https://driverush.ke/privacy`, authorised domain `driverush.ke`. Until it is
+  published, only the test users listed there can sign in with Google.
+
+### 3. Paystack (Kenya)
+
+One Paystack account. Test mode serves staging, live mode serves production.
+
+| What           | Staging (test mode)                                  | Production (live mode)                       | Where it goes                           |
+| -------------- | ---------------------------------------------------- | -------------------------------------------- | --------------------------------------- |
+| Secret key     | `sk_test_…`                                          | `sk_live_…`                                  | Vercel `PAYSTACK_SECRET_KEY`            |
+| Webhook secret | `whsec_…` (test)                                     | `whsec_…` (live)                             | Vercel `PAYSTACK_WEBHOOK_SECRET`        |
+| Webhook URL    | `https://staging.driverush.ke/api/webhooks/paystack` | `https://driverush.ke/api/webhooks/paystack` | Paystack, Settings, API Keys & Webhooks |
+
+- Channels: M-PESA and card.
+- Split payments with subaccounts must be on for the account (each school's
+  bank is a subaccount; DriveRush keeps KES 300 a pass and the school's share
+  pays Paystack's fee).
+- Live mode needs the business verified (KYC) before it takes money.
+- For the staging rehearsal: a Paystack test bank account for the owner to
+  send, and Paystack's test cards and test M-PESA number for the learner.
+
+### 4. Resend (driverush.ke is verified)
+
+| What         | Staging                          | Production          | Where it goes                                                                                    |
+| ------------ | -------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------ |
+| API key      | a sending key for driverush.ke   | another sending key | Vercel `RESEND_API_KEY`; the same key is the SMTP password, GitHub secret `RESEND_SMTP_PASSWORD` |
+| Sender       | `DriveRush <hello@driverush.ke>` | the same            | Vercel `EMAIL_FROM`                                                                              |
+| Auth sender  | `hello@driverush.ke`             | the same            | GitHub variable `AUTH_EMAIL_FROM` (sign-up and password codes)                                   |
+| Staff alerts | your inbox                       | the team's inbox    | Vercel `STAFF_ALERT_EMAIL` (banks waiting for a check)                                           |
+
+Supabase sends its sign-up and password codes through Resend's SMTP
+(`smtp.resend.com`, port 465, user `resend`): `supabase/remotes.toml` sets it.
+
+### 5. Vercel (project `driverush-ke`)
+
+Environment variables. "Preview" means the Preview scope limited to the
+branch `staging`, so feature previews never reach the staging database.
+`VITE_` values are read at build time: a change needs a new deploy.
+
+| Name                                                                                             | Staging (Preview, branch `staging`)    | Production                        |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------- | --------------------------------- |
+| `SUPABASE_URL`, `VITE_SUPABASE_URL`                                                              | staging project URL                    | production project URL            |
+| `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`                                      | staging publishable key                | production publishable key        |
+| `SUPABASE_SERVICE_ROLE_KEY`                                                                      | staging secret key                     | production secret key             |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`                                                              | 32+ random characters each             | different 32+ random characters   |
+| `APP_ORIGIN`                                                                                     | `https://staging.driverush.ke`         | `https://driverush.ke`            |
+| `CRON_SECRET`                                                                                    | 16+ random characters                  | 16+ random characters             |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`                                                 | test keys                              | live keys                         |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `STAFF_ALERT_EMAIL`                                              | as above                               | as above                          |
+| `VITE_AUTH_GOOGLE`                                                                               | `on`                                   | `on`                              |
+| `VITE_PASSES`                                                                                    | `on`                                   | empty until launch day, then `on` |
+| `VITE_APP_ENV`                                                                                   | `staging`                              | (not set)                         |
+| `VITE_PUBLIC_POSTHOG_PROJECT_TOKEN`, `VITE_PUBLIC_POSTHOG_HOST`, `VITE_PUBLIC_GA_MEASUREMENT_ID` | optional (events are labelled staging) | as today                          |
+
+Never set `MAILPIT_URL` or `PAYSTACK_API_BASE` on Vercel.
+
+Schools only take students where passes are on: a learner joins a school by
+paying it (owner, 2026-11-30). With `VITE_PASSES` empty, production shows no
+pass for sale and no school can enrol anyone yet.
+
+Project settings:
+
+- Domains: add `staging.driverush.ke` (the deploy job points it at each new
+  staging deploy).
+- Deployment Protection: turn Vercel Authentication off for previews, so
+  Paystack's webhook and testers on phones reach staging. Staging tells
+  search engines to stay away (`X-Robots-Tag: noindex`, its own robots.txt).
+- Functions: the region next to the Supabase projects' region (Frankfurt,
+  `fra1`, for `eu-central-1`). Every page reads the database, so this
+  matters more than any other speed setting.
+- Node.js follows `package.json` (`engines`: 22, as CI).
+- An access token (Account Settings, Tokens) for the deploy job: GitHub
+  secret `VERCEL_TOKEN` (repository). The team and project ids from
+  `.vercel/project.json` after `vercel link`: GitHub variables
+  `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (repository).
+- The nightly job (`vercel.json`) runs on production only; on staging, call
+  it by hand:
+
+  ```bash
+  curl -H "Authorization: Bearer $CRON_SECRET" https://staging.driverush.ke/api/cron/nightly
+  ```
+
+The team is on Vercel's Hobby plan, which is for non-commercial use. The
+owner chose to stay on it (2026-11-30); Pro is the change if Vercel asks.
+
+### 6. Cloudflare DNS
+
+`staging` CNAME `cname.vercel-dns.com`, DNS only (grey cloud).
+
+### 7. GitHub
+
+Settings, Environments: make `staging` and `production`. Give `production`
+a required reviewer and limit it to the `main` branch; limit `staging` to
+the `staging` branch.
+
+| Name                                                                  | Kind     | Level       | Used by                                     |
+| --------------------------------------------------------------------- | -------- | ----------- | ------------------------------------------- |
+| `SUPABASE_ACCESS_TOKEN`                                               | secret   | repository  | deploy, staging seed                        |
+| `VERCEL_TOKEN`                                                        | secret   | repository  | deploy                                      |
+| `STAGING_PROJECT_REF`                                                 | variable | repository  | deploy (`remotes.toml`), staging seed       |
+| `PRODUCTION_PROJECT_REF`                                              | variable | repository  | deploy (`remotes.toml`), staging seed guard |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                  | variable | repository  | deploy                                      |
+| `SUPABASE_PROJECT_REF`                                                | variable | environment | deploy, staging seed                        |
+| `SUPABASE_DB_PASSWORD`                                                | secret   | environment | deploy, staging seed                        |
+| `RESEND_SMTP_PASSWORD`                                                | secret   | environment | deploy (Auth emails)                        |
+| `AUTH_EMAIL_FROM`                                                     | variable | environment | deploy (Auth emails)                        |
+| `GOOGLE_OAUTH_CLIENT_ID`                                              | variable | environment | deploy (Google sign-in)                     |
+| `GOOGLE_OAUTH_SECRET`                                                 | secret   | environment | deploy (Google sign-in)                     |
+| `STAGING_SUPABASE_URL`, `STAGING_PUBLISHABLE_KEY`, `STAGING_EMAIL`    | variable | staging     | staging seed                                |
+| `STAGING_SERVICE_ROLE_KEY`, `STAGING_DB_URL`, `STAGING_SEED_PASSWORD` | secret   | staging     | staging seed                                |
+
+`STAGING_SEED_PASSWORD` is every staging persona's password (12+
+characters, not the local demo one). `STAGING_EMAIL` (optional) is your
+address: personas become `you+staging-owner@…`, so their emails reach you.
+
+## The first run
+
+1. GitHub environments, variables and secrets (section 7).
+2. Vercel variables, the staging domain, protection off, the region
+   (section 5); Cloudflare's CNAME (section 6).
+3. Google origins and redirect URIs (section 2), Paystack webhooks and keys
+   (section 3), Resend keys (section 4).
+4. Merge to `staging`: CI, then Deploy. Check the run's three parts.
+5. The Supabase dashboard switches (section 1).
+6. Actions, Staging seed, "seed".
+7. Make yourself su on staging, then rehearse end to end: staff set up and
+   hand over a school, the owner sends a Paystack test bank, staff approve
+   it, a learner pays through the school with a test card and with test
+   M-PESA, and Paystack's dashboard shows the split
+   ([schools/payments.md](schools/payments.md)).
+8. The same for production on `main`, with live keys and `VITE_PASSES`
+   empty until launch day; then the go-live checklist in
+   [schools/operations.md](schools/operations.md).

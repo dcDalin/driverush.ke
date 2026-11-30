@@ -14,6 +14,7 @@ and the house rules for code.
 | A developer new to the repo             | [database-access.md](database-access.md), [forms-and-data.md](forms-and-data.md), [ui.md](ui.md), then [schools/README.md](schools/README.md) |
 | Working on schools, payments or media   | [schools/README.md](schools/README.md)                                                                                                        |
 | On call, or something looks broken      | [schools/operations.md](schools/operations.md)                                                                                                |
+| Deploying, or adding a setting          | [deploying.md](deploying.md), then [schools/operations.md](schools/operations.md#3-going-live-the-hosted-cutover)                             |
 | Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                  |
 | Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
 
@@ -25,6 +26,7 @@ and the house rules for code.
 | [database-access.md](database-access.md) | Patterns  | How the app reads and writes Supabase: clients, the typed data layer, results     |
 | [forms-and-data.md](forms-and-data.md)   | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts  |
 | [ui.md](ui.md)                           | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens |
+| [deploying.md](deploying.md)             | Setup     | Staging and production from GitHub: every account, key and setting, and where     |
 | [analytics.md](analytics.md)             | Reference | PostHog and Google Analytics: events, properties, dashboards                      |
 | [asset-rights.md](asset-rights.md)       | Record    | Where every picture, model, sound and school's art comes from, and on what terms  |
 

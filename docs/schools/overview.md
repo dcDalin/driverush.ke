@@ -12,17 +12,17 @@ files.
 
 ## The people
 
-| Who                 | What they do                                                                                                                                                                 |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Learner**         | Practises on the board and the signs. May belong to one driving school at a time, and may buy a pass.                                                                        |
-| **School owner**    | Runs one school on DriveRush: its profile, branches, admins, students, price and bank. Sees the school's money.                                                              |
-| **Branch admin**    | Works at one or more of a school's branches and adds and looks after the learners there. Sees nothing outside those branches.                                                |
-| **DriveRush staff** | Set schools up, make and publish their liveries, check their banks and run DriveRush's books, from the console. Never add students, set a price or send a bank for a school. |
-| **su**              | A staff member who can also make other staff.                                                                                                                                |
+| Who                 | What they do                                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Learner**         | Practises on the board and the signs. Joins a driving school by paying its pass, may hold several passes at once (their own, and one per school) and chooses which one to play. |
+| **School owner**    | Runs one school on DriveRush: its profile, branches, admins, students, price and bank. Sees the school's money.                                                                 |
+| **Branch admin**    | Works at one or more of a school's branches and adds and looks after the learners there. Sees nothing outside those branches.                                                   |
+| **DriveRush staff** | Set schools up, make and publish their liveries, check their banks and run DriveRush's books, from the console. Never add students, set a price or send a bank for a school.    |
+| **su**              | A staff member who can also make other staff.                                                                                                                                   |
 
 Accounts are optional for learners: the board and the signs work without one.
 Signing in (Google first, or email and password) keeps progress across phones
-and is needed to join a school or buy a pass.
+and is needed to buy a pass, which is also how a learner joins a school.
 
 ## A school's journey
 
@@ -56,23 +56,32 @@ has a logo, some words about itself and at least one open branch.
 ### 3. Branch admins add learners
 
 An admin adds a learner by email at their branch. That is an invitation, not
-a sign-up: the learner gets an email and says yes on DriveRush (or signs up
-with that email, which says yes for them). Invitations lapse after 30 days
+a sign-up. The learner joins by paying the school's pass on DriveRush: the
+email's button and the invite in their account both open the school's
+checkout (owner, 2026-11-30). Signing up alone joins nothing, and the school
+sees no progress until the learner pays. A "no thanks" stays private: to the
+school the invitation just goes unanswered. Invitations lapse after 30 days
 and can be sent again a few times; the school can withdraw one, move a
 learner to another branch, or release them.
 
-Someone two schools invite chooses one. A learner belongs to one school at a
-time.
+A learner may join several schools, each with its own pass.
 
 ### 4. What a learner gets
 
-- **With a school:** the board wears their school's paint, roof board and
-  posters, every time.
-- **With a pass:** the whole course opens. Levels 1 to 16 are free for
-  everyone; a pass unlocks the rest and the second mock test, for 60 days.
-
-A learner buys a pass either from DriveRush (KES 1,000) or through their
-school, at the school's price.
+- **A pass:** the whole course opens. Levels 1 to 16 are free for everyone;
+  a pass unlocks the rest and the second mock test, for 60 days. A learner
+  buys one from DriveRush (KES 1,000) or through a school, at the school's
+  price. Paying a school's pass is how they join it.
+- **One progress per pass.** Each pass keeps its own board progress. A
+  school's pass starts as a copy of where the learner was, so nothing is
+  lost. Passes with different schools run at the same time; the learner
+  chooses which one the app loads, and its school's paint, roof board and
+  posters come with it.
+- **When a pass ends,** its progress stays to look at but cannot change.
+  The learner can renew it or go back to their own progress. The school
+  keeps seeing them, marked "Pass ended (view only)".
+- **What a school sees:** only the progress on its own pass, never another
+  school's or which pass the learner is playing.
 
 ### 5. The money
 

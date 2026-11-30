@@ -95,15 +95,47 @@ missing backticked path, a broken link or an em dash in the docs.
   `.data`). Static text rides in loaders, not bundles: a sign's write-up
   (`road-sign-guide.ts`), one MDX body per page (`mdx-bodies.tsx`), the
   blog list (`blog.ts`, server only).
-- Signed in: progress stores sync to `learner_progress` (`app/lib/progress/`).
-  Guests' progress lasts one visit (owner decision): the head script in
-  `guest-visit.ts` clears it on a new visit; `GUEST_PROGRESS_KEPT` reverses it.
-- `useEntitlement()` / `liveryRule()` (`app/lib/auth/entitlement.ts`): school
-  livery for linked learners, otherwise the usual turns (paid included).
-  `hasFullAccess()` (a pass is running) is the one gate for locked content;
-  `app/lib/board/paywall.ts` says what is locked (past level 16, a second
-  mock test) and `use-paywall.ts` asks it in the game and the level lists,
-  only when the build has `VITE_PASSES=on` (the owner's launch switch).
+- Signed in: progress stores sync to `learner_progress` (`app/lib/progress/`),
+  one row per track and store. Guests' progress lasts one visit (owner
+  decision): the head script in `guest-visit.ts` clears it on a new visit;
+  `GUEST_PROGRESS_KEPT` reverses it.
+- Several passes, one progress each (owner, 2026-11-30): a learner has one
+  own track (`learner_tracks`, made at sign-up) and one per school they paid,
+  made at the first payment as a copy of the board they were on
+  (`private.copy_track_progress`). Each pass has a `track_id`; passes on
+  different tracks run in parallel, on one track back to back. Only the
+  `board` store is per track (`TRACK_STORES`, `private.track_stores()`);
+  every other store stays on the own track. The learner chooses which track
+  the app loads (`choose_track` via `/api/me/tracks`; `MyPasses` and
+  `PassChip` in `app/components/account/my-passes.tsx`; a new pass is
+  chosen at once); `sync.ts` saves the old board, brings the new one down,
+  keeps the board's own settings (`keepBoardSettings`) and reloads. Writes
+  pass RLS `private.can_write_progress`: a school track only the board and
+  only while its pass runs, so an ended pass is read-only (`trackEnded` in
+  `paywall.ts`, `pass-wall.tsx`: "Renew it", "Use my own progress").
+- `useEntitlement()` / `liveryRule()` (`app/lib/auth/entitlement.ts`):
+  `my_entitlement()` answers for the chosen track (tier school/paid/free,
+  `full_access`, `pass_ends_at`, `writable`, `other_running`): the school's
+  livery on a running school pass, otherwise the usual turns.
+  `hasFullAccess()` (a pass is running on the chosen track) is the one gate
+  for locked content; `app/lib/board/paywall.ts` says what is locked (past
+  level 16, a second mock test) and `use-paywall.ts` asks it in the game and
+  the level lists, only when the build has `VITE_PASSES=on` (the owner's
+  launch switch).
+- Pay to join (owner, 2026-11-30): a school's add (`school_add_student`) is
+  a private invite with no account on it. The learner joins only by paying
+  the school's pass: Join (account menu, `/account/schools`) and the invite
+  email open `/pass?invite=<linkId>`, and `settle_payment` enrols them
+  (link `pending` to `active`). Sign-up takes up no student invite.
+  `learner_accept_school_link` only rejoins a school whose pass still runs
+  on the learner's track for it. "No thanks" is private
+  (`school_invite_declines`): to the school it stays pending until it
+  lapses, and resending emails nothing. Links have no month and no
+  reminders; a pass ending leaves the link `active` and the school sees
+  "Pass ended (view only)". A school sees only its own track and pass
+  (`school_student_progress`); a release stops that, and the learner keeps
+  the pass and its livery until it ends. The nightly job only does the
+  books.
 - Who does what with a school (owner, 2026-11-28): most schools are not
   tech savvy, so DriveRush staff set them up from the console: profile and
   logo, branches, admins, livery, then hand-over (a guided list on the
@@ -156,8 +188,13 @@ missing backticked path, a broken link or an em dash in the docs.
   through a Paystack subaccount split. A school sets any price at or above
   `private.school_min_price()` (DriveRush's KES 300 + KES 50), no ceiling; the
   school's share pays Paystack's fee (`bearer: "subaccount"`). The owner sends
-  the bank, staff approve it (`school_request_bank`, `admin_review_bank`). A
-  school link is free; a pass unlocks. `/pass`, `/pass/done`,
+  the bank, staff approve it (`school_request_bank`, `admin_review_bank`).
+  Paying a school's pass is how a learner joins it (owner, 2026-11-30); a
+  school pass needs an invite or enrolment (`p_link_id` of
+  `start_pass_checkout`) or the school's code, and the school must be public
+  (`private.is_active_school`) and take payments. The KES 300 extension is
+  for the own track only. `/pass` (offers, "you already have a pass",
+  renewals, `rejoin`), `/pass/done`,
   `/api/webhooks/paystack` (signature-gated), the dashboard's Passes tab, the
   console's Payments page (every payment, month totals, banks to check). Env:
   `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `VITE_PASSES`.
@@ -170,7 +207,8 @@ missing backticked path, a broken link or an em dash in the docs.
   (`useTabParam`, `useListParams` and `app/components/list/`, as thinkrush's
   admin); the school dashboard and console update live through private
   realtime topics (`school:<id>`, `console`; `use-live-revalidate.ts`).
-  The account menu links to the pass, the person's schools and the console.
+  The account menu lists the learner's passes (which one plays) and links
+  to the pass, the person's schools and the console.
   Test suites remove the schools and accounts they made
   (`test/support/leftovers.ts`).
 - School profiles and liveries are data, not code (`docs/schools/media.md`):

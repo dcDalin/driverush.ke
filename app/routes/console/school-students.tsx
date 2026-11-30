@@ -160,7 +160,9 @@ export default function SchoolStudents() {
                 </TableCell>
                 <TableCell className="hidden whitespace-nowrap sm:table-cell">
                   {s.passEndsAt ? (
-                    <Badge variant={s.status === "active" ? "green" : "outline"}>
+                    <Badge
+                      variant={s.status === "active" ? "green" : "outline"}
+                    >
                       {s.status === "active" ? "To" : "Ended"}{" "}
                       {DATE.format(new Date(s.passEndsAt))}
                     </Badge>

@@ -50,9 +50,9 @@ export default function AccountSchools({ loaderData }: Route.ComponentProps) {
               Your driving schools
             </h1>
             <p className="text-[14px] text-ink-2">
-              You join a school by getting your pass through it. Each pass
-              keeps its own board progress, starting from where you are, and
-              only that school sees it.
+              You join a school by getting your pass through it. Each pass keeps
+              its own board progress, starting from where you are, and only that
+              school sees it.
             </p>
             <MySchool userId={loaderData.userId} page />
             <MyPasses page />
