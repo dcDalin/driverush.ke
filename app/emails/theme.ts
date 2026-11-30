@@ -14,4 +14,10 @@ export const EMAIL = {
   card: "#ffffff",
   codeBg: "#fef2f4",
   font: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  /**
+   * The logo, always from the live site: an inbox fetches images itself
+   * (Gmail through its proxy), so a local, staging or preview address
+   * shows a broken picture. Links still go to the site that sent it.
+   */
+  logo: "https://driverush.ke/apple-touch-icon.png",
 } as const;

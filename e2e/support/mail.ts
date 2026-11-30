@@ -1,23 +1,39 @@
 /**
- * The local stack's mail catcher (Mailpit, port 54724): the newest
- * 6-digit code sent to an address. Polls, since the email lands a moment later.
+ * The local stack's mail catcher (Mailpit, port 54724): the 6-digit code in
+ * the first email to an address that was not there before the step that sent
+ * it. Polls, since the email lands a moment later.
+ *
+ *   const before = await mailIds(email);
+ *   await sheetButton(page, "Email me a code").click();
+ *   const code = await latestCode(email, before);
+ *
+ * By what was there, not by the time: a sign-up's code sent a second before
+ * a reset's would pass a time check (CI is quick, and Mailpit's clock is the
+ * container's), and the test would type the old code.
  */
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54724";
 
 type Summary = { ID: string; Created: string };
 
+async function messagesTo(email: string, limit: number): Promise<Summary[]> {
+  const search = await fetch(
+    `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}&limit=${limit}`,
+  );
+  const { messages = [] } = (await search.json()) as { messages?: Summary[] };
+  return messages;
+}
+
+/** The emails an address has now, to tell the next one apart. */
+export async function mailIds(email: string): Promise<Set<string>> {
+  return new Set((await messagesTo(email, 50)).map((m) => m.ID));
+}
+
 export async function latestCode(
   email: string,
-  sentAfter: number,
+  before: ReadonlySet<string>,
 ): Promise<string> {
   for (let attempt = 0; attempt < 40; attempt++) {
-    const search = await fetch(
-      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}&limit=5`,
-    );
-    const { messages = [] } = (await search.json()) as { messages?: Summary[] };
-    const fresh = messages.find(
-      (m) => Date.parse(m.Created) >= sentAfter - 2000,
-    );
+    const fresh = (await messagesTo(email, 5)).find((m) => !before.has(m.ID));
     if (fresh) {
       const message = (await (
         await fetch(`${MAILPIT}/api/v1/message/${fresh.ID}`)

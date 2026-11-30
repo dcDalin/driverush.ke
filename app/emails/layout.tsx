@@ -3,6 +3,7 @@
  * and a footer saying why the person got it. Phone first: one column, a
  * 520px card that narrows, big tap targets.
  */
+import type * as React from "react";
 import {
   Body,
   Container,
@@ -14,8 +15,7 @@ import {
   Preview,
   Section,
   Text,
-} from "@react-email/components";
-import type * as React from "react";
+} from "react-email";
 
 import { EMAIL } from "./theme";
 
@@ -27,7 +27,7 @@ export function EmailLayout({
 }: {
   /** The line inboxes show after the subject. */
   preview: string;
-  /** The site the email's links and logo come from. */
+  /** The site the email's links go to (the logo always comes from the live site). */
   origin: string;
   /** Why they got this email. */
   footer: string;
@@ -52,7 +52,7 @@ export function EmailLayout({
           <Section style={{ paddingBottom: 16 }}>
             {/* Not a link: the button is the email's first and only action. */}
             <Img
-              src={`${origin}/apple-touch-icon.png`}
+              src={EMAIL.logo}
               width={36}
               height={36}
               alt=""
