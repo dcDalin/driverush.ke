@@ -1,45 +1,56 @@
 /**
  * The words of DriveRush's own emails, as plain functions (no sending here),
  * so they can be tested and read in one place. Each gives a subject, a text
- * body and a small HTML body with one button. Links use the site the action
- * ran on, so local emails open the local app.
+ * body and the HTML of a React Email component (`app/emails/notice.tsx`,
+ * the house frame and one button). Links use the site the action ran on, so
+ * local emails open the local app. Server only.
  */
+import { createElement } from "react";
+
+import { NoticeEmail } from "~/emails/notice";
+import { renderEmail } from "~/emails/render.server";
+
 import type { Email } from "./send.server";
 
 type Message = Omit<Email, "to">;
 
-const escape = (value: string) =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+const FOR_YOU =
+  "You get this because a driving school or DriveRush added your email to DriveRush.";
 
 function message({
   subject,
+  heading = subject,
   lines,
   button,
+  footer = FOR_YOU,
 }: {
   subject: string;
+  /** The big line in the email; the subject when left out. */
+  heading?: string;
   lines: string[];
   button: { label: string; href: string };
+  footer?: string;
 }): Message {
   const text = [
+    heading,
+    "",
     ...lines,
     "",
     `${button.label}: ${button.href}`,
     "",
     "DriveRush",
+    footer,
   ].join("\n");
-  const html = `<!doctype html><html><body style="margin:0;background:#f6f5f2;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16171b">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;padding:28px">
-<tr><td style="font-size:20px;font-weight:800;padding-bottom:16px">DriveRush</td></tr>
-${lines.map((line) => `<tr><td style="font-size:15px;line-height:1.55;padding-bottom:12px">${escape(line)}</td></tr>`).join("\n")}
-<tr><td style="padding:8px 0 4px"><a href="${escape(button.href)}" style="display:inline-block;background:#e5243b;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 20px;border-radius:8px">${escape(button.label)}</a></td></tr>
-</table>
-<p style="font-size:12px;color:#6b6d76;margin:16px 0 0">You get this because a driving school or DriveRush added your email.</p>
-</td></tr></table></body></html>`;
+  // The logo and footer link come from the same site as the button.
+  let origin = "https://driverush.ke";
+  try {
+    origin = new URL(button.href).origin;
+  } catch {
+    // A relative link (tests): the public site.
+  }
+  const html = renderEmail(
+    createElement(NoticeEmail, { heading, lines, button, origin, footer }),
+  );
   return { subject, text, html };
 }
 
@@ -65,6 +76,7 @@ export function ownerEmail({
       : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
   return message({
     subject: `You now run ${school} on DriveRush`,
+    heading: `${school} is yours`,
     lines: [
       `DriveRush has made you the owner of ${school}.`,
       ...(done.length
@@ -98,6 +110,7 @@ export function adminEmail({
   const where = branches.length ? ` for ${branches.join(", ")}` : "";
   return message({
     subject: `You are an admin of ${school} on DriveRush`,
+    heading: `Welcome to ${school}`,
     lines: [
       `${school} added you as an admin${where}.`,
       "You can add students to your branches and follow their progress on the Model Town Board course.",
@@ -129,6 +142,7 @@ export function studentEmail({
   const at = branch ? ` (${branch})` : "";
   return message({
     subject: `${school} added you on DriveRush`,
+    heading: `Join ${school} on DriveRush`,
     lines: [
       `${school}${at} added you as a student on DriveRush, the Model Town Board course.`,
       `Sign in with this email address (or sign up with it, with Google or a password), then get your pass through ${school} by M-Pesa or card. Once you pay, the whole course opens, the board wears ${school}'s cars and your school sees your progress.`,
@@ -241,6 +255,7 @@ export function bankRequestedEmail({
 }): Message {
   return message({
     subject: `Bank to check: ${school}`,
+    footer: "You get this as DriveRush staff (STAFF_ALERT_EMAIL).",
     lines: [
       `${school} sent ${bank} in the name of ${accountName}.`,
       "Call the school, check it against their bank letter, then approve or turn it down in the console.",

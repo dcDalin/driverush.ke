@@ -1,0 +1,17 @@
+/**
+ * The house look for emails, as plain values (email clients ignore CSS
+ * variables and most stylesheets): the light theme's colours from
+ * `app/app.css`, a system font stack, flat buttons with a soft corner.
+ */
+export const EMAIL = {
+  rush: "#e5243b",
+  rushDeep: "#b8172b",
+  ink: "#0b0d12",
+  ink2: "#2b2f38",
+  ink3: "#5c6370",
+  line: "#e4e6eb",
+  paper: "#f6f5f2",
+  card: "#ffffff",
+  codeBg: "#fef2f4",
+  font: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+} as const;

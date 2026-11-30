@@ -30,3 +30,6 @@
 # Business research and reports (private: the repo is public)
 /reports/
 /research_notes/
+
+# npm run emails:preview
+.email-preview/

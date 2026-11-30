@@ -1,0 +1,81 @@
+/**
+ * The shape of DriveRush's own emails: a heading, a few short paragraphs and
+ * one button (one main action per screen, as in the app).
+ */
+import { Button, Heading, Text } from "@react-email/components";
+
+import { EmailLayout } from "./layout";
+import { EMAIL } from "./theme";
+
+export type NoticeProps = {
+  heading: string;
+  lines: string[];
+  button: { label: string; href: string };
+  origin: string;
+  footer: string;
+};
+
+export function NoticeEmail({
+  heading,
+  lines,
+  button,
+  origin,
+  footer,
+}: NoticeProps) {
+  return (
+    <EmailLayout preview={lines[0] ?? heading} origin={origin} footer={footer}>
+      <Heading
+        as="h1"
+        style={{
+          fontSize: 22,
+          lineHeight: "28px",
+          fontWeight: 800,
+          margin: "0 0 14px",
+          color: EMAIL.ink,
+        }}
+      >
+        {heading}
+      </Heading>
+      {lines.map((line, i) => (
+        <Text
+          key={i}
+          style={{
+            fontSize: 15,
+            lineHeight: "24px",
+            margin: "0 0 12px",
+            color: EMAIL.ink2,
+          }}
+        >
+          {line}
+        </Text>
+      ))}
+      <Button
+        href={button.href}
+        style={{
+          display: "inline-block",
+          marginTop: 8,
+          backgroundColor: EMAIL.rush,
+          color: "#ffffff",
+          fontSize: 15,
+          fontWeight: 700,
+          textDecoration: "none",
+          borderRadius: 10,
+          padding: "13px 22px",
+        }}
+      >
+        {button.label}
+      </Button>
+      <Text
+        style={{
+          fontSize: 12,
+          lineHeight: "18px",
+          color: EMAIL.ink3,
+          margin: "18px 0 0",
+          wordBreak: "break-all",
+        }}
+      >
+        Or open this link: {button.href}
+      </Text>
+    </EmailLayout>
+  );
+}

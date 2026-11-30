@@ -64,7 +64,10 @@ describe("email messages", () => {
       studentReleasedEmail({ school: "S", origin: "o" }),
       inviteWithdrawnEmail({ school: "S", origin: "o" }),
     ];
-    for (const m of all) expect(m.text).not.toContain("—");
+    for (const m of all) {
+      expect(m.text).not.toContain("—");
+      expect(m.html).not.toContain("—");
+    }
   });
 });
 
