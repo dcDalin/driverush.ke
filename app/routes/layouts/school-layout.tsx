@@ -21,6 +21,7 @@ import { data, Link, Outlet } from "react-router";
 
 import { SiteNav } from "~/components/brand/site-nav";
 import { DashShell } from "~/components/console/shell";
+import { NotificationBell } from "~/components/notifications/notification-bell";
 import { FrameError } from "~/components/school/frame-error";
 import { SchoolSwitcher } from "~/components/school/school-switcher";
 import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
@@ -146,6 +147,7 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
           <SchoolSwitcher schoolId={school.id} schoolName={school.name} />
         )
       }
+      actions={<NotificationBell schoolId={school.id} />}
     >
       {school.status === "suspended" || school.status === "archived" ? (
         <Alert variant="warn" className="mb-4">

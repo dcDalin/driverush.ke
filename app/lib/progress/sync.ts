@@ -21,6 +21,7 @@
  */
 import { listMyProgress, upsertMyProgress } from "~/database/progress/progress";
 import { loadClient } from "~/lib/auth/session";
+import { onUserEvent } from "~/lib/realtime/user-topic";
 
 import {
   ACTIVE_TRACK_KEY,
@@ -375,26 +376,12 @@ export function startProgressSync(
     needsPull = true;
   };
 
-  // This learner's other phones: a data-free message when one saves.
-  let channel: { unsubscribe: () => unknown } | null = null;
-  void (async () => {
-    try {
-      const client = await loadClient();
-      const { data } = await client.auth.getSession();
-      if (stopped || !data.session) return;
-      await client.realtime.setAuth(data.session.access_token);
-      if (stopped) return;
-      channel = client
-        .channel(`user:${userId}`, { config: { private: true } })
-        .on("broadcast", { event: "progress" }, () => {
-          // Wait for this phone's own save to settle, then look.
-          window.setTimeout(() => void pullAndMerge(), 2000);
-        })
-        .subscribe();
-    } catch {
-      // No realtime: focus and online still pull.
-    }
-  })();
+  // This learner's other phones: a data-free message when one saves (their
+  // own topic, shared with the notification bell).
+  const stopListening = onUserEvent(userId, "progress", () => {
+    // Wait for this phone's own save to settle, then look.
+    window.setTimeout(() => void pullAndMerge(), 2000);
+  });
 
   activeFlush = pushChanges;
   void firstSync().then(() => {
@@ -414,7 +401,7 @@ export function startProgressSync(
     window.removeEventListener("pagehide", onHide);
     window.removeEventListener("online", onOnline);
     window.removeEventListener("offline", onOffline);
-    void channel?.unsubscribe();
+    stopListening();
     window.clearTimeout(pullTimer);
   };
 }

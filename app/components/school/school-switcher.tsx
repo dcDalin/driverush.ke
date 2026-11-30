@@ -26,7 +26,12 @@ import { Spinner } from "~/components/ui/spinner";
 
 type Places = {
   staff: boolean;
-  schools: { id: string; name: string; role: "owner" | "admin" }[];
+  schools: {
+    id: string;
+    name: string;
+    role: "owner" | "admin";
+    unread: number;
+  }[];
   invites: number;
 };
 
@@ -83,7 +88,14 @@ export function SchoolSwitcher({
                     )}
                     <span className="truncate">{s.name}</span>
                   </span>
-                  <Badge variant="outline">{ROLE[s.role]}</Badge>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {s.unread > 0 && s.id !== schoolId ? (
+                      <Badge variant="rush" aria-label={`${s.unread} unread`}>
+                        {s.unread}
+                      </Badge>
+                    ) : null}
+                    <Badge variant="outline">{ROLE[s.role]}</Badge>
+                  </span>
                 </Link>
               </DropdownMenuItem>
             ))}

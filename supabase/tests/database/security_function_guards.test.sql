@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(123);
+select plan(129);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -38,7 +38,9 @@ insert into probed values
   ('my_tracks'), ('choose_track'), ('record_learner_events'), ('school_leave_as_admin'),
   ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period'),
   ('school_student_history'), ('school_activity'),
-  ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite');
+  ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite'),
+  ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
+  ('set_notification_preference'), ('set_notification_scope');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -311,6 +313,20 @@ select is(tests.sqlstate_as(pg_temp.w('learner_free'), format('select public.sch
   'no one accepts an invite that is not theirs');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), format('select public.school_decline_member_invite(%L)', gen_random_uuid())), '42501',
   'no one declines an invite that is not theirs');
+
+-- ── Notifications: never anyone else's (owner, 2026-11-30) ──────────────
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_notifications()'), '42501',
+  'anon has no notifications');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_unread_counts()'), '42501',
+  'anon has no unread count');
+select is(tests.sqlstate_as('anon', 'select public.mark_notifications_read()'), '42501',
+  'anon marks nothing read');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_notification_settings()'), '42501',
+  'anon has no settings');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select public.set_notification_preference('student_invited', %L, true, true)$$, pg_temp.w('school_a'))), '42501',
+  'a learner cannot set a switch for a school they do not run');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format($$select public.set_notification_scope(%L, 'all')$$, pg_temp.w('school_a'))), '42501',
+  'another school''s admin cannot set a scope for this school');
 
 select is_empty(
   $$ select fn from tests.function_access

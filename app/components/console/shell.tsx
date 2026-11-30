@@ -20,6 +20,7 @@ import {
 } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { ThemeToggle } from "~/components/brand/theme-toggle";
+import { NotificationBell } from "~/components/notifications/notification-bell";
 import { OfflineBanner } from "~/components/offline/offline-banner";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
@@ -112,6 +113,7 @@ export function ConsoleShell({
       tag="Console"
       groups={groups}
       roleLabel={su ? "DriveRush su" : "DriveRush admin"}
+      actions={<NotificationBell />}
     >
       {children}
     </DashShell>

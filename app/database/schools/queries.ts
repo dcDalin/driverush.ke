@@ -21,6 +21,8 @@ export async function listMySchools(supabase: TypedSupabaseClient) {
     role: r.role,
     logoPath: (r.logo_path as string | null) ?? null,
     branchIds: r.branch_ids,
+    unread: r.unread,
+    notifyScope: r.notify_scope,
   }));
 }
 export type MySchool = Awaited<ReturnType<typeof listMySchools>>[number];

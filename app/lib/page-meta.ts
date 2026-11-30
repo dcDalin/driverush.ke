@@ -114,6 +114,14 @@ const ROUTES: Record<string, Entry> = {
   "routes/pass": { group: "Pass", path: "/pass" },
   "routes/pass-done": { group: "Pass", path: "/pass/done" },
   "routes/account-schools": { group: "Account", path: "/account/schools" },
+  "routes/account-notifications": {
+    group: "Account",
+    path: "/account/notifications",
+  },
+  "routes/account-notification-settings": {
+    group: "Account",
+    path: "/account/notifications/settings",
+  },
   "routes/school-home": { group: "School dashboard", path: "/school" },
   "routes/console/overview": { group: "Console", path: "/console" },
   "routes/console/schools": { group: "Console", path: "/console/schools" },

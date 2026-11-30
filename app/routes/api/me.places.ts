@@ -25,7 +25,12 @@ export async function loader({ request }: Route.LoaderArgs) {
     {
       staff,
       staffSignInAgain: !staff && onFile,
-      schools: schools.map((s) => ({ id: s.id, name: s.name, role: s.role })),
+      schools: schools.map((s) => ({
+        id: s.id,
+        name: s.name,
+        role: s.role,
+        unread: s.unread,
+      })),
       // Schools waiting for their yes (owner, 2026-11-30): the menu says so.
       invites: invites.length,
     },

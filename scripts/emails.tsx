@@ -45,7 +45,6 @@ if (mode === "build") {
   const samples: Record<string, { subject: string; html: string }> = {
     "owner-handover": ownerEmail({
       school,
-      result: "invited",
       origin,
       done: ["your logo", "3 branches"],
       left: ["your bank", "your students"],
@@ -53,7 +52,6 @@ if (mode === "build") {
     "admin-added": adminEmail({
       school,
       branches: ["Nairobi CBD"],
-      result: "added",
       origin,
     }),
     "student-invite": studentEmail({

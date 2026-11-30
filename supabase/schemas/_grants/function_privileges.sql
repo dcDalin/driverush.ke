@@ -144,6 +144,19 @@ grant execute on function public.school_accept_member_invite(uuid) to authentica
 grant execute on function private.school_accept_member_invite(uuid) to authenticated;
 grant execute on function public.school_decline_member_invite(uuid) to authenticated;
 grant execute on function private.school_decline_member_invite(uuid) to authenticated;
+-- Notifications (owner, 2026-11-30): the caller's own, and their switches.
+grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
+grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
+grant execute on function public.my_unread_counts() to authenticated;
+grant execute on function private.my_unread_counts() to authenticated;
+grant execute on function public.mark_notifications_read(uuid[], uuid) to authenticated;
+grant execute on function private.mark_notifications_read(uuid[], uuid) to authenticated;
+grant execute on function public.my_notification_settings() to authenticated;
+grant execute on function private.my_notification_settings() to authenticated;
+grant execute on function public.set_notification_preference(text, uuid, boolean, boolean) to authenticated;
+grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to authenticated;
+grant execute on function public.set_notification_scope(uuid, text) to authenticated;
+grant execute on function private.set_notification_scope(uuid, text) to authenticated;
 -- The audit trail (owner, 2026-11-30): a student's history, the activity.
 grant execute on function public.school_student_history(uuid, uuid) to authenticated;
 grant execute on function private.school_student_history(uuid, uuid) to authenticated;

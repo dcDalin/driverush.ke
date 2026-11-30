@@ -7,7 +7,8 @@
 -- from the client), so an invite is only ever taken up by its address.
 
 -- The schools the caller runs, for the school switcher, the account menu
--- and `/school`: role, status, logo, and their assigned branches.
+-- and `/school`: role, status, logo, their assigned branches, their unread
+-- notifications there, and how much of it they hear.
 --
 -- Access:  authenticated (anyone signed in; answers for the caller)
 -- Guard:   self (the caller's own memberships)
@@ -20,7 +21,9 @@ returns table (
   status public.school_status,
   role public.school_role,
   logo_path text,
-  branch_ids uuid[]
+  branch_ids uuid[],
+  unread integer,
+  notify_scope text
 )
 language sql
 stable
@@ -30,7 +33,15 @@ as $$
   select s.id, s.name, s.slug, s.status, m.role, p.logo ->> 'path',
          coalesce((select array_agg(mb.branch_id order by mb.branch_id)
                      from public.school_member_branches as mb where mb.member_id = m.id),
-                  '{}'::uuid[])
+                  '{}'::uuid[]),
+         -- Unread notifications from this school (the switcher's dots).
+         (select count(*)::integer from public.notifications as n
+           where n.recipient_id = m.user_id and n.school_id = s.id
+             and n.read_at is null and n.archived_at is null),
+         -- How much of it they hear (owners all, admins mine by default).
+         coalesce((select sc.scope from public.notification_scopes as sc
+                    where sc.user_id = m.user_id and sc.school_id = s.id),
+                  case when m.role = 'owner' then 'all' else 'mine' end)
     from public.school_members as m
     join public.schools as s on s.id = m.school_id
     left join public.school_profiles as p on p.school_id = s.id
@@ -175,7 +186,9 @@ returns table (
   status public.school_status,
   role public.school_role,
   logo_path text,
-  branch_ids uuid[]
+  branch_ids uuid[],
+  unread integer,
+  notify_scope text
 )
 language sql
 stable

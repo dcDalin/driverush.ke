@@ -130,10 +130,12 @@ select is((select count(*)::int from public.journal_entries where kind = 'charge
 select is(pg_temp.line((select sa from b), pg_temp.r('school'), '4090', 'debit'), 685.00, 'the school''s 685 comes off its due');
 
 -- ── Closed months ───────────────────────────────────────────────────────
+-- Months are Nairobi's (the books are), so the test is right at any hour,
+-- the first hours of a month included.
 insert into public.ledger_periods (month, closed_at, close_reason)
-values (date_trunc('month', now() - interval '2 months')::date, now(), 'test');
+values (date_trunc('month', private.nairobi_date(now() - interval '2 months'))::date, now(), 'test');
 select is(tests.sqlstate_as('service', format($$select private.post_entry(%L, %L, 'adjustment', 'Late', 'manual', null, 'test:closed',
-  '[{"code":"1010","debit":10},{"code":"1020","credit":10}]'::jsonb)$$, (select dr from b), (now() - interval '2 months')::date)),
+  '[{"code":"1010","debit":10},{"code":"1020","credit":10}]'::jsonb)$$, (select dr from b), private.nairobi_date(now() - interval '2 months'))),
   'P0001', 'nothing is dated in a closed month');
 select is(private.ledger_entry_date(now() - interval '2 months'), private.nairobi_date(now()),
   'a late event from a closed month is booked today');

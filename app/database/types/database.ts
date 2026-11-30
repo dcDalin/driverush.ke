@@ -1201,6 +1201,203 @@ export type Database = {
         };
         Relationships: [];
       };
+      notification_kinds: {
+        Row: {
+          audience: string;
+          category: string;
+          default_email: boolean;
+          default_in_app: boolean;
+          description: string;
+          key: string;
+          label: string;
+          retired_at: string | null;
+          roles: Database["public"]["Enums"]["school_role"][];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience: string;
+          category: string;
+          default_email: boolean;
+          default_in_app: boolean;
+          description: string;
+          key: string;
+          label: string;
+          retired_at?: string | null;
+          roles?: Database["public"]["Enums"]["school_role"][];
+          updated_at?: string;
+        };
+        Update: {
+          audience?: string;
+          category?: string;
+          default_email?: boolean;
+          default_in_app?: boolean;
+          description?: string;
+          key?: string;
+          label?: string;
+          retired_at?: string | null;
+          roles?: Database["public"]["Enums"]["school_role"][];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      notification_preferences: {
+        Row: {
+          email: boolean;
+          id: string;
+          in_app: boolean;
+          kind: string;
+          school_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: boolean;
+          id?: string;
+          in_app: boolean;
+          kind: string;
+          school_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          email?: boolean;
+          id?: string;
+          in_app?: boolean;
+          kind?: string;
+          school_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_kind_fkey";
+            columns: ["kind"];
+            isOneToOne: false;
+            referencedRelation: "notification_kinds";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "notification_preferences_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_scopes: {
+        Row: {
+          school_id: string;
+          scope: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          school_id: string;
+          scope: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          school_id?: string;
+          scope?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_scopes_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          actor_id: string | null;
+          archived_at: string | null;
+          audit_event_id: string | null;
+          created_at: string;
+          dedupe_key: string;
+          email_state: string;
+          id: string;
+          kind: string;
+          params: NonNullable<Json>;
+          path: string | null;
+          read_at: string | null;
+          recipient_id: string;
+          school_id: string | null;
+          student_link_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          archived_at?: string | null;
+          audit_event_id?: string | null;
+          created_at?: string;
+          dedupe_key: string;
+          email_state?: string;
+          id?: string;
+          kind: string;
+          params?: NonNullable<Json>;
+          path?: string | null;
+          read_at?: string | null;
+          recipient_id: string;
+          school_id?: string | null;
+          student_link_id?: string | null;
+        };
+        Update: {
+          actor_id?: string | null;
+          archived_at?: string | null;
+          audit_event_id?: string | null;
+          created_at?: string;
+          dedupe_key?: string;
+          email_state?: string;
+          id?: string;
+          kind?: string;
+          params?: NonNullable<Json>;
+          path?: string | null;
+          read_at?: string | null;
+          recipient_id?: string;
+          school_id?: string | null;
+          student_link_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_audit_event_id_fkey";
+            columns: ["audit_event_id"];
+            isOneToOne: false;
+            referencedRelation: "school_audit_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_kind_fkey";
+            columns: ["kind"];
+            isOneToOne: false;
+            referencedRelation: "notification_kinds";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "notifications_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notifications_student_link_id_fkey";
+            columns: ["student_link_id"];
+            isOneToOne: false;
+            referencedRelation: "school_student_links";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payments: {
         Row: {
           amount_kes: number;
@@ -2438,6 +2635,10 @@ export type Database = {
           type: Database["public"]["Enums"]["ledger_account_type"];
         }[];
       };
+      mark_notifications_read: {
+        Args: { p_ids?: string[]; p_school_id?: string };
+        Returns: number;
+      };
       my_entitlement: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2465,6 +2666,37 @@ export type Database = {
           invited_by_name: string;
           logo_path: string;
           role: Database["public"]["Enums"]["school_role"];
+          school_id: string;
+          school_name: string;
+        }[];
+      };
+      my_notification_settings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          audience: string;
+          category: string;
+          description: string;
+          email: boolean;
+          in_app: boolean;
+          kind: string;
+          label: string;
+          school_id: string;
+        }[];
+      };
+      my_notifications: {
+        Args: {
+          p_before?: string;
+          p_limit?: number;
+          p_school_id?: string;
+          p_unread_only?: boolean;
+        };
+        Returns: {
+          created_at: string;
+          id: string;
+          kind: string;
+          params: Json;
+          path: string;
+          read_at: string;
           school_id: string;
           school_name: string;
         }[];
@@ -2499,10 +2731,12 @@ export type Database = {
           branch_ids: string[];
           logo_path: string;
           name: string;
+          notify_scope: string;
           role: Database["public"]["Enums"]["school_role"];
           school_id: string;
           slug: string;
           status: Database["public"]["Enums"]["school_status"];
+          unread: number;
         }[];
       };
       my_tracks: {
@@ -2518,6 +2752,13 @@ export type Database = {
           school_slug: string;
           track_id: string;
           writable: boolean;
+        }[];
+      };
+      my_unread_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          school_id: string;
+          unread: number;
         }[];
       };
       pass_school_by_code: {
@@ -2829,6 +3070,19 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_notification_preference: {
+        Args: {
+          p_email: boolean;
+          p_in_app: boolean;
+          p_kind: string;
+          p_school_id: string;
+        };
+        Returns: undefined;
+      };
+      set_notification_scope: {
+        Args: { p_school_id: string; p_scope: string };
+        Returns: undefined;
+      };
       settle_payment: {
         Args: {
           p_amount_kes: number;
@@ -2856,6 +3110,7 @@ export type Database = {
         }[];
       };
       sync_course_catalog: { Args: { p_catalog: Json }; Returns: Json };
+      sync_notification_kinds: { Args: { p_kinds: Json }; Returns: Json };
     };
     Enums: {
       app_role: "driverush_su" | "driverush_admin" | "user";

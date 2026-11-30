@@ -82,6 +82,9 @@ schema_paths = [
   './schemas/audit/enums/audit_enums.sql',
   './schemas/audit/tables/school_audit_events.sql',
 
+  # notifications: in the app and by email, per kind (owner, 2026-11-30)
+  './schemas/notifications/tables/notifications.sql',
+
   # progress: the learner's saved progress, one row per app store; the
   # course catalog progress is counted against
   './schemas/progress/enums/progress_enums.sql',
@@ -110,6 +113,7 @@ schema_paths = [
   './schemas/schools/functions/school_branches.sql',
   './schemas/schools/functions/school_admins.sql',
   './schemas/schools/functions/member_invites.sql',
+  './schemas/notifications/functions/notify.sql',
   './schemas/schools/functions/school_members_list.sql',
   './schemas/schools/functions/school_profiles.sql',
   './schemas/schools/functions/school_liveries.sql',
@@ -144,6 +148,7 @@ schema_paths = [
   './schemas/billing/rls/billing_rls.sql',
   './schemas/students/rls/school_student_links_rls.sql',
   './schemas/audit/rls/audit_rls.sql',
+  './schemas/notifications/rls/notifications_rls.sql',
   './schemas/progress/rls/learner_progress_rls.sql',
   './schemas/progress/rls/catalog_rls.sql',
   './schemas/progress/rls/progress_tables_rls.sql',
@@ -167,7 +172,7 @@ enabled = true
 # the deploy loads it on hosted projects. local_demo.sql is local only: it
 # refuses to run anywhere but a CLI stack (private.is_local_stack). Reference
 # rows every database needs (the plans) are a migration, not a seed.
-sql_paths = ["./seeds/catalog.sql", "./seeds/local_demo.sql"]
+sql_paths = ["./seeds/catalog.sql", "./seeds/notification_kinds.sql", "./seeds/local_demo.sql"]
 
 [db.network_restrictions]
 enabled = false

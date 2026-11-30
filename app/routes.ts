@@ -78,6 +78,12 @@ export default [
   route("pass/done", "routes/pass-done.tsx"),
   // A learner's schools: the ones waiting for a yes, and the current one.
   route("account/schools", "routes/account-schools.tsx"),
+  // What a person hears (owner, 2026-11-30): all of it, and the switches.
+  route("account/notifications", "routes/account-notifications.tsx"),
+  route(
+    "account/notifications/settings",
+    "routes/account-notification-settings.tsx",
+  ),
 
   // A driving school's dashboard (owners and branch admins). Signed in only.
   route("school", "routes/school-home.tsx"),
@@ -127,6 +133,8 @@ export default [
   ),
   // Resource routes for fetchers (no page of their own).
   route("api/me/school-invites", "routes/api/me.school-invites.ts"),
+  // The bell (owner, 2026-11-30): the person's notifications, marked read.
+  route("api/me/notifications", "routes/api/me.notifications.ts"),
   route("api/me/places", "routes/api/me.places.ts"),
   route("api/me/tracks", "routes/api/me.tracks.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
