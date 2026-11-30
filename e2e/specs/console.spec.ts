@@ -1,7 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { resetPassword, signInWithPassword } from "../support/flows";
-import { say } from "../support/teach";
+import { expect, say, test } from "../support/teach";
 
 test("DriveRush staff create a school for an owner who has not signed up", async ({
   page,

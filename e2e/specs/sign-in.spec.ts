@@ -1,7 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { accountButton, freshEmail, signOut, signUp } from "../support/flows";
-import { say } from "../support/teach";
+import { expect, say, test } from "../support/teach";
 
 test("a new learner makes an account, confirms the email, then signs out", async ({
   page,

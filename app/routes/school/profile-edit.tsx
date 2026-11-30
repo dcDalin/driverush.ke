@@ -3,9 +3,9 @@
  * (tagline, about, contacts, social links, brand colours), in a modal over
  * the profile page.
  */
-import { Navigate } from "react-router";
 
 import {
+  CloseTo,
   RouteModal,
   RouteModalBody,
   RouteModalHeader,
@@ -26,7 +26,7 @@ export default function ProfileEdit() {
   const path = useSchoolPath();
   const d = useSchool();
   const closeTo = path("profile");
-  if (!d.canManage) return <Navigate to={closeTo} replace />;
+  if (!d.canManage) return <CloseTo to={closeTo} />;
   return (
     <RouteModal closeTo={closeTo} label="Profile" size="lg">
       <RouteModalHeader

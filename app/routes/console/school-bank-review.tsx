@@ -3,9 +3,9 @@
  * the owner sent, or turn it down with a reason they read, in a modal over
  * the payments page.
  */
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
 
-import { ModalForm } from "~/components/console/route-modal";
+import { CloseTo, ModalForm } from "~/components/console/route-modal";
 import { TextareaField } from "~/components/ui/forms/server";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
@@ -45,7 +45,7 @@ export default function SchoolBankReview() {
   });
   // Nothing is waiting (already answered, or a stale link): back to the page.
   if (!pay?.pending_bank_label && !form.busy) {
-    return <Navigate to={closeTo} replace />;
+    return <CloseTo to={closeTo} />;
   }
   const bank = pay?.pending_bank_label ?? "this bank";
   return decision === "approve" ? (

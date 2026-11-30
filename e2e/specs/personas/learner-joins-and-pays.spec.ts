@@ -91,7 +91,14 @@ test("an existing learner joins by paying the school's price, and the books foll
     "Learner",
     "Now with the school: the board wears Heltz's cars",
   );
-  await expect(learner.getByText(/Board by Heltz/)).toBeVisible();
+  // The board holds their school's livery, and says so in the address. Not
+  // "Board by Heltz": that line is only there while the board loads, gone
+  // before a slowed-down run looks for it.
+  // The sponsors' turns would move on to the next school on a reload; their
+  // own school stays.
+  await expect(learner).toHaveURL(/[?&]school=heltz(&|$)/);
+  await learner.reload();
+  await expect(learner).toHaveURL(/[?&]school=heltz(&|$)/);
   const { data: enrolled } = await db
     .from("school_student_links")
     .select("status")

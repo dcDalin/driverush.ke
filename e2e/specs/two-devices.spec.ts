@@ -6,11 +6,11 @@
  * Real practice through the Pelican trainer (its "Knew it" and "Missed it"),
  * real events through the IndexedDB outbox, real realtime between phones.
  */
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, type Page } from "@playwright/test";
 
 import { freshEmail, signInWithPassword, signUp } from "../support/flows";
 import { serviceDb } from "../support/personas";
-import { say } from "../support/teach";
+import { expect, say, test } from "../support/teach";
 
 const SYNCED_USER = "driverush:synced-user";
 const PELICAN = "driverush:pelican";

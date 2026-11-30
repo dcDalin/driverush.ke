@@ -106,7 +106,6 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "@hookform/resolvers/zod",
-      "@posthog/react",
       "class-variance-authority",
       "clsx",
       "posthog-js",
@@ -174,6 +173,6 @@ export default defineConfig({
   // than letting Node resolve it) avoids "document is not defined" style
   // errors during server rendering.
   ssr: {
-    noExternal: ["posthog-js", "@posthog/react"],
+    noExternal: ["posthog-js"],
   },
 });

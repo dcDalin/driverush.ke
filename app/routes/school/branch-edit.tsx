@@ -2,9 +2,9 @@
  * `/school/:schoolId/branches/:branchId/edit`: rename or move a branch,
  * close or reopen it, in a modal over the branches list (owner).
  */
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
 
-import { ModalForm } from "~/components/console/route-modal";
+import { CloseTo, ModalForm } from "~/components/console/route-modal";
 import { InputField, SwitchField } from "~/components/ui/forms/server";
 import { requireUser } from "~/lib/auth/require.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
@@ -38,7 +38,7 @@ export default function BranchEdit() {
       isActive: branch?.is_active ?? true,
     },
   });
-  if (!branch) return <Navigate to={closeTo} replace />;
+  if (!branch) return <CloseTo to={closeTo} />;
   return (
     <ModalForm
       form={form}

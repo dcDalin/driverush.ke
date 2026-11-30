@@ -1,5 +1,3 @@
-import { expect, test } from "@playwright/test";
-
 import {
   freshEmail,
   signInWithPassword,
@@ -7,7 +5,7 @@ import {
   signUp,
 } from "../support/flows";
 import { serviceDb } from "../support/personas";
-import { say } from "../support/teach";
+import { expect, say, test } from "../support/teach";
 
 const STREAK = "driverush:streak";
 const SAVED = JSON.stringify({ days: 4, best: 6, lastDay: "2026-11-25" });

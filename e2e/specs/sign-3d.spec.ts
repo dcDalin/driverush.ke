@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/teach";
 
 // A dropped download in the 3D sign trainer must never reach the root error
 // page ("Oops!"). Requests are blocked in the page itself, so the service

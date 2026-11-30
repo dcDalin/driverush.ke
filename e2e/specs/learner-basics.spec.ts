@@ -3,7 +3,7 @@
  * card and answered on the board (it counts, on the phone and in their
  * progress), and a forgotten password replaced with an emailed code.
  */
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import {
   freshEmail,
@@ -13,7 +13,7 @@ import {
   signUp,
 } from "../support/flows";
 import { serviceDb } from "../support/personas";
-import { say } from "../support/teach";
+import { expect, say, test } from "../support/teach";
 
 /** Reads every card of the open reading level, then answers on the board. */
 async function readAndAnswer(page: Page) {

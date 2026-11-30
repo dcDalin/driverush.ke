@@ -8,11 +8,26 @@
  * Every `say` is a named step (in the report, the trace and UI mode). With
  * `E2E_TEACH=1` (`npm run e2e:teach`) the browser is shown, every action is
  * slowed down, and the line is drawn on the page as a caption, with a pause
- * to read it. The caption lives in a closed shadow root and takes no clicks,
- * so no locator can find it and no test behaves differently.
+ * to read it.
+ *
+ * Teaching also shows the mouse, as a screen recording would (owner,
+ * 2026-11-30: the specs teach the product team instead of recorded videos).
+ * Playwright clicks where an element is, with no pointer on screen; here,
+ * before each click, tick, choice or typed field, the real mouse
+ * (`page.mouse.move`, https://playwright.dev/docs/api/class-mouse) goes to
+ * it first, a drawn pointer glides after it, and a click shows a ring.
+ *
+ * Caption and pointer live in closed shadow roots and take no clicks, so no
+ * locator can find them and no test behaves differently. Outside teaching
+ * none of it runs.
+ *
+ * Specs import `test` and `expect` from here (or from `personas.ts`, built
+ * on it): its worker fixture dresses every browser a run opens.
  */
-import type { BrowserContext, Page } from "@playwright/test";
-import { test } from "@playwright/test";
+import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
+import { test as base } from "@playwright/test";
+
+export { expect } from "@playwright/test";
 
 export const TEACHING = Boolean(process.env.E2E_TEACH);
 /** How long a caption stays before the next action, in teaching mode. */
@@ -84,12 +99,176 @@ function captionScript(key: string) {
   document.addEventListener("DOMContentLoaded", draw);
 }
 
-/** Draws the caption on every page this context loads from now on. */
+/**
+ * Runs in the page: a pointer that follows the mouse with a short glide, and
+ * a ring where it presses. Where it was is kept for the next page, so a
+ * navigation does not send it back to the corner.
+ */
+function pointerScript(key: string) {
+  const w = window as unknown as Record<string, unknown>;
+  if (w[key]) return;
+  w[key] = true;
+  const at = `${key}:at`;
+  let host: HTMLElement | null = null;
+  let arrow: SVGElement | null = null;
+  let ring: HTMLElement | null = null;
+  let pos: { x: number; y: number } | null = null;
+  try {
+    pos = JSON.parse(sessionStorage.getItem(at) ?? "null") as typeof pos;
+  } catch {
+    pos = null;
+  }
+  const place = (glide: boolean) => {
+    if (!arrow || !pos) return;
+    arrow.style.transition = glide
+      ? "transform .45s cubic-bezier(.22,.8,.3,1)"
+      : "none";
+    // The arrow's tip is at (3, 2) in its box.
+    arrow.style.transform = `translate(${pos.x - 3}px, ${pos.y - 2}px)`;
+    arrow.style.opacity = "1";
+  };
+  const draw = () => {
+    if (host?.isConnected) return;
+    host = document.createElement("div");
+    host.style.cssText =
+      "position:fixed;inset:0;pointer-events:none;z-index:2147483647";
+    // Closed: no test locator reaches inside.
+    const root = host.attachShadow({ mode: "closed" });
+    root.innerHTML = `<style>
+      svg{position:fixed;left:0;top:0;width:28px;height:28px;opacity:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+      div{position:fixed;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid #e5243b;opacity:0}
+      div.on{animation:press .55s ease-out}
+      @keyframes press{from{opacity:.95;transform:scale(.3)}to{opacity:0;transform:scale(1.5)}}
+    </style><div></div><svg viewBox="0 0 28 28"><path d="M3 2v21l5.6-5.3 3.6 8.3 3.7-1.6-3.6-8.1h7.7z" fill="#0b0d12" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+    arrow = root.querySelector("svg");
+    ring = root.querySelector("div");
+    document.documentElement.appendChild(host);
+    place(false);
+  };
+  const move = (event: PointerEvent) => {
+    const first = !pos;
+    pos = { x: event.clientX, y: event.clientY };
+    try {
+      sessionStorage.setItem(at, JSON.stringify(pos));
+    } catch {
+      // A page that refuses storage still shows the pointer.
+    }
+    draw();
+    place(!first);
+  };
+  const press = (event: PointerEvent) => {
+    move(event);
+    if (!ring) return;
+    ring.style.left = `${event.clientX}px`;
+    ring.style.top = `${event.clientY}px`;
+    ring.classList.remove("on");
+    void ring.offsetWidth;
+    ring.classList.add("on");
+  };
+  const options = { capture: true, passive: true };
+  window.addEventListener("pointermove", move, options);
+  window.addEventListener("pointerdown", press, options);
+  // React may replace what it does not own: put it back.
+  window.setInterval(draw, 400);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", draw);
+  } else {
+    draw();
+  }
+}
+
+/** Draws the caption and the pointer on every page this context loads from now on. */
 async function install(context: BrowserContext) {
   if (installed.has(context)) return;
   installed.add(context);
   await context.addInitScript(captionScript, KEY);
+  await context.addInitScript(pointerScript, POINTER_KEY);
+  // Pages already open have not run the init scripts.
+  for (const page of context.pages()) {
+    await page.evaluate(pointerScript, POINTER_KEY).catch(() => undefined);
+  }
+  context.on("page", glideBeforeActions);
 }
+
+const POINTER_KEY = "__drE2ePointer";
+/** How long the drawn pointer takes to reach where the mouse went. */
+const GLIDE_MS = 500;
+const SLOW_MO = Number(process.env.E2E_SLOWMO ?? 350);
+
+/**
+ * Moves the mouse onto what is about to be used, so the pointer is seen
+ * arriving before the click lands. Best effort: something not on the page
+ * yet is left to the action, which waits for it as always.
+ */
+async function glide(locator: Locator) {
+  const page = locator.page();
+  try {
+    await locator.scrollIntoViewIfNeeded({ timeout: 2000 });
+    const box = await locator.boundingBox({ timeout: 2000 });
+    if (!box) return;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // slowMo already waits after the move; top it up to the glide.
+    if (SLOW_MO < GLIDE_MS) await page.waitForTimeout(GLIDE_MS - SLOW_MO);
+  } catch {
+    // Not there yet, or gone: the action itself decides.
+  }
+}
+
+/** The actions a person does with the mouse (and typing, which starts with a click). */
+const MOUSE_ACTIONS = [
+  "check",
+  "clear",
+  "click",
+  "dblclick",
+  "fill",
+  "hover",
+  "pressSequentially",
+  "selectOption",
+  "setChecked",
+  "uncheck",
+] as const;
+
+let glided = false;
+/** Makes every locator move the mouse there first (once: they share one prototype). */
+function glideBeforeActions(page: Page) {
+  if (glided) return;
+  glided = true;
+  const proto = Object.getPrototypeOf(page.locator("html")) as Record<
+    string,
+    (...args: unknown[]) => Promise<unknown>
+  >;
+  for (const name of MOUSE_ACTIONS) {
+    const original = proto[name];
+    if (typeof original !== "function") continue;
+    proto[name] = async function (this: Locator, ...args: unknown[]) {
+      await glide(this);
+      return original.apply(this, args);
+    };
+  }
+}
+
+/**
+ * Dresses every browser context the run opens (the `page` fixture's, the
+ * persona fixtures', a spec's own `browser.newContext()`), in teaching only.
+ */
+function teachBrowser(browser: Browser) {
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args: Parameters<Browser["newContext"]>) => {
+    const context = await newContext(...args);
+    await install(context);
+    return context;
+  };
+}
+
+export const test = base.extend<object, { teaching: boolean }>({
+  teaching: [
+    async ({ browser }, provide) => {
+      if (TEACHING) teachBrowser(browser);
+      await provide(TEACHING);
+    },
+    { scope: "worker", auto: true },
+  ],
+});
 
 /**
  * One moment of a journey: who does what. A named step always; in teaching
@@ -98,7 +277,7 @@ async function install(context: BrowserContext) {
  */
 export async function say(pages: Page | Page[] | null, who: Who, what: string) {
   const list = pages === null ? [] : Array.isArray(pages) ? pages : [pages];
-  await test.step(`${who}: ${what}`, async () => {
+  await base.step(`${who}: ${what}`, async () => {
     if (!TEACHING || list.length === 0) return;
     for (const page of list) {
       await install(page.context());

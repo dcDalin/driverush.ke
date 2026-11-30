@@ -51,6 +51,19 @@ export function useCloseTo(base: string) {
 }
 
 /**
+ * A modal with nothing to show (no such record, not theirs to change) closes
+ * back to its list. `<Navigate>` would warn on the server's render, where it
+ * cannot act; this goes from an effect, once the page is in the browser.
+ */
+export function CloseTo({ to }: { to: string }) {
+  const navigate = useNavigate();
+  React.useEffect(() => {
+    void navigate(to, { replace: true, preventScrollReset: true });
+  }, [navigate, to]);
+  return null;
+}
+
+/**
  * A form modal opens with the cursor in its first field. Left alone, the
  * dialog moves focus to its close button as it opens, which blurs the field
  * and makes the form show "required" errors before anything is typed.

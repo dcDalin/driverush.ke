@@ -2,9 +2,10 @@
  * `/school/:schoolId/profile/logo/:kind`: upload the colour logo (`logo`)
  * or the white one (`logo_mono`), in a modal over the profile page.
  */
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import {
+  CloseTo,
   RouteModal,
   RouteModalBody,
   RouteModalHeader,
@@ -31,7 +32,7 @@ export default function ProfileLogo() {
   const { kind = "" } = useParams();
   const closeTo = path("profile");
   if (!d.canManage || !(kind in LOGOS)) {
-    return <Navigate to={closeTo} replace />;
+    return <CloseTo to={closeTo} />;
   }
   const which = kind as LogoKind;
   return (

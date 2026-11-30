@@ -2,9 +2,9 @@
  * `/console/schools/:schoolId/livery/:liveryId/:verb`: publish, retire or
  * delete one livery, asked first in a modal over the livery list.
  */
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
 
-import { ConfirmModal } from "~/components/console/route-modal";
+import { CloseTo, ConfirmModal } from "~/components/console/route-modal";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import {
@@ -49,7 +49,7 @@ export default function SchoolLiveryConfirm() {
   const ask = ASK[verb as keyof typeof ASK];
   const livery = school.liveries.find((l) => l.id === liveryId);
   // An unknown verb, or a livery that has gone: back to the list.
-  if (!ask || !livery) return <Navigate to={closeTo} replace />;
+  if (!ask || !livery) return <CloseTo to={closeTo} />;
   return (
     <ConfirmModal
       here={consoleSchoolPath(id, `livery/${liveryId}/${verb}`)}

@@ -3,9 +3,8 @@
  * modal over the passes page. DriveRush checks it before it goes live; a
  * bank already being paid keeps being paid until then.
  */
-import { Navigate } from "react-router";
 
-import { ModalForm } from "~/components/console/route-modal";
+import { CloseTo, ModalForm } from "~/components/console/route-modal";
 import { BankFields } from "~/components/school/bank-fields";
 import {
   Alert,
@@ -45,7 +44,7 @@ export default function PassBank() {
   // Owner only, with payments on, and not while one is being checked.
   const waiting = Boolean(d.passInfo?.pending_bank_label);
   if (!d.canManage || !d.paymentsOn || (waiting && !form.busy)) {
-    return <Navigate to={closeTo} replace />;
+    return <CloseTo to={closeTo} />;
   }
   const replacing = Boolean(d.passInfo?.ready);
   return (

@@ -2,9 +2,9 @@
  * `/school/:schoolId/team/invites/:inviteId/withdraw`: take back an admin
  * invite that has not been taken up, asked first in a modal over the team.
  */
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
 
-import { ConfirmModal } from "~/components/console/route-modal";
+import { CloseTo, ConfirmModal } from "~/components/console/route-modal";
 import { requireUser } from "~/lib/auth/require.server";
 import { schoolAction } from "~/lib/school/action.server";
 import { useSchool, useSchoolPath } from "~/lib/school/use-school";
@@ -22,7 +22,7 @@ export default function InviteWithdraw() {
   const { inviteId = "" } = useParams();
   const closeTo = path("team");
   const invite = d.invites.find((i) => i.id === inviteId);
-  if (!invite) return <Navigate to={closeTo} replace />;
+  if (!invite) return <CloseTo to={closeTo} />;
   return (
     <ConfirmModal
       here={path(`team/invites/${inviteId}/withdraw`)}

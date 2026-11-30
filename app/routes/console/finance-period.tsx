@@ -2,10 +2,14 @@
  * `/console/finance/periods/:month/:verb`: close or reopen one accounting
  * month (DriveRush su), with the reason the books keep.
  */
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
-import { ModalForm, useCloseTo } from "~/components/console/route-modal";
+import {
+  CloseTo,
+  ModalForm,
+  useCloseTo,
+} from "~/components/console/route-modal";
 import { TextareaField } from "~/components/ui/forms/server";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
@@ -36,7 +40,7 @@ export default function FinancePeriod() {
     },
   });
   if (!/^\d{4}-\d{2}$/.test(month) || (verb !== "close" && verb !== "reopen")) {
-    return <Navigate to={closeTo} replace />;
+    return <CloseTo to={closeTo} />;
   }
   return (
     <ModalForm

@@ -9,10 +9,10 @@
  * against the built app (CI, or `E2E_BUILT=1` with `CI=1` locally after
  * `npm run build`); the dashboard one runs everywhere.
  */
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import { signInWithPassword } from "../support/flows";
-import { say } from "../support/teach";
+import { expect, say, test } from "../support/teach";
 
 const BUILT = Boolean(process.env.CI || process.env.E2E_BUILT);
 
