@@ -18,7 +18,7 @@ import {
   SETUP_SCHOOL,
 } from "../data/big-schools";
 import { account, note } from "../ledger";
-import { must, mustValue, signInAs, sql } from "../local";
+import { acceptInvite, must, mustValue, signInAs, sql } from "../local";
 
 /**
  * The student has paid this school: their track for it, a running school
@@ -70,6 +70,8 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
       p_owner_email: spec.owner.email,
     }),
   );
+  // The owner says yes to running the school (owner, 2026-11-30).
+  await acceptInvite(spec.owner.email, id);
   const owner = await signInAs(spec.owner.email);
 
   const branchIds: string[] = [];
@@ -107,6 +109,7 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
         p_branch_ids: [...new Set(admin.branches)],
       }),
     );
+    if (admin.signedUp) await acceptInvite(admin.email, id);
   });
 
   // Students across the open branches: some with an account (paid, with the

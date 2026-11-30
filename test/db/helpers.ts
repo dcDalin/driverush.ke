@@ -216,3 +216,20 @@ export async function tracksOf(userId: string) {
   if (error) throw error;
   return data;
 }
+
+/**
+ * The person says yes to their invite from this school (owner, 2026-11-30:
+ * no one joins a school at sign-up or hand-over; they accept), signed in as
+ * themselves so the invite's own check runs.
+ */
+export async function acceptInvite(email: string, schoolId: string) {
+  const client = await signInWithPassword(email);
+  const { data: invites, error } = await client.rpc("my_member_invites");
+  if (error) throw error;
+  const invite = invites.find((i) => i.school_id === schoolId);
+  if (!invite) throw new Error(`${email} has no invite from ${schoolId}`);
+  const accepted = await client.rpc("school_accept_member_invite", {
+    p_invite_id: invite.invite_id,
+  });
+  if (accepted.error) throw accepted.error;
+}

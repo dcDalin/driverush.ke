@@ -9,7 +9,7 @@ import { vi } from "vitest";
 import { action as consoleAction } from "~/routes/layouts/console-layout";
 import { action as schoolAction } from "~/routes/layouts/school-layout";
 
-import { serviceClient } from "../db/helpers";
+import { acceptInvite, serviceClient } from "../db/helpers";
 import {
   makeAccount as makeRouteAccount,
   remixFields,
@@ -222,6 +222,8 @@ export async function newSchool(label: string) {
     ),
   );
   if (!handed.data?.ok) throw new Error("hand-over failed");
+  // The owner says yes (owner, 2026-11-30).
+  await acceptInvite(owner.email, schoolId);
   const ownerCookie = await signInCookies(owner.email);
   await postSchool(
     schoolId,

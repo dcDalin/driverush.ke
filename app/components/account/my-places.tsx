@@ -12,6 +12,7 @@ import { Icon } from "~/components/brand/icon";
 import {
   ChevronRightIcon,
   GridIcon,
+  MailIcon,
   RoadIcon,
   SettingsIcon,
   StarIcon,
@@ -76,6 +77,7 @@ export function MyPlaces({
   }, [places]);
 
   const schools = places.data?.schools ?? [];
+  const invites = places.data?.invites ?? 0;
   const staff = places.data?.staff ?? false;
   const staffSignInAgain = places.data?.staffSignInAgain ?? false;
   const pass = entitlement?.full_access ? entitlement.pass_ends_at : null;
@@ -99,6 +101,8 @@ export function MyPlaces({
           Get the full course
         </Place>
       ) : null}
+      {/* The schools they run (owner, 2026-11-30: often more than one), and
+          invitations waiting for their answer. */}
       {schools.map((school) => (
         <Place
           key={school.id}
@@ -110,6 +114,16 @@ export function MyPlaces({
           {school.name}
         </Place>
       ))}
+      {invites > 0 ? (
+        <Place
+          to="/school?all"
+          icon={MailIcon}
+          badge={String(invites)}
+          onGo={onGo}
+        >
+          {invites === 1 ? "A school invites you" : "Schools invite you"}
+        </Place>
+      ) : null}
       {staff || staffSignInAgain ? (
         <Place
           to="/console"

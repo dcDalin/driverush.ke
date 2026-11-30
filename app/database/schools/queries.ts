@@ -6,26 +6,42 @@
 import { orThrow } from "../result";
 import type { FunctionReturns, TypedSupabaseClient } from "../types";
 
-export async function listMySchools(
-  supabase: TypedSupabaseClient,
-  userId: string,
-) {
-  const rows = orThrow(
-    await supabase
-      .from("school_members")
-      .select("role, schools(id, name, status)")
-      .eq("user_id", userId),
-  );
-  // A school DriveRush is still setting up is not listed: its admins join
-  // it at the hand-over.
-  return rows
-    .flatMap((row) =>
-      row.schools && row.schools.status !== "setup"
-        ? [{ role: row.role, ...row.schools }]
-        : [],
-    )
-    .sort((a, b) => a.name.localeCompare(b.name));
+/**
+ * The schools the caller runs (owner or admin), for the school switcher, the
+ * account menu and `/school` (`my_schools()`: one query, the caller's own
+ * rows; a school still being set up is not listed).
+ */
+export async function listMySchools(supabase: TypedSupabaseClient) {
+  const rows = orThrow(await supabase.rpc("my_schools"));
+  return rows.map((r) => ({
+    id: r.school_id,
+    name: r.name,
+    slug: r.slug,
+    status: r.status,
+    role: r.role,
+    logoPath: (r.logo_path as string | null) ?? null,
+    branchIds: r.branch_ids,
+  }));
 }
+export type MySchool = Awaited<ReturnType<typeof listMySchools>>[number];
+
+/** Owner and admin invites waiting for the caller's yes or no. */
+export async function listMyMemberInvites(supabase: TypedSupabaseClient) {
+  const rows = orThrow(await supabase.rpc("my_member_invites"));
+  return rows.map((r) => ({
+    id: r.invite_id,
+    schoolId: r.school_id,
+    schoolName: r.school_name,
+    logoPath: (r.logo_path as string | null) ?? null,
+    role: r.role,
+    branchNames: r.branch_names,
+    invitedBy: (r.invited_by_name as string | null) ?? null,
+    expiresAt: r.expires_at,
+  }));
+}
+export type MyMemberInvite = Awaited<
+  ReturnType<typeof listMyMemberInvites>
+>[number];
 
 /** The caller's role in a school (owner or admin), or null. */
 export async function getMySchoolRole(

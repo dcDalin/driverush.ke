@@ -54,16 +54,18 @@ function message({
   return { subject, text, html };
 }
 
-/** Handed a school (or made its new owner). */
+/**
+ * Invited to run a school (handed over, or made its new owner). Always an
+ * invite they accept on DriveRush (owner, 2026-11-30): no one becomes an
+ * owner without their yes.
+ */
 export function ownerEmail({
   school,
-  result,
   origin,
   done = [],
   left = [],
 }: {
   school: string;
-  result: "added" | "invited";
   origin: string;
   /** What DriveRush set up before handing it over ("your logo", "3 branches"). */
   done?: string[];
@@ -75,10 +77,10 @@ export function ownerEmail({
       ? (items[0] ?? "")
       : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
   return message({
-    subject: `You now run ${school} on DriveRush`,
-    heading: `${school} is yours`,
+    subject: `Run ${school} on DriveRush: accept your invite`,
+    heading: `${school} is ready for you`,
     lines: [
-      `DriveRush has made you the owner of ${school}.`,
+      `DriveRush invites you to own ${school}.`,
       ...(done.length
         ? [
             `We have already set up ${list(done)} for you. Check them, and change anything that is not right.`,
@@ -87,38 +89,36 @@ export function ownerEmail({
       left.length
         ? `Left for you: ${list(left)}. Your school's dashboard walks you through each one.`
         : "From your school's dashboard you add branches and admins, add your students, set your pass price and see what you earn.",
-      result === "invited"
-        ? "Sign in with this email address, with Google or by creating an account, and the school is yours."
-        : "Sign in with this email address to open it.",
+      "Sign in with this email address (with Google or by creating an account), then accept the invite and the school is yours.",
     ],
-    button: { label: "Open your school", href: `${origin}/school` },
+    button: { label: "See the invite", href: `${origin}/school` },
   });
 }
 
-/** Added as a branch admin. */
+/**
+ * Invited to be an admin. Always an invite they accept on DriveRush (owner,
+ * 2026-11-30), whether or not they have an account (and the school is never
+ * told which): someone who already works for another school says yes too.
+ */
 export function adminEmail({
   school,
   branches,
-  result,
   origin,
 }: {
   school: string;
   branches: string[];
-  result: "added" | "invited";
   origin: string;
 }): Message {
-  const where = branches.length ? ` for ${branches.join(", ")}` : "";
+  const where = branches.length ? `, starting at ${branches.join(", ")}` : "";
   return message({
-    subject: `You are an admin of ${school} on DriveRush`,
-    heading: `Welcome to ${school}`,
+    subject: `${school} invites you to be an admin on DriveRush`,
+    heading: `Join ${school}`,
     lines: [
-      `${school} added you as an admin${where}.`,
-      "You can add students in any of its branches and follow their progress on the Model Town Board course.",
-      result === "invited"
-        ? "Sign in with this email address, with Google or by creating an account, to start."
-        : "Sign in with this email address to open the school's dashboard.",
+      `${school} invites you to be one of its admins${where}.`,
+      "Admins add students in any of its branches and follow their progress on the Model Town Board course.",
+      "Sign in with this email address (with Google or by creating an account), then accept the invite. You can say no, too.",
     ],
-    button: { label: "Open the dashboard", href: `${origin}/school` },
+    button: { label: "See the invite", href: `${origin}/school` },
   });
 }
 

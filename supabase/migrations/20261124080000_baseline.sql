@@ -494,10 +494,10 @@ create type public.school_role as enum ('owner', 'admin');
 comment on type public.school_role is
   'owner (the school su, one per school) or admin (tied to branches, at most 50 per school).';
 
-create type public.invite_status as enum ('pending', 'accepted', 'cancelled');
+create type public.invite_status as enum ('pending', 'accepted', 'cancelled', 'declined');
 
 comment on type public.invite_status is
-  'A school member invite waiting for its email to sign up, taken up, or withdrawn.';
+  'A school member invite: waiting for the person to accept, accepted, withdrawn by the school, or declined by the person.';
 
 -- A livery's life: staff upload a draft (livery:publish), preview it, publish
 -- it (the school's one live livery), and retire it when a new one goes live.
@@ -618,9 +618,10 @@ comment on table public.school_member_branches is
 -- ===================================================
 -- TABLE: public.school_member_invites
 -- ===================================================
--- An owner or admin added by an email that has no confirmed account yet. When
--- that email confirms, match_pending_invites turns it into a school_members
--- row (with its branches). A pending admin invite counts toward the 50.
+-- An owner or admin invited by email (owner, 2026-11-30: always an invite,
+-- account or not). The person accepts or declines it themselves
+-- (school_accept_member_invite: a school_members row with its branches). A
+-- pending admin invite counts toward the 50.
 create table public.school_member_invites (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools (id) on delete cascade,
@@ -2515,7 +2516,13 @@ begin
               then coalesce(nullif(btrim(p.full_name), ''), u.email::text)
          end,
          b.name, r.student_link_id, l.email::text,
-         coalesce(nullif(btrim(mp.full_name), ''), mu.email::text),
+         -- The admin an event is about: through their membership, or (once
+         -- they have left) the person themselves.
+         case when r.action::text like 'admin\_%' or r.action = 'owner_changed'
+              then coalesce(nullif(btrim(mp.full_name), ''), mu.email::text,
+                            nullif(btrim(sp.full_name), ''), su.email::text,
+                            r.detail ->> 'email')
+         end,
          r.detail, r.occurred_at,
          count(*) over ()
     from rows as r
@@ -2526,6 +2533,8 @@ begin
     left join public.school_members as m on m.id = r.member_id
     left join auth.users as mu on mu.id = m.user_id
     left join public.profiles as mp on mp.id = m.user_id
+    left join auth.users as su on su.id = r.subject_user_id
+    left join public.profiles as sp on sp.id = r.subject_user_id
    order by r.occurred_at desc, r.id desc
    limit least(greatest(coalesce(p_limit, 25), 1), 100)
    offset greatest(coalesce(p_offset, 0), 0);
@@ -3052,15 +3061,14 @@ comment on function public.choose_track(uuid) is
 -- ===================================================
 -- FUNCTION: private.accept_member_invites
 -- ===================================================
--- Takes up the waiting owner and admin invites for an account's confirmed
--- email (or just p_only): each becomes a membership with its branches; an
--- owner invite replaces the school's current owner. Returns how many. Used
--- at sign-up (match_pending_invites) and when an invite is sent again to
--- someone who has signed up since (school_resend_member_invite).
+-- Takes up a waiting owner or admin invite for an account's confirmed email
+-- (p_only; with none, every waiting one): each becomes a membership with its
+-- branches; an owner invite replaces the school's current owner. Returns how
+-- many. Only ever on the person's own yes (owner, 2026-11-30).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.match_pending_invites, private.school_resend_member_invite
+-- Callers: private.school_accept_member_invite
 create or replace function private.accept_member_invites(p_user_id uuid, p_only uuid default null)
 returns integer
 language plpgsql
@@ -3102,7 +3110,10 @@ begin
                       else public.school_members.role end
     returning id into v_member_id;
 
-    if v_invite.role = 'admin' then
+    if v_invite.role = 'owner' then
+      -- The owner works in every branch: branch ties from an admin past go.
+      delete from public.school_member_branches where member_id = v_member_id;
+    else
       insert into public.school_member_branches (member_id, branch_id, school_id)
       select v_member_id, b.id, b.school_id
         from public.school_branches as b
@@ -3120,42 +3131,6 @@ grant execute on function private.accept_member_invites(uuid, uuid) to service_r
 
 comment on function private.accept_member_invites(uuid, uuid) is
   'Takes up the account''s waiting owner and admin invites (or just one): memberships with their branches.';
-
--- ===================================================
--- FUNCTION: private.match_pending_invites
--- ===================================================
--- Runs when an account's email is confirmed (sign-up, or an email change).
---
--- School member invites for that email become memberships, with their
--- branches. An owner invite replaces the school's current owner.
---
--- Student invites are left alone (owner, 2026-11-30): a learner joins a
--- school only by saying yes and paying its pass, new sign-ups included. They
--- find the invite on their account by their confirmed email.
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: private.handle_new_user, private.handle_auth_user_updated
-create or replace function private.match_pending_invites(p_user_id uuid)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not exists (select 1 from auth.users as u
-                  where u.id = p_user_id and u.email_confirmed_at is not null) then
-    return;
-  end if;
-  perform private.accept_member_invites(p_user_id);
-end;
-$$;
-
-revoke all on function private.match_pending_invites(uuid) from public;
-grant execute on function private.match_pending_invites(uuid) to service_role;
-
-comment on function private.match_pending_invites(uuid) is
-  'On email confirmation: takes up school owner and admin invites for that email.';
 
 -- ── supabase/schemas/profiles/functions/handle_auth_users.sql
 -- ===================================================
@@ -3189,16 +3164,15 @@ begin
 
   insert into public.user_roles (user_id, role) values (new.id, 'user');
   perform private.ensure_own_track(new.id);
-
-  if new.email_confirmed_at is not null then
-    perform private.match_pending_invites(new.id);
-  end if;
+  -- No school is joined at sign-up (owner, 2026-11-30): owner and admin
+  -- invites wait for the person to accept them (school_accept_member_invite),
+  -- as a learner's do.
   return new;
 end;
 $$;
 
--- An email confirmed or changed: the profile follows, and invites for the
--- (newly confirmed) address match.
+-- An email changed: the profile follows. (Invites for the address wait to
+-- be accepted, owner 2026-11-30.)
 --
 -- Access:  trigger
 -- Guard:   none (the grant is the gate)
@@ -3212,11 +3186,6 @@ as $$
 begin
   if new.email is distinct from old.email then
     update public.profiles set email = new.email where id = new.id;
-  end if;
-
-  if new.email_confirmed_at is not null
-     and (old.email_confirmed_at is null or new.email is distinct from old.email) then
-    perform private.match_pending_invites(new.id);
   end if;
   return new;
 end;
@@ -3336,7 +3305,7 @@ comment on function public.revoke_platform_role(uuid, public.app_role) is
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.set_school_owner, private.match_pending_invites
+-- Callers: private.accept_member_invites (an owner invite accepted)
 create or replace function private.step_down_owner(p_school_id uuid, p_new_owner uuid, p_keep boolean)
 returns void
 language plpgsql
@@ -3364,9 +3333,12 @@ begin
 end;
 $$;
 
--- Makes the account with this email the school's owner (replacing the
--- current one), or, if no confirmed account has it yet, leaves an owner
--- invite that match_pending_invites takes up on confirmation.
+-- Invites this email to own the school (owner, 2026-11-30): an owner
+-- invite the person accepts (school_accept_member_invite), whether or not
+-- the email has an account, so no one is made an owner without their yes
+-- and staff are never told whether an account exists. On acceptance they
+-- replace the current owner, who stays on as an admin if p_keep_previous.
+-- Returns 'invited', or 'unchanged' when they already own it.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -3384,38 +3356,26 @@ as $$
 declare
   v_user_id uuid := private.confirmed_user_id(p_email);
 begin
+  if v_user_id is not null and exists (
+    select 1 from public.school_members
+     where school_id = p_school_id and user_id = v_user_id and role = 'owner'
+  ) then
+    return 'unchanged';
+  end if;
+  -- One waiting owner invite at a time; an earlier admin invite for the same
+  -- email gives way to the owner one.
   update public.school_member_invites
      set status = 'cancelled', closed_at = now()
-   where school_id = p_school_id and role = 'owner' and status = 'pending';
-
-  if v_user_id is null then
-    -- An earlier admin invite for the same email gives way to the owner one.
-    update public.school_member_invites
-       set status = 'cancelled', closed_at = now()
-     where school_id = p_school_id and email = p_email and status = 'pending';
-    insert into public.school_member_invites (school_id, email, role, invited_by, keep_previous_owner)
-    values (p_school_id, p_email, 'owner', p_actor, coalesce(p_keep_previous, false));
-    return 'invited';
-  end if;
-
-  perform private.step_down_owner(p_school_id, v_user_id, coalesce(p_keep_previous, false));
-
-  insert into public.school_members (school_id, user_id, role, added_by)
-  values (p_school_id, v_user_id, 'owner', p_actor)
-  on conflict (school_id, user_id) do update set role = 'owner';
-
-  -- The owner sees every branch; branch ties from an admin past are dropped.
-  delete from public.school_member_branches as mb
-   using public.school_members as m
-   where mb.member_id = m.id and m.school_id = p_school_id and m.user_id = v_user_id;
-  perform private.audit(p_school_id, 'owner_changed', p_actor => p_actor,
-                        p_subject_user_id => v_user_id);
-  return 'added';
+   where school_id = p_school_id and status = 'pending'
+     and (role = 'owner' or email = p_email);
+  insert into public.school_member_invites (school_id, email, role, invited_by, keep_previous_owner)
+  values (p_school_id, p_email, 'owner', p_actor, coalesce(p_keep_previous, false));
+  return 'invited';
 end;
 $$;
 
--- With an owner's email the school is active at once (the owner is added,
--- or invited until they sign up). Without one it is created in `setup`:
+-- With an owner's email the school is active at once (the owner is invited
+-- and joins when they accept). Without one it is created in `setup`:
 -- hidden from learners, the board and the site while staff prepare its
 -- profile, branches and livery, until admin_hand_over_school.
 --
@@ -3488,8 +3448,8 @@ end;
 $$;
 
 -- Staff hand a school they have set up to its owner: the email becomes the
--- owner (added, or invited until they sign up) and a `setup` school goes
--- live. Returns 'added' or 'invited'. For an active school it is a plain
+-- owner (invited: they join when they accept) and a `setup` school goes
+-- live. Returns 'invited' (or 'unchanged'). For an active school it is a plain
 -- change of owner.
 --
 -- Access:  authenticated (DriveRush su or admin)
@@ -3954,10 +3914,13 @@ begin
 end;
 $$;
 
--- Adds an admin by email, tied to these branches. Returns 'added' when a
--- confirmed account has the email, 'invited' when it waits for sign-up,
--- 'updated' when they were an admin already (their branches are replaced;
--- nothing to email). Asking again for a waiting invite sends it again
+-- Invites an admin by email, tied to these branches (their default; an
+-- admin runs every branch: owner, 2026-11-30). Always an invite the person
+-- accepts (school_accept_member_invite), whether or not the email has an
+-- account, so no one joins a school without their yes and the owner is
+-- never told whether an account exists. Returns 'invited', or 'updated'
+-- when they are on the team already (their branches are replaced; nothing
+-- to email). Asking again for a waiting invite sends it again
 -- (private.invite_resend limits) and renews it.
 --
 -- Access:  authenticated (school owner or DriveRush staff)
@@ -3971,68 +3934,61 @@ set search_path = ''
 as $$
 declare
   v_email extensions.citext := lower(btrim(p_email))::extensions.citext;
-  v_user_id uuid;
   v_member public.school_members;
   v_invite public.school_member_invites;
-  v_existed boolean;
+  v_invite_id uuid;
 begin
   if not private.can_manage_school(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.assert_school_branches(p_school_id, p_branch_ids);
 
-  v_user_id := private.confirmed_user_id(v_email);
-
-  if v_user_id is null then
-    select * into v_invite from public.school_member_invites
-     where school_id = p_school_id and email = v_email and status = 'pending'
-     for update;
-    if v_invite.role = 'owner' then
-      raise exception 'already_owner' using errcode = 'P0001';
-    end if;
-    if v_invite.id is not null then
-      -- Asked again: new branches, sent again within the limits, renewed.
-      perform private.invite_resend(v_invite.last_sent_at, v_invite.sent_count);
-      if v_invite.expires_at <= now() then
-        perform private.assert_admin_room(p_school_id);
-      end if;
-      update public.school_member_invites
-         set branch_ids = p_branch_ids,
-             expires_at = now() + interval '30 days',
-             sent_count = sent_count + 1,
-             last_sent_at = now()
-       where id = v_invite.id;
-      return 'invited';
-    end if;
-    insert into public.school_member_invites (school_id, email, role, branch_ids, invited_by)
-    values (p_school_id, v_email, 'admin', p_branch_ids, auth.uid());
-    return 'invited';
-  end if;
-
-  select * into v_member from public.school_members
-   where school_id = p_school_id and user_id = v_user_id;
-
+  -- Already on the team (the owner sees them there): their branches change.
+  select m.* into v_member
+    from public.school_members as m
+    join auth.users as u on u.id = m.user_id
+   where m.school_id = p_school_id and u.email::extensions.citext = v_email;
   if v_member.role = 'owner' then
     raise exception 'already_owner' using errcode = 'P0001';
   end if;
-
-  -- An invite still waiting for this email at this school is done with.
-  update public.school_member_invites
-     set status = 'cancelled', closed_at = now()
-   where school_id = p_school_id and email = v_email and status = 'pending';
-
-  v_existed := v_member.id is not null;
-  if not v_existed then
-    insert into public.school_members (school_id, user_id, role, added_by)
-    values (p_school_id, v_user_id, 'admin', auth.uid())
-    returning * into v_member;
+  if v_member.id is not null then
+    delete from public.school_member_branches where member_id = v_member.id;
+    insert into public.school_member_branches (member_id, branch_id, school_id)
+    select v_member.id, x.id, p_school_id from unnest(p_branch_ids) as x(id)
+    on conflict do nothing;
+    perform private.audit(p_school_id, 'admin_branches_changed', p_branch_ids[1],
+                          p_member_id => v_member.id, p_subject_user_id => v_member.user_id);
+    return 'updated';
   end if;
 
-  delete from public.school_member_branches where member_id = v_member.id;
-  insert into public.school_member_branches (member_id, branch_id, school_id)
-  select v_member.id, x.id, p_school_id from unnest(p_branch_ids) as x(id)
-  on conflict do nothing;
-  return case when v_existed then 'updated' else 'added' end;
+  select * into v_invite from public.school_member_invites
+   where school_id = p_school_id and email = v_email and status = 'pending'
+   for update;
+  if v_invite.role = 'owner' then
+    raise exception 'already_owner' using errcode = 'P0001';
+  end if;
+  if v_invite.id is not null then
+    -- Asked again: new branches, sent again within the limits, renewed.
+    perform private.invite_resend(v_invite.last_sent_at, v_invite.sent_count);
+    if v_invite.expires_at <= now() then
+      perform private.assert_admin_room(p_school_id);
+    end if;
+    update public.school_member_invites
+       set branch_ids = p_branch_ids,
+           expires_at = now() + interval '30 days',
+           sent_count = sent_count + 1,
+           last_sent_at = now()
+     where id = v_invite.id;
+    return 'invited';
+  end if;
+
+  -- The 50-admin limit is checked by the invites' trigger.
+  insert into public.school_member_invites (school_id, email, role, branch_ids, invited_by)
+  values (p_school_id, v_email, 'admin', p_branch_ids, auth.uid())
+  returning id into v_invite_id;
+  perform private.audit(p_school_id, 'admin_invited', p_branch_ids[1],
+                        p_detail => jsonb_build_object('invite_id', v_invite_id, 'email', v_email::text));
+  return 'invited';
 end;
 $$;
 
@@ -4061,6 +4017,8 @@ begin
   insert into public.school_member_branches (member_id, branch_id, school_id)
   select p_member_id, x.id, v_member.school_id from unnest(p_branch_ids) as x(id)
   on conflict do nothing;
+  perform private.audit(v_member.school_id, 'admin_branches_changed', p_branch_ids[1],
+                        p_member_id => p_member_id, p_subject_user_id => v_member.user_id);
 end;
 $$;
 
@@ -4083,6 +4041,8 @@ begin
   if v_member.role <> 'admin' then
     raise exception 'not_admin' using errcode = 'P0001';
   end if;
+  -- The person, not the membership, is the subject: it is gone after this.
+  perform private.audit(v_member.school_id, 'admin_removed', p_subject_user_id => v_member.user_id);
   delete from public.school_members where id = p_member_id;
 end;
 $$;
@@ -4110,6 +4070,10 @@ begin
   update public.school_member_invites
      set status = 'cancelled', closed_at = now()
    where id = p_invite_id and status = 'pending';
+  if found then
+    perform private.audit(v_invite.school_id, 'admin_invite_withdrawn',
+                          p_detail => jsonb_build_object('invite_id', p_invite_id, 'email', v_invite.email::text));
+  end if;
 end;
 $$;
 
@@ -4222,6 +4186,8 @@ begin
   if not found then
     raise exception 'not_admin' using errcode = 'P0001';
   end if;
+  perform private.audit(p_school_id, 'admin_left', p_subject_user_id => auth.uid(),
+                        p_actor_role => 'admin');
 end;
 $$;
 
@@ -4246,6 +4212,266 @@ comment on function private.school_leave_as_admin(uuid) is
   'An admin: leaves the school (their own place only; an owner cannot).';
 comment on function public.school_leave_as_admin(uuid) is
   'An admin: leaves the school (their own place only; an owner cannot).';
+
+-- ── supabase/schemas/schools/functions/member_invites.sql
+-- ===================================================
+-- FUNCTIONS: a person's schools, and the invites they accept
+-- ===================================================
+-- Owner, 2026-11-30: people work for more than one school, and no one joins
+-- a school without their yes. An owner or admin invite waits for the person
+-- to accept or decline it; each reads its own email from auth.users (never
+-- from the client), so an invite is only ever taken up by its address.
+
+-- The schools the caller runs, for the school switcher, the account menu
+-- and `/school`: role, status, logo, and their assigned branches.
+--
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own memberships)
+-- Callers: school switcher, account menu, /school (session)
+create or replace function private.my_schools()
+returns table (
+  school_id uuid,
+  name text,
+  slug text,
+  status public.school_status,
+  role public.school_role,
+  logo_path text,
+  branch_ids uuid[]
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select s.id, s.name, s.slug, s.status, m.role, p.logo ->> 'path',
+         coalesce((select array_agg(mb.branch_id order by mb.branch_id)
+                     from public.school_member_branches as mb where mb.member_id = m.id),
+                  '{}'::uuid[])
+    from public.school_members as m
+    join public.schools as s on s.id = m.school_id
+    left join public.school_profiles as p on p.school_id = s.id
+   where m.user_id = auth.uid()
+     and s.status <> 'archived'
+   order by s.name;
+$$;
+
+-- The owner and admin invites waiting for the caller's confirmed email (not
+-- lapsed), with the school and who sent it.
+--
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (invites for the caller's own confirmed email)
+-- Callers: /school, school switcher, account menu (session)
+create or replace function private.my_member_invites()
+returns table (
+  invite_id uuid,
+  school_id uuid,
+  school_name text,
+  logo_path text,
+  role public.school_role,
+  branch_names text[],
+  invited_by_name text,
+  expires_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select i.id, s.id, s.name, p.logo ->> 'path', i.role,
+         coalesce((select array_agg(b.name order by b.name)
+                     from public.school_branches as b
+                    where b.school_id = i.school_id and b.id = any (i.branch_ids)),
+                  '{}'::text[]),
+         coalesce(nullif(btrim(ip.full_name), ''), case when i.role = 'owner' then 'DriveRush' end),
+         i.expires_at
+    from public.school_member_invites as i
+    join public.schools as s on s.id = i.school_id
+    left join public.school_profiles as p on p.school_id = s.id
+    left join public.profiles as ip on ip.id = i.invited_by
+   where i.email = private.my_confirmed_email()
+     and i.status = 'pending'
+     and i.expires_at > now()
+     and s.status <> 'archived'
+   order by i.created_at;
+$$;
+
+-- The caller says yes to an invite for their own confirmed email: they join
+-- the school with its role and branches (an owner invite replaces the
+-- current owner). Returns the school, to open it.
+--
+-- Access:  authenticated (the person the invite is for)
+-- Guard:   self (the invite's email is the caller's confirmed email)
+-- Callers: /school, school switcher (session)
+create or replace function private.school_accept_member_invite(p_invite_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_invite public.school_member_invites;
+  v_member_id uuid;
+begin
+  select * into v_invite from public.school_member_invites where id = p_invite_id for update;
+  if v_uid is null or v_invite.id is null
+     or v_invite.email is distinct from private.my_confirmed_email() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_invite.status <> 'pending' then
+    raise exception 'not_pending' using errcode = 'P0001';
+  end if;
+  if v_invite.expires_at <= now() then
+    raise exception 'invite_expired' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.schools where id = v_invite.school_id and status = 'archived') then
+    raise exception 'school_inactive' using errcode = 'P0001';
+  end if;
+
+  perform private.accept_member_invites(v_uid, p_invite_id);
+  select id into v_member_id from public.school_members
+   where school_id = v_invite.school_id and user_id = v_uid;
+  perform private.audit(v_invite.school_id,
+                        case when v_invite.role = 'owner' then 'owner_changed'
+                             else 'admin_joined' end::public.school_audit_action,
+                        v_invite.branch_ids[1], p_member_id => v_member_id,
+                        p_subject_user_id => v_uid,
+                        p_detail => jsonb_build_object('invite_id', p_invite_id));
+  return v_invite.school_id;
+end;
+$$;
+
+-- The caller says no to an invite for their own confirmed email. The school
+-- sees it declined (a work invite, unlike a learner's private "no thanks").
+--
+-- Access:  authenticated (the person the invite is for)
+-- Guard:   self (the invite's email is the caller's confirmed email)
+-- Callers: /school, school switcher (session)
+create or replace function private.school_decline_member_invite(p_invite_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invite public.school_member_invites;
+begin
+  select * into v_invite from public.school_member_invites where id = p_invite_id for update;
+  if auth.uid() is null or v_invite.id is null
+     or v_invite.email is distinct from private.my_confirmed_email() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_invite.status <> 'pending' then
+    raise exception 'not_pending' using errcode = 'P0001';
+  end if;
+  update public.school_member_invites
+     set status = 'declined', closed_at = now()
+   where id = p_invite_id;
+  perform private.audit(v_invite.school_id, 'admin_declined',
+                        p_subject_user_id => auth.uid(), p_actor_role => 'learner',
+                        p_detail => jsonb_build_object('invite_id', p_invite_id, 'email', v_invite.email::text,
+                                                       'role', v_invite.role));
+end;
+$$;
+
+-- Public wrappers (security invoker; the private bodies read the caller).
+
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own memberships)
+-- Callers: school switcher, account menu, /school (session)
+create or replace function public.my_schools()
+returns table (
+  school_id uuid,
+  name text,
+  slug text,
+  status public.school_status,
+  role public.school_role,
+  logo_path text,
+  branch_ids uuid[]
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_schools();
+$$;
+
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (invites for the caller's own confirmed email)
+-- Callers: /school, school switcher, account menu (session)
+create or replace function public.my_member_invites()
+returns table (
+  invite_id uuid,
+  school_id uuid,
+  school_name text,
+  logo_path text,
+  role public.school_role,
+  branch_names text[],
+  invited_by_name text,
+  expires_at timestamptz
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_member_invites();
+$$;
+
+-- Access:  authenticated (the person the invite is for)
+-- Guard:   self (the private body checks the invite's email)
+-- Callers: /school, school switcher (session)
+create or replace function public.school_accept_member_invite(p_invite_id uuid)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_accept_member_invite(p_invite_id);
+$$;
+
+-- Access:  authenticated (the person the invite is for)
+-- Guard:   self (the private body checks the invite's email)
+-- Callers: /school, school switcher (session)
+create or replace function public.school_decline_member_invite(p_invite_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_decline_member_invite(p_invite_id);
+$$;
+
+revoke all on function private.my_schools() from public;
+revoke all on function private.my_member_invites() from public;
+revoke all on function private.school_accept_member_invite(uuid) from public;
+revoke all on function private.school_decline_member_invite(uuid) from public;
+revoke all on function public.my_schools() from public;
+revoke all on function public.my_member_invites() from public;
+revoke all on function public.school_accept_member_invite(uuid) from public;
+revoke all on function public.school_decline_member_invite(uuid) from public;
+grant execute on function private.my_schools() to service_role;
+grant execute on function private.my_member_invites() to service_role;
+grant execute on function private.school_accept_member_invite(uuid) to service_role;
+grant execute on function private.school_decline_member_invite(uuid) to service_role;
+grant execute on function public.my_schools() to service_role;
+grant execute on function public.my_member_invites() to service_role;
+grant execute on function public.school_accept_member_invite(uuid) to service_role;
+grant execute on function public.school_decline_member_invite(uuid) to service_role;
+
+comment on function private.my_schools() is
+  'The schools the caller runs: role, status, logo and their assigned branches.';
+comment on function private.my_member_invites() is
+  'Owner and admin invites waiting for the caller''s confirmed email.';
+comment on function private.school_accept_member_invite(uuid) is
+  'The caller accepts an invite for their own confirmed email and joins the school.';
+comment on function private.school_decline_member_invite(uuid) is
+  'The caller declines an invite for their own confirmed email (the school sees it declined).';
+comment on function public.my_schools() is 'The schools the caller runs.';
+comment on function public.my_member_invites() is 'Invites waiting for the caller.';
+comment on function public.school_accept_member_invite(uuid) is 'Accept a school''s invite.';
+comment on function public.school_decline_member_invite(uuid) is 'Decline a school''s invite.';
 
 -- ── supabase/schemas/schools/functions/school_members_list.sql
 -- ===================================================
@@ -5180,9 +5406,8 @@ comment on function public.school_move_student_branch(uuid, uuid) is
 -- FUNCTIONS: invites lapse, and are sent again within limits
 -- ===================================================
 -- Owner, 2026-11-26. A student's pending link and an owner or admin invite
--- lapse 30 days after they were last sent: they stay pending, but nothing
--- matches, joins or counts them (match_pending_invites, the learner's choice,
--- the 50-admin count, the console). Sending one again renews it for 30 days.
+-- lapse 30 days after they were last sent: they stay pending, but no one
+-- can accept them and nothing counts them (the 50-admin count, the console). Sending one again renews it for 30 days.
 -- Each is sent at most 5 times, at least 10 minutes apart, so a school cannot
 -- flood an inbox; after 5, withdraw it and add the person again.
 
@@ -5247,23 +5472,20 @@ $$;
 
 -- Sends an owner or admin invite again: renews it for 30 days and returns
 -- what the email needs. A school's owner may re-send admin invites; an owner
--- invite (a hand-over) is DriveRush staff's. If the email has a confirmed
--- account by now (they signed up after the invite lapsed, so nothing took it
--- up), they join at once and `joined` says so: the email says "added".
+-- invite (a hand-over) is DriveRush staff's. Sending it again never joins
+-- anyone: the person accepts it themselves (owner, 2026-11-30).
 --
 -- Access:  authenticated (school owner for admin invites, or DriveRush staff)
 -- Guard:   admin (private.can_manage_school; owner invites private.is_staff)
 -- Callers: school dashboard (session), console (session)
 create or replace function private.school_resend_member_invite(p_invite_id uuid)
-returns table (email text, role public.school_role, branch_ids uuid[], school_name text, joined boolean)
+returns table (email text, role public.school_role, branch_ids uuid[], school_name text)
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   v_invite public.school_member_invites;
-  v_user_id uuid;
-  v_joined boolean := false;
 begin
   select * into v_invite from public.school_member_invites where id = p_invite_id for update;
   if v_invite.id is null
@@ -5284,12 +5506,8 @@ begin
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_invite_id;
-  v_user_id := private.confirmed_user_id(v_invite.email);
-  if v_user_id is not null then
-    v_joined := private.accept_member_invites(v_user_id, p_invite_id) > 0;
-  end if;
   return query
-    select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name, v_joined
+    select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name
       from public.schools as s
      where s.id = v_invite.school_id;
 end;
@@ -5311,7 +5529,7 @@ $$;
 -- Guard:   admin (the private body checks private.can_manage_school)
 -- Callers: school dashboard (session), console (session)
 create or replace function public.school_resend_member_invite(p_invite_id uuid)
-returns table (email text, role public.school_role, branch_ids uuid[], school_name text, joined boolean)
+returns table (email text, role public.school_role, branch_ids uuid[], school_name text)
 language sql
 security invoker
 set search_path = ''
@@ -11146,7 +11364,7 @@ create policy "school_member_branches: staff and members read"
 -- Reads:  DriveRush staff; the school's owner.
 -- Writes: No client: school_add_admin, school_cancel_member_invite (owner),
 --         admin_create_school, admin_hand_over_school (staff);
---         match_pending_invites on confirmation.
+--         school_accept_member_invite when the person says yes.
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_member_invites enable row level security;
 
@@ -11816,6 +12034,15 @@ grant execute on function private.school_resend_student_invite(uuid) to authenti
 grant execute on function public.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_earnings(uuid, uuid) to authenticated;
+-- A person's schools and the invites they accept (owner, 2026-11-30).
+grant execute on function public.my_schools() to authenticated;
+grant execute on function private.my_schools() to authenticated;
+grant execute on function public.my_member_invites() to authenticated;
+grant execute on function private.my_member_invites() to authenticated;
+grant execute on function public.school_accept_member_invite(uuid) to authenticated;
+grant execute on function private.school_accept_member_invite(uuid) to authenticated;
+grant execute on function public.school_decline_member_invite(uuid) to authenticated;
+grant execute on function private.school_decline_member_invite(uuid) to authenticated;
 -- The audit trail (owner, 2026-11-30): a student's history, the activity.
 grant execute on function public.school_student_history(uuid, uuid) to authenticated;
 grant execute on function private.school_student_history(uuid, uuid) to authenticated;

@@ -97,6 +97,18 @@ begin
   v_dan := pg_temp.seed_user('dan@learner.test', 'Dan Learner');
   perform pg_temp.seed_user('esther@learner.test', 'Esther Learner');
 
+  -- Each says yes to their own invite (owner, 2026-11-30: signing up joins
+  -- no school; the person accepts).
+  perform private.accept_member_invites(u.id)
+     from auth.users as u
+    where u.email in ('owner@heltz.test', 'cbd.admin@heltz.test',
+                      'westlands.admin@heltz.test', 'owner@topgear.test');
+
+  -- People work for more than one school: Top Gear has invited Heltz's CBD
+  -- admin, who has not answered yet (the switcher and invite journeys).
+  insert into public.school_member_invites (school_id, email, role, branch_ids)
+  values (v_topgear, 'cbd.admin@heltz.test', 'admin', array[v_thika]);
+
   insert into public.user_roles (user_id, role)
   select id, 'driverush_su' from auth.users where email = 'su@driverush.test';
   insert into public.user_roles (user_id, role)

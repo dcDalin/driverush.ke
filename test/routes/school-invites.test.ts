@@ -13,7 +13,7 @@ import {
   loader as invitesLoader,
 } from "~/routes/api/me.school-invites";
 
-import { payThroughSchool, serviceClient } from "../db/helpers";
+import { acceptInvite, payThroughSchool, serviceClient } from "../db/helpers";
 import {
   makeAccount,
   newSchool,
@@ -186,6 +186,8 @@ describe("an admin leaves", () => {
       email: admin.email,
       branchIds: [school.branchId],
     });
+    // An invite they accept first (owner, 2026-11-30).
+    await acceptInvite(admin.email, school.schoolId);
     const cookie = await signInCookies(admin.email);
     const left = await inline({ intent: "leave-school" }, cookie);
     expect(left.status).toBe(302);

@@ -24,7 +24,7 @@ import {
   loader as dashboardLoader,
 } from "~/routes/layouts/school-layout";
 
-import { serviceClient } from "../db/helpers";
+import { acceptInvite, serviceClient } from "../db/helpers";
 import {
   flashOf,
   getRequest,
@@ -194,8 +194,12 @@ describe("a school end to end", () => {
     });
     expect(handed.data.ok).toBe(true);
     expect(sent(owner.email).map((e) => e.subject)).toEqual([
-      "You now run Journey Driving School on DriveRush",
+      "Run Journey Driving School on DriveRush: accept your invite",
     ]);
+    // Not theirs until they say yes (owner, 2026-11-30).
+    expect((await loadSchool(ownerCookie)).data.state).toBe("not-member");
+    await acceptInvite(owner.email, schoolId);
+    expect((await loadSchool(ownerCookie)).data.role).toBe("owner");
     expect((await loadStaff()).data.school.setup.payments).toBe("none");
   });
 
@@ -217,8 +221,13 @@ describe("a school end to end", () => {
     });
     expect(added.data.ok).toBe(true);
     expect(sent(admin.email)[0]?.subject).toBe(
-      "You are an admin of Journey Driving School on DriveRush",
+      "Journey Driving School invites you to be an admin on DriveRush",
     );
+    // An account already, and still an invite they accept.
+    expect(
+      (await loadSchool(await signInCookies(admin.email))).data.state,
+    ).toBe("not-member");
+    await acceptInvite(admin.email, schoolId);
   });
 
   it("the admin adds a student, who is emailed; it goes again, but not too soon", async () => {
@@ -368,6 +377,8 @@ describe("a school end to end", () => {
       keepPrevious: true,
     });
     expect(changed.data.ok).toBe(true);
+    // Nothing changes until the new owner says yes (owner, 2026-11-30).
+    await acceptInvite(next.email, schoolId);
     const { data } = await serviceClient()
       .from("school_members")
       .select("user_id, role")
@@ -480,11 +491,11 @@ describe("a school set up for its owner by DriveRush", () => {
     );
     expect(handed.data.ok).toBe(true);
     expect(sent(adminEmail).map((e) => e.subject)).toEqual([
-      "You are an admin of Held Driving School on DriveRush",
+      "Held Driving School invites you to be an admin on DriveRush",
     ]);
     const [toOwner] = sent(ownerEmail);
     expect(toOwner?.subject).toBe(
-      "You now run Held Driving School on DriveRush",
+      "Run Held Driving School on DriveRush: accept your invite",
     );
     expect(toOwner?.text).toMatch(/already set up 1 branch and 1 admin/);
     expect(toOwner?.text).toMatch(

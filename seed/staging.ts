@@ -242,6 +242,23 @@ async function seed(
   const second = ids.get("staging-second-school")!;
   const setup = ids.get("staging-setup-school")!;
 
+  // Each owner says yes to their school (owner, 2026-11-30: an invite they
+  // accept); a second run finds nothing waiting, which is fine.
+  const accept = async (email: string, schoolId: string) => {
+    const client = await signIn(email);
+    const { data: invites } = await client.rpc("my_member_invites");
+    const invite = (invites ?? []).find((i) => i.school_id === schoolId);
+    if (!invite) return;
+    must(
+      `school_accept_member_invite ${email}`,
+      await client.rpc("school_accept_member_invite", {
+        p_invite_id: invite.invite_id,
+      }),
+    );
+  };
+  await accept(PEOPLE.owner, live.id);
+  await accept(PEOPLE.secondOwner, second.id);
+
   // A branch admin at the live school; one held while the other is set up.
   await ignoring(
     "school_add_admin",
@@ -249,6 +266,17 @@ async function seed(
       p_school_id: live.id,
       p_email: PEOPLE.branchAdmin,
       p_branch_ids: [live.branches.get("Westlands")!],
+    }),
+  );
+  await accept(PEOPLE.branchAdmin, live.id);
+  // People work for more than one school: the second school invites the
+  // live school's branch admin too, and the invite waits for their answer.
+  await ignoring(
+    "school_add_admin (second school)",
+    staff.rpc("school_add_admin", {
+      p_school_id: second.id,
+      p_email: PEOPLE.branchAdmin,
+      p_branch_ids: [[...second.branches.values()][0]!],
     }),
   );
   await ignoring(

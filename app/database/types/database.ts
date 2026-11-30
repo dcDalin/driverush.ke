@@ -2456,6 +2456,19 @@ export type Database = {
           writable: boolean;
         }[];
       };
+      my_member_invites: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          branch_names: string[];
+          expires_at: string;
+          invite_id: string;
+          invited_by_name: string;
+          logo_path: string;
+          role: Database["public"]["Enums"]["school_role"];
+          school_id: string;
+          school_name: string;
+        }[];
+      };
       my_pass_offers: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2478,6 +2491,18 @@ export type Database = {
           branch_name: string;
           link_id: string;
           school_name: string;
+        }[];
+      };
+      my_schools: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          branch_ids: string[];
+          logo_path: string;
+          name: string;
+          role: Database["public"]["Enums"]["school_role"];
+          school_id: string;
+          slug: string;
+          status: Database["public"]["Enums"]["school_status"];
         }[];
       };
       my_tracks: {
@@ -2520,6 +2545,10 @@ export type Database = {
           p_user_id: string;
         };
         Returns: undefined;
+      };
+      school_accept_member_invite: {
+        Args: { p_invite_id: string };
+        Returns: string;
       };
       school_activity: {
         Args: {
@@ -2576,6 +2605,10 @@ export type Database = {
       school_create_branch: {
         Args: { p_name: string; p_school_id: string; p_town: string };
         Returns: string;
+      };
+      school_decline_member_invite: {
+        Args: { p_invite_id: string };
+        Returns: undefined;
       };
       school_earnings: {
         Args: { p_branch_id?: string; p_school_id: string };
@@ -2653,7 +2686,6 @@ export type Database = {
         Returns: {
           branch_ids: string[];
           email: string;
-          joined: boolean;
           role: Database["public"]["Enums"]["school_role"];
           school_name: string;
         }[];
@@ -2829,7 +2861,7 @@ export type Database = {
       app_role: "driverush_su" | "driverush_admin" | "user";
       audit_actor_role: "owner" | "admin" | "staff" | "learner" | "system";
       enrolment_source: "invite" | "bulk" | "school_code";
-      invite_status: "pending" | "accepted" | "cancelled";
+      invite_status: "pending" | "accepted" | "cancelled" | "declined";
       journal_kind:
         | "sale"
         | "recognition"
@@ -3016,7 +3048,7 @@ export const Constants = {
       app_role: ["driverush_su", "driverush_admin", "user"],
       audit_actor_role: ["owner", "admin", "staff", "learner", "system"],
       enrolment_source: ["invite", "bulk", "school_code"],
-      invite_status: ["pending", "accepted", "cancelled"],
+      invite_status: ["pending", "accepted", "cancelled", "declined"],
       journal_kind: [
         "sale",
         "recognition",

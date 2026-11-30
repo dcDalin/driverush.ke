@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(119);
+select plan(123);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -37,7 +37,8 @@ insert into probed values
   ('my_school_invites'), ('learner_leave_school'), ('school_add_students'),
   ('my_tracks'), ('choose_track'), ('record_learner_events'), ('school_leave_as_admin'),
   ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period'),
-  ('school_student_history'), ('school_activity');
+  ('school_student_history'), ('school_activity'),
+  ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -300,6 +301,16 @@ select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select count(*) from 
   'another school''s admin cannot read a school''s activity');
 select is(tests.sqlstate_as('anon', format('select count(*) from public.school_activity(%L)', pg_temp.w('school_a'))), '42501',
   'anon cannot read a school''s activity');
+
+-- ── A person's schools and invites (owner, 2026-11-30) ──────────────────
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_schools()'), '42501',
+  'anon has no schools to list');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_member_invites()'), '42501',
+  'anon has no invites to list');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), format('select public.school_accept_member_invite(%L)', gen_random_uuid())), '42501',
+  'no one accepts an invite that is not theirs');
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), format('select public.school_decline_member_invite(%L)', gen_random_uuid())), '42501',
+  'no one declines an invite that is not theirs');
 
 select is_empty(
   $$ select fn from tests.function_access

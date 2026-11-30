@@ -186,7 +186,13 @@ begin
               then coalesce(nullif(btrim(p.full_name), ''), u.email::text)
          end,
          b.name, r.student_link_id, l.email::text,
-         coalesce(nullif(btrim(mp.full_name), ''), mu.email::text),
+         -- The admin an event is about: through their membership, or (once
+         -- they have left) the person themselves.
+         case when r.action::text like 'admin\_%' or r.action = 'owner_changed'
+              then coalesce(nullif(btrim(mp.full_name), ''), mu.email::text,
+                            nullif(btrim(sp.full_name), ''), su.email::text,
+                            r.detail ->> 'email')
+         end,
          r.detail, r.occurred_at,
          count(*) over ()
     from rows as r
@@ -197,6 +203,8 @@ begin
     left join public.school_members as m on m.id = r.member_id
     left join auth.users as mu on mu.id = m.user_id
     left join public.profiles as mp on mp.id = m.user_id
+    left join auth.users as su on su.id = r.subject_user_id
+    left join public.profiles as sp on sp.id = r.subject_user_id
    order by r.occurred_at desc, r.id desc
    limit least(greatest(coalesce(p_limit, 25), 1), 100)
    offset greatest(coalesce(p_offset, 0), 0);

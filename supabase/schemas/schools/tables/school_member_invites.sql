@@ -1,9 +1,10 @@
 -- ===================================================
 -- TABLE: public.school_member_invites
 -- ===================================================
--- An owner or admin added by an email that has no confirmed account yet. When
--- that email confirms, match_pending_invites turns it into a school_members
--- row (with its branches). A pending admin invite counts toward the 50.
+-- An owner or admin invited by email (owner, 2026-11-30: always an invite,
+-- account or not). The person accepts or declines it themselves
+-- (school_accept_member_invite: a school_members row with its branches). A
+-- pending admin invite counts toward the 50.
 create table public.school_member_invites (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools (id) on delete cascade,

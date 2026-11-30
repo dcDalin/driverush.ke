@@ -1,15 +1,14 @@
 -- ===================================================
 -- FUNCTION: private.accept_member_invites
 -- ===================================================
--- Takes up the waiting owner and admin invites for an account's confirmed
--- email (or just p_only): each becomes a membership with its branches; an
--- owner invite replaces the school's current owner. Returns how many. Used
--- at sign-up (match_pending_invites) and when an invite is sent again to
--- someone who has signed up since (school_resend_member_invite).
+-- Takes up a waiting owner or admin invite for an account's confirmed email
+-- (p_only; with none, every waiting one): each becomes a membership with its
+-- branches; an owner invite replaces the school's current owner. Returns how
+-- many. Only ever on the person's own yes (owner, 2026-11-30).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.match_pending_invites, private.school_resend_member_invite
+-- Callers: private.school_accept_member_invite
 create or replace function private.accept_member_invites(p_user_id uuid, p_only uuid default null)
 returns integer
 language plpgsql
@@ -51,7 +50,10 @@ begin
                       else public.school_members.role end
     returning id into v_member_id;
 
-    if v_invite.role = 'admin' then
+    if v_invite.role = 'owner' then
+      -- The owner works in every branch: branch ties from an admin past go.
+      delete from public.school_member_branches where member_id = v_member_id;
+    else
       insert into public.school_member_branches (member_id, branch_id, school_id)
       select v_member_id, b.id, b.school_id
         from public.school_branches as b
@@ -69,39 +71,3 @@ grant execute on function private.accept_member_invites(uuid, uuid) to service_r
 
 comment on function private.accept_member_invites(uuid, uuid) is
   'Takes up the account''s waiting owner and admin invites (or just one): memberships with their branches.';
-
--- ===================================================
--- FUNCTION: private.match_pending_invites
--- ===================================================
--- Runs when an account's email is confirmed (sign-up, or an email change).
---
--- School member invites for that email become memberships, with their
--- branches. An owner invite replaces the school's current owner.
---
--- Student invites are left alone (owner, 2026-11-30): a learner joins a
--- school only by saying yes and paying its pass, new sign-ups included. They
--- find the invite on their account by their confirmed email.
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: private.handle_new_user, private.handle_auth_user_updated
-create or replace function private.match_pending_invites(p_user_id uuid)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not exists (select 1 from auth.users as u
-                  where u.id = p_user_id and u.email_confirmed_at is not null) then
-    return;
-  end if;
-  perform private.accept_member_invites(p_user_id);
-end;
-$$;
-
-revoke all on function private.match_pending_invites(uuid) from public;
-grant execute on function private.match_pending_invites(uuid) to service_role;
-
-comment on function private.match_pending_invites(uuid) is
-  'On email confirmation: takes up school owner and admin invites for that email.';

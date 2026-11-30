@@ -29,16 +29,15 @@ begin
 
   insert into public.user_roles (user_id, role) values (new.id, 'user');
   perform private.ensure_own_track(new.id);
-
-  if new.email_confirmed_at is not null then
-    perform private.match_pending_invites(new.id);
-  end if;
+  -- No school is joined at sign-up (owner, 2026-11-30): owner and admin
+  -- invites wait for the person to accept them (school_accept_member_invite),
+  -- as a learner's do.
   return new;
 end;
 $$;
 
--- An email confirmed or changed: the profile follows, and invites for the
--- (newly confirmed) address match.
+-- An email changed: the profile follows. (Invites for the address wait to
+-- be accepted, owner 2026-11-30.)
 --
 -- Access:  trigger
 -- Guard:   none (the grant is the gate)
@@ -52,11 +51,6 @@ as $$
 begin
   if new.email is distinct from old.email then
     update public.profiles set email = new.email where id = new.id;
-  end if;
-
-  if new.email_confirmed_at is not null
-     and (old.email_confirmed_at is null or new.email is distinct from old.email) then
-    perform private.match_pending_invites(new.id);
   end if;
   return new;
 end;

@@ -229,3 +229,21 @@ export async function leaveSchoolAsAdmin(supabase: Client, schoolId: string) {
     await supabase.rpc("school_leave_as_admin", { p_school_id: schoolId }),
   );
 }
+
+/** The caller says yes to an invite for their own email; returns the school. */
+export async function acceptMemberInvite(supabase: Client, inviteId: string) {
+  return toResult(
+    await supabase.rpc("school_accept_member_invite", {
+      p_invite_id: inviteId,
+    }),
+  );
+}
+
+/** The caller says no to an invite for their own email. */
+export async function declineMemberInvite(supabase: Client, inviteId: string) {
+  return toResult(
+    await supabase.rpc("school_decline_member_invite", {
+      p_invite_id: inviteId,
+    }),
+  );
+}

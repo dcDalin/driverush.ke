@@ -22,7 +22,7 @@ import {
 import { listMyProgress, upsertMyProgress } from "~/database/progress/progress";
 import { getSchoolDashboard } from "~/database/schools/dashboard";
 import * as schools from "~/database/schools/mutations";
-import { listMySchools } from "~/database/schools/queries";
+import { listMyMemberInvites, listMySchools } from "~/database/schools/queries";
 
 import {
   anonClient,
@@ -260,13 +260,16 @@ describe("school dashboard", () => {
     expect(dashboard).toBeNull();
   });
 
-  it("lists the schools a person works for", async () => {
-    const mine = await listMySchools(
-      await signInWithPassword("cbd.admin@heltz.test"),
-      await userId("cbd.admin@heltz.test"),
-    );
+  it("lists the schools a person works for, and the invites waiting for them", async () => {
+    const cbd = await signInWithPassword("cbd.admin@heltz.test");
+    const mine = await listMySchools(cbd);
     expect(mine.map((s) => [s.name, s.role])).toEqual([
       ["Heltz Driving Academy", "admin"],
+    ]);
+    // Top Gear has invited them too; they are not in it until they say yes.
+    const invites = await listMyMemberInvites(cbd);
+    expect(invites.map((i) => [i.schoolName, i.role])).toEqual([
+      ["Top Gear Driving School", "admin"],
     ]);
   });
 });

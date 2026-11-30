@@ -109,6 +109,7 @@ schema_paths = [
   './schemas/schools/functions/admin_schools.sql',
   './schemas/schools/functions/school_branches.sql',
   './schemas/schools/functions/school_admins.sql',
+  './schemas/schools/functions/member_invites.sql',
   './schemas/schools/functions/school_members_list.sql',
   './schemas/schools/functions/school_profiles.sql',
   './schemas/schools/functions/school_liveries.sql',

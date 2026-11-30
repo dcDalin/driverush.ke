@@ -8,7 +8,7 @@
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.set_school_owner, private.match_pending_invites
+-- Callers: private.accept_member_invites (an owner invite accepted)
 create or replace function private.step_down_owner(p_school_id uuid, p_new_owner uuid, p_keep boolean)
 returns void
 language plpgsql
@@ -36,9 +36,12 @@ begin
 end;
 $$;
 
--- Makes the account with this email the school's owner (replacing the
--- current one), or, if no confirmed account has it yet, leaves an owner
--- invite that match_pending_invites takes up on confirmation.
+-- Invites this email to own the school (owner, 2026-11-30): an owner
+-- invite the person accepts (school_accept_member_invite), whether or not
+-- the email has an account, so no one is made an owner without their yes
+-- and staff are never told whether an account exists. On acceptance they
+-- replace the current owner, who stays on as an admin if p_keep_previous.
+-- Returns 'invited', or 'unchanged' when they already own it.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -56,38 +59,26 @@ as $$
 declare
   v_user_id uuid := private.confirmed_user_id(p_email);
 begin
+  if v_user_id is not null and exists (
+    select 1 from public.school_members
+     where school_id = p_school_id and user_id = v_user_id and role = 'owner'
+  ) then
+    return 'unchanged';
+  end if;
+  -- One waiting owner invite at a time; an earlier admin invite for the same
+  -- email gives way to the owner one.
   update public.school_member_invites
      set status = 'cancelled', closed_at = now()
-   where school_id = p_school_id and role = 'owner' and status = 'pending';
-
-  if v_user_id is null then
-    -- An earlier admin invite for the same email gives way to the owner one.
-    update public.school_member_invites
-       set status = 'cancelled', closed_at = now()
-     where school_id = p_school_id and email = p_email and status = 'pending';
-    insert into public.school_member_invites (school_id, email, role, invited_by, keep_previous_owner)
-    values (p_school_id, p_email, 'owner', p_actor, coalesce(p_keep_previous, false));
-    return 'invited';
-  end if;
-
-  perform private.step_down_owner(p_school_id, v_user_id, coalesce(p_keep_previous, false));
-
-  insert into public.school_members (school_id, user_id, role, added_by)
-  values (p_school_id, v_user_id, 'owner', p_actor)
-  on conflict (school_id, user_id) do update set role = 'owner';
-
-  -- The owner sees every branch; branch ties from an admin past are dropped.
-  delete from public.school_member_branches as mb
-   using public.school_members as m
-   where mb.member_id = m.id and m.school_id = p_school_id and m.user_id = v_user_id;
-  perform private.audit(p_school_id, 'owner_changed', p_actor => p_actor,
-                        p_subject_user_id => v_user_id);
-  return 'added';
+   where school_id = p_school_id and status = 'pending'
+     and (role = 'owner' or email = p_email);
+  insert into public.school_member_invites (school_id, email, role, invited_by, keep_previous_owner)
+  values (p_school_id, p_email, 'owner', p_actor, coalesce(p_keep_previous, false));
+  return 'invited';
 end;
 $$;
 
--- With an owner's email the school is active at once (the owner is added,
--- or invited until they sign up). Without one it is created in `setup`:
+-- With an owner's email the school is active at once (the owner is invited
+-- and joins when they accept). Without one it is created in `setup`:
 -- hidden from learners, the board and the site while staff prepare its
 -- profile, branches and livery, until admin_hand_over_school.
 --
@@ -160,8 +151,8 @@ end;
 $$;
 
 -- Staff hand a school they have set up to its owner: the email becomes the
--- owner (added, or invited until they sign up) and a `setup` school goes
--- live. Returns 'added' or 'invited'. For an active school it is a plain
+-- owner (invited: they join when they accept) and a `setup` school goes
+-- live. Returns 'invited' (or 'unchanged'). For an active school it is a plain
 -- change of owner.
 --
 -- Access:  authenticated (DriveRush su or admin)

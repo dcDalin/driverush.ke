@@ -135,6 +135,15 @@ grant execute on function private.school_resend_student_invite(uuid) to authenti
 grant execute on function public.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_earnings(uuid, uuid) to authenticated;
+-- A person's schools and the invites they accept (owner, 2026-11-30).
+grant execute on function public.my_schools() to authenticated;
+grant execute on function private.my_schools() to authenticated;
+grant execute on function public.my_member_invites() to authenticated;
+grant execute on function private.my_member_invites() to authenticated;
+grant execute on function public.school_accept_member_invite(uuid) to authenticated;
+grant execute on function private.school_accept_member_invite(uuid) to authenticated;
+grant execute on function public.school_decline_member_invite(uuid) to authenticated;
+grant execute on function private.school_decline_member_invite(uuid) to authenticated;
 -- The audit trail (owner, 2026-11-30): a student's history, the activity.
 grant execute on function public.school_student_history(uuid, uuid) to authenticated;
 grant execute on function private.school_student_history(uuid, uuid) to authenticated;
