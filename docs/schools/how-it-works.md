@@ -510,11 +510,14 @@ pass runs, they rejoin free (section 5).
 
 ### What a school sees
 
-`school_student_progress`
-(`supabase/schemas/progress/functions/school_student_progress.sql`) returns
-only learners enrolled with the school: the board from the school's own
-track, the shared stores (signs, streak, test date) from the own track, and
-`pass_ends_at` and `pass_running` of that school's pass. Never another
+The school's reads
+(`supabase/schemas/progress/functions/school_progress_reads.sql`:
+`school_student_progress` for the dashboard's list, `school_roster` for the
+Students page and its CSV, `school_student_detail` for a student's page,
+`school_class_overview` for "Your class this week") return only learners
+enrolled with the school, from the progress tables: the board from the
+school's own track, signs, practice time and the test date from the own
+track, and `pass_ends_at` and `pass_running` of that school's pass. Never another
 school's track or pass, never which track is chosen, never a "no thanks".
 `getSchoolDashboard` (`app/database/schools/dashboard.ts`) turns it into
 what the students list shows: Waiting for them, Invite expired, Paid until a

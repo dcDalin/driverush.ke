@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Entitlement } from "~/database/types";
 
-import { hasFullAccess, liveryRule } from "./entitlement";
+import { hasFullAccess, lapsed, liveryRule } from "./entitlement";
 
 const base: Entitlement = {
   tier: "free",
@@ -84,5 +84,34 @@ describe("hasFullAccess", () => {
     expect(hasFullAccess({ ...base, tier: "school" })).toBe(false);
     expect(hasFullAccess(base)).toBe(false);
     expect(hasFullAccess(null)).toBe(false);
+  });
+});
+
+describe("an entitlement kept on the phone", () => {
+  const running = {
+    tier: "school",
+    full_access: true,
+    writable: true,
+    own_track_id: "own",
+    chosen_track_id: "school-track",
+    pass_ends_at: "2026-12-30T00:00:00Z",
+  } as unknown as Parameters<typeof lapsed>[0];
+
+  it("keeps a running pass open, offline", () => {
+    expect(lapsed(running, Date.parse("2026-12-01T00:00:00Z"))).toBe(running);
+  });
+
+  it("closes the pass's content once its end has passed", () => {
+    const after = lapsed(running, Date.parse("2026-12-31T00:00:00Z"));
+    expect(after).toMatchObject({
+      full_access: false,
+      tier: "free",
+      writable: false,
+    });
+  });
+
+  it("leaves the own track writable after its pass ends", () => {
+    const own = { ...running, chosen_track_id: "own", tier: "paid" as const };
+    expect(lapsed(own, Date.parse("2026-12-31T00:00:00Z")).writable).toBe(true);
   });
 });

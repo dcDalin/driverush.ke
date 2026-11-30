@@ -169,3 +169,35 @@ describe("sameValue", () => {
     expect(plan.actions.streak).toBe("none");
   });
 });
+
+describe("planSync on a second phone", () => {
+  const board = (learned: string[]) =>
+    JSON.stringify({ state: { learned, bestStars: {} }, version: 1 });
+
+  it("merges when both phones practised: nothing is lost", () => {
+    const plan = planSync({
+      stores: ["board"],
+      local: { board: board(["lv:roads"]) },
+      cloud: { board: board(["lv:lines"]) },
+      legacy: {},
+      alreadySyncing: true,
+    });
+    expect(plan.actions.board).toBe("merge");
+    expect(JSON.parse(plan.writes.board!).state.learned).toEqual([
+      "lv:lines",
+      "lv:roads",
+    ]);
+  });
+
+  it("uploads when this phone has everything the account has, and more", () => {
+    const plan = planSync({
+      stores: ["board"],
+      local: { board: board(["lv:lines", "lv:roads"]) },
+      cloud: { board: board(["lv:lines"]) },
+      legacy: {},
+      alreadySyncing: true,
+    });
+    expect(plan.actions.board).toBe("upload");
+    expect(plan.writes.board).toBeUndefined();
+  });
+});

@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(99);
+select plan(110);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -23,6 +23,8 @@ insert into probed values
   ('school_set_admin_branches'), ('school_remove_admin'), ('school_cancel_member_invite'),
   ('school_add_student'), ('school_release_student'), ('school_cancel_student_invite'),
   ('school_move_student_branch'), ('school_student_progress'), ('school_members_list'),
+  ('school_roster'), ('school_student_detail'), ('school_class_overview'),
+  ('admin_list_learners'), ('admin_learner_detail'), ('admin_learning_metrics'),
   ('learner_accept_school_link'), ('learner_decline_school_link'), ('my_entitlement'),
   ('school_update_profile'), ('school_update_branch_details'),
   ('admin_livery_draft_get'), ('admin_publish_livery'), ('admin_retire_livery'),
@@ -33,7 +35,7 @@ insert into probed values
   ('admin_review_bank'), ('admin_list_bank_requests'), ('admin_list_payments'), ('admin_payment_totals'),
   ('school_resend_student_invite'), ('school_resend_member_invite'),
   ('my_school_invites'), ('learner_leave_school'), ('school_add_students'),
-  ('my_tracks'), ('choose_track'), ('school_leave_as_admin'),
+  ('my_tracks'), ('choose_track'), ('record_learner_events'), ('school_leave_as_admin'),
   ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
@@ -109,6 +111,24 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) fro
   'a learner cannot read a school''s progress list');
 select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))), '42501',
   'another school''s owner cannot read the progress list');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_roster(%L)', pg_temp.w('school_a'))), '42501',
+  'a learner cannot read a school''s roster');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_roster(%L)', pg_temp.w('school_a'))), '42501',
+  'another school''s owner cannot read the roster');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select public.school_student_detail(%L, gen_random_uuid())', pg_temp.w('school_a'))), '42501',
+  'another school''s owner cannot read a student''s page');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_student_detail(%L, gen_random_uuid())', pg_temp.w('school_a'))), 'P0002',
+  'a student who is not the school''s is not found');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.school_class_overview(%L)', pg_temp.w('school_a'))), '42501',
+  'a learner cannot read a school''s class overview');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_learners()'), '42501',
+  'a school owner cannot list every learner');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.admin_learner_detail(%L)', pg_temp.w('learner_a2'))), '42501',
+  'a learner cannot read another learner in full');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select public.admin_learning_metrics(30)'), '42501',
+  'a school owner cannot read the platform''s numbers');
+select is(tests.sqlstate_as('otp:' || pg_temp.w('su'), 'select count(*) from public.admin_list_learners()'), '42501',
+  'nor can staff on an emailed-code session');
 
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_members_list(%L)', pg_temp.w('school_a'))), '42501',
   'a learner cannot read a school''s team');
@@ -230,6 +250,10 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from p
   'the owner adds students in bulk');
 select is(tests.sqlstate_as('anon', 'select count(*) from public.my_tracks()'), '42501',
   'anon has no tracks');
+select is(tests.sqlstate_as('anon', $$select public.record_learner_events(now(), '[]'::jsonb)$$), '42501',
+  'anon cannot send learner events');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), $$select public.record_learner_events(now(), '[]'::jsonb)$$), 'ok',
+  'a learner sends their own events');
 select is(tests.sqlstate_as(pg_temp.w('learner_a2'), format('select public.choose_track(%L)', pg_temp.w('track_a1'))), '42501',
   'a learner cannot choose another learner''s track');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.choose_track(%L)', pg_temp.w('track_a1'))), 'ok',

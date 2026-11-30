@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(9);
+select plan(14);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -27,6 +27,7 @@ values
   ('school:' || pg_temp.w('school_a'), 'broadcast', 'probe', '{"table":"payments"}', true),
   ('school:' || pg_temp.w('school_b'), 'broadcast', 'probe', '{"table":"payments"}', true),
   ('console', 'broadcast', 'probe', '{"table":"payments"}', true),
+  ('user:' || pg_temp.w('learner_a1'), 'broadcast', 'probe', '{"store":"board"}', true),
   ('elsewhere', 'broadcast', 'probe', '{}', true);
 
 select is(pg_temp.hears(pg_temp.w('owner_a'), 'school:' || pg_temp.w('school_a')), '1', 'an owner hears their school');
@@ -47,6 +48,21 @@ select is(
       and event = 'insert'
       and payload::text not like '%rt-learner%') >= 1,
   true, 'adding a student tells the school''s topic, with no email in it');
+
+-- A learner's own topic: their other phones hear a save; nobody else.
+select is(pg_temp.hears(pg_temp.w('learner_a1'), 'user:' || pg_temp.w('learner_a1')), '1', 'a learner hears their own topic');
+select is(pg_temp.hears(pg_temp.w('learner_a2'), 'user:' || pg_temp.w('learner_a1')), '0', 'not another learner''s');
+select is(pg_temp.hears(pg_temp.w('owner_a'), 'user:' || pg_temp.w('learner_a1')), '0', 'nor their school');
+select is(pg_temp.hears(pg_temp.w('staff'), 'user:' || pg_temp.w('learner_a1')), '0', 'nor DriveRush staff');
+insert into public.learner_progress (user_id, track_id, store, data)
+values (pg_temp.w('learner_a1')::uuid, private.ensure_own_track(pg_temp.w('learner_a1')::uuid), 'streak',
+        '{"json": {"days": 2, "lastDay": "2026-11-30"}}')
+on conflict (track_id, store) do update set data = excluded.data;
+select is(
+  (select count(*)::int from realtime.messages
+    where topic = 'user:' || pg_temp.w('learner_a1') and event = 'progress'
+      and payload ->> 'store' = 'streak' and payload::text not like '%days%') >= 1,
+  true, 'saving a store tells the learner''s topic, with no progress in it');
 
 select * from finish();
 rollback;

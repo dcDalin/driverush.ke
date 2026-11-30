@@ -3,6 +3,7 @@
  * the way to it. Guests sign in first (a pass lives on an account). Dark, like
  * every card over the game.
  */
+import * as React from "react";
 import { Link } from "react-router";
 
 import { UseOwnProgress } from "~/components/account/my-passes";
@@ -16,6 +17,22 @@ import type { Level } from "~/lib/board/curriculum";
 import { FREE_LEVELS, trackEnded } from "~/lib/board/paywall";
 import { passHref } from "~/lib/board/use-paywall";
 import { BOARD_PATH } from "~/lib/board-guides";
+import { emitEvent } from "~/lib/progress/events/emit";
+
+const SEEN_KEY = "driverush:paywall-seen";
+
+/** Once a day per kind of wall: for the paywall-to-purchase numbers. */
+function notePaywallSeen(surface: string) {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const key = `${SEEN_KEY}:${surface}`;
+    if (window.localStorage.getItem(key) === today) return;
+    window.localStorage.setItem(key, today);
+    emitEvent("paywall_seen", { payload: { surface } });
+  } catch {
+    // Storage blocked: not counted.
+  }
+}
 
 export function PassWall({ level }: { level: Level }) {
   const session = useSession();
@@ -23,6 +40,8 @@ export function PassWall({ level }: { level: Level }) {
   const entitlement = useEntitlement();
   const ended = trackEnded(entitlement);
   const mock = level.kind === "mock";
+  const surface = ended ? "ended" : mock ? "mock" : "level";
+  React.useEffect(() => notePaywallSeen(surface), [surface]);
   return (
     <div className="dark fixed inset-0 z-50 flex items-center justify-center bg-game/95 p-5 text-ink">
       <div className="grid w-full max-w-sm gap-4 rounded-soft border border-white/20 bg-background p-5">

@@ -95,6 +95,9 @@ export default [
         route("add-many", "routes/school/students-add-many.tsx"),
         route(":linkId/:verb", "routes/school/student-change.tsx"),
       ]),
+      // One student's practice, and the roster as a CSV file.
+      route("students/:linkId", "routes/school/student.tsx"),
+      route("students.csv", "routes/school/students-export.ts"),
       // The owner's statement, from the school's book in the ledger.
       route("money", "routes/school/money.tsx"),
       route("passes", "routes/school/passes.tsx", [
@@ -157,6 +160,10 @@ export default [
         ]),
       ]),
       // The list, and "New school" as a modal route over it.
+      // Learners (owner, 2026-11-30): everyone, one in full, the numbers.
+      route("learners", "routes/console/learners.tsx"),
+      route("learners/:userId", "routes/console/learner.tsx"),
+      route("insights", "routes/console/insights.tsx"),
       route("schools", "routes/console/schools.tsx", [
         route("new", "routes/console/school-new.tsx"),
       ]),

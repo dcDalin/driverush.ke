@@ -31,15 +31,57 @@ import {
   type ProgressStore,
   SYNCED_USER_KEY,
 } from "./keys";
-import { fromRow, keepBoardSettings, planSync, toRow } from "./sync-plan";
+import { mergeStore } from "./merge";
+import {
+  fromRow,
+  keepBoardSettings,
+  planSync,
+  sameValue,
+  toRow,
+} from "./sync-plan";
 
 const PUSH_EVERY_MS = 5000;
+/** Another phone's saves are pulled at most this often. */
+const PULL_MIN_MS = 15_000;
+/** Back on the tab after this long: pull, in case realtime missed something. */
+const STALE_MS = 60_000;
+
+/**
+ * Makes the open stores read what was merged into localStorage, at a safe
+ * moment: the board never mid-drive (it waits for the drive to end).
+ */
+function refreshStores(stores: ProgressStore[]) {
+  if (stores.includes("board")) {
+    void import("~/lib/board-store").then(({ useBoardStore }) => {
+      const now = useBoardStore.getState();
+      if (now.phase !== "driving") {
+        void useBoardStore.persist.rehydrate();
+        return;
+      }
+      const stop = useBoardStore.subscribe((s) => {
+        if (s.phase === "driving") return;
+        stop();
+        void useBoardStore.persist.rehydrate();
+      });
+    });
+  }
+  if (stores.includes("pelican"))
+    void import("~/lib/pelican-store").then(({ usePelicanStore }) =>
+      usePelicanStore.persist.rehydrate(),
+    );
+  if (stores.includes("signs3d"))
+    void import("~/lib/signs-3d-store").then((m) =>
+      m.useSigns3DStore.persist.rehydrate(),
+    );
+}
 
 let activeFlush: (() => Promise<void>) | null = null;
 
-/** Uploads anything not yet saved (before signing out). */
+/** Uploads anything not yet saved, and sends waiting practice events (before signing out). */
 export async function flushProgress() {
   await activeFlush?.();
+  const { flushEventsNow } = await import("./events/flush-triggers");
+  await flushEventsNow();
 }
 const RELOADED_KEY = "driverush:sync-reloaded";
 
@@ -222,7 +264,7 @@ export function startProgressSync(
       }
     }
     const toUpload = PROGRESS_STORES.filter(
-      (s) => plan.actions[s] === "upload",
+      (s) => plan.actions[s] === "upload" || plan.actions[s] === "merge",
     );
     let uploaded = 0;
     try {
@@ -249,9 +291,78 @@ export function startProgressSync(
     }
   }
 
+  /**
+   * Another phone saved (realtime said so, the tab came back, the connection
+   * came back): bring its copy in, merged with this phone's, and save the
+   * merge if it adds anything.
+   */
+  let lastPull = Date.now();
+  let pulling = false;
+  async function pullAndMerge() {
+    if (stopped || pulling || Date.now() - lastPull < PULL_MIN_MS) return;
+    pulling = true;
+    lastPull = Date.now();
+    try {
+      const saved = await listMyProgress(await loadClient());
+      if (stopped) return;
+      const local = readLocal();
+      const changed: ProgressStore[] = [];
+      const toUpload: ProgressStore[] = [];
+      for (const row of saved) {
+        const store = row.store as ProgressStore;
+        if (!PROGRESS_STORES.includes(store) || row.trackId !== trackOf(store))
+          continue;
+        const cloud = fromRow(row.data);
+        if (cloud == null || cloud === pushed.get(store)) continue;
+        const mine = local[store];
+        const merged = mine == null ? cloud : mergeStore(store, mine, cloud);
+        if (mine == null || !sameValue(merged, mine)) {
+          window.localStorage.setItem(PROGRESS_KEYS[store], merged);
+          changed.push(store);
+        }
+        if (sameValue(merged, cloud)) pushed.set(store, merged);
+        else toUpload.push(store);
+      }
+      if (changed.length > 0) refreshStores(changed);
+      await upload(toUpload, readLocal());
+    } catch {
+      // Offline: the next trigger tries again.
+    } finally {
+      pulling = false;
+    }
+  }
+
+  let hiddenAt = 0;
   const onHide = () => {
-    if (document.visibilityState === "hidden") void pushChanges();
+    if (document.visibilityState === "hidden") {
+      hiddenAt = Date.now();
+      void pushChanges();
+    } else if (hiddenAt && Date.now() - hiddenAt > STALE_MS) {
+      void pullAndMerge();
+    }
   };
+  const onOnline = () => void pullAndMerge();
+
+  // This learner's other phones: a data-free message when one saves.
+  let channel: { unsubscribe: () => unknown } | null = null;
+  void (async () => {
+    try {
+      const client = await loadClient();
+      const { data } = await client.auth.getSession();
+      if (stopped || !data.session) return;
+      await client.realtime.setAuth(data.session.access_token);
+      if (stopped) return;
+      channel = client
+        .channel(`user:${userId}`, { config: { private: true } })
+        .on("broadcast", { event: "progress" }, () => {
+          // Wait for this phone's own save to settle, then look.
+          window.setTimeout(() => void pullAndMerge(), 2000);
+        })
+        .subscribe();
+    } catch {
+      // No realtime: focus and online still pull.
+    }
+  })();
 
   activeFlush = pushChanges;
   void firstSync().then(() => {
@@ -259,6 +370,7 @@ export function startProgressSync(
     timer = window.setInterval(() => void pushChanges(), PUSH_EVERY_MS);
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", onHide);
+    window.addEventListener("online", onOnline);
   });
 
   return () => {
@@ -267,6 +379,8 @@ export function startProgressSync(
     if (timer) window.clearInterval(timer);
     document.removeEventListener("visibilitychange", onHide);
     window.removeEventListener("pagehide", onHide);
+    window.removeEventListener("online", onOnline);
+    void channel?.unsubscribe();
   };
 }
 

@@ -22,7 +22,11 @@ account, key and setting each environment needs, and where each one goes.
    `supabase/remotes.toml` (site URL, redirect URLs, Resend as the email
    sender, Google). The three email templates, the 6-digit codes, password
    rules and the access-token hook all come from `config.toml`.
-3. The site: `vercel pull`, `vercel build`, `vercel deploy --prebuilt`, with
+3. The course catalog (`scripts/catalog-push.ts`): every level, driving task
+   and sign from `supabase/catalog/catalog.json`. Content is data, so a
+   changed level never needs a migration (`npm run catalog:build` writes the
+   file; [schools/changing-things.md](schools/changing-things.md)).
+4. The site: `vercel pull`, `vercel build`, `vercel deploy --prebuilt`, with
    that environment's Vercel settings. Staging is aliased to
    staging.driverush.ke. Vercel's own Git deploys are off for `staging` and
    `main` (`vercel.json`), so the site never runs ahead of its database.
@@ -195,6 +199,8 @@ the `staging` branch.
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                  | variable | repository  | deploy                                      |
 | `SUPABASE_PROJECT_REF`                                                | variable | environment | deploy, staging seed                        |
 | `SUPABASE_DB_PASSWORD`                                                | secret   | environment | deploy, staging seed                        |
+| `SUPABASE_URL`                                                        | variable | environment | deploy (the course catalog)                 |
+| `SUPABASE_SERVICE_ROLE_KEY`                                           | secret   | environment | deploy (the course catalog)                 |
 | `RESEND_SMTP_PASSWORD`                                                | secret   | environment | deploy (Auth emails)                        |
 | `AUTH_EMAIL_FROM`                                                     | variable | environment | deploy (Auth emails)                        |
 | `GOOGLE_OAUTH_CLIENT_ID`                                              | variable | environment | deploy (Google sign-in)                     |

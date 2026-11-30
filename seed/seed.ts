@@ -16,6 +16,7 @@ import { assertLocalStack } from "./src/guard";
 import { summary } from "./src/ledger";
 import { sql } from "./src/local";
 import { seedBigSchools } from "./src/steps/big-schools";
+import { seedEvents } from "./src/steps/events";
 import { seedFixture } from "./src/steps/fixture";
 import { seedLearners } from "./src/steps/learners";
 import { seedMedia } from "./src/steps/media";
@@ -79,6 +80,9 @@ async function main() {
   );
   const learners = await step("learners", () => seedLearners(schools));
   const rows = await step("progress", () => seedProgress(learners));
+  const events = await step("practice (events)", () =>
+    seedEvents(ROOT, learners),
+  );
   const big = await step("big schools, and one being set up", () =>
     seedBigSchools(),
   );
@@ -91,7 +95,7 @@ async function main() {
 
   console.table(summary);
   console.log(
-    `${summary.length} people listed, ${schools.size + 2 + big} schools, ${rows} progress rows, ` +
+    `${summary.length} people listed, ${schools.size + 2 + big} schools, ${rows} progress rows, ${events} practice events, ` +
       `${media.uploaded} files uploaded (${media.kept} already in Storage, ` +
       `${media.pruned ?? 0} old ones removed). ` +
       "Every demo account's password: driverush-local-1.",

@@ -64,7 +64,10 @@ describe("email messages", () => {
       studentReleasedEmail({ school: "S", origin: "o" }),
       inviteWithdrawnEmail({ school: "S", origin: "o" }),
     ];
-    for (const m of all) expect(m.text).not.toContain("—");
+    for (const m of all) {
+      expect(m.text).not.toContain("—");
+      expect(m.html).not.toContain("—");
+    }
   });
 });
 
@@ -114,5 +117,19 @@ describe("sendEmail", () => {
     const r = await sendEmail(email, { source: {} });
     expect(r).toEqual({ sent: false, via: "none" });
     spy.mockRestore();
+  });
+});
+
+describe("email links", () => {
+  it("has the button as the first link (no image preload before it)", () => {
+    const m = ownerEmail({
+      school: "Heltz",
+      result: "invited",
+      origin: "https://driverush.ke",
+    });
+    expect(m.html).not.toContain('rel="preload"');
+    expect(m.html.match(/href="([^"]+)"/)?.[1]).toBe(
+      "https://driverush.ke/school",
+    );
   });
 });

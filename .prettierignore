@@ -11,3 +11,6 @@ supabase/.branches
 package-lock.json
 *.mdx
 .claude
+
+# Built from app/emails by npm run emails:build
+supabase/templates/

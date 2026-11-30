@@ -1,14 +1,14 @@
 /**
  * Everything a school's dashboard shows, in one call for its loader and one
  * round trip to the database: the school, the caller's place in it,
- * branches, team, invites and students (each enrolled one with a progress
- * summary from this school's own track, and this school's pass; owner,
+ * branches, team, invites and students (each enrolled one with their
+ * figures from the progress tables: the board on this school's own track,
+ * signs and the test from their own; and this school's pass; owner,
  * 2026-11-30). Null when the school does not exist or the caller has
  * no place in it.
  */
 import { isStaffRole } from "../auth/roles";
 import type { AppRole, SchoolRole, TypedSupabaseClient } from "../types";
-import { type ProgressSummary, summarizeProgress } from "./progress-summary";
 import {
   getSchool,
   listBranches,
@@ -17,6 +17,20 @@ import {
   listSchoolMembers,
   listStudentProgress,
 } from "./queries";
+
+/** A student's practice in numbers (`school_student_progress`). */
+export type ProgressSummary = {
+  levels: number;
+  levelsTotal: number;
+  readiness: number;
+  streakDays: number;
+  signsMastered: number;
+  totalSeconds: number;
+  stuck: boolean;
+  ready: boolean;
+  testDate: string | null;
+  testResult: string | null;
+};
 
 export type StudentRow = {
   id: string;
@@ -37,7 +51,7 @@ export type StudentRow = {
   summary: ProgressSummary | null;
   /** When the learner's pass with this school runs out (past once ended). */
   passEndsAt: string | null;
-  /** The last time progress was saved on this school's track. */
+  /** The last practice that counts for this school (its track, or signs). */
   lastPractisedAt: string | null;
 };
 
@@ -107,9 +121,22 @@ export async function getSchoolDashboard(
         link.status === "pending" && Date.parse(link.expires_at) <= now,
       sentCount: link.sent_count,
       lastSentAt: link.last_sent_at,
-      summary: row ? summarizeProgress(row.progress) : null,
+      summary: row
+        ? {
+            levels: row.levels_done,
+            levelsTotal: row.levels_total,
+            readiness: row.readiness,
+            streakDays: row.streak_days,
+            signsMastered: row.signs_mastered,
+            totalSeconds: row.total_seconds,
+            stuck: row.stuck,
+            ready: row.ready,
+            testDate: row.test_date,
+            testResult: row.test_result,
+          }
+        : null,
       passEndsAt: row?.pass_ends_at ?? null,
-      lastPractisedAt: row?.progress_updated_at ?? null,
+      lastPractisedAt: row?.last_active_at ?? null,
     };
   });
 

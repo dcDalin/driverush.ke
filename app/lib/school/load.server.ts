@@ -3,8 +3,9 @@
  * (`layouts/school-layout.tsx`) and shared with the pages under it: the
  * school, the caller's place in it, branches, team, invites, students with
  * their progress, the pass set-up and earnings, and (owner and staff) the
- * profile and logos. Earnings (up to 1,000 payments) are a promise the
- * pages show with `<Await>`: the frame draws without waiting for them. `signed-out`, `not-member` and `staff` are drawn by the
+ * profile and logos. Earnings (up to 1,000 payments) and the class at a
+ * glance are promises the pages show with `<Await>`: the frame draws
+ * without waiting for them. `signed-out`, `not-member` and `staff` are drawn by the
  * frame.
  *
  * DriveRush staff are not let in (owner, 2026-11-28): they create a school,
@@ -17,6 +18,10 @@ import {
   listSchoolEarnings,
 } from "~/database/billing/school";
 import { getSchoolDashboard } from "~/database/schools/dashboard";
+import {
+  type ClassOverview,
+  getClassOverview,
+} from "~/database/schools/progress";
 import { getSchoolProfile } from "~/database/schools/queries";
 import type { RequestContext } from "~/lib/auth/require.server";
 import { mediaUrl } from "~/lib/board/school-catalog";
@@ -53,6 +58,7 @@ export async function loadSchool(
   // error), and the profile and bank list are dropped for anyone who does
   // not manage the school.
   const earningsRead = settle(listSchoolEarnings(supabase, schoolId));
+  const classRead = settle(getClassOverview(supabase, schoolId));
   const [dashboard, profileRead, passInfoRead, bankList] = await Promise.all([
     getSchoolDashboard(supabase, {
       schoolId,
@@ -79,6 +85,7 @@ export async function loadSchool(
   const profile = canManage ? unwrap(profileRead) : null;
   const passInfo = unwrap(passInfoRead);
   const earnings: Promise<EarningRow[]> = earningsRead.then(unwrap);
+  const classOverview: Promise<ClassOverview> = classRead.then(unwrap);
   const banks = canManage ? bankList : [];
   // Logos are shown from Storage by their public URL.
   const base = process.env.SUPABASE_URL ?? "";
@@ -94,6 +101,7 @@ export async function loadSchool(
     profile,
     passInfo,
     earnings,
+    classOverview,
     paymentsOn,
     banks,
     logos: {

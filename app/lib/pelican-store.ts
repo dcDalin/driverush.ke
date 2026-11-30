@@ -35,6 +35,7 @@ import {
   type PelicanUserSettings,
 } from "./pelican-settings";
 import { bumpPracticeStreak } from "./practice-streak";
+import { emitEvent } from "./progress/events/emit";
 import {
   BUZZ,
   buzz,
@@ -207,6 +208,8 @@ type PelicanState = {
    * exit, fresh Start, or settings/progress reset. `null` means no save.
    */
   inProgressRun: InProgressRun | null;
+  /** When progress was last reset (ms): older boxes from another phone stay gone. */
+  resetAt?: number;
   // ---- transient ----
   board: ImageFocusData | null;
   assetStatus: AssetStatus;
@@ -360,7 +363,10 @@ export const usePelicanStore = create<PelicanState>()(
         }
       },
       resetSettings: () => get().setSetting({ ...DEFAULT_PELICAN_SETTINGS }),
-      resetProgress: () => set({ progress: {}, inProgressRun: null }),
+      resetProgress: () => {
+        emitEvent("progress_reset", { payload: { store: "pelican" } });
+        set({ progress: {}, inProgressRun: null, resetAt: Date.now() });
+      },
 
       setSettingsOpen: (open) => {
         set({ settingsOpen: open });
@@ -529,6 +535,17 @@ export const usePelicanStore = create<PelicanState>()(
           scope: get().runScope.kind,
           miss_tip: r === "missed" ? missTip(region).source : undefined,
         });
+        // Signs are counted by their code; one without a code is not a road sign.
+        if (region.code) {
+          emitEvent("sign_graded", {
+            sign: region.code,
+            payload: {
+              trainer: "pelican",
+              result: r,
+              box: Math.min(5, boxOf(progress, region.id)),
+            },
+          });
+        }
         if (r === "knew") {
           set((s) => ({
             runRecalled: s.runRecalled.includes(region.id)
@@ -726,6 +743,7 @@ export const usePelicanStore = create<PelicanState>()(
         settings: s.settings,
         progress: s.progress,
         inProgressRun: s.inProgressRun,
+        resetAt: s.resetAt,
       }),
       // Settings/defaults churned a lot during early dev — for any saved blob
       // older than v6, drop prefs back to the current defaults but keep the

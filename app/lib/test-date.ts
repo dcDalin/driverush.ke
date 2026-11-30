@@ -30,6 +30,8 @@ export type TestRecord = {
   result?: TestResult;
   /** The day the result was given. */
   resultDay?: string;
+  /** When this card was last changed (ms): the latest wins across phones. */
+  updatedAt?: number;
 };
 
 export type TestCardStage = "date" | "result";
@@ -142,7 +144,10 @@ export function readTestRecord(): TestRecord {
 
 function writeTestRecord(record: TestRecord) {
   try {
-    window.localStorage.setItem(TEST_KEY, JSON.stringify(record));
+    window.localStorage.setItem(
+      TEST_KEY,
+      JSON.stringify({ ...record, updatedAt: Date.now() }),
+    );
   } catch {
     // Private mode or full storage: the card asks again next visit.
   }

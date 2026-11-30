@@ -11,6 +11,8 @@
  */
 import { useFetcher } from "react-router";
 
+import { refuseOffline } from "~/lib/offline/use-online";
+
 export function useInlineAction(key: string, action?: string) {
   const fetcher = useFetcher({ key });
   const pending =
@@ -25,6 +27,8 @@ export function useInlineAction(key: string, action?: string) {
     busy: fetcher.state !== "idle",
     sent: (intent: string) => pending === intent && !refused,
     submit: (fields: Record<string, string>) =>
-      fetcher.submit(fields, { method: "POST", action }),
+      refuseOffline()
+        ? Promise.resolve()
+        : fetcher.submit(fields, { method: "POST", action }),
   };
 }

@@ -96,7 +96,7 @@ export default function SchoolStudents() {
                 With the school
               </TableHead>
               <TableHead className="hidden text-right md:table-cell">
-                Levels
+                Readiness
               </TableHead>
               <TableHead className="hidden text-right md:table-cell">
                 Signs
@@ -121,7 +121,7 @@ export default function SchoolStudents() {
                   <span className="block truncate text-[12.5px] text-ink-3 sm:hidden">
                     {branchName(s.branchId)}
                     {s.summary
-                      ? ` · ${s.summary.levels} ${s.summary.levels === 1 ? "level" : "levels"} · ${s.summary.signsMastered} ${s.summary.signsMastered === 1 ? "sign" : "signs"}`
+                      ? ` · ${s.summary.readiness}% ready · ${s.summary.levels} ${s.summary.levels === 1 ? "level" : "levels"} · ${s.summary.signsMastered} ${s.summary.signsMastered === 1 ? "sign" : "signs"}`
                       : ""}
                   </span>
                   <span className="mt-1 flex flex-wrap gap-1.5 sm:hidden">
@@ -153,7 +153,7 @@ export default function SchoolStudents() {
                   )}
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums md:table-cell">
-                  {s.summary ? s.summary.levels : "–"}
+                  {s.summary ? `${s.summary.readiness}%` : "–"}
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums md:table-cell">
                   {s.summary ? s.summary.signsMastered : "–"}

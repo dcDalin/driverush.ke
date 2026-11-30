@@ -86,29 +86,31 @@ already joined is refused (`already_linked`).
 - A school can release a student (`released`; the learner keeps the pass),
   withdraw a pending invite, or move a student between branches it works in.
   The learner can leave (`left`). A pass that ends leaves the link `active`.
-- The school sees, through `school_student_progress`, only its own track of
-  an enrolled learner (and the shared stores), and only its own pass,
-  running or ended. Never another school's, or which track is chosen.
+- The school sees, through `school_student_progress`, `school_roster`,
+  `school_student_detail` and `school_class_overview`, only its own track of
+  an enrolled learner (and signs, practice time and the test from their own
+  track), and only its own pass, running or ended. Never another school's,
+  or which track is chosen.
 
 ## Functions a client can call
 
-| Function                                                                                                                                                                       | Who                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `my_entitlement()`, `my_tracks()`, `choose_track`                                                                                                                              | the learner                             |
-| `learner_accept_school_link`, `learner_decline_school_link`, `learner_leave_school`                                                                                            | the learner the link is for             |
-| `school_add_student`, `school_release_student`, `school_cancel_student_invite`, `school_move_student_branch`, `school_student_progress`                                        | owner, admin of the branch, staff       |
-| `school_members_list`                                                                                                                                                          | owner, admins, staff                    |
-| `school_create_branch`, `school_update_branch`, `school_add_admin`, `school_set_admin_branches`, `school_remove_admin`, `school_cancel_member_invite`                          | owner, staff                            |
-| `admin_create_school`, `admin_set_school_status`, `admin_transfer_school_owner`                                                                                                | DriveRush su or admin                   |
-| `school_update_profile`, `school_update_branch_details`                                                                                                                        | owner, staff                            |
-| `admin_publish_livery`, `admin_retire_livery`, `admin_livery_draft_get`, `admin_set_sponsorship`, `admin_end_sponsorship`                                                      | DriveRush su or admin                   |
-| `admin_list_schools` (one page, searched and filtered), `admin_hand_over_school` (owner by email, optionally keeping the old owner as an admin; a school in `setup` goes live) | DriveRush su or admin                   |
-| `school_pass_info`, `school_earnings`                                                                                                                                          | owner, admins (their branches), staff   |
-| `school_set_pass_price`                                                                                                                                                        | owner only                              |
-| `school_request_bank`                                                                                                                                                          | the server only (after its owner check) |
-| `admin_set_school_payments`, `admin_review_bank`, `admin_list_bank_requests`, `admin_list_payments`, `admin_payment_totals`                                                    | DriveRush su or admin                   |
-| `board_schools()`                                                                                                                                                              | anyone, guests included                 |
-| `grant_platform_role`, `revoke_platform_role`                                                                                                                                  | DriveRush su                            |
+| Function                                                                                                                                                                                                   | Who                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `my_entitlement()`, `my_tracks()`, `choose_track`                                                                                                                                                          | the learner                             |
+| `learner_accept_school_link`, `learner_decline_school_link`, `learner_leave_school`                                                                                                                        | the learner the link is for             |
+| `school_add_student`, `school_release_student`, `school_cancel_student_invite`, `school_move_student_branch`, `school_student_progress`, `school_roster`, `school_student_detail`, `school_class_overview` | owner, admin of the branch, staff       |
+| `school_members_list`                                                                                                                                                                                      | owner, admins, staff                    |
+| `school_create_branch`, `school_update_branch`, `school_add_admin`, `school_set_admin_branches`, `school_remove_admin`, `school_cancel_member_invite`                                                      | owner, staff                            |
+| `admin_create_school`, `admin_set_school_status`, `admin_transfer_school_owner`                                                                                                                            | DriveRush su or admin                   |
+| `school_update_profile`, `school_update_branch_details`                                                                                                                                                    | owner, staff                            |
+| `admin_publish_livery`, `admin_retire_livery`, `admin_livery_draft_get`, `admin_set_sponsorship`, `admin_end_sponsorship`                                                                                  | DriveRush su or admin                   |
+| `admin_list_schools` (one page, searched and filtered), `admin_hand_over_school` (owner by email, optionally keeping the old owner as an admin; a school in `setup` goes live)                             | DriveRush su or admin                   |
+| `school_pass_info`, `school_earnings`                                                                                                                                                                      | owner, admins (their branches), staff   |
+| `school_set_pass_price`                                                                                                                                                                                    | owner only                              |
+| `school_request_bank`                                                                                                                                                                                      | the server only (after its owner check) |
+| `admin_set_school_payments`, `admin_review_bank`, `admin_list_bank_requests`, `admin_list_payments`, `admin_payment_totals`                                                                                | DriveRush su or admin                   |
+| `board_schools()`                                                                                                                                                                                          | anyone, guests included                 |
+| `grant_platform_role`, `revoke_platform_role`                                                                                                                                                              | DriveRush su                            |
 
 ## Tables a client can read
 
@@ -153,8 +155,10 @@ Errors: `42501` refused (wrong caller), `P0001` a business rule (`admin_limit`,
 Progress rows (`learner_progress.data`) hold `{ "json": <the store's saved
 value> }`, the localStorage value of that store, one row per track and store.
 The app syncs them (`app/lib/progress/`: the board on the chosen track, the
-rest on the own track); `app/database/schools/progress-summary.ts` reads them
-for the dashboard.
+rest on the own track). The phone also sends each attempt as an event
+(`record_learner_events`), and the database builds progress tables from
+both; dashboards read those tables, never the saved rows
+(`app/database/schools/progress.ts`).
 
 ## Trying it locally
 

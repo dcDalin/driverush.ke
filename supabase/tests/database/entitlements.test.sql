@@ -86,14 +86,14 @@ select is(tests.value_as('otp:' || pg_temp.w('su'), 'select private.is_staff()')
 -- ── School progress: its own track, by branch ──────────────────────────
 select tests.run_as(pg_temp.w('owner_a'), format('select public.school_release_student(%L)', (select id from inv)));
 insert into public.learner_progress (user_id, track_id, store, data)
-values (pg_temp.w('learner_a1')::uuid, private.ensure_own_track(pg_temp.w('learner_a1')::uuid), 'board', '{"on": "own"}'),
-       (pg_temp.w('learner_a1')::uuid, pg_temp.w('track_a1')::uuid, 'board', '{"on": "school"}');
+values (pg_temp.w('learner_a1')::uuid, private.ensure_own_track(pg_temp.w('learner_a1')::uuid), 'board', '{"json": {"state": {"learned": ["lv:roads"]}}}'),
+       (pg_temp.w('learner_a1')::uuid, pg_temp.w('track_a1')::uuid, 'board', '{"json": {"state": {"learned": ["lv:roads", "lv:lines"]}}}');
 select is(tests.value_as(pg_temp.w('owner_a'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))), '2',
   'the owner sees every enrolled learner''s progress');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select string_agg(progress ->> ''streak'', '','') from public.school_student_progress(%L)', pg_temp.w('school_a'))),
-  '{"who": "learner_a1"}', 'a branch admin sees only their branch''s learner, with the shared stores');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select progress ->> ''board'' from public.school_student_progress(%L)', pg_temp.w('school_a'))),
-  '{"on": "school"}', 'the board comes from the school''s own track, never the learner''s own');
+select is(tests.value_as(pg_temp.w('admin_a1'), format('select string_agg(user_id::text, '','') from public.school_student_progress(%L)', pg_temp.w('school_a'))),
+  pg_temp.w('learner_a1'), 'a branch admin sees only their branch''s learner');
+select is(tests.value_as(pg_temp.w('admin_a1'), format('select levels_done from public.school_student_progress(%L)', pg_temp.w('school_a'))),
+  '2', 'the board comes from the school''s own track, never the learner''s own');
 select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_student_progress(%L, %L)', pg_temp.w('school_a'), pg_temp.w('a2'))), '0',
   'asking for another branch returns nothing');
 

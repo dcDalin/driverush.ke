@@ -1,0 +1,194 @@
+/**
+ * `/console/learners/:userId`: one learner in full (owner, 2026-11-30):
+ * who they are, each of their tracks (their own and one per school they
+ * paid; `?track=`) with its practice, and their payments. Read only.
+ */
+import { data, Link, useLocation, useSearchParams } from "react-router";
+
+import { Icon } from "~/components/brand/icon";
+import { ArrowLeftIcon } from "~/components/brand/icons";
+import { PageHeader, Section } from "~/components/console/shell";
+import { LearnerProgress } from "~/components/progress/learner-progress";
+import { FrameError } from "~/components/school/frame-error";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { getLearnerDetail } from "~/database/console/learners";
+import { getRequestClient } from "~/lib/auth/require.server";
+import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { cachedClientLoader } from "~/lib/offline/client-cache";
+
+import type { Route } from "./+types/learner";
+
+const DATE = new Intl.DateTimeFormat("en-KE", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Africa/Nairobi",
+});
+const KES = new Intl.NumberFormat("en-KE", {
+  style: "currency",
+  currency: "KES",
+  maximumFractionDigits: 0,
+});
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  const who =
+    loaderData && "learner" in loaderData
+      ? (loaderData.learner.full_name ?? loaderData.learner.email)
+      : "Learner";
+  return [
+    { title: `${who} | Console | DriveRush` },
+    { name: "robots", content: "noindex" },
+  ];
+}
+
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const context = await getRequestClient(request);
+  const gate = await consoleGate(context);
+  const { supabase, headers } = context;
+  if (!gate.ok) return data(GATED, { headers });
+  const detail = await getLearnerDetail(supabase, params.userId);
+  if (!detail) throw data(null, { status: 404, headers });
+  return data(detail, { headers });
+}
+
+/** Offline, the last answer stays on screen (`cachedClientLoader`). */
+export const clientLoader = (args: Route.ClientLoaderArgs) =>
+  cachedClientLoader(args);
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  return <FrameError error={error} />;
+}
+
+export default function ConsoleLearner({ loaderData }: Route.ComponentProps) {
+  const { search } = useLocation();
+  const [params, setParams] = useSearchParams();
+  if ("gated" in loaderData) return null;
+  const { learner, tracks, payments, chosen_track_id } = loaderData;
+  const asked = params.get("track");
+  const track =
+    tracks.find((t) => t.track_id === asked) ??
+    tracks.find((t) => t.track_id === chosen_track_id) ??
+    tracks[0];
+  // The list's filters ride along, but not this page's own `track`.
+  const back = new URLSearchParams(search);
+  back.delete("track");
+  const backSearch = back.toString();
+  return (
+    <>
+      <Button asChild variant="quiet" size="sm" className="self-start">
+        <Link
+          to={`/console/learners${backSearch ? `?${backSearch}` : ""}`}
+          prefetch="intent"
+        >
+          <Icon icon={ArrowLeftIcon} size={16} />
+          All learners
+        </Link>
+      </Button>
+      <PageHeader
+        title={learner.full_name ?? learner.email}
+        description={[
+          learner.full_name ? learner.email : null,
+          `joined ${DATE.format(new Date(learner.joined_at))}`,
+          learner.last_sign_in_at
+            ? `last signed in ${DATE.format(new Date(learner.last_sign_in_at))}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      />
+      {tracks.length > 1 ? (
+        <Tabs
+          value={track?.track_id}
+          onValueChange={(next) =>
+            setParams(
+              (before) => {
+                const after = new URLSearchParams(before);
+                after.set("track", next);
+                return after;
+              },
+              { replace: true, preventScrollReset: true },
+            )
+          }
+        >
+          <TabsList className="flex-wrap">
+            {tracks.map((t) => (
+              <TabsTrigger key={t.track_id} value={t.track_id}>
+                {t.school_name ?? "Own progress"}
+                {t.track_id === chosen_track_id ? " (in use)" : ""}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      ) : null}
+      {track ? (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {track.pass_running ? (
+              <Badge variant="green">
+                Pass running
+                {track.pass_ends_at
+                  ? ` to ${DATE.format(new Date(track.pass_ends_at))}`
+                  : ""}
+              </Badge>
+            ) : track.pass_ends_at ? (
+              <Badge variant="outline">
+                Pass ended {DATE.format(new Date(track.pass_ends_at))}
+              </Badge>
+            ) : (
+              <Badge variant="outline">No pass</Badge>
+            )}
+            {track.school_name && track.joined_at ? (
+              <Badge variant="outline">
+                Joined {track.school_name}{" "}
+                {DATE.format(new Date(track.joined_at))}
+              </Badge>
+            ) : null}
+          </div>
+          <LearnerProgress summary={track.summary} detail={track.detail} />
+        </>
+      ) : null}
+      <Section
+        title="Payments"
+        description="Every pass they started to pay for."
+      >
+        {payments.length === 0 ? (
+          <p className="m-0 rounded-lg border border-dashed border-line px-4 py-6 text-center text-[14px] text-ink-3">
+            No payments.
+          </p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+            {payments.map((p) => (
+              <li
+                key={p.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[14px]"
+              >
+                <span>
+                  {DATE.format(new Date(p.created_at))} ·{" "}
+                  {p.school_name ?? "Own pass"}
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="tabular-nums">
+                    {KES.format(p.amount_kes)}
+                  </span>
+                  <Badge
+                    variant={
+                      p.status === "succeeded"
+                        ? "green"
+                        : p.status === "pending"
+                          ? "amber"
+                          : "outline"
+                    }
+                  >
+                    {p.status}
+                  </Badge>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </>
+  );
+}

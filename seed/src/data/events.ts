@@ -1,0 +1,440 @@
+/**
+ * Each demo learner's practice as the phone records it (owner, 2026-11-30):
+ * level opens and completions, driving attempts with their mistakes, mock
+ * tests, signs graded and time spent, over the last few weeks. Worked out
+ * from the learner's ordinal so every run gives the same story, and shaped
+ * by one of five kinds of learner the dashboards must tell apart:
+ *
+ *   steady    practises most days, about half way through the course
+ *   inactive  made a start, then has not practised for over a week
+ *   stuck     keeps failing the next driving task
+ *   ready     through the course with good stars: ready for the test
+ *   new       started a day or two ago
+ *
+ * The seed sends these through the same insert the phone uses
+ * (`private.ingest_learner_events`), so the tables are built the real way.
+ */
+import { COURSE_LEVELS, learnedKey, type Level } from "~/lib/board/curriculum";
+import { kenyaDay } from "~/lib/daily-drive";
+import { LEVEL_REVISIONS } from "~/lib/progress/catalog-revisions.gen";
+
+import { hashFraction01 } from "./progress";
+
+export type Practice = "steady" | "inactive" | "stuck" | "ready" | "new";
+
+/** Learners the dashboards' screenshots and tests count on. */
+const NAMED: Readonly<Record<string, Practice>> = {
+  "baraka@learner.test": "ready",
+  "cynthia@learner.test": "stuck",
+  "joy@learner.test": "inactive",
+  "kevin@learner.test": "steady",
+  "lilian@learner.test": "steady",
+  "samuel@learner.test": "new",
+  "tabitha@learner.test": "ready",
+  "victor@learner.test": "stuck",
+  "winnie@learner.test": "inactive",
+};
+const POOL: readonly Practice[] = [
+  "steady",
+  "steady",
+  "inactive",
+  "stuck",
+  "ready",
+  "new",
+];
+
+export function practiceFor(email: string, ordinal: number): Practice {
+  return (
+    NAMED[email] ??
+    POOL[Math.floor(hashFraction01(ordinal, "practice") * POOL.length)] ??
+    "steady"
+  );
+}
+
+/** One event as the phone sends it, before the seed picks its track. */
+export type SeedEvent = {
+  id: string;
+  kind:
+    | "level_started"
+    | "level_completed"
+    | "task_attempt"
+    | "mock_finished"
+    | "sign_graded"
+    | "practice_time";
+  at: number;
+  level?: string;
+  challenge?: string;
+  sign?: string;
+  rev?: number;
+  payload: Record<string, unknown>;
+  app: string;
+  device: string;
+  session: string;
+};
+
+export type PracticePlan = {
+  practice: Practice;
+  events: SeedEvent[];
+  /** Each level finished, in course order, with when. */
+  done: { level: Level; at: number; stars?: number }[];
+  /** The Nairobi days practised, oldest first. */
+  days: string[];
+};
+
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+const NAIROBI_MS = 3 * 60 * MINUTE;
+const FAULTS = [
+  "solid_line",
+  "kerb",
+  "roundabout_lane_change",
+  "wrong_lane",
+  "stop_line",
+  "exit_lane",
+  "missed_exit",
+  "wrong_exit",
+] as const;
+
+/** A uuid made from the learner and a counter, so reruns give the same ids. */
+function seededId(ordinal: number, n: number) {
+  const hex = (salt: string) =>
+    Math.floor(hashFraction01(ordinal * 100_000 + n, salt) * 0xffffffff)
+      .toString(16)
+      .padStart(8, "0");
+  const a = hex("a");
+  const b = hex("b");
+  const c = hex("c");
+  const d = hex("d");
+  return `${a}-${b.slice(0, 4)}-4${b.slice(5, 8)}-a${c.slice(1, 4)}-${c.slice(4)}${d}`;
+}
+
+/** Index of the first driving level at or after `from`. */
+function nextDrive(from: number) {
+  for (let i = from; i < COURSE_LEVELS.length; i += 1)
+    if (COURSE_LEVELS[i]?.kind === "drive") return i;
+  return COURSE_LEVELS.length;
+}
+
+function shape(practice: Practice, f: (salt: string) => number) {
+  const n = COURSE_LEVELS.length;
+  switch (practice) {
+    case "steady":
+      return {
+        levels: Math.round(n * (0.45 + f("lv") * 0.2)),
+        firstAgo: 24,
+        lastAgo: 0,
+        everyDay: 0.75,
+      };
+    case "inactive":
+      return {
+        levels: Math.round(n * (0.15 + f("lv") * 0.2)),
+        firstAgo: 30,
+        lastAgo: 9 + Math.floor(f("gap") * 10),
+        everyDay: 0.6,
+      };
+    case "stuck":
+      return {
+        levels: nextDrive(Math.round(n * (0.3 + f("lv") * 0.2))),
+        firstAgo: 20,
+        lastAgo: 0,
+        everyDay: 0.7,
+      };
+    case "ready":
+      return { levels: n, firstAgo: 35, lastAgo: 0, everyDay: 0.85 };
+    case "new":
+      return {
+        levels: 2 + Math.floor(f("lv") * 4),
+        firstAgo: 1,
+        lastAgo: 0,
+        everyDay: 1,
+      };
+  }
+}
+
+/** The learner's practice, ending at `now`. */
+export function practicePlan(
+  email: string,
+  ordinal: number,
+  signCodes: readonly string[],
+  now = Date.now(),
+): PracticePlan {
+  const practice = practiceFor(email, ordinal);
+  const f = (salt: string) => hashFraction01(ordinal, salt);
+  const { levels, firstAgo, lastAgo, everyDay } = shape(practice, f);
+  const device = seededId(ordinal, 0);
+  let counter = 1;
+  const events: SeedEvent[] = [];
+  const add = (
+    e: Omit<SeedEvent, "id" | "app" | "device" | "session">,
+    session: string,
+  ) =>
+    events.push({
+      ...e,
+      id: seededId(ordinal, counter++),
+      app: "seed",
+      device,
+      session,
+    });
+
+  // The days practised: the first and last always, most in between.
+  const ago: number[] = [];
+  for (let d = firstAgo; d >= lastAgo; d -= 1)
+    if (
+      d === firstAgo ||
+      d === lastAgo ||
+      hashFraction01(ordinal * 1000 + d, "day") < everyDay
+    )
+      ago.push(d);
+
+  const today = Date.parse(`${kenyaDay(now)}T00:00:00Z`) - NAIROBI_MS;
+  const done: PracticePlan["done"] = [];
+  const boxes = new Map<string, number>();
+  let next = 0;
+  for (const [k, d] of ago.entries()) {
+    const session = seededId(ordinal, 50_000 + d);
+    // Evenings, 5 to 8 pm Nairobi; today, the last few hours.
+    let t =
+      d === 0
+        ? now - 3 * 60 * MINUTE + Math.floor(f(`t${d}`) * 60) * MINUTE
+        : today -
+          d * DAY +
+          (17 * 60 +
+            Math.floor(hashFraction01(ordinal * 1000 + d, "t") * 120)) *
+            MINUTE;
+    const start = t;
+    // Levels for this day, so the course is spread over the days practised.
+    const until = Math.round((levels * (k + 1)) / ago.length);
+    for (; next < until; next += 1) {
+      const level = COURSE_LEVELS[next];
+      if (!level) break;
+      const rev = LEVEL_REVISIONS[level.id] ?? 1;
+      add(
+        { kind: "level_started", at: t, level: level.id, rev, payload: {} },
+        session,
+      );
+      t += MINUTE;
+      let stars: number | undefined;
+      if (level.kind === "drive") {
+        const g = (salt: string) => hashFraction01(ordinal * 100 + next, salt);
+        const fails = Math.floor(g("fails") * (practice === "ready" ? 2 : 3));
+        for (let i = 0; i < fails; i += 1) {
+          const rule =
+            FAULTS[Math.floor(g(`rule${i}`) * FAULTS.length)] ?? "kerb";
+          add(
+            {
+              kind: "task_attempt",
+              at: t,
+              level: level.id,
+              challenge: level.challenge,
+              rev,
+              payload: {
+                context: "level",
+                outcome: g(`o${i}`) < 0.6 ? "stopped" : "missed",
+                stars: 0,
+                score: 0,
+                ms: 20_000 + Math.floor(g(`m${i}`) * 40_000),
+                clean: false,
+                hinted: false,
+                faults: [{ rule, sev: "serious" }],
+              },
+            },
+            session,
+          );
+          t += 2 * MINUTE;
+        }
+        stars =
+          practice === "ready"
+            ? 2 + Math.round(g("stars"))
+            : 1 + Math.floor(g("stars") * 3);
+        const small = stars < 3 ? [{ rule: "wrong_lane", sev: "small" }] : [];
+        add(
+          {
+            kind: "task_attempt",
+            at: t,
+            level: level.id,
+            challenge: level.challenge,
+            rev,
+            payload: {
+              context: "level",
+              outcome: "passed",
+              stars,
+              score: 300 + stars * 200 + Math.floor(g("score") * 100),
+              ms: 30_000 + Math.floor(g("ms") * 60_000),
+              clean: small.length === 0,
+              hinted: false,
+              faults: small,
+            },
+          },
+          session,
+        );
+        t += 2 * MINUTE;
+      } else {
+        t += (level.kind === "watch" ? 4 : 2) * MINUTE;
+      }
+      add(
+        {
+          kind: "level_completed",
+          at: t,
+          level: level.id,
+          rev,
+          payload: { kind: level.kind },
+        },
+        session,
+      );
+      done.push({ level, at: t, ...(stars === undefined ? {} : { stars }) });
+      t += MINUTE;
+    }
+
+    // Stuck: tries the next driving task, and fails, on the last few days.
+    if (practice === "stuck" && k >= ago.length - 3) {
+      const level = COURSE_LEVELS[levels];
+      if (level?.kind === "drive") {
+        for (let i = 0; i < 2; i += 1) {
+          add(
+            {
+              kind: "task_attempt",
+              at: t,
+              level: level.id,
+              challenge: level.challenge,
+              rev: LEVEL_REVISIONS[level.id] ?? 1,
+              payload: {
+                context: "level",
+                outcome: i === 0 ? "stopped" : "missed",
+                stars: 0,
+                score: 0,
+                ms: 25_000,
+                clean: false,
+                hinted: false,
+                faults: [
+                  {
+                    rule: FAULTS[(k + i) % FAULTS.length] ?? "kerb",
+                    sev: "serious",
+                  },
+                ],
+              },
+            },
+            session,
+          );
+          t += 3 * MINUTE;
+        }
+      }
+    }
+
+    // Ready: a mock test most days in the last week.
+    if (
+      practice === "ready" &&
+      d <= 6 &&
+      hashFraction01(ordinal * 1000 + d, "mock") < 0.6
+    ) {
+      const clean =
+        3 + Math.floor(hashFraction01(ordinal * 1000 + d, "clean") * 3);
+      add(
+        {
+          kind: "mock_finished",
+          at: t,
+          level: "mock-test",
+          payload: { total: 5, clean },
+        },
+        session,
+      );
+      t += 8 * MINUTE;
+    }
+
+    add(
+      {
+        kind: "practice_time",
+        at: t,
+        payload: {
+          surface: "board",
+          seconds: Math.min(1800, Math.round((t - start) / 1000) + 60),
+        },
+      },
+      session,
+    );
+
+    // Signs on about half the days: a few graded in the Pelican trainer.
+    if (
+      signCodes.length > 0 &&
+      hashFraction01(ordinal * 1000 + d, "signs") < 0.5
+    ) {
+      const count =
+        5 + Math.floor(hashFraction01(ordinal * 1000 + d, "count") * 8);
+      const signStart = t;
+      for (let i = 0; i < count; i += 1) {
+        const code = signCodes[(ordinal * 7 + k * 5 + i) % signCodes.length];
+        if (!code) continue;
+        const knew = hashFraction01(ordinal * 1000 + d * 50 + i, "knew") < 0.7;
+        const box = knew ? Math.min(5, (boxes.get(code) ?? 0) + 1) : 0;
+        boxes.set(code, box);
+        t += 20_000;
+        add(
+          {
+            kind: "sign_graded",
+            at: t,
+            sign: code,
+            payload: {
+              trainer: "pelican",
+              result: knew ? "knew" : "missed",
+              box,
+            },
+          },
+          session,
+        );
+      }
+      add(
+        {
+          kind: "practice_time",
+          at: t,
+          payload: {
+            surface: "pelican",
+            seconds: Math.round((t - signStart) / 1000) + 30,
+          },
+        },
+        session,
+      );
+    }
+  }
+
+  return {
+    practice,
+    events,
+    done,
+    days: ago.map((d) => kenyaDay(today - d * DAY + 12 * 60 * MINUTE)),
+  };
+}
+
+/** The board store as the phone saves it, with these levels done. */
+export function boardBlob(done: PracticePlan["done"]) {
+  const learned: string[] = [];
+  const bestStars: Record<string, number> = {};
+  for (const { level, stars } of done) {
+    if (level.kind === "drive") bestStars[level.challenge] = stars ?? 1;
+    else if (level.kind === "watch") learned.push(level.lesson);
+    else learned.push(learnedKey(level));
+  }
+  return {
+    state: {
+      learned,
+      bestStars,
+      progress: {},
+      bestScores: {},
+      places: {},
+      homes: {},
+    },
+    version: 1,
+  };
+}
+
+/** The streak store as the phone saves it, from the days practised. */
+export function streakBlob(days: readonly string[]) {
+  let run = 0;
+  let best = 0;
+  let prev: number | undefined;
+  for (const day of days) {
+    const n = Math.round(Date.parse(`${day}T00:00:00Z`) / DAY);
+    run = prev !== undefined && n === prev + 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = n;
+  }
+  return { days: run, best, lastDay: days.at(-1) ?? null };
+}

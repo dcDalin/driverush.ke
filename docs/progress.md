@@ -1,0 +1,215 @@
+# Learner progress
+
+How a learner's practice gets from their phone into the database, and what
+schools and DriveRush staff read from it (owner, 2026-11-30). Offline first,
+with no sync engine: the phone works without a connection and its practice
+reaches the server exactly once, whenever a connection appears.
+
+## 1. The picture
+
+```
+phone                                         database
+-----                                         --------
+stores (localStorage)  -- saved whole -->     learner_progress  (the device copy)
+   |                                               | trigger: raise the tables, never lower
+   | emit                                          v
+   v                                          learner_events --> progress tables
+outbox (IndexedDB) -- record_learner_events -->     (levels, tasks, mistakes, signs,
+                                                     mocks, days, one summary a track)
+                                                          |
+                              school reads <--------------+--------------> staff reads
+```
+
+- **The stores stay the working copy.** The board, both sign trainers, the
+  streak, the test card: all read and write localStorage, as before. Each is
+  still saved whole to `learner_progress` (the copy a new phone starts from).
+- **Every moment of practice is also an event** with its own id: a level
+  opened or finished, an attempt at a driving task (with its mistakes), a mock
+  test, a sign graded, time practised, a reset, a locked level met. The
+  database builds real tables from them.
+- **The saved stores are a floor.** A trigger folds what a saved store shows
+  (levels done, best stars, mock best, sign boxes, streak, test date) into the
+  tables, raising and never lowering. That covers progress from before events,
+  old app builds, and the board copied to a school's track when a learner pays
+  ("done before joining").
+
+## 2. The course catalog
+
+The tables count against a catalog of the course kept in the database
+(`supabase/schemas/progress/tables/catalog.sql`): courses, units, levels,
+driving tasks and signs. It is built from the code, never typed by hand:
+
+```bash
+npm run catalog:build
+```
+
+writes `supabase/catalog/catalog.json` (committed), `supabase/seeds/catalog.sql`
+and `app/lib/progress/catalog-revisions.gen.ts`. A unit test fails when the
+code and the file differ. Deploys load it (`scripts/catalog-push.ts`, a step in
+`deploy.yml`), as do `db:reset` and both seeds.
+
+- A level's **revision** goes up only when what it teaches changes (a hash of
+  its material fields). Old completions stay; the student page says "updated
+  since".
+- A level that leaves the course is **retired**, never deleted: it drops out of
+  readiness and the funnel, and stays in a learner's history.
+- A renamed or split level keeps its old id as an **alias** (`formerly` in
+  `app/lib/board/curriculum.ts`), so events and saved stores with the old id
+  still count.
+
+How to change a level: `docs/schools/changing-things.md`, section 7b.
+
+## 3. Events
+
+Kinds: `level_started`, `level_completed`, `task_attempt`, `mock_finished`,
+`sign_graded`, `practice_time`, `paywall_seen`, `progress_reset`.
+
+- Made by `emitEvent` (`app/lib/progress/events/emit.ts`), the only part the
+  stores import. It stamps an id, the time, the account and the track. Board
+  events (time on the board included) go on the board's track; everything
+  else on the learner's own track.
+- Sent by `record_learner_events(sent_at, events)`
+  (`supabase/schemas/progress/functions/record_learner_events.sql`). Each
+  event is accepted or refused with a reason (`bad_event`, `wrong_user`,
+  `too_old`, `bad_track`, `track_ended`, `no_account`). An id already stored
+  is accepted again and changes nothing, so a resend is always safe.
+- The server corrects the phone's clock from `sent_at`, refuses events older
+  than 60 days, clamps future times, and accepts a school track only if its
+  pass ran when the event happened.
+- Caps: 200 events and 256 KB a batch, 3,000 events an hour a learner. Over
+  the hourly cap, events are left out of both lists and `retry_after_s` says
+  when to try again.
+- Raw events are kept 180 days; their totals are kept for good.
+
+### The outbox (`app/lib/progress/events/outbox.ts`)
+
+| Case                                 | What happens                                                                        |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| Offline for days                     | Kept in IndexedDB, up to 5,000 events and 60 days                                   |
+| Storage full                         | Practice time and level opens go first; attempts and completions stay               |
+| No IndexedDB (private mode)          | A queue of 300 in localStorage                                                      |
+| Page closed before saving            | What is in memory spills to localStorage on `pagehide`, and moves in next time      |
+| Two tabs                             | One sends at a time (a Web Lock); the ids make a double send harmless               |
+| Answer lost                          | The same ids go again; the server accepts them and changes nothing                  |
+| Server down or slow                  | Back off from 30 seconds to 15 minutes; a too-large batch is halved                 |
+| A bad event                          | Refused for good and dropped; it never blocks the queue                             |
+| Shared phone                         | Only the signed-in learner's events are sent; the rest wait for their owner         |
+| Guest, then sign-in                  | This visit's events become theirs; earlier visits' are dropped (the one-visit rule) |
+| Sign-out                             | A last send (3 seconds at most), then a new device id                               |
+| Pass ended or switched while offline | Events keep the track they were made on; the server takes them if the pass ran then |
+
+Sent at start, 30 seconds after practice, when the page is hidden and when the
+connection comes back (`flush-triggers.ts`). Time practised is the gaps between
+taps, each up to 60 seconds (3 minutes on a watched level), with no timers
+(`active-time.ts`).
+
+## 4. Several phones
+
+Two phones never wipe each other. When saved stores differ, they are merged
+(`app/lib/progress/merge.ts`): levels read are a union, best stars, scores and
+mock tests take the best, each review box the latest, the streak the latest
+day. A reset is a floor in time: what it cleared is not brought back from the
+other phone. Every rule gives the same answer in any order and when repeated
+(`merge.test.ts` checks it on generated cases).
+
+A phone pulls and merges when another one saves (a data-free message on the
+learner's private `user:<id>` realtime topic), when the tab comes back after a
+minute, and when the connection returns. The board refreshes only between
+drives, never mid-drive.
+
+## 5. Offline, screen by screen
+
+| Surface                               | Offline                                                                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Board, levels, signs trainers         | Work fully; practice queues up                                                                                                                   |
+| A paid pass                           | Kept on the phone per learner, so a running pass is never locked out; it lapses on the phone once it ends                                        |
+| `/pass`, joining a school, signing in | Need a connection                                                                                                                                |
+| School dashboard and console          | The last screen stays, with a banner; changes are refused, not queued; no live re-reads until back; a page never opened shows the offline screen |
+
+## 6. The tables and the summary
+
+`learner_level_progress`, `learner_task_progress`, `learner_rule_faults`,
+`learner_sign_progress`, `learner_mock_results`, `learner_daily_activity` and
+`learner_track_summary`
+(`supabase/schemas/progress/tables/learner_derived.sql`). Counts add up, bests
+take the best, firsts keep the first, so events may arrive in any order.
+
+Definitions, kept in `private.progress_limits()` and mirrored in
+`app/lib/progress/limits.ts` (a test keeps them equal):
+
+| Term               | Meaning                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Readiness          | Board levels done out of the course, a driving level counting its best stars out of 3; the same as the app's count (`test/db/progress-parity.test.ts`) |
+| Ready for the test | Readiness 80% or more                                                                                                                                  |
+| Stuck              | 3 failed tries at the next driving task since its last pass, or the same next level over 7 active days                                                 |
+| Not practising     | No practice for 7 days                                                                                                                                 |
+| Practice day       | A Nairobi calendar day with any practice; at most 8 hours count a day                                                                                  |
+| Streak             | Practice days in a row, checked when read (yesterday still counts today)                                                                               |
+| Mock pass          | 4 of 5 tasks driven clean                                                                                                                              |
+
+## 7. Who reads what
+
+Schools (`supabase/schemas/progress/functions/school_progress_reads.sql`):
+the roster, one student, the class overview. Board figures from the school's
+own track; signs, time and the test from the learner's own. Never another
+school's track or which pass the learner uses. An admin sees their branches
+only; a student outside them is not found. Practice tells the school's
+dashboard live (a data-free `progress` message on `school:<id>`, re-read at
+most every 30 seconds).
+
+Staff (`supabase/schemas/progress/functions/admin_progress.sql`): every
+learner, one learner in full, and the learning numbers. Staff only, on a
+password or Google session.
+
+### The numbers on Insights
+
+| Number              | Definition                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| Active              | Learners with a practice day in the window                                         |
+| Sign-ups            | Accounts made in the period (with a learner track)                                 |
+| Activated           | Of sign-ups at least a week old, those who finished 5 levels in their first week   |
+| Paid within 30 days | Of the period's sign-ups, those whose first settled payment came within 30 days    |
+| Paywall to pass     | Of learners who met a locked level in the period, those who paid within 7 days     |
+| Funnel              | Learners who finished each level, in course order                                  |
+| Retention           | Of each sign-up week, the share with a practice day in each of the next four weeks |
+| NTSA pass rate      | From the test card learners fill in (self-reported, with the number of results)    |
+| Days to ready       | Median days from first practice to 80% readiness                                   |
+
+PostHog keeps product analytics (screens, funnels of the app itself); these
+numbers are about learning and stay in our database.
+
+## 8. Nightly
+
+`GET /api/cron/nightly` (Vercel Cron) runs `progress_nightly()`: refreshes
+summaries a course change left stale, prunes raw events past 180 days, and
+writes yesterday's numbers to `platform_daily_stats`. Safe to run twice. A
+Supabase Edge Function is not needed for it: the job only touches the
+database, and the app already has one nightly route.
+
+## 9. Seeds
+
+`npm run db:seed` sends practice through the same insert the phone uses, for
+five kinds of learner (`seed/src/data/events.ts`): steady, not practising,
+stuck, ready, new. A school's pass is moved back two weeks so the school sees
+practice on its track.
+
+## 10. Privacy wording (draft for the owner)
+
+Shown today on `/pass`, before a learner pays a school: "{School} sees your
+board progress on this pass, your practice time, your road signs and your NTSA
+test date."
+
+Draft for the privacy page, not yet published:
+
+> **What a driving school sees.** When you get your pass through a driving
+> school, that school sees your progress on that pass: the board levels you
+> finish, your driving attempts and mistakes, your mock tests, the time you
+> practise, the road signs you know and your NTSA test date if you add it. It
+> never sees your payments, another school's pass, or your progress before
+> you joined it beyond what you had done by then. When your pass ends, the
+> school can still see that pass's progress, but nothing new.
+>
+> **What DriveRush keeps.** Your practice is kept on your account so you can
+> carry on from any phone. The detailed record of each attempt is deleted
+> after 180 days; the totals stay while you have an account. Deleting your
+> account deletes all of it.

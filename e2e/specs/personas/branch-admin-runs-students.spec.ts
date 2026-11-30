@@ -43,7 +43,7 @@ test("a branch admin joins, runs their students and leaves", async ({
   await expect(menu.getByRole("link", { name: "Money" })).toHaveCount(0);
 
   // Only Westlands: CBD's amina is not theirs.
-  await admin.goto(`${base}/students`);
+  await admin.goto(`${base}/students?tab=manage`);
   await expect(admin.getByText("brian@learner.test")).toBeVisible();
   await expect(admin.getByText("amina@learner.test")).toHaveCount(0);
 
@@ -52,7 +52,7 @@ test("a branch admin joins, runs their students and leaves", async ({
   await addStudent(admin, base, one);
   const a = freshEmail("class-a");
   const b = freshEmail("class-b");
-  await admin.goto(`${base}/students/add-many`);
+  await admin.goto(`${base}/students/add-many?tab=manage`);
   const many = admin.getByRole("dialog");
   await many.getByLabel("Emails").fill(`${a}\n${b}, not-an-email\n${a}`);
   await expect(many.getByText("2 emails found.")).toBeVisible();
@@ -71,7 +71,7 @@ test("a branch admin joins, runs their students and leaves", async ({
     .first()
     .click();
   await payOnPaystack(learner);
-  await admin.goto(`${base}/students`);
+  await admin.goto(`${base}/students?tab=manage`);
   await admin.reload();
   const row = admin.getByRole("listitem").filter({ hasText: one });
   await expect(row.getByText(/Paid until/)).toBeVisible();

@@ -1,0 +1,180 @@
+/**
+ * A school's students and how their practice is going, a page at a time:
+ * search, a branch, a "show" filter (needs attention, ready, pass ending)
+ * and a sort, all in the address (`school_roster` does the work). Each row
+ * opens the student's page.
+ */
+import { Link, useLocation, useNavigation } from "react-router";
+
+import { Icon } from "~/components/brand/icon";
+import { ChevronRightIcon } from "~/components/brand/icons";
+import { FilterBar } from "~/components/list/filter-bar";
+import { FilterSelect } from "~/components/list/filter-select";
+import { SearchInput } from "~/components/list/search-input";
+import { ReadinessBar } from "~/components/progress/learner-progress";
+import { Badge } from "~/components/ui/badge";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "~/components/ui/item";
+import type { RosterRow } from "~/database/schools/progress";
+import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
+import { PROGRESS_LIMITS } from "~/lib/progress/limits";
+import { schoolPath } from "~/lib/school/nav";
+
+const SHOW_OPTIONS = [
+  { value: "all", label: "Everyone" },
+  { value: "stuck", label: "Stuck" },
+  {
+    value: "inactive",
+    label: `No practice for ${PROGRESS_LIMITS.inactiveDays} days`,
+  },
+  { value: "ready", label: "Ready for the test" },
+  { value: "ending", label: "Pass ends this week" },
+  { value: "ended", label: "Pass ended" },
+] as const;
+const SORT_OPTIONS = [
+  { value: "all", label: "Last practised" },
+  { value: "readiness", label: "Readiness" },
+  { value: "time", label: "Time practised" },
+  { value: "name", label: "Name" },
+] as const;
+
+export function RosterFilters({
+  total,
+  branches,
+}: {
+  total: number;
+  /** The branches the person sees; a choice only when there are several. */
+  branches: { id: string; name: string }[];
+}) {
+  return (
+    <FilterBar
+      params={["q", "show", "sort", "branch"]}
+      search={
+        <SearchInput
+          label="Search students"
+          placeholder="Search by name or email"
+        />
+      }
+      summary={plural(total, "student")}
+    >
+      <FilterSelect param="show" label="Show" options={SHOW_OPTIONS} />
+      {branches.length > 1 ? (
+        <FilterSelect
+          param="branch"
+          label="Branch"
+          options={[
+            { value: "all", label: "Every branch" },
+            ...branches.map((b) => ({ value: b.id, label: b.name })),
+          ]}
+        />
+      ) : null}
+      <FilterSelect param="sort" label="Sort" options={SORT_OPTIONS} />
+    </FilterBar>
+  );
+}
+
+function lastSeen(row: RosterRow) {
+  if (!row.last_active_at) return "not practised yet";
+  return `practised ${sinceDay(row.last_active_at)}`;
+}
+
+export function RosterList({
+  schoolId,
+  students,
+  branchNames,
+  filtered,
+}: {
+  schoolId: string;
+  students: RosterRow[];
+  branchNames: Map<string, string>;
+  /** A search or filter is on (the empty state says so). */
+  filtered: boolean;
+}) {
+  const navigation = useNavigation();
+  const { search } = useLocation();
+  const loading =
+    navigation.state === "loading" &&
+    navigation.location?.pathname === schoolPath(schoolId, "students");
+  if (students.length === 0) {
+    return (
+      <p className="m-0 rounded-lg border border-dashed border-line px-4 py-8 text-center text-[14px] text-ink-3">
+        {filtered
+          ? "No student matches. Clear the filters."
+          : "No student has joined yet. Add your class by email; each one shows here once they pay their pass."}
+      </p>
+    );
+  }
+  return (
+    <ItemGroup
+      aria-busy={loading}
+      className={
+        loading
+          ? "rounded-lg border border-line bg-surface opacity-60 transition-opacity"
+          : "rounded-lg border border-line bg-surface"
+      }
+    >
+      {students.map((row, i) => (
+        <Item
+          key={row.link_id}
+          asChild
+          className={
+            i > 0 ? "rounded-none border-t border-line" : "rounded-none"
+          }
+        >
+          <Link
+            to={`${schoolPath(schoolId, `students/${row.link_id}`)}${search}`}
+            prefetch="intent"
+          >
+            <ItemContent className="gap-1.5">
+              <ItemTitle className="flex flex-wrap items-center gap-2">
+                <span className="truncate">{row.full_name ?? row.email}</span>
+                {!row.pass_running ? (
+                  <Badge variant="outline">Pass ended</Badge>
+                ) : row.stuck_level_title ? (
+                  <Badge variant="amber">Stuck</Badge>
+                ) : null}
+                {row.ready ? <Badge variant="green">Ready</Badge> : null}
+              </ItemTitle>
+              <ReadinessBar
+                value={row.readiness}
+                ready={row.ready}
+                className="max-w-sm"
+              />
+              {/* Each part wraps whole on a phone, never mid-phrase. */}
+              <ItemDescription className="flex flex-wrap gap-x-1">
+                {[
+                  `${row.levels_done} of ${row.levels_total} levels`,
+                  formatDuration(row.total_seconds),
+                  row.streak_days > 0 ? `${row.streak_days}-day streak` : null,
+                  lastSeen(row),
+                  row.stuck_level_title
+                    ? `stuck on ${row.stuck_level_title}`
+                    : null,
+                  branchNames.size > 1
+                    ? (branchNames.get(row.branch_id) ?? null)
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .map((part, j) => (
+                    <span key={j} className="max-w-full truncate">
+                      {j > 0 ? "· " : ""}
+                      {part}
+                    </span>
+                  ))}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Icon icon={ChevronRightIcon} size={18} className="text-ink-3" />
+            </ItemActions>
+          </Link>
+        </Item>
+      ))}
+    </ItemGroup>
+  );
+}

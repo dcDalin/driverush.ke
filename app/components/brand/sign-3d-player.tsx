@@ -31,6 +31,7 @@ import {
 import { missTip } from "~/lib/miss-tips";
 import { ease, transition } from "~/lib/motion";
 import { isMastered, signCounts } from "~/lib/pelican-progress";
+import { useActiveTime } from "~/lib/progress/events/active-time";
 import { getSignCategory } from "~/lib/signs-3d";
 import {
   getPracticeSigns,
@@ -78,6 +79,7 @@ export function Sign3DPlayer({
   link: RunScope | null;
   onStart: (scope?: RunScope) => void;
 }) {
+  useActiveTime("signs3d");
   const s = useSigns3DStore(
     useShallow((st) => ({
       board: st.board,

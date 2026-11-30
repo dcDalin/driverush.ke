@@ -33,6 +33,7 @@ import { Button } from "~/components/ui/button";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
+import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { useLiveRevalidate } from "~/lib/realtime/use-live-revalidate";
 import { schoolAction } from "~/lib/school/action.server";
 import { loadSchool } from "~/lib/school/load.server";
@@ -58,6 +59,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     headers: context.headers,
   });
 }
+
+/** Offline, the last answer stays on screen (`cachedClientLoader`). */
+export const clientLoader = (args: Route.ClientLoaderArgs) =>
+  cachedClientLoader(args);
 
 export async function action({ request, params }: Route.ActionArgs) {
   const context = await requireUser(request);

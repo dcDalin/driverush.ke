@@ -151,7 +151,7 @@ export function SchoolPass({
           {branchName ? `, at ${branchName}` : ""}.{" "}
           {renewFrom
             ? "Same progress, same school."
-            : `Paying joins you to ${schoolName}: they see your progress on this pass, and the board wears their cars.`}
+            : `Paying joins you to ${schoolName} and the board wears their cars. ${schoolName} sees your board progress on this pass, your practice time, your road signs and your NTSA test date.`}
         </CardDescription>
       </CardHeader>
       <CardContent>

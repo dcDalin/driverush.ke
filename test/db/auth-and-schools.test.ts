@@ -125,7 +125,11 @@ describe("a school invites a learner, who joins by paying", () => {
       user_id: me.user!.id,
       track_id: ent![0]!.chosen_track_id,
       store: "board",
-      data: { finished: 4 },
+      data: {
+        json: {
+          state: { learned: ["lv:roads", "lv:lines", "lv:kerbs", "lv:stops"] },
+        },
+      },
       version: 1,
     });
     expect(error).toBeNull();
@@ -142,9 +146,7 @@ describe("a school invites a learner, who joins by paying", () => {
       p_school_id: schoolId,
     });
     expect(cbd.error).toBeNull();
-    expect(
-      cbd.data?.find((row) => row.email === email)?.progress,
-    ).toMatchObject({ board: { finished: 4 } });
+    expect(cbd.data?.find((row) => row.email === email)?.levels_done).toBe(4);
 
     const westlandsAdmin = await signInWithPassword(
       "westlands.admin@heltz.test",

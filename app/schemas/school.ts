@@ -260,3 +260,29 @@ export const UploadLogoSchema = z.object({
       message: "A PNG, JPEG or WebP picture.",
     }),
 });
+
+/**
+ * The Students page's roster, all in the address
+ * (`?q=&show=&sort=&branch=&page=`): a bad value falls back, never errors.
+ */
+export const RosterParamsSchema = z.object({
+  q: z.string().trim().max(80).catch(""),
+  show: z
+    .enum(["all", "inactive", "stuck", "ready", "ending", "ended"])
+    .catch("all"),
+  sort: z.enum(["recent", "readiness", "name", "time"]).catch("recent"),
+  branch: z.uuid().nullable().catch(null),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type RosterParams = z.infer<typeof RosterParamsSchema>;
+
+/** Reads the roster's params from an address's search. */
+export function rosterParams(search: URLSearchParams): RosterParams {
+  return RosterParamsSchema.parse({
+    q: search.get("q") ?? "",
+    show: search.get("show") ?? "all",
+    sort: search.get("sort") ?? "recent",
+    branch: search.get("branch"),
+    page: search.get("page") ?? 1,
+  });
+}

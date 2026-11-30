@@ -27,6 +27,22 @@ export function FrameError({ error }: { error: unknown }) {
       />
     );
   }
+  if (known && error.status === 503) {
+    return (
+      <NothingHere
+        title="You're offline"
+        body="This page needs a connection the first time. Connect and it opens; pages you have opened stay on screen offline."
+      />
+    );
+  }
+  if (known && error.status === 404) {
+    return (
+      <NothingHere
+        title="Not found"
+        body="This student is not in your branches, or has left the school."
+      />
+    );
+  }
   if (known && error.status === 403) {
     return (
       <NothingHere
