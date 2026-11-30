@@ -103,7 +103,8 @@ console.log(
 // same journeys again.
 const projects = extra.some((arg) => arg.startsWith("--project"))
   ? []
-  : ["--project", "app", "--project", "personas"];
+  : // `--project=x`: a bare `--project x` would take a spec after it as a project.
+    ["--project=app", "--project=personas"];
 process.exit(
   run("npx", ["playwright", "test", ...projects, ...extra], {
     E2E_TEACH: "1",
