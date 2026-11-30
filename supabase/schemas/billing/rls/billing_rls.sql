@@ -31,6 +31,19 @@ create policy "learner_subscriptions: read own or staff"
   using (user_id = (select auth.uid()) or (select private.is_staff()));
 
 -- ===================================================
+-- ACCESS: public.learner_tracks
+-- ===================================================
+-- Reads:  A learner reads their own tracks; DriveRush staff read all.
+-- Writes: No client: the account trigger (own track), settle_payment (a
+--         school track), choose_track (chosen_at), all security definer.
+-- Grants: anon: none; authenticated: SELECT
+alter table public.learner_tracks enable row level security;
+
+create policy "learner_tracks: read own or staff"
+  on public.learner_tracks for select to authenticated
+  using (user_id = (select auth.uid()) or (select private.is_staff()));
+
+-- ===================================================
 -- ACCESS: public.school_subscriptions
 -- ===================================================
 -- Reads:  The school's owner; DriveRush staff.

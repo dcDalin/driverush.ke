@@ -1,10 +1,11 @@
 /**
  * A school's students ("Add student" is the `students/add` modal route):
  * find anyone added: search by name or email, filter by branch and by where
- * they are (with you this month, has a pass, no pass, waiting to join), a
- * page at a time. Everything is in the address (`?sq=&sbranch=&sstatus=
- * &spage=`), so a reload or a shared link keeps the view. A
- * student's progress and pass show while their month runs.
+ * they are (paid now, pass ended, waiting to join, invite expired), a page
+ * at a time. Everything is in the address (`?sq=&sbranch=&sstatus=
+ * &spage=`), so a reload or a shared link keeps the view. A learner joins by
+ * paying the school's pass (owner, 2026-11-30); their progress on this
+ * school's pass shows from then on, read-only once it ends.
  */
 import { Link, useLocation } from "react-router";
 
@@ -16,7 +17,6 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import type { StudentRow } from "~/database/schools/dashboard";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
-import { renewable } from "~/lib/school/months";
 import { schoolPath } from "~/lib/school/nav";
 import {
   ALL,
@@ -153,7 +153,7 @@ function StudentItem({
   const sentCount = student.sentCount + (sent("resend-student") ? 1 : 0);
   const { search } = useLocation();
   // Each change asks first, in a modal route over this list (filters kept).
-  const ask = (verb: "move" | "release" | "renew" | "withdraw") =>
+  const ask = (verb: "move" | "release" | "withdraw") =>
     `${schoolPath(schoolId, `students/${student.id}/${verb}`)}${search}`;
   const s = student.summary;
   return (
@@ -170,9 +170,9 @@ function StudentItem({
           {branchName}
         </p>
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
-          {student.status === "active" && student.endsAt && (
+          {student.status === "active" && student.passEndsAt && (
             <Badge variant="green">
-              With you until {DATE.format(new Date(student.endsAt))}
+              Paid until {DATE.format(new Date(student.passEndsAt))}
             </Badge>
           )}
           {student.status === "pending" && student.inviteExpired ? (
@@ -189,16 +189,19 @@ function StudentItem({
             </span>
           ) : null}
           {student.status === "ended" && (
-            <Badge variant="outline">Month over</Badge>
-          )}
-          {student.passEndsAt ? (
-            <Badge variant={student.passThroughSchool ? "green" : "blue"}>
-              {student.passThroughSchool ? "Paid through you" : "Own pass"}{" "}
-              until {DATE.format(new Date(student.passEndsAt))}
+            <Badge variant="outline">
+              Pass ended
+              {student.passEndsAt
+                ? ` ${DATE.format(new Date(student.passEndsAt))}`
+                : ""}{" "}
+              (view only)
             </Badge>
-          ) : student.status === "active" ? (
-            <Badge variant="outline">No pass yet</Badge>
-          ) : null}
+          )}
+          {student.status !== "pending" && student.lastPractisedAt && (
+            <span className="text-ink-3">
+              Last practised {DATE.format(new Date(student.lastPractisedAt))}
+            </span>
+          )}
           {s && (
             <span>
               {s.levels} levels · {s.signsMastered} signs · {s.streakDays}-day
@@ -214,23 +217,14 @@ function StudentItem({
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {canMove && student.status !== "ended" && (
+        {canMove && (
           <Button asChild size="sm" variant="paper">
             <Link to={ask("move")} preventScrollReset>
               Move
             </Link>
           </Button>
         )}
-        {student.status === "active" &&
-          !student.passThroughSchool &&
-          renewable(student) && (
-            <Button asChild size="sm" variant="rush">
-              <Link to={ask("renew")} preventScrollReset>
-                Renew a month
-              </Link>
-            </Button>
-          )}
-        {student.status === "active" && (
+        {student.status !== "pending" && (
           <Button asChild size="sm" variant="ghost">
             <Link to={ask("release")} preventScrollReset>
               Release

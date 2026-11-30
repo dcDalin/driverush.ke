@@ -18,7 +18,7 @@ const REASONS: Record<string, string> = {
   school_inactive: "This school is not active, so it cannot add students.",
   branch_inactive: "That branch is closed.",
   not_pending: "That has already been answered or started.",
-  not_active: "That student's month is already over.",
+  not_active: "That student is no longer with the school.",
   not_open: "That link is no longer open.",
   not_found: "We could not find that.",
   invalid_status: "A live school cannot go back to being set up.",
@@ -30,7 +30,12 @@ const REASONS: Record<string, string> = {
   // Passes (billing/functions/passes.sql, school_passes.sql).
   email_unconfirmed: "Confirm your email first, then pay.",
   unknown_plan: "That pass is not on sale.",
-  extension_not_allowed: "Extensions are for learners who have had a pass.",
+  extension_not_allowed:
+    "Extra days are for your own pass, once you have had one.",
+  bad_invite:
+    "That invite is no longer open. Ask the school to send it again.",
+  payment_required:
+    "Join this school by getting your pass through it, from the Join button.",
   bad_code:
     "That school code does not take payments. Check it with your school.",
   branch_required: "Pick your branch.",
@@ -45,9 +50,7 @@ const REASONS: Record<string, string> = {
     "It was sent a few minutes ago. Wait 10 minutes before sending it again.",
   resend_limit:
     "It has been sent 5 times. Withdraw it, then add them again if you still need to.",
-  already_linked: "That student is already with you this month.",
-  renew_too_early:
-    "A month can be renewed in its last 7 days. Come back closer to its end.",
+  already_linked: "That student has already joined your school.",
   too_many_emails: "At most 200 at a time.",
   no_emails: "Paste at least one email.",
   // The ledger (ledger/functions).

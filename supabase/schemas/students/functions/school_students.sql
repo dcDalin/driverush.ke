@@ -4,12 +4,11 @@
 -- The owner (any branch) or an admin of the branch; never DriveRush staff.
 
 -- Invites a learner's email to a branch and returns the link id. The link is
--- always pending: the learner says yes on DriveRush
--- (learner_accept_school_link), or, if they sign up with that email and no
--- other school is waiting for them, their month starts then
--- (private.match_pending_invites). Adding an email whose month with this
--- school is running is refused (already_linked); one still waiting is sent
--- again (private.invite_resend limits) and renewed for 30 days. A school
+-- always pending: the learner joins by paying the school's pass on DriveRush
+-- (owner, 2026-11-30; private.settle_payment enrols them). Adding an email
+-- already enrolled with this school is refused (already_linked); one still
+-- waiting is sent again (private.invite_resend limits) and renewed for 30
+-- days. A school
 -- invites at most private.student_invite_daily_cap() new students in a
 -- Nairobi day (invite_limit).
 --
@@ -43,10 +42,8 @@ begin
     raise exception 'school_inactive' using errcode = 'P0001';
   end if;
 
-  perform private.close_expired_links(null, v_email);
-
-  -- Already open with this school: a running link is refused (nothing to
-  -- send); a waiting one is sent again, within the limits, and renewed.
+  -- Already open with this school: an enrolment is refused (nothing to
+  -- send); a waiting invite is sent again, within the limits, and renewed.
   select * into v_open from public.school_student_links
    where school_id = v_branch.school_id and email = v_email and status in ('pending', 'active')
    for update;
@@ -72,12 +69,10 @@ begin
     raise exception 'invite_limit' using errcode = 'P0001';
   end if;
 
-  -- Always an invite, never a link that starts by itself (owner,
-  -- 2026-11-28): a learner who already has an account says yes before the
-  -- school sees their progress, and the school is never told whether an
-  -- email has an account (no user_id until the learner joins). Someone who
-  -- signs up after this starts on their own if it is their only school
-  -- (private.match_pending_invites).
+  -- Always an invite, never an enrolment that starts by itself (owner,
+  -- 2026-11-28/30): the learner says yes by paying before the school sees
+  -- their progress, and the school is never told whether an email has an
+  -- account (no user_id until the learner pays).
   insert into public.school_student_links (school_id, branch_id, email, added_by)
   values (v_branch.school_id, p_branch_id, v_email, auth.uid())
   returning id into v_link_id;
@@ -86,7 +81,8 @@ begin
 end;
 $$;
 
--- Ends a learner's current link with this school now.
+-- Ends a learner's enrolment with this school now. They keep their pass
+-- and its track; the school stops seeing them.
 --
 -- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on the link's branch)
@@ -237,7 +233,7 @@ grant execute on function public.school_move_student_branch(uuid, uuid) to servi
 comment on function private.school_add_student(uuid, text) is
   'School owner or branch admin (never staff): invites a learner email to a branch (the learner says yes).';
 comment on function private.school_release_student(uuid) is
-  'School owner or branch admin (never staff): ends a learner''s current link now.';
+  'School owner or branch admin (never staff): ends a learner''s enrolment now (they keep their pass).';
 comment on function private.school_cancel_student_invite(uuid) is
   'School owner or branch admin (never staff): withdraws a link that has not started.';
 comment on function private.school_move_student_branch(uuid, uuid) is
@@ -245,7 +241,7 @@ comment on function private.school_move_student_branch(uuid, uuid) is
 comment on function public.school_add_student(uuid, text) is
   'School owner or branch admin (never staff): invites a learner email to a branch (the learner says yes).';
 comment on function public.school_release_student(uuid) is
-  'School owner or branch admin (never staff): ends a learner''s current link now.';
+  'School owner or branch admin (never staff): ends a learner''s enrolment now (they keep their pass).';
 comment on function public.school_cancel_student_invite(uuid) is
   'School owner or branch admin (never staff): withdraws a link that has not started.';
 comment on function public.school_move_student_branch(uuid, uuid) is

@@ -12,8 +12,6 @@ import {
   bankDecisionEmail,
   bankRequestedEmail,
   inviteWithdrawnEmail,
-  monthEndingLearnerEmail,
-  monthEndingSchoolEmail,
   ownerEmail,
   studentEmail,
   studentReleasedEmail,
@@ -80,16 +78,3 @@ export function tellInviteWithdrawn(
   return sendEmail({ to, ...inviteWithdrawnEmail(input) });
 }
 
-export function tellMonthEndingLearner(
-  to: string,
-  input: Parameters<typeof monthEndingLearnerEmail>[0],
-) {
-  return sendEmail({ to, ...monthEndingLearnerEmail(input) });
-}
-
-export function tellMonthEndingSchool(
-  to: string,
-  input: Parameters<typeof monthEndingSchoolEmail>[0],
-) {
-  return sendEmail({ to, ...monthEndingSchoolEmail(input) });
-}

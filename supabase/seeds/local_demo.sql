@@ -11,9 +11,9 @@
 --   cbd.admin@heltz.test           Heltz admin, Nairobi CBD branch
 --   westlands.admin@heltz.test     Heltz admin, Westlands branch
 --   owner@topgear.test             Top Gear owner
---   amina@learner.test             linked to Heltz, Nairobi CBD; paid KES 700 through Heltz
---   brian@learner.test             linked to Heltz, Westlands
---   chebet@learner.test            added by both schools: chooses (2 pending)
+--   amina@learner.test             enrolled with Heltz, Nairobi CBD: paid KES 700 through Heltz
+--   brian@learner.test             invited by Heltz, Westlands (joins by paying)
+--   chebet@learner.test            invited by both schools (2 pending)
 --   dan@learner.test               own pass (staff grant), no school
 --   esther@learner.test            free account
 --
@@ -102,13 +102,33 @@ begin
   insert into public.user_roles (user_id, role)
   select id, 'driverush_admin' from auth.users where email = 'admin@driverush.test';
 
-  insert into public.learner_subscriptions (user_id, plan_id, starts_at, ends_at, source)
-  select v_dan, p.id, now(), now() + interval '60 days', 'grant'
+  insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
+  select v_dan, private.ensure_own_track(v_dan), p.id, now(), now() + interval '60 days', 'grant'
     from public.plans as p where p.code = 'learner_pass';
+
+  -- Both are public (a logo and a tagline, open branches), so they sell passes.
+  -- The logo paths name no real file: the local fixture has no pictures.
+  insert into public.school_profiles (school_id, tagline, logo) values
+    (v_heltz, 'Learn the board in Nairobi',
+     jsonb_build_object('path', v_heltz::text || '/logo/0123456789abcdef.webp', 'width', 256, 'height', 256)),
+    (v_topgear, 'Driving lessons on Thika Road',
+     jsonb_build_object('path', v_topgear::text || '/logo/0123456789abcdef.webp', 'width', 256, 'height', 256))
+  on conflict (school_id) do update set tagline = excluded.tagline, logo = excluded.logo;
 
   insert into public.school_payment_settings (school_id, code, price_kes, paystack_subaccount_code, bank_label) values
     (v_heltz, 'HELTZ', 700, 'ACCT_local_heltz', 'Equity ••4321'),
     (v_topgear, 'TOPGEAR', 600, 'ACCT_local_topgear', 'KCB ••1188');
+
+  -- Rows are stored as the app saves them: { json: <the store's saved value> },
+  -- on the learner's own track (a school track copies the board when paid).
+  insert into public.learner_progress (user_id, track_id, store, data, version)
+  select u.id, private.ensure_own_track(u.id), 'streak',
+         '{"json": {"days": 3, "best": 3, "lastDay": "2026-11-24"}}'::jsonb, 1
+    from auth.users as u where u.email in ('amina@learner.test', 'brian@learner.test');
+  insert into public.learner_progress (user_id, track_id, store, data, version)
+  select u.id, private.ensure_own_track(u.id), 'board',
+         '{"json": {"state": {"learned": ["l1", "l2", "l3", "l4", "l5"]}, "version": 1}}'::jsonb, 1
+    from auth.users as u where u.email = 'amina@learner.test';
 
   -- Amina paid through Heltz: a settled school pass, as the webhook leaves it.
   insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
@@ -118,13 +138,5 @@ begin
    where u.email = 'amina@learner.test' and p.code = 'school_pass';
   perform private.settle_payment('dr_local_amina', 700, 10.50, '{"seed": true}'::jsonb);
 
-  insert into public.learner_progress (user_id, store, data, version)
-  select u.id, 'streak', '{"json": {"days": 3, "best": 3, "lastDay": "2026-11-24"}}'::jsonb, 1
-    from auth.users as u where u.email in ('amina@learner.test', 'brian@learner.test');
-
-  -- Rows are stored as the app saves them: { json: <the store's saved value> }.
-  insert into public.learner_progress (user_id, store, data, version)
-  select u.id, 'board', '{"json": {"state": {"learned": ["l1", "l2", "l3", "l4", "l5"]}, "version": 1}}'::jsonb, 1
-    from auth.users as u where u.email = 'amina@learner.test';
 end;
 $$;

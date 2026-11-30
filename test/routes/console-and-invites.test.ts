@@ -171,8 +171,8 @@ describe("console", () => {
 });
 
 describe("school invites resource route", () => {
-  it("lists two waiting schools and joins one", async () => {
-    // The account comes after both adds: with two schools waiting, neither starts.
+  it("lists two waiting schools and says no to one", async () => {
+    // The account comes after both adds: neither starts by itself.
     const email = freshEmail("invited");
     const owner = await signInCookies("owner@heltz.test");
     const topgearOwner = await signInCookies("owner@topgear.test");
@@ -213,21 +213,18 @@ describe("school invites resource route", () => {
     );
     expect(listed.data.invites).toHaveLength(2);
 
-    const joined = await run(() =>
+    const declined = await run(() =>
       invitesAction(
         args(
           postRequest(
             "/api/me/school-invites",
-            { intent: "join", linkId: listed.data.invites[0].id },
+            { intent: "decline", linkId: listed.data.invites[0].id },
             cookie,
           ),
         ),
       ),
     );
-    expect(joined.data).toEqual({
-      ok: true,
-      message: "You are now with this school for a month.",
-    });
+    expect(declined.data).toEqual({ ok: true, message: "Declined." });
     const after = await run(() =>
       invitesLoader(args(getRequest("/api/me/school-invites", cookie))),
     );

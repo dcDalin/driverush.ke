@@ -1,7 +1,9 @@
 /**
  * The database through the real API, as the app will use it: Supabase Auth
- * sign-in (password and emailed code), the access token hook, a school linking
- * a learner by email, branch-scoped progress, and a forged token refused.
+ * sign-in (password and emailed code), the access token hook, a school
+ * inviting a learner by email who joins by paying (owner, 2026-11-30),
+ * branch-scoped progress on the school's own track, and a forged token
+ * refused.
  * Needs the local stack with the demo seed (`npm run db:reset`).
  */
 import { afterAll, describe, expect, it } from "vitest";
@@ -11,6 +13,8 @@ import {
   claimsOf,
   forgedJwt,
   local,
+  payThroughSchool,
+  schoolIdBySlug,
   seededBranchId,
   serviceClient,
   signInWithEmailCode,
@@ -69,7 +73,7 @@ describe("the access token", () => {
   });
 });
 
-describe("a school links a learner by email", () => {
+describe("a school invites a learner, who joins by paying", () => {
   const email = uniqueEmail("learner");
   created.push(email);
 
@@ -88,22 +92,38 @@ describe("a school links a learner by email", () => {
     expect(link?.status).toBe("pending");
   });
 
-  it("starts when the learner signs up with an emailed code", async () => {
+  it("still waits when the learner signs up: they are asked first", async () => {
     const learner = await signInWithEmailCode(email);
     const { data, error } = await learner.rpc("my_entitlement");
     expect(error).toBeNull();
+    expect(data?.[0]).toMatchObject({ tier: "free", pending_invites: 1 });
+  });
+
+  it("enrols them once they pay, on a track of the school's own", async () => {
+    const learner = await signInWithEmailCode(email);
+    const { data: me } = await learner.auth.getUser();
+    await payThroughSchool(
+      me.user!.id,
+      await schoolIdBySlug("heltz"),
+      await seededBranchId("heltz", "Nairobi CBD"),
+    );
+    const { data } = await learner.rpc("my_entitlement");
     expect(data?.[0]).toMatchObject({
       tier: "school",
       school_slug: "heltz",
       pending_invites: 0,
+      full_access: true,
+      writable: true,
     });
   });
 
   it("lets the learner save progress, and only their branch's admin read it", async () => {
     const learner = await signInWithEmailCode(email);
     const { data: me } = await learner.auth.getUser();
+    const { data: ent } = await learner.rpc("my_entitlement");
     const { error } = await learner.from("learner_progress").upsert({
       user_id: me.user!.id,
+      track_id: ent![0]!.chosen_track_id,
       store: "board",
       data: { finished: 4 },
       version: 1,

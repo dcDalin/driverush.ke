@@ -261,7 +261,8 @@ begin
       (select count(*)::integer from public.school_branches as b
         where b.school_id = s.id) as branches,
       (select count(*)::integer from public.school_student_links as l
-        where l.school_id = s.id and l.status = 'active' and l.ends_at > now()) as students,
+          join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
+        where l.school_id = s.id and l.status = 'active' and private.track_running(t.id)) as students,
       case
         when exists (select 1 from public.school_liveries as v where v.school_id = s.id and v.status = 'live') then 'live'
         when exists (select 1 from public.school_liveries as v where v.school_id = s.id and v.status = 'draft') then 'draft'

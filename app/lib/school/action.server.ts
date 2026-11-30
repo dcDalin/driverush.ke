@@ -10,6 +10,7 @@
 import { isStaffRole } from "~/database/auth/roles";
 import { bankWaiting, requestSchoolBank } from "~/database/billing/bank.server";
 import { setPassPrice } from "~/database/billing/school";
+import { inviteDeclined } from "~/database/learner/declines.server";
 import { reasonFor, type Result } from "~/database/result";
 import { uploadSchoolLogo } from "~/database/schools/logo.server";
 import * as schools from "~/database/schools/mutations";
@@ -82,7 +83,6 @@ const STAFF_INTENTS = new Set([
 
 const DONE = {
   "add-student": "Invite sent. They join from their account.",
-  "renew-student": "Renewed: another month from the end of this one.",
   "leave-school": "You have left the school.",
   "add-admin": "Admin added.",
   "add-branch": "Branch added.",
@@ -238,7 +238,7 @@ export async function schoolAction(
         { ok: true as const, rows },
         refused
           ? `${invited.length} invited, ${refused} not: see the list.`
-          : `${invited.length} invited. They join from their accounts.`,
+          : `${invited.length} invited. They join by getting their pass through you.`,
         { headers },
       );
     }
@@ -458,12 +458,6 @@ export async function schoolAction(
       }
       return reply(released, DONE[v.intent]);
     }
-    if (v.intent === "renew-student") {
-      return reply(
-        await schools.renewStudent(supabase, v.linkId),
-        DONE[v.intent],
-      );
-    }
     if (v.intent === "cancel-student") {
       const link = await getStudentLink(supabase, v.linkId);
       const cancelled = await schools.cancelStudentInvite(supabase, v.linkId);
@@ -483,13 +477,16 @@ export async function schoolAction(
       const sent = await schools.resendStudentInvite(supabase, v.linkId);
       const invite = sent.data;
       if (invite) {
-        await afterResponse(() =>
-          tellStudent(invite.email, {
+        // A learner who said no is not emailed; to the school it was sent.
+        await afterResponse(async () => {
+          if (await inviteDeclined(v.linkId).catch(() => false)) return;
+          await tellStudent(invite.email, {
             school: invite.school_name,
             branch: invite.branch_name,
+            linkId: v.linkId,
             origin,
-          }),
-        );
+          });
+        });
       }
       return reply(sent, DONE[v.intent]);
     }
@@ -578,16 +575,15 @@ export async function schoolAction(
   /** Tells a student their school added them; false if the link is gone. */
   async function emailStudent(linkId: string) {
     const link = await getStudentLink(supabase, linkId);
-    if (
-      !link ||
-      link.school_id !== schoolId ||
-      (link.status !== "pending" && link.status !== "active")
-    ) {
+    if (!link || link.school_id !== schoolId || link.status !== "pending") {
       return false;
     }
+    // A learner who said no is not emailed again; the school is not told.
+    if (await inviteDeclined(linkId).catch(() => false)) return false;
     await tellStudent(link.email, {
       school: await schoolName(),
       branch: link.school_branches?.name ?? null,
+      linkId,
       origin,
     });
     return true;

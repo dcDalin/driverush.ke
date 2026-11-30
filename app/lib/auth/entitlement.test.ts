@@ -14,6 +14,10 @@ const base: Entitlement = {
   pending_invites: 0,
   full_access: false,
   pass_ends_at: null,
+  chosen_track_id: "own",
+  own_track_id: "own",
+  writable: true,
+  other_running: false,
 };
 
 const PASS_END = "2027-01-24T10:00:00Z";

@@ -169,8 +169,8 @@ describe("/pass", () => {
     expect(out.data.state).toBe("signed-out");
   });
 
-  it("offers a linked learner their own school, and shows the pass they have", async () => {
-    // Amina: linked to Heltz, paid KES 700 through it (local_demo.sql).
+  it("offers an enrolled learner their school to renew, and says which pass runs", async () => {
+    // Amina: enrolled with Heltz, paid KES 700 through it (local_demo.sql).
     const cookie = await signInCookies("amina@learner.test");
     const out = await run(() =>
       passLoader(
@@ -184,8 +184,11 @@ describe("/pass", () => {
     expect(out.data.offers).toEqual([
       expect.objectContaining({ code: "HELTZ", price_kes: 700, linked: true }),
     ]);
-    expect(out.data.passEndsAt).not.toBeNull();
-    expect(out.data.more).toMatchObject({ price_kes: 300, days: 30 });
+    expect(out.data.running).toEqual([
+      expect.objectContaining({ name: "Heltz Driving Academy" }),
+    ]);
+    // Her own track never had a pass: no extension to offer.
+    expect(out.data.more).toBeUndefined();
   });
 
   it("finds a school by the code it hands out", async () => {

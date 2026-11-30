@@ -1,13 +1,12 @@
 -- ===================================================
--- FUNCTIONS: a school month from start to end (owner, 2026-11-28)
+-- FUNCTIONS: invites and enrolments around the learner (owner, 2026-11-28/30)
 -- ===================================================
--- The schools waiting for a learner, a learner leaving their school, a
--- school adding many students at once, renewing a month that is ending, and
--- the nightly reminder a few days before a month ends.
+-- The schools waiting for a learner, a learner leaving a school, and a school
+-- adding many students at once.
 
 -- The schools waiting for the caller to say yes: found by their confirmed
--- email (an invite carries no account until they join), still open, from
--- an active school.
+-- email (an invite carries no account until they join), still open, not
+-- declined, from an active school.
 --
 -- Access:  authenticated (the learner)
 -- Guard:   self (answers for the caller's own email only)
@@ -32,12 +31,13 @@ begin
       join public.school_branches as b on b.id = l.branch_id
      where l.status = 'pending' and l.expires_at > now()
        and (l.user_id = auth.uid() or (l.user_id is null and l.email = v_email))
+       and not exists (select 1 from public.school_invite_declines as d where d.link_id = l.id)
      order by l.added_at;
 end;
 $$;
 
--- The learner leaves their current school now (reason left). Their own
--- paid time goes on as it was; the school sees the month as ended.
+-- The learner leaves a school now (reason left). The school stops seeing
+-- them; their pass and its track go on as they were.
 --
 -- Access:  authenticated (the learner the link is for)
 -- Guard:   self (the link's user_id is auth.uid())
@@ -110,103 +110,6 @@ begin
 end;
 $$;
 
--- The school gives a learner another month, from the end of this one,
--- once it is ending (the last 7 days). The reminder goes again next time.
---
--- Access:  authenticated (school owner or admin of the link's branch, never staff)
--- Guard:   school (private.can_manage_branch)
--- Callers: school dashboard (session)
-create or replace function private.school_renew_student_link(p_link_id uuid)
-returns timestamptz
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_link public.school_student_links;
-  v_end timestamptz;
-begin
-  select * into v_link from public.school_student_links where id = p_link_id for update;
-  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if v_link.status <> 'active' or v_link.ends_at <= now() then
-    raise exception 'not_active' using errcode = 'P0001';
-  end if;
-  if v_link.ends_at > now() + interval '7 days' then
-    raise exception 'renew_too_early' using errcode = 'P0001';
-  end if;
-  update public.school_student_links
-     set ends_at = ends_at + interval '1 month', reminded_at = null
-   where id = p_link_id
-  returning ends_at into v_end;
-  return v_end;
-end;
-$$;
-
--- School months ending within p_within, not yet reminded: for the nightly
--- job, with who to tell (the learner, the owner and the branch's admins).
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: /api/cron/nightly (server, service role)
-create or replace function private.links_ending_soon(p_within interval)
-returns table (
-  link_id uuid,
-  learner_email text,
-  school_id uuid,
-  school_name text,
-  branch_name text,
-  ends_at timestamptz,
-  staff_emails text[]
-)
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select l.id, l.email::text, s.id, s.name, b.name, l.ends_at,
-         coalesce((
-           select array_agg(distinct u.email::text)
-             from public.school_members as m
-             join auth.users as u on u.id = m.user_id
-            where m.school_id = s.id
-              and (m.role = 'owner' or exists (
-                    select 1 from public.school_member_branches as mb
-                     where mb.member_id = m.id and mb.branch_id = l.branch_id))
-         ), '{}')
-    from public.school_student_links as l
-    join public.schools as s on s.id = l.school_id and s.status = 'active'
-    join public.school_branches as b on b.id = l.branch_id
-   where l.status = 'active'
-     and l.ends_at > now() and l.ends_at <= now() + p_within
-     and l.reminded_at is null
-     -- A month a pass keeps open ends with the pass, not here.
-     and not exists (
-       select 1 from public.learner_subscriptions as ls
-         join public.payments as p on p.id = ls.payment_id
-        where ls.user_id = l.user_id and ls.status = 'active'
-          and ls.ends_at >= l.ends_at and p.school_id = l.school_id
-     )
-   order by l.ends_at;
-$$;
-
--- Marks the links the nightly job told.
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: /api/cron/nightly (server, service role)
-create or replace function private.mark_links_reminded(p_link_ids uuid[])
-returns void
-language sql
-security definer
-set search_path = ''
-as $$
-  update public.school_student_links
-     set reminded_at = now()
-   where id = any (p_link_ids) and status = 'active';
-$$;
-
 -- Public wrappers: what clients and the server call through the Data API.
 
 -- Access:  authenticated (the learner)
@@ -246,97 +149,28 @@ as $$
   select * from private.school_add_students(p_branch_id, p_emails);
 $$;
 
--- Access:  authenticated (school owner or admin of the link's branch, never staff)
--- Guard:   school (the private body checks private.can_manage_branch)
--- Callers: school dashboard (session)
-create or replace function public.school_renew_student_link(p_link_id uuid)
-returns timestamptz
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.school_renew_student_link(p_link_id);
-$$;
-
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: /api/cron/nightly (server, service role)
-create or replace function public.links_ending_soon(p_within interval)
-returns table (
-  link_id uuid,
-  learner_email text,
-  school_id uuid,
-  school_name text,
-  branch_name text,
-  ends_at timestamptz,
-  staff_emails text[]
-)
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select * from private.links_ending_soon(p_within);
-$$;
-
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: /api/cron/nightly (server, service role)
-create or replace function public.mark_links_reminded(p_link_ids uuid[])
-returns void
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.mark_links_reminded(p_link_ids);
-$$;
-
 revoke all on function private.my_school_invites() from public;
 revoke all on function private.learner_leave_school(uuid) from public;
 revoke all on function private.school_add_students(uuid, text[]) from public;
-revoke all on function private.school_renew_student_link(uuid) from public;
-revoke all on function private.links_ending_soon(interval) from public;
-revoke all on function private.mark_links_reminded(uuid[]) from public;
 revoke all on function public.my_school_invites() from public;
 revoke all on function public.learner_leave_school(uuid) from public;
 revoke all on function public.school_add_students(uuid, text[]) from public;
-revoke all on function public.school_renew_student_link(uuid) from public;
-revoke all on function public.links_ending_soon(interval) from public;
-revoke all on function public.mark_links_reminded(uuid[]) from public;
 grant execute on function private.my_school_invites() to service_role;
 grant execute on function private.learner_leave_school(uuid) to service_role;
 grant execute on function private.school_add_students(uuid, text[]) to service_role;
-grant execute on function private.school_renew_student_link(uuid) to service_role;
-grant execute on function private.links_ending_soon(interval) to service_role;
-grant execute on function private.mark_links_reminded(uuid[]) to service_role;
 grant execute on function public.my_school_invites() to service_role;
 grant execute on function public.learner_leave_school(uuid) to service_role;
 grant execute on function public.school_add_students(uuid, text[]) to service_role;
-grant execute on function public.school_renew_student_link(uuid) to service_role;
-grant execute on function public.links_ending_soon(interval) to service_role;
-grant execute on function public.mark_links_reminded(uuid[]) to service_role;
 
 comment on function private.my_school_invites() is
   'The learner: the schools waiting for their confirmed email to say yes.';
 comment on function public.my_school_invites() is
   'The learner: the schools waiting for their confirmed email to say yes.';
 comment on function private.learner_leave_school(uuid) is
-  'The learner: leaves their current school now (ended, reason left).';
+  'The learner: leaves a school now (ended, reason left); their pass goes on.';
 comment on function public.learner_leave_school(uuid) is
-  'The learner: leaves their current school now (ended, reason left).';
+  'The learner: leaves a school now (ended, reason left); their pass goes on.';
 comment on function private.school_add_students(uuid, text[]) is
   'School owner or branch admin: invites up to 200 emails to a branch, one answer each.';
 comment on function public.school_add_students(uuid, text[]) is
   'School owner or branch admin: invites up to 200 emails to a branch, one answer each.';
-comment on function private.school_renew_student_link(uuid) is
-  'School owner or branch admin: another month for a learner whose month ends within 7 days.';
-comment on function public.school_renew_student_link(uuid) is
-  'School owner or branch admin: another month for a learner whose month ends within 7 days.';
-comment on function private.links_ending_soon(interval) is
-  'Nightly job: active school months ending soon, not yet reminded, with who to tell.';
-comment on function public.links_ending_soon(interval) is
-  'Nightly job: active school months ending soon, not yet reminded, with who to tell.';
-comment on function private.mark_links_reminded(uuid[]) is
-  'Nightly job: marks the links whose learner and school were told.';
-comment on function public.mark_links_reminded(uuid[]) is
-  'Nightly job: marks the links whose learner and school were told.';

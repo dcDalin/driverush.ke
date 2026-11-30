@@ -1,18 +1,25 @@
 -- ===================================================
 -- FUNCTION: my_entitlement
 -- ===================================================
--- What the signed-in learner gets right now, for the app to decide content
--- and livery (owner, 2026-11-25):
---   tier    school  a current link with an active school: that school's car
---                   (school_slug, looked up in board_schools()); ends_at is
---                   the link's end
---           paid    no school link, a pass running: sponsor schools take
---                   turns; ends_at is the pass's end
---           free    neither
---   full_access     a pass is running now (bought alone or through a school):
---                   the course past the free levels opens
---   pass_ends_at    when the learner's passes run out (they are back to back)
--- pending_invites counts schools waiting for the learner to choose them.
+-- What the signed-in learner gets right now, from the track they chose
+-- (owner, 2026-11-30: several passes at once, one progress track each, the
+-- learner picks which one the app loads):
+--   tier    school  the chosen track is a school's, its pass is running and
+--                   the school is active: that school's car (school_slug,
+--                   looked up in board_schools())
+--           paid    the chosen track is their own and its pass is running:
+--                   sponsor schools take turns
+--           free    the chosen track's pass is not running
+--   school_*        the chosen track's school (also once its pass has ended,
+--                   so the app can say whose pass ended)
+--   full_access     the chosen track's pass is running: the course past the
+--                   free levels opens
+--   ends_at, pass_ends_at  when the chosen track's passes run out (in the
+--                   past once ended)
+--   writable        progress on the chosen track may be saved (the own track
+--                   always; a school track while its pass runs)
+--   other_running   another track has a pass running (to offer a switch)
+-- pending_invites counts schools waiting for the learner (not declined).
 --
 -- Access:  authenticated (the learner)
 -- Guard:   self (answers for auth.uid() only)
@@ -27,7 +34,11 @@ returns table (
   ends_at timestamptz,
   pending_invites integer,
   full_access boolean,
-  pass_ends_at timestamptz
+  pass_ends_at timestamptz,
+  chosen_track_id uuid,
+  own_track_id uuid,
+  writable boolean,
+  other_running boolean
 )
 language plpgsql
 stable
@@ -36,9 +47,13 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_link public.school_student_links;
+  v_own uuid;
+  v_track public.learner_tracks;
   v_school public.schools;
-  v_paid_until timestamptz;
+  v_branch uuid;
+  v_running boolean;
+  v_ends timestamptz;
+  v_other boolean;
   v_pending integer;
 begin
   if v_uid is null then
@@ -49,38 +64,37 @@ begin
     from public.school_student_links as l
     join public.schools as s on s.id = l.school_id and s.status = 'active'
    where (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email()))
-     and l.status = 'pending' and l.expires_at > now();
+     and l.status = 'pending' and l.expires_at > now()
+     and not exists (select 1 from public.school_invite_declines as d where d.link_id = l.id);
 
-  select max(s.ends_at) into v_paid_until
-    from public.learner_subscriptions as s
-   where s.user_id = v_uid and s.status = 'active' and s.ends_at > now()
-     and exists (
-       select 1 from public.learner_subscriptions as n
-        where n.user_id = v_uid and n.status = 'active'
-          and n.starts_at <= now() and n.ends_at > now()
-     );
+  select t.id into v_own from public.learner_tracks as t
+   where t.user_id = v_uid and t.school_id is null;
+  select * into v_track from public.learner_tracks as t
+   where t.id = private.chosen_track_id(v_uid);
 
-  select * into v_link from public.school_student_links
-   where id = private.current_link_id(v_uid);
-  if v_link.id is not null then
-    select * into v_school from public.schools where id = v_link.school_id and status = 'active';
+  v_running := v_track.id is not null and private.track_running(v_track.id);
+  v_ends := case when v_track.id is not null then private.track_pass_ends_at(v_track.id) end;
+  select exists (
+    select 1 from public.learner_tracks as t
+     where t.user_id = v_uid and t.id is distinct from v_track.id and private.track_running(t.id)
+  ) into v_other;
+
+  if v_track.school_id is not null then
+    select * into v_school from public.schools as s where s.id = v_track.school_id;
+    select l.branch_id into v_branch from public.school_student_links as l
+     where l.school_id = v_track.school_id and l.user_id = v_uid and l.status = 'active'
+     limit 1;
   end if;
 
-  if v_school.id is not null then
-    return query select 'school'::text, v_school.id, v_school.name, v_school.slug,
-                        v_link.branch_id, v_link.ends_at, v_pending,
-                        v_paid_until is not null, v_paid_until;
-    return;
-  end if;
-
-  if v_paid_until is not null then
-    return query select 'paid'::text, null::uuid, null::text, null::text, null::uuid,
-                        v_paid_until, v_pending, true, v_paid_until;
-    return;
-  end if;
-
-  return query select 'free'::text, null::uuid, null::text, null::text, null::uuid,
-                      null::timestamptz, v_pending, false, null::timestamptz;
+  return query select
+    case when v_running and v_school.status = 'active' then 'school'
+         when v_running and v_track.school_id is null then 'paid'
+         else 'free' end,
+    v_school.id, v_school.name, v_school.slug, v_branch,
+    v_ends, v_pending, v_running, v_ends,
+    v_track.id, v_own,
+    v_track.id is null or v_track.school_id is null or v_running,
+    v_other;
 end;
 $$;
 
@@ -97,7 +111,11 @@ returns table (
   ends_at timestamptz,
   pending_invites integer,
   full_access boolean,
-  pass_ends_at timestamptz
+  pass_ends_at timestamptz,
+  chosen_track_id uuid,
+  own_track_id uuid,
+  writable boolean,
+  other_running boolean
 )
 language sql
 stable
@@ -113,6 +131,6 @@ grant execute on function private.my_entitlement() to service_role;
 grant execute on function public.my_entitlement() to service_role;
 
 comment on function private.my_entitlement() is
-  'The signed-in learner''s tier now (school, paid or free), whether a pass is running, the school livery and pending invites.';
+  'The signed-in learner''s chosen track now: tier (school, paid or free), its pass, whether it may be saved, and pending invites.';
 comment on function public.my_entitlement() is
-  'The signed-in learner''s tier now (school, paid or free), whether a pass is running, the school livery and pending invites.';
+  'The signed-in learner''s chosen track now: tier (school, paid or free), its pass, whether it may be saved, and pending invites.';

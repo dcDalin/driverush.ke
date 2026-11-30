@@ -49,6 +49,7 @@ grant delete on public.school_liveries to authenticated;
 -- ── 4. authenticated: reads (row level security picks the rows) ─────────
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
+grant select on public.learner_tracks to authenticated;
 -- Payments: every column but the raw Paystack bodies, the checkout page and
 -- the payer's account id (an owner reads the school's payments; the payer's
 -- email comes from school_earnings): the pen test, 2026-11-28.
@@ -65,6 +66,7 @@ grant select on public.school_members to authenticated;
 grant select on public.school_payment_settings to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
+grant select on public.school_invite_declines to authenticated;
 grant select on public.school_subscriptions to authenticated;
 grant select on public.schools to authenticated;
 grant select on public.user_roles to authenticated;
@@ -83,6 +85,6 @@ grant update (full_name, avatar_url) on public.profiles to authenticated;
 -- A learner's own saved progress (the app upserts one row per store). An
 -- upsert's DO UPDATE sets every column it sends, user_id and store included;
 -- the policies keep user_id the caller's own.
-grant insert (user_id, store, data, version) on public.learner_progress to authenticated;
-grant update (user_id, store, data, version) on public.learner_progress to authenticated;
+grant insert (user_id, track_id, store, data, version) on public.learner_progress to authenticated;
+grant update (user_id, track_id, store, data, version) on public.learner_progress to authenticated;
 grant delete on public.learner_progress to authenticated;

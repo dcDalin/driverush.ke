@@ -129,19 +129,13 @@ export default function SchoolStudents() {
                       <Badge variant="outline">Invite expired</Badge>
                     ) : s.status === "pending" ? (
                       <Badge variant="amber">Waiting to join</Badge>
-                    ) : s.status === "active" && s.endsAt ? (
+                    ) : s.status === "active" && s.passEndsAt ? (
                       <Badge variant="green">
-                        With the school to {DATE.format(new Date(s.endsAt))}
+                        Paid to {DATE.format(new Date(s.passEndsAt))}
                       </Badge>
                     ) : (
-                      <Badge variant="outline">Month over</Badge>
+                      <Badge variant="outline">Pass ended</Badge>
                     )}
-                    {s.passEndsAt ? (
-                      <Badge variant={s.passThroughSchool ? "green" : "blue"}>
-                        {s.passThroughSchool ? "School pass" : "Own pass"} to{" "}
-                        {DATE.format(new Date(s.passEndsAt))}
-                      </Badge>
-                    ) : null}
                   </span>
                 </TableCell>
                 <TableCell className="hidden whitespace-nowrap text-ink-2 sm:table-cell">
@@ -152,12 +146,10 @@ export default function SchoolStudents() {
                     <Badge variant="outline">Invite expired</Badge>
                   ) : s.status === "pending" ? (
                     <Badge variant="amber">Waiting to join</Badge>
-                  ) : s.status === "active" && s.endsAt ? (
-                    <Badge variant="green">
-                      Until {DATE.format(new Date(s.endsAt))}
-                    </Badge>
+                  ) : s.status === "active" ? (
+                    <Badge variant="green">Paid</Badge>
                   ) : (
-                    <Badge variant="outline">Month over</Badge>
+                    <Badge variant="outline">Pass ended</Badge>
                   )}
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums md:table-cell">
@@ -168,8 +160,8 @@ export default function SchoolStudents() {
                 </TableCell>
                 <TableCell className="hidden whitespace-nowrap sm:table-cell">
                   {s.passEndsAt ? (
-                    <Badge variant={s.passThroughSchool ? "green" : "blue"}>
-                      {s.passThroughSchool ? "Through school" : "Own"} to{" "}
+                    <Badge variant={s.status === "active" ? "green" : "outline"}>
+                      {s.status === "active" ? "To" : "Ended"}{" "}
                       {DATE.format(new Date(s.passEndsAt))}
                     </Badge>
                   ) : (

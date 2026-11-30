@@ -5,19 +5,23 @@
  */
 import { Link } from "react-router";
 
+import { UseOwnProgress } from "~/components/account/my-passes";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, LockIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
+import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import type { Level } from "~/lib/board/curriculum";
-import { FREE_LEVELS } from "~/lib/board/paywall";
+import { FREE_LEVELS, trackEnded } from "~/lib/board/paywall";
 import { passHref } from "~/lib/board/use-paywall";
 import { BOARD_PATH } from "~/lib/board-guides";
 
 export function PassWall({ level }: { level: Level }) {
   const session = useSession();
   const showSignIn = useSignInSheet((s) => s.show);
+  const entitlement = useEntitlement();
+  const ended = trackEnded(entitlement);
   const mock = level.kind === "mock";
   return (
     <div className="dark fixed inset-0 z-50 flex items-center justify-center bg-game/95 p-5 text-ink">
@@ -28,14 +32,16 @@ export function PassWall({ level }: { level: Level }) {
           </span>
           <div className="min-w-0">
             <h1 className="m-0 text-[19px] leading-tight font-bold">
-              {mock
-                ? "Another mock test needs a pass"
-                : `Level ${level.n} needs a pass`}
+              {ended
+                ? `Your ${entitlement?.school_name ?? ""} pass has ended`
+                : mock
+                  ? "Another mock test needs a pass"
+                  : `Level ${level.n} needs a pass`}
             </h1>
             <p className="mt-1 mb-0 text-[14px] text-ink-2">
-              Levels 1 to {FREE_LEVELS} and one mock test are free. A pass opens
-              all 59 levels and every mock test for 60 days, through your
-              driving school or on your own.
+              {ended
+                ? `Its progress stays saved, to look at. Renew it to play on, or go back to your own progress: levels 1 to ${FREE_LEVELS} and one mock test are free there.`
+                : `Levels 1 to ${FREE_LEVELS} and one mock test are free. A pass opens all 59 levels and every mock test for 60 days, through your driving school or on your own.`}
             </p>
           </div>
         </div>
@@ -43,7 +49,7 @@ export function PassWall({ level }: { level: Level }) {
           {session.status === "signed-in" ? (
             <Button asChild variant="rush" className="min-h-12">
               <Link to={passHref(level)}>
-                Get a pass
+                {ended ? "Renew it" : "Get a pass"}
                 <Icon icon={ArrowRightIcon} size={16} />
               </Link>
             </Button>
@@ -56,6 +62,7 @@ export function PassWall({ level }: { level: Level }) {
               Sign in to get a pass
             </Button>
           )}
+          {ended && <UseOwnProgress className="min-h-12" />}
           <Button asChild variant="paper" className="min-h-12">
             <Link to={`${BOARD_PATH}/levels`} replace>
               Back to the levels

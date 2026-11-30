@@ -120,3 +120,43 @@ export async function schoolIdBySlug(slug: string) {
   if (error) throw error;
   return data.id;
 }
+
+/**
+ * The learner pays a school's pass, as the webhook leaves it (owner,
+ * 2026-11-30: paying is how a learner joins a school): a payment row, then
+ * `settle_payment` with the service role.
+ */
+export async function payThroughSchool(
+  userId: string,
+  schoolId: string,
+  branchId: string,
+  amountKes = 700,
+) {
+  const service = serviceClient();
+  const plan = await service
+    .from("plans")
+    .select("id")
+    .eq("code", "school_pass")
+    .single();
+  const reference = `dr_${crypto.randomUUID().replaceAll("-", "")}`;
+  const inserted = await service.from("payments").insert({
+    payer_user_id: userId,
+    school_id: schoolId,
+    branch_id: branchId,
+    plan_id: plan.data!.id,
+    amount_kes: amountKes,
+    driverush_share_kes: 300,
+    school_share_kes: amountKes - 300,
+    provider: "paystack",
+    provider_ref: reference,
+  });
+  if (inserted.error) throw inserted.error;
+  const settled = await service.rpc("settle_payment", {
+    p_reference: reference,
+    p_amount_kes: amountKes,
+    p_fee_kes: 10.5,
+    p_raw: {},
+  });
+  if (settled.error) throw settled.error;
+  return reference;
+}

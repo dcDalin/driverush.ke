@@ -223,13 +223,6 @@ export async function addStudents(
   );
 }
 
-/** Another month for a learner whose month ends within 7 days; the new end. */
-export async function renewStudent(supabase: Client, linkId: string) {
-  return toResult(
-    await supabase.rpc("school_renew_student_link", { p_link_id: linkId }),
-  );
-}
-
 /** An admin leaves the school (their own place only). */
 export async function leaveSchoolAsAdmin(supabase: Client, schoolId: string) {
   return toResult(

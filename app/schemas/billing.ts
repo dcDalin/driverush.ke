@@ -35,7 +35,8 @@ export const BuyPassSchema = z.discriminatedUnion("plan", [
   z.object({
     intent: z.literal("buy"),
     plan: z.literal("school_pass"),
-    /** Empty: the learner's current school. */
+    /** The learner's invite or enrolment (its school); or a typed code. */
+    linkId: z.union([z.literal(""), IdSchema]).default(""),
     schoolCode: z.union([z.literal(""), SchoolCodeSchema]).default(""),
     /** Empty: the branch the school added them to, or its only branch. */
     branchId: z.union([z.literal(""), IdSchema]).default(""),

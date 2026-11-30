@@ -1,7 +1,8 @@
 /**
  * The ways to pay on /pass, each one form posting to the page's action: a
- * learner's own pass, a pass through a school (theirs, or the one whose code
- * they typed), and 30 more days. Paying sends them to Paystack's page.
+ * learner's own pass, a pass through a school (one that invited them, one
+ * they are enrolled with, or the one whose code they typed), and 30 more days
+ * on their own pass. Paying sends them to Paystack's page.
  */
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
@@ -33,6 +34,7 @@ function PayForm({
     | { plan: "learner_pass" | "learner_extension"; level?: string }
     | {
         plan: "school_pass";
+        linkId: string;
         schoolCode: string;
         branchId: string;
         level?: string;
@@ -78,17 +80,21 @@ export function OwnPass({
   price,
   days,
   level,
+  renewFrom,
 }: {
   price: number;
   days: number;
   level?: string;
+  /** Their own pass runs: the new one starts when it ends. */
+  renewFrom?: string;
 }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>On your own</CardTitle>
+        <CardTitle>{renewFrom ? "Renew your own pass" : "On your own"}</CardTitle>
         <CardDescription>
-          {kes(price)} once, for {days} days. No subscription.
+          {kes(price)} once, for {days} days
+          {renewFrom ? `, from ${renewFrom}` : ""}. No subscription.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -107,43 +113,54 @@ export function SchoolPass({
   code,
   price,
   days,
+  linkId,
   branchId,
   branchName,
   branches,
   level,
-  linked,
+  renewFrom,
+  featured,
 }: {
   schoolName: string;
   code: string;
   price: number;
   days: number;
+  /** The learner's invite or enrolment with this school. */
+  linkId?: string;
   branchId?: string;
   branchName?: string;
   branches?: { id: string; name: string }[];
   level?: string;
-  linked?: boolean;
+  /** Their pass with this school runs: the new one starts when it ends. */
+  renewFrom?: string;
+  /** The school the learner came to pay (its invite). */
+  featured?: boolean;
 }) {
   const only = branches?.length === 1 ? branches[0]?.id : undefined;
   return (
-    <Card className="border-2 border-ink">
+    <Card className={featured ? "border-2 border-ink" : undefined}>
       <CardHeader>
-        <CardTitle>Through {schoolName}</CardTitle>
+        <CardTitle>
+          {renewFrom ? `Renew ${schoolName}` : `Through ${schoolName}`}
+        </CardTitle>
         <CardDescription>
           {kes(price)} once, for {days} days
+          {renewFrom ? ` more, from ${renewFrom}` : ""}
           {branchName ? `, at ${branchName}` : ""}.{" "}
-          {linked
-            ? "Your school sees your progress."
-            : "Your school sees your progress once you pay."}
+          {renewFrom
+            ? "Same progress, same school."
+            : `Paying joins you to ${schoolName}: they see your progress on this pass, and the board wears their cars.`}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <PayForm
-          formKey={`buy-school:${code}:${branchId ?? ""}`}
+          formKey={`buy-school:${linkId ?? code}:${branchId ?? ""}`}
           label={`Pay ${kes(price)}`}
           branches={branchId ? undefined : branches}
           values={{
             plan: "school_pass",
-            schoolCode: code,
+            linkId: linkId ?? "",
+            schoolCode: linkId ? "" : code,
             branchId: branchId ?? only ?? "",
             level,
           }}
@@ -167,8 +184,8 @@ export function MoreDays({
       <CardHeader>
         <CardTitle>{days} more days</CardTitle>
         <CardDescription>
-          {kes(price)}, added after your pass ends. For a test date that moved,
-          or another try.
+          {kes(price)}, added to your own pass after it ends. For a test date
+          that moved, or another try.
         </CardDescription>
       </CardHeader>
       <CardContent>

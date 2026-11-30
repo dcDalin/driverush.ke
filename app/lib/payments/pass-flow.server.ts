@@ -68,7 +68,11 @@ export async function beginCheckout(
   const started = await startPassCheckout(supabase, {
     plan: input.plan,
     ...(input.plan === "school_pass"
-      ? { schoolCode: input.schoolCode, branchId: input.branchId }
+      ? {
+          linkId: input.linkId,
+          schoolCode: input.schoolCode,
+          branchId: input.branchId,
+        }
       : {}),
   });
   if (started.error !== null) return fail(started.error);

@@ -11,6 +11,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 
+import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import { LEGACY_KEY, PROGRESS_KEYS } from "~/lib/progress/keys";
@@ -28,26 +29,36 @@ export function ProgressSync() {
   const session = useSession();
   const show = useSignInSheet((s) => s.show);
   const userId = session.status === "signed-in" ? session.user.id : null;
+  const entitlement = useEntitlement();
+  const own = entitlement?.own_track_id ?? null;
+  const chosen = entitlement?.chosen_track_id ?? own;
+  const writable = entitlement?.writable ?? true;
   const wasSignedIn = React.useRef(false);
 
-  // Signed in: sync.
+  // Signed in: sync, once the account's tracks are known; again whenever the
+  // learner changes track (the pass switcher, a new pass).
   React.useEffect(() => {
     if (!userId) return;
     wasSignedIn.current = true;
+    if (!own || !chosen) return;
     let stop: (() => void) | undefined;
     let live = true;
     void import("~/lib/progress/sync").then(({ startProgressSync }) => {
       if (!live) return;
-      stop = startProgressSync(userId, ({ reloading, downloaded }) => {
-        if (!reloading && downloaded === 0) return;
-        toast.success("Your saved progress is on this phone.");
-      });
+      stop = startProgressSync(
+        userId,
+        { own, chosen, writable },
+        ({ reloading, downloaded }) => {
+          if (!reloading && downloaded === 0) return;
+          toast.success("Your saved progress is on this phone.");
+        },
+      );
     });
     return () => {
       live = false;
       stop?.();
     };
-  }, [userId]);
+  }, [userId, own, chosen, writable]);
 
   // Signed out after being signed in: clear the phone.
   React.useEffect(() => {

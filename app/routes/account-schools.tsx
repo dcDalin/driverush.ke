@@ -1,12 +1,14 @@
 /**
- * `/account/schools`: a learner's driving schools, where a school's invite
- * email sends them. The schools waiting for their yes (Join, No thanks) and
- * the school they are with this month (Leave this school), the same rows as
- * the account menu. A guest is asked to sign in or sign up first, with the
- * email the school added.
+ * `/account/schools`: a learner's driving schools and passes, where a
+ * school's invite email sends them. The schools waiting for them (Join goes
+ * to that school's checkout; No thanks), the schools they are enrolled with
+ * (Leave), and which pass the app loads: the same rows as the account menu.
+ * A guest is asked to sign in or sign up first, with the email the school
+ * added.
  */
 import { data } from "react-router";
 
+import { MyPasses } from "~/components/account/my-passes";
 import { MySchool } from "~/components/account/my-school";
 import { SiteNav } from "~/components/brand/site-nav";
 import { NeedsSignIn } from "~/components/school/signed-out";
@@ -48,9 +50,12 @@ export default function AccountSchools({ loaderData }: Route.ComponentProps) {
               Your driving schools
             </h1>
             <p className="text-[14px] text-ink-2">
-              A school sees your board progress only after you join it.
+              You join a school by getting your pass through it. Each pass
+              keeps its own board progress, starting from where you are, and
+              only that school sees it.
             </p>
             <MySchool userId={loaderData.userId} page />
+            <MyPasses page />
           </section>
         ) : (
           <NeedsSignIn

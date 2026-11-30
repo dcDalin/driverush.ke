@@ -1,18 +1,18 @@
 /**
- * The learner and their schools: the schools waiting for them to say yes
- * (found by their confirmed email: an invite carries no account until they
- * join), their current school, and the answers (join, no thanks, leave).
- * Joining ends any current school's month early (the database does it).
+ * The learner and their schools (owner, 2026-11-30: a learner joins a school
+ * by paying its pass): the schools waiting for them (found by their
+ * confirmed email: an invite carries no account until they pay), the schools
+ * they are enrolled with, and the answers (no thanks, leave, rejoin).
  */
 import { orThrow, toResult } from "../result";
 import type { TypedSupabaseClient } from "../types";
 
 export type SchoolInvite = { id: string; school: string; branch: string };
-export type CurrentSchool = {
+export type Enrolment = {
   id: string;
+  schoolId: string;
   school: string;
   branch: string;
-  endsAt: string | null;
 };
 
 export async function listMySchoolInvites(
@@ -26,30 +26,32 @@ export async function listMySchoolInvites(
   }));
 }
 
-/** The learner's school this month (their own active link), or null. */
-export async function getMyCurrentSchool(
+/** The schools the learner is enrolled with now (they paid each one). */
+export async function listMyEnrolments(
   supabase: TypedSupabaseClient,
   userId: string,
-): Promise<CurrentSchool | null> {
-  const row = orThrow(
+): Promise<Enrolment[]> {
+  const rows = orThrow(
     await supabase
       .from("school_student_links")
-      .select("id, ends_at, schools(name), school_branches(name)")
+      .select("id, school_id, schools(name), school_branches(name)")
       .eq("user_id", userId)
       .eq("status", "active")
-      .gt("ends_at", new Date().toISOString())
-      .maybeSingle(),
+      .order("starts_at"),
   );
-  return row
-    ? {
-        id: row.id,
-        school: row.schools?.name ?? "Your school",
-        branch: row.school_branches?.name ?? "",
-        endsAt: row.ends_at,
-      }
-    : null;
+  return rows.map((row) => ({
+    id: row.id,
+    schoolId: row.school_id,
+    school: row.schools?.name ?? "Your school",
+    branch: row.school_branches?.name ?? "",
+  }));
 }
 
+/**
+ * Rejoins a school whose pass still runs on the learner's track for it (it
+ * released them, or they left, and it invited them again). Anyone else pays
+ * at `/pass` (`payment_required`).
+ */
 export async function acceptSchoolInvite(
   supabase: TypedSupabaseClient,
   linkId: string,
@@ -59,6 +61,7 @@ export async function acceptSchoolInvite(
   );
 }
 
+/** "No thanks": kept private to the learner; the school sees it as unanswered. */
 export async function declineSchoolInvite(
   supabase: TypedSupabaseClient,
   linkId: string,
@@ -68,7 +71,7 @@ export async function declineSchoolInvite(
   );
 }
 
-/** Leaves the current school now; their own paid time goes on as it was. */
+/** Leaves a school now; the pass and its progress go on until the pass ends. */
 export async function leaveSchool(
   supabase: TypedSupabaseClient,
   linkId: string,

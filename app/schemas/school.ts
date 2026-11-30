@@ -95,7 +95,6 @@ export type SetAdminBranchesSchemaTypes = z.infer<
 /** Inline actions posted by keyed fetchers (no form fields to show). */
 export const StudentActionSchema = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("release-student"), linkId: IdSchema }),
-  z.object({ intent: z.literal("renew-student"), linkId: IdSchema }),
   z.object({ intent: z.literal("cancel-student"), linkId: IdSchema }),
   z.object({ intent: z.literal("resend-student"), linkId: IdSchema }),
   z.object({

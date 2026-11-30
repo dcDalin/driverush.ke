@@ -21,6 +21,7 @@ import {
 import { type SessionState, signOut } from "~/lib/auth/session";
 import { whoIs } from "~/lib/auth/who-is";
 
+import { MyPasses } from "./my-passes";
 import { MyPlaces } from "./my-places";
 import { MySchool } from "./my-school";
 
@@ -72,7 +73,8 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
             </p>
           </div>
         </div>
-        <MySchool userId={user.id} />
+        <MyPasses />
+        <MySchool userId={user.id} onGo={() => setMenuOpen(false)} />
         <MyPlaces userId={user.id} onGo={() => setMenuOpen(false)} />
         <Button
           type="button"

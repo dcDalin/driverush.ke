@@ -110,17 +110,20 @@ export function adminEmail({
 }
 
 /**
- * Added as a student. Always an invite (owner, 2026-11-28): the learner
- * joins from their account, so the school sees their progress only after
- * a yes. The words are the same whether or not the email has an account.
+ * Added as a student. Always an invite (owner, 2026-11-28/30): the learner
+ * joins by getting their pass through the school, so the school sees their
+ * progress only after they pay. The words are the same whether or not the
+ * email has an account.
  */
 export function studentEmail({
   school,
   branch,
+  linkId,
   origin,
 }: {
   school: string;
   branch: string | null;
+  linkId: string;
   origin: string;
 }): Message {
   const at = branch ? ` (${branch})` : "";
@@ -128,11 +131,12 @@ export function studentEmail({
     subject: `${school} added you on DriveRush`,
     lines: [
       `${school}${at} added you as a student on DriveRush, the Model Town Board course.`,
-      "Sign in with this email address (or sign up with it, with Google or a password), then choose Join. Your school sees your progress once you join.",
+      `Sign in with this email address (or sign up with it, with Google or a password), then get your pass through ${school} by M-Pesa or card. Once you pay, the whole course opens, the board wears ${school}'s cars and your school sees your progress.`,
+      "Already have a pass? You keep it. The new one has its own progress, and you choose which one to play.",
     ],
     button: {
-      label: "Join your school",
-      href: `${origin}/account/schools`,
+      label: `Join ${school}`,
+      href: `${origin}/pass?invite=${linkId}`,
     },
   });
 }
@@ -189,63 +193,6 @@ export function inviteWithdrawnEmail({
     button: { label: "Open DriveRush", href: `${origin}/` },
   });
 }
-
-/** To the learner: their month with a school ends in a few days. */
-export function monthEndingLearnerEmail({
-  school,
-  endsAt,
-  origin,
-}: {
-  school: string;
-  endsAt: string;
-  origin: string;
-}): Message {
-  return message({
-    subject: `Your month with ${school} ends on ${dayOf(endsAt)}`,
-    lines: [
-      `Your month with ${school} on DriveRush ends on ${dayOf(endsAt)}.`,
-      "After that your cars go back to plain and the school stops seeing your progress, unless the school renews it. A pass keeps every level open whatever happens.",
-    ],
-    button: { label: "See your pass", href: `${origin}/pass` },
-  });
-}
-
-/** To the school: a student's month ends in a few days. */
-export function monthEndingSchoolEmail({
-  school,
-  learner,
-  branch,
-  endsAt,
-  origin,
-  schoolId,
-}: {
-  school: string;
-  learner: string;
-  branch: string;
-  endsAt: string;
-  origin: string;
-  schoolId: string;
-}): Message {
-  return message({
-    subject: `${learner}'s month with ${school} ends on ${dayOf(endsAt)}`,
-    lines: [
-      `${learner} (${branch}) has until ${dayOf(endsAt)} with ${school} on DriveRush.`,
-      "Renew it from your students list to give them another month.",
-    ],
-    button: {
-      label: "Open your students",
-      href: `${origin}/school/${schoolId}/students`,
-    },
-  });
-}
-
-const DAY = new Intl.DateTimeFormat("en-KE", {
-  timeZone: "Africa/Nairobi",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
-const dayOf = (iso: string) => DAY.format(new Date(iso));
 
 /** The owner's bank was approved or turned down. */
 export function bankDecisionEmail({

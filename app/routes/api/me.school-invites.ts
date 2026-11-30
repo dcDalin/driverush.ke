@@ -1,17 +1,18 @@
 /**
  * `/api/me/school-invites`: the signed-in learner's schools, for the account
  * menu's and the schools page's fetchers. GET lists the schools waiting for
- * them and their current one; POST answers an invite (`join`, `decline`) or
- * leaves the current school (`leave`). A resource route: no page of its own.
+ * them and the ones they are enrolled with; POST says no thanks to an invite
+ * (`decline`) or leaves a school (`leave`). Joining is paying: the invite's
+ * Join goes to `/pass?invite=` (owner, 2026-11-30). A resource route: no page
+ * of its own.
  */
 import { data } from "react-router";
 import { z } from "zod";
 
 import {
-  acceptSchoolInvite,
   declineSchoolInvite,
-  getMyCurrentSchool,
   leaveSchool,
+  listMyEnrolments,
   listMySchoolInvites,
 } from "~/database/learner/school-invites";
 import { requireUser } from "~/lib/auth/require.server";
@@ -22,15 +23,15 @@ import type { Route } from "./+types/me.school-invites";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await requireUser(request);
-  const [invites, current] = await Promise.all([
+  const [invites, enrolments] = await Promise.all([
     listMySchoolInvites(supabase),
-    getMyCurrentSchool(supabase, caller.userId),
+    listMyEnrolments(supabase, caller.userId),
   ]);
-  return data({ invites, current }, { headers });
+  return data({ invites, enrolments }, { headers });
 }
 
 const AnswerSchema = z.object({
-  intent: z.enum(["join", "decline", "leave"]),
+  intent: z.enum(["decline", "leave"]),
   linkId: IdSchema,
 });
 
@@ -48,21 +49,18 @@ export async function action({ request }: Route.ActionArgs) {
   }
   const { intent, linkId } = parsed.data;
   const result =
-    intent === "join"
-      ? await acceptSchoolInvite(supabase, linkId)
-      : intent === "decline"
-        ? await declineSchoolInvite(supabase, linkId)
-        : await leaveSchool(supabase, linkId);
+    intent === "decline"
+      ? await declineSchoolInvite(supabase, linkId)
+      : await leaveSchool(supabase, linkId);
   if (result.error)
     return data({ ok: false as const, message: result.error }, { headers });
   return data(
     {
       ok: true as const,
       message: {
-        join: "You are now with this school for a month.",
         decline: "Declined.",
         leave:
-          "You have left the school. Your own pass, if you have one, goes on.",
+          "You have left the school. It no longer sees your progress; your pass goes on until it ends.",
       }[intent],
     },
     { headers },

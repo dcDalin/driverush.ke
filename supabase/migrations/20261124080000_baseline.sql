@@ -821,21 +821,55 @@ create index payments_plan_idx on public.payments (plan_id);
 comment on table public.payments is
   'Learner payments for passes (Paystack). A school pass carries the school''s share, split at source. Service role writes only.';
 
+-- ── supabase/schemas/billing/tables/learner_tracks.sql
+-- ===================================================
+-- TABLE: learner_tracks
+-- ===================================================
+-- A learner's progress tracks (owner, 2026-11-30). Every learner has one own
+-- track (school_id null), made with their account; each school they pay for
+-- adds one track for that school, started as a copy of the progress they were
+-- on. Passes belong to a track and run in parallel across tracks. The learner
+-- chooses which track the app loads (the latest chosen_at): its board
+-- progress, its livery, its pass. Only the board course is kept per track
+-- (private.track_stores()); every other store stays on the own track.
+create table public.learner_tracks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  school_id uuid references public.schools (id) on delete cascade,
+  copied_from uuid references public.learner_tracks (id) on delete set null,
+  chosen_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  unique (id, user_id)
+);
+
+create unique index learner_tracks_own_idx
+  on public.learner_tracks (user_id) where school_id is null;
+create unique index learner_tracks_school_idx
+  on public.learner_tracks (user_id, school_id) where school_id is not null;
+create index learner_tracks_school_id_idx on public.learner_tracks (school_id);
+create index learner_tracks_copied_from_idx on public.learner_tracks (copied_from);
+create index learner_tracks_chosen_idx
+  on public.learner_tracks (user_id, chosen_at desc);
+
+comment on table public.learner_tracks is
+  'A learner''s progress tracks: one own track, one per school paid for. The latest chosen_at is the one in use.';
+
 -- ── supabase/schemas/billing/tables/learner_subscriptions.sql
 -- ===================================================
 -- TABLE: public.learner_subscriptions
 -- ===================================================
 -- A learner's passes: full access from starts_at to ends_at (owner,
 -- 2026-11-25: a 60-day pass, or a 30-day extension; never a subscription that
--- renews). A pass bought while another runs starts when it ends, so a
--- learner's passes are back to back. A school link never pauses a pass: the
--- link is the school's view of the learner, the pass is what unlocks.
+-- renews). Each pass belongs to one of the learner's tracks (owner,
+-- 2026-11-30): passes on different tracks run in parallel from purchase; a
+-- pass bought while another on the same track runs starts when it ends.
 --
 -- Written by settle_payment (source payment, with its payment_id) or by
 -- DriveRush staff (source grant) only.
 create table public.learner_subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
+  track_id uuid not null,
   plan_id uuid not null references public.plans (id),
   status public.subscription_status not null default 'active',
   starts_at timestamptz not null default now(),
@@ -844,15 +878,18 @@ create table public.learner_subscriptions (
   payment_id uuid unique references public.payments (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  foreign key (track_id, user_id)
+    references public.learner_tracks (id, user_id) on delete cascade,
   check (ends_at > starts_at),
   check (source = 'grant' or payment_id is not null or status = 'cancelled')
 );
 
 create index learner_subscriptions_user_idx on public.learner_subscriptions (user_id, ends_at);
+create index learner_subscriptions_track_idx on public.learner_subscriptions (track_id, user_id, ends_at);
 create index learner_subscriptions_plan_idx on public.learner_subscriptions (plan_id);
 
 comment on table public.learner_subscriptions is
-  'A learner''s passes (60 days, or a 30-day extension), back to back. Payment flow or staff grants only.';
+  'A learner''s passes (60 days, or a 30-day extension), each on a track. Payment flow or staff grants only.';
 
 -- ── supabase/schemas/billing/tables/school_subscriptions.sql
 -- ===================================================
@@ -942,33 +979,39 @@ comment on table public.school_payment_settings is
 -- ===================================================
 -- ENUMS: students
 -- ===================================================
--- pending: added by a school, waiting for the email to sign up or for the
---          learner to choose it. active: the one-month link (counts only
---          while now() < ends_at). ended: ran its month or ended early.
---          declined: the learner said no. cancelled: the school withdrew it
---          before it started.
-create type public.student_link_status as enum ('pending', 'active', 'ended', 'declined', 'cancelled');
+-- pending: invited by a school, waiting for the learner to pay its pass
+--          (owner, 2026-11-30: a learner joins a school by paying). A
+--          learner's "no thanks" is kept apart, where the school cannot read
+--          it (school_invite_declines), so to the school it stays pending
+--          until it lapses. active: enrolled, the learner has paid this
+--          school; it stays active after the pass ends, so the school keeps a
+--          read-only view. ended: the school released them or they left.
+--          cancelled: the school withdrew the invite.
+create type public.student_link_status as enum ('pending', 'active', 'ended', 'cancelled');
 
 comment on type public.student_link_status is
-  'A school-learner link: pending, active (until ends_at), ended, declined or cancelled.';
+  'A school-learner link: pending (invited), active (enrolled by paying), ended or cancelled.';
 
-create type public.link_end_reason as enum ('expired', 'switched', 'released', 'left');
+create type public.link_end_reason as enum ('released', 'left');
 
 comment on type public.link_end_reason is
-  'Why an active link ended: its month ran out, the learner switched school, the school released them, or the learner left.';
+  'Why an enrolment ended: the school released the learner, or the learner left.';
 
 -- ── supabase/schemas/students/tables/school_student_links.sql
 -- ===================================================
 -- TABLE: public.school_student_links
 -- ===================================================
--- A school adds a learner by email to one of its branches. The link starts
--- (status active, a month long) when the email matches a confirmed account;
--- until then it is pending. A learner has at most one active link; another
--- school's add waits as pending until the learner chooses it
--- (learner_accept_school_link). Rows are history: re-adding after a month
--- ends inserts a new row. A pending link lapses at expires_at (it stays
--- pending, but nothing matches, joins or counts it) until the school sends
--- it again. Writes go through the functions in students/functions only.
+-- A school invites a learner by email to one of its branches (owner,
+-- 2026-11-30: pay to join). The invite is pending, with no account on it, so
+-- the school never learns whether the email has one. The learner joins by
+-- paying the school's pass (private.settle_payment), which makes the link
+-- active: enrolled. It stays active after the pass ends (the school keeps a
+-- read-only view of its track) until the school releases them or they leave.
+-- A learner may be enrolled with several schools at once. Rows are history:
+-- inviting again after an enrolment ended inserts a new row. A pending link
+-- lapses at expires_at (it stays pending, but nothing offers or counts it)
+-- until the school sends it again. Writes go through the functions in
+-- students/functions only.
 create table public.school_student_links (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools (id) on delete cascade,
@@ -979,7 +1022,6 @@ create table public.school_student_links (
   added_by uuid references auth.users (id) on delete set null,
   added_at timestamptz not null default now(),
   starts_at timestamptz,
-  ends_at timestamptz,
   ended_at timestamptz,
   end_reason public.link_end_reason,
   -- While pending (owner, 2026-11-26): the invite lapses 30 days after it was
@@ -988,28 +1030,24 @@ create table public.school_student_links (
   expires_at timestamptz not null default (now() + interval '30 days'),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
-  -- When the learner and the school were told the month ends in a few days
-  -- (the nightly reminder); cleared when the school renews it.
-  reminded_at timestamptz,
   foreign key (branch_id, school_id)
     references public.school_branches (id, school_id),
   -- The dates each status carries.
   check (
     case status
-      when 'pending' then starts_at is null and ends_at is null and ended_at is null and end_reason is null
-      when 'active' then user_id is not null and starts_at is not null and ends_at > starts_at
+      when 'pending' then starts_at is null and ended_at is null and end_reason is null
+      when 'active' then user_id is not null and starts_at is not null
                          and ended_at is null and end_reason is null
-      when 'ended' then user_id is not null and starts_at is not null and ends_at > starts_at
+      when 'ended' then user_id is not null and starts_at is not null
                         and ended_at is not null and end_reason is not null
-      else starts_at is null and ends_at is null and ended_at is not null and end_reason is null
+      else starts_at is null and ended_at is not null and end_reason is null
     end
   )
 );
 
--- At most one active link per learner (an expired one is closed before
--- another starts: private.close_expired_links).
-create unique index school_student_links_one_active_idx
-  on public.school_student_links (user_id) where status = 'active';
+-- A learner's enrolments (several schools at once are allowed).
+create index school_student_links_user_idx
+  on public.school_student_links (user_id, school_id);
 
 -- One open link per school and email.
 create unique index school_student_links_open_idx
@@ -1027,30 +1065,59 @@ create index school_student_links_school_added_idx
   on public.school_student_links (school_id, added_at);
 
 comment on table public.school_student_links is
-  'A school''s one-month link to a learner, added by email to a branch. History is kept.';
+  'A school''s invite to a learner by email (pending) and the enrolment once they pay (active). History is kept.';
+
+-- ── supabase/schemas/students/tables/school_invite_declines.sql
+-- ===================================================
+-- TABLE: public.school_invite_declines
+-- ===================================================
+-- A learner's "no thanks" to a school's invite (owner, 2026-11-30: the school
+-- never learns whether an email has an account). Kept here, where only the
+-- learner reads it: to the school the invite stays pending until it lapses,
+-- exactly like one nobody answered. A declined invite is left out of the
+-- learner's invites and offers, and sending it again sends no email.
+create table public.school_invite_declines (
+  link_id uuid primary key references public.school_student_links (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  declined_at timestamptz not null default now()
+);
+
+create index school_invite_declines_user_idx on public.school_invite_declines (user_id);
+
+comment on table public.school_invite_declines is
+  'A learner''s decline of a school invite, private to the learner (the school sees it as unanswered).';
 
 -- ── supabase/schemas/progress/tables/learner_progress.sql
 -- ===================================================
 -- TABLE: public.learner_progress
 -- ===================================================
--- A signed-in learner's saved progress: one row per app store, holding what
--- that store keeps in localStorage today (data) and the store's persist
--- version. The learner reads and writes their own rows; the owner and branch
--- admins of the learner's current school read them through
+-- A signed-in learner's saved progress: one row per app store and track,
+-- holding what that store keeps in localStorage (data) and the store's
+-- persist version. The board course is kept per track (owner, 2026-11-30:
+-- one progress per pass, private.track_stores()); every other store lives on
+-- the learner's own track only. The learner reads and writes their own rows
+-- (a track whose pass has ended is read-only, private.can_write_progress);
+-- a school reads its own track of its students through
 -- school_student_progress.
 create table public.learner_progress (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  track_id uuid not null,
   store text not null check (store in (
     'board', 'pelican', 'signs3d', 'streak', 'daily-drive', 'test', 'proud'
   )),
   data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) <= 262144),
   version integer not null default 1 check (version >= 0),
   updated_at timestamptz not null default now(),
-  primary key (user_id, store)
+  primary key (track_id, store),
+  foreign key (track_id, user_id)
+    references public.learner_tracks (id, user_id) on delete cascade
 );
 
+create index learner_progress_user_idx on public.learner_progress (user_id);
+create index learner_progress_track_user_idx on public.learner_progress (track_id, user_id);
+
 comment on table public.learner_progress is
-  'A learner''s saved progress, one row per app store (board, pelican, signs3d, streak, daily-drive, test, proud).';
+  'A learner''s saved progress, one row per app store and track (the board per track, the rest on the own track).';
 
 -- ── supabase/schemas/ledger/enums/ledger_enums.sql
 -- ===================================================
@@ -1663,19 +1730,18 @@ comment on function private.enforce_invite_admin_limit() is
 -- ===================================================
 -- FUNCTIONS: starting and ending a school-learner link
 -- ===================================================
--- Every status change of school_student_links goes through these, so the
--- one-active-link rule is applied in one place. A link is free (owner,
--- 2026-11-25): the school car and the school's view of the learner's
--- progress. A pass (learner_subscriptions) is what unlocks the course; a pass
--- bought through the school keeps the link open for as long as it runs
--- (private.settle_payment).
+-- Every status change of school_student_links goes through these. A learner
+-- joins a school by paying its pass (owner, 2026-11-30): settle_payment
+-- enrols them on the invite, and the enrolment is the school's view of the
+-- learner's track for that school (it stays after the pass ends, read-only,
+-- until the school releases them or they leave).
 
 -- The confirmed account with this email, if any. Only a confirmed address
 -- matches, so nobody claims a school link by typing someone else's email.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: school_add_student, school_add_admin, private.set_school_owner
+-- Callers: school_add_admin, private.set_school_owner, school_resend_member_invite
 create or replace function private.confirmed_user_id(p_email extensions.citext)
 returns uuid
 language sql
@@ -1706,58 +1772,19 @@ as $$
    where u.id = auth.uid() and u.email_confirmed_at is not null;
 $$;
 
--- Closes active links whose month is over (status ended, reason expired) for
--- this learner or this email, before another link may start.
+-- Enrols the learner on a pending invite now (they paid its school).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.activate_link, private.match_pending_invites, school_add_student, learner_accept_school_link
-create or replace function private.close_expired_links(p_user_id uuid, p_email extensions.citext)
-returns void
-language sql
-set search_path = ''
-as $$
-  update public.school_student_links
-     set status = 'ended', end_reason = 'expired', ended_at = ends_at
-   where status = 'active'
-     and ends_at <= now()
-     and (user_id = p_user_id or email = p_email);
-$$;
-
--- The learner's current link: active and inside its month.
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: private.match_pending_invites, school_add_student, learner_accept_school_link, my_entitlement, school_student_progress
-create or replace function private.current_link_id(p_user_id uuid)
-returns uuid
-language sql
-stable
-set search_path = ''
-as $$
-  select l.id from public.school_student_links as l
-   where l.user_id = p_user_id and l.status = 'active' and l.ends_at > now()
-   limit 1;
-$$;
-
--- Starts a pending link now for this learner, a month long.
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: private.match_pending_invites, school_add_student, learner_accept_school_link, settle_payment
+-- Callers: private.settle_payment, learner_accept_school_link
 create or replace function private.activate_link(p_link_id uuid, p_user_id uuid)
 returns void
 language plpgsql
 set search_path = ''
 as $$
 begin
-  perform private.close_expired_links(p_user_id, null);
-
   update public.school_student_links
-     set status = 'active',
-         user_id = p_user_id,
-         starts_at = now(),
-         ends_at = now() + interval '1 month'
+     set status = 'active', user_id = p_user_id, starts_at = now()
    where id = p_link_id and status = 'pending';
 
   if not found then
@@ -1766,22 +1793,21 @@ begin
 end;
 $$;
 
--- Ends an active link now (switched, released or left).
+-- Ends an enrolment now (released or left). The learner keeps their pass and
+-- its track; the school stops seeing them.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: school_release_student, learner_accept_school_link, settle_payment
+-- Callers: school_release_student, learner_leave_school
 create or replace function private.end_link(p_link_id uuid, p_reason public.link_end_reason)
 returns void
 language plpgsql
 set search_path = ''
 as $$
-declare
-  v_now timestamptz := now();
 begin
   update public.school_student_links
-     set status = 'ended', end_reason = p_reason, ended_at = v_now
-   where id = p_link_id and status = 'active' and ends_at > v_now;
+     set status = 'ended', end_reason = p_reason, ended_at = now()
+   where id = p_link_id and status = 'active';
 
   if not found then
     raise exception 'not_active' using errcode = 'P0001';
@@ -1791,14 +1817,10 @@ $$;
 
 revoke all on function private.confirmed_user_id(extensions.citext) from public;
 revoke all on function private.my_confirmed_email() from public;
-revoke all on function private.close_expired_links(uuid, extensions.citext) from public;
-revoke all on function private.current_link_id(uuid) from public;
 revoke all on function private.activate_link(uuid, uuid) from public;
 revoke all on function private.end_link(uuid, public.link_end_reason) from public;
 grant execute on function private.confirmed_user_id(extensions.citext) to service_role;
 grant execute on function private.my_confirmed_email() to service_role;
-grant execute on function private.close_expired_links(uuid, extensions.citext) to service_role;
-grant execute on function private.current_link_id(uuid) to service_role;
 grant execute on function private.activate_link(uuid, uuid) to service_role;
 grant execute on function private.end_link(uuid, public.link_end_reason) to service_role;
 
@@ -1806,14 +1828,313 @@ comment on function private.confirmed_user_id(extensions.citext) is
   'The confirmed account with this email, or null. Unconfirmed addresses never match.';
 comment on function private.my_confirmed_email() is
   'The caller''s email if confirmed, else null.';
-comment on function private.close_expired_links(uuid, extensions.citext) is
-  'Marks active links past their month as ended (expired) for a learner or email.';
-comment on function private.current_link_id(uuid) is
-  'The learner''s current link: active and inside its month, or null.';
 comment on function private.activate_link(uuid, uuid) is
-  'Starts a pending link now, a month long.';
+  'Enrols the learner on a pending invite now (they paid its school).';
 comment on function private.end_link(uuid, public.link_end_reason) is
-  'Ends an active link early (switched, released or left).';
+  'Ends an enrolment now (released or left).';
+
+-- ── supabase/schemas/billing/functions/learner_tracks.sql
+-- ===================================================
+-- FUNCTIONS: a learner's progress tracks (owner, 2026-11-30)
+-- ===================================================
+-- One own track per learner, one per school they paid for. A track's pass is
+-- worked out from its passes (learner_subscriptions.track_id), never stored
+-- on the track. The latest chosen_at is the track the app loads.
+
+-- The stores kept per track: the board course (its levels and mock tests).
+-- Every other store lives on the own track only.
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.can_write_progress, private.copy_track_progress, school_student_progress
+create or replace function private.track_stores()
+returns text[]
+language sql
+immutable
+set search_path = ''
+as $$
+  select array['board']::text[];
+$$;
+
+-- The learner's own track, made if it is missing (every account gets one at
+-- sign-up; this keeps the payment flow safe for accounts made before).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.handle_new_user, private.settle_payment, private.my_entitlement
+create or replace function private.ensure_own_track(p_user_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  select id into v_id from public.learner_tracks
+   where user_id = p_user_id and school_id is null;
+  if v_id is null then
+    insert into public.learner_tracks (user_id, chosen_at)
+    values (p_user_id, now() - interval '1 second')
+    on conflict (user_id) where school_id is null do nothing
+    returning id into v_id;
+    if v_id is null then
+      select id into v_id from public.learner_tracks
+       where user_id = p_user_id and school_id is null;
+    end if;
+  end if;
+  return v_id;
+end;
+$$;
+
+-- The track the learner chose last (their own track if they never chose).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.my_entitlement, private.my_tracks, private.settle_payment
+create or replace function private.chosen_track_id(p_user_id uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select t.id from public.learner_tracks as t
+   where t.user_id = p_user_id
+   order by t.chosen_at desc, t.created_at desc
+   limit 1;
+$$;
+
+-- Whether a pass on this track is running now.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.can_write_progress, private.my_tracks, private.my_entitlement, school_student_progress
+create or replace function private.track_running(p_track_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.learner_subscriptions as s
+     where s.track_id = p_track_id and s.status = 'active'
+       and s.starts_at <= now() and s.ends_at > now()
+  );
+$$;
+
+-- When the track's passes run out (the last end, in the past once they have),
+-- or null if it never had a pass.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.my_tracks, private.my_entitlement, private.settle_payment, school_student_progress
+create or replace function private.track_pass_ends_at(p_track_id uuid)
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select max(s.ends_at) from public.learner_subscriptions as s
+   where s.track_id = p_track_id and s.status = 'active';
+$$;
+
+-- Whether the caller may save this store on this track: any store on their
+-- own track; on a school track only the board course, and only while a pass
+-- on it runs (an ended pass's progress is read-only).
+--
+-- Access:  authenticated (evaluated as the caller inside policies)
+-- Guard:   self (answers for auth.uid()'s own tracks only)
+-- Callers: RLS policies (learner_progress)
+create or replace function private.can_write_progress(p_track_id uuid, p_store text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.learner_tracks as t
+     where t.id = p_track_id and t.user_id = auth.uid()
+       and (t.school_id is null
+            or (p_store = any (private.track_stores()) and private.track_running(t.id)))
+  );
+$$;
+
+-- Copies the board course of one track onto a new one (a new school track
+-- starts from where the learner was). Rows already there are kept.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.settle_payment
+create or replace function private.copy_track_progress(p_from uuid, p_to uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.learner_progress (user_id, track_id, store, data, version)
+  select lp.user_id, p_to, lp.store, lp.data, lp.version
+    from public.learner_progress as lp
+   where lp.track_id = p_from and lp.store = any (private.track_stores())
+  on conflict (track_id, store) do nothing;
+$$;
+
+-- The caller's tracks, for the pass switcher and "you already have a pass":
+-- each with its school, its pass and whether it is the chosen one. The own
+-- track first, then schools by name.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid() only)
+-- Callers: web (learner session): the account menu, /pass
+create or replace function private.my_tracks()
+returns table (
+  track_id uuid,
+  school_id uuid,
+  school_name text,
+  school_slug text,
+  branch_name text,
+  pass_ends_at timestamptz,
+  running boolean,
+  writable boolean,
+  chosen boolean,
+  enrolled boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_chosen uuid;
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_chosen := private.chosen_track_id(v_uid);
+  return query
+    select t.id, s.id, s.name, s.slug, b.name,
+           private.track_pass_ends_at(t.id),
+           private.track_running(t.id),
+           t.school_id is null or private.track_running(t.id),
+           t.id = v_chosen,
+           l.id is not null
+      from public.learner_tracks as t
+      left join public.schools as s on s.id = t.school_id
+      left join public.school_student_links as l
+        on l.school_id = t.school_id and l.user_id = v_uid and l.status = 'active'
+      left join public.school_branches as b on b.id = l.branch_id
+     where t.user_id = v_uid
+     order by t.school_id is not null, s.name;
+end;
+$$;
+
+-- The learner chooses which of their tracks the app loads (an ended one
+-- opens read-only).
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (the track's user_id is auth.uid())
+-- Callers: /api/me/tracks (learner session)
+create or replace function private.choose_track(p_track_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.learner_tracks
+     set chosen_at = clock_timestamp()
+   where id = p_track_id and user_id = auth.uid();
+  if auth.uid() is null or not found then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid() only)
+-- Callers: web (learner session)
+create or replace function public.my_tracks()
+returns table (
+  track_id uuid,
+  school_id uuid,
+  school_name text,
+  school_slug text,
+  branch_name text,
+  pass_ends_at timestamptz,
+  running boolean,
+  writable boolean,
+  chosen boolean,
+  enrolled boolean
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_tracks();
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body checks the track is the caller's)
+-- Callers: /api/me/tracks (learner session)
+create or replace function public.choose_track(p_track_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.choose_track(p_track_id);
+$$;
+
+revoke all on function private.track_stores() from public;
+revoke all on function private.ensure_own_track(uuid) from public;
+revoke all on function private.chosen_track_id(uuid) from public;
+revoke all on function private.track_running(uuid) from public;
+revoke all on function private.track_pass_ends_at(uuid) from public;
+revoke all on function private.can_write_progress(uuid, text) from public;
+revoke all on function private.copy_track_progress(uuid, uuid) from public;
+revoke all on function private.my_tracks() from public;
+revoke all on function private.choose_track(uuid) from public;
+revoke all on function public.my_tracks() from public;
+revoke all on function public.choose_track(uuid) from public;
+grant execute on function private.track_stores() to service_role;
+grant execute on function private.ensure_own_track(uuid) to service_role;
+grant execute on function private.chosen_track_id(uuid) to service_role;
+grant execute on function private.track_running(uuid) to service_role;
+grant execute on function private.track_pass_ends_at(uuid) to service_role;
+grant execute on function private.can_write_progress(uuid, text) to service_role;
+grant execute on function private.copy_track_progress(uuid, uuid) to service_role;
+grant execute on function private.my_tracks() to service_role;
+grant execute on function private.choose_track(uuid) to service_role;
+grant execute on function public.my_tracks() to service_role;
+grant execute on function public.choose_track(uuid) to service_role;
+
+comment on function private.track_stores() is
+  'The progress stores kept per track (the board course); the rest live on the own track.';
+comment on function private.ensure_own_track(uuid) is
+  'The learner''s own track, made if missing.';
+comment on function private.chosen_track_id(uuid) is
+  'The track the learner chose last (latest chosen_at).';
+comment on function private.track_running(uuid) is
+  'Whether a pass on this track is running now.';
+comment on function private.track_pass_ends_at(uuid) is
+  'When the track''s passes run out (past once ended), or null if it never had one.';
+comment on function private.can_write_progress(uuid, text) is
+  'Whether the caller may save this store on this track (own track always; a school track''s board while its pass runs).';
+comment on function private.copy_track_progress(uuid, uuid) is
+  'Copies the board course from one track to another (a new school track starts from where the learner was).';
+comment on function private.my_tracks() is
+  'Learner: their tracks with school, pass end, running, writable, chosen and enrolled.';
+comment on function public.my_tracks() is
+  'Learner: their tracks with school, pass end, running, writable, chosen and enrolled.';
+comment on function private.choose_track(uuid) is
+  'Learner: chooses which of their tracks the app loads.';
+comment on function public.choose_track(uuid) is
+  'Learner: chooses which of their tracks the app loads.';
 
 -- ── supabase/schemas/profiles/functions/match_pending_invites.sql
 -- ===================================================
@@ -1896,10 +2217,9 @@ comment on function private.accept_member_invites(uuid, uuid) is
 -- School member invites for that email become memberships, with their
 -- branches. An owner invite replaces the school's current owner.
 --
--- Student links for that email: if the learner has no current link and
--- exactly one is waiting, it starts now (a new sign-up joins the school that
--- sent them). With two or more, nothing starts: the learner chooses
--- (learner_accept_school_link).
+-- Student invites are left alone (owner, 2026-11-30): a learner joins a
+-- school only by saying yes and paying its pass, new sign-ups included. They
+-- find the invite on their account by their confirmed email.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -1910,35 +2230,12 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_email extensions.citext;
-  v_pending_ids uuid[];
 begin
-  select u.email::extensions.citext into v_email
-    from auth.users as u
-   where u.id = p_user_id and u.email_confirmed_at is not null;
-  if v_email is null then
+  if not exists (select 1 from auth.users as u
+                  where u.id = p_user_id and u.email_confirmed_at is not null) then
     return;
   end if;
-
-  -- School owners and admins.
   perform private.accept_member_invites(p_user_id);
-
-  -- Student links: found by email. Only the one that starts gets the
-  -- account (activate_link); the others wait for the learner's answer
-  -- with no account tied to them, so a school is never told who signed up.
-  perform private.close_expired_links(p_user_id, v_email);
-
-  if private.current_link_id(p_user_id) is null then
-    select array_agg(l.id) into v_pending_ids
-      from public.school_student_links as l
-      join public.schools as s on s.id = l.school_id and s.status = 'active'
-     where l.email = v_email and l.status = 'pending' and l.expires_at > now();
-
-    if coalesce(array_length(v_pending_ids, 1), 0) = 1 then
-      perform private.activate_link(v_pending_ids[1], p_user_id);
-    end if;
-  end if;
 end;
 $$;
 
@@ -1946,14 +2243,15 @@ revoke all on function private.match_pending_invites(uuid) from public;
 grant execute on function private.match_pending_invites(uuid) to service_role;
 
 comment on function private.match_pending_invites(uuid) is
-  'On email confirmation: takes up school member invites and starts the learner''s only pending school link.';
+  'On email confirmation: takes up school owner and admin invites for that email.';
 
 -- ── supabase/schemas/profiles/functions/handle_auth_users.sql
 -- ===================================================
 -- FUNCTIONS: keeping profiles in step with auth.users
 -- ===================================================
 
--- A new account gets its profile and the `user` role. If it arrives
+-- A new account gets its profile, the `user` role and its own progress
+-- track (owner, 2026-11-30). If it arrives
 -- confirmed (Google, or created confirmed by an admin), invites match now.
 --
 -- Access:  trigger
@@ -1978,6 +2276,7 @@ begin
   );
 
   insert into public.user_roles (user_id, role) values (new.id, 'user');
+  perform private.ensure_own_track(new.id);
 
   if new.email_confirmed_at is not null then
     perform private.match_pending_invites(new.id);
@@ -2017,7 +2316,7 @@ grant execute on function private.handle_new_user() to service_role;
 grant execute on function private.handle_auth_user_updated() to service_role;
 
 comment on function private.handle_new_user() is
-  'Trigger: a new account gets a profile and the user role; a confirmed one matches its invites.';
+  'Trigger: a new account gets a profile, the user role and its own track; a confirmed one matches its invites.';
 comment on function private.handle_auth_user_updated() is
   'Trigger: keeps profiles.email in step and matches invites when an email is confirmed.';
 
@@ -2378,7 +2677,8 @@ begin
       (select count(*)::integer from public.school_branches as b
         where b.school_id = s.id) as branches,
       (select count(*)::integer from public.school_student_links as l
-        where l.school_id = s.id and l.status = 'active' and l.ends_at > now()) as students,
+          join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
+        where l.school_id = s.id and l.status = 'active' and private.track_running(t.id)) as students,
       case
         when exists (select 1 from public.school_liveries as v where v.school_id = s.id and v.status = 'live') then 'live'
         when exists (select 1 from public.school_liveries as v where v.school_id = s.id and v.status = 'draft') then 'draft'
@@ -3695,12 +3995,11 @@ comment on function public.admin_end_sponsorship(uuid) is
 -- The owner (any branch) or an admin of the branch; never DriveRush staff.
 
 -- Invites a learner's email to a branch and returns the link id. The link is
--- always pending: the learner says yes on DriveRush
--- (learner_accept_school_link), or, if they sign up with that email and no
--- other school is waiting for them, their month starts then
--- (private.match_pending_invites). Adding an email whose month with this
--- school is running is refused (already_linked); one still waiting is sent
--- again (private.invite_resend limits) and renewed for 30 days. A school
+-- always pending: the learner joins by paying the school's pass on DriveRush
+-- (owner, 2026-11-30; private.settle_payment enrols them). Adding an email
+-- already enrolled with this school is refused (already_linked); one still
+-- waiting is sent again (private.invite_resend limits) and renewed for 30
+-- days. A school
 -- invites at most private.student_invite_daily_cap() new students in a
 -- Nairobi day (invite_limit).
 --
@@ -3734,10 +4033,8 @@ begin
     raise exception 'school_inactive' using errcode = 'P0001';
   end if;
 
-  perform private.close_expired_links(null, v_email);
-
-  -- Already open with this school: a running link is refused (nothing to
-  -- send); a waiting one is sent again, within the limits, and renewed.
+  -- Already open with this school: an enrolment is refused (nothing to
+  -- send); a waiting invite is sent again, within the limits, and renewed.
   select * into v_open from public.school_student_links
    where school_id = v_branch.school_id and email = v_email and status in ('pending', 'active')
    for update;
@@ -3763,12 +4060,10 @@ begin
     raise exception 'invite_limit' using errcode = 'P0001';
   end if;
 
-  -- Always an invite, never a link that starts by itself (owner,
-  -- 2026-11-28): a learner who already has an account says yes before the
-  -- school sees their progress, and the school is never told whether an
-  -- email has an account (no user_id until the learner joins). Someone who
-  -- signs up after this starts on their own if it is their only school
-  -- (private.match_pending_invites).
+  -- Always an invite, never an enrolment that starts by itself (owner,
+  -- 2026-11-28/30): the learner says yes by paying before the school sees
+  -- their progress, and the school is never told whether an email has an
+  -- account (no user_id until the learner pays).
   insert into public.school_student_links (school_id, branch_id, email, added_by)
   values (v_branch.school_id, p_branch_id, v_email, auth.uid())
   returning id into v_link_id;
@@ -3777,7 +4072,8 @@ begin
 end;
 $$;
 
--- Ends a learner's current link with this school now.
+-- Ends a learner's enrolment with this school now. They keep their pass
+-- and its track; the school stops seeing them.
 --
 -- Access:  authenticated (school owner or branch admin, never DriveRush staff)
 -- Guard:   admin (private.can_manage_branch on the link's branch)
@@ -3928,7 +4224,7 @@ grant execute on function public.school_move_student_branch(uuid, uuid) to servi
 comment on function private.school_add_student(uuid, text) is
   'School owner or branch admin (never staff): invites a learner email to a branch (the learner says yes).';
 comment on function private.school_release_student(uuid) is
-  'School owner or branch admin (never staff): ends a learner''s current link now.';
+  'School owner or branch admin (never staff): ends a learner''s enrolment now (they keep their pass).';
 comment on function private.school_cancel_student_invite(uuid) is
   'School owner or branch admin (never staff): withdraws a link that has not started.';
 comment on function private.school_move_student_branch(uuid, uuid) is
@@ -3936,7 +4232,7 @@ comment on function private.school_move_student_branch(uuid, uuid) is
 comment on function public.school_add_student(uuid, text) is
   'School owner or branch admin (never staff): invites a learner email to a branch (the learner says yes).';
 comment on function public.school_release_student(uuid) is
-  'School owner or branch admin (never staff): ends a learner''s current link now.';
+  'School owner or branch admin (never staff): ends a learner''s enrolment now (they keep their pass).';
 comment on function public.school_cancel_student_invite(uuid) is
   'School owner or branch admin (never staff): withdraws a link that has not started.';
 comment on function public.school_move_student_branch(uuid, uuid) is
@@ -4109,11 +4405,16 @@ comment on function public.school_resend_member_invite(uuid) is
 
 -- ── supabase/schemas/students/functions/learner_links.sql
 -- ===================================================
--- FUNCTIONS: a learner chooses among schools that added them
+-- FUNCTIONS: a learner answers a school's invite
 -- ===================================================
+-- A learner joins a school by paying its pass (owner, 2026-11-30): the
+-- invite's yes is the school's checkout (/pass?invite=), and settle_payment
+-- enrols them. Accepting here is only for a learner who already has a pass
+-- running with that school (the school released them, or they left, and it
+-- invited them again): they rejoin without paying twice.
 
--- Starts a pending link now. A current link with another school ends early
--- (reason switched; that school sees it in its history).
+-- Rejoins a school whose pass is still running on the learner's track for
+-- it; otherwise payment_required (the learner pays at /pass).
 --
 -- Access:  authenticated (the learner the link is for)
 -- Guard:   self (the link is for the caller: their account or confirmed email)
@@ -4127,7 +4428,7 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_link public.school_student_links;
-  v_current uuid;
+  v_track uuid;
 begin
   select * into v_link from public.school_student_links where id = p_link_id for update;
   -- The invite is for the caller's confirmed email (it has no account on
@@ -4147,15 +4448,21 @@ begin
     raise exception 'school_inactive' using errcode = 'P0001';
   end if;
 
-  perform private.close_expired_links(v_uid, null);
-  v_current := private.current_link_id(v_uid);
-  if v_current is not null then
-    perform private.end_link(v_current, 'switched');
+  select t.id into v_track from public.learner_tracks as t
+   where t.user_id = v_uid and t.school_id = v_link.school_id;
+  if v_track is null or not private.track_running(v_track) then
+    raise exception 'payment_required' using errcode = 'P0001';
   end if;
+
+  delete from public.school_invite_declines where link_id = p_link_id;
   perform private.activate_link(p_link_id, v_uid);
 end;
 $$;
 
+-- Says no to an invite. The decline is the learner's own
+-- (school_invite_declines): to the school the invite stays pending until it
+-- lapses, so it never learns the email has an account.
+--
 -- Access:  authenticated (the learner the link is for)
 -- Guard:   self (the link is for the caller: their account or confirmed email)
 -- Callers: web (learner session)
@@ -4168,13 +4475,16 @@ as $$
 declare
   v_uid uuid := auth.uid();
 begin
-  update public.school_student_links
-     set status = 'declined', ended_at = now(), user_id = v_uid
-   where id = p_link_id and status = 'pending'
-     and (user_id = v_uid or (user_id is null and email = private.my_confirmed_email()));
-  if not found then
+  if v_uid is null or not exists (
+    select 1 from public.school_student_links
+     where id = p_link_id and status = 'pending'
+       and (user_id = v_uid or (user_id is null and email = private.my_confirmed_email()))
+  ) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
+  insert into public.school_invite_declines (link_id, user_id)
+  values (p_link_id, v_uid)
+  on conflict (link_id) do nothing;
 end;
 $$;
 
@@ -4212,25 +4522,24 @@ grant execute on function public.learner_accept_school_link(uuid) to service_rol
 grant execute on function public.learner_decline_school_link(uuid) to service_role;
 
 comment on function private.learner_accept_school_link(uuid) is
-  'Learner: starts a pending school link now, ending any current one (switched).';
+  'Learner: rejoins a school whose pass still runs on their track for it; else payment_required.';
 comment on function private.learner_decline_school_link(uuid) is
-  'Learner: declines a pending school link.';
+  'Learner: declines a school invite, privately (the school sees it as unanswered).';
 comment on function public.learner_accept_school_link(uuid) is
-  'Learner: starts a pending school link now, ending any current one (switched).';
+  'Learner: rejoins a school whose pass still runs on their track for it; else payment_required.';
 comment on function public.learner_decline_school_link(uuid) is
-  'Learner: declines a pending school link.';
+  'Learner: declines a school invite, privately (the school sees it as unanswered).';
 
 -- ── supabase/schemas/students/functions/student_months.sql
 -- ===================================================
--- FUNCTIONS: a school month from start to end (owner, 2026-11-28)
+-- FUNCTIONS: invites and enrolments around the learner (owner, 2026-11-28/30)
 -- ===================================================
--- The schools waiting for a learner, a learner leaving their school, a
--- school adding many students at once, renewing a month that is ending, and
--- the nightly reminder a few days before a month ends.
+-- The schools waiting for a learner, a learner leaving a school, and a school
+-- adding many students at once.
 
 -- The schools waiting for the caller to say yes: found by their confirmed
--- email (an invite carries no account until they join), still open, from
--- an active school.
+-- email (an invite carries no account until they join), still open, not
+-- declined, from an active school.
 --
 -- Access:  authenticated (the learner)
 -- Guard:   self (answers for the caller's own email only)
@@ -4255,12 +4564,13 @@ begin
       join public.school_branches as b on b.id = l.branch_id
      where l.status = 'pending' and l.expires_at > now()
        and (l.user_id = auth.uid() or (l.user_id is null and l.email = v_email))
+       and not exists (select 1 from public.school_invite_declines as d where d.link_id = l.id)
      order by l.added_at;
 end;
 $$;
 
--- The learner leaves their current school now (reason left). Their own
--- paid time goes on as it was; the school sees the month as ended.
+-- The learner leaves a school now (reason left). The school stops seeing
+-- them; their pass and its track go on as they were.
 --
 -- Access:  authenticated (the learner the link is for)
 -- Guard:   self (the link's user_id is auth.uid())
@@ -4333,103 +4643,6 @@ begin
 end;
 $$;
 
--- The school gives a learner another month, from the end of this one,
--- once it is ending (the last 7 days). The reminder goes again next time.
---
--- Access:  authenticated (school owner or admin of the link's branch, never staff)
--- Guard:   school (private.can_manage_branch)
--- Callers: school dashboard (session)
-create or replace function private.school_renew_student_link(p_link_id uuid)
-returns timestamptz
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_link public.school_student_links;
-  v_end timestamptz;
-begin
-  select * into v_link from public.school_student_links where id = p_link_id for update;
-  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if v_link.status <> 'active' or v_link.ends_at <= now() then
-    raise exception 'not_active' using errcode = 'P0001';
-  end if;
-  if v_link.ends_at > now() + interval '7 days' then
-    raise exception 'renew_too_early' using errcode = 'P0001';
-  end if;
-  update public.school_student_links
-     set ends_at = ends_at + interval '1 month', reminded_at = null
-   where id = p_link_id
-  returning ends_at into v_end;
-  return v_end;
-end;
-$$;
-
--- School months ending within p_within, not yet reminded: for the nightly
--- job, with who to tell (the learner, the owner and the branch's admins).
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: /api/cron/nightly (server, service role)
-create or replace function private.links_ending_soon(p_within interval)
-returns table (
-  link_id uuid,
-  learner_email text,
-  school_id uuid,
-  school_name text,
-  branch_name text,
-  ends_at timestamptz,
-  staff_emails text[]
-)
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select l.id, l.email::text, s.id, s.name, b.name, l.ends_at,
-         coalesce((
-           select array_agg(distinct u.email::text)
-             from public.school_members as m
-             join auth.users as u on u.id = m.user_id
-            where m.school_id = s.id
-              and (m.role = 'owner' or exists (
-                    select 1 from public.school_member_branches as mb
-                     where mb.member_id = m.id and mb.branch_id = l.branch_id))
-         ), '{}')
-    from public.school_student_links as l
-    join public.schools as s on s.id = l.school_id and s.status = 'active'
-    join public.school_branches as b on b.id = l.branch_id
-   where l.status = 'active'
-     and l.ends_at > now() and l.ends_at <= now() + p_within
-     and l.reminded_at is null
-     -- A month a pass keeps open ends with the pass, not here.
-     and not exists (
-       select 1 from public.learner_subscriptions as ls
-         join public.payments as p on p.id = ls.payment_id
-        where ls.user_id = l.user_id and ls.status = 'active'
-          and ls.ends_at >= l.ends_at and p.school_id = l.school_id
-     )
-   order by l.ends_at;
-$$;
-
--- Marks the links the nightly job told.
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: /api/cron/nightly (server, service role)
-create or replace function private.mark_links_reminded(p_link_ids uuid[])
-returns void
-language sql
-security definer
-set search_path = ''
-as $$
-  update public.school_student_links
-     set reminded_at = now()
-   where id = any (p_link_ids) and status = 'active';
-$$;
-
 -- Public wrappers: what clients and the server call through the Data API.
 
 -- Access:  authenticated (the learner)
@@ -4469,117 +4682,55 @@ as $$
   select * from private.school_add_students(p_branch_id, p_emails);
 $$;
 
--- Access:  authenticated (school owner or admin of the link's branch, never staff)
--- Guard:   school (the private body checks private.can_manage_branch)
--- Callers: school dashboard (session)
-create or replace function public.school_renew_student_link(p_link_id uuid)
-returns timestamptz
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.school_renew_student_link(p_link_id);
-$$;
-
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: /api/cron/nightly (server, service role)
-create or replace function public.links_ending_soon(p_within interval)
-returns table (
-  link_id uuid,
-  learner_email text,
-  school_id uuid,
-  school_name text,
-  branch_name text,
-  ends_at timestamptz,
-  staff_emails text[]
-)
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select * from private.links_ending_soon(p_within);
-$$;
-
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: /api/cron/nightly (server, service role)
-create or replace function public.mark_links_reminded(p_link_ids uuid[])
-returns void
-language sql
-security invoker
-set search_path = ''
-as $$
-  select private.mark_links_reminded(p_link_ids);
-$$;
-
 revoke all on function private.my_school_invites() from public;
 revoke all on function private.learner_leave_school(uuid) from public;
 revoke all on function private.school_add_students(uuid, text[]) from public;
-revoke all on function private.school_renew_student_link(uuid) from public;
-revoke all on function private.links_ending_soon(interval) from public;
-revoke all on function private.mark_links_reminded(uuid[]) from public;
 revoke all on function public.my_school_invites() from public;
 revoke all on function public.learner_leave_school(uuid) from public;
 revoke all on function public.school_add_students(uuid, text[]) from public;
-revoke all on function public.school_renew_student_link(uuid) from public;
-revoke all on function public.links_ending_soon(interval) from public;
-revoke all on function public.mark_links_reminded(uuid[]) from public;
 grant execute on function private.my_school_invites() to service_role;
 grant execute on function private.learner_leave_school(uuid) to service_role;
 grant execute on function private.school_add_students(uuid, text[]) to service_role;
-grant execute on function private.school_renew_student_link(uuid) to service_role;
-grant execute on function private.links_ending_soon(interval) to service_role;
-grant execute on function private.mark_links_reminded(uuid[]) to service_role;
 grant execute on function public.my_school_invites() to service_role;
 grant execute on function public.learner_leave_school(uuid) to service_role;
 grant execute on function public.school_add_students(uuid, text[]) to service_role;
-grant execute on function public.school_renew_student_link(uuid) to service_role;
-grant execute on function public.links_ending_soon(interval) to service_role;
-grant execute on function public.mark_links_reminded(uuid[]) to service_role;
 
 comment on function private.my_school_invites() is
   'The learner: the schools waiting for their confirmed email to say yes.';
 comment on function public.my_school_invites() is
   'The learner: the schools waiting for their confirmed email to say yes.';
 comment on function private.learner_leave_school(uuid) is
-  'The learner: leaves their current school now (ended, reason left).';
+  'The learner: leaves a school now (ended, reason left); their pass goes on.';
 comment on function public.learner_leave_school(uuid) is
-  'The learner: leaves their current school now (ended, reason left).';
+  'The learner: leaves a school now (ended, reason left); their pass goes on.';
 comment on function private.school_add_students(uuid, text[]) is
   'School owner or branch admin: invites up to 200 emails to a branch, one answer each.';
 comment on function public.school_add_students(uuid, text[]) is
   'School owner or branch admin: invites up to 200 emails to a branch, one answer each.';
-comment on function private.school_renew_student_link(uuid) is
-  'School owner or branch admin: another month for a learner whose month ends within 7 days.';
-comment on function public.school_renew_student_link(uuid) is
-  'School owner or branch admin: another month for a learner whose month ends within 7 days.';
-comment on function private.links_ending_soon(interval) is
-  'Nightly job: active school months ending soon, not yet reminded, with who to tell.';
-comment on function public.links_ending_soon(interval) is
-  'Nightly job: active school months ending soon, not yet reminded, with who to tell.';
-comment on function private.mark_links_reminded(uuid[]) is
-  'Nightly job: marks the links whose learner and school were told.';
-comment on function public.mark_links_reminded(uuid[]) is
-  'Nightly job: marks the links whose learner and school were told.';
 
 -- ── supabase/schemas/billing/functions/my_entitlement.sql
 -- ===================================================
 -- FUNCTION: my_entitlement
 -- ===================================================
--- What the signed-in learner gets right now, for the app to decide content
--- and livery (owner, 2026-11-25):
---   tier    school  a current link with an active school: that school's car
---                   (school_slug, looked up in board_schools()); ends_at is
---                   the link's end
---           paid    no school link, a pass running: sponsor schools take
---                   turns; ends_at is the pass's end
---           free    neither
---   full_access     a pass is running now (bought alone or through a school):
---                   the course past the free levels opens
---   pass_ends_at    when the learner's passes run out (they are back to back)
--- pending_invites counts schools waiting for the learner to choose them.
+-- What the signed-in learner gets right now, from the track they chose
+-- (owner, 2026-11-30: several passes at once, one progress track each, the
+-- learner picks which one the app loads):
+--   tier    school  the chosen track is a school's, its pass is running and
+--                   the school is active: that school's car (school_slug,
+--                   looked up in board_schools())
+--           paid    the chosen track is their own and its pass is running:
+--                   sponsor schools take turns
+--           free    the chosen track's pass is not running
+--   school_*        the chosen track's school (also once its pass has ended,
+--                   so the app can say whose pass ended)
+--   full_access     the chosen track's pass is running: the course past the
+--                   free levels opens
+--   ends_at, pass_ends_at  when the chosen track's passes run out (in the
+--                   past once ended)
+--   writable        progress on the chosen track may be saved (the own track
+--                   always; a school track while its pass runs)
+--   other_running   another track has a pass running (to offer a switch)
+-- pending_invites counts schools waiting for the learner (not declined).
 --
 -- Access:  authenticated (the learner)
 -- Guard:   self (answers for auth.uid() only)
@@ -4594,7 +4745,11 @@ returns table (
   ends_at timestamptz,
   pending_invites integer,
   full_access boolean,
-  pass_ends_at timestamptz
+  pass_ends_at timestamptz,
+  chosen_track_id uuid,
+  own_track_id uuid,
+  writable boolean,
+  other_running boolean
 )
 language plpgsql
 stable
@@ -4603,9 +4758,13 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_link public.school_student_links;
+  v_own uuid;
+  v_track public.learner_tracks;
   v_school public.schools;
-  v_paid_until timestamptz;
+  v_branch uuid;
+  v_running boolean;
+  v_ends timestamptz;
+  v_other boolean;
   v_pending integer;
 begin
   if v_uid is null then
@@ -4616,38 +4775,37 @@ begin
     from public.school_student_links as l
     join public.schools as s on s.id = l.school_id and s.status = 'active'
    where (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email()))
-     and l.status = 'pending' and l.expires_at > now();
+     and l.status = 'pending' and l.expires_at > now()
+     and not exists (select 1 from public.school_invite_declines as d where d.link_id = l.id);
 
-  select max(s.ends_at) into v_paid_until
-    from public.learner_subscriptions as s
-   where s.user_id = v_uid and s.status = 'active' and s.ends_at > now()
-     and exists (
-       select 1 from public.learner_subscriptions as n
-        where n.user_id = v_uid and n.status = 'active'
-          and n.starts_at <= now() and n.ends_at > now()
-     );
+  select t.id into v_own from public.learner_tracks as t
+   where t.user_id = v_uid and t.school_id is null;
+  select * into v_track from public.learner_tracks as t
+   where t.id = private.chosen_track_id(v_uid);
 
-  select * into v_link from public.school_student_links
-   where id = private.current_link_id(v_uid);
-  if v_link.id is not null then
-    select * into v_school from public.schools where id = v_link.school_id and status = 'active';
+  v_running := v_track.id is not null and private.track_running(v_track.id);
+  v_ends := case when v_track.id is not null then private.track_pass_ends_at(v_track.id) end;
+  select exists (
+    select 1 from public.learner_tracks as t
+     where t.user_id = v_uid and t.id is distinct from v_track.id and private.track_running(t.id)
+  ) into v_other;
+
+  if v_track.school_id is not null then
+    select * into v_school from public.schools as s where s.id = v_track.school_id;
+    select l.branch_id into v_branch from public.school_student_links as l
+     where l.school_id = v_track.school_id and l.user_id = v_uid and l.status = 'active'
+     limit 1;
   end if;
 
-  if v_school.id is not null then
-    return query select 'school'::text, v_school.id, v_school.name, v_school.slug,
-                        v_link.branch_id, v_link.ends_at, v_pending,
-                        v_paid_until is not null, v_paid_until;
-    return;
-  end if;
-
-  if v_paid_until is not null then
-    return query select 'paid'::text, null::uuid, null::text, null::text, null::uuid,
-                        v_paid_until, v_pending, true, v_paid_until;
-    return;
-  end if;
-
-  return query select 'free'::text, null::uuid, null::text, null::text, null::uuid,
-                      null::timestamptz, v_pending, false, null::timestamptz;
+  return query select
+    case when v_running and v_school.status = 'active' then 'school'
+         when v_running and v_track.school_id is null then 'paid'
+         else 'free' end,
+    v_school.id, v_school.name, v_school.slug, v_branch,
+    v_ends, v_pending, v_running, v_ends,
+    v_track.id, v_own,
+    v_track.id is null or v_track.school_id is null or v_running,
+    v_other;
 end;
 $$;
 
@@ -4664,7 +4822,11 @@ returns table (
   ends_at timestamptz,
   pending_invites integer,
   full_access boolean,
-  pass_ends_at timestamptz
+  pass_ends_at timestamptz,
+  chosen_track_id uuid,
+  own_track_id uuid,
+  writable boolean,
+  other_running boolean
 )
 language sql
 stable
@@ -4680,9 +4842,9 @@ grant execute on function private.my_entitlement() to service_role;
 grant execute on function public.my_entitlement() to service_role;
 
 comment on function private.my_entitlement() is
-  'The signed-in learner''s tier now (school, paid or free), whether a pass is running, the school livery and pending invites.';
+  'The signed-in learner''s chosen track now: tier (school, paid or free), its pass, whether it may be saved, and pending invites.';
 comment on function public.my_entitlement() is
-  'The signed-in learner''s tier now (school, paid or free), whether a pass is running, the school livery and pending invites.';
+  'The signed-in learner''s chosen track now: tier (school, paid or free), its pass, whether it may be saved, and pending invites.';
 
 -- ── supabase/schemas/billing/functions/passes.sql
 -- ===================================================
@@ -4698,7 +4860,16 @@ comment on function public.my_entitlement() is
 --                      least the share plus limits.min_school_share_kes (50),
 --                      private.school_min_price()
 --   learner_extension  KES 300 for 30 days, all to DriveRush, for a learner
---                      who has had a pass
+--                      whose own track has had a pass (the extension is for
+--                      the own track only; a school track renews at the
+--                      school's price)
+--
+-- Every pass belongs to one of the learner's tracks (owner, 2026-11-30): a
+-- learner pass or extension to their own track, a school pass to their track
+-- for that school (made at the first payment, as a copy of the progress they
+-- were on). Passes on different tracks run in parallel from purchase; on the
+-- same track a new pass starts when the running one ends. Paying a school's
+-- pass is how a learner joins it.
 --
 -- The flow: start_pass_checkout (learner session) writes a pending payment
 -- with the amounts fixed; the server sends the learner to Paystack with our
@@ -4707,7 +4878,7 @@ comment on function public.my_entitlement() is
 -- idempotent, so both may call it.
 
 -- A school's pass offer, from the code the school handed out. Only a school
--- that can take payments answers (active, its payments set up).
+-- that can take payments answers (public, its payments set up).
 --
 -- Access:  authenticated (any signed-in learner)
 -- Guard:   public (a school's public price and branch names, nothing else)
@@ -4735,12 +4906,15 @@ as $$
     join public.schools as s on s.id = ps.school_id and s.status = 'active'
    where ps.code = upper(btrim(p_code))::extensions.citext
      and ps.is_active
-     and ps.paystack_subaccount_code is not null;
+     and ps.paystack_subaccount_code is not null
+     and private.is_active_school(s.id);
 $$;
 
--- The schools the caller can pay through without typing a code: their
--- current school and any school waiting for them, each with its price and the
--- branch it added them to. Only schools that can take payments.
+-- The schools the caller can pay through without typing a code: the
+-- schools waiting for them (invites not declined or lapsed) and the schools
+-- they are enrolled with (to renew), each with its price, the branch, and
+-- the learner's track for that school if they have one. Only schools that
+-- are public and can take payments.
 --
 -- Access:  authenticated (the learner)
 -- Guard:   self (answers for auth.uid() only)
@@ -4753,7 +4927,10 @@ returns table (
   price_kes integer,
   branch_id uuid,
   branch_name text,
-  linked boolean
+  linked boolean,
+  link_id uuid,
+  track_id uuid,
+  track_ends_at timestamptz
 )
 language plpgsql
 stable
@@ -4768,24 +4945,28 @@ begin
   end if;
   return query
     select s.id, s.name, ps.code::text, ps.price_kes, b.id, b.name,
-           l.status = 'active'
+           l.status = 'active', l.id, t.id,
+           case when t.id is not null then private.track_pass_ends_at(t.id) end
       from public.school_student_links as l
       join public.schools as s on s.id = l.school_id and s.status = 'active'
       join public.school_payment_settings as ps
         on ps.school_id = s.id and ps.is_active and ps.paystack_subaccount_code is not null
       join public.school_branches as b on b.id = l.branch_id
-     where ((l.status = 'pending' and l.expires_at > now()
-             and (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email())))
-            or (l.user_id = v_uid and l.status = 'active' and l.ends_at > now()))
+      left join public.learner_tracks as t on t.user_id = v_uid and t.school_id = s.id
+     where private.is_active_school(s.id)
+       and ((l.status = 'pending' and l.expires_at > now()
+             and (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email()))
+             and not exists (select 1 from public.school_invite_declines as d where d.link_id = l.id))
+            or (l.user_id = v_uid and l.status = 'active'))
      order by l.status = 'active' desc, s.name;
 end;
 $$;
 
 -- Starts a payment for the caller: a pending row with the amount and both
 -- shares worked out here, never by the client. A school pass goes to the
--- school of p_school_code, or (no code) the learner's current school; its
--- branch is p_branch_id, else the learner's link's branch, else the school's
--- only branch. A call that matches a try of the last 30 minutes still
+-- school of the learner's invite or enrolment p_link_id, or of p_school_code;
+-- its branch is p_branch_id, else the link's branch, else the school's only
+-- branch. The school must be public and take payments. A call that matches a try of the last 30 minutes still
 -- waiting (same pass, school, branch and amount) answers that try again,
 -- with its checkout page; otherwise it is a new try with a new reference, at
 -- most checkout_hourly_cap() an hour.
@@ -4796,7 +4977,8 @@ $$;
 create or replace function private.start_pass_checkout(
   p_plan_code text,
   p_school_code text default null,
-  p_branch_id uuid default null
+  p_branch_id uuid default null,
+  p_link_id uuid default null
 )
 returns table (
   payment_id uuid,
@@ -4819,6 +5001,7 @@ declare
   v_settings public.school_payment_settings;
   v_school public.schools;
   v_branch_id uuid;
+  v_link public.school_student_links;
   v_amount integer;
   v_share integer;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
@@ -4841,28 +5024,41 @@ begin
     raise exception 'unknown_plan' using errcode = 'P0001';
   end if;
 
+  -- The extension is for the learner's own track, once it has had a pass.
   if v_plan.code = 'learner_extension'
      and not exists (select 1 from public.learner_subscriptions as s
+                       join public.learner_tracks as t on t.id = s.track_id and t.school_id is null
                       where s.user_id = v_uid and s.status = 'active') then
     raise exception 'extension_not_allowed' using errcode = 'P0001';
   end if;
 
   if v_plan.code = 'school_pass' then
-    if nullif(btrim(p_school_code), '') is not null then
+    if p_link_id is not null then
+      -- The learner's own invite (by confirmed email, not lapsed) or
+      -- enrolment.
+      select * into v_link from public.school_student_links as l
+       where l.id = p_link_id
+         and ((l.status = 'pending' and l.expires_at > now()
+               and (l.user_id = v_uid or (l.user_id is null and l.email = v_email)))
+              or (l.status = 'active' and l.user_id = v_uid));
+      if v_link.id is null then
+        raise exception 'bad_invite' using errcode = 'P0001';
+      end if;
+      select * into v_settings from public.school_payment_settings as ps
+       where ps.school_id = v_link.school_id;
+    elsif nullif(btrim(p_school_code), '') is not null then
       select * into v_settings from public.school_payment_settings as ps
        where ps.code = upper(btrim(p_school_code))::extensions.citext;
-    else
-      select ps.* into v_settings
-        from public.school_student_links as l
-        join public.school_payment_settings as ps on ps.school_id = l.school_id
-       where l.id = private.current_link_id(v_uid);
     end if;
     if v_settings.school_id is not null then
       select * into v_school from public.schools as s
        where s.id = v_settings.school_id and s.status = 'active';
     end if;
+    -- Only a school that is public (its owner made it ready) and takes
+    -- payments sells a pass: a learner never pays into a half-made school.
     if v_school.id is null or not v_settings.is_active
-       or v_settings.paystack_subaccount_code is null then
+       or v_settings.paystack_subaccount_code is null
+       or not private.is_active_school(v_school.id) then
       raise exception 'bad_code' using errcode = 'P0001';
     end if;
 
@@ -4877,7 +5073,7 @@ begin
         from public.school_student_links as l
         join public.school_branches as b on b.id = l.branch_id and b.is_active
        where l.school_id = v_school.id and l.email = v_email and l.status in ('active', 'pending')
-       order by l.status = 'active' desc
+       order by l.id = v_link.id desc nulls last, l.status = 'active' desc
        limit 1;
       if v_branch_id is null
          and (select count(*) from public.school_branches as b
@@ -4937,11 +5133,15 @@ begin
 end;
 $$;
 
--- Paystack says the payment succeeded for this amount: mark it, add the pass
--- (back to back after any pass still running) and, for a school pass, keep
--- the learner linked to that school while the pass runs (a link with another
--- school ends: switched). Returns the pass. Settling twice returns the same
--- pass and changes nothing.
+-- Paystack says the payment succeeded for this amount: mark it and add the
+-- pass to its track (owner, 2026-11-30). A learner pass or extension goes on
+-- the learner's own track; a school pass on their track for that school,
+-- made now if it is the first, as a copy of the board progress they were on.
+-- On the same track the pass starts when the running one ends; other
+-- tracks are not touched. A school pass enrols the learner with that school
+-- (their invite, or a new enrolment). The new pass's track becomes the
+-- chosen one. Returns the pass. Settling twice returns the same pass and
+-- changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -4961,10 +5161,11 @@ declare
   v_pay public.payments;
   v_plan public.plans;
   v_sub_id uuid;
+  v_track_id uuid;
+  v_from uuid;
   v_start timestamptz;
   v_end timestamptz;
   v_email extensions.citext;
-  v_current public.school_student_links;
   v_link_id uuid;
 begin
   select * into v_pay from public.payments
@@ -4993,50 +5194,58 @@ begin
 
   select * into v_plan from public.plans where id = v_pay.plan_id;
 
+  -- The pass's track.
+  if v_pay.school_id is null then
+    v_track_id := private.ensure_own_track(v_pay.payer_user_id);
+  else
+    select id into v_track_id from public.learner_tracks
+     where user_id = v_pay.payer_user_id and school_id = v_pay.school_id
+     for update;
+    if v_track_id is null then
+      v_from := coalesce(private.chosen_track_id(v_pay.payer_user_id),
+                         private.ensure_own_track(v_pay.payer_user_id));
+      insert into public.learner_tracks (user_id, school_id, copied_from)
+      values (v_pay.payer_user_id, v_pay.school_id, v_from)
+      returning id into v_track_id;
+      perform private.copy_track_progress(v_from, v_track_id);
+    end if;
+  end if;
+
   select greatest(now(), coalesce(max(s.ends_at), now())) into v_start
     from public.learner_subscriptions as s
-   where s.user_id = v_pay.payer_user_id and s.status = 'active' and s.ends_at > now();
+   where s.track_id = v_track_id and s.status = 'active' and s.ends_at > now();
   v_end := v_start + v_plan.period;
 
-  insert into public.learner_subscriptions (user_id, plan_id, starts_at, ends_at, source, payment_id)
-  values (v_pay.payer_user_id, v_plan.id, v_start, v_end, 'payment', v_pay.id)
+  insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source, payment_id)
+  values (v_pay.payer_user_id, v_track_id, v_plan.id, v_start, v_end, 'payment', v_pay.id)
   returning id into v_sub_id;
 
+  update public.learner_tracks set chosen_at = clock_timestamp() where id = v_track_id;
+
+  -- A school pass enrols the learner with that school.
   if v_pay.school_id is not null then
     select u.email::extensions.citext into v_email from auth.users as u where u.id = v_pay.payer_user_id;
-    perform private.close_expired_links(v_pay.payer_user_id, v_email);
 
-    select * into v_current from public.school_student_links
-     where id = private.current_link_id(v_pay.payer_user_id);
-
-    if v_current.id is not null and v_current.school_id = v_pay.school_id then
-      v_link_id := v_current.id;
-    else
-      if v_current.id is not null then
-        perform private.end_link(v_current.id, 'switched');
-      end if;
-
+    if not exists (select 1 from public.school_student_links
+                    where school_id = v_pay.school_id and user_id = v_pay.payer_user_id
+                      and status = 'active') then
       select id into v_link_id from public.school_student_links
-       where school_id = v_pay.school_id and email = v_email and status = 'pending';
-      if v_link_id is null then
+       where school_id = v_pay.school_id and email = v_email and status = 'pending'
+       for update;
+      if v_link_id is not null then
+        update public.school_student_links
+           set branch_id = coalesce(v_pay.branch_id, branch_id)
+         where id = v_link_id;
+        delete from public.school_invite_declines where link_id = v_link_id;
+        perform private.activate_link(v_link_id, v_pay.payer_user_id);
+      else
         if v_pay.branch_id is null then
           raise exception 'no_branch' using errcode = 'P0001';
         end if;
-        insert into public.school_student_links (school_id, branch_id, email, user_id)
-        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id)
-        returning id into v_link_id;
-      else
-        update public.school_student_links
-           set user_id = v_pay.payer_user_id,
-               branch_id = coalesce(v_pay.branch_id, branch_id)
-         where id = v_link_id;
+        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at)
+        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now());
       end if;
-      perform private.activate_link(v_link_id, v_pay.payer_user_id);
     end if;
-
-    update public.school_student_links
-       set ends_at = greatest(ends_at, v_end)
-     where id = v_link_id;
   end if;
 
   return v_sub_id;
@@ -5066,8 +5275,9 @@ end;
 $$;
 
 -- Money went back to the learner (refunded in the Paystack dashboard): the
--- payment is refunded and its pass stops counting. A school link stays (it
--- is free). Refunding twice changes nothing.
+-- payment is refunded and its pass stops counting (its track turns
+-- read-only if no other pass runs on it). The enrolment stays, so the school
+-- sees the pass ended. Refunding twice changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -5133,7 +5343,10 @@ returns table (
   price_kes integer,
   branch_id uuid,
   branch_name text,
-  linked boolean
+  linked boolean,
+  link_id uuid,
+  track_id uuid,
+  track_ends_at timestamptz
 )
 language sql
 stable
@@ -5149,7 +5362,8 @@ $$;
 create or replace function public.start_pass_checkout(
   p_plan_code text,
   p_school_code text default null,
-  p_branch_id uuid default null
+  p_branch_id uuid default null,
+  p_link_id uuid default null
 )
 returns table (
   payment_id uuid,
@@ -5164,7 +5378,7 @@ language sql
 security invoker
 set search_path = ''
 as $$
-  select * from private.start_pass_checkout(p_plan_code, p_school_code, p_branch_id);
+  select * from private.start_pass_checkout(p_plan_code, p_school_code, p_branch_id, p_link_id);
 $$;
 
 revoke all on function private.pass_school_by_code(text) from public;
@@ -5217,15 +5431,15 @@ revoke all on function private.my_pass_offers() from public;
 revoke all on function public.my_pass_offers() from public;
 grant execute on function private.my_pass_offers() to service_role;
 grant execute on function public.my_pass_offers() to service_role;
-revoke all on function private.start_pass_checkout(text, text, uuid) from public;
-revoke all on function public.start_pass_checkout(text, text, uuid) from public;
+revoke all on function private.start_pass_checkout(text, text, uuid, uuid) from public;
+revoke all on function public.start_pass_checkout(text, text, uuid, uuid) from public;
 revoke all on function private.settle_payment(text, integer, numeric, jsonb) from public;
 revoke all on function private.fail_payment(text, jsonb) from public;
 revoke all on function private.refund_payment(text, jsonb) from public;
 grant execute on function private.pass_school_by_code(text) to service_role;
 grant execute on function public.pass_school_by_code(text) to service_role;
-grant execute on function private.start_pass_checkout(text, text, uuid) to service_role;
-grant execute on function public.start_pass_checkout(text, text, uuid) to service_role;
+grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to service_role;
+grant execute on function public.start_pass_checkout(text, text, uuid, uuid) to service_role;
 grant execute on function private.settle_payment(text, integer, numeric, jsonb) to service_role;
 revoke all on function public.settle_payment(text, integer, numeric, jsonb) from public;
 revoke all on function public.fail_payment(text, jsonb) from public;
@@ -5241,17 +5455,17 @@ comment on function private.pass_school_by_code(text) is
 comment on function public.pass_school_by_code(text) is
   'A school''s pass offer (name, price, active branches) from its code, if it can take payments.';
 comment on function private.my_pass_offers() is
-  'Learner: their current and waiting schools that take payments, with price and branch.';
+  'Learner: the schools waiting for them or that they are enrolled with, taking payments, with price, branch and track.';
 comment on function public.my_pass_offers() is
-  'Learner: their current and waiting schools that take payments, with price and branch.';
-comment on function private.start_pass_checkout(text, text, uuid) is
+  'Learner: the schools waiting for them or that they are enrolled with, taking payments, with price, branch and track.';
+comment on function private.start_pass_checkout(text, text, uuid, uuid) is
   'Learner: a pending payment for a pass, amounts and shares worked out here; returns our Paystack reference.';
-comment on function public.start_pass_checkout(text, text, uuid) is
+comment on function public.start_pass_checkout(text, text, uuid, uuid) is
   'Learner: a pending payment for a pass, amounts and shares worked out here; returns our Paystack reference.';
 comment on function private.settle_payment(text, integer, numeric, jsonb) is
-  'Payment flow: marks a verified payment paid, adds the pass and keeps a school pass''s link open. Idempotent.';
+  'Payment flow: marks a verified payment paid, adds the pass to its track and enrols a school pass''s learner. Idempotent.';
 comment on function public.settle_payment(text, integer, numeric, jsonb) is
-  'Payment flow: marks a verified payment paid, adds the pass and keeps a school pass''s link open. Idempotent.';
+  'Payment flow: marks a verified payment paid, adds the pass to its track and enrols a school pass''s learner. Idempotent.';
 comment on function public.fail_payment(text, jsonb) is
   'Payment flow: marks a pending payment failed.';
 comment on function public.refund_payment(text, jsonb) is
@@ -6046,10 +6260,13 @@ comment on function public.admin_payment_totals() is
 -- ===================================================
 -- FUNCTION: school_student_progress
 -- ===================================================
--- The learners a school is linked to right now, with their saved progress
--- (one object keyed by store). The owner sees every branch, an admin only
--- their branches, DriveRush staff everything. A learner's progress is visible
--- only while their link is current.
+-- The learners enrolled with a school (they paid it), with their progress on
+-- the school's own track (owner, 2026-11-30): the board course from their
+-- track for this school, the shared stores (signs, streak, test date) from
+-- their own track. A school never sees another school's track or pass, or
+-- which track the learner is using. The pass is this school's; once it ends
+-- the progress stays visible, read-only. The owner sees every branch, an
+-- admin only their branches, DriveRush staff everything.
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
 -- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
@@ -6062,11 +6279,11 @@ returns table (
   email extensions.citext,
   full_name text,
   starts_at timestamptz,
-  ends_at timestamptz,
+  track_id uuid,
   progress jsonb,
   progress_updated_at timestamptz,
   pass_ends_at timestamptz,
-  pass_through_school boolean
+  pass_running boolean
 )
 language plpgsql
 stable
@@ -6081,25 +6298,20 @@ begin
   end if;
 
   return query
-  select l.id, l.branch_id, l.user_id, l.email, p.full_name, l.starts_at, l.ends_at,
+  select l.id, l.branch_id, l.user_id, l.email, p.full_name, l.starts_at, t.id,
          coalesce((select jsonb_object_agg(lp.store, lp.data)
-                     from public.learner_progress as lp where lp.user_id = l.user_id), '{}'::jsonb),
-         (select max(lp.updated_at) from public.learner_progress as lp where lp.user_id = l.user_id),
-         pass.ends_at,
-         coalesce(pass.through_school, false)
+                     from public.learner_progress as lp
+                    where (lp.track_id = t.id and lp.store = any (private.track_stores()))
+                       or (lp.track_id = own.id and lp.store <> all (private.track_stores()))), '{}'::jsonb),
+         (select max(lp.updated_at) from public.learner_progress as lp where lp.track_id = t.id),
+         private.track_pass_ends_at(t.id),
+         coalesce(private.track_running(t.id), false)
     from public.school_student_links as l
-    -- The learner's pass running now or next (passes are back to back), and
-    -- whether one of them was bought through this school.
-    left join lateral (
-      select max(ls.ends_at) as ends_at,
-             bool_or(pay.school_id = p_school_id) as through_school
-        from public.learner_subscriptions as ls
-        left join public.payments as pay on pay.id = ls.payment_id
-       where ls.user_id = l.user_id and ls.status = 'active' and ls.ends_at > now()
-    ) as pass on true
+    left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
+    left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
     left join public.profiles as p on p.id = l.user_id
    where l.school_id = p_school_id
-     and l.status = 'active' and l.ends_at > now()
+     and l.status = 'active'
      and (p_branch_id is null or l.branch_id = p_branch_id)
      and (v_staff or private.can_see_branch(l.branch_id))
    order by l.starts_at desc;
@@ -6117,11 +6329,11 @@ returns table (
   email extensions.citext,
   full_name text,
   starts_at timestamptz,
-  ends_at timestamptz,
+  track_id uuid,
   progress jsonb,
   progress_updated_at timestamptz,
   pass_ends_at timestamptz,
-  pass_through_school boolean
+  pass_running boolean
 )
 language sql
 stable
@@ -6137,9 +6349,9 @@ grant execute on function private.school_student_progress(uuid, uuid) to service
 grant execute on function public.school_student_progress(uuid, uuid) to service_role;
 
 comment on function private.school_student_progress(uuid, uuid) is
-  'School owner, admin (own branches) or staff: currently linked learners with their saved progress and pass.';
+  'School owner, admin (own branches) or staff: enrolled learners with their progress on this school''s track and its pass.';
 comment on function public.school_student_progress(uuid, uuid) is
-  'School owner, admin (own branches) or staff: currently linked learners with their saved progress and pass.';
+  'School owner, admin (own branches) or staff: enrolled learners with their progress on this school''s track and its pass.';
 
 -- ── supabase/schemas/ledger/functions/ledger_core.sql
 -- ===================================================
@@ -7603,6 +7815,19 @@ create policy "learner_subscriptions: read own or staff"
   using (user_id = (select auth.uid()) or (select private.is_staff()));
 
 -- ===================================================
+-- ACCESS: public.learner_tracks
+-- ===================================================
+-- Reads:  A learner reads their own tracks; DriveRush staff read all.
+-- Writes: No client: the account trigger (own track), settle_payment (a
+--         school track), choose_track (chosen_at), all security definer.
+-- Grants: anon: none; authenticated: SELECT
+alter table public.learner_tracks enable row level security;
+
+create policy "learner_tracks: read own or staff"
+  on public.learner_tracks for select to authenticated
+  using (user_id = (select auth.uid()) or (select private.is_staff()));
+
+-- ===================================================
 -- ACCESS: public.school_subscriptions
 -- ===================================================
 -- Reads:  The school's owner; DriveRush staff.
@@ -7658,8 +7883,8 @@ create policy "school_payment_settings: owner or staff read"
 --         in their branches; DriveRush staff read all.
 -- Writes: No client: school_add_student, school_release_student,
 --         school_cancel_student_invite, school_move_student_branch (school),
---         learner_accept_school_link, learner_decline_school_link (learner),
---         match_pending_invites on confirmation.
+--         learner_accept_school_link, learner_leave_school (learner),
+--         settle_payment (enrols a paying learner).
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_student_links enable row level security;
 
@@ -7671,16 +7896,34 @@ create policy "school_student_links: learner, branch staff or staff read"
     or private.can_see_branch(branch_id)
   );
 
+-- ===================================================
+-- ACCESS: public.school_invite_declines
+-- ===================================================
+-- Reads:  The learner who declined; DriveRush staff. Never the school: to it
+--         a declined invite stays pending (owner, 2026-11-30).
+-- Writes: No client: learner_decline_school_link; settle_payment and
+--         learner_accept_school_link remove it.
+-- Grants: anon: none; authenticated: SELECT
+alter table public.school_invite_declines enable row level security;
+
+create policy "school_invite_declines: read own or staff"
+  on public.school_invite_declines for select to authenticated
+  using (user_id = (select auth.uid()) or (select private.is_staff()));
+
 -- ── supabase/schemas/progress/rls/learner_progress_rls.sql
 -- ===================================================
 -- ACCESS: public.learner_progress
 -- ===================================================
--- Reads:  A learner reads their own rows. Their school (owner, branch admin)
---         and staff read them through school_student_progress.
--- Writes: A learner inserts, updates and deletes their own rows (the app's
---         sync upserts one row per store).
--- Grants: anon: none; authenticated: SELECT, INSERT(data, store, user_id, version),
---         UPDATE(data, store, user_id, version), DELETE
+-- Reads:  A learner reads their own rows, on every track. Their school
+--         (owner, branch admin) reads its own track of them, and staff read
+--         them, through school_student_progress.
+-- Writes: A learner inserts and updates their own rows where
+--         private.can_write_progress allows: any store on their own track;
+--         on a school track only the board course, and only while a pass on
+--         it runs (an ended pass's track is read-only). They may delete
+--         their own rows.
+-- Grants: anon: none; authenticated: SELECT, INSERT(data, store, track_id, user_id, version),
+--         UPDATE(data, store, track_id, user_id, version), DELETE
 alter table public.learner_progress enable row level security;
 
 create policy "learner_progress: read own"
@@ -7689,12 +7932,12 @@ create policy "learner_progress: read own"
 
 create policy "learner_progress: insert own"
   on public.learner_progress for insert to authenticated
-  with check (user_id = (select auth.uid()));
+  with check (user_id = (select auth.uid()) and private.can_write_progress(track_id, store));
 
 create policy "learner_progress: update own"
   on public.learner_progress for update to authenticated
   using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  with check (user_id = (select auth.uid()) and private.can_write_progress(track_id, store));
 
 create policy "learner_progress: delete own"
   on public.learner_progress for delete to authenticated
@@ -7900,6 +8143,7 @@ grant execute on function private.is_school_owner(uuid) to authenticated;
 grant execute on function private.is_school_member(uuid) to authenticated;
 grant execute on function private.can_see_branch(uuid) to authenticated;
 grant execute on function private.has_school_link(uuid) to authenticated;
+grant execute on function private.can_write_progress(uuid, text) to authenticated;
 
 -- ── 3b. Anyone, guests included (public data only) ──────────────────────
 grant execute on function public.board_schools() to anon, authenticated;
@@ -7931,10 +8175,14 @@ grant execute on function public.learner_leave_school(uuid) to authenticated;
 grant execute on function private.learner_leave_school(uuid) to authenticated;
 grant execute on function public.pass_school_by_code(text) to authenticated;
 grant execute on function private.pass_school_by_code(text) to authenticated;
-grant execute on function public.start_pass_checkout(text, text, uuid) to authenticated;
+grant execute on function public.start_pass_checkout(text, text, uuid, uuid) to authenticated;
 grant execute on function public.my_pass_offers() to authenticated;
+grant execute on function public.my_tracks() to authenticated;
+grant execute on function private.my_tracks() to authenticated;
+grant execute on function public.choose_track(uuid) to authenticated;
+grant execute on function private.choose_track(uuid) to authenticated;
 grant execute on function private.my_pass_offers() to authenticated;
-grant execute on function private.start_pass_checkout(text, text, uuid) to authenticated;
+grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to authenticated;
 
 -- ── 5. School owners and admins (each checks the caller's school role) ──
 grant execute on function public.school_create_branch(uuid, text, text) to authenticated;
@@ -7957,8 +8205,6 @@ grant execute on function public.school_add_student(uuid, text) to authenticated
 grant execute on function private.school_add_student(uuid, text) to authenticated;
 grant execute on function public.school_add_students(uuid, text[]) to authenticated;
 grant execute on function private.school_add_students(uuid, text[]) to authenticated;
-grant execute on function public.school_renew_student_link(uuid) to authenticated;
-grant execute on function private.school_renew_student_link(uuid) to authenticated;
 grant execute on function public.school_leave_as_admin(uuid) to authenticated;
 grant execute on function private.school_leave_as_admin(uuid) to authenticated;
 grant execute on function public.school_release_student(uuid) to authenticated;
@@ -8088,6 +8334,7 @@ grant delete on public.school_liveries to authenticated;
 -- ── 4. authenticated: reads (row level security picks the rows) ─────────
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
+grant select on public.learner_tracks to authenticated;
 -- Payments: every column but the raw Paystack bodies, the checkout page and
 -- the payer's account id (an owner reads the school's payments; the payer's
 -- email comes from school_earnings): the pen test, 2026-11-28.
@@ -8104,6 +8351,7 @@ grant select on public.school_members to authenticated;
 grant select on public.school_payment_settings to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
+grant select on public.school_invite_declines to authenticated;
 grant select on public.school_subscriptions to authenticated;
 grant select on public.schools to authenticated;
 grant select on public.user_roles to authenticated;
@@ -8122,8 +8370,8 @@ grant update (full_name, avatar_url) on public.profiles to authenticated;
 -- A learner's own saved progress (the app upserts one row per store). An
 -- upsert's DO UPDATE sets every column it sends, user_id and store included;
 -- the policies keep user_id the caller's own.
-grant insert (user_id, store, data, version) on public.learner_progress to authenticated;
-grant update (user_id, store, data, version) on public.learner_progress to authenticated;
+grant insert (user_id, track_id, store, data, version) on public.learner_progress to authenticated;
+grant update (user_id, track_id, store, data, version) on public.learner_progress to authenticated;
 grant delete on public.learner_progress to authenticated;
 
 -- ── supabase/schemas/storage/school_media_bucket.sql

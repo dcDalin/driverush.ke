@@ -78,10 +78,9 @@ comment on function private.accept_member_invites(uuid, uuid) is
 -- School member invites for that email become memberships, with their
 -- branches. An owner invite replaces the school's current owner.
 --
--- Student links for that email: if the learner has no current link and
--- exactly one is waiting, it starts now (a new sign-up joins the school that
--- sent them). With two or more, nothing starts: the learner chooses
--- (learner_accept_school_link).
+-- Student invites are left alone (owner, 2026-11-30): a learner joins a
+-- school only by saying yes and paying its pass, new sign-ups included. They
+-- find the invite on their account by their confirmed email.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -92,35 +91,12 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_email extensions.citext;
-  v_pending_ids uuid[];
 begin
-  select u.email::extensions.citext into v_email
-    from auth.users as u
-   where u.id = p_user_id and u.email_confirmed_at is not null;
-  if v_email is null then
+  if not exists (select 1 from auth.users as u
+                  where u.id = p_user_id and u.email_confirmed_at is not null) then
     return;
   end if;
-
-  -- School owners and admins.
   perform private.accept_member_invites(p_user_id);
-
-  -- Student links: found by email. Only the one that starts gets the
-  -- account (activate_link); the others wait for the learner's answer
-  -- with no account tied to them, so a school is never told who signed up.
-  perform private.close_expired_links(p_user_id, v_email);
-
-  if private.current_link_id(p_user_id) is null then
-    select array_agg(l.id) into v_pending_ids
-      from public.school_student_links as l
-      join public.schools as s on s.id = l.school_id and s.status = 'active'
-     where l.email = v_email and l.status = 'pending' and l.expires_at > now();
-
-    if coalesce(array_length(v_pending_ids, 1), 0) = 1 then
-      perform private.activate_link(v_pending_ids[1], p_user_id);
-    end if;
-  end if;
 end;
 $$;
 
@@ -128,4 +104,4 @@ revoke all on function private.match_pending_invites(uuid) from public;
 grant execute on function private.match_pending_invites(uuid) to service_role;
 
 comment on function private.match_pending_invites(uuid) is
-  'On email confirmation: takes up school member invites and starts the learner''s only pending school link.';
+  'On email confirmation: takes up school owner and admin invites for that email.';

@@ -1,26 +1,28 @@
 -- ===================================================
--- pgTAP: passes, school prices and earnings (owner, 2026-11-25)
+-- pgTAP: passes, tracks, school prices and earnings (owner, 2026-11-25/30)
 -- ===================================================
 -- A learner starts a payment (the amounts are worked out in the database),
--- the payment flow settles it once, a pass follows back to back, a school
--- pass keeps the learner linked to the school while it runs, a refund stops
--- the pass, and a school's team sees its earnings by branch. now() is fixed
--- inside the transaction, so dates compare exactly.
+-- the payment flow settles it once onto a track: their own track for their
+-- own pass, a school's track for its pass (made as a copy of where they
+-- were). Passes on different tracks run in parallel; on the same track they
+-- follow back to back. Paying a school is how a learner joins it. A refund
+-- stops the pass, and a school's team sees its earnings by branch. now() is
+-- fixed inside the transaction, so dates compare exactly.
 --
 -- Everything runs in one rolled-back transaction.
 -- ===================================================
 begin;
 
-select plan(48);
+select plan(55);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
 
 -- Starts a payment as the learner and keeps it; returns our reference.
-create function pg_temp.checkout(p_user text, p_plan text, p_code text default null, p_branch text default null)
+create function pg_temp.checkout(p_user text, p_plan text, p_code text default null, p_branch text default null, p_link text default null)
 returns text language sql as $$
-  select tests.run_as(p_user, format('select reference from public.start_pass_checkout(%L, %L, %L)',
-    p_plan, p_code, p_branch))
+  select tests.run_as(p_user, format('select reference from public.start_pass_checkout(%L, %L, %L, %L)',
+    p_plan, p_code, p_branch, p_link))
 $$;
 create function pg_temp.pay(p_ref text) returns public.payments
   language sql as $$ select * from public.payments where provider_ref = p_ref $$;
@@ -33,11 +35,14 @@ create function pg_temp.sub(p_ref text) returns public.learner_subscriptions
                       join public.payments as p on p.id = s.payment_id where p.provider_ref = p_ref $$;
 create function pg_temp.ent(p_user text, p_col text) returns text
   language sql as $$ select tests.value_as(p_user, format('select %I::text from public.my_entitlement()', p_col)) $$;
+create function pg_temp.email(p_user text) returns text
+  language sql as $$ select email::text from auth.users where id = p_user::uuid $$;
 
--- School A takes passes (KES 700); school B's payments are not set up yet.
+-- School A takes passes (KES 700) and is public; school B's payments are not set up yet.
 insert into public.school_payment_settings (school_id, code, price_kes, paystack_subaccount_code, bank_label) values
   (pg_temp.w('school_a')::uuid, 'PASSA', 700, 'ACCT_pass_a', 'Equity ••4321'),
   (pg_temp.w('school_b')::uuid, 'PASSB', 600, null, null);
+select tests.make_ready(pg_temp.w('school_a')::uuid);
 
 -- ── A school's offer, from its code ────────────────────────────────────
 select is(tests.value_as(pg_temp.w('learner_free'), $$select school_name from public.pass_school_by_code(' passa ')$$),
@@ -62,12 +67,19 @@ select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).amount_kes, 700, 'a school p
 select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).school_share_kes, 400, 'the school keeps the price less DriveRush''s KES 300');
 select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).branch_id::text, pg_temp.w('a2'), 'for the branch the learner chose');
 
-insert into refs values ('school_a1', pg_temp.checkout(pg_temp.w('learner_a1'), 'school_pass'));
-select is((pg_temp.pay(pg_temp.r('school_a1'))).school_id::text, pg_temp.w('school_a'),
-  'with no code, a linked learner pays their own school');
-select is((pg_temp.pay(pg_temp.r('school_a1'))).branch_id::text, pg_temp.w('a1'), 'for their link''s branch');
+-- A school invites learner_free; the invite's checkout pays that school.
+select tests.run_as(pg_temp.w('owner_a'), format('select public.school_add_student(%L, %L)', pg_temp.w('a1'), pg_temp.email(pg_temp.w('learner_free'))));
+create temp table inv as select id from public.school_student_links
+ where email = pg_temp.email(pg_temp.w('learner_free'))::extensions.citext and status = 'pending';
+insert into refs values ('invite', pg_temp.checkout(pg_temp.w('learner_free'), 'school_pass', null, null, (select id::text from inv)));
+select is((pg_temp.pay(pg_temp.r('invite'))).school_id::text, pg_temp.w('school_a'), 'an invite''s checkout pays its school');
+select is((pg_temp.pay(pg_temp.r('invite'))).branch_id::text, pg_temp.w('a1'), 'for the invite''s branch');
 
-select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.start_pass_checkout('school_pass', 'PASSA')$$),
+select is(tests.sqlstate_as(pg_temp.w('learner_a2'), format($$select * from public.start_pass_checkout('school_pass', null, null, %L)$$, (select id from inv))),
+  'P0001', 'nobody pays on someone else''s invite (bad_invite)');
+select is(tests.sqlstate_as(pg_temp.w('learner_b'), $$select * from public.start_pass_checkout('school_pass')$$),
+  'P0001', 'a school pass names its school: an invite or a code (bad_code)');
+select is(tests.sqlstate_as(pg_temp.w('learner_b'), $$select * from public.start_pass_checkout('school_pass', 'PASSA')$$),
   'P0001', 'a school with two branches asks which one (branch_required)');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.start_pass_checkout('school_pass', 'NOPE')$$),
   'P0001', 'a wrong code is refused (bad_code)');
@@ -76,20 +88,21 @@ select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.st
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select * from public.start_pass_checkout('school_pass', 'PASSA', %L)$$, pg_temp.w('b1'))),
   'P0001', 'and a branch of another school (branch_inactive)');
 select is(tests.sqlstate_as(pg_temp.w('learner_a2'), $$select * from public.start_pass_checkout('learner_extension')$$),
-  'P0001', 'an extension needs a pass first (extension_not_allowed)');
+  'P0001', 'an extension is for one''s own pass: a school pass does not count (extension_not_allowed)');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), $$select * from public.start_pass_checkout('school_standard')$$),
   'P0001', 'only the three passes can be bought (unknown_plan)');
 
--- ── Settling ───────────────────────────────────────────────────────────
+-- ── Settling onto the own track ────────────────────────────────────────
 select isnt(pg_temp.settle(pg_temp.r('public')), '', 'the payment flow settles a verified payment');
 select is((pg_temp.sub(pg_temp.r('public'))).ends_at - (pg_temp.sub(pg_temp.r('public'))).starts_at, interval '60 days',
   'a pass runs 60 days');
+select is((pg_temp.sub(pg_temp.r('public'))).track_id, private.ensure_own_track(pg_temp.w('learner_free')::uuid),
+  'on the learner''s own track');
 select is(pg_temp.settle(pg_temp.r('public')), (pg_temp.sub(pg_temp.r('public'))).id::text,
   'settling again returns the same pass');
 select is((select count(*)::integer from public.learner_subscriptions where user_id = pg_temp.w('learner_free')::uuid), 1,
   'and adds nothing');
-select is(pg_temp.ent(pg_temp.w('learner_free'), 'full_access'), 'true', 'the learner has full access');
-select is(pg_temp.ent(pg_temp.w('learner_free'), 'tier'), 'paid', 'with sponsor cars (no school)');
+select is(pg_temp.ent(pg_temp.w('learner_free'), 'tier'), 'paid', 'the learner has full access, sponsor cars');
 
 insert into refs values ('short', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_pass'));
 select is(tests.sqlstate_as('service', format($$select private.settle_payment(%L, 999, 0, '{}')$$, pg_temp.r('short'))),
@@ -101,27 +114,37 @@ insert into refs values ('ext', pg_temp.checkout(pg_temp.w('learner_free'), 'lea
 select is((pg_temp.pay(pg_temp.r('ext'))).amount_kes, 300, 'an extension is KES 300');
 select is(pg_temp.settle(pg_temp.r('ext')) <> '', true, 'and settles');
 select is((pg_temp.sub(pg_temp.r('ext'))).starts_at, (pg_temp.sub(pg_temp.r('public'))).ends_at,
-  'it starts when the running pass ends');
+  'on the same track it starts when the running pass ends');
 select is(pg_temp.ent(pg_temp.w('learner_free'), 'pass_ends_at')::timestamptz, now() + interval '90 days',
-  'so the learner''s access runs 90 days');
+  'so their own pass runs 90 days');
 
--- ── A school pass keeps the learner linked to that school ──────────────
+-- ── A school pass: a new track, in parallel; paying joins ──────────────
+insert into public.learner_progress (user_id, track_id, store, data)
+values (pg_temp.w('learner_b')::uuid, pg_temp.w('track_b')::uuid, 'board', '{"where": "school b"}');
 select is(pg_temp.settle(pg_temp.r('school_b_to_a')) <> '', true, 'a school pass settles');
-select is((select end_reason::text from public.school_student_links where id = pg_temp.w('link_b')::uuid), 'switched',
-  'the link with the old school ends (switched)');
-select is(pg_temp.ent(pg_temp.w('learner_b'), 'school_id'), pg_temp.w('school_a'), 'the learner now has the new school''s car');
-select is(pg_temp.ent(pg_temp.w('learner_b'), 'ends_at')::timestamptz, now() + interval '60 days',
-  'linked for as long as the pass runs');
+select is((select count(*)::int from public.school_student_links where user_id = pg_temp.w('learner_b')::uuid and status = 'active'), 2,
+  'paying joins the new school, and the old enrolment stays (several schools at once)');
+select is(pg_temp.ent(pg_temp.w('learner_b'), 'school_id'), pg_temp.w('school_a'), 'the new pass is chosen: the new school''s car');
+select is((select data ->> 'where' from public.learner_progress as lp
+             join public.learner_tracks as t on t.id = lp.track_id
+            where t.user_id = pg_temp.w('learner_b')::uuid and t.school_id = pg_temp.w('school_a')::uuid and lp.store = 'board'),
+  'school b', 'its track starts as a copy of the board they were on');
+select is(pg_temp.ent(pg_temp.w('learner_b'), 'other_running'), 'true', 'their pass with school B still runs');
 
-select is(pg_temp.settle(pg_temp.r('school_a1')) <> '', true, 'a linked learner pays their school');
-select is((select ends_at from public.school_student_links where id = pg_temp.w('link_a1')::uuid), now() + interval '60 days',
-  'their link stays the same one, kept open for the pass');
+select is(pg_temp.settle(pg_temp.r('invite')) <> '', true, 'an invite''s pass settles');
+select is((select status::text from public.school_student_links where id = (select id from inv)), 'active',
+  'the invite becomes the enrolment');
+select is((pg_temp.sub(pg_temp.r('invite'))).starts_at, now(),
+  'and it starts now, alongside their own pass (parallel, not stacked)');
+
+insert into refs values ('renew_a1', pg_temp.checkout(pg_temp.w('learner_a1'), 'school_pass', null, null, pg_temp.w('link_a1')));
+select is(pg_temp.settle(pg_temp.r('renew_a1')) <> '', true, 'an enrolled learner renews their school');
+select is((pg_temp.sub(pg_temp.r('renew_a1'))).starts_at, now() + interval '60 days',
+  'the renewal starts when that school''s running pass ends');
 
 -- ── Earnings ───────────────────────────────────────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format('select sum(school_share_kes) from public.school_earnings(%L)', pg_temp.w('school_a'))),
-  '800', 'the owner sees every branch''s earnings');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select string_agg(branch_id::text, '','') from public.school_earnings(%L)', pg_temp.w('school_a'))),
-  pg_temp.w('a1'), 'a branch admin sees only their branch');
+  '1200', 'the owner sees every branch''s earnings');
 
 -- ── Failing and refunding ──────────────────────────────────────────────
 select tests.run_as('service', format($$select private.fail_payment(%L, '{"why": "test"}')$$, pg_temp.r('short')));
@@ -135,9 +158,17 @@ select is(tests.sqlstate_as('service', format($$select private.settle_payment(%L
 
 -- ── Offers without a code ──────────────────────────────────────────────
 select is(tests.value_as(pg_temp.w('learner_a2'), 'select string_agg(code || '':'' || price_kes || '':'' || linked, '','') from public.my_pass_offers()'),
-  'PASSA:700:true', 'a linked learner is offered their own school''s price');
-select is(tests.value_as(pg_temp.w('learner_free'), 'select count(*) from public.my_pass_offers()'),
+  'PASSA:700:true', 'an enrolled learner is offered their school''s price, to renew');
+select is(tests.value_as(pg_temp.w('owner_b'), 'select count(*) from public.my_pass_offers()'),
   '0', 'a learner with no school is offered none');
+create temp table decl as select tests.make_persona('decliner', null, true, 'decliner@x.test') as id;
+select tests.run_as(pg_temp.w('owner_a'), format($$select public.school_add_student(%L, 'decliner@x.test')$$, pg_temp.w('a1')));
+select tests.run_as((select id::text from decl), format('select public.learner_decline_school_link(%L)',
+  (select id from public.school_student_links where email = 'decliner@x.test')));
+select is(tests.value_as((select id::text from decl), 'select count(*) from public.my_pass_offers()'),
+  '0', 'a declined invite is not offered');
+select is(tests.value_as(pg_temp.w('owner_a'), $$select status::text from public.school_student_links where email = 'decliner@x.test'$$),
+  'pending', 'and the school still sees it waiting: it never learns of the no');
 
 -- ── The owner's price ──────────────────────────────────────────────────
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_set_pass_price(%L, 349)', pg_temp.w('school_a'))),

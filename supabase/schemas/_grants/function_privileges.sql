@@ -41,6 +41,7 @@ grant execute on function private.is_school_owner(uuid) to authenticated;
 grant execute on function private.is_school_member(uuid) to authenticated;
 grant execute on function private.can_see_branch(uuid) to authenticated;
 grant execute on function private.has_school_link(uuid) to authenticated;
+grant execute on function private.can_write_progress(uuid, text) to authenticated;
 
 -- ── 3b. Anyone, guests included (public data only) ──────────────────────
 grant execute on function public.board_schools() to anon, authenticated;
@@ -72,10 +73,14 @@ grant execute on function public.learner_leave_school(uuid) to authenticated;
 grant execute on function private.learner_leave_school(uuid) to authenticated;
 grant execute on function public.pass_school_by_code(text) to authenticated;
 grant execute on function private.pass_school_by_code(text) to authenticated;
-grant execute on function public.start_pass_checkout(text, text, uuid) to authenticated;
+grant execute on function public.start_pass_checkout(text, text, uuid, uuid) to authenticated;
 grant execute on function public.my_pass_offers() to authenticated;
+grant execute on function public.my_tracks() to authenticated;
+grant execute on function private.my_tracks() to authenticated;
+grant execute on function public.choose_track(uuid) to authenticated;
+grant execute on function private.choose_track(uuid) to authenticated;
 grant execute on function private.my_pass_offers() to authenticated;
-grant execute on function private.start_pass_checkout(text, text, uuid) to authenticated;
+grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to authenticated;
 
 -- ── 5. School owners and admins (each checks the caller's school role) ──
 grant execute on function public.school_create_branch(uuid, text, text) to authenticated;
@@ -98,8 +103,6 @@ grant execute on function public.school_add_student(uuid, text) to authenticated
 grant execute on function private.school_add_student(uuid, text) to authenticated;
 grant execute on function public.school_add_students(uuid, text[]) to authenticated;
 grant execute on function private.school_add_students(uuid, text[]) to authenticated;
-grant execute on function public.school_renew_student_link(uuid) to authenticated;
-grant execute on function private.school_renew_student_link(uuid) to authenticated;
 grant execute on function public.school_leave_as_admin(uuid) to authenticated;
 grant execute on function private.school_leave_as_admin(uuid) to authenticated;
 grant execute on function public.school_release_student(uuid) to authenticated;

@@ -1,8 +1,9 @@
 /**
  * Everything a school's dashboard shows, in one call for its loader and one
  * round trip to the database: the school, the caller's place in it,
- * branches, team, invites and students (each with a progress summary while
- * their month runs). Null when the school does not exist or the caller has
+ * branches, team, invites and students (each enrolled one with a progress
+ * summary from this school's own track, and this school's pass; owner,
+ * 2026-11-30). Null when the school does not exist or the caller has
  * no place in it.
  */
 import { isStaffRole } from "../auth/roles";
@@ -22,8 +23,11 @@ export type StudentRow = {
   email: string;
   name: string | null;
   branchId: string;
+  /**
+   * pending: invited, not paid yet. active: paid, this school's pass runs.
+   * ended: enrolled, but the pass ended (progress view only).
+   */
   status: "pending" | "active" | "ended";
-  endsAt: string | null;
   addedAt: string | null;
   /** A waiting invite past its 30 days: send it again to renew it. */
   inviteExpired: boolean;
@@ -31,10 +35,10 @@ export type StudentRow = {
   sentCount: number;
   lastSentAt: string;
   summary: ProgressSummary | null;
-  /** The learner's pass running now or next (null: none). */
+  /** When the learner's pass with this school runs out (past once ended). */
   passEndsAt: string | null;
-  /** Whether a running pass was bought through this school. */
-  passThroughSchool: boolean;
+  /** The last time progress was saved on this school's track. */
+  lastPractisedAt: string | null;
 };
 
 export type DashboardRole = SchoolRole | "staff";
@@ -89,11 +93,8 @@ export async function getSchoolDashboard(
 
   const byLink = new Map(progress.map((row) => [row.link_id, row]));
   const students: StudentRow[] = links.map((link) => {
-    const current =
-      link.status === "active" &&
-      link.ends_at !== null &&
-      Date.parse(link.ends_at) > now;
     const row = byLink.get(link.id);
+    const current = link.status === "active" && row?.pass_running === true;
     return {
       id: link.id,
       email: link.email,
@@ -101,7 +102,6 @@ export async function getSchoolDashboard(
       branchId: link.branch_id,
       status:
         link.status === "pending" ? "pending" : current ? "active" : "ended",
-      endsAt: link.ends_at,
       addedAt: link.added_at,
       inviteExpired:
         link.status === "pending" && Date.parse(link.expires_at) <= now,
@@ -109,7 +109,7 @@ export async function getSchoolDashboard(
       lastSentAt: link.last_sent_at,
       summary: row ? summarizeProgress(row.progress) : null,
       passEndsAt: row?.pass_ends_at ?? null,
-      passThroughSchool: row?.pass_through_school ?? false,
+      lastPractisedAt: row?.progress_updated_at ?? null,
     };
   });
 

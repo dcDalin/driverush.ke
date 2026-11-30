@@ -3,8 +3,7 @@
  * a modal over the students list (its filters kept):
  *
  *   move      to another open branch the person works in
- *   release   end their month with the school now
- *   renew     another month, from the end of this one (its last 7 days)
+ *   release   end their enrolment with the school now (they keep their pass)
  *   withdraw  take back an invite they have not taken up
  */
 import * as React from "react";
@@ -30,7 +29,6 @@ import {
 } from "~/components/ui/select";
 import { requireUser } from "~/lib/auth/require.server";
 import { schoolAction } from "~/lib/school/action.server";
-import { renewable } from "~/lib/school/months";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
@@ -55,7 +53,7 @@ export default function StudentChange() {
   if (!student) return <Navigate to={closeTo} replace />;
   const who = student.name ?? student.email;
 
-  if (verb === "move" && elsewhere.length > 0 && student.status !== "ended") {
+  if (verb === "move" && elsewhere.length > 0 && student.status !== "pending") {
     return (
       <MoveModal
         here={here}
@@ -66,29 +64,16 @@ export default function StudentChange() {
       />
     );
   }
-  if (verb === "release" && student.status === "active") {
+  if (verb === "release" && student.status !== "pending") {
     return (
       <ConfirmModal
         here={here}
         closeTo={closeTo}
         label="Students"
         title={`Release ${who}?`}
-        body="Their month with your school ends now: you stop seeing their progress and your cars leave their board. A pass they paid for stays theirs."
+        body="You stop seeing their progress now. The pass they paid you for stays theirs until it ends; to see them again, add them again."
         confirm="Release"
         fields={{ intent: "release-student", linkId }}
-      />
-    );
-  }
-  if (verb === "renew" && student.status === "active" && renewable(student)) {
-    return (
-      <ConfirmModal
-        here={here}
-        closeTo={closeTo}
-        label="Students"
-        title={`Give ${who} another month?`}
-        body="Their month with your school runs on for one more month from the day it was going to end. They keep your cars and you keep seeing their progress."
-        confirm="Renew"
-        fields={{ intent: "renew-student", linkId }}
       />
     );
   }

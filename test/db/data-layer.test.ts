@@ -27,6 +27,7 @@ import { listMySchools } from "~/database/schools/queries";
 import {
   anonClient,
   makeAccount,
+  payThroughSchool,
   schoolIdBySlug,
   seededBranchId,
   serviceClient,
@@ -43,13 +44,28 @@ async function userId(email: string) {
   return data!.id;
 }
 
+/** The account's own track (made with the account). */
+async function ownTrack(
+  client: Awaited<ReturnType<typeof makeAccount>>["client"],
+) {
+  const { data } = await client.rpc("my_entitlement");
+  return data![0]!.own_track_id;
+}
+
 describe("progress", () => {
   it("saves and reads back the learner's own stores", async () => {
     const me = await makeAccount("progress");
+    const own = await ownTrack(me.client);
     const saved = await upsertMyProgress(me.client, me.id, [
-      { store: "streak", data: { json: { days: 2 } }, version: 1 },
+      {
+        store: "streak",
+        trackId: own,
+        data: { json: { days: 2 } },
+        version: 1,
+      },
       {
         store: "board",
+        trackId: own,
         data: { json: { state: { learned: ["a"] } } },
         version: 1,
       },
@@ -62,11 +78,22 @@ describe("progress", () => {
   it("never writes or reads another learner's rows", async () => {
     const me = await makeAccount("progress-a");
     const other = await makeAccount("progress-b");
+    const theirs = await ownTrack(other.client);
     await upsertMyProgress(other.client, other.id, [
-      { store: "streak", data: { json: { days: 9 } }, version: 1 },
+      {
+        store: "streak",
+        trackId: theirs,
+        data: { json: { days: 9 } },
+        version: 1,
+      },
     ]);
     const refused = await upsertMyProgress(me.client, other.id, [
-      { store: "streak", data: { json: { days: 0 } }, version: 1 },
+      {
+        store: "streak",
+        trackId: theirs,
+        data: { json: { days: 0 } },
+        version: 1,
+      },
     ]);
     expect(refused.error).toBe("You cannot do that here.");
     expect(await listMyProgress(me.client)).toEqual([]);
@@ -103,13 +130,17 @@ describe("entitlement", () => {
     const brian = await getMyEntitlement(
       await signInWithPassword("brian@learner.test"),
     );
-    // Linked to Heltz for free, no pass: the school car, not the course.
-    expect(brian).toMatchObject({ tier: "school", full_access: false });
+    // Invited by Heltz, not paid: free, the invite waiting (pay to join).
+    expect(brian).toMatchObject({
+      tier: "free",
+      full_access: false,
+      pending_invites: 1,
+    });
   });
 });
 
 describe("school invites", () => {
-  it("lets a learner choose between two schools that added them", async () => {
+  it("lets a learner say no to one school and join another by paying", async () => {
     const email = uniqueEmail("chooser");
     const heltzOwner = await signInWithPassword("owner@heltz.test");
     const topgearOwner = await signInWithPassword("owner@topgear.test");
@@ -147,13 +178,22 @@ describe("school invites", () => {
     expect(
       (await declineSchoolInvite(learner, invites[0]!.id)).error,
     ).toBeNull();
-    expect(
-      (await acceptSchoolInvite(learner, invites[1]!.id)).error,
-    ).toBeNull();
-    expect(await getMyEntitlement(learner)).toMatchObject({ tier: "school" });
+    expect(await listMySchoolInvites(learner)).toHaveLength(1);
     expect((await acceptSchoolInvite(learner, invites[1]!.id)).error).toBe(
-      "That has already been answered or started.",
+      "Join this school by getting your pass through it, from the Join button.",
     );
+    const { data: me } = await learner.auth.getUser();
+    await payThroughSchool(
+      me.user!.id,
+      await schoolIdBySlug("topgear"),
+      await seededBranchId("topgear", "Thika Road"),
+      600,
+    );
+    expect(await getMyEntitlement(learner)).toMatchObject({
+      tier: "school",
+      school_slug: "topgear",
+    });
+    expect(await listMySchoolInvites(learner)).toHaveLength(0);
   });
 });
 
