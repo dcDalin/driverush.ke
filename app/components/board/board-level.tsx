@@ -92,6 +92,8 @@ const primary =
 const secondary =
   "h-auto min-h-12 w-full whitespace-normal px-4 py-2.5 text-center font-mono text-[11px] font-bold uppercase tracking-widest no-underline disabled:opacity-40";
 const quiet = "h-auto min-h-10 text-center text-[13px] font-semibold";
+/** How soon after "Find it on the board" a letter tap counts as an answer. */
+const STRAY_TAP_MS = 500;
 
 /**
  * The panel's foot: where the one thing to do next always sits, under the
@@ -314,6 +316,34 @@ function SlidesLevel({
   );
   const [finding, setFinding] = React.useState(false);
   const [wrong, setWrong] = React.useState<string[]>([]);
+  // When the question came up. The letters sit where "Find it on the board"
+  // was, so a tap that was meant for that button is not taken as an answer.
+  const askedAt = React.useRef(0);
+  const ask = () => {
+    setWrong([]);
+    askedAt.current = performance.now();
+    setFinding(true);
+  };
+  const answer = (id: string, via: "pin" | "letter") => {
+    if (!target) return;
+    if (via === "letter" && performance.now() - askedAt.current < STRAY_TAP_MS)
+      return;
+    const correct = id === target.id;
+    analytics.boardFindAnswered({
+      level: level.id,
+      number: level.n,
+      correct,
+      via,
+      tries: wrong.length + 1,
+    });
+    if (!correct) {
+      setWrong((was) => [...was, id]);
+      return;
+    }
+    setFinding(false);
+    setFinished(true);
+    onDone();
+  };
   React.useEffect(() => {
     if (!finding) return;
     show([]);
@@ -359,15 +389,7 @@ function SlidesLevel({
         <BoardSpotPicks
           spots={spots}
           wrong={wrong}
-          onPick={(id) => {
-            if (id !== target.id) {
-              setWrong((was) => [...was, id]);
-              return;
-            }
-            setFinding(false);
-            setFinished(true);
-            onDone();
-          }}
+          onPick={(id) => answer(id, "pin")}
         />
         <div
           aria-live="polite"
@@ -380,19 +402,57 @@ function SlidesLevel({
           <p className="m-0 mt-1.5 text-[14px] leading-snug text-white/85">
             {lastWrong
               ? `Pin ${letter(lastWrong.id)} is: ${lastWrong.name}. Try another.`
-              : "Tap a pin on the table."}
+              : "Look for the yellow pins on the table. Tap the right one, or its letter below."}
           </p>
         </div>
+        {/*
+          The answer where the thumb already is (PostHog, 2026-11-30: most who
+          left level 2 here never tapped a pin, and went to and fro between
+          this and the cards, whose button stood where "Back" was).
+        */}
         <PanelActions>
+          <div
+            role="group"
+            aria-label="Your answer"
+            className="grid gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${spots.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {spots.map((spot) => {
+              const tried = wrong.includes(spot.id);
+              return (
+                <Button
+                  key={spot.id}
+                  variant="game-outline"
+                  disabled={tried}
+                  aria-label={`Pin ${letter(spot.id)}`}
+                  onClick={() => answer(spot.id, "letter")}
+                  className={cn(secondary, "px-0")}
+                >
+                  <span
+                    className={cn(
+                      "flex size-8 items-center justify-center rounded-full border-2 border-[#17181b] font-mono text-[14px] leading-none font-bold",
+                      tried
+                        ? "bg-[#3a3c42] text-white/60"
+                        : "bg-[#f6c416] text-[#17181b]",
+                    )}
+                  >
+                    {letter(spot.id)}
+                  </span>
+                </Button>
+              );
+            })}
+          </div>
           <Button
-            variant="game-outline"
-            className={secondary}
+            variant="game-link"
+            className={cn(quiet, "justify-self-center")}
             onClick={() => {
               setFinding(false);
               setWrong([]);
             }}
           >
-            <Icon icon={ChevronLeftIcon} size={16} />
+            <Icon icon={ChevronLeftIcon} size={14} />
             Back to the cards
           </Button>
         </PanelActions>
@@ -467,8 +527,7 @@ function SlidesLevel({
                   return;
                 }
                 if (target) {
-                  setWrong([]);
-                  setFinding(true);
+                  ask();
                   return;
                 }
                 setFinished(true);
