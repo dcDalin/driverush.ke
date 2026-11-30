@@ -33,7 +33,8 @@ missing backticked path, a broken link or an em dash in the docs.
 - Every loader and action of an account route starts with `getRequestClient`,
   `requireUser` or `requireStaff`.
 - Every control is a shadcn component (see `docs/ui.md` for the few kept
-  custom on purpose). House icons, colour tokens, traffic-light loader.
+  custom on purpose). House icons, colour tokens, the traffic-light loader for a page or
+  section (a button waiting on its action shows shadcn's spinner, `ui/spinner`).
 - Code style: Prettier with semicolons and Tailwind class sorting; ESLint
   (sorted imports, `import type`, `type` over `interface`); full TypeScript
   strictness including `noUncheckedIndexedAccess`.
