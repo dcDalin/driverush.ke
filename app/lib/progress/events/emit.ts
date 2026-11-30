@@ -105,12 +105,14 @@ function drain() {
     .then(({ addEvents }) => addEvents(batch))
     .then(() => window.dispatchEvent(new Event(EVENTS_QUEUED)))
     .catch(() => {
-      // No outbox (storage blocked): keep them for the page-hide spill.
+      // No outbox (offline before its code loaded, or storage blocked): keep
+      // them in localStorage now; the outbox takes them in on its next send
+      // (a failed module load is not retried within a page: the next load).
       buffer = [...batch, ...buffer];
+      spill();
     })
     .finally(() => {
       draining = false;
-      if (buffer.length > 0) schedule();
     });
 }
 

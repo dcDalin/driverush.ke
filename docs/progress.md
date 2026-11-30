@@ -126,6 +126,13 @@ drives, never mid-drive.
 | `/pass`, joining a school, signing in | Need a connection                                                                                                                                |
 | School dashboard and console          | The last screen stays, with a banner; changes are refused, not queued; no live re-reads until back; a page never opened shows the offline screen |
 
+In the browser: `e2e/specs/two-devices.spec.ts` (two phones, one offline:
+every graded sign arrives once, both phones end with both phones' signs) and
+`e2e/specs/offline.spec.ts` (the board and a level open offline, a running
+pass is not locked out, a dashboard keeps its screen and refuses a change).
+The service worker runs only in a build, so the board ones run in CI (or
+locally with `CI=1` after `npm run build`).
+
 ## 6. The tables and the summary
 
 `learner_level_progress`, `learner_task_progress`, `learner_rule_faults`,

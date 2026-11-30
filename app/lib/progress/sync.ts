@@ -161,8 +161,20 @@ export function startProgressSync(
     return rows.length;
   }
 
+  /**
+   * Set while offline or after a failed save: another phone may have saved
+   * meanwhile, so its copy is pulled and merged before this one is saved
+   * over it.
+   */
+  let needsPull = false;
+
   async function pushChanges() {
-    if (stopped) return;
+    if (stopped || pulling) return;
+    if (needsPull) {
+      needsPull = false;
+      await pullAndMerge({ force: true });
+      return;
+    }
     const local = readLocal();
     const changed = PROGRESS_STORES.filter(
       (s) => local[s] != null && pushed.get(s) !== local[s],
@@ -170,7 +182,8 @@ export function startProgressSync(
     try {
       await upload(changed, local);
     } catch {
-      // Offline or a hiccup: the next round tries again.
+      // Offline or a hiccup: the next round pulls first, then tries again.
+      needsPull = true;
     }
   }
 
@@ -298,8 +311,22 @@ export function startProgressSync(
    */
   let lastPull = Date.now();
   let pulling = false;
-  async function pullAndMerge() {
-    if (stopped || pulling || Date.now() - lastPull < PULL_MIN_MS) return;
+  let pullTimer: number | undefined;
+  async function pullAndMerge({ force = false } = {}) {
+    if (stopped) return;
+    const wait = PULL_MIN_MS - (Date.now() - lastPull);
+    if (pulling || (!force && wait > 0)) {
+      // Too soon (or one is running): once, when the window ends, never dropped.
+      if (pullTimer === undefined)
+        pullTimer = window.setTimeout(
+          () => {
+            pullTimer = undefined;
+            void pullAndMerge();
+          },
+          Math.max(wait, 1000),
+        );
+      return;
+    }
     pulling = true;
     lastPull = Date.now();
     try {
@@ -326,7 +353,8 @@ export function startProgressSync(
       if (changed.length > 0) refreshStores(changed);
       await upload(toUpload, readLocal());
     } catch {
-      // Offline: the next trigger tries again.
+      // Offline: the next save pulls first.
+      needsPull = true;
     } finally {
       pulling = false;
     }
@@ -341,7 +369,11 @@ export function startProgressSync(
       void pullAndMerge();
     }
   };
-  const onOnline = () => void pullAndMerge();
+  // Back online: what other phones saved meanwhile first, then this one's.
+  const onOnline = () => void pullAndMerge({ force: true });
+  const onOffline = () => {
+    needsPull = true;
+  };
 
   // This learner's other phones: a data-free message when one saves.
   let channel: { unsubscribe: () => unknown } | null = null;
@@ -371,6 +403,7 @@ export function startProgressSync(
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", onHide);
     window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
   });
 
   return () => {
@@ -380,7 +413,9 @@ export function startProgressSync(
     document.removeEventListener("visibilitychange", onHide);
     window.removeEventListener("pagehide", onHide);
     window.removeEventListener("online", onOnline);
+    window.removeEventListener("offline", onOffline);
     void channel?.unsubscribe();
+    window.clearTimeout(pullTimer);
   };
 }
 
