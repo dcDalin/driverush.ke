@@ -12,6 +12,20 @@ watching one explains who does what in DriveRush and why.
 
 ## Watching a test
 
+The simplest way, from a fresh database to every journey:
+
+```bash
+npm run e2e:tour
+```
+
+checks nothing else is using the test ports, reseeds the database with the
+full demo, then walks every desktop journey at human speed in a real browser,
+each step captioned (`scripts/e2e.ts`). One journey only:
+`npm run e2e:tour -- e2e/specs/personas/owner-gets-ready.spec.ts`. The same
+from start to end at full speed, desktop and phone, as CI: `npm run e2e:all`.
+
+Without reseeding, one spec:
+
 ```bash
 npm run e2e:teach -- e2e/specs/personas/owner-gets-ready.spec.ts
 ```

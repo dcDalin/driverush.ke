@@ -85,10 +85,12 @@ root.
 
 ### Watching a journey (the tests teach)
 
-| Command                       | What it does                                                                                                                                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run e2e:teach -- <spec>` | Runs a journey in a real browser window, slowed down, with a caption for each step: who is acting and what they do. For example `npm run e2e:teach -- e2e/specs/personas/owner-gets-ready.spec.ts` |
-| `npm run e2e:ui`              | Playwright's own window: pick a test, run it, step back and forth through every screen                                                                                                             |
+| Command                       | What it does                                                                                                                                                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run e2e:all`             | All in one: checks the test ports are free, reseeds the database with the full demo, then runs every journey at full speed, desktop and phone (as CI)                                                                   |
+| `npm run e2e:tour`            | All in one, for people: the same checks and reseed, then every desktop journey at human speed in a real browser, each step captioned. `npm run e2e:tour -- <spec>` for one journey. The pace is set in `scripts/e2e.ts` |
+| `npm run e2e:teach -- <spec>` | Runs a journey in a real browser window, slowed down, with a caption for each step: who is acting and what they do. For example `npm run e2e:teach -- e2e/specs/personas/owner-gets-ready.spec.ts`                      |
+| `npm run e2e:ui`              | Playwright's own window: pick a test, run it, step back and forth through every screen                                                                                                                                  |
 
 `E2E_SLOWMO` (default 350) and `E2E_TEACH_PAUSE` (default 1600) slow
 `e2e:teach` down further, in milliseconds. Needs the local stack with the
