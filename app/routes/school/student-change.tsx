@@ -7,9 +7,10 @@
  *   withdraw  take back an invite they have not taken up
  */
 import * as React from "react";
-import { Navigate, useFetcher, useParams } from "react-router";
+import { useFetcher, useParams } from "react-router";
 
 import {
+  CloseTo,
   ConfirmModal,
   RouteModal,
   RouteModalBody,
@@ -50,7 +51,7 @@ export default function StudentChange() {
       b.is_active && d.myBranchIds.includes(b.id) && b.id !== student?.branchId,
   );
   // Gone (released or withdrawn a moment ago), or not a change we know.
-  if (!student) return <Navigate to={closeTo} replace />;
+  if (!student) return <CloseTo to={closeTo} />;
   const who = student.name ?? student.email;
 
   if (verb === "move" && elsewhere.length > 0 && student.status !== "pending") {
@@ -90,7 +91,7 @@ export default function StudentChange() {
       />
     );
   }
-  return <Navigate to={closeTo} replace />;
+  return <CloseTo to={closeTo} />;
 }
 
 function MoveModal({

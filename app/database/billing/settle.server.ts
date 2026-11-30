@@ -92,8 +92,13 @@ export async function getSchoolSubaccount(
   return data?.is_active ? (data.paystack_subaccount_code ?? null) : null;
 }
 
-/** Keeps Paystack's checkout page on the try, so a second Buy goes back to it. */
+/**
+ * Keeps Paystack's checkout page on the try, so a second Buy goes back to it.
+ * Only an https page is kept (`payments.checkout_url` refuses the rest): the
+ * local fake Paystack's http page is simply not offered again.
+ */
 export async function recordCheckoutUrl(reference: string, url: string) {
+  if (!url.startsWith("https://")) return;
   const { error } = await getSupabaseServiceClient()
     .from("payments")
     .update({ checkout_url: url })

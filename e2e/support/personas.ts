@@ -18,12 +18,11 @@
  */
 import { execFileSync } from "node:child_process";
 
-import {
-  type Browser,
-  type BrowserContext,
-  type BrowserContextOptions,
-  type Page,
-  test as base,
+import type {
+  Browser,
+  BrowserContext,
+  BrowserContextOptions,
+  Page,
 } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
@@ -31,6 +30,7 @@ import type { Database } from "~/database/types";
 
 import { PERSONAS_ENV } from "./env";
 import { signInWithPassword } from "./flows";
+import { test as base } from "./teach";
 
 let stack: { url: string; serviceKey: string } | null = null;
 

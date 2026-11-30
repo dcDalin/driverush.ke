@@ -1,7 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { resetPassword, signInWithPassword } from "../support/flows";
-import { say } from "../support/teach";
+import { expect, say, test } from "../support/teach";
 
 test("DriveRush staff create a school for an owner who has not signed up", async ({
   page,
@@ -156,7 +154,8 @@ test("staff set a school up: its branches by size, its team, its profile", async
 
   // Branches, the busiest first; a count opens its students, filtered.
   await tabs.getByRole("link", { name: /^Branches/ }).click();
-  await expect(school.getByText("28 branches")).toBeVisible();
+  // The count itself, not the pages' "Showing 1–25 of 28 branches" under it.
+  await expect(school.getByText("28 branches", { exact: true })).toBeVisible();
   await school.locator('a[href*="istatus=active"]').first().click();
   await expect(page).toHaveURL(
     /students\?q=academy&ibranch=.+&istatus=active$/,

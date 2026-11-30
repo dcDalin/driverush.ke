@@ -2,9 +2,10 @@
  * `/school/:schoolId/profile/branches/:branchId`: one branch's address,
  * map pin, phone and opening hours, in a modal over the profile page.
  */
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import {
+  CloseTo,
   RouteModal,
   RouteModalBody,
   RouteModalHeader,
@@ -27,7 +28,7 @@ export default function ProfileBranch() {
   const { branchId = "" } = useParams();
   const closeTo = path("profile");
   const branch = d.branches.find((b) => b.id === branchId);
-  if (!d.canManage || !branch) return <Navigate to={closeTo} replace />;
+  if (!d.canManage || !branch) return <CloseTo to={closeTo} />;
   return (
     <RouteModal closeTo={closeTo} label="Profile" size="md">
       <RouteModalHeader

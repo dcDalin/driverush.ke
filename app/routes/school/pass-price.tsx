@@ -3,10 +3,9 @@
  * its owner in a modal over the passes page. At least DriveRush's share
  * plus a little; no ceiling.
  */
-import { Navigate } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
-import { ModalForm } from "~/components/console/route-modal";
+import { CloseTo, ModalForm } from "~/components/console/route-modal";
 import { InputField } from "~/components/ui/forms/server";
 import { requireUser } from "~/lib/auth/require.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
@@ -36,7 +35,7 @@ export default function PassPrice() {
       priceKes: info?.price_kes ?? 0,
     },
   });
-  if (!info || !d.canManage) return <Navigate to={closeTo} replace />;
+  if (!info || !d.canManage) return <CloseTo to={closeTo} />;
   const share = info.driverush_share_kes;
   const min = info.min_price_kes;
   const typed = Number(form.methods.watch("priceKes"));

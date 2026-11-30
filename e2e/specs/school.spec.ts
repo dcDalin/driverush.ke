@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
 import {
   accountButton,
@@ -7,7 +7,7 @@ import {
   signOut,
   signUp,
 } from "../support/flows";
-import { say } from "../support/teach";
+import { expect, say, test } from "../support/teach";
 
 /** "Add student" from the overview: a modal route over the students list. */
 async function addStudent(page: Page, email: string) {

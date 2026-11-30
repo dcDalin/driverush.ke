@@ -3,9 +3,13 @@
  * modal over the team list (owner): `branches` (which branches they work
  * in) or `remove`.
  */
-import { Navigate, useParams } from "react-router";
+import { useParams } from "react-router";
 
-import { ConfirmModal, ModalForm } from "~/components/console/route-modal";
+import {
+  CloseTo,
+  ConfirmModal,
+  ModalForm,
+} from "~/components/console/route-modal";
 import { CheckboxGroupField } from "~/components/ui/forms/server";
 import { requireUser } from "~/lib/auth/require.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
@@ -39,7 +43,7 @@ export default function AdminChange() {
       branchIds: member?.branch_ids ?? [],
     },
   });
-  if (!member) return <Navigate to={closeTo} replace />;
+  if (!member) return <CloseTo to={closeTo} />;
   const who = member.full_name ?? member.email;
 
   if (verb === "branches") {
@@ -75,5 +79,5 @@ export default function AdminChange() {
       />
     );
   }
-  return <Navigate to={closeTo} replace />;
+  return <CloseTo to={closeTo} />;
 }

@@ -33,8 +33,16 @@ npm run e2e:teach -- e2e/specs/personas/owner-gets-ready.spec.ts
 opens a real browser, slows every action down, and shows a caption at the
 bottom of the page for each step: who is acting (a coloured label: Learner,
 Owner, Branch admin, DriveRush staff, su, Time) and what they are doing, with
-a pause to read it. When a journey has several people (an owner and a learner,
-staff and an owner), each has their own browser window.
+a pause to read it. The mouse is shown as a screen recording would: before
+each click, tick, choice or typed field the pointer glides to it, and a red
+ring marks the click. When a journey has several people (an owner and a
+learner, staff and an owner), each has their own browser window.
+
+The tour is meant to replace recorded walkthroughs: anyone on the product team
+can watch how each person uses DriveRush today, on the current code. Specs
+take `test` and `expect` from `e2e/support/teach.ts` (or `personas.ts`, built
+on it), which dresses every browser a run opens; a spec that imports them
+from `@playwright/test` runs, but without the pointer.
 
 ```bash
 npm run e2e:ui
