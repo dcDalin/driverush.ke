@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(99);
+select plan(101);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -33,7 +33,7 @@ insert into probed values
   ('admin_review_bank'), ('admin_list_bank_requests'), ('admin_list_payments'), ('admin_payment_totals'),
   ('school_resend_student_invite'), ('school_resend_member_invite'),
   ('my_school_invites'), ('learner_leave_school'), ('school_add_students'),
-  ('my_tracks'), ('choose_track'), ('school_leave_as_admin'),
+  ('my_tracks'), ('choose_track'), ('record_learner_events'), ('school_leave_as_admin'),
   ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
@@ -230,6 +230,10 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from p
   'the owner adds students in bulk');
 select is(tests.sqlstate_as('anon', 'select count(*) from public.my_tracks()'), '42501',
   'anon has no tracks');
+select is(tests.sqlstate_as('anon', $$select public.record_learner_events(now(), '[]'::jsonb)$$), '42501',
+  'anon cannot send learner events');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), $$select public.record_learner_events(now(), '[]'::jsonb)$$), 'ok',
+  'a learner sends their own events');
 select is(tests.sqlstate_as(pg_temp.w('learner_a2'), format('select public.choose_track(%L)', pg_temp.w('track_a1'))), '42501',
   'a learner cannot choose another learner''s track');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.choose_track(%L)', pg_temp.w('track_a1'))), 'ok',

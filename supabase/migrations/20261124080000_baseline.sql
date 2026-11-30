@@ -368,12 +368,53 @@ as $$
   select 10;
 $$;
 
+-- The numbers progress tracking runs on (owner, 2026-11-30), in one place;
+-- `app/lib/progress/limits.ts` says the same to the app (a test keeps them
+-- equal):
+--   event_batch        events one call may send
+--   event_batch_bytes  the largest batch, in bytes
+--   event_hourly       events one learner may send in an hour
+--   event_max_age      how old an event may be when it arrives (a pass's 60 days)
+--   event_keep         how long raw events are kept (totals are kept for good)
+--   day_seconds        the most practice counted in one day (8 hours)
+--   ready_readiness    board readiness that counts as ready for the test
+--   mock_pass_clean    tasks driven clean, of 5, that pass a mock test
+--   inactive_days      days without practice before a learner is inactive
+--   stuck_attempts     failed tries at the next driving task that mean stuck
+--   stuck_days         active days on the same next level that mean stuck
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: progress functions (ingest, derive, reads)
+create or replace function private.progress_limits()
+returns table (
+  event_batch integer,
+  event_batch_bytes integer,
+  event_hourly integer,
+  event_max_age interval,
+  event_keep interval,
+  day_seconds integer,
+  ready_readiness integer,
+  mock_pass_clean integer,
+  inactive_days integer,
+  stuck_attempts integer,
+  stuck_days integer
+)
+language sql
+immutable
+set search_path = ''
+as $$
+  select 200, 262144, 3000, interval '60 days', interval '180 days', 28800, 80, 4, 7, 3, 7;
+$$;
+
 revoke all on function private.nairobi_day_start(timestamptz) from public;
 revoke all on function private.student_invite_daily_cap() from public;
 revoke all on function private.checkout_hourly_cap() from public;
 grant execute on function private.nairobi_day_start(timestamptz) to service_role;
 grant execute on function private.student_invite_daily_cap() to service_role;
 grant execute on function private.checkout_hourly_cap() to service_role;
+revoke all on function private.progress_limits() from public;
+grant execute on function private.progress_limits() to service_role;
 
 comment on function private.nairobi_day_start(timestamptz) is
   'The start of the Africa/Nairobi day the moment falls in.';
@@ -381,6 +422,8 @@ comment on function private.student_invite_daily_cap() is
   'How many new students one school may invite in a Nairobi day (500).';
 comment on function private.checkout_hourly_cap() is
   'How many pass checkouts one learner may start in an hour (10).';
+comment on function private.progress_limits() is
+  'The numbers progress tracking runs on: event caps, retention, the day cap, ready, mock pass, inactive and stuck.';
 
 -- ── supabase/schemas/profiles/enums/app_role.sql
 -- ===================================================
@@ -1099,6 +1142,18 @@ create type public.level_kind as enum ('warmup', 'slides', 'lanes', 'watch', 'dr
 comment on type public.level_kind is
   'A course level''s kind: warmup, slides, lanes, watch, drive or mock.';
 
+-- What a learner did, as the phone records it (owner, 2026-11-30): opened or
+-- finished a level, tried a driving task (with its faults), finished a mock
+-- test, graded a sign, practised for a while, saw the paywall, or reset a
+-- trainer.
+create type public.learner_event_kind as enum (
+  'level_started', 'level_completed', 'task_attempt', 'mock_finished',
+  'sign_graded', 'practice_time', 'paywall_seen', 'progress_reset'
+);
+
+comment on type public.learner_event_kind is
+  'A learner event: level started or completed, task attempt, mock finished, sign graded, practice time, paywall seen, progress reset.';
+
 -- ── supabase/schemas/progress/tables/learner_progress.sql
 -- ===================================================
 -- TABLE: public.learner_progress
@@ -1227,6 +1282,259 @@ comment on table public.catalog_levels is 'Course catalog: every level ever in a
 comment on table public.catalog_level_aliases is 'Course catalog: ids levels had before (renamed or split), for folding old progress in.';
 comment on table public.catalog_signs is 'Course catalog: road signs by code, with their ids in each trainer.';
 comment on table public.catalog_meta is 'Course catalog: the hash of the catalog last loaded.';
+
+-- ── supabase/schemas/progress/tables/learner_events.sql
+-- ===================================================
+-- TABLE: public.learner_events
+-- ===================================================
+-- What learners did, one row per thing, as each phone recorded it (owner,
+-- 2026-11-30: progress in the database, offline first). The phone makes the
+-- id, queues events while offline and sends them in batches
+-- (`public.record_learner_events`); an id seen before is accepted and changes
+-- nothing, so a resend is always safe. Every derived table (levels, tasks,
+-- signs, days, summaries) is built from these in the same transaction.
+--
+-- occurred_at is the phone's time corrected for its clock (sent_at against
+-- the server's now) and clamped; client_occurred_at keeps what it sent. Raw
+-- events are kept for private.progress_limits().event_keep (180 days); the
+-- derived tables are kept for good. No client reads or writes them.
+create table public.learner_events (
+  id uuid primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  track_id uuid not null,
+  kind public.learner_event_kind not null,
+  level_id text check (level_id is null or char_length(level_id) between 1 and 80),
+  challenge_id text check (challenge_id is null or char_length(challenge_id) between 1 and 80),
+  sign_code text check (sign_code is null or char_length(sign_code) between 1 and 20),
+  level_revision smallint check (level_revision is null or level_revision between 1 and 1000),
+  payload jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(payload) = 'object' and pg_column_size(payload) <= 2048),
+  occurred_at timestamptz not null,
+  client_occurred_at timestamptz not null,
+  received_at timestamptz not null default now(),
+  app_version text check (app_version is null or char_length(app_version) <= 40),
+  device_id uuid,
+  session_id uuid,
+  from_guest boolean not null default false,
+  -- False while its level, task or sign is not in the catalog yet.
+  derived boolean not null default true,
+  foreign key (track_id, user_id)
+    references public.learner_tracks (id, user_id) on delete cascade
+);
+
+create index learner_events_user_received_idx on public.learner_events (user_id, received_at);
+create index learner_events_track_occurred_idx on public.learner_events (track_id, user_id, occurred_at);
+create index learner_events_received_idx on public.learner_events (received_at);
+create index learner_events_kind_occurred_idx on public.learner_events (kind, occurred_at);
+create index learner_events_underived_idx on public.learner_events (received_at) where not derived;
+
+comment on table public.learner_events is
+  'What learners did (attempts, levels, signs, practice time), as each phone recorded it. Kept 180 days; the derived tables keep the totals.';
+
+-- ── supabase/schemas/progress/tables/learner_derived.sql
+-- ===================================================
+-- TABLES: progress in real tables (owner, 2026-11-30)
+-- ===================================================
+-- Built from learner_events in the same transaction (`private.apply_learner_event`)
+-- and from the saved stores' floor (`private.merge_progress_blob`), so schools
+-- and DriveRush staff can read progress per level, task, sign and day without
+-- parsing anyone's saved JSON. Every write raises or adds, never blindly
+-- overwrites: the same events in any order give the same rows. Board rows are
+-- per track (one per pass); sign rows are per learner (they live on the own
+-- track). A school reads its own track of its students only, through the
+-- school progress functions.
+
+-- One level on one track.
+create table public.learner_level_progress (
+  track_id uuid not null,
+  user_id uuid not null,
+  level_id text not null references public.catalog_levels (id),
+  status text not null default 'started' check (status in ('started', 'completed', 'reset')),
+  opens integer not null default 0,
+  completions integer not null default 0,
+  first_started_at timestamptz,
+  -- Null on a level done before events existed, or carried into a school's
+  -- track when the learner joined: "done before joining".
+  first_completed_at timestamptz,
+  last_completed_at timestamptz,
+  completed_revision smallint,
+  last_revision smallint,
+  seconds integer not null default 0,
+  last_at timestamptz,
+  source text not null default 'event' check (source in ('event', 'blob')),
+  reset_at timestamptz,
+  primary key (track_id, level_id),
+  foreign key (track_id, user_id) references public.learner_tracks (id, user_id) on delete cascade
+);
+create index learner_level_progress_track_user_idx on public.learner_level_progress (track_id, user_id);
+create index learner_level_progress_user_idx on public.learner_level_progress (user_id);
+create index learner_level_progress_level_idx on public.learner_level_progress (level_id, status);
+
+-- One driving task on one track, from every place it was driven (its level,
+-- a mock test, a drill, today's drive).
+create table public.learner_task_progress (
+  track_id uuid not null,
+  user_id uuid not null,
+  challenge_id text not null references public.catalog_challenges (id),
+  attempts integer not null default 0,
+  passes integer not null default 0,
+  clean_passes integer not null default 0,
+  stopped integer not null default 0,
+  missed integer not null default 0,
+  abandoned integer not null default 0,
+  fails_since_pass integer not null default 0,
+  best_stars smallint not null default 0 check (best_stars between 0 and 3),
+  best_score smallint not null default 0 check (best_score between 0 and 1000),
+  best_ms integer,
+  faults integer not null default 0,
+  serious_faults integer not null default 0,
+  hints integer not null default 0,
+  first_passed_at timestamptz,
+  last_at timestamptz,
+  reset_at timestamptz,
+  primary key (track_id, challenge_id),
+  foreign key (track_id, user_id) references public.learner_tracks (id, user_id) on delete cascade
+);
+create index learner_task_progress_track_user_idx on public.learner_task_progress (track_id, user_id);
+create index learner_task_progress_user_idx on public.learner_task_progress (user_id);
+create index learner_task_progress_challenge_idx on public.learner_task_progress (challenge_id);
+
+-- Rules broken on one task on one track: "mistakes by road rule".
+create table public.learner_rule_faults (
+  track_id uuid not null,
+  user_id uuid not null,
+  challenge_id text not null references public.catalog_challenges (id),
+  rule text not null check (rule ~ '^[a-z_]{1,40}$'),
+  count integer not null default 0,
+  serious_count integer not null default 0,
+  first_at timestamptz,
+  last_at timestamptz,
+  primary key (track_id, challenge_id, rule),
+  foreign key (track_id, user_id) references public.learner_tracks (id, user_id) on delete cascade
+);
+create index learner_rule_faults_track_user_idx on public.learner_rule_faults (track_id, user_id);
+create index learner_rule_faults_user_idx on public.learner_rule_faults (user_id);
+create index learner_rule_faults_challenge_idx on public.learner_rule_faults (challenge_id);
+
+-- One road sign for one learner, by its code, from both trainers. Mastered
+-- when either trainer has it in box 2 or higher (the trainers' own rule);
+-- the latest grade in each trainer wins.
+create table public.learner_sign_progress (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  sign_code text not null references public.catalog_signs (code),
+  pelican_box smallint check (pelican_box between 0 and 5),
+  signs3d_box smallint check (signs3d_box between 0 and 5),
+  pelican_at timestamptz,
+  signs3d_at timestamptz,
+  mastered boolean generated always as (greatest(coalesce(pelican_box, 0), coalesce(signs3d_box, 0)) >= 2) stored,
+  seen integer not null default 0,
+  knew integer not null default 0,
+  missed integer not null default 0,
+  first_seen_at timestamptz,
+  mastered_at timestamptz,
+  last_at timestamptz,
+  primary key (user_id, sign_code)
+);
+create index learner_sign_progress_sign_idx on public.learner_sign_progress (sign_code);
+
+-- Every mock test finished.
+create table public.learner_mock_results (
+  id uuid primary key,
+  track_id uuid not null,
+  user_id uuid not null,
+  clean smallint not null check (clean between 0 and 10),
+  total smallint not null check (total between 1 and 10),
+  passed boolean not null,
+  fault_count integer not null default 0,
+  challenges text[] not null default '{}',
+  occurred_at timestamptz not null,
+  foreign key (track_id, user_id) references public.learner_tracks (id, user_id) on delete cascade
+);
+create index learner_mock_results_track_idx on public.learner_mock_results (track_id, user_id, occurred_at desc);
+create index learner_mock_results_user_idx on public.learner_mock_results (user_id);
+create index learner_mock_results_occurred_idx on public.learner_mock_results (occurred_at);
+
+-- One day (Nairobi) of practice on one track: for streaks, time spent and
+-- the charts. Signs are practised on the own track.
+create table public.learner_daily_activity (
+  track_id uuid not null,
+  user_id uuid not null,
+  day date not null,
+  board_seconds integer not null default 0,
+  sign_seconds integer not null default 0,
+  attempts integer not null default 0,
+  passes integer not null default 0,
+  levels_done integer not null default 0,
+  signs_graded integer not null default 0,
+  mocks integer not null default 0,
+  first_at timestamptz,
+  last_at timestamptz,
+  primary key (track_id, day),
+  foreign key (track_id, user_id) references public.learner_tracks (id, user_id) on delete cascade
+);
+create index learner_daily_activity_track_user_idx on public.learner_daily_activity (track_id, user_id);
+create index learner_daily_activity_user_day_idx on public.learner_daily_activity (user_id, day);
+create index learner_daily_activity_day_idx on public.learner_daily_activity (day);
+
+-- One row per track, recomputed after every change (`private.refresh_track_summary`):
+-- what every list and dashboard reads. The test and the blob floors (mock,
+-- streak) are written by the saved-store merge and kept by the refresh.
+create table public.learner_track_summary (
+  track_id uuid primary key,
+  user_id uuid not null,
+  school_id uuid references public.schools (id) on delete cascade,
+  levels_done integer not null default 0,
+  levels_total integer not null default 0,
+  readiness smallint not null default 0 check (readiness between 0 and 100),
+  next_level_id text,
+  next_level_since timestamptz,
+  stuck_level_id text,
+  stuck_since timestamptz,
+  attempts integer not null default 0,
+  passes integer not null default 0,
+  board_seconds integer not null default 0,
+  sign_seconds integer not null default 0,
+  total_seconds integer not null default 0,
+  practice_days integer not null default 0,
+  streak_days integer not null default 0,
+  streak_last_day date,
+  best_streak integer not null default 0,
+  first_active_at timestamptz,
+  last_active_at timestamptz,
+  mock_count integer not null default 0,
+  mock_passes integer not null default 0,
+  mock_best_clean smallint,
+  mock_best_total smallint,
+  last_mock_at timestamptz,
+  signs_mastered integer,
+  resets integer not null default 0,
+  ready_at timestamptz,
+  -- From the saved stores (the phone's own copy): kept by the refresh.
+  blob_mock_best_clean smallint,
+  blob_mock_best_total smallint,
+  blob_streak_days integer,
+  blob_streak_last_day date,
+  blob_best_streak integer,
+  test_date date,
+  test_result text check (test_result is null or test_result in ('passed', 'failed', 'not_yet')),
+  test_result_day date,
+  broadcast_at timestamptz,
+  refreshed_at timestamptz,
+  foreign key (track_id, user_id) references public.learner_tracks (id, user_id) on delete cascade
+);
+create index learner_track_summary_user_idx on public.learner_track_summary (user_id);
+create index learner_track_summary_track_user_idx on public.learner_track_summary (track_id, user_id);
+create index learner_track_summary_school_idx on public.learner_track_summary (school_id, last_active_at desc);
+create index learner_track_summary_readiness_idx on public.learner_track_summary (readiness);
+create index learner_track_summary_stale_idx on public.learner_track_summary (track_id) where refreshed_at is null;
+
+comment on table public.learner_level_progress is 'Progress: one level on one track (opened, finished, revision, time).';
+comment on table public.learner_task_progress is 'Progress: one driving task on one track (attempts, passes, best stars and score, faults).';
+comment on table public.learner_rule_faults is 'Progress: rules broken on one task on one track.';
+comment on table public.learner_sign_progress is 'Progress: one road sign for one learner, from both trainers.';
+comment on table public.learner_mock_results is 'Progress: every mock test finished.';
+comment on table public.learner_daily_activity is 'Progress: one Nairobi day of practice on one track.';
+comment on table public.learner_track_summary is 'Progress: one row per track, recomputed after every change, for lists and dashboards.';
 
 -- ── supabase/schemas/ledger/enums/ledger_enums.sql
 -- ===================================================
@@ -2033,6 +2341,26 @@ as $$
   );
 $$;
 
+-- Whether a pass on this track was running at that moment: progress made
+-- offline on a school's pass counts if the pass ran when it was made.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.ingest_learner_events
+create or replace function private.track_running_at(p_track_id uuid, p_at timestamptz)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.learner_subscriptions as s
+     where s.track_id = p_track_id and s.status = 'active'
+       and s.starts_at <= p_at and s.ends_at > p_at
+  );
+$$;
+
 -- When the track's passes run out (the last end, in the past once they have),
 -- or null if it never had a pass.
 --
@@ -2204,6 +2532,7 @@ revoke all on function private.ensure_own_track(uuid) from public;
 revoke all on function private.chosen_track_id(uuid) from public;
 revoke all on function private.track_running(uuid) from public;
 revoke all on function private.track_pass_ends_at(uuid) from public;
+revoke all on function private.track_running_at(uuid, timestamptz) from public;
 revoke all on function private.can_write_progress(uuid, text) from public;
 revoke all on function private.copy_track_progress(uuid, uuid) from public;
 revoke all on function private.my_tracks() from public;
@@ -2215,6 +2544,7 @@ grant execute on function private.ensure_own_track(uuid) to service_role;
 grant execute on function private.chosen_track_id(uuid) to service_role;
 grant execute on function private.track_running(uuid) to service_role;
 grant execute on function private.track_pass_ends_at(uuid) to service_role;
+grant execute on function private.track_running_at(uuid, timestamptz) to service_role;
 grant execute on function private.can_write_progress(uuid, text) to service_role;
 grant execute on function private.copy_track_progress(uuid, uuid) to service_role;
 grant execute on function private.my_tracks() to service_role;
@@ -2230,6 +2560,8 @@ comment on function private.chosen_track_id(uuid) is
   'The track the learner chose last (latest chosen_at).';
 comment on function private.track_running(uuid) is
   'Whether a pass on this track is running now.';
+comment on function private.track_running_at(uuid, timestamptz) is
+  'Whether a pass on this track was running at that moment.';
 comment on function private.track_pass_ends_at(uuid) is
   'When the track''s passes run out (past once ended), or null if it never had one.';
 comment on function private.can_write_progress(uuid, text) is
@@ -6593,6 +6925,25 @@ begin
   select coalesce(array_agg(id order by id), '{}') into v_counted_after
     from public.catalog_levels where retired_at is null and kind <> 'mock';
 
+  -- Levels counted changed: every summary's readiness is out of date
+  -- (refreshed by the nightly job, a few thousand at a time).
+  if v_counted_before is distinct from v_counted_after then
+    update public.learner_track_summary set refreshed_at = null;
+  end if;
+
+  -- Events that named a level, task or sign the catalog did not know yet.
+  perform private.apply_learner_event(e)
+     from public.learner_events as e
+    where not e.derived
+      and ((e.kind in ('level_started', 'level_completed') and cardinality(private.resolve_levels(e.level_id)) > 0)
+           or (e.kind = 'task_attempt' and exists (select 1 from public.catalog_challenges where id = e.challenge_id))
+           or (e.kind = 'sign_graded' and exists (select 1 from public.catalog_signs where code = e.sign_code)));
+  update public.learner_events as e set derived = true
+   where not e.derived
+     and ((e.kind in ('level_started', 'level_completed') and cardinality(private.resolve_levels(e.level_id)) > 0)
+          or (e.kind = 'task_attempt' and exists (select 1 from public.catalog_challenges where id = e.challenge_id))
+          or (e.kind = 'sign_graded' and exists (select 1 from public.catalog_signs where code = e.sign_code)));
+
   return jsonb_build_object(
     'levels', jsonb_array_length(p_catalog -> 'levels'),
     'changed_levels', to_jsonb(v_changed),
@@ -6622,6 +6973,1174 @@ comment on function private.catalog_sync(jsonb) is
   'Loads the course catalog: upserts courses, units, tasks, levels, aliases and signs; never deletes. Idempotent.';
 comment on function public.sync_course_catalog(jsonb) is
   'Deploy: loads the course catalog (service role only).';
+
+-- ── supabase/schemas/progress/functions/progress_derive.sql
+-- ===================================================
+-- FUNCTIONS: turning events into progress (owner, 2026-11-30)
+-- ===================================================
+-- Every change raises or adds: bests take the best, firsts the earliest,
+-- counts add up, a sign's box follows its latest grade. So the same events in
+-- any order, or twice, give the same rows, which is what lets phones send
+-- whenever they get a connection. A reset is a floor in time: nothing older
+-- than it raises a best again.
+
+-- The Nairobi day a moment falls in.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: progress functions
+create or replace function private.nairobi_day(p_at timestamptz)
+returns date
+language sql
+immutable
+set search_path = ''
+as $$
+  select (p_at at time zone 'Africa/Nairobi')::date;
+$$;
+
+-- A streak as it stands today: its days if its last day is today or
+-- yesterday (Nairobi), else 0.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: school and staff progress reads
+create or replace function private.live_streak(p_days integer, p_last_day date, p_now timestamptz default now())
+returns integer
+language sql
+stable
+set search_path = ''
+as $$
+  select case when p_last_day is not null and p_last_day >= private.nairobi_day(p_now) - 1
+              then coalesce(p_days, 0) else 0 end;
+$$;
+
+-- The catalog level(s) an id names now: itself, or what it was renamed or
+-- split into. Empty when the catalog does not know it (yet).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.apply_learner_event, private.merge_progress_blob
+create or replace function private.resolve_levels(p_level text)
+returns text[]
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when exists (select 1 from public.catalog_levels where id = p_level) then array[p_level]
+    else coalesce((select array_agg(a.level_id order by l.position)
+                     from public.catalog_level_aliases as a
+                     join public.catalog_levels as l on l.id = a.level_id
+                    where a.alias = p_level), '{}')
+  end;
+$$;
+
+-- Adds to one track's day of practice (Nairobi), keeping the day under the
+-- daily cap of counted seconds.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.apply_learner_event
+create or replace function private.add_activity(
+  p_track uuid, p_user uuid, p_at timestamptz,
+  p_board_seconds integer default 0, p_sign_seconds integer default 0,
+  p_attempts integer default 0, p_passes integer default 0, p_levels integer default 0,
+  p_signs integer default 0, p_mocks integer default 0
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_cap integer := (select day_seconds from private.progress_limits());
+begin
+  insert into public.learner_daily_activity as d
+    (track_id, user_id, day, board_seconds, sign_seconds, attempts, passes, levels_done,
+     signs_graded, mocks, first_at, last_at)
+  values (p_track, p_user, private.nairobi_day(p_at), least(p_board_seconds, v_cap),
+          least(p_sign_seconds, v_cap - least(p_board_seconds, v_cap)), p_attempts, p_passes,
+          p_levels, p_signs, p_mocks, p_at, p_at)
+  on conflict (track_id, day) do update
+    set board_seconds = d.board_seconds + least(p_board_seconds, greatest(0, v_cap - d.board_seconds - d.sign_seconds)),
+        sign_seconds = d.sign_seconds + least(p_sign_seconds,
+                         greatest(0, v_cap - d.board_seconds - d.sign_seconds
+                                     - least(p_board_seconds, greatest(0, v_cap - d.board_seconds - d.sign_seconds)))),
+        attempts = d.attempts + p_attempts,
+        passes = d.passes + p_passes,
+        levels_done = d.levels_done + p_levels,
+        signs_graded = d.signs_graded + p_signs,
+        mocks = d.mocks + p_mocks,
+        first_at = least(d.first_at, p_at),
+        last_at = greatest(d.last_at, p_at);
+end;
+$$;
+
+-- Applies one stored event to the progress tables. Its level, task or sign
+-- must be in the catalog (the caller checks; unknown ones wait, underived).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.ingest_learner_events, private.catalog_sync (re-deriving)
+create or replace function private.apply_learner_event(p_event public.learner_events)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  e public.learner_events := p_event;
+  p jsonb := p_event.payload;
+  v_levels text[];
+  v_level text;
+  v_first boolean;
+  v_outcome text;
+  v_passed boolean;
+  v_fault jsonb;
+  v_trainer text;
+  v_box smallint;
+  v_lim record;
+begin
+  select * into v_lim from private.progress_limits();
+
+  case e.kind
+  when 'level_started' then
+    v_levels := private.resolve_levels(e.level_id);
+    if cardinality(v_levels) = 0 then return; end if;
+    insert into public.learner_level_progress as lp
+      (track_id, user_id, level_id, status, opens, first_started_at, last_revision, last_at)
+    values (e.track_id, e.user_id, v_levels[1], 'started', 1, e.occurred_at, e.level_revision, e.occurred_at)
+    on conflict (track_id, level_id) do update
+      set opens = lp.opens + 1,
+          first_started_at = least(lp.first_started_at, e.occurred_at),
+          last_revision = greatest(lp.last_revision, e.level_revision),
+          last_at = greatest(lp.last_at, e.occurred_at);
+
+  when 'level_completed' then
+    v_levels := private.resolve_levels(e.level_id);
+    foreach v_level in array v_levels loop
+      select lp.first_completed_at is null
+        into v_first
+        from public.learner_level_progress as lp
+       where lp.track_id = e.track_id and lp.level_id = v_level;
+      v_first := coalesce(v_first, true);
+      insert into public.learner_level_progress as lp
+        (track_id, user_id, level_id, status, completions, first_completed_at, last_completed_at,
+         completed_revision, last_revision, last_at)
+      values (e.track_id, e.user_id, v_level, 'completed', 1, e.occurred_at, e.occurred_at,
+              e.level_revision, e.level_revision, e.occurred_at)
+      on conflict (track_id, level_id) do update
+        set status = case when lp.reset_at is not null and e.occurred_at < lp.reset_at
+                          then lp.status else 'completed' end,
+            completions = lp.completions + 1,
+            first_completed_at = least(lp.first_completed_at, e.occurred_at),
+            last_completed_at = greatest(lp.last_completed_at, e.occurred_at),
+            completed_revision = coalesce(lp.completed_revision, e.level_revision),
+            last_revision = greatest(lp.last_revision, e.level_revision),
+            last_at = greatest(lp.last_at, e.occurred_at);
+      if v_first then
+        perform private.add_activity(e.track_id, e.user_id, e.occurred_at, p_levels => 1);
+      end if;
+    end loop;
+
+  when 'task_attempt' then
+    if not exists (select 1 from public.catalog_challenges where id = e.challenge_id) then return; end if;
+    v_outcome := p ->> 'outcome';
+    v_passed := v_outcome = 'passed';
+    insert into public.learner_task_progress as t
+      (track_id, user_id, challenge_id, attempts, passes, clean_passes, stopped, missed, abandoned,
+       fails_since_pass, best_stars, best_score, best_ms, faults, serious_faults, hints,
+       first_passed_at, last_at)
+    values (
+      e.track_id, e.user_id, e.challenge_id, 1,
+      case when v_passed then 1 else 0 end,
+      case when v_passed and (p ->> 'clean')::boolean then 1 else 0 end,
+      case when v_outcome = 'stopped' then 1 else 0 end,
+      case when v_outcome = 'missed' then 1 else 0 end,
+      case when v_outcome = 'abandoned' then 1 else 0 end,
+      case when v_outcome in ('stopped', 'missed') then 1 else 0 end,
+      case when v_passed then (p ->> 'stars')::smallint else 0 end,
+      case when v_passed then (p ->> 'score')::smallint else 0 end,
+      case when v_passed then (p ->> 'ms')::integer end,
+      jsonb_array_length(coalesce(p -> 'faults', '[]')),
+      (select count(*) from jsonb_array_elements(coalesce(p -> 'faults', '[]')) as f where f ->> 'sev' = 'serious'),
+      case when (p ->> 'hinted')::boolean then 1 else 0 end,
+      case when v_passed then e.occurred_at end,
+      e.occurred_at)
+    on conflict (track_id, challenge_id) do update
+      set attempts = t.attempts + 1,
+          passes = t.passes + excluded.passes,
+          clean_passes = t.clean_passes + excluded.clean_passes,
+          stopped = t.stopped + excluded.stopped,
+          missed = t.missed + excluded.missed,
+          abandoned = t.abandoned + excluded.abandoned,
+          fails_since_pass = case when v_passed and (t.last_at is null or e.occurred_at >= t.last_at) then 0
+                                  else t.fails_since_pass + excluded.fails_since_pass end,
+          -- A best counts unless a reset came after it.
+          best_stars = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_stars
+                            else greatest(t.best_stars, excluded.best_stars) end,
+          best_score = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_score
+                            else greatest(t.best_score, excluded.best_score) end,
+          best_ms = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_ms
+                         else least(t.best_ms, excluded.best_ms) end,
+          faults = t.faults + excluded.faults,
+          serious_faults = t.serious_faults + excluded.serious_faults,
+          hints = t.hints + excluded.hints,
+          first_passed_at = least(t.first_passed_at, excluded.first_passed_at),
+          last_at = greatest(t.last_at, e.occurred_at);
+
+    for v_fault in select * from jsonb_array_elements(coalesce(p -> 'faults', '[]')) loop
+      insert into public.learner_rule_faults as r
+        (track_id, user_id, challenge_id, rule, count, serious_count, first_at, last_at)
+      values (e.track_id, e.user_id, e.challenge_id, v_fault ->> 'rule', 1,
+              case when v_fault ->> 'sev' = 'serious' then 1 else 0 end, e.occurred_at, e.occurred_at)
+      on conflict (track_id, challenge_id, rule) do update
+        set count = r.count + 1,
+            serious_count = r.serious_count + excluded.serious_count,
+            first_at = least(r.first_at, e.occurred_at),
+            last_at = greatest(r.last_at, e.occurred_at);
+    end loop;
+
+    perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
+                                 p_attempts => 1, p_passes => case when v_passed then 1 else 0 end);
+
+  when 'mock_finished' then
+    insert into public.learner_mock_results (id, track_id, user_id, clean, total, passed, fault_count,
+                                             challenges, occurred_at)
+    values (e.id, e.track_id, e.user_id, (p ->> 'clean')::smallint, (p ->> 'total')::smallint,
+            (p ->> 'clean')::integer >= v_lim.mock_pass_clean,
+            coalesce((p ->> 'fault_count')::integer, 0),
+            coalesce(array(select jsonb_array_elements_text(p -> 'challenges')), '{}'),
+            e.occurred_at)
+    on conflict (id) do nothing;
+    perform private.add_activity(e.track_id, e.user_id, e.occurred_at, p_mocks => 1);
+
+  when 'sign_graded' then
+    if not exists (select 1 from public.catalog_signs where code = e.sign_code) then return; end if;
+    v_trainer := p ->> 'trainer';
+    v_box := (p ->> 'box')::smallint;
+    insert into public.learner_sign_progress as s
+      (user_id, sign_code, pelican_box, signs3d_box, pelican_at, signs3d_at, seen, knew, missed,
+       first_seen_at, mastered_at, last_at)
+    values (e.user_id, e.sign_code,
+            case when v_trainer = 'pelican' then v_box end,
+            case when v_trainer = 'signs3d' then v_box end,
+            case when v_trainer = 'pelican' then e.occurred_at end,
+            case when v_trainer = 'signs3d' then e.occurred_at end,
+            1,
+            case when p ->> 'result' = 'knew' then 1 else 0 end,
+            case when p ->> 'result' = 'missed' then 1 else 0 end,
+            e.occurred_at,
+            case when v_box >= 2 then e.occurred_at end,
+            e.occurred_at)
+    on conflict (user_id, sign_code) do update
+      set pelican_box = case when v_trainer = 'pelican' and (s.pelican_at is null or e.occurred_at >= s.pelican_at)
+                             then v_box else s.pelican_box end,
+          pelican_at = case when v_trainer = 'pelican' then greatest(s.pelican_at, e.occurred_at) else s.pelican_at end,
+          signs3d_box = case when v_trainer = 'signs3d' and (s.signs3d_at is null or e.occurred_at >= s.signs3d_at)
+                             then v_box else s.signs3d_box end,
+          signs3d_at = case when v_trainer = 'signs3d' then greatest(s.signs3d_at, e.occurred_at) else s.signs3d_at end,
+          seen = s.seen + 1,
+          knew = s.knew + excluded.knew,
+          missed = s.missed + excluded.missed,
+          first_seen_at = least(s.first_seen_at, e.occurred_at),
+          mastered_at = coalesce(s.mastered_at, excluded.mastered_at),
+          last_at = greatest(s.last_at, e.occurred_at);
+    perform private.add_activity(e.track_id, e.user_id, e.occurred_at, p_signs => 1);
+
+  when 'practice_time' then
+    if p ->> 'surface' = 'board' then
+      perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
+                                   p_board_seconds => (p ->> 'seconds')::integer);
+      v_levels := case when e.level_id is null then '{}' else private.resolve_levels(e.level_id) end;
+      if cardinality(v_levels) > 0 then
+        update public.learner_level_progress
+           set seconds = seconds + (p ->> 'seconds')::integer,
+               last_at = greatest(last_at, e.occurred_at)
+         where track_id = e.track_id and level_id = v_levels[1];
+      end if;
+    else
+      perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
+                                   p_sign_seconds => (p ->> 'seconds')::integer);
+    end if;
+
+  when 'progress_reset' then
+    if p ->> 'store' = 'board' then
+      update public.learner_level_progress
+         set status = 'reset', reset_at = e.occurred_at
+       where track_id = e.track_id and (reset_at is null or reset_at < e.occurred_at)
+         and (last_completed_at is null or last_completed_at <= e.occurred_at);
+      update public.learner_task_progress
+         set best_stars = 0, best_score = 0, best_ms = null, fails_since_pass = 0, reset_at = e.occurred_at
+       where track_id = e.track_id and (reset_at is null or reset_at < e.occurred_at);
+    elsif p ->> 'store' = 'pelican' then
+      update public.learner_sign_progress
+         set pelican_box = null, pelican_at = e.occurred_at
+       where user_id = e.user_id and (pelican_at is null or pelican_at <= e.occurred_at);
+    elsif p ->> 'store' = 'signs3d' then
+      update public.learner_sign_progress
+         set signs3d_box = null, signs3d_at = e.occurred_at
+       where user_id = e.user_id and (signs3d_at is null or signs3d_at <= e.occurred_at);
+    end if;
+    insert into public.learner_track_summary as ts (track_id, user_id, resets)
+    values (e.track_id, e.user_id, 1)
+    on conflict (track_id) do update set resets = ts.resets + 1;
+
+  else
+    -- paywall_seen: kept raw, for the conversion numbers.
+    null;
+  end case;
+end;
+$$;
+
+-- Where a track stands in its course, the same way the app works it out
+-- (`levelDone`, `doneCount`, `readiness`, `nextLevel` in
+-- app/lib/board/curriculum.ts; `test/db/progress-parity.test.ts` checks they
+-- agree): over the course's levels in the catalog, not retired, without the
+-- mock test. A driving level counts its best stars out of 3; any other level
+-- counts once done. The warm-up is done once any task has a pass. With
+-- every level done, the next is the course's last level (the mock test).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.refresh_track_summary
+create or replace function private.track_course_state(p_track_id uuid, p_course text default 'board')
+returns table (levels_done integer, levels_total integer, readiness integer, next_level_id text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with levels as (
+    select l.id, l.kind, l.position,
+           coalesce(t.best_stars, 0) as stars,
+           lp.status = 'completed' as completed
+      from public.catalog_levels as l
+      left join public.learner_task_progress as t
+        on t.track_id = p_track_id and t.challenge_id = l.challenge_id
+      left join public.learner_level_progress as lp
+        on lp.track_id = p_track_id and lp.level_id = l.id
+     where l.course_id = p_course and l.retired_at is null and l.kind <> 'mock'
+  ),
+  any_pass as (
+    select exists (select 1 from public.learner_task_progress
+                    where track_id = p_track_id and best_stars > 0) as yes
+  ),
+  scored as (
+    select l.id, l.position,
+           case l.kind
+             when 'drive' then l.stars > 0
+             when 'warmup' then coalesce(l.completed, false) or (select yes from any_pass)
+             else coalesce(l.completed, false)
+           end as done,
+           case when l.kind = 'drive' then least(3, l.stars)::numeric / 3
+                when (case l.kind when 'warmup' then coalesce(l.completed, false) or (select yes from any_pass)
+                                  else coalesce(l.completed, false) end) then 1
+                else 0 end as points
+      from levels as l
+  )
+  select count(*) filter (where done)::integer,
+         count(*)::integer,
+         case when count(*) = 0 then 0 else round(sum(points) / count(*) * 100)::integer end,
+         -- Every level done: the mock test, as the app's nextLevel.
+         coalesce((select id from scored where not done order by position limit 1),
+                  (select id from public.catalog_levels
+                    where course_id = p_course and retired_at is null order by position desc limit 1))
+    from scored;
+$$;
+
+-- Recomputes one track's summary row from the progress tables. Keeps what the
+-- saved-store merge wrote (the test, the blob floors) and the reset count.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.ingest_learner_events, private.merge_progress_blob, the nightly job, tests
+create or replace function private.refresh_track_summary(p_track_id uuid, p_now timestamptz default now())
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_track public.learner_tracks;
+  v_own uuid;
+  v_state record;
+  v_days record;
+  v_streak record;
+  v_mock record;
+  v_old public.learner_track_summary;
+  v_lim record;
+  v_next_since timestamptz;
+  v_stuck_level text;
+  v_stuck_since timestamptz;
+  v_signs integer;
+  v_attempts record;
+begin
+  select * into v_track from public.learner_tracks where id = p_track_id;
+  if v_track.id is null then return; end if;
+  select * into v_lim from private.progress_limits();
+  select * into v_old from public.learner_track_summary where track_id = p_track_id;
+  select id into v_own from public.learner_tracks where user_id = v_track.user_id and school_id is null;
+
+  select * into v_state from private.track_course_state(p_track_id);
+
+  -- The days that count for this track: its own, plus sign practice on the
+  -- own track (a school sees its learners' signs too). The own track counts
+  -- every track of the learner.
+  with days as (
+    select d.day, sum(d.board_seconds + d.sign_seconds)::integer as seconds, max(d.last_at) as last_at
+      from public.learner_daily_activity as d
+     where d.user_id = v_track.user_id
+       and (d.track_id = p_track_id
+            or (v_track.school_id is null)
+            or (d.track_id = v_own and (d.sign_seconds > 0 or d.signs_graded > 0)))
+     group by d.day
+  )
+  select count(*)::integer as days, coalesce(sum(seconds), 0)::integer as seconds,
+         max(last_at) as last_at, min(day) as first_day,
+         coalesce(array_agg(day order by day), '{}'::date[]) as list
+    into v_days from days;
+
+  -- The latest run of days in a row, and the longest.
+  with runs as (
+    select x.day, x.day - (row_number() over (order by x.day))::integer as grp
+      from unnest(v_days.list) as x(day)
+  ), grouped as (
+    select grp, count(*)::integer as len, max(day) as last_day from runs group by grp
+  )
+  select (select len from grouped order by last_day desc limit 1) as current_len,
+         (select last_day from grouped order by last_day desc limit 1) as current_last,
+         coalesce((select max(len) from grouped), 0) as best
+    into v_streak;
+
+  select count(*)::integer as n, count(*) filter (where passed)::integer as passes,
+         max(occurred_at) as last_at,
+         (array_agg(clean order by clean desc, total asc, occurred_at))[1] as best_clean,
+         (array_agg(total order by clean desc, total asc, occurred_at))[1] as best_total
+    into v_mock
+    from public.learner_mock_results where track_id = p_track_id;
+
+  select coalesce(sum(attempts), 0)::integer as attempts, coalesce(sum(passes), 0)::integer as passes,
+         coalesce(sum(board_seconds), 0)::integer as board, coalesce(sum(sign_seconds), 0)::integer as sign
+    into v_attempts
+    from public.learner_daily_activity
+   where track_id = p_track_id or (v_track.school_id is null and user_id = v_track.user_id);
+
+  -- Stuck: three failed tries at the next driving task since its last pass,
+  -- or the same next level over seven active days.
+  v_next_since := case when v_old.next_level_id is not distinct from v_state.next_level_id
+                       then coalesce(v_old.next_level_since, p_now) else p_now end;
+  -- (Not at the mock test: a learner through the course is not stuck.)
+  if v_state.next_level_id is not null
+     and not exists (select 1 from public.catalog_levels where id = v_state.next_level_id and kind = 'mock') and (
+       exists (select 1 from public.catalog_levels as l
+                 join public.learner_task_progress as t
+                   on t.track_id = p_track_id and t.challenge_id = l.challenge_id
+                where l.id = v_state.next_level_id and l.kind = 'drive'
+                  and t.fails_since_pass >= v_lim.stuck_attempts and t.best_stars = 0)
+       or (select count(*) from unnest(v_days.list) as x(day) where x.day >= private.nairobi_day(v_next_since))
+          >= v_lim.stuck_days) then
+    v_stuck_level := v_state.next_level_id;
+    v_stuck_since := case when v_old.stuck_level_id is not distinct from v_stuck_level
+                          then coalesce(v_old.stuck_since, p_now) else p_now end;
+  end if;
+
+  if v_track.school_id is null then
+    select count(*)::integer into v_signs from public.learner_sign_progress
+     where user_id = v_track.user_id and mastered;
+  end if;
+
+  insert into public.learner_track_summary as ts (
+    track_id, user_id, school_id, levels_done, levels_total, readiness, next_level_id, next_level_since,
+    stuck_level_id, stuck_since, attempts, passes, board_seconds, sign_seconds, total_seconds,
+    practice_days, streak_days, streak_last_day, best_streak, first_active_at, last_active_at,
+    mock_count, mock_passes, mock_best_clean, mock_best_total, last_mock_at, signs_mastered,
+    ready_at, refreshed_at)
+  values (
+    p_track_id, v_track.user_id, v_track.school_id, v_state.levels_done, v_state.levels_total,
+    v_state.readiness, v_state.next_level_id, v_next_since, v_stuck_level, v_stuck_since,
+    v_attempts.attempts, v_attempts.passes, v_attempts.board, v_attempts.sign,
+    v_days.seconds, v_days.days,
+    coalesce(v_streak.current_len, 0), v_streak.current_last, v_streak.best,
+    case when v_days.first_day is null then null else v_days.first_day::timestamptz end,
+    v_days.last_at,
+    v_mock.n, v_mock.passes, v_mock.best_clean, v_mock.best_total, v_mock.last_at, v_signs,
+    case when v_state.readiness >= v_lim.ready_readiness then p_now end,
+    p_now)
+  on conflict (track_id) do update set
+    school_id = excluded.school_id,
+    levels_done = excluded.levels_done, levels_total = excluded.levels_total,
+    readiness = excluded.readiness, next_level_id = excluded.next_level_id,
+    next_level_since = excluded.next_level_since,
+    stuck_level_id = excluded.stuck_level_id, stuck_since = excluded.stuck_since,
+    attempts = excluded.attempts, passes = excluded.passes,
+    board_seconds = excluded.board_seconds, sign_seconds = excluded.sign_seconds,
+    total_seconds = excluded.total_seconds, practice_days = excluded.practice_days,
+    -- The phone's own streak is a floor: a streak kept before events existed counts.
+    streak_days = case when ts.blob_streak_last_day is not null
+                        and (excluded.streak_last_day is null or ts.blob_streak_last_day > excluded.streak_last_day
+                             or (ts.blob_streak_last_day = excluded.streak_last_day and ts.blob_streak_days > excluded.streak_days))
+                       then ts.blob_streak_days else excluded.streak_days end,
+    streak_last_day = case when ts.blob_streak_last_day is not null
+                            and (excluded.streak_last_day is null or ts.blob_streak_last_day > excluded.streak_last_day)
+                           then ts.blob_streak_last_day else excluded.streak_last_day end,
+    best_streak = greatest(excluded.best_streak, coalesce(ts.blob_best_streak, 0), ts.best_streak),
+    first_active_at = excluded.first_active_at, last_active_at = excluded.last_active_at,
+    mock_count = excluded.mock_count, mock_passes = excluded.mock_passes,
+    mock_best_clean = case when ts.blob_mock_best_clean is not null
+                            and (excluded.mock_best_clean is null or ts.blob_mock_best_clean > excluded.mock_best_clean)
+                           then ts.blob_mock_best_clean else excluded.mock_best_clean end,
+    mock_best_total = case when ts.blob_mock_best_clean is not null
+                            and (excluded.mock_best_clean is null or ts.blob_mock_best_clean > excluded.mock_best_clean)
+                           then ts.blob_mock_best_total else excluded.mock_best_total end,
+    last_mock_at = excluded.last_mock_at, signs_mastered = excluded.signs_mastered,
+    ready_at = coalesce(ts.ready_at, excluded.ready_at),
+    refreshed_at = excluded.refreshed_at;
+end;
+$$;
+
+revoke all on function private.nairobi_day(timestamptz) from public;
+revoke all on function private.live_streak(integer, date, timestamptz) from public;
+revoke all on function private.resolve_levels(text) from public;
+revoke all on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer) from public;
+revoke all on function private.apply_learner_event(public.learner_events) from public;
+revoke all on function private.track_course_state(uuid, text) from public;
+revoke all on function private.refresh_track_summary(uuid, timestamptz) from public;
+grant execute on function private.nairobi_day(timestamptz) to service_role;
+grant execute on function private.live_streak(integer, date, timestamptz) to service_role;
+grant execute on function private.resolve_levels(text) to service_role;
+grant execute on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer) to service_role;
+grant execute on function private.apply_learner_event(public.learner_events) to service_role;
+grant execute on function private.track_course_state(uuid, text) to service_role;
+grant execute on function private.refresh_track_summary(uuid, timestamptz) to service_role;
+
+comment on function private.nairobi_day(timestamptz) is 'The Nairobi day a moment falls in.';
+comment on function private.live_streak(integer, date, timestamptz) is 'A streak as it stands today: its days if its last day is today or yesterday, else 0.';
+comment on function private.resolve_levels(text) is 'The catalog levels an id names now (itself, or what it was renamed or split into).';
+comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
+comment on function private.apply_learner_event(public.learner_events) is 'Applies one event to the progress tables: raises bests, adds counts, keeps firsts.';
+comment on function private.track_course_state(uuid, text) is 'Levels done, total, readiness and next level of a track, as the app counts them.';
+comment on function private.refresh_track_summary(uuid, timestamptz) is 'Recomputes one track''s summary row from the progress tables.';
+
+-- ── supabase/schemas/progress/functions/record_learner_events.sql
+-- ===================================================
+-- FUNCTIONS: receiving events from phones (owner, 2026-11-30)
+-- ===================================================
+-- A phone queues events while offline and sends them in batches whenever it
+-- can (`app/lib/progress/events/`). Each event carries its own id, made on the
+-- phone, so a batch sent twice (the answer lost on a bad connection) is
+-- accepted twice and stored once. Each event is accepted or rejected on its
+-- own, so one bad event never holds the rest back.
+--
+-- A batch event (jsonb), as the phone sends it:
+--   {"id": uuid, "kind": learner_event_kind, "at": ms since 1970 (the phone's
+--    clock), "track": uuid|null, "level": text?, "challenge": text?,
+--    "sign": text?, "rev": int?, "payload": {...}, "app": text?,
+--    "device": uuid?, "session": uuid?, "guest": bool?, "user": uuid?}
+-- The answer: {"accepted": [ids], "rejected": [{"id", "reason"}],
+--              "retry_after_s": int|null}
+-- Rejections are for good (the phone drops them): bad_event, wrong_user,
+-- too_old, bad_track, track_ended, no_account. Events left out of both lists
+-- (over the hourly cap) are for later: retry_after_s says when.
+
+-- Whether a jsonb field is a number within bounds (never an error: a CASE
+-- guards the cast, since OR does not promise its order).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.valid_event_payload
+create or replace function private.json_num_in(p jsonb, p_key text, p_lo numeric, p_hi numeric)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when jsonb_typeof(p -> p_key) = 'number'
+              then (p ->> p_key)::numeric between p_lo and p_hi
+              else false end;
+$$;
+
+-- Whether an event's payload has the shape its kind needs (the same rules as
+-- `app/schemas/learner-events.ts`).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.ingest_learner_events
+create or replace function private.valid_event_payload(p_kind public.learner_event_kind, p jsonb)
+returns boolean
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v_fault jsonb;
+begin
+  if jsonb_typeof(p) is distinct from 'object' or pg_column_size(p) > 2048 then
+    return false;
+  end if;
+  case p_kind
+  when 'level_started', 'paywall_seen' then
+    return true;
+  when 'level_completed' then
+    return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock'), true);
+  when 'task_attempt' then
+    if coalesce(p ->> 'context', '') not in ('level', 'mock', 'drill', 'daily')
+       or coalesce(p ->> 'outcome', '') not in ('passed', 'stopped', 'missed', 'abandoned') then
+      return false;
+    end if;
+    if not private.json_num_in(p, 'stars', 0, 3) or not private.json_num_in(p, 'score', 0, 1000)
+       or not private.json_num_in(p, 'ms', 0, 3600000) then
+      return false;
+    end if;
+    if (p ? 'hinted' and jsonb_typeof(p -> 'hinted') <> 'boolean')
+       or (p ? 'clean' and jsonb_typeof(p -> 'clean') <> 'boolean') then
+      return false;
+    end if;
+    if p ? 'faults' then
+      if jsonb_typeof(p -> 'faults') <> 'array' then
+        return false;
+      end if;
+      if jsonb_array_length(p -> 'faults') > 30 then
+        return false;
+      end if;
+      for v_fault in select * from jsonb_array_elements(p -> 'faults') loop
+        if jsonb_typeof(v_fault) <> 'object'
+           or coalesce(v_fault ->> 'rule', '') !~ '^[a-z_]{1,40}$'
+           or coalesce(v_fault ->> 'sev', '') not in ('small', 'serious', 'route') then
+          return false;
+        end if;
+      end loop;
+    end if;
+    return true;
+  when 'mock_finished' then
+    if not private.json_num_in(p, 'total', 1, 10) then
+      return false;
+    end if;
+    if not private.json_num_in(p, 'clean', 0, (p ->> 'total')::numeric) then
+      return false;
+    end if;
+    if p ? 'challenges' then
+      if jsonb_typeof(p -> 'challenges') <> 'array' then
+        return false;
+      end if;
+      return jsonb_array_length(p -> 'challenges') <= 10;
+    end if;
+    return true;
+  when 'sign_graded' then
+    return coalesce(p ->> 'trainer', '') in ('pelican', 'signs3d')
+       and coalesce(p ->> 'result', '') in ('knew', 'missed')
+       and private.json_num_in(p, 'box', 0, 5);
+  when 'practice_time' then
+    if coalesce(p ->> 'surface', '') not in ('board', 'pelican', 'signs3d')
+       or not private.json_num_in(p, 'seconds', 1, 1800) then
+      return false;
+    end if;
+    return (p ->> 'seconds')::numeric = trunc((p ->> 'seconds')::numeric);
+  when 'progress_reset' then
+    return coalesce(p ->> 'store', '') in ('board', 'pelican', 'signs3d');
+  end case;
+  return false;
+end;
+$$;
+
+-- Receives a batch of events for one learner: checks each, corrects its time
+-- for the phone's clock, puts it on the right track, stores it once, and
+-- applies what is new to the progress tables (in the order it happened);
+-- then refreshes the summaries of the tracks it touched. p_caps false (seeds
+-- only) skips the hourly cap.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; private.record_learner_events passes auth.uid())
+-- Callers: private.record_learner_events, the seeds, tests
+create or replace function private.ingest_learner_events(
+  p_user_id uuid,
+  p_sent_at timestamptz,
+  p_events jsonb,
+  p_now timestamptz default now(),
+  p_caps boolean default true
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_lim record;
+  v_created timestamptz;
+  v_found uuid;
+  v_own uuid;
+  v_skew interval := interval '0';
+  v_room integer;
+  v_event jsonb;
+  v_id uuid;
+  v_kind public.learner_event_kind;
+  v_at timestamptz;
+  v_client_at timestamptz;
+  v_track uuid;
+  v_track_row public.learner_tracks;
+  v_payload jsonb;
+  v_level text;
+  v_derived boolean;
+  v_accepted uuid[] := '{}'::uuid[];
+  v_rejected jsonb := '[]'::jsonb;
+  v_new uuid[] := '{}'::uuid[];
+  v_inserted uuid;
+  v_retry integer;
+  v_row public.learner_events;
+  v_tracks uuid[] := '{}'::uuid[];
+  v_t uuid;
+  uuid_re constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+begin
+  select * into v_lim from private.progress_limits();
+  if jsonb_typeof(p_events) is distinct from 'array'
+     or jsonb_array_length(p_events) > v_lim.event_batch
+     or pg_column_size(p_events) > v_lim.event_batch_bytes then
+    raise exception 'batch_too_large' using errcode = 'P0001';
+  end if;
+
+  -- One learner's batches one at a time (two tabs, a retry racing the first try).
+  perform pg_advisory_xact_lock(hashtextextended('learner_events:' || p_user_id::text, 0));
+
+  select id, created_at into v_found, v_created from auth.users where id = p_user_id;
+  if v_found is null then
+    select coalesce(jsonb_agg(jsonb_build_object('id', e ->> 'id', 'reason', 'no_account')), '[]')
+      into v_rejected from jsonb_array_elements(p_events) as e;
+    return jsonb_build_object('accepted', '[]'::jsonb, 'rejected', v_rejected, 'retry_after_s', null);
+  end if;
+  v_own := private.ensure_own_track(p_user_id);
+
+  -- The phone's clock, judged by when it says it sent the batch.
+  if p_sent_at is not null and abs(extract(epoch from p_now - p_sent_at)) > 120 then
+    v_skew := p_now - p_sent_at;
+  end if;
+
+  v_room := case when p_caps then v_lim.event_hourly - (
+              select count(*) from public.learner_events
+               where user_id = p_user_id and received_at > p_now - interval '1 hour')
+            else 2147483647 end;
+
+  for v_event in select * from jsonb_array_elements(p_events) loop
+    -- The id first: without one, nothing can be answered.
+    if v_event ->> 'id' is null or v_event ->> 'id' !~ uuid_re then
+      continue;
+    end if;
+    v_id := (v_event ->> 'id')::uuid;
+
+    if v_event ? 'user' and v_event ->> 'user' is distinct from p_user_id::text then
+      v_rejected := v_rejected || jsonb_build_object('id', v_id, 'reason', 'wrong_user');
+      continue;
+    end if;
+
+    begin
+      v_kind := (v_event ->> 'kind')::public.learner_event_kind;
+    exception when invalid_text_representation then
+      v_kind := null;
+    end;
+    v_payload := coalesce(v_event -> 'payload', '{}'::jsonb);
+    if v_kind is null or jsonb_typeof(v_event -> 'at') is distinct from 'number'
+       or (v_event ? 'guest' and jsonb_typeof(v_event -> 'guest') not in ('boolean', 'null'))
+       or (v_event ? 'rev' and jsonb_typeof(v_event -> 'rev') not in ('number', 'null'))
+       or not private.valid_event_payload(v_kind, v_payload)
+       or (v_event ? 'track' and v_event ->> 'track' is not null and v_event ->> 'track' !~ uuid_re)
+       or (v_event ->> 'device' is not null and v_event ->> 'device' !~ uuid_re)
+       or (v_event ->> 'session' is not null and v_event ->> 'session' !~ uuid_re)
+       or (v_kind = 'task_attempt' and coalesce(v_event ->> 'challenge', '') = '')
+       or (v_kind = 'sign_graded' and coalesce(v_event ->> 'sign', '') = '')
+       or (v_kind in ('level_started', 'level_completed') and coalesce(v_event ->> 'level', '') = '') then
+      v_rejected := v_rejected || jsonb_build_object('id', v_id, 'reason', 'bad_event');
+      continue;
+    end if;
+
+    -- Seen before: accepted again, changes nothing. Another learner's id is
+    -- answered the same way, so nothing leaks.
+    if exists (select 1 from public.learner_events where id = v_id) then
+      v_accepted := v_accepted || v_id;
+      continue;
+    end if;
+
+    if v_room <= 0 then
+      v_retry := 600;
+      continue;
+    end if;
+
+    -- When it happened, on the server's clock.
+    v_client_at := to_timestamp((v_event ->> 'at')::double precision / 1000);
+    v_at := v_client_at + v_skew;
+    if v_at > p_now then v_at := p_now; end if;
+    if v_at < p_now - v_lim.event_max_age then
+      v_rejected := v_rejected || jsonb_build_object('id', v_id, 'reason', 'too_old');
+      continue;
+    end if;
+    if v_created is not null and v_at < v_created - interval '2 days' then v_at := v_created; end if;
+
+    -- Which track. Signs, the paywall, sign practice and a guest's practice
+    -- are the learner's own; board practice goes where the phone says, if
+    -- the track is theirs and its pass ran when it happened.
+    v_track := null;
+    if v_kind in ('sign_graded', 'paywall_seen')
+       or (v_kind = 'practice_time' and v_payload ->> 'surface' <> 'board')
+       or (v_kind = 'progress_reset' and v_payload ->> 'store' <> 'board')
+       or coalesce((v_event ->> 'guest')::boolean, false)
+       or v_event ->> 'track' is null then
+      v_track := v_own;
+    else
+      select * into v_track_row from public.learner_tracks where id = (v_event ->> 'track')::uuid;
+      if v_track_row.id is null or v_track_row.user_id <> p_user_id then
+        v_rejected := v_rejected || jsonb_build_object('id', v_id, 'reason', 'bad_track');
+        continue;
+      end if;
+      if v_track_row.school_id is not null and not private.track_running_at(v_track_row.id, v_at) then
+        v_rejected := v_rejected || jsonb_build_object('id', v_id, 'reason', 'track_ended');
+        continue;
+      end if;
+      v_track := v_track_row.id;
+    end if;
+
+    v_level := nullif(v_event ->> 'level', '');
+    v_derived := case
+      when v_kind in ('level_started', 'level_completed') then cardinality(private.resolve_levels(v_level)) > 0
+      when v_kind = 'task_attempt' then exists (select 1 from public.catalog_challenges where id = v_event ->> 'challenge')
+      when v_kind = 'sign_graded' then exists (select 1 from public.catalog_signs where code = v_event ->> 'sign')
+      else true end;
+
+    insert into public.learner_events (
+      id, user_id, track_id, kind, level_id, challenge_id, sign_code, level_revision, payload,
+      occurred_at, client_occurred_at, received_at, app_version, device_id, session_id, from_guest, derived)
+    values (
+      v_id, p_user_id, v_track, v_kind, v_level, nullif(v_event ->> 'challenge', ''),
+      nullif(v_event ->> 'sign', ''),
+      case when private.json_num_in(v_event, 'rev', 1, 1000) then trunc((v_event ->> 'rev')::numeric)::smallint end,
+      v_payload, v_at, v_client_at, p_now, left(v_event ->> 'app', 40),
+      (v_event ->> 'device')::uuid, (v_event ->> 'session')::uuid,
+      coalesce((v_event ->> 'guest')::boolean, false), v_derived)
+    on conflict (id) do nothing
+    returning id into v_inserted;
+
+    v_accepted := v_accepted || v_id;
+    if v_inserted is not null then
+      v_room := v_room - 1;
+      if v_derived then v_new := v_new || v_inserted; end if;
+      if not v_track = any (v_tracks) then v_tracks := v_tracks || v_track; end if;
+    end if;
+  end loop;
+
+  -- What is new, in the order it happened.
+  for v_row in select * from public.learner_events where id = any (v_new) order by occurred_at, id loop
+    perform private.apply_learner_event(v_row);
+  end loop;
+
+  -- Sign events count on every track's summary (a school sees signs too).
+  if exists (select 1 from public.learner_events where id = any (v_new) and kind = 'sign_graded') then
+    select coalesce(array_agg(id), '{}') into v_tracks from public.learner_tracks where user_id = p_user_id;
+  end if;
+  foreach v_t in array v_tracks loop
+    perform private.refresh_track_summary(v_t, p_now);
+  end loop;
+
+  return jsonb_build_object(
+    'accepted', to_jsonb(v_accepted),
+    'rejected', v_rejected,
+    'retry_after_s', v_retry
+  );
+end;
+$$;
+
+-- A learner sends their own events (the phone's outbox).
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (the events are stored as auth.uid()'s; a user field that is
+--          anyone else's is rejected)
+-- Callers: app/database/progress/events.ts (the phone), /api/me/events (the service worker)
+create or replace function private.record_learner_events(p_sent_at timestamptz, p_events jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return private.ingest_learner_events(auth.uid(), p_sent_at, p_events);
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body stores them as auth.uid()'s)
+-- Callers: app/database/progress/events.ts
+create or replace function public.record_learner_events(p_sent_at timestamptz, p_events jsonb)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.record_learner_events(p_sent_at, p_events);
+$$;
+
+revoke all on function private.json_num_in(jsonb, text, numeric, numeric) from public;
+revoke all on function private.valid_event_payload(public.learner_event_kind, jsonb) from public;
+revoke all on function private.ingest_learner_events(uuid, timestamptz, jsonb, timestamptz, boolean) from public;
+revoke all on function private.record_learner_events(timestamptz, jsonb) from public;
+revoke all on function public.record_learner_events(timestamptz, jsonb) from public;
+grant execute on function private.json_num_in(jsonb, text, numeric, numeric) to service_role;
+grant execute on function private.valid_event_payload(public.learner_event_kind, jsonb) to service_role;
+grant execute on function private.ingest_learner_events(uuid, timestamptz, jsonb, timestamptz, boolean) to service_role;
+grant execute on function private.record_learner_events(timestamptz, jsonb) to service_role;
+grant execute on function public.record_learner_events(timestamptz, jsonb) to service_role;
+
+comment on function private.json_num_in(jsonb, text, numeric, numeric) is
+  'Whether a jsonb field is a number within bounds, never an error.';
+comment on function private.valid_event_payload(public.learner_event_kind, jsonb) is
+  'Whether an event''s payload has the shape its kind needs.';
+comment on function private.ingest_learner_events(uuid, timestamptz, jsonb, timestamptz, boolean) is
+  'Receives a batch of one learner''s events: checks, corrects time, picks the track, stores once, derives progress.';
+comment on function private.record_learner_events(timestamptz, jsonb) is
+  'Learner: sends a batch of their own events from the phone''s queue. Safe to send twice.';
+comment on function public.record_learner_events(timestamptz, jsonb) is
+  'Learner: sends a batch of their own events from the phone''s queue. Safe to send twice.';
+
+-- ── supabase/schemas/progress/functions/progress_blob_merge.sql
+-- ===================================================
+-- FUNCTIONS: the saved stores as a floor (owner, 2026-11-30)
+-- ===================================================
+-- Each phone still saves its stores whole (`learner_progress`, the device's
+-- copy for a new phone). Whatever a saved store shows as done or best is
+-- also folded into the progress tables, raising and never lowering. That
+-- keeps the tables right for an app built before events, fills them from
+-- progress saved before events existed (the backfill), and fills a school's
+-- track when the learner's board is copied to it on joining ("done before
+-- joining": no completion date). Only what changed between the old and new
+-- copy is read, so the phone's save every few seconds costs little.
+
+-- Folds what changed in one saved store into the progress tables, then
+-- refreshes its track's summary.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on learner_progress (insert, update of data); private.backfill_progress_tables
+create or replace function private.merge_progress_blob()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_new jsonb;
+  v_old jsonb;
+  v_reset timestamptz;
+  v_item text;
+  v_levels text[];
+  v_level text;
+  v_key text;
+  v_value jsonb;
+  v_changed boolean := false;
+  v_column text;
+  v_at timestamptz;
+  v_box smallint;
+begin
+  if tg_op = 'UPDATE' and new.data is not distinct from old.data then
+    return new;
+  end if;
+  v_new := new.data -> 'json';
+  -- An update that marks the row backfilled reads it whole, as new.
+  v_old := case when tg_op = 'UPDATE'
+                 and not (new.data ? 'backfilled' and not (old.data ? 'backfilled'))
+                then old.data -> 'json' end;
+  -- Zustand stores keep their fields under "state".
+  if v_new ? 'state' then v_new := v_new -> 'state'; end if;
+  if v_old ? 'state' then v_old := v_old -> 'state'; end if;
+  if jsonb_typeof(v_new) is distinct from 'object' then
+    return new;
+  end if;
+  v_reset := case when jsonb_typeof(v_new -> 'resetAt') = 'number'
+                  then to_timestamp((v_new ->> 'resetAt')::double precision / 1000) end;
+
+  if new.store = 'board' then
+    -- Levels read, watched or finished, new in this copy.
+    for v_item in
+      select x from jsonb_array_elements_text(
+        case when jsonb_typeof(v_new -> 'learned') = 'array' then v_new -> 'learned' else '[]' end) as x
+      except
+      select x from jsonb_array_elements_text(
+        case when jsonb_typeof(v_old -> 'learned') = 'array' then v_old -> 'learned' else '[]' end) as x
+    loop
+      if v_item like 'lv:%' then
+        v_levels := private.resolve_levels(substr(v_item, 4));
+      else
+        -- A watch level is saved by its lesson's id.
+        select coalesce(array_agg(id), '{}') into v_levels
+          from public.catalog_levels where kind = 'watch' and lesson_id = v_item;
+      end if;
+      foreach v_level in array v_levels loop
+        insert into public.learner_level_progress as lp (track_id, user_id, level_id, status, source)
+        values (new.track_id, new.user_id, v_level, 'completed', 'blob')
+        on conflict (track_id, level_id) do update
+          set status = 'completed'
+        where lp.status <> 'completed'
+          and (lp.reset_at is null or (v_reset is not null and v_reset >= lp.reset_at));
+        v_changed := true;
+      end loop;
+    end loop;
+
+    -- Best stars and scores that changed.
+    for v_key, v_value in
+      select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'bestStars') = 'object' then v_new -> 'bestStars' else '{}' end)
+    loop
+      if jsonb_typeof(v_value) <> 'number' or v_value is not distinct from (v_old -> 'bestStars' -> v_key)
+         or not exists (select 1 from public.catalog_challenges where id = v_key) then
+        continue;
+      end if;
+      insert into public.learner_task_progress as t (track_id, user_id, challenge_id, best_stars)
+      values (new.track_id, new.user_id, v_key, least(3, greatest(0, (v_value)::text::numeric))::smallint)
+      on conflict (track_id, challenge_id) do update
+        set best_stars = greatest(t.best_stars, excluded.best_stars)
+      where t.reset_at is null or (v_reset is not null and v_reset >= t.reset_at);
+      v_changed := true;
+    end loop;
+    for v_key, v_value in
+      select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'bestScores') = 'object' then v_new -> 'bestScores' else '{}' end)
+    loop
+      if jsonb_typeof(v_value) <> 'object' or jsonb_typeof(v_value -> 'score') <> 'number'
+         or v_value is not distinct from (v_old -> 'bestScores' -> v_key)
+         or not exists (select 1 from public.catalog_challenges where id = v_key) then
+        continue;
+      end if;
+      insert into public.learner_task_progress as t (track_id, user_id, challenge_id, best_score, best_ms)
+      values (new.track_id, new.user_id, v_key,
+              least(1000, greatest(0, (v_value ->> 'score')::numeric))::smallint,
+              case when jsonb_typeof(v_value -> 'ms') = 'number' then (v_value ->> 'ms')::numeric::integer end)
+      on conflict (track_id, challenge_id) do update
+        set best_score = greatest(t.best_score, excluded.best_score),
+            best_ms = least(t.best_ms, excluded.best_ms)
+      where t.reset_at is null or (v_reset is not null and v_reset >= t.reset_at);
+      v_changed := true;
+    end loop;
+
+    -- The best mock test, as the phone kept it.
+    if jsonb_typeof(v_new -> 'mockBest') = 'object' and private.json_num_in(v_new -> 'mockBest', 'clean', 0, 10)
+       and private.json_num_in(v_new -> 'mockBest', 'total', 1, 10)
+       and (v_new -> 'mockBest') is distinct from (v_old -> 'mockBest') then
+      insert into public.learner_track_summary as ts (track_id, user_id, blob_mock_best_clean, blob_mock_best_total)
+      values (new.track_id, new.user_id, (v_new -> 'mockBest' ->> 'clean')::smallint,
+              (v_new -> 'mockBest' ->> 'total')::smallint)
+      on conflict (track_id) do update
+        set blob_mock_best_clean = excluded.blob_mock_best_clean,
+            blob_mock_best_total = excluded.blob_mock_best_total
+      where ts.blob_mock_best_clean is null or excluded.blob_mock_best_clean > ts.blob_mock_best_clean;
+      v_changed := true;
+    end if;
+
+  elsif new.store in ('pelican', 'signs3d') then
+    v_column := case new.store when 'pelican' then 'pelican' else 'signs3d' end;
+    for v_key, v_value in
+      select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'progress') = 'object' then v_new -> 'progress' else '{}' end)
+    loop
+      if jsonb_typeof(v_value) <> 'object' or not private.json_num_in(v_value, 'box', 0, 5)
+         or v_value is not distinct from (v_old -> 'progress' -> v_key) then
+        continue;
+      end if;
+      v_at := case when jsonb_typeof(v_value -> 'lastAt') = 'number'
+                   then to_timestamp((v_value ->> 'lastAt')::double precision / 1000) end;
+      v_box := (v_value ->> 'box')::numeric::smallint;
+      if v_column = 'pelican' then
+        insert into public.learner_sign_progress as s (user_id, sign_code, pelican_box, pelican_at, seen, mastered_at, first_seen_at, last_at)
+        select new.user_id, c.code, v_box, v_at,
+               case when jsonb_typeof(v_value -> 'seen') = 'number' then (v_value ->> 'seen')::numeric::integer else 0 end,
+               case when v_box >= 2 then coalesce(v_at, now()) end, v_at, v_at
+          from public.catalog_signs as c where c.pelican_id = v_key
+        on conflict (user_id, sign_code) do update
+          set pelican_box = case when s.pelican_at is null or (excluded.pelican_at is not null and excluded.pelican_at >= s.pelican_at)
+                                 then excluded.pelican_box else s.pelican_box end,
+              pelican_at = greatest(s.pelican_at, excluded.pelican_at),
+              seen = greatest(s.seen, excluded.seen),
+              mastered_at = coalesce(s.mastered_at, excluded.mastered_at),
+              first_seen_at = least(s.first_seen_at, excluded.first_seen_at),
+              last_at = greatest(s.last_at, excluded.last_at);
+      else
+        insert into public.learner_sign_progress as s (user_id, sign_code, signs3d_box, signs3d_at, seen, mastered_at, first_seen_at, last_at)
+        select new.user_id, c.code, v_box, v_at,
+               case when jsonb_typeof(v_value -> 'seen') = 'number' then (v_value ->> 'seen')::numeric::integer else 0 end,
+               case when v_box >= 2 then coalesce(v_at, now()) end, v_at, v_at
+          from public.catalog_signs as c where c.signs3d_id = v_key
+        on conflict (user_id, sign_code) do update
+          set signs3d_box = case when s.signs3d_at is null or (excluded.signs3d_at is not null and excluded.signs3d_at >= s.signs3d_at)
+                                 then excluded.signs3d_box else s.signs3d_box end,
+              signs3d_at = greatest(s.signs3d_at, excluded.signs3d_at),
+              seen = greatest(s.seen, excluded.seen),
+              mastered_at = coalesce(s.mastered_at, excluded.mastered_at),
+              first_seen_at = least(s.first_seen_at, excluded.first_seen_at),
+              last_at = greatest(s.last_at, excluded.last_at);
+      end if;
+      v_changed := true;
+    end loop;
+
+  elsif new.store = 'streak' then
+    if private.json_num_in(v_new, 'days', 0, 100000)
+       and coalesce(v_new ->> 'lastDay', '') ~ '^\d{4}-\d{2}-\d{2}$' then
+      insert into public.learner_track_summary as ts (track_id, user_id, blob_streak_days, blob_streak_last_day, blob_best_streak)
+      values (new.track_id, new.user_id, (v_new ->> 'days')::numeric::integer, (v_new ->> 'lastDay')::date,
+              case when private.json_num_in(v_new, 'best', 0, 100000) then (v_new ->> 'best')::numeric::integer end)
+      on conflict (track_id) do update
+        set blob_streak_days = excluded.blob_streak_days,
+            blob_streak_last_day = excluded.blob_streak_last_day,
+            blob_best_streak = greatest(ts.blob_best_streak, excluded.blob_best_streak)
+      where ts.blob_streak_last_day is null or excluded.blob_streak_last_day >= ts.blob_streak_last_day;
+      v_changed := true;
+    end if;
+
+  elsif new.store = 'test' then
+    insert into public.learner_track_summary as ts (track_id, user_id, test_date, test_result, test_result_day)
+    values (new.track_id, new.user_id,
+            case when coalesce(v_new ->> 'date', '') ~ '^\d{4}-\d{2}-\d{2}$' then (v_new ->> 'date')::date end,
+            case when v_new ->> 'result' in ('passed', 'failed', 'not_yet') then v_new ->> 'result' end,
+            case when coalesce(v_new ->> 'resultDay', '') ~ '^\d{4}-\d{2}-\d{2}$' then (v_new ->> 'resultDay')::date end)
+    on conflict (track_id) do update
+      set test_date = excluded.test_date, test_result = excluded.test_result,
+          test_result_day = excluded.test_result_day;
+    v_changed := true;
+  end if;
+
+  if v_changed then
+    perform private.refresh_track_summary(new.track_id);
+  end if;
+  return new;
+end;
+$$;
+
+-- Folds every saved store into the progress tables, as if each had just been
+-- saved: the one-time backfill on a database that had progress before
+-- events. Safe to run again (the merge only raises).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: a migration or an operator, once, on a hosted database
+create or replace function private.backfill_progress_tables()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer := 0;
+begin
+  -- Touching each row runs the merge with nothing before it.
+  update public.learner_progress set data = jsonb_set(data, '{backfilled}', 'true'::jsonb)
+   where not (data ? 'backfilled');
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+revoke all on function private.merge_progress_blob() from public;
+revoke all on function private.backfill_progress_tables() from public;
+grant execute on function private.merge_progress_blob() to service_role;
+grant execute on function private.backfill_progress_tables() to service_role;
+
+comment on function private.merge_progress_blob() is
+  'Trigger: folds what changed in a saved store into the progress tables, raising and never lowering.';
+comment on function private.backfill_progress_tables() is
+  'Folds every saved store into the progress tables once (a database with progress from before events).';
 
 -- ── supabase/schemas/ledger/functions/ledger_core.sql
 -- ===================================================
@@ -7708,6 +9227,12 @@ create or replace trigger learner_progress_set_updated_at
   before update on public.learner_progress
   for each row execute function private.set_updated_at();
 
+-- A saved store also raises the progress tables (its floor): see
+-- private.merge_progress_blob.
+create or replace trigger learner_progress_merge
+  after insert or update of data on public.learner_progress
+  for each row execute function private.merge_progress_blob();
+
 -- ── supabase/schemas/ledger/triggers/ledger_triggers.sql
 -- ===================================================
 -- TRIGGERS: the ledger keeps its rules, and money events post themselves
@@ -8256,6 +9781,58 @@ create policy "catalog_meta: staff read"
   on public.catalog_meta for select to authenticated
   using ((select private.is_staff()));
 
+-- ── supabase/schemas/progress/rls/progress_tables_rls.sql
+-- ===================================================
+-- ACCESS: learner events and the progress tables
+-- ===================================================
+-- Reads:  DriveRush staff. Learners keep their own progress on the phone;
+--         schools read their own track of their students, and staff
+--         everyone, through the progress read functions (owner-rights, with
+--         their own guards), never these tables directly.
+-- Writes: No client: private.ingest_learner_events (through
+--         record_learner_events), private.merge_progress_blob (trigger), the
+--         nightly job.
+-- Grants: anon: none; authenticated: SELECT (staff only, by policy)
+alter table public.learner_events enable row level security;
+create policy "learner_events: staff read"
+  on public.learner_events for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_level_progress enable row level security;
+create policy "learner_level_progress: staff read"
+  on public.learner_level_progress for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_task_progress enable row level security;
+create policy "learner_task_progress: staff read"
+  on public.learner_task_progress for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_rule_faults enable row level security;
+create policy "learner_rule_faults: staff read"
+  on public.learner_rule_faults for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_sign_progress enable row level security;
+create policy "learner_sign_progress: staff read"
+  on public.learner_sign_progress for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_mock_results enable row level security;
+create policy "learner_mock_results: staff read"
+  on public.learner_mock_results for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_daily_activity enable row level security;
+create policy "learner_daily_activity: staff read"
+  on public.learner_daily_activity for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_track_summary enable row level security;
+create policy "learner_track_summary: staff read"
+  on public.learner_track_summary for select to authenticated
+  using ((select private.is_staff()));
+
 -- ── supabase/schemas/ledger/rls/ledger_rls.sql
 -- ===================================================
 -- ACCESS: the ledger tables
@@ -8491,6 +10068,8 @@ grant execute on function private.pass_school_by_code(text) to authenticated;
 grant execute on function public.start_pass_checkout(text, text, uuid, uuid) to authenticated;
 grant execute on function public.my_pass_offers() to authenticated;
 grant execute on function public.my_tracks() to authenticated;
+grant execute on function public.record_learner_events(timestamptz, jsonb) to authenticated;
+grant execute on function private.record_learner_events(timestamptz, jsonb) to authenticated;
 grant execute on function private.my_tracks() to authenticated;
 grant execute on function public.choose_track(uuid) to authenticated;
 grant execute on function private.choose_track(uuid) to authenticated;
@@ -8651,6 +10230,9 @@ grant select on public.learner_tracks to authenticated;
 grant select on public.catalog_courses, public.catalog_units, public.catalog_challenges,
   public.catalog_levels, public.catalog_level_aliases, public.catalog_signs,
   public.catalog_meta to authenticated;
+grant select on public.learner_events, public.learner_level_progress, public.learner_task_progress,
+  public.learner_rule_faults, public.learner_sign_progress, public.learner_mock_results,
+  public.learner_daily_activity, public.learner_track_summary to authenticated;
 -- Payments: every column but the raw Paystack bodies, the checkout page and
 -- the payer's account id (an owner reads the school's payments; the payer's
 -- email comes from school_earnings): the pen test, 2026-11-28.

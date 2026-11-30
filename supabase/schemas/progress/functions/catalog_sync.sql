@@ -128,6 +128,25 @@ begin
   select coalesce(array_agg(id order by id), '{}') into v_counted_after
     from public.catalog_levels where retired_at is null and kind <> 'mock';
 
+  -- Levels counted changed: every summary's readiness is out of date
+  -- (refreshed by the nightly job, a few thousand at a time).
+  if v_counted_before is distinct from v_counted_after then
+    update public.learner_track_summary set refreshed_at = null;
+  end if;
+
+  -- Events that named a level, task or sign the catalog did not know yet.
+  perform private.apply_learner_event(e)
+     from public.learner_events as e
+    where not e.derived
+      and ((e.kind in ('level_started', 'level_completed') and cardinality(private.resolve_levels(e.level_id)) > 0)
+           or (e.kind = 'task_attempt' and exists (select 1 from public.catalog_challenges where id = e.challenge_id))
+           or (e.kind = 'sign_graded' and exists (select 1 from public.catalog_signs where code = e.sign_code)));
+  update public.learner_events as e set derived = true
+   where not e.derived
+     and ((e.kind in ('level_started', 'level_completed') and cardinality(private.resolve_levels(e.level_id)) > 0)
+          or (e.kind = 'task_attempt' and exists (select 1 from public.catalog_challenges where id = e.challenge_id))
+          or (e.kind = 'sign_graded' and exists (select 1 from public.catalog_signs where code = e.sign_code)));
+
   return jsonb_build_object(
     'levels', jsonb_array_length(p_catalog -> 'levels'),
     'changed_levels', to_jsonb(v_changed),

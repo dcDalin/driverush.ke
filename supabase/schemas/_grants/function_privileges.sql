@@ -76,6 +76,8 @@ grant execute on function private.pass_school_by_code(text) to authenticated;
 grant execute on function public.start_pass_checkout(text, text, uuid, uuid) to authenticated;
 grant execute on function public.my_pass_offers() to authenticated;
 grant execute on function public.my_tracks() to authenticated;
+grant execute on function public.record_learner_events(timestamptz, jsonb) to authenticated;
+grant execute on function private.record_learner_events(timestamptz, jsonb) to authenticated;
 grant execute on function private.my_tracks() to authenticated;
 grant execute on function public.choose_track(uuid) to authenticated;
 grant execute on function private.choose_track(uuid) to authenticated;

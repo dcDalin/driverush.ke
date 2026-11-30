@@ -386,6 +386,244 @@ export type Database = {
           },
         ];
       };
+      learner_daily_activity: {
+        Row: {
+          attempts: number;
+          board_seconds: number;
+          day: string;
+          first_at: string | null;
+          last_at: string | null;
+          levels_done: number;
+          mocks: number;
+          passes: number;
+          sign_seconds: number;
+          signs_graded: number;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          board_seconds?: number;
+          day: string;
+          first_at?: string | null;
+          last_at?: string | null;
+          levels_done?: number;
+          mocks?: number;
+          passes?: number;
+          sign_seconds?: number;
+          signs_graded?: number;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          board_seconds?: number;
+          day?: string;
+          first_at?: string | null;
+          last_at?: string | null;
+          levels_done?: number;
+          mocks?: number;
+          passes?: number;
+          sign_seconds?: number;
+          signs_graded?: number;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_daily_activity_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_events: {
+        Row: {
+          app_version: string | null;
+          challenge_id: string | null;
+          client_occurred_at: string;
+          derived: boolean;
+          device_id: string | null;
+          from_guest: boolean;
+          id: string;
+          kind: Database["public"]["Enums"]["learner_event_kind"];
+          level_id: string | null;
+          level_revision: number | null;
+          occurred_at: string;
+          payload: NonNullable<Json>;
+          received_at: string;
+          session_id: string | null;
+          sign_code: string | null;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          app_version?: string | null;
+          challenge_id?: string | null;
+          client_occurred_at: string;
+          derived?: boolean;
+          device_id?: string | null;
+          from_guest?: boolean;
+          id: string;
+          kind: Database["public"]["Enums"]["learner_event_kind"];
+          level_id?: string | null;
+          level_revision?: number | null;
+          occurred_at: string;
+          payload?: NonNullable<Json>;
+          received_at?: string;
+          session_id?: string | null;
+          sign_code?: string | null;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          app_version?: string | null;
+          challenge_id?: string | null;
+          client_occurred_at?: string;
+          derived?: boolean;
+          device_id?: string | null;
+          from_guest?: boolean;
+          id?: string;
+          kind?: Database["public"]["Enums"]["learner_event_kind"];
+          level_id?: string | null;
+          level_revision?: number | null;
+          occurred_at?: string;
+          payload?: NonNullable<Json>;
+          received_at?: string;
+          session_id?: string | null;
+          sign_code?: string | null;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_events_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_level_progress: {
+        Row: {
+          completed_revision: number | null;
+          completions: number;
+          first_completed_at: string | null;
+          first_started_at: string | null;
+          last_at: string | null;
+          last_completed_at: string | null;
+          last_revision: number | null;
+          level_id: string;
+          opens: number;
+          reset_at: string | null;
+          seconds: number;
+          source: string;
+          status: string;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_revision?: number | null;
+          completions?: number;
+          first_completed_at?: string | null;
+          first_started_at?: string | null;
+          last_at?: string | null;
+          last_completed_at?: string | null;
+          last_revision?: number | null;
+          level_id: string;
+          opens?: number;
+          reset_at?: string | null;
+          seconds?: number;
+          source?: string;
+          status?: string;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          completed_revision?: number | null;
+          completions?: number;
+          first_completed_at?: string | null;
+          first_started_at?: string | null;
+          last_at?: string | null;
+          last_completed_at?: string | null;
+          last_revision?: number | null;
+          level_id?: string;
+          opens?: number;
+          reset_at?: string | null;
+          seconds?: number;
+          source?: string;
+          status?: string;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_level_progress_level_id_fkey";
+            columns: ["level_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_levels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_level_progress_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_mock_results: {
+        Row: {
+          challenges: string[];
+          clean: number;
+          fault_count: number;
+          id: string;
+          occurred_at: string;
+          passed: boolean;
+          total: number;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenges?: string[];
+          clean: number;
+          fault_count?: number;
+          id: string;
+          occurred_at: string;
+          passed: boolean;
+          total: number;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          challenges?: string[];
+          clean?: number;
+          fault_count?: number;
+          id?: string;
+          occurred_at?: string;
+          passed?: boolean;
+          total?: number;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_mock_results_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       learner_progress: {
         Row: {
           data: NonNullable<Json>;
@@ -419,6 +657,112 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "learner_tracks";
             referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_rule_faults: {
+        Row: {
+          challenge_id: string;
+          count: number;
+          first_at: string | null;
+          last_at: string | null;
+          rule: string;
+          serious_count: number;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          challenge_id: string;
+          count?: number;
+          first_at?: string | null;
+          last_at?: string | null;
+          rule: string;
+          serious_count?: number;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          challenge_id?: string;
+          count?: number;
+          first_at?: string | null;
+          last_at?: string | null;
+          rule?: string;
+          serious_count?: number;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_rule_faults_challenge_id_fkey";
+            columns: ["challenge_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_challenges";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_rule_faults_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_sign_progress: {
+        Row: {
+          first_seen_at: string | null;
+          knew: number;
+          last_at: string | null;
+          mastered: boolean | null;
+          mastered_at: string | null;
+          missed: number;
+          pelican_at: string | null;
+          pelican_box: number | null;
+          seen: number;
+          sign_code: string;
+          signs3d_at: string | null;
+          signs3d_box: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          first_seen_at?: string | null;
+          knew?: number;
+          last_at?: string | null;
+          mastered?: never;
+          mastered_at?: string | null;
+          missed?: number;
+          pelican_at?: string | null;
+          pelican_box?: number | null;
+          seen?: number;
+          sign_code: string;
+          signs3d_at?: string | null;
+          signs3d_box?: number | null;
+          user_id: string;
+        };
+        Update: {
+          first_seen_at?: string | null;
+          knew?: number;
+          last_at?: string | null;
+          mastered?: never;
+          mastered_at?: string | null;
+          missed?: number;
+          pelican_at?: string | null;
+          pelican_box?: number | null;
+          seen?: number;
+          sign_code?: string;
+          signs3d_at?: string | null;
+          signs3d_box?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_sign_progress_sign_code_fkey";
+            columns: ["sign_code"];
+            isOneToOne: false;
+            referencedRelation: "catalog_signs";
+            referencedColumns: ["code"];
           },
         ];
       };
@@ -480,6 +824,230 @@ export type Database = {
           },
           {
             foreignKeyName: "learner_subscriptions_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_task_progress: {
+        Row: {
+          abandoned: number;
+          attempts: number;
+          best_ms: number | null;
+          best_score: number;
+          best_stars: number;
+          challenge_id: string;
+          clean_passes: number;
+          fails_since_pass: number;
+          faults: number;
+          first_passed_at: string | null;
+          hints: number;
+          last_at: string | null;
+          missed: number;
+          passes: number;
+          reset_at: string | null;
+          serious_faults: number;
+          stopped: number;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          abandoned?: number;
+          attempts?: number;
+          best_ms?: number | null;
+          best_score?: number;
+          best_stars?: number;
+          challenge_id: string;
+          clean_passes?: number;
+          fails_since_pass?: number;
+          faults?: number;
+          first_passed_at?: string | null;
+          hints?: number;
+          last_at?: string | null;
+          missed?: number;
+          passes?: number;
+          reset_at?: string | null;
+          serious_faults?: number;
+          stopped?: number;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          abandoned?: number;
+          attempts?: number;
+          best_ms?: number | null;
+          best_score?: number;
+          best_stars?: number;
+          challenge_id?: string;
+          clean_passes?: number;
+          fails_since_pass?: number;
+          faults?: number;
+          first_passed_at?: string | null;
+          hints?: number;
+          last_at?: string | null;
+          missed?: number;
+          passes?: number;
+          reset_at?: string | null;
+          serious_faults?: number;
+          stopped?: number;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_task_progress_challenge_id_fkey";
+            columns: ["challenge_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_challenges";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_task_progress_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_track_summary: {
+        Row: {
+          attempts: number;
+          best_streak: number;
+          blob_best_streak: number | null;
+          blob_mock_best_clean: number | null;
+          blob_mock_best_total: number | null;
+          blob_streak_days: number | null;
+          blob_streak_last_day: string | null;
+          board_seconds: number;
+          broadcast_at: string | null;
+          first_active_at: string | null;
+          last_active_at: string | null;
+          last_mock_at: string | null;
+          levels_done: number;
+          levels_total: number;
+          mock_best_clean: number | null;
+          mock_best_total: number | null;
+          mock_count: number;
+          mock_passes: number;
+          next_level_id: string | null;
+          next_level_since: string | null;
+          passes: number;
+          practice_days: number;
+          readiness: number;
+          ready_at: string | null;
+          refreshed_at: string | null;
+          resets: number;
+          school_id: string | null;
+          sign_seconds: number;
+          signs_mastered: number | null;
+          streak_days: number;
+          streak_last_day: string | null;
+          stuck_level_id: string | null;
+          stuck_since: string | null;
+          test_date: string | null;
+          test_result: string | null;
+          test_result_day: string | null;
+          total_seconds: number;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          best_streak?: number;
+          blob_best_streak?: number | null;
+          blob_mock_best_clean?: number | null;
+          blob_mock_best_total?: number | null;
+          blob_streak_days?: number | null;
+          blob_streak_last_day?: string | null;
+          board_seconds?: number;
+          broadcast_at?: string | null;
+          first_active_at?: string | null;
+          last_active_at?: string | null;
+          last_mock_at?: string | null;
+          levels_done?: number;
+          levels_total?: number;
+          mock_best_clean?: number | null;
+          mock_best_total?: number | null;
+          mock_count?: number;
+          mock_passes?: number;
+          next_level_id?: string | null;
+          next_level_since?: string | null;
+          passes?: number;
+          practice_days?: number;
+          readiness?: number;
+          ready_at?: string | null;
+          refreshed_at?: string | null;
+          resets?: number;
+          school_id?: string | null;
+          sign_seconds?: number;
+          signs_mastered?: number | null;
+          streak_days?: number;
+          streak_last_day?: string | null;
+          stuck_level_id?: string | null;
+          stuck_since?: string | null;
+          test_date?: string | null;
+          test_result?: string | null;
+          test_result_day?: string | null;
+          total_seconds?: number;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          best_streak?: number;
+          blob_best_streak?: number | null;
+          blob_mock_best_clean?: number | null;
+          blob_mock_best_total?: number | null;
+          blob_streak_days?: number | null;
+          blob_streak_last_day?: string | null;
+          board_seconds?: number;
+          broadcast_at?: string | null;
+          first_active_at?: string | null;
+          last_active_at?: string | null;
+          last_mock_at?: string | null;
+          levels_done?: number;
+          levels_total?: number;
+          mock_best_clean?: number | null;
+          mock_best_total?: number | null;
+          mock_count?: number;
+          mock_passes?: number;
+          next_level_id?: string | null;
+          next_level_since?: string | null;
+          passes?: number;
+          practice_days?: number;
+          readiness?: number;
+          ready_at?: string | null;
+          refreshed_at?: string | null;
+          resets?: number;
+          school_id?: string | null;
+          sign_seconds?: number;
+          signs_mastered?: number | null;
+          streak_days?: number;
+          streak_last_day?: string | null;
+          stuck_level_id?: string | null;
+          stuck_since?: string | null;
+          test_date?: string | null;
+          test_result?: string | null;
+          test_result_day?: string | null;
+          total_seconds?: number;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_track_summary_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_track_summary_track_id_user_id_fkey";
             columns: ["track_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "learner_tracks";
@@ -1794,6 +2362,10 @@ export type Database = {
           school_slug: string;
         }[];
       };
+      record_learner_events: {
+        Args: { p_events: Json; p_sent_at: string };
+        Returns: Json;
+      };
       refund_payment: {
         Args: { p_raw: Json; p_reference: string };
         Returns: undefined;
@@ -2029,6 +2601,15 @@ export type Database = {
         | "chargeback"
         | "adjustment"
         | "reversal";
+      learner_event_kind:
+        | "level_started"
+        | "level_completed"
+        | "task_attempt"
+        | "mock_finished"
+        | "sign_graded"
+        | "practice_time"
+        | "paywall_seen"
+        | "progress_reset";
       ledger_account_type:
         "asset" | "liability" | "equity" | "revenue" | "expense";
       ledger_side: "debit" | "credit";
@@ -2178,6 +2759,16 @@ export const Constants = {
         "chargeback",
         "adjustment",
         "reversal",
+      ],
+      learner_event_kind: [
+        "level_started",
+        "level_completed",
+        "task_attempt",
+        "mock_finished",
+        "sign_graded",
+        "practice_time",
+        "paywall_seen",
+        "progress_reset",
       ],
       ledger_account_type: [
         "asset",

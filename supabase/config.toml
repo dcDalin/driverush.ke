@@ -83,6 +83,8 @@ schema_paths = [
   './schemas/progress/enums/progress_enums.sql',
   './schemas/progress/tables/learner_progress.sql',
   './schemas/progress/tables/catalog.sql',
+  './schemas/progress/tables/learner_events.sql',
+  './schemas/progress/tables/learner_derived.sql',
 
   # ledger: double-entry books for DriveRush and each school (accrual)
   './schemas/ledger/enums/ledger_enums.sql',
@@ -113,6 +115,9 @@ schema_paths = [
   './schemas/billing/functions/school_passes.sql',
   './schemas/progress/functions/school_student_progress.sql',
   './schemas/progress/functions/catalog_sync.sql',
+  './schemas/progress/functions/progress_derive.sql',
+  './schemas/progress/functions/record_learner_events.sql',
+  './schemas/progress/functions/progress_blob_merge.sql',
   './schemas/ledger/functions/ledger_core.sql',
   './schemas/ledger/functions/ledger_postings.sql',
   './schemas/ledger/functions/ledger_admin.sql',
@@ -132,6 +137,7 @@ schema_paths = [
   './schemas/students/rls/school_student_links_rls.sql',
   './schemas/progress/rls/learner_progress_rls.sql',
   './schemas/progress/rls/catalog_rls.sql',
+  './schemas/progress/rls/progress_tables_rls.sql',
   './schemas/ledger/rls/ledger_rls.sql',
 
   # realtime: broadcast triggers and who may listen

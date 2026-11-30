@@ -88,6 +88,26 @@ as $$
   );
 $$;
 
+-- Whether a pass on this track was running at that moment: progress made
+-- offline on a school's pass counts if the pass ran when it was made.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.ingest_learner_events
+create or replace function private.track_running_at(p_track_id uuid, p_at timestamptz)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.learner_subscriptions as s
+     where s.track_id = p_track_id and s.status = 'active'
+       and s.starts_at <= p_at and s.ends_at > p_at
+  );
+$$;
+
 -- When the track's passes run out (the last end, in the past once they have),
 -- or null if it never had a pass.
 --
@@ -259,6 +279,7 @@ revoke all on function private.ensure_own_track(uuid) from public;
 revoke all on function private.chosen_track_id(uuid) from public;
 revoke all on function private.track_running(uuid) from public;
 revoke all on function private.track_pass_ends_at(uuid) from public;
+revoke all on function private.track_running_at(uuid, timestamptz) from public;
 revoke all on function private.can_write_progress(uuid, text) from public;
 revoke all on function private.copy_track_progress(uuid, uuid) from public;
 revoke all on function private.my_tracks() from public;
@@ -270,6 +291,7 @@ grant execute on function private.ensure_own_track(uuid) to service_role;
 grant execute on function private.chosen_track_id(uuid) to service_role;
 grant execute on function private.track_running(uuid) to service_role;
 grant execute on function private.track_pass_ends_at(uuid) to service_role;
+grant execute on function private.track_running_at(uuid, timestamptz) to service_role;
 grant execute on function private.can_write_progress(uuid, text) to service_role;
 grant execute on function private.copy_track_progress(uuid, uuid) to service_role;
 grant execute on function private.my_tracks() to service_role;
@@ -285,6 +307,8 @@ comment on function private.chosen_track_id(uuid) is
   'The track the learner chose last (latest chosen_at).';
 comment on function private.track_running(uuid) is
   'Whether a pass on this track is running now.';
+comment on function private.track_running_at(uuid, timestamptz) is
+  'Whether a pass on this track was running at that moment.';
 comment on function private.track_pass_ends_at(uuid) is
   'When the track''s passes run out (past once ended), or null if it never had one.';
 comment on function private.can_write_progress(uuid, text) is
