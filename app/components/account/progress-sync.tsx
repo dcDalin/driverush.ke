@@ -43,12 +43,6 @@ export function ProgressSync() {
     if (!own || !chosen) return;
     let stop: (() => void) | undefined;
     let live = true;
-    let stopEvents: (() => void) | undefined;
-    void import("~/lib/progress/events/flush-triggers").then(
-      ({ startEventFlush }) => {
-        if (live) stopEvents = startEventFlush(userId);
-      },
-    );
     void import("~/lib/progress/sync").then(({ startProgressSync }) => {
       if (!live) return;
       stop = startProgressSync(
@@ -63,9 +57,28 @@ export function ProgressSync() {
     return () => {
       live = false;
       stop?.();
-      stopEvents?.();
     };
   }, [userId, own, chosen, writable]);
+
+  // Signed in: send practice events. Started as soon as the learner is known
+  // (not waiting for their passes), so its code is loaded before a signal
+  // drops. Events that could not reach the outbox wait in localStorage.
+  React.useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    let stop: (() => void) | undefined;
+    void import("~/lib/progress/events/flush-triggers")
+      .then(({ startEventFlush }) => {
+        if (live) stop = startEventFlush(userId);
+      })
+      .catch(() => {
+        // Offline before the code arrived: the next page load starts it.
+      });
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [userId]);
 
   // Signed out after being signed in: clear the phone.
   React.useEffect(() => {

@@ -249,18 +249,55 @@ async function refreshBehind(request) {
   return response ?? Response.error();
 }
 
+/**
+ * A page saved on install was fetched by address and followed the server's
+ * redirect (`/model-town-board` to `/model-town-board/`). A browser refuses a
+ * redirected answer to a navigation, so the copy is handed back as a plain
+ * response with the same body and headers.
+ */
+async function unredirected(response) {
+  if (!response.redirected) return response;
+  return new Response(await response.blob(), {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
+/** The address with its trailing slash added, or taken off. */
+function otherSlash(address) {
+  const url = new URL(address);
+  url.search = "";
+  url.pathname = url.pathname.endsWith("/")
+    ? url.pathname.slice(0, -1) || "/"
+    : `${url.pathname}/`;
+  return url.href;
+}
+
 async function networkFirst(request, isPage) {
   try {
     const response = await fetch(request);
     await put(PAGES, request, response);
     return response;
   } catch (error) {
+    // Pages vary only by compression (`Vary: Accept-Encoding`), and a page
+    // saved on install was asked for with other headers than a navigation:
+    // matched regardless, or it would never be found.
     const hit =
-      (await caches.match(request)) ??
+      (await caches.match(request, { ignoreVary: true })) ??
       // The same page with another query: the game's page is one page
       // whatever level it opens on, and the app opens with `?source=pwa`.
-      (await caches.match(request, { ignoreSearch: true }));
-    if (hit) return hit;
+      (await caches.match(request, { ignoreSearch: true, ignoreVary: true })) ??
+      // The same page with or without its trailing slash: the browser keeps
+      // the server's redirect to `/model-town-board/` and asks for that,
+      // while the page saved on install is under `/model-town-board`.
+      (isPage
+        ? await caches.match(otherSlash(request.url), {
+            ignoreSearch: true,
+            ignoreVary: true,
+          })
+        : undefined);
+    if (hit) return isPage ? unredirected(hit) : hit;
     if (isPage) {
       // A page never opened. Not another page's HTML at this address: it
       // would start up as the wrong page.

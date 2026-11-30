@@ -61,6 +61,8 @@ beforeEach(() => {
     location: { reload },
     setInterval: () => 1,
     clearInterval: () => {},
+    setTimeout: () => 1,
+    clearTimeout: () => {},
     addEventListener: () => {},
     removeEventListener: () => {},
   });

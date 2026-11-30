@@ -42,6 +42,9 @@ export function startEventFlush(userId: string): () => void {
         const { data } = await client.auth.getSession();
         // Signed out, or another account: those events wait for their owner.
         if (stopped || data.session?.user.id !== userId) return;
+        // Practice from before the first sync finished was kept as a guest's.
+        const visit = window.sessionStorage.getItem(VISIT_ID_KEY);
+        if (visit) await claimGuestEvents(userId, visit);
         const result = await flushEvents(client, userId, { force });
         if (result.state === "failed") later(result.retryAt - Date.now());
         else if (result.state === "waiting") later(result.until - Date.now());

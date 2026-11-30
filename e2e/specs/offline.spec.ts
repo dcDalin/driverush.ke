@@ -1,0 +1,115 @@
+/**
+ * No connection (owner, 2026-11-30: offline first). The board and its levels
+ * open from the service worker's cache; a learner whose pass runs is not
+ * locked out because the phone kept their pass; a school's dashboard keeps
+ * what it last showed, says it is offline, and refuses a change rather than
+ * keeping it for later.
+ *
+ * The service worker runs only in a production build, so the first two run
+ * against the built app (CI, or `E2E_BUILT=1` with `CI=1` locally after
+ * `npm run build`); the dashboard one runs everywhere.
+ */
+import { expect, type Page, test } from "@playwright/test";
+
+import { signInWithPassword } from "../support/flows";
+
+const BUILT = Boolean(process.env.CI || process.env.E2E_BUILT);
+
+/** The service worker is installed and its files are saved. */
+async function workerReady(page: Page) {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+}
+
+test.describe("the board offline", () => {
+  test.skip(!BUILT, "needs the built app: the service worker is off in dev");
+
+  test("the board and a level it has seen open with no connection", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/model-town-board");
+    await workerReady(page);
+    await page.goto("/model-town-board/levels");
+    await expect(
+      page.getByRole("link", { name: /The four roads/ }).first(),
+    ).toBeVisible();
+
+    await context.setOffline(true);
+    await page.goto("/model-town-board");
+    await expect(page).not.toHaveTitle(/offline/i);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.goto("/model-town-board/levels");
+    await expect(
+      page.getByRole("link", { name: /The four roads/ }).first(),
+    ).toBeVisible();
+    // A level, from the game's page saved on install.
+    await page.goto("/model-town-board/play?level=roads");
+    await expect(page.getByRole("button", { name: "Next card" })).toBeVisible();
+    await context.setOffline(false);
+  });
+
+  test("a learner whose pass runs is not locked out with no connection", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/model-town-board");
+    await signInWithPassword(page, "dan@learner.test");
+    await workerReady(page);
+    // Level 17 is past the free levels: open with dan's own pass.
+    await page.goto("/model-town-board/play?level=watch-first-exit");
+    await expect(
+      page.getByText("Left at the roundabout").first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Level 17 needs a pass" }),
+    ).toHaveCount(0);
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(
+      page.getByText("Left at the roundabout").first(),
+    ).toBeVisible();
+    // The pass kept on the phone: no wall while there is no way to check.
+    await page.waitForTimeout(2000);
+    await expect(
+      page.getByRole("heading", { name: "Level 17 needs a pass" }),
+    ).toHaveCount(0);
+    await context.setOffline(false);
+  });
+});
+
+test("a school's dashboard offline keeps its screen, says so, and refuses a change", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/guides");
+  await signInWithPassword(page, "owner@heltz.test");
+  await page.goto("/school");
+  const menu = page.getByRole("navigation", { name: "School" });
+  await menu.getByRole("link", { name: "Students" }).click();
+  await page.getByRole("tab", { name: "Invites and passes" }).click();
+  const brian = page
+    .getByRole("listitem")
+    .filter({ hasText: "brian@learner.test" });
+  await expect(brian).toBeVisible();
+
+  await context.setOffline(true);
+  await expect(
+    page.getByText(/You're offline\. Showing what you last saw/),
+  ).toBeVisible();
+  // What it showed stays.
+  await expect(brian).toBeVisible();
+  // A change is refused, not kept to send hours later.
+  await brian.getByRole("button", { name: "Email again" }).click();
+  await expect(
+    page.getByText("You're offline. Connect to save this change."),
+  ).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(
+    page.getByText(/You're offline\. Showing what you last saw/),
+  ).toHaveCount(0);
+  await expect(brian).toBeVisible();
+});
