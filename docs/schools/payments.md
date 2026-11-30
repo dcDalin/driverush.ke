@@ -2,7 +2,9 @@
 
 How money moves on DriveRush, who sets what, and how to set it up for real.
 The database side is `supabase/schemas/billing/` (see `docs/database-access.md`);
-the Paystack calls are `app/lib/payments/`.
+the Paystack calls are `app/lib/payments/`. The business side (who pays what,
+worked examples of the split, every edge case) is in
+[the business model](../business-model.md).
 
 ## The money (owner, 2026-11-25 and 2026-11-26)
 

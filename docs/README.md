@@ -10,7 +10,7 @@ and the house rules for code.
 
 | You are...                              | Read, in order                                                                                                                                |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product, staff or a school's owner      | [schools/overview.md](schools/overview.md), then [schools/console.md](schools/console.md)                                                     |
+| Product, staff or a school's owner      | [business-model.md](business-model.md), [schools/overview.md](schools/overview.md), then [schools/console.md](schools/console.md)             |
 | A developer new to the repo             | [database-access.md](database-access.md), [forms-and-data.md](forms-and-data.md), [ui.md](ui.md), then [schools/README.md](schools/README.md) |
 | Working on schools, payments or media   | [schools/README.md](schools/README.md)                                                                                                        |
 | On call, or something looks broken      | [schools/operations.md](schools/operations.md)                                                                                                |
@@ -26,6 +26,7 @@ and the house rules for code.
 | [database-access.md](database-access.md) | Patterns  | How the app reads and writes Supabase: clients, the typed data layer, results     |
 | [forms-and-data.md](forms-and-data.md)   | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts  |
 | [ui.md](ui.md)                           | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens |
+| [business-model.md](business-model.md)   | Guide     | Who pays, the split, passes and tracks, the journeys, every edge case, decisions  |
 | [deploying.md](deploying.md)             | Setup     | Staging and production from GitHub: every account, key and setting, and where     |
 | [analytics.md](analytics.md)             | Reference | PostHog and Google Analytics: events, properties, dashboards                      |
 | [asset-rights.md](asset-rights.md)       | Record    | Where every picture, model, sound and school's art comes from, and on what terms  |

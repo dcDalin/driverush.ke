@@ -8,7 +8,8 @@ the money. DriveRush keeps a fixed share of each pass a school sells.
 
 This page explains what the platform does and why, in plain English. It has no
 code. [how-it-works.md](how-it-works.md) follows the same journey through the
-files.
+files, and [the business model](../business-model.md) puts the prices, the
+split, passes and every edge case on one page.
 
 ## The people
 
