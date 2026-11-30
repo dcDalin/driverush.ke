@@ -12,6 +12,11 @@
     "marketing",
     // seed/ has its own tsconfig: Snaplet's types need `npm run db:sync`.
     "seed",
+    // Deno-only code (Edge Functions): checked by `npm run fn:check`. Code
+    // both sides run (supabase/functions/_shared/emails, _shared/token.ts)
+    // stays in: it is plain TypeScript. Add each new function's folder here.
+    "supabase/functions/_shared/deno",
+    "supabase/functions/notification-emails",
     "playwright-report",
     "test-results"
   ],
@@ -24,8 +29,12 @@
     "jsx": "react-jsx",
     "rootDirs": [".", "./.react-router/types"],
     "paths": {
-      "~/*": ["./app/*"]
+      "~/*": ["./app/*"],
+      // Email components shared with the Edge Functions (Deno), which need
+      // file extensions on relative imports.
+      "~emails/*": ["./supabase/functions/_shared/emails/*"]
     },
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,

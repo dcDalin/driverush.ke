@@ -4,8 +4,8 @@
  */
 import { Button, Heading, Text } from "react-email";
 
-import { EmailLayout } from "./layout";
-import { EMAIL } from "./theme";
+import { EmailLayout } from "./layout.tsx";
+import { EMAIL } from "./theme.ts";
 
 export type NoticeProps = {
   heading: string;

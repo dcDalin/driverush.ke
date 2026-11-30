@@ -32,6 +32,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Edge Functions run on Deno: pinned so a new Deno never breaks CI.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
@@ -40,6 +44,14 @@ jobs:
         run: npm run format:check
       - name: Docs
         run: npm run docs:check
+      - name: Dependencies agree
+        run: npm run deps:check
+      # What ships has no known high advisory. (The seed tool, dev only,
+      # still pins zod 3: @snaplet/seed is no longer maintained.)
+      - name: Production dependencies audit
+        run: npm audit --omit=dev --audit-level=high
+      - name: Edge Functions (deno check, lint, test)
+        run: npm run fn:check && npm run fn:lint && npm run fn:test
       - name: Unit tests
         run: npm test
 

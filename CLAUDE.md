@@ -214,7 +214,7 @@ missing backticked path, a broken link or an em dash in the docs.
   bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
   `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`). `STAFF_ALERT_EMAIL`
   hears about banks to check. Every email is a React Email
-  component (`app/emails/`); the Auth code emails in `supabase/templates/`
+  component (`supabase/functions/_shared/emails/`, shared with the Edge Functions); the Auth code emails in `supabase/templates/`
   are built from them (`npm run emails:build`; a test catches drift,
   `npm run emails:preview` to look).
 - Dashboards: tabs and lists keep their state in the address

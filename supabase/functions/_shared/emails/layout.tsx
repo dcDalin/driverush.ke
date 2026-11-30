@@ -17,7 +17,7 @@ import {
   Text,
 } from "react-email";
 
-import { EMAIL } from "./theme";
+import { EMAIL } from "./theme.ts";
 
 export function EmailLayout({
   preview,

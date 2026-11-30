@@ -1,5 +1,5 @@
 /**
- * Emails, built and previewed (React Email components in `app/emails/`).
+ * Emails, built and previewed (React Email components in `supabase/functions/_shared/emails/`, shared with the Edge Functions).
  *
  *   npm run emails:build    writes supabase/templates/*.html for Supabase
  *                           Auth (paste the same into the hosted project's

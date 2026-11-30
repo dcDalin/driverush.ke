@@ -6,8 +6,8 @@
  */
 import { Heading, Section, Text } from "react-email";
 
-import { EmailLayout } from "./layout";
-import { EMAIL } from "./theme";
+import { EmailLayout } from "./layout.tsx";
+import { EMAIL } from "./theme.ts";
 
 export function CodeEmail({
   heading,

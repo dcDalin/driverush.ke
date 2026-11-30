@@ -2,7 +2,7 @@
   "name": "driverush-ke",
   "private": true,
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
   },
   "type": "module",
   "scripts": {
@@ -38,7 +38,7 @@
     "lint:fix": "eslint . --fix --cache --cache-location ./node_modules/.cache/eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run docs:check && npm test",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run docs:check && npm run deps:check && npm run fn:check && npm run fn:lint && npm test && npm run fn:test",
     "docs:check": "tsx scripts/docs-check.ts",
     "catalog:build": "tsx scripts/catalog-build.ts",
     "emails:build": "tsx scripts/emails.tsx build",
@@ -57,7 +57,12 @@
     "db:refresh": "npm run db:sync && npm run db:seed --",
     "seed:typecheck": "tsc -p seed",
     "seed:staging": "tsx --env-file-if-exists=.env.staging seed/staging.ts",
-    "livery:publish": "tsx seed/livery-publish.ts"
+    "livery:publish": "tsx seed/livery-publish.ts",
+    "fn:check": "cd supabase/functions && deno check --quiet",
+    "fn:lint": "cd supabase/functions && deno lint --quiet",
+    "fn:test": "cd supabase/functions && deno test --quiet --permit-no-files --allow-env --allow-net=127.0.0.1",
+    "fn:serve": "supabase functions serve --env-file supabase/functions/.env",
+    "deps:check": "tsx scripts/check-deps.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -137,7 +142,7 @@
     "remark-gfm": "^4.0.1",
     "remark-mdx-frontmatter": "^6.0.0",
     "shadcn": "^4.23.1",
-    "supabase": "^2.122.1",
+    "supabase": "^3.4.0",
     "tailwindcss": "^4.2.2",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
@@ -151,6 +156,10 @@
       "uuid": "^11.1.1",
       "minimatch": "^11.0.1"
     },
-    "tmp": "^0.2.6"
+    "tmp": "^0.2.6",
+    "@snaplet/copycat": {
+      "@faker-js/faker": "^10.6.0",
+      "uuid": "^11.1.1"
+    }
   }
 }

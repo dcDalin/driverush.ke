@@ -1,14 +1,14 @@
 /**
  * The words of DriveRush's own emails, as plain functions (no sending here),
  * so they can be tested and read in one place. Each gives a subject, a text
- * body and the HTML of a React Email component (`app/emails/notice.tsx`,
+ * body and the HTML of a React Email component (`supabase/functions/_shared/emails/notice.tsx`,
  * the house frame and one button). Links use the site the action ran on, so
  * local emails open the local app. Server only.
  */
 import { createElement } from "react";
 
-import { NoticeEmail } from "~/emails/notice";
-import { renderEmail } from "~/emails/render.server";
+import { NoticeEmail } from "~emails/notice.tsx";
+import { renderEmail } from "~emails/render.ts";
 
 import type { Email } from "./send.server";
 

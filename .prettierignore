@@ -12,5 +12,5 @@ package-lock.json
 *.mdx
 .claude
 
-# Built from app/emails by npm run emails:build
+# Built from supabase/functions/_shared/emails by npm run emails:build
 supabase/templates/
