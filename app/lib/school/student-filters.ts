@@ -10,9 +10,8 @@ export const STUDENTS_PAGE_SIZE = 25;
 
 export const STUDENT_STATUSES = [
   { value: ALL, label: "Everyone" },
-  { value: "active", label: "With you now" },
-  { value: "paid", label: "Has a pass" },
-  { value: "unpaid", label: "No pass yet" },
+  { value: "active", label: "Paid now" },
+  { value: "ended", label: "Pass ended" },
   { value: "pending", label: "Waiting to join" },
   { value: "expired", label: "Invite expired" },
 ] as const;
@@ -32,9 +31,7 @@ export function filterStudents(
     if (status === "pending" && (s.status !== "pending" || s.inviteExpired))
       return false;
     if (status === "expired" && !s.inviteExpired) return false;
-    if (status === "paid" && !s.passEndsAt) return false;
-    if (status === "unpaid" && (s.passEndsAt || s.status !== "active"))
-      return false;
+    if (status === "ended" && s.status !== "ended") return false;
     if (!needle) return true;
     return (
       s.email.toLowerCase().includes(needle) ||

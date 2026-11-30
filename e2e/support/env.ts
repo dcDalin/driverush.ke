@@ -9,6 +9,8 @@ export const FAKE_PAYSTACK_PORT = 5738;
 export const PERSONAS_ENV = {
   VITE_PASSES: "on",
   PAYSTACK_SECRET_KEY: "sk_test_e2e_fake",
+  // The timestamped Paystack-Signature, checked first, as on the real thing.
+  PAYSTACK_WEBHOOK_SECRET: "whsec_e2e_fake_0123456789",
   PAYSTACK_API_BASE: `http://127.0.0.1:${FAKE_PAYSTACK_PORT}`,
   APP_ORIGIN: `http://localhost:${PERSONAS_PORT}`,
   CRON_SECRET: "e2e-cron-secret-0123456789",

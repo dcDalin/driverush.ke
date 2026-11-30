@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(98);
+select plan(99);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -33,7 +33,7 @@ insert into probed values
   ('admin_review_bank'), ('admin_list_bank_requests'), ('admin_list_payments'), ('admin_payment_totals'),
   ('school_resend_student_invite'), ('school_resend_member_invite'),
   ('my_school_invites'), ('learner_leave_school'), ('school_add_students'),
-  ('school_renew_student_link'), ('school_leave_as_admin'),
+  ('my_tracks'), ('choose_track'), ('school_leave_as_admin'),
   ('admin_post_adjustment'), ('admin_reverse_entry'), ('admin_close_period'), ('admin_reopen_period');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
@@ -213,7 +213,7 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select * from publi
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$select public.school_request_bank(%L, %L, 'ACCT_y', 'Bank ••2', 'X')$$, pg_temp.w('school_a'), pg_temp.w('owner_a'))), '42501',
   'a school owner cannot record a bank request themselves (the server does, after its own checks)');
 
--- ── A school month: invites, leaving, many students, renewing ─────────
+-- ── Invites, leaving, many students, tracks ─────────────────────────────
 select is(tests.sqlstate_as('anon', 'select count(*) from public.my_school_invites()'), '42501',
   'anon has no school invites');
 select is(tests.sqlstate_as(pg_temp.w('learner_free'), 'select count(*) from public.my_school_invites()'), 'ok',
@@ -228,10 +228,12 @@ select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from p
   'another school''s owner cannot add students to this branch');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from public.school_add_students(%L, array[%L, %L])', pg_temp.w('a1'), 'many1@y.test', 'not-an-email')), 'ok',
   'the owner adds students in bulk');
-select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_renew_student_link(%L)', pg_temp.w('link_a1'))), '42501',
-  'DriveRush staff cannot renew a learner''s month');
-select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select public.school_renew_student_link(%L)', pg_temp.w('link_a1'))), '42501',
-  'another school''s owner cannot renew it');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_tracks()'), '42501',
+  'anon has no tracks');
+select is(tests.sqlstate_as(pg_temp.w('learner_a2'), format('select public.choose_track(%L)', pg_temp.w('track_a1'))), '42501',
+  'a learner cannot choose another learner''s track');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.choose_track(%L)', pg_temp.w('track_a1'))), 'ok',
+  'a learner chooses their own track');
 select is(tests.sqlstate_as('anon', format('select public.school_leave_as_admin(%L)', pg_temp.w('school_a'))), '42501',
   'anon cannot leave a school');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_leave_as_admin(%L)', pg_temp.w('school_a'))), 'P0001',

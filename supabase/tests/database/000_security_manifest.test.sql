@@ -126,14 +126,8 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.learner_leave_school(uuid)', 'authenticated', 'self', 'link.user_id = auth.uid()', 'account menu (learner session)'),
   ('school_add_students(uuid, text[])', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin)', 'school dashboard (session)'),
   ('private.school_add_students(uuid, text[])', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin)', 'school dashboard (session)'),
-  ('school_renew_student_link(uuid)', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin)', 'school dashboard (session)'),
-  ('private.school_renew_student_link(uuid)', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin)', 'school dashboard (session)'),
   ('school_leave_as_admin(uuid)', 'authenticated', 'self', 'the caller''s own admin place', 'school dashboard (session)'),
   ('private.school_leave_as_admin(uuid)', 'authenticated', 'self', 'the caller''s own admin place', 'school dashboard (session)'),
-  ('links_ending_soon(interval)', 'service_role', 'none', '', 'nightly job (server, service role)'),
-  ('private.links_ending_soon(interval)', 'service_role', 'none', '', 'nightly job (server, service role)'),
-  ('mark_links_reminded(uuid[])', 'service_role', 'none', '', 'nightly job (server, service role)'),
-  ('private.mark_links_reminded(uuid[])', 'service_role', 'none', '', 'nightly job (server, service role)'),
   ('private.my_confirmed_email()', 'service_role', 'none', '', 'called by learner link functions, my_entitlement, my_pass_offers'),
   -- The ledger (owner, 2026-11-28).
   ('admin_post_adjustment(uuid, date, text, jsonb)', 'authenticated', 'su', 'private.is_su', 'DriveRush console (session)'),
@@ -167,8 +161,19 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.ledger_on_subscription()', 'trigger', 'none', '', 'trigger on learner_subscriptions'),
   ('my_entitlement()', 'authenticated', 'self', 'answers for auth.uid() only', 'web (learner session)'),
   ('private.my_entitlement()', 'authenticated', 'self', 'answers for auth.uid() only', 'web (learner session)'),
-  ('start_pass_checkout(text, text, uuid)', 'authenticated', 'self', 'writes a payment for auth.uid() only', '/pass action (server, learner session)'),
-  ('private.start_pass_checkout(text, text, uuid)', 'authenticated', 'self', 'writes a payment for auth.uid() only', '/pass action (server, learner session)'),
+  ('start_pass_checkout(text, text, uuid, uuid)', 'authenticated', 'self', 'writes a payment for auth.uid() only; the invite must be theirs', '/pass action (server, learner session)'),
+  ('private.start_pass_checkout(text, text, uuid, uuid)', 'authenticated', 'self', 'writes a payment for auth.uid() only; the invite must be theirs', '/pass action (server, learner session)'),
+  ('my_tracks()', 'authenticated', 'self', 'answers for auth.uid() only', 'account menu, /pass (learner session)'),
+  ('private.my_tracks()', 'authenticated', 'self', 'answers for auth.uid() only', 'account menu, /pass (learner session)'),
+  ('choose_track(uuid)', 'authenticated', 'self', 'the track''s user_id is auth.uid()', '/api/me/tracks (learner session)'),
+  ('private.choose_track(uuid)', 'authenticated', 'self', 'the track''s user_id is auth.uid()', '/api/me/tracks (learner session)'),
+  ('private.can_write_progress(uuid, text)', 'authenticated', 'self', 'answers for auth.uid()''s own tracks only', 'RLS policies on learner_progress'),
+  ('private.track_stores()', 'service_role', 'none', '', 'called by can_write_progress, copy_track_progress, school_student_progress'),
+  ('private.ensure_own_track(uuid)', 'service_role', 'none', '', 'called by handle_new_user, settle_payment'),
+  ('private.chosen_track_id(uuid)', 'service_role', 'none', '', 'called by my_entitlement, my_tracks, settle_payment'),
+  ('private.track_running(uuid)', 'service_role', 'none', '', 'called by can_write_progress, my_tracks, my_entitlement, school_student_progress, admin_list_schools'),
+  ('private.track_pass_ends_at(uuid)', 'service_role', 'none', '', 'called by my_tracks, my_entitlement, my_pass_offers, school_student_progress'),
+  ('private.copy_track_progress(uuid, uuid)', 'service_role', 'none', '', 'called by settle_payment'),
   ('my_pass_offers()', 'authenticated', 'self', 'answers for auth.uid() only', '/pass (server, learner session)'),
   ('private.my_pass_offers()', 'authenticated', 'self', 'answers for auth.uid() only', '/pass (server, learner session)'),
   ('pass_school_by_code(text)', 'authenticated', 'public', 'a school''s public price and branch names only', '/pass (server, learner session)'),
@@ -187,7 +192,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   -- Supabase Auth
   ('custom_access_token_hook(jsonb)', 'auth_hook', 'none', '', 'Supabase Auth (access token hook)'),
   -- Internal
-  ('private.activate_link(uuid, uuid)', 'service_role', 'none', '', 'called by match_pending_invites, school_add_student, learner_accept_school_link, settle_payment'),
+  ('private.activate_link(uuid, uuid)', 'service_role', 'none', '', 'called by learner_accept_school_link, settle_payment'),
   ('private.assert_admin_room(uuid)', 'service_role', 'none', '', 'called by enforce_member_admin_limit, enforce_invite_admin_limit'),
   ('private.assert_school_branches(uuid, uuid[])', 'service_role', 'none', '', 'called by school_add_admin, school_set_admin_branches'),
   ('private.can_manage_branch(uuid)', 'service_role', 'none', '', 'called by the school student functions'),
@@ -196,9 +201,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.student_invite_daily_cap()', 'service_role', 'none', '', 'called by school_add_student'),
   ('private.checkout_hourly_cap()', 'service_role', 'none', '', 'called by start_pass_checkout'),
   ('private.owns_open_school(uuid)', 'service_role', 'none', '', 'called by can_manage_school, school_set_pass_price'),
-  ('private.close_expired_links(uuid, citext)', 'service_role', 'none', '', 'called by activate_link, match_pending_invites, school_add_student, learner_accept_school_link'),
   ('private.confirmed_user_id(citext)', 'service_role', 'none', '', 'called by school_add_student, school_add_admin, set_school_owner'),
-  ('private.current_link_id(uuid)', 'service_role', 'none', '', 'called by match_pending_invites, school_add_student, learner_accept_school_link, my_entitlement'),
   ('private.end_link(uuid, link_end_reason)', 'service_role', 'none', '', 'called by school_release_student, learner_accept_school_link, settle_payment'),
   ('private.has_platform_role(app_role[])', 'service_role', 'none', '', 'called by is_staff, is_su'),
   ('private.is_local_stack()', 'service_role', 'none', '', 'the local seed'),
@@ -252,8 +255,9 @@ create table tests.table_access (
 );
 
 insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
-  ('learner_progress', '', 'SELECT, INSERT(data, store, user_id, version), UPDATE(data, store, user_id, version), DELETE', 'own rows; schools via school_student_progress', 'own rows'),
+  ('learner_progress', '', 'SELECT, INSERT(data, store, track_id, user_id, version), UPDATE(data, store, track_id, user_id, version), DELETE', 'own rows; schools their own track via school_student_progress', 'own rows; a school track only while its pass runs (can_write_progress)'),
   ('learner_subscriptions', '', 'SELECT', 'own rows; staff', 'settle_payment, refund_payment (service role); staff grants'),
+  ('learner_tracks', '', 'SELECT', 'own rows; staff', 'handle_new_user, settle_payment, choose_track'),
   ('payments', '', 'SELECT(amount_kes, branch_id, created_at, driverush_share_kes, fee_kes, id, plan_id, provider, provider_ref, school_id, school_share_kes, settled_at, status)', 'payer; school owner; staff (admins via school_earnings); never raw, checkout_url, payer_user_id', 'start_pass_checkout; settle/fail/refund_payment (service role)'),
   ('plans', 'SELECT', 'SELECT', 'anyone (active); staff (all)', 'migrations'),
   ('profiles', '', 'SELECT, UPDATE(avatar_url, full_name)', 'own; staff', 'own name and avatar; handle_new_user'),
@@ -265,7 +269,8 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('school_payment_settings', '', 'SELECT', 'school owner; staff', 'admin_set_school_payments, admin_review_bank, school_request_bank, school_set_pass_price'),
   ('school_profiles', 'SELECT(about, brand_ink, brand_paint, email, logo, logo_mono, phone, school_id, socials, tagline, updated_at, website_url, whatsapp)', 'SELECT(about, brand_ink, brand_paint, email, logo, logo_mono, phone, school_id, socials, tagline, updated_at, website_url, whatsapp)', 'anyone: active schools; members and staff: their own', 'school_update_profile (owner, staff); school_set_logo (server)'),
   ('school_sponsorships', '', 'SELECT', 'staff', 'admin_set_sponsorship, admin_end_sponsorship'),
-  ('school_student_links', '', 'SELECT', 'own links; owner; branch admins; staff', 'school_* and learner_* link functions'),
+  ('school_student_links', '', 'SELECT', 'own links; owner; branch admins; staff', 'school_* and learner_* link functions, settle_payment'),
+  ('school_invite_declines', '', 'SELECT', 'the learner; staff; never the school', 'learner_decline_school_link; settle_payment, learner_accept_school_link remove'),
   ('school_subscriptions', '', 'SELECT', 'school owner; staff', 'service role'),
   ('schools', '', 'SELECT', 'staff; members; linked learners', 'admin_create_school, admin_set_school_status'),
   ('ledger_books', '', 'SELECT', 'staff; the school''s owner (its book)', 'private.post_entry (ledger_platform_book, ledger_school_book)'),
@@ -291,6 +296,7 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('learner_progress', 'learner_progress: read own', 'SELECT', 'authenticated'),
   ('learner_progress', 'learner_progress: update own', 'UPDATE', 'authenticated'),
   ('learner_subscriptions', 'learner_subscriptions: read own or staff', 'SELECT', 'authenticated'),
+  ('learner_tracks', 'learner_tracks: read own or staff', 'SELECT', 'authenticated'),
   ('payments', 'payments: payer, school owner or staff read', 'SELECT', 'authenticated'),
   ('plans', 'plans: guests read active', 'SELECT', 'anon'),
   ('plans', 'plans: signed-in read active, staff read all', 'SELECT', 'authenticated'),
@@ -310,6 +316,7 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('school_profiles', 'school_profiles: public if active; members and staff', 'SELECT', 'authenticated'),
   ('school_sponsorships', 'school_sponsorships: staff read', 'SELECT', 'authenticated'),
   ('school_student_links', 'school_student_links: learner, branch staff or staff read', 'SELECT', 'authenticated'),
+  ('school_invite_declines', 'school_invite_declines: read own or staff', 'SELECT', 'authenticated'),
   ('school_subscriptions', 'school_subscriptions: owner or staff read', 'SELECT', 'authenticated'),
   ('schools', 'schools: staff, members and linked learners read', 'SELECT', 'authenticated'),
   ('ledger_books', 'ledger_books: staff or the school''s owner read', 'SELECT', 'authenticated'),
@@ -474,15 +481,50 @@ begin
 end;
 $$;
 
+-- Makes a school public (a logo and a tagline; its branches are open), as
+-- its owner would: a school sells passes only once it is.
+create function tests.make_ready(p_school uuid)
+returns void
+language sql
+as $$
+  insert into public.school_profiles (school_id, tagline, logo)
+  values (p_school, 'Learn with us',
+          jsonb_build_object('path', p_school::text || '/logo/0123456789abcdef.webp', 'width', 10, 'height', 10))
+  on conflict (school_id) do update set tagline = excluded.tagline, logo = excluded.logo;
+$$;
+
+-- A school track for a learner with a running school pass on it (a staff
+-- grant, so no payment or ledger rows), as settle_payment leaves a paid
+-- learner. Returns the track.
+create function tests.give_school_pass(p_user uuid, p_school uuid, p_days integer default 60)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_track uuid;
+begin
+  insert into public.learner_tracks (user_id, school_id, copied_from)
+  values (p_user, p_school, private.ensure_own_track(p_user))
+  on conflict (user_id, school_id) where school_id is not null do update set chosen_at = now()
+  returning id into v_track;
+  insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
+  select p_user, v_track, p.id, now() - interval '1 day', now() + make_interval(days => p_days), 'grant'
+    from public.plans as p where p.code = 'school_pass';
+  return v_track;
+end;
+$$;
+
+
 -- ── A small world ──────────────────────────────────────────────────────
 -- Two schools, their staff and learners, made directly (the guards are tested
 -- separately). Returns every id by name:
 --   su, staff                 DriveRush su and admin
 --   school_a (a1, a2), school_b (b1)
 --   owner_a, admin_a1 (branch a1), admin_a2 (branch a2), owner_b
---   learner_a1, learner_a2    current links with school A
---   learner_b                 current link with school B
+--   learner_a1, learner_a2    enrolled with school A, its pass running
+--   learner_b                 enrolled with school B, its pass running
 --   learner_free              no link
+--   track_a1, track_a2, track_b  their school tracks
 --   link_a1, link_a2, link_b
 create function tests.make_world()
 returns jsonb
@@ -551,8 +593,14 @@ begin
   perform private.activate_link(v, (w ->> 'learner_b')::uuid);
   w := w || jsonb_build_object('link_b', v);
 
-  insert into public.learner_progress (user_id, store, data)
-  select (w ->> k)::uuid, 'streak', jsonb_build_object('who', k)
+  -- Enrolled means paid (owner, 2026-11-30): a school track with a running
+  -- pass for each enrolled learner.
+  w := w || jsonb_build_object('track_a1', tests.give_school_pass((w ->> 'learner_a1')::uuid, (w ->> 'school_a')::uuid));
+  w := w || jsonb_build_object('track_a2', tests.give_school_pass((w ->> 'learner_a2')::uuid, (w ->> 'school_a')::uuid));
+  w := w || jsonb_build_object('track_b', tests.give_school_pass((w ->> 'learner_b')::uuid, (w ->> 'school_b')::uuid));
+
+  insert into public.learner_progress (user_id, track_id, store, data)
+  select (w ->> k)::uuid, private.ensure_own_track((w ->> k)::uuid), 'streak', jsonb_build_object('who', k)
     from unnest(array['learner_a1', 'learner_a2', 'learner_b', 'learner_free']) as k;
 
   return w;

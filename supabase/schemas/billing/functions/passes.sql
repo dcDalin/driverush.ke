@@ -11,7 +11,16 @@
 --                      least the share plus limits.min_school_share_kes (50),
 --                      private.school_min_price()
 --   learner_extension  KES 300 for 30 days, all to DriveRush, for a learner
---                      who has had a pass
+--                      whose own track has had a pass (the extension is for
+--                      the own track only; a school track renews at the
+--                      school's price)
+--
+-- Every pass belongs to one of the learner's tracks (owner, 2026-11-30): a
+-- learner pass or extension to their own track, a school pass to their track
+-- for that school (made at the first payment, as a copy of the progress they
+-- were on). Passes on different tracks run in parallel from purchase; on the
+-- same track a new pass starts when the running one ends. Paying a school's
+-- pass is how a learner joins it.
 --
 -- The flow: start_pass_checkout (learner session) writes a pending payment
 -- with the amounts fixed; the server sends the learner to Paystack with our
@@ -20,7 +29,7 @@
 -- idempotent, so both may call it.
 
 -- A school's pass offer, from the code the school handed out. Only a school
--- that can take payments answers (active, its payments set up).
+-- that can take payments answers (public, its payments set up).
 --
 -- Access:  authenticated (any signed-in learner)
 -- Guard:   public (a school's public price and branch names, nothing else)
@@ -48,12 +57,15 @@ as $$
     join public.schools as s on s.id = ps.school_id and s.status = 'active'
    where ps.code = upper(btrim(p_code))::extensions.citext
      and ps.is_active
-     and ps.paystack_subaccount_code is not null;
+     and ps.paystack_subaccount_code is not null
+     and private.is_active_school(s.id);
 $$;
 
--- The schools the caller can pay through without typing a code: their
--- current school and any school waiting for them, each with its price and the
--- branch it added them to. Only schools that can take payments.
+-- The schools the caller can pay through without typing a code: the
+-- schools waiting for them (invites not declined or lapsed) and the schools
+-- they are enrolled with (to renew), each with its price, the branch, and
+-- the learner's track for that school if they have one. Only schools that
+-- are public and can take payments.
 --
 -- Access:  authenticated (the learner)
 -- Guard:   self (answers for auth.uid() only)
@@ -66,7 +78,10 @@ returns table (
   price_kes integer,
   branch_id uuid,
   branch_name text,
-  linked boolean
+  linked boolean,
+  link_id uuid,
+  track_id uuid,
+  track_ends_at timestamptz
 )
 language plpgsql
 stable
@@ -81,24 +96,28 @@ begin
   end if;
   return query
     select s.id, s.name, ps.code::text, ps.price_kes, b.id, b.name,
-           l.status = 'active'
+           l.status = 'active', l.id, t.id,
+           case when t.id is not null then private.track_pass_ends_at(t.id) end
       from public.school_student_links as l
       join public.schools as s on s.id = l.school_id and s.status = 'active'
       join public.school_payment_settings as ps
         on ps.school_id = s.id and ps.is_active and ps.paystack_subaccount_code is not null
       join public.school_branches as b on b.id = l.branch_id
-     where ((l.status = 'pending' and l.expires_at > now()
-             and (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email())))
-            or (l.user_id = v_uid and l.status = 'active' and l.ends_at > now()))
+      left join public.learner_tracks as t on t.user_id = v_uid and t.school_id = s.id
+     where private.is_active_school(s.id)
+       and ((l.status = 'pending' and l.expires_at > now()
+             and (l.user_id = v_uid or (l.user_id is null and l.email = private.my_confirmed_email()))
+             and not exists (select 1 from public.school_invite_declines as d where d.link_id = l.id))
+            or (l.user_id = v_uid and l.status = 'active'))
      order by l.status = 'active' desc, s.name;
 end;
 $$;
 
 -- Starts a payment for the caller: a pending row with the amount and both
 -- shares worked out here, never by the client. A school pass goes to the
--- school of p_school_code, or (no code) the learner's current school; its
--- branch is p_branch_id, else the learner's link's branch, else the school's
--- only branch. A call that matches a try of the last 30 minutes still
+-- school of the learner's invite or enrolment p_link_id, or of p_school_code;
+-- its branch is p_branch_id, else the link's branch, else the school's only
+-- branch. The school must be public and take payments. A call that matches a try of the last 30 minutes still
 -- waiting (same pass, school, branch and amount) answers that try again,
 -- with its checkout page; otherwise it is a new try with a new reference, at
 -- most checkout_hourly_cap() an hour.
@@ -109,7 +128,8 @@ $$;
 create or replace function private.start_pass_checkout(
   p_plan_code text,
   p_school_code text default null,
-  p_branch_id uuid default null
+  p_branch_id uuid default null,
+  p_link_id uuid default null
 )
 returns table (
   payment_id uuid,
@@ -132,6 +152,7 @@ declare
   v_settings public.school_payment_settings;
   v_school public.schools;
   v_branch_id uuid;
+  v_link public.school_student_links;
   v_amount integer;
   v_share integer;
   v_ref text := 'dr_' || replace(gen_random_uuid()::text, '-', '');
@@ -154,28 +175,41 @@ begin
     raise exception 'unknown_plan' using errcode = 'P0001';
   end if;
 
+  -- The extension is for the learner's own track, once it has had a pass.
   if v_plan.code = 'learner_extension'
      and not exists (select 1 from public.learner_subscriptions as s
+                       join public.learner_tracks as t on t.id = s.track_id and t.school_id is null
                       where s.user_id = v_uid and s.status = 'active') then
     raise exception 'extension_not_allowed' using errcode = 'P0001';
   end if;
 
   if v_plan.code = 'school_pass' then
-    if nullif(btrim(p_school_code), '') is not null then
+    if p_link_id is not null then
+      -- The learner's own invite (by confirmed email, not lapsed) or
+      -- enrolment.
+      select * into v_link from public.school_student_links as l
+       where l.id = p_link_id
+         and ((l.status = 'pending' and l.expires_at > now()
+               and (l.user_id = v_uid or (l.user_id is null and l.email = v_email)))
+              or (l.status = 'active' and l.user_id = v_uid));
+      if v_link.id is null then
+        raise exception 'bad_invite' using errcode = 'P0001';
+      end if;
+      select * into v_settings from public.school_payment_settings as ps
+       where ps.school_id = v_link.school_id;
+    elsif nullif(btrim(p_school_code), '') is not null then
       select * into v_settings from public.school_payment_settings as ps
        where ps.code = upper(btrim(p_school_code))::extensions.citext;
-    else
-      select ps.* into v_settings
-        from public.school_student_links as l
-        join public.school_payment_settings as ps on ps.school_id = l.school_id
-       where l.id = private.current_link_id(v_uid);
     end if;
     if v_settings.school_id is not null then
       select * into v_school from public.schools as s
        where s.id = v_settings.school_id and s.status = 'active';
     end if;
+    -- Only a school that is public (its owner made it ready) and takes
+    -- payments sells a pass: a learner never pays into a half-made school.
     if v_school.id is null or not v_settings.is_active
-       or v_settings.paystack_subaccount_code is null then
+       or v_settings.paystack_subaccount_code is null
+       or not private.is_active_school(v_school.id) then
       raise exception 'bad_code' using errcode = 'P0001';
     end if;
 
@@ -190,7 +224,7 @@ begin
         from public.school_student_links as l
         join public.school_branches as b on b.id = l.branch_id and b.is_active
        where l.school_id = v_school.id and l.email = v_email and l.status in ('active', 'pending')
-       order by l.status = 'active' desc
+       order by l.id = v_link.id desc nulls last, l.status = 'active' desc
        limit 1;
       if v_branch_id is null
          and (select count(*) from public.school_branches as b
@@ -250,11 +284,15 @@ begin
 end;
 $$;
 
--- Paystack says the payment succeeded for this amount: mark it, add the pass
--- (back to back after any pass still running) and, for a school pass, keep
--- the learner linked to that school while the pass runs (a link with another
--- school ends: switched). Returns the pass. Settling twice returns the same
--- pass and changes nothing.
+-- Paystack says the payment succeeded for this amount: mark it and add the
+-- pass to its track (owner, 2026-11-30). A learner pass or extension goes on
+-- the learner's own track; a school pass on their track for that school,
+-- made now if it is the first, as a copy of the board progress they were on.
+-- On the same track the pass starts when the running one ends; other
+-- tracks are not touched. A school pass enrols the learner with that school
+-- (their invite, or a new enrolment). The new pass's track becomes the
+-- chosen one. Returns the pass. Settling twice returns the same pass and
+-- changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -274,10 +312,11 @@ declare
   v_pay public.payments;
   v_plan public.plans;
   v_sub_id uuid;
+  v_track_id uuid;
+  v_from uuid;
   v_start timestamptz;
   v_end timestamptz;
   v_email extensions.citext;
-  v_current public.school_student_links;
   v_link_id uuid;
 begin
   select * into v_pay from public.payments
@@ -306,50 +345,58 @@ begin
 
   select * into v_plan from public.plans where id = v_pay.plan_id;
 
+  -- The pass's track.
+  if v_pay.school_id is null then
+    v_track_id := private.ensure_own_track(v_pay.payer_user_id);
+  else
+    select id into v_track_id from public.learner_tracks
+     where user_id = v_pay.payer_user_id and school_id = v_pay.school_id
+     for update;
+    if v_track_id is null then
+      v_from := coalesce(private.chosen_track_id(v_pay.payer_user_id),
+                         private.ensure_own_track(v_pay.payer_user_id));
+      insert into public.learner_tracks (user_id, school_id, copied_from)
+      values (v_pay.payer_user_id, v_pay.school_id, v_from)
+      returning id into v_track_id;
+      perform private.copy_track_progress(v_from, v_track_id);
+    end if;
+  end if;
+
   select greatest(now(), coalesce(max(s.ends_at), now())) into v_start
     from public.learner_subscriptions as s
-   where s.user_id = v_pay.payer_user_id and s.status = 'active' and s.ends_at > now();
+   where s.track_id = v_track_id and s.status = 'active' and s.ends_at > now();
   v_end := v_start + v_plan.period;
 
-  insert into public.learner_subscriptions (user_id, plan_id, starts_at, ends_at, source, payment_id)
-  values (v_pay.payer_user_id, v_plan.id, v_start, v_end, 'payment', v_pay.id)
+  insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source, payment_id)
+  values (v_pay.payer_user_id, v_track_id, v_plan.id, v_start, v_end, 'payment', v_pay.id)
   returning id into v_sub_id;
 
+  update public.learner_tracks set chosen_at = clock_timestamp() where id = v_track_id;
+
+  -- A school pass enrols the learner with that school.
   if v_pay.school_id is not null then
     select u.email::extensions.citext into v_email from auth.users as u where u.id = v_pay.payer_user_id;
-    perform private.close_expired_links(v_pay.payer_user_id, v_email);
 
-    select * into v_current from public.school_student_links
-     where id = private.current_link_id(v_pay.payer_user_id);
-
-    if v_current.id is not null and v_current.school_id = v_pay.school_id then
-      v_link_id := v_current.id;
-    else
-      if v_current.id is not null then
-        perform private.end_link(v_current.id, 'switched');
-      end if;
-
+    if not exists (select 1 from public.school_student_links
+                    where school_id = v_pay.school_id and user_id = v_pay.payer_user_id
+                      and status = 'active') then
       select id into v_link_id from public.school_student_links
-       where school_id = v_pay.school_id and email = v_email and status = 'pending';
-      if v_link_id is null then
+       where school_id = v_pay.school_id and email = v_email and status = 'pending'
+       for update;
+      if v_link_id is not null then
+        update public.school_student_links
+           set branch_id = coalesce(v_pay.branch_id, branch_id)
+         where id = v_link_id;
+        delete from public.school_invite_declines where link_id = v_link_id;
+        perform private.activate_link(v_link_id, v_pay.payer_user_id);
+      else
         if v_pay.branch_id is null then
           raise exception 'no_branch' using errcode = 'P0001';
         end if;
-        insert into public.school_student_links (school_id, branch_id, email, user_id)
-        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id)
-        returning id into v_link_id;
-      else
-        update public.school_student_links
-           set user_id = v_pay.payer_user_id,
-               branch_id = coalesce(v_pay.branch_id, branch_id)
-         where id = v_link_id;
+        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at)
+        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now());
       end if;
-      perform private.activate_link(v_link_id, v_pay.payer_user_id);
     end if;
-
-    update public.school_student_links
-       set ends_at = greatest(ends_at, v_end)
-     where id = v_link_id;
   end if;
 
   return v_sub_id;
@@ -379,8 +426,9 @@ end;
 $$;
 
 -- Money went back to the learner (refunded in the Paystack dashboard): the
--- payment is refunded and its pass stops counting. A school link stays (it
--- is free). Refunding twice changes nothing.
+-- payment is refunded and its pass stops counting (its track turns
+-- read-only if no other pass runs on it). The enrolment stays, so the school
+-- sees the pass ended. Refunding twice changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -446,7 +494,10 @@ returns table (
   price_kes integer,
   branch_id uuid,
   branch_name text,
-  linked boolean
+  linked boolean,
+  link_id uuid,
+  track_id uuid,
+  track_ends_at timestamptz
 )
 language sql
 stable
@@ -462,7 +513,8 @@ $$;
 create or replace function public.start_pass_checkout(
   p_plan_code text,
   p_school_code text default null,
-  p_branch_id uuid default null
+  p_branch_id uuid default null,
+  p_link_id uuid default null
 )
 returns table (
   payment_id uuid,
@@ -477,7 +529,7 @@ language sql
 security invoker
 set search_path = ''
 as $$
-  select * from private.start_pass_checkout(p_plan_code, p_school_code, p_branch_id);
+  select * from private.start_pass_checkout(p_plan_code, p_school_code, p_branch_id, p_link_id);
 $$;
 
 revoke all on function private.pass_school_by_code(text) from public;
@@ -530,15 +582,15 @@ revoke all on function private.my_pass_offers() from public;
 revoke all on function public.my_pass_offers() from public;
 grant execute on function private.my_pass_offers() to service_role;
 grant execute on function public.my_pass_offers() to service_role;
-revoke all on function private.start_pass_checkout(text, text, uuid) from public;
-revoke all on function public.start_pass_checkout(text, text, uuid) from public;
+revoke all on function private.start_pass_checkout(text, text, uuid, uuid) from public;
+revoke all on function public.start_pass_checkout(text, text, uuid, uuid) from public;
 revoke all on function private.settle_payment(text, integer, numeric, jsonb) from public;
 revoke all on function private.fail_payment(text, jsonb) from public;
 revoke all on function private.refund_payment(text, jsonb) from public;
 grant execute on function private.pass_school_by_code(text) to service_role;
 grant execute on function public.pass_school_by_code(text) to service_role;
-grant execute on function private.start_pass_checkout(text, text, uuid) to service_role;
-grant execute on function public.start_pass_checkout(text, text, uuid) to service_role;
+grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to service_role;
+grant execute on function public.start_pass_checkout(text, text, uuid, uuid) to service_role;
 grant execute on function private.settle_payment(text, integer, numeric, jsonb) to service_role;
 revoke all on function public.settle_payment(text, integer, numeric, jsonb) from public;
 revoke all on function public.fail_payment(text, jsonb) from public;
@@ -554,17 +606,17 @@ comment on function private.pass_school_by_code(text) is
 comment on function public.pass_school_by_code(text) is
   'A school''s pass offer (name, price, active branches) from its code, if it can take payments.';
 comment on function private.my_pass_offers() is
-  'Learner: their current and waiting schools that take payments, with price and branch.';
+  'Learner: the schools waiting for them or that they are enrolled with, taking payments, with price, branch and track.';
 comment on function public.my_pass_offers() is
-  'Learner: their current and waiting schools that take payments, with price and branch.';
-comment on function private.start_pass_checkout(text, text, uuid) is
+  'Learner: the schools waiting for them or that they are enrolled with, taking payments, with price, branch and track.';
+comment on function private.start_pass_checkout(text, text, uuid, uuid) is
   'Learner: a pending payment for a pass, amounts and shares worked out here; returns our Paystack reference.';
-comment on function public.start_pass_checkout(text, text, uuid) is
+comment on function public.start_pass_checkout(text, text, uuid, uuid) is
   'Learner: a pending payment for a pass, amounts and shares worked out here; returns our Paystack reference.';
 comment on function private.settle_payment(text, integer, numeric, jsonb) is
-  'Payment flow: marks a verified payment paid, adds the pass and keeps a school pass''s link open. Idempotent.';
+  'Payment flow: marks a verified payment paid, adds the pass to its track and enrols a school pass''s learner. Idempotent.';
 comment on function public.settle_payment(text, integer, numeric, jsonb) is
-  'Payment flow: marks a verified payment paid, adds the pass and keeps a school pass''s link open. Idempotent.';
+  'Payment flow: marks a verified payment paid, adds the pass to its track and enrols a school pass''s learner. Idempotent.';
 comment on function public.fail_payment(text, jsonb) is
   'Payment flow: marks a pending payment failed.';
 comment on function public.refund_payment(text, jsonb) is

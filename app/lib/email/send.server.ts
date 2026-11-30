@@ -54,6 +54,11 @@ export async function sendEmail(
 ): Promise<SendResult> {
   const parsed = emailEnvSchema.safeParse(source);
   const env = parsed.success ? parsed.data : {};
+  if (!parsed.success) {
+    // A set but malformed setting is not the same as none: say which.
+    const bad = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+    console.error(`[email] settings not valid (${bad}): nothing is sent`);
+  }
   const from = env.EMAIL_FROM ?? DEFAULT_FROM;
   try {
     if (env.RESEND_API_KEY) {
@@ -93,7 +98,8 @@ export async function sendEmail(
       if (!res.ok) throw new Error(`Mailpit answered ${res.status}`);
       return { sent: true, via: "mailpit" };
     }
-    console.info(`[email] not sent (no RESEND_API_KEY): ${email.subject}`);
+    if (parsed.success)
+      console.info(`[email] not sent (no RESEND_API_KEY): ${email.subject}`);
     return { sent: false, via: "none" };
   } catch (error) {
     console.error(

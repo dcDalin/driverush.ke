@@ -46,7 +46,7 @@ test("the owner adds a student; a branch admin sees only their branch", async ({
   await expect(page.getByText("brian@learner.test")).toBeVisible();
 });
 
-test("a learner added by a school wears its livery once they sign up", async ({
+test("a learner added by a school is invited to join by paying, never joined by signing up", async ({
   page,
 }) => {
   const email = freshEmail("joiner");
@@ -59,11 +59,13 @@ test("a learner added by a school wears its livery once they sign up", async ({
   await signUp(page, email);
   await accountButton(page, "Your account").click();
   await expect(
-    page.getByText(/With Heltz Driving Academy.* until/),
+    page.getByText(/Heltz Driving Academy.*added you/),
   ).toBeVisible();
-
-  await page.goto("/model-town-board/play");
-  await expect(page.getByText(/Board by Heltz/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Join" })).toHaveAttribute(
+    "href",
+    /\/pass\?invite=/,
+  );
+  // Paying is joining; the persona suite pays on (fake) Paystack.
 });
 
 test("an owner reaches their school from the account menu, finds a student and sees who paid", async ({
@@ -87,7 +89,7 @@ test("an owner reaches their school from the account menu, finds a student and s
   await expect(page).toHaveURL(/sq=amina/);
   await expect(page.getByText("amina@learner.test")).toBeVisible();
   await expect(page.getByText("brian@learner.test")).toHaveCount(0);
-  await expect(page.getByText(/Paid through you until/)).toBeVisible();
+  await expect(page.getByText(/Paid until/)).toBeVisible();
 
   // Each section is its own page: a reload stays on Passes.
   await menu.getByRole("link", { name: "Passes" }).click();

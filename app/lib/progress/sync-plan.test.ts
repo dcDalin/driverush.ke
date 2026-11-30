@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { fromRow, planSync, sameValue, toRow } from "./sync-plan";
+import {
+  fromRow,
+  keepBoardSettings,
+  planSync,
+  sameValue,
+  toRow,
+} from "./sync-plan";
 
 const base = {
   stores: ["board", "streak"] as const,
@@ -56,6 +62,78 @@ describe("planSync", () => {
       planSync({ ...base, local: { board: "x" }, cloud: { board: "x" } })
         .actions.board,
     ).toBe("none");
+  });
+});
+
+describe("planSync with an answer per store", () => {
+  it("brings a new track's board down while the same account's streak uploads", () => {
+    const plan = planSync({
+      ...base,
+      // The account is the same (streak already syncing); the board's track changed.
+      alreadySyncing: { board: false, streak: true },
+      local: { board: "old track", streak: "newer" },
+      cloud: { board: "new track", streak: "older" },
+    });
+    expect(plan.actions).toEqual({ board: "download", streak: "upload" });
+    expect(plan.writes).toEqual({ board: "new track" });
+  });
+
+  it("treats a store missing from the map as not yet syncing", () => {
+    const plan = planSync({
+      ...base,
+      alreadySyncing: { streak: true },
+      local: { board: "phone", streak: "phone" },
+      cloud: { board: "account", streak: "account" },
+    });
+    expect(plan.actions).toEqual({ board: "download", streak: "upload" });
+  });
+});
+
+describe("keepBoardSettings", () => {
+  const board = (state: Record<string, unknown>) =>
+    JSON.stringify({ state, version: 2 });
+
+  it("keeps the phone's sound and quality on the track's board", () => {
+    const next = board({ done: ["l1", "l2"], settings: { sound: true } });
+    const current = board({ done: [], settings: { sound: false, hd: 1 } });
+    expect(JSON.parse(keepBoardSettings(next, current))).toEqual({
+      state: { done: ["l1", "l2"], settings: { sound: false, hd: 1 } },
+      version: 2,
+    });
+  });
+
+  it("adds the phone's settings to a track's board saved without any", () => {
+    const next = board({ done: ["l1"] });
+    const current = board({ settings: { sound: false } });
+    expect(JSON.parse(keepBoardSettings(next, current)).state).toEqual({
+      done: ["l1"],
+      settings: { sound: false },
+    });
+  });
+
+  it("takes the track's board as it is when the phone has no settings", () => {
+    const next = board({ done: ["l1"], settings: { sound: true } });
+    expect(keepBoardSettings(next, board({ done: [] }))).toBe(next);
+  });
+
+  it("takes the track's board as it is when the phone has no board", () => {
+    const next = board({ done: ["l1"] });
+    expect(keepBoardSettings(next, undefined)).toBe(next);
+  });
+
+  it("takes the track's board as it is when either copy is not JSON", () => {
+    const next = board({ done: ["l1"] });
+    expect(keepBoardSettings(next, "{not json")).toBe(next);
+    expect(keepBoardSettings("{not json", board({ settings: {} }))).toBe(
+      "{not json",
+    );
+  });
+
+  it("takes the track's board as it is when it has no state", () => {
+    const next = JSON.stringify({ version: 2 });
+    expect(keepBoardSettings(next, board({ settings: { sound: false } }))).toBe(
+      next,
+    );
   });
 });
 

@@ -9,7 +9,7 @@ pgTAP checks against the live grants and policies; this page explains it.
 | Who                      | How they get it                                                               | Notes                                                                                                                                                                             |
 | ------------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Guest                    | not signed in                                                                 | Reads active plans only. Progress is not saved.                                                                                                                                   |
-| Learner                  | any account (`user`)                                                          | Own profile, own progress, own school links, `my_entitlement()`.                                                                                                                  |
+| Learner                  | any account (`user`)                                                          | Own profile, own tracks and progress, own school links and declines, `my_entitlement()`, `my_tracks()`.                                                                           |
 | School owner (school su) | set by DriveRush staff (`admin_create_school`, `admin_transfer_school_owner`) | One per school. Runs branches and admins; sees every branch's students and progress.                                                                                              |
 | School admin             | added by the owner (`school_add_admin`)                                       | At most 50 per school (pending invites count). Tied to one or more branches; adds, moves and releases students and reads progress only there. Can be an admin of several schools. |
 | DriveRush admin          | `driverush_admin` in `user_roles`                                             | Creates, suspends and re-owns schools; reads everything. Password session only.                                                                                                   |
@@ -18,58 +18,84 @@ pgTAP checks against the live grants and policies; this page explains it.
 ## A learner's tier and pass (`my_entitlement()`)
 
 Two separate things (owner, 2026-11-25): the tier says whose cars a learner
-sees, and `full_access` says whether a pass is running.
+sees, and `full_access` says whether a pass is running. Both answer for the
+track the learner chose (owner, 2026-11-30; see below).
 
-| Tier     | When                                                    | Cars                                 |
-| -------- | ------------------------------------------------------- | ------------------------------------ |
-| `school` | a current link (inside its month) with an active school | that school's livery (`school_slug`) |
-| `paid`   | no school link, a pass running                          | sponsor schools take turns           |
-| `free`   | signed in, neither of the above                         | sponsor schools take turns           |
-| guest    | not signed in                                           | sponsor schools take turns           |
+| Tier     | When                                                                | Cars                                 |
+| -------- | ------------------------------------------------------------------- | ------------------------------------ |
+| `school` | the chosen track is a school's, its pass runs, the school is active | that school's livery (`school_slug`) |
+| `paid`   | the chosen track is their own and its pass runs                     | sponsor schools take turns           |
+| `free`   | signed in, the chosen track's pass is not running                   | sponsor schools take turns           |
+| guest    | not signed in                                                       | sponsor schools take turns           |
 
-A school link is free for the school and opens nothing by itself. A pass
-(`learner_subscriptions`, 60 days, or a 30-day extension) opens the course
-past the free levels: bought alone (KES 1,000) or through the school at the
-school's own price (no ceiling; at least DriveRush's KES 300 plus KES 50 for
-the school, `private.school_min_price()`). DriveRush keeps KES 300 whole: the
-school's share pays Paystack's fee. Passes run back to back; a school pass
-keeps the learner linked to that school while it runs. The functions are
-`billing/functions/passes.sql` (checkout, settle, fail, refund) and
-`school_passes.sql` (code, price, earnings, the bank: the owner asks with
-`school_request_bank` through the server, staff approve with
+An invite opens nothing. A pass (`learner_subscriptions`, 60 days, or a
+30-day extension) opens the course past the free levels: bought alone (KES
+1,000) or through a school at the school's own price (no ceiling; at least
+DriveRush's KES 300 plus KES 50 for the school,
+`private.school_min_price()`). DriveRush keeps KES 300 whole: the school's
+share pays Paystack's fee. Paying a school's pass is how a learner joins it.
+The functions are `billing/functions/passes.sql` (checkout, settle, fail,
+refund) and `school_passes.sql` (code, price, earnings, the bank: the owner
+asks with `school_request_bank` through the server, staff approve with
 `admin_review_bank`; staff money views). The whole flow and its set-up:
 `docs/schools/payments.md`.
+
+## Tracks (`learner_tracks`)
+
+Several passes at once, one progress each (owner, 2026-11-30;
+`billing/functions/learner_tracks.sql`):
+
+- Every account has one own track, made at sign-up. Each school the learner
+  pays adds a track, made at the first payment as a copy of the board they
+  were on (`private.copy_track_progress`).
+- Every pass has a `track_id`. Passes on different tracks run in parallel;
+  on one track the next starts when the running one ends. The extension is
+  for the own track only.
+- The latest `chosen_at` is the track the app loads (`choose_track`); a new
+  pass's track is chosen at once. `my_entitlement()` also returns
+  `chosen_track_id`, `own_track_id`, `writable` and `other_running`.
+- `learner_progress` is keyed by (`track_id`, `store`). Only the `board`
+  store is kept per track (`private.track_stores()`); every other store is
+  on the own track. A write passes `private.can_write_progress`: any store
+  on the own track; on a school track only the board, and only while its
+  pass runs. A track whose pass ended is read-only.
 
 ## School links (`school_student_links`)
 
 Invites lapse and are sent within limits (owner, 2026-11-26;
 `students/functions/invite_resend.sql`). A waiting student link and an owner
 or admin invite lapse 30 days after they were last sent: they stay
-`pending`, but nothing takes them up at sign-up, offers them to the learner,
-lets them be joined or counts them in the 50 admins. Sending one again
+`pending`, but nothing offers them to the learner, lets them be paid or
+joined, or counts them in the 50 admins. Sending one again
 (`school_resend_student_invite`, `school_resend_member_invite`, or adding
 the same email again) renews it for 30 days, at most 5 times and at least 10
-minutes apart (`resend_too_soon`, `resend_limit`). Adding a student whose
-month is already running is refused (`already_linked`).
+minutes apart (`resend_too_soon`, `resend_limit`). Adding a student who has
+already joined is refused (`already_linked`).
 
-- A school adds an email to a branch (`school_add_student`).
-- The month starts when that email belongs to a confirmed account: at once if
-  it already does, otherwise when the learner confirms their sign-up.
-- One active link per learner. Another school's add waits as `pending`; the
-  learner may switch (`learner_accept_school_link`, which ends the current link
-  as `switched`) or decline. With two or more schools waiting and no current
-  link, nothing starts until the learner picks.
-- A school can release a student (`released`), withdraw a pending add, or move
-  a student between branches it works in. A month that runs out ends as
-  `expired`.
-- The school sees a learner's progress only while the link is current.
+- A school invites an email to a branch (`school_add_student`): always
+  `pending`, with no account on it, so the school never learns whether the
+  email has one.
+- The learner joins by paying the school's pass (owner, 2026-11-30):
+  `settle_payment` turns the invite `active` (enrolled). Nothing starts at
+  sign-up. A learner may be enrolled with several schools.
+- "No thanks" (`learner_decline_school_link`) is a row in
+  `school_invite_declines`, which the school cannot read: to it the invite
+  stays `pending` until it lapses.
+- `learner_accept_school_link` only rejoins a school whose pass still runs
+  on the learner's track for it; otherwise `payment_required`.
+- A school can release a student (`released`; the learner keeps the pass),
+  withdraw a pending invite, or move a student between branches it works in.
+  The learner can leave (`left`). A pass that ends leaves the link `active`.
+- The school sees, through `school_student_progress`, only its own track of
+  an enrolled learner (and the shared stores), and only its own pass,
+  running or ended. Never another school's, or which track is chosen.
 
 ## Functions a client can call
 
 | Function                                                                                                                                                                       | Who                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `my_entitlement()`                                                                                                                                                             | the learner                             |
-| `learner_accept_school_link`, `learner_decline_school_link`                                                                                                                    | the learner the link is for             |
+| `my_entitlement()`, `my_tracks()`, `choose_track`                                                                                                                              | the learner                             |
+| `learner_accept_school_link`, `learner_decline_school_link`, `learner_leave_school`                                                                                            | the learner the link is for             |
 | `school_add_student`, `school_release_student`, `school_cancel_student_invite`, `school_move_student_branch`, `school_student_progress`                                        | owner, admin of the branch, staff       |
 | `school_members_list`                                                                                                                                                          | owner, admins, staff                    |
 | `school_create_branch`, `school_update_branch`, `school_add_admin`, `school_set_admin_branches`, `school_remove_admin`, `school_cancel_member_invite`                          | owner, staff                            |
@@ -94,7 +120,9 @@ month is already running is refused (`already_linked`).
 | `school_members`, `school_member_branches` | staff; the school's members                                     | none                                                                 |
 | `school_member_invites`                    | staff; the school owner                                         | none                                                                 |
 | `school_student_links`                     | own; the owner (whole school); an admin (their branches); staff | none                                                                 |
-| `learner_progress`                         | own                                                             | own rows                                                             |
+| `learner_progress`                         | own                                                             | own rows, where `private.can_write_progress` allows                  |
+| `learner_tracks`                           | own; staff                                                      | none                                                                 |
+| `school_invite_declines`                   | own; staff (never the school)                                   | none (`learner_decline_school_link`)                                 |
 | `plans`                                    | anyone (active); staff all                                      | none                                                                 |
 | `learner_subscriptions`                    | own; staff                                                      | none                                                                 |
 | `school_subscriptions`                     | the school owner; staff                                         | none                                                                 |
@@ -116,22 +144,24 @@ Errors: `42501` refused (wrong caller), `P0001` a business rule (`admin_limit`,
 
 ## Where people use it
 
-| Page                           | Who                                                 | What                                                                          |
-| ------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Account menu (top bar)         | any signed-in learner                               | their school until when; schools waiting for them (Join, No thanks); sign out |
-| `/school`, `/school/:schoolId` | school owner, school admins, staff                  | students by branch with progress; team and branches (owner, staff)            |
-| `/console`                     | DriveRush su and admin (password or Google session) | schools, owners, status; staff roles (su)                                     |
+| Page                           | Who                                                 | What                                                                                                                                |
+| ------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Account menu (top bar)         | any signed-in learner                               | their passes and which one to play; their schools; schools waiting for them (Join opens the school's checkout, No thanks); sign out |
+| `/school`, `/school/:schoolId` | school owner, school admins, staff                  | students by branch with progress; team and branches (owner, staff)                                                                  |
+| `/console`                     | DriveRush su and admin (password or Google session) | schools, owners, status; staff roles (su)                                                                                           |
 
 Progress rows (`learner_progress.data`) hold `{ "json": <the store's saved
-value> }`, the localStorage value of that store. The app syncs them
-(`app/lib/progress/`); `app/database/schools/progress-summary.ts` reads them for the
-dashboard.
+value> }`, the localStorage value of that store, one row per track and store.
+The app syncs them (`app/lib/progress/`: the board on the chosen track, the
+rest on the own track); `app/database/schools/progress-summary.ts` reads them
+for the dashboard.
 
 ## Trying it locally
 
 `npm run db:reset` gives the test personas, and `npm run db:seed` the full
-demo: 6 schools, their owners and admins, and learners in every link state
-(pending, active, choosing, switched, declined, released, moved, expired,
-renewed, paid through the school, own pass, free). Every account's password is
+demo: 6 schools, their owners and admins, and learners in every state
+(invited, paid one school, paid two schools with the second in use, said no
+to one, released, moved, pass ended and view only, renewed, own pass then
+invited, free). Every account's password is
 `driverush-local-1`. The table of who is who, and how to add your own su
 (`SEED_SU_EMAIL` in `.env.local`), is in `seed/README.md`.

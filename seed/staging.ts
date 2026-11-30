@@ -10,15 +10,15 @@
  *
  *   - DriveRush su and admin;
  *   - Staging Driving School: handed over, public (logo, profile, two open
- *     branches), a branch admin, learners who joined, one waiting with no
- *     account, one with an account waiting for their yes;
+ *     branches), a branch admin, learners invited with an account (they join
+ *     by paying, owner 2026-11-30), one invited with no account;
  *   - Staging Second School: handed over, one branch, so one learner can
  *     choose between two schools;
  *   - Staging Setup School: being set up by staff, no owner, an admin held.
  *
  * No bank and no payments: in staging, an owner sends a Paystack TEST bank
- * and staff approve it in the console, then learners pay with Paystack's
- * test cards. Run it again at any time: what exists is left as it is.
+ * and staff approve it in the console, then learners join by paying with
+ * Paystack's test cards (the real flow: nobody is enrolled by the seed). Run it again at any time: what exists is left as it is.
  * `--remove` takes out everything it made.
  *
  * Safety:
@@ -265,8 +265,9 @@ async function seed(
     second.branches.get("Mombasa Road")!,
     PEOPLE.chooser,
   );
-  // They sign up after the school added them: the joined ones start on
-  // their own (one school waiting), the chooser waits on two.
+  // They sign up after the school added them; nothing starts by itself
+  // (owner, 2026-11-30): each joins by paying, once the school's test bank
+  // is live.
   for (const email of [PEOPLE.joined1, PEOPLE.joined2, PEOPLE.chooser]) {
     await account(service, email, s.password);
   }
@@ -281,17 +282,23 @@ async function seed(
       email: PEOPLE.heldAdmin,
       who: "held admin, Staging Setup School (no account)",
     },
-    { email: PEOPLE.joined1, who: "learner, joined (Westlands)" },
-    { email: PEOPLE.joined2, who: "learner, joined (Thika Road)" },
+    {
+      email: PEOPLE.joined1,
+      who: "learner, invited (Westlands), pays to join",
+    },
+    {
+      email: PEOPLE.joined2,
+      who: "learner, invited (Thika Road), pays to join",
+    },
     { email: PEOPLE.waiting, who: "learner, invited, no account" },
     {
       email: PEOPLE.saysYes,
-      who: "learner, has an account, waiting for their yes",
+      who: "learner, has an account, invited (Thika Road)",
     },
     { email: PEOPLE.chooser, who: "learner, two schools waiting" },
   ]);
   console.log(
-    "Every staging account's password is STAGING_SEED_PASSWORD. No bank or payments: send a Paystack test bank as the owner, approve it as staff.",
+    "Every staging account's password is STAGING_SEED_PASSWORD. No bank or payments: send a Paystack test bank as the owner, approve it as staff, then learners join by paying with a test card.",
   );
 }
 

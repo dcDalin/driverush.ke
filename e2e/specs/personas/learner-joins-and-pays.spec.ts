@@ -1,16 +1,17 @@
 /**
- * Learners, and the money that follows them:
+ * Learners, and the money that follows them (owner, 2026-11-30: a learner
+ * joins a school by paying its pass):
  *
- *   - someone with an account says yes to a school before it sees them;
- *   - two schools add someone before they sign up: they choose, then leave;
- *   - a learner pays the school's price on (fake) Paystack: the pass opens
- *     level 17, the owner's Money page shows the sale and both fees, the
- *     console's books balance, and a payout reaches both ledgers;
+ *   - someone with an account joins a school from its invite by paying its
+ *     price on (fake) Paystack: the pass opens level 17, the board wears the
+ *     school's cars, the owner's Money page shows the sale and both fees,
+ *     the console's books balance, and a payout reaches both ledgers;
+ *   - two schools add someone: they say no to one, join the other, leave;
+ *   - a learner with their own pass is told of it, pays a school too, and
+ *     switches between the two passes;
  *   - DriveRush su refunds one of DriveRush's own passes: it ends, and the
  *     books post it. A pass bought through a school has no Refund.
  */
-import type { Page } from "@playwright/test";
-
 import { freshEmail, signUp } from "../../support/flows";
 import {
   expect,
@@ -19,22 +20,11 @@ import {
   schoolId,
   test,
 } from "../../support/personas";
-import { addStudent } from "../../support/school-flows";
-
-/** On Paystack's (fake) page, pay; back on /pass/done. */
-async function payOnPaystack(page: Page) {
-  await expect(
-    page.getByRole("heading", { name: "Fake Paystack" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /^Pay KES/ }).click();
-  await expect(
-    page.getByRole("heading", { name: "You have the full course" }),
-  ).toBeVisible();
-}
+import { addStudent, payOnPaystack } from "../../support/school-flows";
 
 test.describe.configure({ mode: "serial" });
 
-test("an existing learner says yes, pays the school's price, and the books follow", async ({
+test("an existing learner joins by paying the school's price, and the books follow", async ({
   as,
   browser,
   baseURL,
@@ -67,18 +57,27 @@ test("an existing learner says yes, pays the school's price, and the books follo
   await expect(
     learner.getByText(/Heltz Driving Academy.*added you/),
   ).toBeVisible();
-  await learner.getByRole("button", { name: "Join" }).click();
-  // The lasting state, not the toast (it fades).
-  await expect(learner.getByText(/With Heltz Driving Academy/)).toBeVisible();
-
-  // They pay Heltz's price: KES 700.
-  await learner.goto("/pass");
+  // Join is the school's checkout: they pay Heltz's price, KES 700.
+  await learner.getByRole("link", { name: "Join" }).click();
+  await expect(
+    learner.getByText("Through Heltz Driving Academy", { exact: true }),
+  ).toBeVisible();
   await learner.getByRole("button", { name: "Pay KES 700" }).click();
   await payOnPaystack(learner);
+  await learner.goto("/account/schools");
+  await expect(learner.getByText(/With Heltz Driving Academy/)).toBeVisible();
   await learner.goto("/model-town-board/play?level=watch-first-exit");
   await expect(
     learner.getByRole("heading", { name: "Level 17 needs a pass" }),
   ).toHaveCount(0);
+  // The board wears the school's cars.
+  await expect(learner.getByText(/Board by Heltz/)).toBeVisible();
+  const { data: enrolled } = await db
+    .from("school_student_links")
+    .select("status")
+    .eq("email", email)
+    .single();
+  expect(enrolled?.status).toBe("active");
 
   // The owner's statement: 700 paid, DriveRush 300, Paystack's fee, the rest theirs.
   await owner.goto(`${base}/money`);
@@ -112,10 +111,11 @@ test("an existing learner says yes, pays the school's price, and the books follo
   await expect(su.getByText("Debits equal credits")).toBeVisible();
 });
 
-test("someone two schools added chooses one, then leaves it", async ({
+test("someone two schools added says no to one, joins the other, then leaves it", async ({
   as,
   browser,
   baseURL,
+  db,
 }) => {
   const email = freshEmail("chooser");
   await addStudent(
@@ -135,29 +135,87 @@ test("someone two schools added chooses one, then leaves it", async ({
   await signUp(learner, email);
   await learner.goto("/account/schools");
   // Two waiting: neither starts on its own.
-  await expect(learner.getByRole("button", { name: "Join" })).toHaveCount(2);
+  await expect(learner.getByRole("link", { name: "Join" })).toHaveCount(2);
   await learner
-    .locator("div", { hasText: /^Top Gear Driving School/ })
-    .getByRole("button", { name: "Join" })
+    .locator("div", { hasText: /^Heltz Driving Academy/ })
+    .getByRole("button", { name: "No thanks" })
     .first()
     .click();
+  await expect(learner.getByRole("link", { name: "Join" })).toHaveCount(1);
+  // Heltz is never told: to the school the invite is still waiting.
+  const { data: heltzInvite } = await db
+    .from("school_student_links")
+    .select("status, user_id")
+    .eq("email", email)
+    .eq("school_id", await schoolId("heltz"))
+    .single();
+  expect(heltzInvite).toEqual({ status: "pending", user_id: null });
+
+  await learner.getByRole("link", { name: "Join" }).click();
+  await learner
+    .getByRole("button", { name: /^Pay KES/ })
+    .first()
+    .click();
+  await payOnPaystack(learner);
+  await learner.goto("/account/schools");
   await expect(learner.getByText(/With Top Gear Driving School/)).toBeVisible();
 
-  await learner.getByRole("button", { name: "Leave this school" }).click();
+  await learner.getByRole("button", { name: "Leave" }).click();
   await learner
     .getByRole("alertdialog")
     .getByRole("button", { name: "Leave the school" })
     .click();
-  // The lasting state: no school this month; Heltz's invite still waits.
-  await expect(
-    learner.getByRole("button", { name: "Leave this school" }),
-  ).toHaveCount(0);
-  await expect(
-    learner.getByText(/Heltz Driving Academy.*added you/),
-  ).toBeVisible();
   await expect(learner.getByText(/With Top Gear Driving School/)).toHaveCount(
     0,
   );
+  await expect(
+    learner.getByText(/Heltz Driving Academy.*added you/),
+  ).toHaveCount(0);
+});
+
+test("a learner with their own pass is told of it, pays a school too, and switches", async ({
+  as,
+  browser,
+  baseURL,
+}) => {
+  const email = freshEmail("two-passes");
+  const learner = await (await browser.newContext({ baseURL })).newPage();
+  await learner.goto("/guides");
+  await signUp(learner, email);
+  await learner.goto("/pass");
+  await learner.getByRole("button", { name: "Pay KES 1,000" }).click();
+  await payOnPaystack(learner);
+
+  await addStudent(
+    await as("owner@heltz.test"),
+    `/school/${await schoolId("heltz")}`,
+    email,
+    "Nairobi CBD",
+  );
+  await learner.goto("/account/schools");
+  await learner.getByRole("link", { name: "Join" }).click();
+  await expect(
+    learner.getByText(/You already have your own pass that ends in 60 days/),
+  ).toBeVisible();
+  await learner.getByRole("button", { name: "Pay KES 700" }).click();
+  await payOnPaystack(learner);
+
+  // Two passes: the new one is in use; the switcher brings the other back.
+  await learner.goto("/model-town-board/levels");
+  await expect(
+    learner.getByRole("button", { name: /Playing on: Heltz Driving Academy/ }),
+  ).toBeVisible();
+  await learner
+    .getByRole("button", { name: /Playing on: Heltz Driving Academy/ })
+    .click();
+  await learner.getByRole("menuitem", { name: /My own progress/ }).click();
+  await learner
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Switch" })
+    .click();
+  await expect(
+    learner.getByRole("button", { name: /Playing on: My own progress/ }),
+  ).toBeVisible({ timeout: 15_000 });
 });
 
 test("su refunds DriveRush's own pass; a school pass has no refund", async ({
@@ -189,5 +247,7 @@ test("su refunds DriveRush's own pass; a school pass has no refund", async ({
 
   // A payment through a school opens the school, never a refund.
   await su.goto("/console/payments?pq=heltz");
-  await expect(su.getByRole("link", { name: "Refund" })).toHaveCount(0);
+  await expect(
+    su.getByRole("link", { name: "Refund", exact: true }),
+  ).toHaveCount(0);
 });

@@ -72,11 +72,13 @@ async function main() {
   await step("test fixture (local_demo.sql)", () => seedFixture(ROOT));
   const su = await step("your su", () => seedOwnerSu());
   const schools = await step("schools, branches, admins", () => seedSchools());
-  const learners = await step("learners", () => seedLearners(schools));
-  const rows = await step("progress", () => seedProgress(learners));
+  // Profiles first: a school sells passes only once it is public, and
+  // learners join schools by paying them (owner, 2026-11-30).
   const media = await step("profiles, liveries, sponsorships", () =>
     seedMedia(ROOT),
   );
+  const learners = await step("learners", () => seedLearners(schools));
+  const rows = await step("progress", () => seedProgress(learners));
   const big = await step("big schools, and one being set up", () =>
     seedBigSchools(),
   );

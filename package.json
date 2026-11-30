@@ -1,6 +1,9 @@
 {
   "name": "driverush-ke",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "type": "module",
   "scripts": {
     "build:cars": "node scripts/build-real-cars.mjs && node scripts/build-car-wrap.mjs && node scripts/finish-cars.mjs",

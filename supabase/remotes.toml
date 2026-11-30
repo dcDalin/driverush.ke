@@ -1,0 +1,64 @@
+# The hosted projects' settings (owner, 2026-11-30: GitHub deploys them).
+#
+# Never read locally. `.github/workflows/deploy.yml` appends this file to
+# config.toml with envsubst, which fills in the two project refs from the
+# GitHub variables STAGING_PROJECT_REF and PRODUCTION_PROJECT_REF, then runs
+# `supabase config push`. Each hosted project gets everything in config.toml
+# (Auth's email rules, code length, passwords, the three templates, the
+# access-token hook, TOTP off, the API's `public` schema, the school-media
+# bucket) with these overrides on top. A remote block needs a real project
+# ref, so the local stack never loads this file: config.toml stays valid
+# without the variables.
+#
+# Secrets stay out of the repo: `env(...)` is read from the deploy job's
+# environment (GitHub environment secrets, docs/deploying.md).
+
+[remotes.staging]
+project_id = "${STAGING_PROJECT_REF}"
+
+[remotes.staging.auth]
+site_url = "https://staging.driverush.ke"
+additional_redirect_urls = ["https://staging.driverush.ke/**"]
+
+# Sign-up and password codes go through Resend, not Supabase's own sender
+# (which only reaches the project's team, a few an hour).
+[remotes.staging.auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_SMTP_PASSWORD)"
+admin_email = "env(AUTH_EMAIL_FROM)"
+sender_name = "DriveRush"
+
+[remotes.staging.auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_OAUTH_CLIENT_ID)"
+secret = "env(GOOGLE_OAUTH_SECRET)"
+redirect_uri = ""
+url = ""
+skip_nonce_check = false
+
+[remotes.production]
+project_id = "${PRODUCTION_PROJECT_REF}"
+
+[remotes.production.auth]
+site_url = "https://driverush.ke"
+additional_redirect_urls = ["https://driverush.ke/**", "https://www.driverush.ke/**"]
+
+[remotes.production.auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_SMTP_PASSWORD)"
+admin_email = "env(AUTH_EMAIL_FROM)"
+sender_name = "DriveRush"
+
+[remotes.production.auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_OAUTH_CLIENT_ID)"
+secret = "env(GOOGLE_OAUTH_SECRET)"
+redirect_uri = ""
+url = ""
+skip_nonce_check = false

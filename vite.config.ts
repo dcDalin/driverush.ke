@@ -59,6 +59,9 @@ function boardOfflineList(): Plugin {
  * is building, or `dev`. Set on `process.env` here because Vite reads `VITE_*`
  * variables from it after loading this file.
  */
+/** Which deploy this is, for analytics (`app/lib/posthog.ts`). */
+process.env.VITE_APP_ENV ??= process.env.VERCEL_ENV ?? "";
+
 process.env.VITE_APP_VERSION ??= (
   process.env.VERCEL_GIT_COMMIT_SHA ?? "dev"
 ).slice(0, 7);

@@ -82,31 +82,21 @@ export type MyPassOffer = {
   price_kes: number;
   branch_id: string;
   branch_name: string;
-  /** Their current school (else a school waiting for them). */
+  /** Enrolled with this school already (else it is waiting for them). */
   linked: boolean;
+  /** The invite or enrolment: what the checkout pays for. */
+  link_id: string;
+  /** Their track for this school, if they ever paid it. */
+  track_id: string | null;
+  /** When that track's passes run out (past once ended). */
+  track_ends_at: string | null;
 };
 
-/** The schools the learner can pay through without a code. */
+/** The schools the learner can pay through without a code: invites and enrolments. */
 export async function listMyPassOffers(
   supabase: TypedSupabaseClient,
 ): Promise<MyPassOffer[]> {
-  return orThrow(await supabase.rpc("my_pass_offers"));
-}
-
-/** Whether the learner has ever had a pass (an extension needs one). */
-export async function hasHadPass(
-  supabase: TypedSupabaseClient,
-  userId: string,
-): Promise<boolean> {
-  const rows = orThrow(
-    await supabase
-      .from("learner_subscriptions")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("status", "active")
-      .limit(1),
-  );
-  return rows.length > 0;
+  return orThrow(await supabase.rpc("my_pass_offers")) as MyPassOffer[];
 }
 
 export type StartedCheckout = {
@@ -123,11 +113,17 @@ export type StartedCheckout = {
 /** A pending payment for the caller, amounts worked out by the database. */
 export async function startPassCheckout(
   supabase: TypedSupabaseClient,
-  input: { plan: PassPlan; schoolCode?: string; branchId?: string },
+  input: {
+    plan: PassPlan;
+    linkId?: string;
+    schoolCode?: string;
+    branchId?: string;
+  },
 ): Promise<Result<StartedCheckout>> {
   const result = toResult(
     await supabase.rpc("start_pass_checkout", {
       p_plan_code: input.plan,
+      p_link_id: input.linkId || undefined,
       p_school_code: input.schoolCode || undefined,
       p_branch_id: input.branchId || undefined,
     }),

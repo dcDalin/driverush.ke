@@ -136,7 +136,7 @@ export async function listOpenStudentLinks(
     await supabase
       .from("school_student_links")
       .select(
-        "id, email, status, branch_id, starts_at, ends_at, added_at, expires_at, sent_count, last_sent_at",
+        "id, email, status, branch_id, starts_at, added_at, expires_at, sent_count, last_sent_at",
       )
       .eq("school_id", schoolId)
       .in("status", ["pending", "active"])

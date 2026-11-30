@@ -68,13 +68,15 @@ schema_paths = [
   './schemas/billing/enums/billing_enums.sql',
   './schemas/billing/tables/plans.sql',
   './schemas/billing/tables/payments.sql',
+  './schemas/billing/tables/learner_tracks.sql',
   './schemas/billing/tables/learner_subscriptions.sql',
   './schemas/billing/tables/school_subscriptions.sql',
   './schemas/billing/tables/school_payment_settings.sql',
 
-  # students: a school's link to a learner, by email (free; a pass unlocks)
+  # students: a school's invite to a learner, by email; enrolled once paid
   './schemas/students/enums/student_enums.sql',
   './schemas/students/tables/school_student_links.sql',
+  './schemas/students/tables/school_invite_declines.sql',
 
   # progress: the learner's saved progress, one row per app store
   './schemas/progress/tables/learner_progress.sql',
@@ -89,6 +91,7 @@ schema_paths = [
   './schemas/schools/functions/school_access.sql',
   './schemas/schools/functions/admin_limit.sql',
   './schemas/students/functions/link_lifecycle.sql',
+  './schemas/billing/functions/learner_tracks.sql',
   './schemas/profiles/functions/match_pending_invites.sql',
   './schemas/profiles/functions/handle_auth_users.sql',
   './schemas/profiles/functions/grant_platform_role.sql',

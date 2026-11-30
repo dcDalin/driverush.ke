@@ -2,7 +2,8 @@
 -- FUNCTIONS: keeping profiles in step with auth.users
 -- ===================================================
 
--- A new account gets its profile and the `user` role. If it arrives
+-- A new account gets its profile, the `user` role and its own progress
+-- track (owner, 2026-11-30). If it arrives
 -- confirmed (Google, or created confirmed by an admin), invites match now.
 --
 -- Access:  trigger
@@ -27,6 +28,7 @@ begin
   );
 
   insert into public.user_roles (user_id, role) values (new.id, 'user');
+  perform private.ensure_own_track(new.id);
 
   if new.email_confirmed_at is not null then
     perform private.match_pending_invites(new.id);
@@ -66,6 +68,6 @@ grant execute on function private.handle_new_user() to service_role;
 grant execute on function private.handle_auth_user_updated() to service_role;
 
 comment on function private.handle_new_user() is
-  'Trigger: a new account gets a profile and the user role; a confirmed one matches its invites.';
+  'Trigger: a new account gets a profile, the user role and its own track; a confirmed one matches its invites.';
 comment on function private.handle_auth_user_updated() is
   'Trigger: keeps profiles.email in step and matches invites when an email is confirmed.';

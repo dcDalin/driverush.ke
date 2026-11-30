@@ -105,19 +105,19 @@ one shows a link state:
 
 | State                                      | Learners                                            |
 | ------------------------------------------ | --------------------------------------------------- |
-| active, matched when they signed up        | cynthia, david, joy, lilian, samuel, victor, winnie |
-| active, paid for a pass through the school | achieng (Blixen), moses (AA)                        |
-| active, had an account first               | baraka, kevin, nafula, tabitha                      |
-| pending, no account yet                    | faith (Blixen), ruth (AA)                           |
+| paid, signed up after the invite           | cynthia, david, joy, lilian, samuel, victor, winnie |
+| paid through the school                    | achieng (Blixen), moses (AA)                        |
+| paid, had an account first                 | baraka, kevin, nafula, tabitha                      |
+| invited, no account yet                    | faith (Blixen), ruth (AA)                           |
 | invite cancelled by the school             | queen                                               |
-| choosing between two schools               | zawadi (Blixen / AA), brenda (Petanns / AA)         |
-| switched school (accepted the second)      | collins (AA Nakuru, then Petanns' head office)      |
-| declined a second school                   | diana (stays at Blixen Yaya)                        |
-| released by the school                     | omar                                                |
+| two invites, paid neither yet              | zawadi (Blixen / AA), brenda (Petanns / AA)         |
+| paid two schools (two passes, two tracks)  | collins (AA Nakuru, then Petanns' head office)      |
+| paid, said no to a second school privately | diana (Blixen Yaya; AA sees the invite waiting)     |
+| released by the school (keeps the pass)    | omar                                                |
 | moved to another branch                    | halima (Blixen Kilimani, then Yaya)                 |
-| month ran out                              | george, yusuf                                       |
-| month ran out, then added again            | purity                                              |
-| own pass, then added by a school           | ian                                                 |
+| school pass ended (view only)              | george, yusuf                                       |
+| paid the school twice (renewed)            | purity                                              |
+| own pass, then invited by a school         | ian                                                 |
 | own pass, no school (sponsor cars)         | edwin, grace                                        |
 | free account (rotating sponsors)           | hassan, irene, kelvin, mercy                        |
 
@@ -144,14 +144,8 @@ show empty rows too. Every run gives the same people and the same numbers.
 5. **Schools** (`src/steps/schools.ts`). The su creates each school, and the
    owner adds its branches and admins. Every call is signed in as that
    person, so the functions' own guards run.
-6. **Learners** (`src/steps/learners.ts`). The branch admin (or the owner)
-   adds each learner, then the learner signs up, accepts or declines.
-   Accounts come from the auth admin API, so the sign-up trigger matches
-   invites as it would for real. Only the passing of time is SQL: a month
-   that ran out is back-dated.
-7. **Progress** (`src/steps/progress.ts`) writes rows in the app's
-   `{ json: ... }` shape.
-8. **Profiles, liveries, sponsorships** (`src/steps/media.ts`).
+6. **Profiles, liveries, sponsorships** (`src/steps/media.ts`), before
+   the learners: a school sells passes only once it is public.
    - First it removes the last run's folders from the `school-media` bucket:
      a reset gives every school a new id.
    - Then, for each of the six schools:
@@ -169,6 +163,15 @@ show empty rows too. Every run gives the same people and the same numbers.
      them), Top Gear's 26 (its "Thika Road" is the Roasters branch), Blixen's
      3, Petanns' head office and Stega's 5. AA names no driving branches, so
      its branches say "demo branch" and their phones are made up.
+7. **Learners** (`src/steps/learners.ts`). The branch admin (or the owner)
+   invites each learner, then the learner signs up, says no thanks, or pays
+   the school's pass to join (owner, 2026-11-30), as they would from `/pass`;
+   the payment is settled as the webhook does. Accounts come from the auth
+   admin API. Only the passing of time is SQL: a pass that ran out is
+   back-dated.
+8. **Progress** (`src/steps/progress.ts`) writes rows in the app's
+   `{ json: ... }` shape: every store on the learner's own track, the board
+   also on each school track.
 
 Snaplet is used only for the reset. Nothing is generated at random, and
 Copycat is not used.
@@ -200,9 +203,9 @@ sends no email.
 
 - DriveRush su and admin.
 - **Staging Driving School:** handed over and public (logo, profile, two
-  branches), with a branch admin and learners in each state: joined,
-  invited with no account, has an account and waiting for their yes, and
-  choosing between two schools.
+  branches), with a branch admin and learners invited with an account (they
+  join by paying with a Paystack test card once the school's test bank is
+  live), one invited with no account, and one invited by two schools.
 - **Staging Second School:** handed over, one branch.
 - **Staging Setup School:** being set up, no owner, an admin held.
 

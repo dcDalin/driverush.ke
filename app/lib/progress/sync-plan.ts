@@ -5,8 +5,9 @@
  *   - Only the phone has it: upload it.
  *   - Only the account has it: bring it down.
  *   - Both, and they differ:
- *       - this phone was already syncing for this account, so the phone's
- *         copy is the newer one: upload it;
+ *       - this phone was already syncing for this account (and, for the
+ *         board, for this track), so the phone's copy is the newer one:
+ *         upload it;
  *       - otherwise (first sign-in on this phone): the account wins and the
  *         phone's copy is replaced.
  *   - Old progress set aside before accounts (legacy) fills a store only when
@@ -58,7 +59,11 @@ export function planSync(input: {
   local: Partial<Record<ProgressStore, string>>;
   cloud: Partial<Record<ProgressStore, string>>;
   legacy: Partial<Record<ProgressStore, string>>;
-  alreadySyncing: boolean;
+  /**
+   * Whether this phone was already syncing each store for this account (and,
+   * for a store kept per track, for this track): one answer for all, or per store.
+   */
+  alreadySyncing: boolean | Partial<Record<ProgressStore, boolean>>;
 }): SyncPlan {
   const actions = {} as Record<ProgressStore, StoreAction>;
   const writes: SyncPlan["writes"] = {};
@@ -80,7 +85,11 @@ export function planSync(input: {
       actions[store] = "upload";
     } else if (sameValue(local, cloud)) {
       actions[store] = "none";
-    } else if (input.alreadySyncing) {
+    } else if (
+      typeof input.alreadySyncing === "boolean"
+        ? input.alreadySyncing
+        : input.alreadySyncing[store] === true
+    ) {
       actions[store] = "upload";
     } else {
       actions[store] = "download";
@@ -115,4 +124,26 @@ export function fromRow(data: unknown): string | null {
   if (!data || typeof data !== "object" || !("json" in data)) return null;
   const json = (data as { json: unknown }).json;
   return typeof json === "string" ? json : JSON.stringify(json);
+}
+
+/**
+ * A track's board brought down over the phone's: the board's own settings
+ * (sound, quality) belong to the phone, not the track, so they are kept.
+ */
+export function keepBoardSettings(
+  next: string,
+  current: string | undefined,
+): string {
+  if (current == null) return next;
+  try {
+    const was = JSON.parse(current) as { state?: { settings?: unknown } };
+    const now = JSON.parse(next) as { state?: Record<string, unknown> };
+    if (was?.state?.settings === undefined || !now?.state) return next;
+    return JSON.stringify({
+      ...now,
+      state: { ...now.state, settings: was.state.settings },
+    });
+  } catch {
+    return next;
+  }
 }

@@ -41,6 +41,7 @@ $$;
 
 insert into public.school_payment_settings (school_id, code, price_kes, paystack_subaccount_code, bank_label) values
   (pg_temp.w('school_a')::uuid, 'LEDGA', 1000, 'ACCT_ledger_a', 'Equity ••4321');
+select tests.make_ready(pg_temp.w('school_a')::uuid);
 
 create temp table refs (k text primary key, ref text);
 insert into refs values

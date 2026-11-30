@@ -111,8 +111,8 @@ Two kinds of email land in Mailpit at http://127.0.0.1:54724:
 
 - **Sign-in codes** (confirm an email, replace a password): Supabase Auth
   sends them, from `supabase/templates/`.
-- **DriveRush's own emails** (invites, hand-overs, bank decisions, month
-  reminders): `app/lib/email/send.server.ts` sends them to `MAILPIT_URL`
+- **DriveRush's own emails** (invites, hand-overs, bank decisions):
+  `app/lib/email/send.server.ts` sends them to `MAILPIT_URL`
   while `RESEND_API_KEY` is empty. With neither set, nothing is sent and the
   server logs `[email] not sent (no RESEND_API_KEY)`.
 
@@ -196,81 +196,37 @@ push to main:
 
 ## 3. Going live (the hosted cutover)
 
-This happens once. Until it does, production has accounts off and the board
-shows plain cars. The parts for the pictures and the money have their own
-lists: [media.md](media.md#the-hosted-cutover-one-time) and
-[payments.md](payments.md#setting-it-up-for-real). This is the whole order.
+Staging first, then production, both deployed from GitHub (owner,
+2026-11-30): a push to `staging` or `main` that passes CI runs
+`.github/workflows/deploy.yml`, which pushes the migrations, then Auth's
+settings (`supabase/config.toml` with `supabase/remotes.toml`), then the
+site. Every account, key and setting each environment needs, and where it
+goes, is in [deploying.md](../deploying.md). The parts for the pictures and
+the money have their own lists: [media.md](media.md#the-hosted-cutover-one-time)
+and [payments.md](payments.md#setting-it-up-for-real).
 
-### 3.1 The Supabase project
+### 3.1 The Supabase projects
 
-1. **Create the project** in the Supabase dashboard, in the region nearest
-   Kenya.
-2. **Push the schema.** `supabase/migrations/` holds two files: the baseline
-   (every schema file, the `school-media` bucket included) and the reference
-   plans. `supabase db push` runs no seeds; never pass `--include-seed`.
+`supabase db push` runs no seeds, and the deploy never passes
+`--include-seed`. The first push to a hosted project ends the one-baseline
+rule: from then on every schema change is a new migration
+([changing-things.md](changing-things.md#1-the-schema-change-loop)), and
+`npm run db:baseline` is never run again. A few switches are dashboard only
+(Realtime's public access off, leaked password protection on):
+[deploying.md](../deploying.md#1-supabase-both-projects-exist).
 
-   ```bash
-   npx supabase link --project-ref <project-ref>
-   ```
+### 3.2 Vercel and the nightly job
 
-   ```bash
-   npx supabase db push
-   ```
-
-   From here on, every schema change is a new migration
-   ([changing-things.md](changing-things.md#1-the-schema-change-loop)), and
-   `npm run db:baseline` is never run again.
-
-3. **Auth, URLs.** Site URL `https://driverush.ke`; redirect URLs
-   `https://driverush.ke/**` (Google returns to `/auth/callback`).
-4. **Auth, email.** Confirm email on, 6-digit codes, passwords of 8 or more
-   with letters and digits, as in `supabase/config.toml`. Paste the three
-   templates from `supabase/templates/` (`confirmation.html`, `recovery.html`,
-   `magic_link.html`) with the subjects in `config.toml`. Set a custom SMTP
-   sender (Resend offers one), because the built-in sender is only for
-   trying a project out.
-5. **Auth, the hook.** Turn on the custom access token hook and point it at
-   `public.custom_access_token_hook`. Without it no session carries a
-   `user_role`, and nobody reaches the console.
-6. **Auth, Google.** Paste the prod OAuth client's keys into the Google
-   provider, add `https://<project-ref>.supabase.co/auth/v1/callback` to that
-   client in Google Cloud, and publish its consent screen (it needs the
-   Branding page first).
-7. **Auth, safety.** Turn on leaked password protection, and settle the MFA
-   options, so the hosted advisors stay clean
-   (`supabase/schemas/README.md`).
-8. **Realtime.** Turn "Allow public access" off: only private channels.
-9. **Storage.** The `school-media` bucket comes with the baseline
-   (`supabase/schemas/storage/school_media_bucket.sql`). Leave image
-   transformation off: it is billed per request.
-10. **The API.** Expose the `public` schema only, as `config.toml` does.
-
-### 3.2 Vercel
-
-Set these in Production. `VITE_` settings are read at build time, so
-changing one needs a redeploy.
-
-| Setting                                                     | Value                                                                   |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `SUPABASE_URL`, `VITE_SUPABASE_URL`                         | the project URL                                                         |
-| `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY` | the publishable key                                                     |
-| `SUPABASE_SERVICE_ROLE_KEY`                                 | the service role key (server only: logos, webhooks, the nightly job)    |
-| `VITE_AUTH_GOOGLE`                                          | `on`                                                                    |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                         | 32 or more random characters each                                       |
-| `APP_ORIGIN`                                                | `https://driverush.ke` (every email link and Paystack's return address) |
-| `CRON_SECRET`                                               | 16 or more characters, for `/api/cron/nightly`                          |
-| `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`            | live keys (test keys in Preview)                                        |
-| `RESEND_API_KEY`, `EMAIL_FROM`, `STAFF_ALERT_EMAIL`         | the Resend key, a sender on the verified domain, where bank alerts go   |
-| `VITE_PASSES`                                               | empty until launch day, then `on`                                       |
-
-Never set `MAILPIT_URL` or `PAYSTACK_API_BASE` in Vercel.
+The settings per environment are in
+[deploying.md](../deploying.md#5-vercel-project-driverush-ke). `VITE_`
+settings are read at build time, so changing one needs a new deploy.
 
 **The nightly job.** `vercel.json` has Vercel Cron call `/api/cron/nightly`
-at 03:00 UTC (06:00 in Nairobi) with `Authorization: Bearer <CRON_SECRET>`.
-It sends the month-ending reminders, imports Paystack's payouts of the last
-7 days and earns each running pass's revenue for the day
-(`app/routes/api/cron.nightly.ts`). Every part can run twice safely. To run
-it by hand:
+at 03:00 UTC (06:00 in Nairobi) with `Authorization: Bearer <CRON_SECRET>`,
+on production only. It asks Paystack again about payments still pending
+after half an hour, imports Paystack's payouts of the last 7 days and earns
+each running pass's revenue for the day (`app/routes/api/cron.nightly.ts`).
+Every part can run twice safely. To run it by hand (staging has no cron):
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/nightly
@@ -278,11 +234,13 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://driverush.ke/api/cron/night
 
 ### 3.3 Paystack and Resend
 
-- **Paystack:** live keys, the webhook URL
-  `https://driverush.ke/api/webhooks/paystack`, M-PESA and card, then a
-  test-mode rehearsal ([payments.md](payments.md#setting-it-up-for-real)).
-- **Resend:** verify the `driverush.ke` domain, then set the three settings
-  above. A failed email never undoes a change.
+- **Paystack:** test keys and the staging webhook for staging, live keys and
+  the production webhook for production, M-PESA and card, then the
+  test-mode rehearsal on staging
+  ([payments.md](payments.md#setting-it-up-for-real)).
+- **Resend:** the `driverush.ke` domain is verified; each environment has its
+  key. Supabase's sign-up and password codes go through Resend's SMTP too. A
+  failed email never undoes a change.
 
 ### 3.4 Staff
 
@@ -322,14 +280,14 @@ text, and an open branch (`private.is_active_school`).
       school-media files answering `cache-control: max-age=31536000`.
 - [ ] A new account confirms its email with a code from the live templates.
 - [ ] Staff sign in with a password and with Google and reach `/console`.
-- [ ] An owner's dashboard updates by itself when a student joins.
-- [ ] The test-mode rehearsal settled one payment once and Paystack shows
-      the split.
+- [ ] An owner's dashboard updates by itself when a student pays to join.
+- [ ] The test-mode rehearsal on staging settled one payment once, the
+      learner wore the school's cars, and Paystack shows the split.
 - [ ] The first nightly run answers `{ ok: true }` in the Vercel logs.
 - [ ] The first live payout matches the bank statement (settlement units
       are read as subunits and are not yet confirmed).
 - [ ] Set `VITE_PASSES=on` and redeploy, once the site's "free" copy is
-      changed.
+      changed. Until then no school can enrol anyone: joining is paying.
 
 ## 4. Watching it
 
@@ -367,9 +325,11 @@ The board found no live livery it may show. In order:
 3. Is the list stale? The server keeps it 5 minutes and the CDN keeps
    `/api/board-schools` as long; an installed app refreshes after 10. Wait,
    or restart the dev server.
-4. Is the learner's tier right? A paid learner with no school sees sponsor
-   schools take turns; a learner linked to a school sees only that school,
-   and nothing of it while the school is not public.
+4. Is the learner's tier right? It follows the pass they chose to play
+   (`my_entitlement()`). On their own pass, or with none, sponsor schools
+   take turns; on a school's pass with it running they see only that
+   school, and nothing of it while the school is not public. An invite or
+   an ended school pass shows no school cars.
 
 **A school does not show on the site or the board.**
 It is not ready. The owner's "Get your school ready" list and the console's
@@ -378,10 +338,23 @@ branch, or the hand-over itself. `private.is_active_school` decides;
 `app/database/schools/readiness.ts` says the same to the pages.
 
 **A learner was added but the school cannot see them.**
-An add is an invite. A learner with an account says yes from
-`/account/schools` or the account menu; only a new sign-up with exactly one
-school waiting starts on its own. An invite lapses 30 days after it was last
-sent; **Email again** renews it, up to 5 times and 10 minutes apart.
+An add is an invite, and a learner joins only by paying the school's pass
+(owner, 2026-11-30): from the email's button, or Join in the account menu
+or on `/account/schools`, both of which open `/pass?invite=`. Signing up
+joins nothing by itself. Until they pay the school sees "Waiting for them".
+A learner who said no thanks also shows as waiting: that answer is theirs
+alone (`school_invite_declines`). An invite lapses 30 days after it was last
+sent; **Email again** renews it, up to 5 times and 10 minutes apart. If Join
+says the school is not taking payments, the school is not public yet or has
+no live bank.
+
+**A learner's progress looks gone, or every level is locked.**
+Each pass keeps its own board progress, and the app loads the one the
+learner chose (`MyPasses` in the account menu, "Playing on" above the
+levels). Progress made on one school's pass is not on their own, and the
+reverse. A pass that ended opens view only: every level is walled, with
+"Renew it" and "Use my own progress". Signs, the streak and the test date
+are shared by every pass.
 
 **Emails do not arrive.**
 

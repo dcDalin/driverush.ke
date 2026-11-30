@@ -53,10 +53,42 @@ describe("env", () => {
       true,
     );
   });
-  it("refuses a public key in the secret's place", () => {
-    expect(() =>
-      paymentsEnabled({ PAYSTACK_SECRET_KEY: "pk_test_1" }),
-    ).toThrow();
+  it("ignores a public key in the secret's place: payments stay off", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(paymentsEnabled({ PAYSTACK_SECRET_KEY: "pk_test_1" })).toBe(false);
+    expect(error).toHaveBeenCalledWith(
+      "[payments] PAYSTACK_SECRET_KEY is not valid; it is ignored.",
+    );
+    error.mockRestore();
+  });
+  it("drops a malformed webhook secret and keeps the key", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const env = getPaystackEnv({
+      PAYSTACK_SECRET_KEY: "sk_test_1",
+      PAYSTACK_WEBHOOK_SECRET: "not-a-secret",
+    });
+    expect(env.webhookSecret).toBeNull();
+    error.mockRestore();
+  });
+  it("accepts a webhook secret with base64 characters", () => {
+    const secret = "whsec_Ab3+/xY9=_-z";
+    expect(
+      getPaystackEnv({
+        PAYSTACK_SECRET_KEY: "sk_test_1",
+        PAYSTACK_WEBHOOK_SECRET: secret,
+      }).webhookSecret,
+    ).toBe(secret);
+  });
+  it("treats an empty setting as unset, without logging", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(paymentsEnabled({ PAYSTACK_SECRET_KEY: "" })).toBe(false);
+    const env = getPaystackEnv({
+      PAYSTACK_SECRET_KEY: "sk_test_1",
+      PAYSTACK_WEBHOOK_SECRET: "",
+    });
+    expect(env.webhookSecret).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 });
 

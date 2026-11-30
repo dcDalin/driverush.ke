@@ -3,7 +3,7 @@
 -- ===================================================
 -- A waiting student invite or admin invite is sent at most 5 times, at
 -- least 10 minutes apart; sending renews it for 30 days. A lapsed invite is
--- not taken up at sign-up, not joinable, not counted.
+-- not offered, not joinable, not counted.
 --
 -- Everything runs in one rolled-back transaction. "Ten minutes later" is
 -- written as moving last_sent_at back.
@@ -63,8 +63,8 @@ select is(tests.sqlstate_as((select id::text from gone), format('select public.l
 
 select pg_temp.later('gone@x.test');
 select tests.run_as(pg_temp.w('owner_a'), format('select * from public.school_resend_student_invite(%L)', (pg_temp.link('gone@x.test')).id));
-select is(tests.run_as((select id::text from gone), format('select public.learner_accept_school_link(%L)', (pg_temp.link('gone@x.test')).id)),
-  '', 'sent again, it is renewed and they can join');
+select is(tests.value_as((select id::text from gone), 'select pending_invites::text from public.my_entitlement()'),
+  '1', 'sent again, it is renewed and offered to them again');
 
 -- ── An admin invite ────────────────────────────────────────────────────
 select is(tests.run_as(pg_temp.w('owner_a'), format($$select public.school_add_admin(%L, 'helper@x.test', array[%L]::uuid[])$$, pg_temp.w('school_a'), pg_temp.w('a1'))),

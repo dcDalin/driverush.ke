@@ -1,39 +1,53 @@
 /**
- * What the signed-in learner gets (`my_entitlement()` in the database).
- * Two separate things (owner, 2026-11-25):
+ * What the signed-in learner gets (`my_entitlement()` in the database), from
+ * the track they chose (owner, 2026-11-30: several passes at once, one
+ * progress track each; the learner picks which one the app loads):
  *
  *   tier         whose cars they see
- *     school     linked to a school (free for the school): that school's livery
- *     paid       a pass and no school: sponsor schools take turns
- *     free       neither: sponsor schools take turns
- *   full_access  a pass is running (bought alone or through their school):
- *                the course past the free levels opens (`~/lib/board/paywall`)
+ *     school     the chosen track is a school's and its pass runs: that school's livery
+ *     paid       the chosen track is their own and its pass runs: sponsor schools take turns
+ *     free       the chosen track's pass is not running: sponsor schools take turns
+ *   full_access  the chosen track's pass runs: the course past the free
+ *                levels opens (`~/lib/board/paywall`)
+ *   writable     the chosen track may be saved (an ended pass is read-only)
  *
- * Guests have no entitlement (null): free, no pass.
- * `hasFullAccess` is the one gate for locked content.
+ * `useTracks()` lists every track, for the pass switcher. Guests have no
+ * entitlement (null): free, no pass. `hasFullAccess` is the one gate for
+ * locked content.
  */
 import * as React from "react";
 
 import { getMyEntitlement } from "~/database/entitlement/get-my-entitlement";
-import type { Entitlement } from "~/database/types";
+import { listMyTracks } from "~/database/learner/tracks";
+import type { Entitlement, Track } from "~/database/types";
 
 import { loadClient, useSession } from "./session";
 
 const REFRESH_MS = 10 * 60 * 1000;
 
-let cache: { userId: string; value: Entitlement; at: number } | null = null;
+let cache: {
+  userId: string;
+  value: Entitlement;
+  tracks: Track[];
+  at: number;
+} | null = null;
 const listeners = new Set<() => void>();
 let inFlight: Promise<void> | null = null;
 
 async function fetchEntitlement(userId: string) {
   let value: Entitlement | null;
+  let tracks: Track[];
   try {
-    value = await getMyEntitlement(await loadClient());
+    const client = await loadClient();
+    [value, tracks] = await Promise.all([
+      getMyEntitlement(client),
+      listMyTracks(client),
+    ]);
   } catch {
     return; // Offline or a hiccup: the next focus tries again.
   }
   if (!value) return;
-  cache = { userId, value, at: Date.now() };
+  cache = { userId, value, tracks, at: Date.now() };
   for (const fn of listeners) fn();
 }
 
@@ -53,6 +67,17 @@ function subscribe(fn: () => void) {
 }
 
 export function useEntitlement(): Entitlement | null {
+  return useCachedEntitlement()?.value ?? null;
+}
+
+/** The learner's tracks (their own, one per school paid for); empty for guests. */
+export function useTracks(): Track[] {
+  return useCachedEntitlement()?.tracks ?? NO_TRACKS;
+}
+
+const NO_TRACKS: Track[] = [];
+
+function useCachedEntitlement() {
   const session = useSession();
   const userId = session.status === "signed-in" ? session.user.id : null;
   const value = React.useSyncExternalStore(
@@ -75,10 +100,10 @@ export function useEntitlement(): Entitlement | null {
   }, [userId]);
 
   if (!userId || !value || value.userId !== userId) return null;
-  return value.value;
+  return value;
 }
 
-/** Whether locked content is open: a pass is running. A school link alone does not open it. */
+/** Whether locked content is open: the chosen track's pass is running. */
 export function hasFullAccess(entitlement: Entitlement | null): boolean {
   return entitlement?.full_access === true;
 }

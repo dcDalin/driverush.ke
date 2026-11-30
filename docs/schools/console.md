@@ -153,9 +153,11 @@ Team). Two differences while a school is in set-up:
 
 #### Students
 
-`app/routes/console/school-students.tsx`. Every learner the school added:
-search by name or email, filter by branch and by which students, a page at a
-time. **Read only.**
+`app/routes/console/school-students.tsx`. Every learner the school added,
+with the same states the owner sees (paid until a date, pass ended, waiting
+to join, invite expired): search by name or email, filter by branch and by
+which students, a page at a time. **Read only.** A learner's "no thanks" is
+not shown here either: to the school and the console it is still waiting.
 
 #### Livery
 
@@ -201,7 +203,8 @@ You never set a school's **price**: that is its owner's.
 #### Sponsorship
 
 `app/routes/console/school-sponsorship.tsx`. The periods when the school's
-cars take turns on the board for guests and learners without a school.
+cars take turns on the board for guests and learners not playing a
+school's pass.
 **New sponsorship** (`app/routes/console/school-sponsorship-new.tsx`): from,
 until (optional) and a note. "End" ends a running one today. A school's own
 learners see its livery whether or not it sponsors.
@@ -211,7 +214,7 @@ learners see its livery whether or not it sponsors.
 Staff help a school set up its structure. The school's learners, its price
 and its bank are its own:
 
-- **Students:** you cannot add, move, release, renew or withdraw a student.
+- **Students:** you cannot add, move, release or withdraw a student.
   The console shows them read only. The database refuses staff too: only the
   owner or an admin of the branch passes `private.can_manage_branch`.
 - **The price:** only the owner (`school_set_pass_price`).
@@ -328,8 +331,8 @@ students in their branches.
 
 - **Needs you:** invites that ran out (with "Send them again"), and for an
   admin with no branch, "Ask the school's owner to give you one".
-- **At a glance:** students with you this month, with a pass, waiting to
-  join, earned this month. Each opens the matching list.
+- **At a glance:** students enrolled with a pass running, with a pass,
+  waiting to join, earned this month. Each opens the matching list.
 - **Newest students.**
 - **Leave this school** (admins only): you stop seeing its students. The
   owner cannot leave; a school's owner changes only when DriveRush hands it
@@ -338,34 +341,40 @@ students in their branches.
 ### Students: `/school/:schoolId/students`
 
 `app/routes/school/students.tsx`, `app/components/school/students-panel.tsx`.
-Everyone added, in the branches you work in, with their progress on the
-board and whether they have a pass. Search by name or email; filter by
-branch and by: with you now, has a pass, no pass yet, waiting to join,
-invite expired.
+Everyone added, in the branches you work in. A learner shows as **Waiting
+for them** or **Invite expired** until they pay, then **Paid until** a date
+with their board progress, and **Pass ended (view only)** once the pass runs
+out (their progress stays, as it was). Search by name or email; filter by
+branch and by: everyone, paid now, pass ended, waiting to join, invite
+expired.
 
-| Button            | Window                                        | Does                                                                                                |
-| ----------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Add student**   | `app/routes/school/student-add.tsx`           | an email and a branch; they are emailed a link and say yes from their account                       |
-| **Add many**      | `app/routes/school/students-add-many.tsx`     | paste emails or pick a CSV, up to 200 to one branch; the window lists each one: invited, or why not |
-| **Move**          | `app/routes/school/student-change.tsx` (move) | to another open branch you work in                                                                  |
-| **Release**       | same (release)                                | ends their month with the school now; they are emailed                                              |
-| **Renew a month** | same (renew)                                  | another month from the end of this one; only in its last 7 days                                     |
-| **Withdraw**      | same (withdraw)                               | takes back an invite they have not taken up; they are emailed                                       |
-| **Email again**   | none (one tap)                                | sends a waiting invite again and makes it last 30 more days                                         |
+| Button          | Window                                        | Does                                                                                                |
+| --------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Add student** | `app/routes/school/student-add.tsx`           | an email and a branch; they are emailed a link to your pass and join by paying it                   |
+| **Add many**    | `app/routes/school/students-add-many.tsx`     | paste emails or pick a CSV, up to 200 to one branch; the window lists each one: invited, or why not |
+| **Move**        | `app/routes/school/student-change.tsx` (move) | to another open branch you work in                                                                  |
+| **Release**     | same (release)                                | you stop seeing them now; they are emailed and keep their pass until it ends                        |
+| **Withdraw**    | same (withdraw)                               | takes back an invite they have not taken up; they are emailed                                       |
+| **Email again** | none (one tap)                                | sends a waiting invite again and makes it last 30 more days                                         |
 
 Rules worth knowing:
 
-- **Adding is an invite.** You never learn whether an email has an account,
-  and you see a learner's progress only after they join.
+- **Adding is an invite; joining is paying** (owner, 2026-11-30). You never
+  learn whether an email has an account. The learner joins by paying your
+  pass, and you see their progress only from then on.
+- **You see only your pass.** A learner may also have their own pass or
+  another school's. You see their progress on your pass alone, never the
+  others, nor which one they are playing.
+- **No thanks stays theirs.** A learner who says no is not shown to you as
+  such: the invite stays waiting until it lapses, and "Email again" sends
+  them nothing.
 - **An invite lasts 30 days.** "Email again" renews it, at most 5 times and
   at least 10 minutes apart ("Wait 10 minutes"). After 5, withdraw it and
   add them again.
-- **A month.** Joining starts a month with the school. Three days before it
-  ends, the learner and the school are emailed once; renew it from the list.
-  A learner who bought a pass through the school stays with it as long as
-  the pass runs.
-- Adding someone already with you this month is refused. A school can invite
-  up to 500 new students a day.
+- **When their pass ends** they stay on your list, marked "Pass ended (view
+  only)", until they renew it, you release them or they leave.
+- Adding someone who has already joined is refused. A school can invite up
+  to 500 new students a day.
 
 ### Passes: `/school/:schoolId/passes`
 
@@ -447,14 +456,19 @@ and pictures: [media.md](media.md).
 Where a school's invite email leads, and the same rows as the account menu.
 
 - **Waiting for you:** each school that added you, with **Join** and **No
-  thanks**. A school sees your board progress only after you join.
-- **Signing up with the email a school used** joins it for you, if it is the
-  only one waiting.
-- **Two schools waiting:** neither starts on its own; you pick one. Joining
-  one while you are with another moves you (the first school sees you left).
-- **With a school this month:** its name and until when, and **Leave this
-  school**. Your own pass, if you have one, goes on. Other invites keep
-  waiting.
+  thanks**. Join opens that school's pass at `/pass?invite=`: you join by
+  paying it, and the school sees your board progress from then on. No
+  thanks is private: the school is not told.
+- **Signing up with the email a school used** joins nothing by itself; the
+  invite waits on your account.
+- **Several schools:** you may join more than one. Each pass has its own
+  board progress.
+- **Your passes** (`MyPasses`, `app/components/account/my-passes.tsx`): your
+  own and one per school, each with when it ends, and which one you are
+  playing. Choosing another brings its progress and its school's cars. A
+  pass that ended opens view only.
+- **With a school:** its name and branch, and **Leave**. The school stops
+  seeing your progress; your pass goes on until it ends.
 
 Not signed in, the page asks you to sign in or sign up with the email your
 school added.
@@ -465,14 +479,22 @@ school added.
 Sixty days of the full course (everything past level 16):
 
 - **On your own:** KES 1,000.
-- **Through a school:** its own price, for your school, a school waiting for
-  you, or the school whose code you typed or whose link you followed
-  (`/pass?code=HELTZ`).
-- **30 more days:** KES 300, for someone who has had a pass.
+- **Through a school:** its own price, for the invite you opened
+  (`/pass?invite=`), another school waiting for you, a school you are with
+  (to renew), or the school whose code you typed or whose link you followed
+  (`/pass?code=HELTZ`). Only a school that is on DriveRush's site and takes
+  payments is offered.
+- **30 more days:** KES 300, on your own pass, once it has had one.
+- **Rejoin:** a school you left, or that released you, can invite you back
+  while your pass with it still runs; you rejoin with no payment.
+
+With a pass already running, the page says so first: another pass is a
+second one, with its own 60 days and its own progress, starting from where
+you are now. Renewing the same pass adds its days after it ends.
 
 You pay on Paystack (M-PESA or card) and come back to "You have the full
 course", or a note that the M-PESA prompt is still waiting, or that it did
-not go through. Passes run back to back. How the money is split:
+not go through. The new pass is the one you play. How the money is split:
 [payments.md](payments.md).
 
 ## For developers: where each page lives
@@ -487,6 +509,7 @@ not go through. Passes run back to back. How the money is split:
 | Windows                   | the child routes in `app/routes.ts`     | `ModalForm`, `ConfirmModal`, `RouteModal` (`app/components/console/route-modal.tsx`) |
 | Live updates              | both frames                             | `useLiveRevalidate` (`app/lib/realtime/use-live-revalidate.ts`)                      |
 | A learner's schools       | `app/routes/account-schools.tsx`        | `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`)                     |
+| A learner's passes        | `app/components/account/my-passes.tsx`  | `my_tracks()`; choosing posts to `/api/me/tracks` (`app/routes/api/me.tracks.ts`)    |
 
 The rules of who may do what are in
 [../database-access.md](../database-access.md); the form and modal patterns

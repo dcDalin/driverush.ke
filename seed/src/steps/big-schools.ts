@@ -2,7 +2,9 @@
  * The big schools (`data/big-schools.ts`), made the way they are for real:
  * staff create each with its owner's email, the owner adds its branches,
  * admins and students, signed in, so every function's guard runs. Students
- * with an account are with the school at once; the rest wait to join.
+ * with an account have paid (owner, 2026-11-30: a learner joins by paying;
+ * given here as a staff-granted school pass, so no payments are made up);
+ * the rest wait to join.
  *
  * Then a school DriveRush is setting up and has not handed over: staff add
  * its profile, branches and admins (owner, 2026-11-28: schools that are not
@@ -16,7 +18,26 @@ import {
   SETUP_SCHOOL,
 } from "../data/big-schools";
 import { account, note } from "../ledger";
-import { must, mustValue, signInAs } from "../local";
+import { must, mustValue, signInAs, sql } from "../local";
+
+/**
+ * The student has paid this school: their track for it, a running school
+ * pass on it (a staff grant: no payment, no books) and the invite enrolled.
+ */
+async function enrol(linkId: string, email: string) {
+  await sql`
+    with u as (select id from auth.users where email = ${email}),
+         l as (select school_id from public.school_student_links where id = ${linkId}),
+         t as (
+           insert into public.learner_tracks (user_id, school_id, copied_from)
+           select u.id, l.school_id, private.ensure_own_track(u.id) from u, l
+           returning id, user_id
+         )
+    insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
+    select t.user_id, t.id, p.id, now() - interval '5 days', now() + interval '55 days', 'grant'
+      from t, public.plans as p where p.code = 'school_pass'`;
+  await sql`select private.activate_link(${linkId}, (select id from auth.users where email = ${email}))`;
+}
 
 /** A fixed shuffle: the same names on every run. */
 function person(i: number, salt: number) {
@@ -88,10 +109,8 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
     );
   });
 
-  // Students across the open branches: some with an account (with the
-  // school now), the rest waiting to join. The school adds them first and
-  // they sign up after, so each starts on their own (an account that
-  // existed before would wait for its yes: owner, 2026-11-28).
+  // Students across the open branches: some with an account (paid, with the
+  // school now), the rest invited and waiting to join.
   const total = spec.students.withAccount + spec.students.waiting;
   const students = Array.from({ length: total }, (_, i) => ({
     ...person(i, salt + 5),
@@ -100,14 +119,17 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
     hasAccount: i < spec.students.withAccount,
   }));
   await inBatches(students, 10, async (s) => {
-    must(
+    const linkId = mustValue(
       `school_add_student ${s.email}`,
       await owner.rpc("school_add_student", {
         p_branch_id: s.branch,
         p_email: s.email,
       }),
     );
-    if (s.hasAccount) await account(s.email, s.name);
+    if (s.hasAccount) {
+      await account(s.email, s.name);
+      await enrol(linkId, s.email);
+    }
   });
 
   note({

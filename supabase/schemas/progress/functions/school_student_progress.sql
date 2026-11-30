@@ -1,10 +1,13 @@
 -- ===================================================
 -- FUNCTION: school_student_progress
 -- ===================================================
--- The learners a school is linked to right now, with their saved progress
--- (one object keyed by store). The owner sees every branch, an admin only
--- their branches, DriveRush staff everything. A learner's progress is visible
--- only while their link is current.
+-- The learners enrolled with a school (they paid it), with their progress on
+-- the school's own track (owner, 2026-11-30): the board course from their
+-- track for this school, the shared stores (signs, streak, test date) from
+-- their own track. A school never sees another school's track or pass, or
+-- which track the learner is using. The pass is this school's; once it ends
+-- the progress stays visible, read-only. The owner sees every branch, an
+-- admin only their branches, DriveRush staff everything.
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
 -- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
@@ -17,11 +20,11 @@ returns table (
   email extensions.citext,
   full_name text,
   starts_at timestamptz,
-  ends_at timestamptz,
+  track_id uuid,
   progress jsonb,
   progress_updated_at timestamptz,
   pass_ends_at timestamptz,
-  pass_through_school boolean
+  pass_running boolean
 )
 language plpgsql
 stable
@@ -36,25 +39,20 @@ begin
   end if;
 
   return query
-  select l.id, l.branch_id, l.user_id, l.email, p.full_name, l.starts_at, l.ends_at,
+  select l.id, l.branch_id, l.user_id, l.email, p.full_name, l.starts_at, t.id,
          coalesce((select jsonb_object_agg(lp.store, lp.data)
-                     from public.learner_progress as lp where lp.user_id = l.user_id), '{}'::jsonb),
-         (select max(lp.updated_at) from public.learner_progress as lp where lp.user_id = l.user_id),
-         pass.ends_at,
-         coalesce(pass.through_school, false)
+                     from public.learner_progress as lp
+                    where (lp.track_id = t.id and lp.store = any (private.track_stores()))
+                       or (lp.track_id = own.id and lp.store <> all (private.track_stores()))), '{}'::jsonb),
+         (select max(lp.updated_at) from public.learner_progress as lp where lp.track_id = t.id),
+         private.track_pass_ends_at(t.id),
+         coalesce(private.track_running(t.id), false)
     from public.school_student_links as l
-    -- The learner's pass running now or next (passes are back to back), and
-    -- whether one of them was bought through this school.
-    left join lateral (
-      select max(ls.ends_at) as ends_at,
-             bool_or(pay.school_id = p_school_id) as through_school
-        from public.learner_subscriptions as ls
-        left join public.payments as pay on pay.id = ls.payment_id
-       where ls.user_id = l.user_id and ls.status = 'active' and ls.ends_at > now()
-    ) as pass on true
+    left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
+    left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
     left join public.profiles as p on p.id = l.user_id
    where l.school_id = p_school_id
-     and l.status = 'active' and l.ends_at > now()
+     and l.status = 'active'
      and (p_branch_id is null or l.branch_id = p_branch_id)
      and (v_staff or private.can_see_branch(l.branch_id))
    order by l.starts_at desc;
@@ -72,11 +70,11 @@ returns table (
   email extensions.citext,
   full_name text,
   starts_at timestamptz,
-  ends_at timestamptz,
+  track_id uuid,
   progress jsonb,
   progress_updated_at timestamptz,
   pass_ends_at timestamptz,
-  pass_through_school boolean
+  pass_running boolean
 )
 language sql
 stable
@@ -92,6 +90,6 @@ grant execute on function private.school_student_progress(uuid, uuid) to service
 grant execute on function public.school_student_progress(uuid, uuid) to service_role;
 
 comment on function private.school_student_progress(uuid, uuid) is
-  'School owner, admin (own branches) or staff: currently linked learners with their saved progress and pass.';
+  'School owner, admin (own branches) or staff: enrolled learners with their progress on this school''s track and its pass.';
 comment on function public.school_student_progress(uuid, uuid) is
-  'School owner, admin (own branches) or staff: currently linked learners with their saved progress and pass.';
+  'School owner, admin (own branches) or staff: enrolled learners with their progress on this school''s track and its pass.';

@@ -2,13 +2,18 @@
  * A branch admin, from their invite to leaving: Heltz's owner adds a new
  * admin for Westlands; they sign up from the email and see only their
  * branch; add one student, then a class at once; release a student who
- * joined (they are told), email an invite again, withdraw one; are kept
- * out of the team, the bank and other schools; then leave the school.
+ * paid to join from the invite (they are told), email an invite again,
+ * withdraw one; are kept out of the team, the bank and other schools; then
+ * leave the school.
  */
 import { freshEmail, signUp } from "../../support/flows";
 import { latestEmail, linkIn } from "../../support/mail";
 import { expect, schoolId, test } from "../../support/personas";
-import { addAdmin, addStudent } from "../../support/school-flows";
+import {
+  addAdmin,
+  addStudent,
+  payOnPaystack,
+} from "../../support/school-flows";
 
 test("a branch admin joins, runs their students and leaves", async ({
   as,
@@ -57,21 +62,26 @@ test("a branch admin joins, runs their students and leaves", async ({
   await many.getByRole("link", { name: "Done" }).click();
   await latestEmail(b, /Heltz Driving Academy added you/, since);
 
-  // A student who signed up from the invite joined on their own; release them.
+  // The invite's link is the school's checkout: they sign up and pay; then release them.
   const learner = await (await browser.newContext({ baseURL })).newPage();
   await learner.goto(linkIn(await latestEmail(one, /added you/, since)));
   await signUp(learner, one);
+  await learner
+    .getByRole("button", { name: /^Pay KES/ })
+    .first()
+    .click();
+  await payOnPaystack(learner);
   await admin.goto(`${base}/students`);
   await admin.reload();
   const row = admin.getByRole("listitem").filter({ hasText: one });
-  await expect(row.getByText(/With you until/)).toBeVisible();
+  await expect(row.getByText(/Paid until/)).toBeVisible();
   await row.getByRole("link", { name: "Release" }).click();
   await admin
     .getByRole("dialog")
     .getByRole("button", { name: "Release" })
     .click();
   await expect(admin.getByText(/Student released/)).toBeVisible();
-  await latestEmail(one, /Heltz Driving Academy ended your month/, since);
+  await latestEmail(one, /Heltz Driving Academy removed you/, since);
 
   // Email an invite again; withdraw another (they are told).
   // Too soon: an invite goes again only 10 minutes after the last one.

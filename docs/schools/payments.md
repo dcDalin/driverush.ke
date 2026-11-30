@@ -2,7 +2,9 @@
 
 How money moves on DriveRush, who sets what, and how to set it up for real.
 The database side is `supabase/schemas/billing/` (see `docs/database-access.md`);
-the Paystack calls are `app/lib/payments/`.
+the Paystack calls are `app/lib/payments/`. The business side (who pays what,
+worked examples of the split, every edge case) is in
+[the business model](../business-model.md).
 
 ## The money (owner, 2026-11-25 and 2026-11-26)
 
@@ -19,12 +21,36 @@ the Paystack calls are `app/lib/payments/`.
   DriveRush always receives its whole KES 300. A school's earnings are shown
   after that fee: what reaches its bank. Paystack settles the school's
   share to its bank itself; DriveRush never holds a school's money.
-- **30 more days:** KES 300, all to DriveRush, for a learner who has had a pass.
+- **30 more days:** KES 300, all to DriveRush, on the learner's own pass
+  only, once it has had one. A school's pass renews at the school's price.
 
 The amounts are fixed in the database when a checkout starts
 (`start_pass_checkout`), never by the browser, and a later price change never
 alters a payment. A price set before the floor went up is refused at checkout
 until the school sets a new one.
+
+## Joining is paying, and passes run side by side (owner, 2026-11-30)
+
+- **A school's add is an invite, never a free link.** The learner joins by
+  paying the school's pass: the invite's Join (account menu,
+  `/account/schools`) and the invite email both open `/pass?invite=<linkId>`.
+  The payment enrols them with the school.
+- **Checkout needs a public school.** A school pass needs the learner's own
+  invite or enrolment, or the school's code, and the school must be public
+  (`private.is_active_school`: active, a logo, profile text, an open branch)
+  and take payments. `pass_school_by_code` and `my_pass_offers` answer only
+  for such schools, so a learner never pays into a half-made school.
+- **Several passes at once.** Each pass belongs to a track: the learner's own
+  (a pass on their own, or 30 more days) or one per school they paid. Passes
+  on different tracks run in parallel from the day they are bought, each
+  with its own board progress. On the same track a new pass starts when the
+  running one ends (a renewal). `/pass` tells a learner with a pass running
+  that another one is a second pass: its own 60 days and its own progress.
+- **The learner chooses** which pass the app loads (the account menu). A new
+  pass is chosen at once. A pass that ended leaves its progress read-only,
+  with "Renew it" and "Use my own progress". The school keeps seeing the
+  student, marked "Pass ended (view only)". How tracks work in the code:
+  [how-it-works.md](how-it-works.md).
 
 ## How a payment moves, start to finish
 
@@ -35,8 +61,10 @@ learner ──pays──▶ Paystack checkout (M-PESA or card)
             charge.success webhook + /pass/done ──▶ verify with Paystack
                       │                               (reference, amount, KES)
                       ▼
-            settle_payment: payment succeeded, pass starts,
-            journal entries post in the same transaction
+            settle_payment: payment succeeded, the pass goes on its
+            track (a school's track is made at the first payment, a copy
+            of the board the learner was on), a school pass enrols the
+            learner, journal entries post in the same transaction
                       │
         ┌─────────────┴──────────────┐
         ▼                            ▼
@@ -48,7 +76,9 @@ learner ──pays──▶ Paystack checkout (M-PESA or card)
 ```
 
 Each night `/api/cron/nightly` (Vercel Cron, `CRON_SECRET`) earns what
-every running pass used that day and imports Paystack's payouts.
+every running pass used that day and imports Paystack's payouts. That is
+all it does: a pass that ends needs no job (its track turns read-only by
+itself).
 
 ## The books (owner, 2026-11-28)
 
@@ -137,13 +167,13 @@ checklist in the console says so.
 
 ## Emails (`app/lib/email/`)
 
-| Who gets it                     | When                                   |
-| ------------------------------- | -------------------------------------- |
-| the owner                       | handed a school, or made its new owner |
-| an admin                        | added (or invited) to branches         |
-| a student                       | added by a school (and "Email again")  |
-| the owner                       | their bank approved or turned down     |
-| DriveRush (`STAFF_ALERT_EMAIL`) | an owner sent a bank                   |
+| Who gets it                     | When                                                               |
+| ------------------------------- | ------------------------------------------------------------------ |
+| the owner                       | handed a school, or made its new owner                             |
+| an admin                        | added (or invited) to branches                                     |
+| a student                       | invited by a school, with Join to its checkout (and "Email again") |
+| the owner                       | their bank approved or turned down                                 |
+| DriveRush (`STAFF_ALERT_EMAIL`) | an owner sent a bank                                               |
 
 How they are sent:
 

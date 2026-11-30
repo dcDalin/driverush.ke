@@ -1,8 +1,10 @@
 /**
  * The demo learners, each taken to their story's state through the RPCs the
- * dashboard and the learner's account menu call, signed in as the branch's
- * admin (or the owner) and as the learner. Only the passing of time is done
- * in SQL: a month that ran out is back-dated, since nothing else can make it.
+ * dashboard, the learner's account menu and /pass call, signed in as the
+ * branch's admin (or the owner) and as the learner (owner, 2026-11-30: a
+ * learner joins a school by paying its pass). Only the passing of time is
+ * done in SQL: a pass that ran out is back-dated, since nothing else can
+ * make it.
  */
 import { DEMO_LEARNERS, type LearnerSpec, type Place } from "../data/people";
 import { account, note } from "../ledger";
@@ -32,15 +34,6 @@ async function add(schools: Schools, place: Place, email: string) {
   );
 }
 
-/** The learner says yes to a school's invite, from their account menu. */
-async function accept(email: string, linkId: string) {
-  const me = await signInAs(email);
-  must(
-    "learner_accept_school_link",
-    await me.rpc("learner_accept_school_link", { p_link_id: linkId }),
-  );
-}
-
 async function asActor(schools: Schools, place: Place) {
   return signInAs(resolve(schools, place).actor);
 }
@@ -53,12 +46,18 @@ async function asActor(schools: Schools, place: Place) {
 async function payThroughSchool(schools: Schools, place: Place, email: string) {
   const { school, branchId } = resolve(schools, place);
   const me = await signInAs(email);
+  // Through their invite when they have one (the Join button), else the code.
+  const invite = mustValue(
+    "my_pass_offers",
+    await me.rpc("my_pass_offers"),
+  ).find((o) => o.code === school.passCode && !o.linked);
   const started = mustValue(
     `start_pass_checkout ${email} through ${school.passCode}`,
     await me.rpc("start_pass_checkout", {
       p_plan_code: "school_pass",
-      p_school_code: school.passCode,
-      p_branch_id: branchId,
+      ...(invite
+        ? { p_link_id: invite.link_id }
+        : { p_school_code: school.passCode, p_branch_id: branchId }),
     }),
   );
   const payment = started[0];
@@ -68,23 +67,36 @@ async function payThroughSchool(schools: Schools, place: Place, email: string) {
                                   10.5, '{"seed": true}'::jsonb)`;
 }
 
-/** The month ran out: dates moved back 40 days, link closed as the app would. */
-async function expire(linkId: string) {
+/**
+ * Their pass with this school ran out 10 days ago: the school's track is
+ * back-dated (its passes and their revenue schedules together), so it is
+ * read-only and the school sees it ended.
+ */
+async function expire(email: string, schools: Schools, place: Place) {
+  const { school } = resolve(schools, place);
   await sql`
-    update public.school_student_links
-       set starts_at = now() - interval '40 days',
-           ends_at = now() - interval '10 days',
-           ended_at = now() - interval '10 days',
-           status = 'ended',
-           end_reason = 'expired'
-     where id = ${linkId} and status = 'active'`;
+    with t as (
+      select t.id from public.learner_tracks as t
+        join auth.users as u on u.id = t.user_id
+        join public.schools as s on s.id = t.school_id
+       where u.email = ${email} and s.slug = ${school.spec.slug}
+    ), moved as (
+      update public.learner_subscriptions
+         set starts_at = now() - interval '70 days', ends_at = now() - interval '10 days'
+       where track_id in (select id from t)
+      returning payment_id
+    )
+    update public.revenue_schedules
+       set starts_at = now() - interval '70 days', ends_at = now() - interval '10 days'
+     where payment_id in (select payment_id from moved)`;
 }
 
 /** A pass of their own, given by staff (as for a pass bought on its own). */
 async function ownPass(userId: string) {
   await sql`
-    insert into public.learner_subscriptions (user_id, plan_id, starts_at, ends_at, source)
-    select ${userId}, p.id, now() - interval '3 days', now() + interval '57 days', 'grant'
+    insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
+    select ${userId}, private.ensure_own_track(${userId}), p.id,
+           now() - interval '3 days', now() + interval '57 days', 'grant'
       from public.plans as p where p.code = 'learner_pass'`;
 }
 
@@ -93,34 +105,22 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
   const join = () => account(email, name);
 
   switch (story.kind) {
-    case "active": {
-      if (story.joins === "before") await join();
-      const linkId = await add(schools, story.at, email);
-      // An account that existed says yes (owner, 2026-11-28); a new sign-up
-      // starts on its own.
-      if (story.joins === "before") await accept(email, linkId);
-      if (story.joins === "after") await join();
-      return {
-        where: story.at,
-        state: `active (${story.joins === "after" ? "matched on sign-up" : "had an account"})`,
-        joined: true,
-      };
-    }
+    // Invited, then paid: enrolled (an account made before or after the invite).
+    case "active":
     case "schoolPass": {
       if (story.joins === "before") await join();
-      const linkId = await add(schools, story.at, email);
-      if (story.joins === "before") await accept(email, linkId);
+      await add(schools, story.at, email);
       if (story.joins === "after") await join();
       await payThroughSchool(schools, story.at, email);
       return {
         where: story.at,
-        state: "active, paid for a pass through the school",
+        state: `paid through the school (${story.joins === "after" ? "signed up after the invite" : "had an account"})`,
         joined: true,
       };
     }
     case "pending":
       await add(schools, story.at, email);
-      return { where: story.at, state: "pending, no account", joined: false };
+      return { where: story.at, state: "invited, no account", joined: false };
     case "cancelled": {
       const linkId = await add(schools, story.at, email);
       const client = await asActor(schools, story.at);
@@ -139,27 +139,26 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
       await join();
       return {
         where: story.at.join(" + "),
-        state: "choosing (two pending)",
+        state: "two invites, not paid yet",
         joined: true,
       };
+    // Paid two schools: two passes, two tracks, the second in use.
     case "switched": {
       await add(schools, story.from, email);
       await join();
-      const linkId = await add(schools, story.to, email);
-      const me = await signInAs(email);
-      must(
-        "learner_accept_school_link",
-        await me.rpc("learner_accept_school_link", { p_link_id: linkId }),
-      );
+      await payThroughSchool(schools, story.from, email);
+      await add(schools, story.to, email);
+      await payThroughSchool(schools, story.to, email);
       return {
-        where: `${story.from} -> ${story.to}`,
-        state: "switched school",
+        where: `${story.from} + ${story.to}`,
+        state: "paid two schools, the second in use",
         joined: true,
       };
     }
     case "declined": {
       await add(schools, story.at, email);
       await join();
+      await payThroughSchool(schools, story.at, email);
       const linkId = await add(schools, story.declined, email);
       const me = await signInAs(email);
       must(
@@ -168,23 +167,29 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
       );
       return {
         where: story.at,
-        state: `active, declined ${story.declined}`,
+        state: `paid, said no to ${story.declined} (the school sees it waiting)`,
         joined: true,
       };
     }
     case "released": {
       const linkId = await add(schools, story.at, email);
       await join();
+      await payThroughSchool(schools, story.at, email);
       const client = await asActor(schools, story.at);
       must(
         "school_release_student",
         await client.rpc("school_release_student", { p_link_id: linkId }),
       );
-      return { where: story.at, state: "released by the school", joined: true };
+      return {
+        where: story.at,
+        state: "released by the school (keeps the pass)",
+        joined: true,
+      };
     }
     case "moved": {
       const linkId = await add(schools, story.at, email);
       await join();
+      await payThroughSchool(schools, story.at, email);
       const slug = story.at.split("/")[0] ?? "";
       const { school, branchId } = resolve(schools, `${slug}/${story.to}`);
       // The new branch may be another admin's: the owner moves them.
@@ -198,28 +203,29 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
       );
       return {
         where: `${slug}/${story.to}`,
-        state: `active, moved from ${story.at}`,
+        state: `paid, moved from ${story.at}`,
         joined: true,
       };
     }
     case "expired": {
-      const linkId = await add(schools, story.at, email);
+      await add(schools, story.at, email);
       await join();
-      await expire(linkId);
+      await payThroughSchool(schools, story.at, email);
+      await expire(email, schools, story.at);
       return {
         where: story.at,
-        state: "month ran out 10 days ago",
+        state: "school pass ended 10 days ago (view only)",
         joined: true,
       };
     }
     case "renewed": {
-      const linkId = await add(schools, story.at, email);
-      await join();
-      await expire(linkId);
       await add(schools, story.at, email);
+      await join();
+      await payThroughSchool(schools, story.at, email);
+      await payThroughSchool(schools, story.at, email);
       return {
         where: story.at,
-        state: "active again after an expired month",
+        state: "paid twice: renewed, 120 days on one track",
         joined: true,
       };
     }
@@ -229,7 +235,7 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
       await add(schools, story.at, email);
       return {
         where: story.at,
-        state: "active, with their own pass",
+        state: "own pass, invited (sees the pass they have when joining)",
         joined: true,
       };
     }

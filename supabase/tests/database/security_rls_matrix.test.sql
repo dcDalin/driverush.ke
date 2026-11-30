@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(41);
+select plan(46);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -96,10 +96,22 @@ select is(tests.value_as(pg_temp.w('learner_a1'), 'select count(*) from public.l
   'progress: a learner reads only their own rows');
 select is(tests.value_as(pg_temp.w('owner_a'), 'select count(*) from public.learner_progress'), '0',
   'progress: a school cannot read the table directly');
-select is(tests.sqlstate_as(pg_temp.w('learner_a1'), $$insert into public.learner_progress (store, data) values ('board', '{"levels": 3}')$$), 'ok',
-  'progress: a learner saves a store');
-select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$insert into public.learner_progress (user_id, store, data) values (%L, 'board', '{}')$$, pg_temp.w('learner_a2'))), '42501',
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$insert into public.learner_progress (track_id, store, data) values (%L, 'board', '{"levels": 3}')$$, pg_temp.w('track_a1'))), 'ok',
+  'progress: a learner saves the board on their school track while its pass runs');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$insert into public.learner_progress (track_id, store, data) values (%L, 'pelican', '{}')$$, pg_temp.w('track_a1'))), '42501',
+  'progress: a shared store never goes on a school track (only the own track)');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$insert into public.learner_progress (user_id, track_id, store, data) values (%L, %L, 'board', '{}')$$, pg_temp.w('learner_a2'), pg_temp.w('track_a2'))), '42501',
   'progress: a learner cannot write someone else''s row');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$insert into public.learner_progress (track_id, store, data) values (%L, 'board', '{}')$$, pg_temp.w('track_a2'))), '42501',
+  'progress: a learner cannot write on someone else''s track');
+update public.learner_subscriptions set starts_at = now() - interval '61 days', ends_at = now() - interval '1 day'
+ where track_id = pg_temp.w('track_b')::uuid;
+select is(tests.sqlstate_as(pg_temp.w('learner_b'), format($$insert into public.learner_progress (track_id, store, data) values (%L, 'board', '{}')$$, pg_temp.w('track_b'))), '42501',
+  'progress: a school track whose pass ended is read-only');
+select is(tests.value_as(pg_temp.w('owner_a'), 'select count(*) from public.school_invite_declines'), '0',
+  'declines: a school never reads a learner''s no');
+select is(tests.value_as(pg_temp.w('learner_a2'), format('select count(*) from public.learner_tracks where user_id = %L', pg_temp.w('learner_a1'))), '0',
+  'tracks: a learner sees only their own tracks');
 select is(tests.value_as(pg_temp.w('learner_a1'), format($$with u as (update public.learner_progress set data = '{}' where user_id = %L returning 1) select count(*) from u$$, pg_temp.w('learner_a2'))), '0',
   'progress: a learner''s update never reaches someone else''s row');
 

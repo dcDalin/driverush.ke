@@ -1,18 +1,28 @@
 /**
- * `/pass`: buy the full course (owner, 2026-11-25).
+ * `/pass`: buy the full course (owner, 2026-11-25), and how a learner joins a
+ * driving school (owner, 2026-11-30: pay to join).
  *
- *   On your own        KES 1,000, 60 days
+ *   On your own        KES 1,000, 60 days, on their own progress
  *   Through a school   the school's own price (no ceiling), 60 days: the
- *                      learner's own school, a school waiting for them, or
- *                      the school whose code they typed (`?code=HELTZ`, the
- *                      link schools hand out)
- *   30 more days       KES 300, for a learner who has had a pass
+ *                      school whose invite they opened (`?invite=<link>`,
+ *                      from the account menu or the invite email), a school
+ *                      waiting for them, one they are enrolled with (renew),
+ *                      or the school whose code they typed (`?code=HELTZ`)
+ *   30 more days       KES 300, on their own pass, once it has had one
+ *
+ * Several passes run at once, each with its own board progress. A learner
+ * with a pass running is told so before paying for another: the new one has
+ * its own 60 days and its own progress, starting from where they are now.
+ * Renewing the same pass adds the days after it ends. A school that released
+ * a learner whose pass with it still runs can invite them back: they rejoin
+ * free (`rejoin`).
  *
  * Paying starts a payment in the database and sends the learner to Paystack
  * (`~/lib/payments/pass-flow.server.ts`); they come back to /pass/done.
  * `?level=` is the level they were on, to go back to.
  */
 import { data, Form, Link, redirect } from "react-router";
+import { HoneypotInputs } from "remix-utils/honeypot/react";
 
 import {
   kes,
@@ -26,23 +36,25 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
-  hasHadPass,
   listMyPassOffers,
   listPassPlans,
   passSchoolByCode,
 } from "~/database/billing/checkout";
-import { getMyEntitlement } from "~/database/entitlement/get-my-entitlement";
+import { acceptSchoolInvite } from "~/database/learner/school-invites";
+import { listMyTracks } from "~/database/learner/tracks";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
+import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { levelById } from "~/lib/board/curriculum";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
-import { dataWithError } from "~/lib/forms/toast.server";
+import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { paymentsEnabled } from "~/lib/payments/env.server";
 import { beginCheckout } from "~/lib/payments/pass-flow.server";
 import { appOrigin } from "~/lib/server/app-origin.server";
 import { BuyPassSchema, SchoolCodeSchema } from "~/schemas/billing";
+import { IdSchema } from "~/schemas/fields";
 
 import type { Route } from "./+types/pass";
 
@@ -69,23 +81,38 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 
   const typed = url.searchParams.get("code");
   const code = typed ? SchoolCodeSchema.safeParse(typed) : null;
-  const [plans, entitlement, offers, hadPass, codeOffer] = await Promise.all([
+  const inviteParam = IdSchema.safeParse(url.searchParams.get("invite"));
+  const [plans, tracks, offers, codeOffer] = await Promise.all([
     listPassPlans(supabase),
-    getMyEntitlement(supabase),
+    listMyTracks(supabase),
     listMyPassOffers(supabase),
-    hasHadPass(supabase, caller.userId),
     code?.success ? passSchoolByCode(supabase, code.data) : null,
   ]);
   const plan = (c: string) => plans.find((p) => p.code === c);
+  const ownTrack = tracks.find((t) => t.school_id === null);
+  const invite = inviteParam.success ? inviteParam.data : null;
   return data(
     {
       state: "ok" as const,
       level: back,
       own: plan("learner_pass"),
       school: plan("school_pass"),
-      more: hadPass ? plan("learner_extension") : undefined,
-      passEndsAt: entitlement?.pass_ends_at ?? null,
+      // The extension is for their own pass, once it has had one.
+      more: ownTrack?.pass_ends_at ? plan("learner_extension") : undefined,
+      ownEndsAt:
+        ownTrack?.running && ownTrack.pass_ends_at
+          ? ownTrack.pass_ends_at
+          : null,
+      running: tracks
+        .filter((t) => t.running && t.pass_ends_at)
+        .map((t) => ({
+          name: t.school_name,
+          endsAt: t.pass_ends_at as string,
+        })),
       offers,
+      invite,
+      inviteMissing:
+        invite !== null && !offers.some((o) => o.link_id === invite),
       typed: typed ?? "",
       code: code?.success ? code.data : null,
       codeOffer,
@@ -97,6 +124,23 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
   const formData = await request.formData();
+  // Back with a school whose pass still runs: no payment.
+  if (readFormIntent(formData) === "rejoin") {
+    const linkId = IdSchema.safeParse(formData.get("linkId"));
+    if (!linkId.success)
+      return dataWithError({ ok: false as const }, "Reload and try again.", {
+        status: 400,
+        headers,
+      });
+    const joined = await acceptSchoolInvite(supabase, linkId.data);
+    if (joined.error)
+      return dataWithError({ ok: false as const }, joined.error, { headers });
+    return dataWithSuccess(
+      { ok: true as const },
+      "You are back with your school.",
+      { headers },
+    );
+  }
   if (readFormIntent(formData) !== "buy") {
     return dataWithError({ ok: false as const }, "Reload and try again.", {
       status: 400,
@@ -130,6 +174,8 @@ const dateSaid = (iso: string) =>
   }).format(new Date(iso));
 
 export default function Pass({ loaderData }: Route.ComponentProps) {
+  // Signed in from the sheet (an invite link opened signed out): read again.
+  useRevalidateOnSession();
   if (loaderData.state === "off") {
     return (
       <Shell>
@@ -153,8 +199,14 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
   const d = loaderData;
   const back = d.level ? levelHref(d.level) : BOARD_PATH;
   const days = d.own?.days ?? 60;
-  const linked = d.offers.filter((o) => o.linked);
-  const waiting = d.offers.filter((o) => !o.linked);
+  const now = Date.now();
+  const runs = (iso: string | null) => iso !== null && Date.parse(iso) > now;
+  // The invite they came to pay first, then other invites, then renewals.
+  const ordered = [...d.offers].sort(
+    (a, b) =>
+      Number(b.link_id === d.invite) - Number(a.link_id === d.invite) ||
+      Number(a.linked) - Number(b.linked),
+  );
   const typedIsOffered = d.offers.some((o) => o.code === d.code);
   return (
     <Shell>
@@ -167,49 +219,58 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             All 59 levels of the Model Town Board and every mock test. One
             payment by M-Pesa or card, for {days} days.
           </p>
-          {d.passEndsAt && (
-            <p className="m-0 rounded-soft border border-success-line bg-success-soft px-3 py-2 text-[14px] font-semibold text-success-strong">
-              Your pass runs to {dateSaid(d.passEndsAt)}.
+          {d.running.length > 0 && (
+            <div className="rounded-soft border border-success-line bg-success-soft px-3 py-2 text-[14px] text-success-strong">
+              {d.running.map((r) => (
+                <p key={r.name ?? "own"} className="m-0 font-semibold">
+                  You already have{" "}
+                  {r.name ? `a pass with ${r.name}` : "your own pass"} that ends
+                  in {daysLeft(r.endsAt, now)} ({dateSaid(r.endsAt)}).
+                </p>
+              ))}
+              <p className="m-0 mt-1">
+                Another pass is a second one: its own {days} days and its own
+                progress, starting from where you are now. You choose which one
+                to play from your account menu.
+              </p>
+            </div>
+          )}
+          {d.inviteMissing && (
+            <p className="m-0 rounded-soft border border-warning-line bg-warning-soft px-3 py-2 text-[14px] text-warning-strong">
+              That school is not taking payments on DriveRush yet, or its invite
+              has lapsed. Ask the school, then open the invite again.
             </p>
           )}
         </header>
 
         {d.school &&
-          linked.map((o) => (
-            <SchoolPass
-              key={`${o.school_id}:${o.branch_id}`}
-              schoolName={o.school_name}
-              code={o.code}
-              price={o.price_kes}
-              days={d.school?.days ?? days}
-              branchId={o.branch_id}
-              branchName={o.branch_name}
-              level={d.level}
-              linked
-            />
-          ))}
-
-        {d.more && d.passEndsAt && (
-          <MoreDays
-            price={d.more.price_kes}
-            days={d.more.days}
-            level={d.level}
-          />
-        )}
-
-        {d.school &&
-          waiting.map((o) => (
-            <SchoolPass
-              key={`${o.school_id}:${o.branch_id}`}
-              schoolName={o.school_name}
-              code={o.code}
-              price={o.price_kes}
-              days={d.school?.days ?? days}
-              branchId={o.branch_id}
-              branchName={o.branch_name}
-              level={d.level}
-            />
-          ))}
+          ordered.map((o) =>
+            !o.linked && runs(o.track_ends_at) ? (
+              <Rejoin
+                key={o.link_id}
+                linkId={o.link_id}
+                school={o.school_name}
+              />
+            ) : (
+              <SchoolPass
+                key={o.link_id}
+                schoolName={o.school_name}
+                code={o.code}
+                price={o.price_kes}
+                days={d.school?.days ?? days}
+                linkId={o.link_id}
+                branchId={o.branch_id}
+                branchName={o.branch_name}
+                level={d.level}
+                featured={o.link_id === d.invite}
+                renewFrom={
+                  o.linked && runs(o.track_ends_at) && o.track_ends_at
+                    ? dateSaid(o.track_ends_at)
+                    : undefined
+                }
+              />
+            ),
+          )}
 
         {d.school && d.codeOffer && !typedIsOffered && d.code && (
           <SchoolPass
@@ -219,6 +280,7 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             days={d.school.days}
             branches={d.codeOffer.branches}
             level={d.level}
+            featured
           />
         )}
 
@@ -229,10 +291,15 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
         />
 
         {d.own && (
-          <OwnPass price={d.own.price_kes} days={d.own.days} level={d.level} />
+          <OwnPass
+            price={d.own.price_kes}
+            days={d.own.days}
+            level={d.level}
+            renewFrom={d.ownEndsAt ? dateSaid(d.ownEndsAt) : undefined}
+          />
         )}
 
-        {d.more && !d.passEndsAt && (
+        {d.more && (
           <MoreDays
             price={d.more.price_kes}
             days={d.more.days}
@@ -254,6 +321,33 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
         </Button>
       </div>
     </Shell>
+  );
+}
+
+const daysLeft = (iso: string, now: number) => {
+  const n = Math.max(1, Math.ceil((Date.parse(iso) - now) / 86_400_000));
+  return n === 1 ? "1 day" : `${n} days`;
+};
+
+/** Invited back by a school whose pass still runs: join again, free. */
+function Rejoin({ linkId, school }: { linkId: string; school: string }) {
+  return (
+    <Form
+      method="post"
+      className="flex flex-col gap-2 rounded-soft border-2 border-ink bg-surface p-4"
+    >
+      <p className="m-0 font-semibold">{school} invited you back</p>
+      <p className="m-0 text-[14px] text-ink-2">
+        Your {school} pass is still running, so joining again is free. They see
+        your progress on that pass again.
+      </p>
+      <HoneypotInputs />
+      <input type="hidden" name="intent" value="rejoin" />
+      <input type="hidden" name="linkId" value={linkId} />
+      <Button type="submit" variant="rush" className="self-start">
+        Rejoin {school}
+      </Button>
+    </Form>
   );
 }
 

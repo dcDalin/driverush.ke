@@ -47,6 +47,8 @@ export type Entitlement = Omit<
   | "branch_id"
   | "ends_at"
   | "pass_ends_at"
+  | "chosen_track_id"
+  | "own_track_id"
 > & {
   tier: Tier;
   school_id: string | null;
@@ -55,6 +57,27 @@ export type Entitlement = Omit<
   school_slug: string | null;
   branch_id: string | null;
   ends_at: string | null;
-  /** When the learner's passes run out; null with no pass running. */
+  /** When the chosen track's passes run out (past once ended); null if it never had one. */
+  pass_ends_at: string | null;
+  /** The track the app loads (the board progress, its pass, its livery). */
+  chosen_track_id: string | null;
+  /** The learner's own track: every store but the board lives here. */
+  own_track_id: string | null;
+};
+
+/**
+ * One row of `my_tracks()`: one of the learner's progress tracks (owner,
+ * 2026-11-30: one per pass). School columns are null on the own track;
+ * `pass_ends_at` is null if it never had a pass, `branch_name` null when
+ * they are no longer enrolled.
+ */
+export type Track = Omit<
+  FunctionReturns<"my_tracks">[number],
+  "school_id" | "school_name" | "school_slug" | "branch_name" | "pass_ends_at"
+> & {
+  school_id: string | null;
+  school_name: string | null;
+  school_slug: string | null;
+  branch_name: string | null;
   pass_ends_at: string | null;
 };

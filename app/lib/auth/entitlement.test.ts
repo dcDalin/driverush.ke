@@ -14,6 +14,10 @@ const base: Entitlement = {
   pending_invites: 0,
   full_access: false,
   pass_ends_at: null,
+  chosen_track_id: "own",
+  own_track_id: "own",
+  writable: true,
+  other_running: false,
 };
 
 const PASS_END = "2027-01-24T10:00:00Z";
@@ -37,6 +41,36 @@ describe("liveryRule", () => {
     expect(liveryRule({ ...base, tier: "paid", full_access: true })).toEqual({
       kind: "rotate",
     });
+  });
+});
+
+describe("liveryRule on a chosen track", () => {
+  it("lets the schools take turns on a school pass that has ended", () => {
+    // my_entitlement() says free once the pass ends, with the school still named.
+    const endedSchool: Entitlement = {
+      ...base,
+      tier: "free",
+      school_id: "school-1",
+      school_name: "Heltz Driving Academy",
+      school_slug: "heltz",
+      branch_id: "branch-1",
+      pass_ends_at: "2026-01-01T00:00:00Z",
+      chosen_track_id: "school-track",
+      writable: false,
+    };
+    expect(liveryRule(endedSchool)).toEqual({ kind: "rotate" });
+  });
+  it("pins a running school pass to that school's livery", () => {
+    expect(
+      liveryRule({
+        ...base,
+        tier: "school",
+        school_slug: "topgear",
+        full_access: true,
+        pass_ends_at: PASS_END,
+        chosen_track_id: "school-track",
+      }),
+    ).toEqual({ kind: "school", sponsorId: "topgear" });
   });
 });
 

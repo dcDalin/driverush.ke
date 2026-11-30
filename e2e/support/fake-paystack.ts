@@ -14,9 +14,12 @@
  *   GET  /settlement, GET /settlement/:id/transactions
  *
  * The checkout page has Pay and Cancel. Pay marks the payment a success,
- * posts a signed `charge.success` webhook to the app (HMAC-SHA512 of the
- * body with the secret key, Paystack's `x-paystack-signature`), then sends
- * the browser to the callback URL, as Paystack does. A refund is processed
+ * posts a signed `charge.success` webhook to the app (Paystack's
+ * timestamped `Paystack-Signature` with the whsec_ secret, and the older
+ * `x-paystack-signature` with the secret key), then sends the browser to the
+ * callback URL, as Paystack does. A split that is not DriveRush's (a
+ * subaccount, a flat charge below the total, `bearer: subaccount`) is
+ * refused at initialize. A refund is processed
  * at once and its `refund.processed` webhook sent. `POST /__test/payout`
  * settles everything paid and not yet paid out: DriveRush's share to the
  * main account, each school's share (less the fee) to its subaccount.
@@ -33,6 +36,7 @@ import {
 
 const PORT = Number(process.env.FAKE_PAYSTACK_PORT ?? 5738);
 const SECRET = process.env.PAYSTACK_SECRET_KEY ?? "sk_test_e2e_fake";
+const WHSEC = process.env.PAYSTACK_WEBHOOK_SECRET ?? null;
 const WEBHOOK =
   process.env.APP_WEBHOOK_URL ?? "http://localhost:5739/api/webhooks/paystack";
 const FEE_RATE = 0.015;
@@ -97,12 +101,19 @@ async function bodyOf(req: IncomingMessage): Promise<Record<string, unknown>> {
 async function webhook(event: string, data: Record<string, unknown>) {
   const body = JSON.stringify({ event, data });
   const signature = createHmac("sha512", SECRET).update(body).digest("hex");
+  // Both of Paystack's schemes, as it sends them: the timestamped one
+  // (whsec_ secret) and the older one (the secret key).
+  const t = Math.floor(Date.now() / 1000);
+  const timestamped = WHSEC
+    ? `t=${t},v1=whk_fake:${createHmac("sha512", WHSEC).update(`${t}.${body}`).digest("hex")}`
+    : null;
   try {
     await fetch(WEBHOOK, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-paystack-signature": signature,
+        ...(timestamped ? { "Paystack-Signature": timestamped } : {}),
       },
       body,
     });
@@ -229,6 +240,22 @@ const server = createServer(async (req, res) => {
     if (transactions.has(reference))
       return bad(res, 400, "Duplicate Transaction Reference");
     const amount = Number(b.amount);
+    // A split is the school's subaccount, DriveRush's flat charge, and the
+    // subaccount paying Paystack's fee: anything else is refused, so a
+    // wrong split never passes the e2e run.
+    if (b.subaccount !== undefined) {
+      const charge = Number(b.transaction_charge);
+      if (!/^ACCT_/.test(String(b.subaccount)))
+        return bad(res, 400, "Invalid subaccount code");
+      if (!Number.isInteger(charge) || charge <= 0 || charge >= amount)
+        return bad(
+          res,
+          400,
+          "transaction_charge must be a positive amount below the total",
+        );
+      if (b.bearer !== "subaccount")
+        return bad(res, 400, "DriveRush's split expects bearer: subaccount");
+    }
     const t: Transaction = {
       id: nextId++,
       reference,

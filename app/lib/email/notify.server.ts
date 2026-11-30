@@ -12,8 +12,6 @@ import {
   bankDecisionEmail,
   bankRequestedEmail,
   inviteWithdrawnEmail,
-  monthEndingLearnerEmail,
-  monthEndingSchoolEmail,
   ownerEmail,
   studentEmail,
   studentReleasedEmail,
@@ -55,7 +53,12 @@ export async function tellStaffBankRequested(
   input: Parameters<typeof bankRequestedEmail>[0],
 ) {
   const to = process.env.STAFF_ALERT_EMAIL;
-  if (!to) return { sent: false, via: "none" as const };
+  if (!to) {
+    console.error(
+      "[email] no STAFF_ALERT_EMAIL: nobody is told a bank is waiting (the console still shows it)",
+    );
+    return { sent: false, via: "none" as const };
+  }
   return sendEmail({ to, ...bankRequestedEmail(input) });
 }
 
@@ -78,18 +81,4 @@ export function tellInviteWithdrawn(
   input: Parameters<typeof inviteWithdrawnEmail>[0],
 ) {
   return sendEmail({ to, ...inviteWithdrawnEmail(input) });
-}
-
-export function tellMonthEndingLearner(
-  to: string,
-  input: Parameters<typeof monthEndingLearnerEmail>[0],
-) {
-  return sendEmail({ to, ...monthEndingLearnerEmail(input) });
-}
-
-export function tellMonthEndingSchool(
-  to: string,
-  input: Parameters<typeof monthEndingSchoolEmail>[0],
-) {
-  return sendEmail({ to, ...monthEndingSchoolEmail(input) });
 }

@@ -1,37 +1,38 @@
 /**
  * The demo learners, in a fixed order (the order is their ordinal, which
  * drives their progress, so every run gives the same numbers). Each has one
- * story: the state the seed leaves their school link in, reached through the
- * same RPCs the dashboard and the learner's account menu call.
+ * story: the state the seed leaves their invites, passes and tracks in
+ * (owner, 2026-11-30: a learner joins a school by paying it), reached through
+ * the same RPCs the dashboard, the account menu and /pass call.
  *
  * Places are `<school slug>/<branch name>`.
  */
 export type Place = `${string}/${string}`;
 
 export type Story =
-  /** Added by a branch, then signs up (the link starts on sign-up), or signed up first. */
+  /** Invited by a branch (before or after signing up), then paid the school's pass. */
   | { kind: "active"; at: Place; joins: "before" | "after" }
-  /** Added by email, no account yet: the link waits. */
+  /** Invited by email, no account yet: the invite waits. */
   | { kind: "pending"; at: Place }
   /** Added, then the school took the invite back before they signed up. */
   | { kind: "cancelled"; at: Place }
-  /** Added by two schools before signing up: nothing starts, they choose. */
+  /** Invited by two schools, signed up, paid neither yet. */
   | { kind: "choosing"; at: [Place, Place] }
-  /** Active at one school, added by another, and accepted it (the first ends: switched). */
+  /** Paid one school, then another: two passes, two tracks, the second in use. */
   | { kind: "switched"; from: Place; to: Place }
-  /** Active at one school, added by another, and declined it. */
+  /** Paid one school, said no to another's invite (that school sees it waiting). */
   | { kind: "declined"; at: Place; declined: Place }
-  /** The school ended their month early. */
+  /** Paid, then the school released them (they keep the pass). */
   | { kind: "released"; at: Place }
-  /** Moved to another branch of the same school. */
+  /** Paid, then moved to another branch of the same school. */
   | { kind: "moved"; at: Place; to: string }
-  /** Their month ran out (dates back-dated by SQL; no time can pass otherwise). */
+  /** Paid, and the pass ran out (back-dated by SQL): the track is view only. */
   | { kind: "expired"; at: Place }
-  /** Month ran out, then the school added them again: a fresh month. */
+  /** Paid the school twice: renewed, the second pass after the first. */
   | { kind: "renewed"; at: Place }
-  /** Active, and paid for a pass through their school (the school earns its share). */
+  /** Same as active: paid a pass through their school (the school earns its share). */
   | { kind: "schoolPass"; at: Place; joins: "before" | "after" }
-  /** Their own pass, then a school added them: the school car, the pass unchanged. */
+  /** Their own pass, then a school invited them: not paid yet (told of the pass they have). */
   | { kind: "ownPassLinked"; at: Place }
   /** Their own pass, no school: sponsor schools take turns. */
   | { kind: "paid" }

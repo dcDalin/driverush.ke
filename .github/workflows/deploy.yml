@@ -1,0 +1,127 @@
+# Deploys a branch once its CI passed (owner, 2026-11-30: GitHub is the
+# source of truth, everything deploys from here):
+#
+#   staging  ->  the staging Supabase project + https://staging.driverush.ke
+#   main     ->  the production Supabase project + https://driverush.ke
+#
+# In order, so the site never runs ahead of its database:
+#   1. `supabase db push`: the migrations not yet run (never the seeds);
+#   2. `supabase config push`: Auth, the API and storage from config.toml,
+#      with the hosted overrides in supabase/remotes.toml;
+#   3. the site: built here with the environment's Vercel settings and
+#      deployed with the Vercel CLI (Vercel's own Git deploys are off for
+#      these two branches in vercel.json).
+#
+# Each GitHub environment (`staging`, `production`; production asks for a
+# reviewer) holds its secrets and variables: docs/deploying.md lists them.
+# "Run workflow" deploys a branch by hand.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [staging, main]
+  workflow_dispatch:
+
+concurrency:
+  # One deploy per environment at a time; a newer one waits, never cancels
+  # a database push half way.
+  group: deploy-${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'production' || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A push that passed CI, or a hand start on staging or main.
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       (github.ref_name == 'staging' || github.ref_name == 'main')) ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'production' || 'staging' }}
+      url: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'https://driverush.ke' || 'https://staging.driverush.ke' }}
+    env:
+      BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+      PRODUCTION: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit CI passed, not whatever the branch is now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Settings are all here
+        run: |
+          missing=""
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF \
+                      VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing in the GitHub environment:$missing (docs/deploying.md)"
+            exit 1
+          fi
+
+      # ── 1. The database ──────────────────────────────────────────────
+      - name: Link the Supabase project
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      - name: Run new migrations
+        run: npx supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+      # ── 2. Auth, the API and storage ─────────────────────────────────
+      - name: Add the hosted overrides
+        env:
+          STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
+        run: |
+          [ -n "$STAGING_PROJECT_REF" ] && [ -n "$PRODUCTION_PROJECT_REF" ] || {
+            echo "::error::Set the repository variables STAGING_PROJECT_REF and PRODUCTION_PROJECT_REF"
+            exit 1
+          }
+          echo "" >> supabase/config.toml
+          envsubst '${STAGING_PROJECT_REF} ${PRODUCTION_PROJECT_REF}' \
+            < supabase/remotes.toml >> supabase/config.toml
+      - name: Push Auth settings
+        env:
+          RESEND_SMTP_PASSWORD: ${{ secrets.RESEND_SMTP_PASSWORD }}
+          AUTH_EMAIL_FROM: ${{ vars.AUTH_EMAIL_FROM }}
+          GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_SECRET: ${{ secrets.GOOGLE_OAUTH_SECRET }}
+        run: npx supabase config push --yes
+
+      # ── 3. The site ──────────────────────────────────────────────────
+      - name: Vercel settings
+        run: |
+          if [ "$PRODUCTION" = "true" ]; then
+            npx --yes vercel@59.25.4 pull --yes --environment=production --token "$VERCEL_TOKEN"
+          else
+            npx --yes vercel@59.25.4 pull --yes --environment=preview --git-branch=staging --token "$VERCEL_TOKEN"
+          fi
+      - name: Build
+        run: |
+          if [ "$PRODUCTION" = "true" ]; then
+            npx --yes vercel@59.25.4 build --prod --token "$VERCEL_TOKEN"
+          else
+            npx --yes vercel@59.25.4 build --token "$VERCEL_TOKEN"
+          fi
+      - name: Deploy
+        run: |
+          if [ "$PRODUCTION" = "true" ]; then
+            npx --yes vercel@59.25.4 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+          else
+            url=$(npx --yes vercel@59.25.4 deploy --prebuilt --token "$VERCEL_TOKEN")
+            npx --yes vercel@59.25.4 alias set "$url" staging.driverush.ke --token "$VERCEL_TOKEN"
+          fi

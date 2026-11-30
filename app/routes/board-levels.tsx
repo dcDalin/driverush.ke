@@ -5,6 +5,7 @@
  */
 import { Link } from "react-router";
 
+import { PassChip } from "~/components/account/my-passes";
 import { LevelPicker } from "~/components/board/level-picker";
 import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
@@ -79,6 +80,7 @@ export default function BoardLevelsPage() {
                 </>
               )}
             </p>
+            <PassChip className="mt-3" />
           </header>
 
           <LevelPicker reveal stripClassName="top-16" />

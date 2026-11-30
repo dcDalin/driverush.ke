@@ -7,7 +7,10 @@
  *   - HTTPS only for a year; no camera, microphone or payment APIs;
  *   - a Content Security Policy, sent as Report-Only while it is checked
  *     against GA, PostHog, Supabase and the inline head scripts. Switch the
- *     header name to enforce it once the browser console stays clean.
+ *     header name to enforce it once the browser console stays clean;
+ *   - on any Vercel deploy that is not production (staging.driverush.ke,
+ *     previews), `X-Robots-Tag: noindex`, so search engines never list it.
+ *     `vercel.json` says the same for staging's prerendered files.
  */
 import type { MiddlewareFunction } from "react-router";
 
@@ -37,6 +40,13 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy-Report-Only": CSP,
 };
 
+/** A Vercel deploy that is not production: kept out of search engines. */
+export function notForSearch(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return Boolean(env.VERCEL_ENV) && env.VERCEL_ENV !== "production";
+}
+
 export const securityHeaders: MiddlewareFunction<Response> = async (
   _args,
   next,
@@ -45,5 +55,6 @@ export const securityHeaders: MiddlewareFunction<Response> = async (
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     if (!response.headers.has(key)) response.headers.set(key, value);
   }
+  if (notForSearch()) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 };

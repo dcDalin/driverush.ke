@@ -1,19 +1,19 @@
 /**
- * A school month from start to end, through the routes: a school's add is
- * an invite the learner says yes to, a class added at once, a month renewed
- * in its last week, a learner and an admin leaving, and the nightly
- * reminder (only with CRON_SECRET, once per month). Emails are caught by a
- * stub in place of Mailpit; everything else is the local stack.
+ * A school's invites through the routes (owner, 2026-11-30: pay to join): a
+ * school's add is an invite whose email leads to the school's checkout, a
+ * learner's no stays private (no more emails, the school sees it waiting),
+ * paying enrols them, a class added at once, a learner and an admin leaving.
+ * Emails are caught by a stub in place of Mailpit; everything else is the
+ * local stack.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { loader as cron } from "~/routes/api/cron.nightly";
 import {
   action as invitesAction,
   loader as invitesLoader,
 } from "~/routes/api/me.school-invites";
 
-import { serviceClient } from "../db/helpers";
+import { payThroughSchool, serviceClient } from "../db/helpers";
 import {
   makeAccount,
   newSchool,
@@ -23,7 +23,6 @@ import {
   stubNetwork,
 } from "../security/support";
 import {
-  flashOf,
   getRequest,
   remixFields,
   routeArgs,
@@ -36,8 +35,7 @@ let school: Awaited<ReturnType<typeof newSchool>>;
 
 beforeAll(async () => {
   ({ emails } = stubNetwork());
-  process.env.CRON_SECRET = "cron-secret-for-the-route-tests";
-  school = await newSchool("months");
+  school = await newSchool("invites");
 });
 
 afterAll(() => {
@@ -62,7 +60,7 @@ const linkOf = async (email: string) =>
   (
     await serviceClient()
       .from("school_student_links")
-      .select("id, status, user_id, ends_at, end_reason, reminded_at")
+      .select("id, status, user_id, end_reason, sent_count")
       .eq("school_id", school.schoolId)
       .eq("email", email)
       .order("added_at", { ascending: false })
@@ -90,9 +88,9 @@ const asLearner = (cookie: string, fields?: Record<string, string>) =>
         ),
       );
 
-describe("a school's add is an invite", () => {
-  it("waits for an existing learner's yes, then starts", async () => {
-    const learner = await makeAccount("months-existing");
+describe("a school's add is an invite, joined by paying", () => {
+  it("emails the school's checkout, and enrols the learner once they pay", async () => {
+    const learner = await makeAccount("invites-existing");
     const cookie = await signInCookies(learner.email);
     await post({
       intent: "add-student",
@@ -103,16 +101,23 @@ describe("a school's add is an invite", () => {
     expect(link.status).toBe("pending");
     expect(link.user_id).toBeNull();
     const mail = emails.find((e) => e.to === learner.email);
-    expect(mail?.html).toContain("/account/schools");
+    expect(mail?.html).toContain(`/pass?invite=${link.id}`);
 
     const listed = await asLearner(cookie);
     expect(listed.data.invites.map((i: { id: string }) => i.id)).toEqual([
       link.id,
     ]);
+    // A yes is not a route of its own any more: joining is paying.
     const joined = await asLearner(cookie, { intent: "join", linkId: link.id });
-    expect(joined.data.ok).toBe(true);
+    expect(joined.data.ok).toBe(false);
+
+    await payThroughSchool(learner.id, school.schoolId, school.branchId);
     expect((await linkOf(learner.email)).status).toBe("active");
-    expect((await asLearner(cookie)).data.current.id).toBe(link.id);
+    const after = await asLearner(cookie);
+    expect(after.data.invites).toEqual([]);
+    expect(after.data.enrolments.map((e: { id: string }) => e.id)).toEqual([
+      link.id,
+    ]);
 
     const left = await asLearner(cookie, { intent: "leave", linkId: link.id });
     expect(left.data.ok).toBe(true);
@@ -120,6 +125,38 @@ describe("a school's add is an invite", () => {
       status: "ended",
       end_reason: "left",
     });
+  });
+
+  it("keeps a no private: the school sees it waiting, and no more emails go", async () => {
+    const learner = await makeAccount("invites-no");
+    const cookie = await signInCookies(learner.email);
+    await post({
+      intent: "add-student",
+      email: learner.email,
+      branchId: school.branchId,
+    });
+    const link = await linkOf(learner.email);
+    const declined = await asLearner(cookie, {
+      intent: "decline",
+      linkId: link.id,
+    });
+    expect(declined.data.ok).toBe(true);
+    expect((await linkOf(learner.email)).status).toBe("pending");
+    expect((await asLearner(cookie)).data.invites).toEqual([]);
+
+    // Ten minutes later the school sends it again: counted, never delivered.
+    await serviceClient()
+      .from("school_student_links")
+      .update({
+        last_sent_at: new Date(Date.now() - 11 * 60_000).toISOString(),
+      })
+      .eq("id", link.id);
+    const before = emails.filter((e) => e.to === learner.email).length;
+    const resent = await inline({ intent: "resend-student", linkId: link.id });
+    expect(resent.status).toBe(200);
+    expect((await linkOf(learner.email)).sent_count).toBe(2);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(emails.filter((e) => e.to === learner.email)).toHaveLength(before);
   });
 });
 
@@ -138,70 +175,6 @@ describe("a class at once", () => {
       { email: b, outcome: "invited", reason: null },
     ]);
     expect(emails.filter((e) => e.to === a || e.to === b)).toHaveLength(2);
-  });
-});
-
-describe("a month renewed, a month reminded", () => {
-  let learnerEmail = "";
-  let linkId = "";
-  beforeAll(async () => {
-    const learner = await makeAccount("months-renew");
-    learnerEmail = learner.email;
-    await post({
-      intent: "add-student",
-      email: learner.email,
-      branchId: school.branchId,
-    });
-    linkId = (await linkOf(learner.email)).id;
-    await asLearner(await signInCookies(learner.email), {
-      intent: "join",
-      linkId,
-    });
-  });
-
-  it("is too early to renew in the first weeks", async () => {
-    const res = await inline({ intent: "renew-student", linkId });
-    expect(res.status).toBe(400);
-    expect(await flashOf(res.headers)).toMatch(/last 7 days|too early/i);
-  });
-
-  it("reminds the learner and the school once, with the secret only", async () => {
-    await serviceClient()
-      .from("school_student_links")
-      .update({ ends_at: new Date(Date.now() + 2 * 864e5).toISOString() })
-      .eq("id", linkId);
-    const call = (auth?: string) =>
-      run(() =>
-        cron(
-          routeArgs({
-            request: new Request("http://localhost/api/cron/nightly", {
-              headers: auth ? { Authorization: auth } : {},
-            }),
-          }) as never,
-        ),
-      );
-    expect((await call()).status).toBe(401);
-    expect((await call("Bearer wrong")).status).toBe(401);
-    const before = emails.length;
-    expect((await call(`Bearer ${process.env.CRON_SECRET}`)).status).toBe(200);
-    const sent = emails.slice(before);
-    expect(sent.map((e) => e.to)).toContain(learnerEmail);
-    expect(sent.map((e) => e.to)).toContain(school.owner.email);
-    expect((await linkOf(learnerEmail)).reminded_at).not.toBeNull();
-    const again = emails.length;
-    await call(`Bearer ${process.env.CRON_SECRET}`);
-    expect(
-      emails.slice(again).filter((e) => e.to === learnerEmail),
-    ).toHaveLength(0);
-  });
-
-  it("renews a month in its last week, from its end", async () => {
-    const before = Date.parse((await linkOf(learnerEmail)).ends_at!);
-    const res = await inline({ intent: "renew-student", linkId });
-    expect(res.data.ok).toBe(true);
-    const after = await linkOf(learnerEmail);
-    expect(Date.parse(after.ends_at!)).toBeGreaterThan(before + 27 * 864e5);
-    expect(after.reminded_at).toBeNull();
   });
 });
 

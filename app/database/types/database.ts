@@ -153,6 +153,7 @@ export type Database = {
         Row: {
           data: NonNullable<Json>;
           store: string;
+          track_id: string;
           updated_at: string;
           user_id: string;
           version: number;
@@ -161,6 +162,7 @@ export type Database = {
         Insert: {
           data: NonNullable<Json>;
           store: string;
+          track_id: string;
           updated_at?: string;
           user_id?: string;
           version?: number;
@@ -168,11 +170,20 @@ export type Database = {
         Update: {
           data?: NonNullable<Json>;
           store?: string;
+          track_id?: string;
           updated_at?: string;
           user_id?: string;
           version?: number;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "learner_progress_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
       };
       learner_subscriptions: {
         Row: {
@@ -184,6 +195,7 @@ export type Database = {
           source: string;
           starts_at: string;
           status: Database["public"]["Enums"]["subscription_status"];
+          track_id: string;
           updated_at: string;
           user_id: string;
         };
@@ -197,6 +209,7 @@ export type Database = {
           source?: string;
           starts_at?: string;
           status?: Database["public"]["Enums"]["subscription_status"];
+          track_id: string;
           updated_at?: string;
           user_id: string;
         };
@@ -209,6 +222,7 @@ export type Database = {
           source?: string;
           starts_at?: string;
           status?: Database["public"]["Enums"]["subscription_status"];
+          track_id?: string;
           updated_at?: string;
           user_id?: string;
         };
@@ -225,6 +239,56 @@ export type Database = {
             columns: ["plan_id"];
             isOneToOne: false;
             referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_subscriptions_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_tracks: {
+        Row: {
+          chosen_at: string;
+          copied_from: string | null;
+          created_at: string;
+          id: string;
+          school_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chosen_at?: string;
+          copied_from?: string | null;
+          created_at?: string;
+          id?: string;
+          school_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          chosen_at?: string;
+          copied_from?: string | null;
+          created_at?: string;
+          id?: string;
+          school_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_tracks_copied_from_fkey";
+            columns: ["copied_from"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_tracks_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
             referencedColumns: ["id"];
           },
         ];
@@ -643,6 +707,33 @@ export type Database = {
           },
         ];
       };
+      school_invite_declines: {
+        Row: {
+          declined_at: string;
+          link_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          declined_at?: string;
+          link_id: string;
+          user_id: string;
+        };
+        Update: {
+          declined_at?: string;
+          link_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_invite_declines_link_id_fkey";
+            columns: ["link_id"];
+            isOneToOne: true;
+            referencedRelation: "school_student_links";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       school_liveries: {
         Row: {
           banner: Json | null;
@@ -1015,11 +1106,9 @@ export type Database = {
           email: string;
           end_reason: Database["public"]["Enums"]["link_end_reason"] | null;
           ended_at: string | null;
-          ends_at: string | null;
           expires_at: string;
           id: string;
           last_sent_at: string;
-          reminded_at: string | null;
           school_id: string;
           sent_count: number;
           starts_at: string | null;
@@ -1034,11 +1123,9 @@ export type Database = {
           email: string;
           end_reason?: Database["public"]["Enums"]["link_end_reason"] | null;
           ended_at?: string | null;
-          ends_at?: string | null;
           expires_at?: string;
           id?: string;
           last_sent_at?: string;
-          reminded_at?: string | null;
           school_id: string;
           sent_count?: number;
           starts_at?: string | null;
@@ -1052,11 +1139,9 @@ export type Database = {
           email?: string;
           end_reason?: Database["public"]["Enums"]["link_end_reason"] | null;
           ended_at?: string | null;
-          ends_at?: string | null;
           expires_at?: string;
           id?: string;
           last_sent_at?: string;
-          reminded_at?: string | null;
           school_id?: string;
           sent_count?: number;
           starts_at?: string | null;
@@ -1346,6 +1431,7 @@ export type Database = {
         Returns: string;
       };
       board_schools: { Args: Record<PropertyKey, never>; Returns: Json };
+      choose_track: { Args: { p_track_id: string }; Returns: undefined };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       fail_payment: {
         Args: { p_raw: Json; p_reference: string };
@@ -1404,34 +1490,22 @@ export type Database = {
           type: Database["public"]["Enums"]["ledger_account_type"];
         }[];
       };
-      links_ending_soon: {
-        Args: { p_within: string };
-        Returns: {
-          branch_name: string;
-          ends_at: string;
-          learner_email: string;
-          link_id: string;
-          school_id: string;
-          school_name: string;
-          staff_emails: string[];
-        }[];
-      };
-      mark_links_reminded: {
-        Args: { p_link_ids: string[] };
-        Returns: undefined;
-      };
       my_entitlement: {
         Args: Record<PropertyKey, never>;
         Returns: {
           branch_id: string;
+          chosen_track_id: string;
           ends_at: string;
           full_access: boolean;
+          other_running: boolean;
+          own_track_id: string;
           pass_ends_at: string;
           pending_invites: number;
           school_id: string;
           school_name: string;
           school_slug: string;
           tier: string;
+          writable: boolean;
         }[];
       };
       my_pass_offers: {
@@ -1440,10 +1514,13 @@ export type Database = {
           branch_id: string;
           branch_name: string;
           code: string;
+          link_id: string;
           linked: boolean;
           price_kes: number;
           school_id: string;
           school_name: string;
+          track_ends_at: string;
+          track_id: string;
         }[];
       };
       my_school_invites: {
@@ -1453,6 +1530,21 @@ export type Database = {
           branch_name: string;
           link_id: string;
           school_name: string;
+        }[];
+      };
+      my_tracks: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          branch_name: string;
+          chosen: boolean;
+          enrolled: boolean;
+          pass_ends_at: string;
+          running: boolean;
+          school_id: string;
+          school_name: string;
+          school_slug: string;
+          track_id: string;
+          writable: boolean;
         }[];
       };
       pass_school_by_code: {
@@ -1565,10 +1657,6 @@ export type Database = {
         Args: { p_member_id: string };
         Returns: undefined;
       };
-      school_renew_student_link: {
-        Args: { p_link_id: string };
-        Returns: string;
-      };
       school_request_bank: {
         Args: {
           p_account_name: string;
@@ -1619,14 +1707,14 @@ export type Database = {
         Returns: {
           branch_id: string;
           email: string;
-          ends_at: string;
           full_name: string;
           link_id: string;
           pass_ends_at: string;
-          pass_through_school: boolean;
+          pass_running: boolean;
           progress: Json;
           progress_updated_at: string;
           starts_at: string;
+          track_id: string;
           user_id: string;
         }[];
       };
@@ -1677,6 +1765,7 @@ export type Database = {
       start_pass_checkout: {
         Args: {
           p_branch_id?: string;
+          p_link_id?: string;
           p_plan_code: string;
           p_school_code?: string;
         };
@@ -1705,14 +1794,13 @@ export type Database = {
       ledger_account_type:
         "asset" | "liability" | "equity" | "revenue" | "expense";
       ledger_side: "debit" | "credit";
-      link_end_reason: "expired" | "switched" | "released" | "left";
+      link_end_reason: "released" | "left";
       livery_status: "draft" | "live" | "retired";
       payment_status: "pending" | "succeeded" | "failed" | "refunded";
       plan_audience: "learner" | "school";
       school_role: "owner" | "admin";
       school_status: "setup" | "active" | "suspended" | "archived";
-      student_link_status:
-        "pending" | "active" | "ended" | "declined" | "cancelled";
+      student_link_status: "pending" | "active" | "ended" | "cancelled";
       subscription_status: "active" | "cancelled";
     };
     CompositeTypes: {
@@ -1860,19 +1948,13 @@ export const Constants = {
         "expense",
       ],
       ledger_side: ["debit", "credit"],
-      link_end_reason: ["expired", "switched", "released", "left"],
+      link_end_reason: ["released", "left"],
       livery_status: ["draft", "live", "retired"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],
       plan_audience: ["learner", "school"],
       school_role: ["owner", "admin"],
       school_status: ["setup", "active", "suspended", "archived"],
-      student_link_status: [
-        "pending",
-        "active",
-        "ended",
-        "declined",
-        "cancelled",
-      ],
+      student_link_status: ["pending", "active", "ended", "cancelled"],
       subscription_status: ["active", "cancelled"],
     },
   },
