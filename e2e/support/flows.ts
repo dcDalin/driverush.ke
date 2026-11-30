@@ -9,7 +9,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 
-import { latestCode } from "./mail";
+import { latestCode, mailIds } from "./mail";
 
 export const DEMO_PASSWORD = "driverush-local-1";
 
@@ -49,9 +49,9 @@ export async function signUp(
   await sheetButton(page, "Create an account").click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  const sent = Date.now();
+  const before = await mailIds(email);
   await sheetButton(page, "Create account").click();
-  const code = await latestCode(email, sent);
+  const code = await latestCode(email, before);
   await page.getByLabel("Code").fill(code);
   await sheetButton(page, "Confirm and sign in").click();
   await expect(accountButton(page, "Your account")).toBeVisible();
@@ -81,9 +81,9 @@ export async function resetPassword(
   await openSheet(page);
   await sheetButton(page, "Forgot your password?").click();
   await page.getByLabel("Email").fill(email);
-  const sent = Date.now();
+  const before = await mailIds(email);
   await sheetButton(page, "Email me a code").click();
-  const code = await latestCode(email, sent);
+  const code = await latestCode(email, before);
   await page.getByLabel("Code").fill(code);
   await page.getByRole("textbox", { name: "New password" }).fill(password);
   await sheetButton(page, "Set password and sign in").click();
