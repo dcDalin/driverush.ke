@@ -246,8 +246,9 @@ function LessonDone({
         <h1 className="m-0 font-display text-[32px] leading-tight font-semibold text-ink">
           {title}
         </h1>
-        {/* The stars land one by one, each with its burst, and the last
-            sets off the confetti (`scripts/build-celebrations.mjs`). */}
+        {/* The stars land one by one, each throwing sparks; a full three
+            answer the third with a crown of them
+            (`scripts/build-celebrations.mjs`). */}
         <LottieMoment
           name={`stars-${Math.max(0, Math.min(3, stars)) as 0 | 1 | 2 | 3}`}
           label={`${stars} of 3 stars`}

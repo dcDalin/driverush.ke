@@ -92,28 +92,48 @@ control (`buzz` in `app/lib/sounds.ts`).
 
 ### Celebrations
 
-Three moments are Lottie animations, played once (`lottie-moment.tsx`):
-the stars a lesson earns on its end card (they land one by one, each
-throwing sparks, and only a full three sets off confetti, a beat after
-the third lands), the medal of a road test passed (a ring as it lands,
-confetti as its tick completes), and the confetti of a chapter finished
-on the road. They are written in code by `npm run build:celebrations`
-into `app/components/lesson/lottie/` (0.4 to 3.5 KB each, compressed, 20
-to 92 frames), to the rules of Diffusion Studio's text-to-lottie skill
-(github.com/diffusionstudio/lottie): 60 frames a second, play once and
-settle on a pose that can stay, one accent to a beat, a burst that is
-over inside 45 frames, pieces offset from each other, shapes only.
+Three moments are Lottie animations, played once (`lottie-moment.tsx`),
+written in code by `npm run build:celebrations` into
+`app/components/lesson/lottie/` (0.4 to 2.8 KB each, compressed, 30 to 74
+frames). They were made with Diffusion Studio's text-to-lottie skill
+(github.com/diffusionstudio/lottie), and follow its design loop: one
+focal subject, one support layer, one accent system.
+
+- The stars a lesson earns: the stars are the subject, the three empty
+  places the support (there from the first frame, so nothing jumps), and
+  gold sparks the accent, thrown as a star lands. A full three uses the
+  same pieces: the third star lands harder, the other two answer it, and
+  each throws a fan of sparks upward.
+- The medal of a road test passed: the tick is the subject. It draws as
+  the medal reaches full size, pops once, and the same gold sparks leave
+  the medal's edge on that beat.
+- The confetti of a chapter finished on the road: the one effect on its
+  own, because the road under it is the subject. Two bursts from the
+  bottom corners, a beat apart, over inside 45 frames.
+
+Its other rules, kept in the generator: 60 frames a second, state
+feedback of 30 to 75 frames that settles on a pose that can stay, only
+the focal piece gets the strong curve and an overshoot, support follows
+a few frames behind from where the beat happened, no gloss or rings or
+anything else that does no job, shapes only. Each colour has one job:
+gold is earned, green is passed, grey is not yet.
 
 Check a change in two players, because they are two renderers. The app's
 is `/tools/celebrations`, which plays them and holds them at a frame
 (`?frame=40`). The skill's own is Skia's Skottie: clone the skill's repo,
 copy each file to `public/projects/<name>/scene-N/lottie.json`, run its
-Vite server and open `/<name>/scene-N?frame=40` (a headless Chrome needs
-`--use-angle=swiftshader --enable-unsafe-swiftshader`, or its stage stays
-empty). Look at the first frame, each beat, the middle and the last. One
-thing to know when writing easing: lottie-web reads both handles of a
-curve (`o` and `i`) from the keyframe a move starts on, so the generator
-writes them there, and Skottie reads that form the same way.
+Vite server and open `/<name>/scene-N?frame=40`. Look at the first frame,
+each beat, the middle and the last. A headless Chrome needs
+`--use-angle=swiftshader --enable-unsafe-swiftshader` for that player and
+sometimes still photographs an empty stage (try again), and it must be
+given `--user-data-dir=<a folder you delete after>`: without one, every
+run leaves a profile in `~/Library/Caches/Google/Chrome-headless`, which
+filled the disk on 2026-12-01.
+
+One thing to know when writing easing: both handles of a curve (`o` and
+`i`) go on the keyframe a move starts on. lottie-web and Skottie both
+read them there; with `i` on the destination keyframe, as the skill's
+spec map describes, both draw a straight line instead.
 
 The player is lottie-web's light build (SVG, about 45 KB compressed).
 Neither it nor a file is part of a lesson's download: both come as the

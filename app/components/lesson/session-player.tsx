@@ -384,8 +384,8 @@ function RoadTestDone({
         </p>
         {summary.passed ? (
           <>
-            {/* A pass is a medal: it lands, its tick draws, confetti
-                follows (`scripts/build-celebrations.mjs`). */}
+            {/* A pass is a medal: it lands, its tick draws, and sparks
+                leave its edge (`scripts/build-celebrations.mjs`). */}
             <LottieMoment
               name="medal"
               className="-my-8 aspect-square w-full max-w-[15rem]"
