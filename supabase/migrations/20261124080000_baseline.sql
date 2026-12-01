@@ -10833,8 +10833,8 @@ begin
          or not exists (select 1 from public.catalog_skills where id = v_key) then
         continue;
       end if;
-      v_at := case when jsonb_typeof(v_value -> 'at') = 'number'
-                   then to_timestamp((v_value ->> 'at')::double precision / 1000) end;
+      v_at := case when jsonb_typeof(v_value -> 'lastAt') = 'number'
+                   then to_timestamp((v_value ->> 'lastAt')::double precision / 1000) end;
       insert into public.learner_skill_progress as k (user_id, skill_id, box, box_at, first_at, last_at)
       values (new.user_id, v_key, (v_value ->> 'box')::numeric::smallint, v_at, v_at, v_at)
       on conflict (user_id, skill_id) do update

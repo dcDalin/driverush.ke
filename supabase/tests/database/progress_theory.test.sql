@@ -131,7 +131,7 @@ values (pg_temp.w('learner_free')::uuid, pg_temp.own(pg_temp.w('learner_free')),
             'blocks', jsonb_build_object(
               'formula', jsonb_build_object('score', 100, 'hash', pg_temp.hash('stopping-distance', 'formula')),
               'test-sum', jsonb_build_object('score', 100, 'hash', 'bbbbbbbbbbbb')))),
-          'skills', jsonb_build_object('stopping-distance', jsonb_build_object('box', 3, 'at', 1764500000000))))));
+          'skills', jsonb_build_object('stopping-distance', jsonb_build_object('box', 3, 'lastAt', 1764500000000))))));
 select is((select status from public.learner_level_progress
             where track_id = pg_temp.own(pg_temp.w('learner_free')) and level_id = 'stopping-distance'), 'completed',
   'a lesson finished on the phone counts from the saved store');

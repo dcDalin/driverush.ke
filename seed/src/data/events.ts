@@ -60,7 +60,8 @@ export type SeedEvent = {
     | "task_attempt"
     | "mock_finished"
     | "sign_graded"
-    | "practice_time";
+    | "practice_time"
+    | "block_answered";
   at: number;
   level?: string;
   challenge?: string;
@@ -70,6 +71,12 @@ export type SeedEvent = {
   app: string;
   device: string;
   session: string;
+};
+
+/** A theory lesson as the seed plays it (from the catalog). */
+export type SeedLesson = {
+  id: string;
+  blocks: { id: string; hash: string; scored: boolean; skills: string[] }[];
 };
 
 export type PracticePlan = {
@@ -156,6 +163,7 @@ export function practicePlan(
   email: string,
   ordinal: number,
   signCodes: readonly string[],
+  lessons: readonly SeedLesson[] = [],
   now = Date.now(),
 ): PracticePlan {
   const practice = practiceFor(email, ordinal);
@@ -189,6 +197,8 @@ export function practicePlan(
   const today = Date.parse(`${kenyaDay(now)}T00:00:00Z`) - NAIROBI_MS;
   const done: PracticePlan["done"] = [];
   const boxes = new Map<string, number>();
+  const skillBoxes = new Map<string, number>();
+  let nextLesson = 0;
   let next = 0;
   for (const [k, d] of ago.entries()) {
     const session = seededId(ordinal, 50_000 + d);
@@ -388,6 +398,77 @@ export function practicePlan(
           payload: {
             surface: "pelican",
             seconds: Math.round((t - signStart) / 1000) + 30,
+          },
+        },
+        session,
+      );
+    }
+
+    // A theory lesson on some days: the next one, block by block.
+    const lesson = lessons[nextLesson];
+    if (lesson && hashFraction01(ordinal * 1000 + d, "theory") < 0.4) {
+      nextLesson += 1;
+      const lessonStart = t;
+      add(
+        {
+          kind: "level_started",
+          at: t,
+          level: lesson.id,
+          rev: LEVEL_REVISIONS[lesson.id],
+          payload: { kind: "lesson" },
+        },
+        session,
+      );
+      for (const [i, block] of lesson.blocks.entries()) {
+        t += 25_000;
+        const right =
+          hashFraction01(ordinal * 1000 + d * 50 + i, "right") < 0.75;
+        const score = !block.scored || right ? 100 : 50;
+        const tries = score === 100 ? 1 : 2;
+        const skills = block.skills.map((id) => {
+          const box = right
+            ? Math.min(5, (skillBoxes.get(id) ?? 0) + 1)
+            : Math.max(0, (skillBoxes.get(id) ?? 0) - 1);
+          skillBoxes.set(id, box);
+          return { id, box };
+        });
+        add(
+          {
+            kind: "block_answered",
+            at: t,
+            level: lesson.id,
+            rev: LEVEL_REVISIONS[lesson.id],
+            payload: {
+              block: block.id,
+              hash: block.hash,
+              score,
+              tries,
+              revealed: false,
+              seconds: 25,
+              skills: block.scored ? skills : [],
+            },
+          },
+          session,
+        );
+      }
+      t += 10_000;
+      add(
+        {
+          kind: "level_completed",
+          at: t,
+          level: lesson.id,
+          rev: LEVEL_REVISIONS[lesson.id],
+          payload: { kind: "lesson" },
+        },
+        session,
+      );
+      add(
+        {
+          kind: "practice_time",
+          at: t,
+          payload: {
+            surface: "theory",
+            seconds: Math.min(1800, Math.round((t - lessonStart) / 1000)),
           },
         },
         session,

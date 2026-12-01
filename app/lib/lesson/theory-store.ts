@@ -1,145 +1,234 @@
 /**
- * The learner's theory progress on this phone: each lesson's blocks (score,
- * tries, whether the answer was shown, the block's last state for resume),
- * when it was finished, and its best stars. Plus the lessons' sound switch.
+ * The learner's theory progress, saved to the account as the `theory` store
+ * (and merged across phones, `merge.ts`). Three parts:
  *
- * Phone only for now: it is not one of `PROGRESS_KEYS` (the database names
- * those stores), so it is not saved to the account yet. Like every progress
- * store, a guest's copy goes at the start of a new visit (`guest-visit.ts`).
+ * - `lessons`: each lesson's record, which only ever gets better: each
+ *   block's best score for the words it had (`hash`), when the lesson was
+ *   first and last finished, and its best stars. The database folds it in as
+ *   a floor (`merge_progress_blob`).
+ * - `play`: the attempt in progress, if any: each block answered so far (with
+ *   its state, so a reload or a scroll back shows it) and the drafts of a
+ *   block half done. Finishing a lesson ends its attempt; opening it again
+ *   starts a new one. Across phones, the attempt started last wins.
+ * - `skills`: each skill's review box, by the sign trainers' rule
+ *   (`applyGrade`): right first time moves it up when due, a miss a step
+ *   down.
+ *
+ * Like every progress store, a guest's copy goes at the start of a new visit
+ * (`guest-visit.ts`).
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { PHONE_PROGRESS_KEYS } from "~/lib/progress/keys";
+import {
+  applyGrade,
+  type GradeResult,
+  type SignProgress,
+} from "~/lib/pelican-progress";
+import { PROGRESS_KEYS } from "~/lib/progress/keys";
 
 import type { BlockInfo } from "./block-types";
-import { lessonStars } from "./score";
+import { lessonScore, lessonStars } from "./score";
 
-export const THEORY_KEY = PHONE_PROGRESS_KEYS.theory;
+export const THEORY_KEY = PROGRESS_KEYS.theory;
 
 export type BlockResult = { score: number; tries: number; revealed: boolean };
 
 export type SavedBlock = BlockResult & {
-  /** The block's revision when answered: a changed block is asked again. */
+  /** The block's words when answered (its content hash). */
   hash: string;
   state?: unknown;
 };
 
+/** The attempt in progress at one lesson. */
 export type SavedLesson = {
   blocks: Record<string, SavedBlock>;
   /** Block states saved before the block was finished (resume mid-block). */
   drafts?: Record<string, unknown>;
   startedAt: number;
-  doneAt?: number;
-  /** Best stars over every finish, 1 to 3. */
-  stars?: number;
-  seconds?: number;
 };
 
+/** A lesson's record: only ever gets better. */
+export type LessonRecord = {
+  blocks: Record<string, { score: number; hash: string }>;
+  /** First finished (ms). */
+  doneAt?: number;
+  /** Last finished (ms). */
+  lastDoneAt?: number;
+  /** Best stars, 1 to 3. */
+  stars?: number;
+};
+
+/** A skill's review box, as a sign's (`pelican-progress.ts`). */
+export type SkillBoxes = SignProgress;
+
 type TheoryState = {
-  lessons: Record<string, SavedLesson>;
+  lessons: Record<string, LessonRecord>;
+  play: Record<string, SavedLesson>;
+  skills: SkillBoxes;
   sound: boolean;
+  /** Opens an attempt (a new one if none is in progress). */
   start: (lessonId: string, now?: number) => void;
-  saveBlock: (lessonId: string, blockId: string, saved: SavedBlock) => void;
+  /** Saves a block's answer to the attempt and the record; grades its skills. */
+  saveBlock: (
+    lessonId: string,
+    block: Pick<BlockInfo, "id" | "hash" | "skills" | "scored">,
+    saved: SavedBlock,
+    now?: number,
+  ) => void;
   saveDraft: (lessonId: string, blockId: string, state: unknown) => void;
+  /** Ends the attempt, writes the record; returns its stars and seconds. */
   finish: (
     lessonId: string,
     blocks: readonly BlockInfo[],
     now?: number,
-  ) => number;
+  ) => { stars: number; seconds: number; score: number };
+  /** Drops the attempt in progress, to play from the top. */
   restart: (lessonId: string, now?: number) => void;
   setSound: (on: boolean) => void;
 };
+
+/** Right first time, without the answer shown: the skill was known. */
+export function gradeOf(result: BlockResult): GradeResult {
+  return result.score >= 100 && result.tries <= 1 && !result.revealed
+    ? "knew"
+    : "missed";
+}
 
 export const useTheoryStore = create<TheoryState>()(
   persist(
     (set, get) => ({
       lessons: {},
+      play: {},
+      skills: {},
       sound: true,
       start: (lessonId, now = Date.now()) => {
-        if (get().lessons[lessonId]) return;
+        if (activeAttempt(get(), lessonId)) return;
         set((s) => ({
-          lessons: { ...s.lessons, [lessonId]: { blocks: {}, startedAt: now } },
+          play: { ...s.play, [lessonId]: { blocks: {}, startedAt: now } },
         }));
       },
-      saveBlock: (lessonId, blockId, saved) =>
+      saveBlock: (lessonId, block, saved, now = Date.now()) =>
         set((s) => {
-          const lesson = s.lessons[lessonId] ?? {
-            blocks: {},
-            startedAt: Date.now(),
-          };
-          const { [blockId]: _done, ...drafts } = lesson.drafts ?? {};
+          const attempt = s.play[lessonId] ?? { blocks: {}, startedAt: now };
+          const { [block.id]: _done, ...drafts } = attempt.drafts ?? {};
+          const record = s.lessons[lessonId] ?? { blocks: {} };
+          const before = record.blocks[block.id];
+          const best =
+            before && before.hash === saved.hash && before.score >= saved.score
+              ? before
+              : { score: saved.score, hash: saved.hash };
+          let skills = s.skills;
+          if (block.scored) {
+            const grade = gradeOf(saved);
+            for (const skill of block.skills) {
+              skills = applyGrade(skills, skill, grade, now);
+            }
+          }
           return {
-            lessons: {
-              ...s.lessons,
+            play: {
+              ...s.play,
               [lessonId]: {
-                ...lesson,
-                blocks: { ...lesson.blocks, [blockId]: saved },
+                ...attempt,
+                blocks: { ...attempt.blocks, [block.id]: saved },
                 drafts,
               },
             },
+            lessons: {
+              ...s.lessons,
+              [lessonId]: {
+                ...record,
+                blocks: { ...record.blocks, [block.id]: best },
+              },
+            },
+            skills,
           };
         }),
       saveDraft: (lessonId, blockId, state) =>
         set((s) => {
-          const lesson = s.lessons[lessonId];
-          if (!lesson) return s;
+          const attempt = s.play[lessonId];
+          if (!attempt) return s;
           return {
-            lessons: {
-              ...s.lessons,
+            play: {
+              ...s.play,
               [lessonId]: {
-                ...lesson,
-                drafts: { ...lesson.drafts, [blockId]: state },
+                ...attempt,
+                drafts: { ...attempt.drafts, [blockId]: state },
               },
             },
           };
         }),
       finish: (lessonId, blocks, now = Date.now()) => {
-        const lesson = get().lessons[lessonId];
-        if (!lesson) return 0;
-        const stars = lessonStars(blocks, lesson.blocks);
-        const seconds = Math.round((now - lesson.startedAt) / 1000);
-        set((s) => ({
-          lessons: {
-            ...s.lessons,
-            [lessonId]: {
-              ...lesson,
-              doneAt: now,
-              seconds,
-              stars: Math.max(stars, lesson.stars ?? 0),
-            },
-          },
-        }));
-        return stars;
-      },
-      restart: (lessonId, now = Date.now()) =>
+        const attempt = get().play[lessonId];
+        const answered = attempt?.blocks ?? {};
+        const stars = lessonStars(blocks, answered);
+        const seconds = attempt
+          ? Math.round((now - attempt.startedAt) / 1000)
+          : 0;
         set((s) => {
-          const before = s.lessons[lessonId];
+          const { [lessonId]: _ended, ...play } = s.play;
+          const record = s.lessons[lessonId] ?? { blocks: {} };
           return {
+            play,
             lessons: {
               ...s.lessons,
               [lessonId]: {
-                blocks: {},
-                startedAt: now,
-                ...(before?.stars ? { stars: before.stars } : {}),
+                ...record,
+                doneAt: record.doneAt ?? now,
+                lastDoneAt: now,
+                stars: Math.max(stars, record.stars ?? 0),
               },
             },
           };
-        }),
+        });
+        return { stars, seconds, score: lessonScore(blocks, answered) };
+      },
+      restart: (lessonId, now = Date.now()) =>
+        set((s) => ({
+          play: { ...s.play, [lessonId]: { blocks: {}, startedAt: now } },
+        })),
       setSound: (on) => set({ sound: on }),
     }),
     {
       name: THEORY_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ lessons: s.lessons, sound: s.sound }),
+      partialize: (s) => ({
+        lessons: s.lessons,
+        play: s.play,
+        skills: s.skills,
+        sound: s.sound,
+      }),
+      // Version 1 (built behind the switch, never released) kept the attempt
+      // as the lesson: start clean.
+      migrate: (persisted, version) =>
+        version < 2
+          ? { lessons: {}, play: {}, skills: {}, sound: true }
+          : (persisted as Partial<TheoryState>),
     },
   ),
 );
 
 /**
- * Where a lesson resumes: the first block not answered at its current
- * revision. Every block answered means the lesson can be finished.
+ * The attempt in progress at a lesson, if any: one started before the
+ * lesson's last finish has ended (a copy from another phone saved it
+ * mid-lesson) and does not count.
+ */
+export function activeAttempt(
+  state: Pick<TheoryState, "play" | "lessons">,
+  lessonId: string,
+): SavedLesson | undefined {
+  const attempt = state.play[lessonId];
+  const last = state.lessons[lessonId]?.lastDoneAt;
+  if (!attempt || (last !== undefined && attempt.startedAt <= last)) {
+    return undefined;
+  }
+  return attempt;
+}
+
+/**
+ * Where an attempt resumes: the first block not answered with its current
+ * words. Every block answered means the lesson can be finished.
  */
 export function resumeAt(
   blocks: readonly BlockInfo[],
@@ -147,4 +236,29 @@ export function resumeAt(
 ): number {
   const at = blocks.findIndex((b) => saved?.blocks[b.id]?.hash !== b.hash);
   return at === -1 ? blocks.length : at;
+}
+
+/**
+ * While a lesson is open, a copy merged in from another phone waits: the
+ * player re-reads the store when it closes (as the board waits for a drive
+ * to end), so an answer never changes under the learner's finger.
+ */
+let open = 0;
+let waiting = false;
+
+export function lessonOpened(): () => void {
+  open += 1;
+  return () => {
+    open -= 1;
+    if (open === 0 && waiting) {
+      waiting = false;
+      void useTheoryStore.persist.rehydrate();
+    }
+  };
+}
+
+/** Re-reads the store now, or once the open lesson closes. */
+export function rehydrateTheory() {
+  if (open > 0) waiting = true;
+  else void useTheoryStore.persist.rehydrate();
 }

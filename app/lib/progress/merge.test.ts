@@ -59,9 +59,67 @@ function streak(r: () => number) {
   });
 }
 
+const LESSONS = ["stop-or-give-way", "stopping-distance"];
+const BLOCKS = ["hook", "give-way", "looks", "gap"];
+const SKILLS = ["stop-sign", "give-way-sign", "safe-gap"];
+
+/** A theory store (`theory-store.ts`), shapes kept small to collide often. */
+function theory(r: () => number) {
+  const pick = <T>(xs: T[]) => xs.filter(() => r() < 0.5);
+  const hash = () => (r() < 0.8 ? "aaaaaaaaaaaa" : "bbbbbbbbbbbb");
+  const lessons = Object.fromEntries(
+    pick(LESSONS).map((id) => {
+      const record: Record<string, unknown> = {
+        blocks: Object.fromEntries(
+          pick(BLOCKS).map((b) => [
+            b,
+            { score: Math.floor(r() * 101), hash: hash() },
+          ]),
+        ),
+      };
+      if (r() < 0.6) record.doneAt = 1000 + Math.floor(r() * 100);
+      if (r() < 0.6) record.lastDoneAt = 1100 + Math.floor(r() * 100);
+      if (r() < 0.6) record.stars = 1 + Math.floor(r() * 3);
+      return [id, record];
+    }),
+  );
+  const play = Object.fromEntries(
+    pick(LESSONS).map((id) => [
+      id,
+      {
+        startedAt: 1000 + Math.floor(r() * 100),
+        blocks: Object.fromEntries(
+          pick(BLOCKS).map((b) => [
+            b,
+            { score: 100, tries: 1, revealed: false, hash: hash() },
+          ]),
+        ),
+      },
+    ]),
+  );
+  const skills = Object.fromEntries(
+    pick(SKILLS).map((k) => [
+      k,
+      {
+        box: Math.floor(r() * 5),
+        seen: 1,
+        lastAt: 1000 + Math.floor(r() * 100),
+      },
+    ]),
+  );
+  return JSON.stringify({
+    state: { lessons, play, skills, sound: r() < 0.5 },
+    version: 2,
+  });
+}
+
 /** The progress in a merged value, without what is the phone's own (settings). */
 const view = (store: ProgressStore, raw: string) => {
   const v = JSON.parse(raw) as { state?: Record<string, unknown> };
+  if (store === "theory") {
+    const { sound: _sound, ...rest } = v.state ?? {};
+    return rest;
+  }
   if (store !== "board") return v;
   const { settings: _s, places: _p, homes: _h, ...rest } = v.state ?? {};
   return rest;
@@ -70,6 +128,7 @@ const view = (store: ProgressStore, raw: string) => {
 const CASES: [ProgressStore, (r: () => number) => string][] = [
   ["board", board],
   ["streak", streak],
+  ["theory", theory],
 ];
 
 describe("mergeStore", () => {
@@ -206,6 +265,96 @@ describe("mergeStore", () => {
       "b",
       "c",
     ]);
+  });
+
+  it("theory: a lesson's record only gets better; the attempt started last wins", () => {
+    const here = JSON.stringify({
+      state: {
+        lessons: {
+          "stop-or-give-way": {
+            blocks: { looks: { score: 50, hash: "aaaaaaaaaaaa" } },
+            doneAt: 2000,
+            lastDoneAt: 2000,
+            stars: 1,
+          },
+        },
+        play: { "stop-or-give-way": { startedAt: 3000, blocks: {} } },
+        skills: { "stop-sign": { box: 1, seen: 2, lastAt: 3000 } },
+        sound: false,
+      },
+      version: 2,
+    });
+    const there = JSON.stringify({
+      state: {
+        lessons: {
+          "stop-or-give-way": {
+            blocks: { looks: { score: 100, hash: "aaaaaaaaaaaa" } },
+            doneAt: 1000,
+            lastDoneAt: 1500,
+            stars: 3,
+          },
+        },
+        play: {
+          "stop-or-give-way": {
+            startedAt: 2500,
+            blocks: {
+              hook: { score: 100, tries: 1, revealed: false, hash: "x" },
+            },
+          },
+        },
+        skills: { "stop-sign": { box: 3, seen: 5, lastAt: 2000 } },
+        sound: true,
+      },
+      version: 2,
+    });
+    const merged = JSON.parse(mergeStore("theory", here, there)).state;
+    expect(merged.lessons["stop-or-give-way"]).toEqual({
+      blocks: { looks: { score: 100, hash: "aaaaaaaaaaaa" } },
+      doneAt: 1000,
+      lastDoneAt: 2000,
+      stars: 3,
+    });
+    // This phone's restart (started later) is not undone by the older attempt.
+    expect(merged.play["stop-or-give-way"]).toEqual({
+      startedAt: 3000,
+      blocks: {},
+    });
+    expect(merged.skills["stop-sign"].box).toBe(1);
+    expect(merged.sound).toBe(false);
+  });
+
+  it("theory: an attempt the lesson has since finished never comes back", () => {
+    // This phone finished; the account still has the copy saved mid-lesson.
+    const finished = JSON.stringify({
+      state: {
+        lessons: { a: { blocks: {}, doneAt: 5000, lastDoneAt: 5000 } },
+        play: {},
+        skills: {},
+      },
+      version: 2,
+    });
+    const midLesson = JSON.stringify({
+      state: {
+        lessons: {},
+        play: { a: { startedAt: 4000, blocks: {} } },
+        skills: {},
+      },
+      version: 2,
+    });
+    const merged = JSON.parse(mergeStore("theory", finished, midLesson)).state;
+    expect(merged.play).toEqual({});
+    // A new attempt, started after that finish, is kept.
+    const again = JSON.stringify({
+      state: {
+        lessons: {},
+        play: { a: { startedAt: 6000, blocks: {} } },
+        skills: {},
+      },
+      version: 2,
+    });
+    expect(
+      JSON.parse(mergeStore("theory", finished, again)).state.play.a.startedAt,
+    ).toBe(6000);
   });
 
   it("keeps this phone's copy when the other is not readable", () => {

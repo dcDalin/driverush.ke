@@ -27,7 +27,14 @@ export type StudentLinkStatus = Enums<"student_link_status">;
 
 /** The progress stores a learner saves (`learner_progress.store` CHECK). */
 export type ProgressStoreName =
-  "board" | "pelican" | "signs3d" | "streak" | "daily-drive" | "test" | "proud";
+  | "board"
+  | "pelican"
+  | "signs3d"
+  | "streak"
+  | "daily-drive"
+  | "test"
+  | "proud"
+  | "theory";
 
 /** `school`: their school's livery and full access. `paid`: plain cars, full access. `free`: sponsors take turns. */
 export type Tier = "school" | "paid" | "free";

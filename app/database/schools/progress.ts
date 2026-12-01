@@ -125,6 +125,31 @@ export type TrackDetail = {
   mocks: { at: string; clean: number; total: number; passed: boolean }[];
   signs: { category: string; total: number; mastered: number }[];
   days: { day: string; minutes: number }[];
+  /** Theory, from the learner's own track (`private.theory_detail`). */
+  theory?: TheoryDetail;
+};
+
+export type TheoryLessonStatus = "done" | "started" | "todo";
+
+export type TheoryDetail = {
+  chapters: {
+    id: string;
+    title: string;
+    lessons: {
+      id: string;
+      title: string;
+      status: TheoryLessonStatus;
+      done_at: string | null;
+      score: number | null;
+    }[];
+  }[];
+  weak_skills: {
+    id: string;
+    title: string;
+    box: number;
+    answers: number;
+    right_first: number;
+  }[];
 };
 
 export type ProgressFigures = {
@@ -147,6 +172,12 @@ export type ProgressFigures = {
   mock_best_total: number | null;
   test_date: string | null;
   test_result: "passed" | "failed" | "not_yet" | null;
+  /** Theory, from the own track (absent from an older read). */
+  theory_done?: number;
+  theory_total?: number;
+  theory_score?: number | null;
+  skills_strong?: number;
+  skills_total?: number;
 };
 
 export type StudentDetail = TrackDetail & {

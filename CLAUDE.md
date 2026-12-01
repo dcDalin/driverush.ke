@@ -124,6 +124,13 @@ missing backticked path, a broken link or an em dash in the docs.
   pass RLS `private.can_write_progress`: a school track only the board and
   only while its pass runs, so an ended pass is read-only (`trackEnded` in
   `paywall.ts`, `pass-wall.tsx`: "Renew it", "Use my own progress").
+- Theory lessons (owner, 2026-12-01; `docs/lessons.md`, behind
+  `VITE_THEORY=on`): MDX in `app/content/theory/`, played block by block
+  (`app/components/lesson/`), checked by `npm run lessons:check`. The second
+  course in the catalog (lessons are levels of kind `lesson`, plus
+  `catalog_blocks` and `catalog_skills`); the `theory` store and its events
+  (`block_answered`) live on the own track; schools see chapters, scores and
+  weak skills. Chapters 1 to 3 and each chapter's first lesson are free.
 - `useEntitlement()` / `liveryRule()` (`app/lib/auth/entitlement.ts`):
   `my_entitlement()` answers for the chosen track (tier school/paid/free,
   `full_access`, `pass_ends_at`, `writable`, `other_running`): the school's

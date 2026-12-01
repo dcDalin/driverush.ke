@@ -9,10 +9,12 @@ import { data } from "react-router";
 
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { LessonPlayer } from "~/components/lesson/lesson-player";
+import { LessonWall } from "~/components/lesson/lesson-wall";
 import { findLesson, lessonPath, THEORY_PATH } from "~/content/theory/course";
 import { lessonPromise, loadLesson } from "~/lib/lesson/lesson-modules";
 import { lessonFrontmatterSchema } from "~/lib/lesson/lesson-types";
 import { theoryOn } from "~/lib/lesson/theory-flag";
+import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 
 import type { Route } from "./+types/theory-lesson";
 
@@ -32,6 +34,7 @@ export async function loader({ params, url }: Route.LoaderArgs) {
     chapterTitle: `Chapter ${place.chapter.n}: ${place.chapter.title}`,
     objective: frontmatter.objective,
     blocks: lesson.blocks,
+    free: lessonFree(place.chapter, place.lesson),
     next: place.next
       ? {
           title: place.next.lesson.title,
@@ -74,6 +77,8 @@ export default function TheoryLesson({ loaderData }: Route.ComponentProps) {
 
 function Lesson({ data: d }: { data: Route.ComponentProps["loaderData"] }) {
   const lesson = React.use(lessonPromise(d.file));
+  const walled = useLessonWall(d.free) && !d.preview;
+  if (walled) return <LessonWall lessonId={d.lessonId} title={d.title} />;
   return (
     <LessonPlayer
       key={d.lessonId}

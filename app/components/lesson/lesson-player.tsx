@@ -27,13 +27,20 @@ import {
 } from "~/components/ui/sheet";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
-import { lessonScore } from "~/lib/lesson/score";
 import {
+  blockAnswered,
+  lessonFinished,
+  lessonStarted,
+} from "~/lib/lesson/theory-events";
+import {
+  activeAttempt,
   type BlockResult,
+  lessonOpened,
   resumeAt,
   useTheoryStore,
 } from "~/lib/lesson/theory-store";
 import { bumpPracticeStreak } from "~/lib/practice-streak";
+import { useActiveTime } from "~/lib/progress/events/active-time";
 import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
@@ -76,23 +83,31 @@ function Player({
   exitTo,
 }: LessonPlayerProps) {
   const navigate = useNavigate();
-  const stored = useTheoryStore((s) => s.lessons[lessonId]);
+  // The attempt in progress (a finished lesson has none: it starts anew).
+  const stored = useTheoryStore((s) => activeAttempt(s, lessonId));
   const saved = preview ? undefined : stored;
   const sound = useTheoryStore((s) => s.sound);
   const store = useTheoryStore.getState;
 
-  // Where to start: a finished lesson starts over, else resume.
+  // Where to start: the attempt in progress where it was left, else the top.
   const [cursor, setCursor] = React.useState(() => {
     // A preview opens at the top, every block shown, nothing saved.
     if (preview) return 0;
-    const before = store().lessons[lessonId];
-    if (before?.doneAt && !preview) {
-      store().restart(lessonId);
-      return 0;
-    }
-    store().start(lessonId);
-    return Math.min(resumeAt(blocks, before), blocks.length - 1);
+    const before = activeAttempt(store(), lessonId);
+    return before ? Math.min(resumeAt(blocks, before), blocks.length - 1) : 0;
   });
+  // No attempt in progress: open one (once, however often React mounts).
+  React.useEffect(() => {
+    if (preview || activeAttempt(store(), lessonId)) return;
+    store().start(lessonId);
+    lessonStarted(lessonId);
+  }, [preview, lessonId, store]);
+  // A copy merged in from another phone waits until the lesson closes.
+  React.useEffect(() => lessonOpened(), []);
+  // Time on this lesson goes to the day's practice (not in a preview).
+  useActiveTime("theory", { enabled: !preview });
+  // When the active block came into view: how long it took to answer.
+  const shownAt = React.useRef(Date.now());
   const [footer, setFooterState] = React.useState<{
     id: string;
     footer: Footer;
@@ -134,12 +149,30 @@ function Player({
     (id: string, result: BlockResult, feedback?: Footer) => {
       const info = blocks.find((b) => b.id === id);
       if (!info) return;
+      // Once per block per attempt: a block's effect running twice (React
+      // mounting it again) must not answer it twice.
+      if (
+        !preview &&
+        activeAttempt(store(), lessonId)?.blocks[id]?.hash === info.hash
+      ) {
+        if (id === activeRef.current) {
+          setAnswered({ id, footer: feedback ?? { tone: "neutral" } });
+        }
+        return;
+      }
       if (!preview) {
-        store().saveBlock(lessonId, id, {
+        store().saveBlock(lessonId, info, {
           ...result,
           hash: info.hash,
           state: states.current.get(id),
         });
+        blockAnswered(
+          lessonId,
+          info,
+          result,
+          (Date.now() - shownAt.current) / 1000,
+          store().skills,
+        );
       }
       if (id === activeRef.current) {
         setAnswered({ id, footer: feedback ?? { tone: "neutral" } });
@@ -180,13 +213,13 @@ function Player({
 
   const finish = React.useCallback(() => {
     if (sound) playSfx("complete");
-    const stars = store().finish(lessonId, blocks);
-    const after = store().lessons[lessonId];
+    const result = preview
+      ? { stars: 0, score: 0, seconds: 0 }
+      : store().finish(lessonId, blocks);
+    if (!preview) lessonFinished(lessonId);
     setFinished({
-      stars,
-      score: lessonScore(blocks, after?.blocks ?? {}),
-      seconds: after?.seconds ?? 0,
-      streak: bumpPracticeStreak()?.days ?? null,
+      ...result,
+      streak: preview ? null : (bumpPracticeStreak()?.days ?? null),
     });
     window.scrollTo({ top: 0 });
   }, [blocks, lessonId, sound, store]);
@@ -201,6 +234,10 @@ function Player({
     }
     setCursor((c) => c + 1);
   }, [cursor, blocks.length, finish]);
+
+  React.useEffect(() => {
+    shownAt.current = Date.now();
+  }, [cursor]);
 
   // Scroll the new block to the top, under the bar.
   const first = React.useRef(true);
@@ -281,6 +318,7 @@ function Player({
         exitTo={exitTo}
         onAgain={() => {
           store().restart(lessonId);
+          lessonStarted(lessonId);
           states.current.clear();
           setFinished(null);
           setCursor(0);

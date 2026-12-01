@@ -24,6 +24,7 @@ import { Progress } from "~/components/ui/progress";
 import type {
   DetailLevel,
   ProgressFigures,
+  TheoryDetail,
   TrackDetail,
 } from "~/database/schools/progress";
 import { faultName } from "~/lib/board/fault-names";
@@ -102,7 +103,7 @@ function Figures({ summary }: { summary: ProgressFigures }) {
       ? `${summary.mock_best_clean} of ${summary.mock_best_total}`
       : "none";
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
       <StatTile
         label="Readiness"
         value={`${summary.readiness}%`}
@@ -134,6 +135,17 @@ function Figures({ summary }: { summary: ProgressFigures }) {
         value={summary.signs_mastered}
         note="of 83"
       />
+      {summary.theory_total ? (
+        <StatTile
+          label="Theory lessons"
+          value={`${summary.theory_done ?? 0} of ${summary.theory_total}`}
+          note={
+            summary.theory_score != null
+              ? `scoring ${summary.theory_score}%`
+              : "none finished yet"
+          }
+        />
+      ) : null}
     </div>
   );
 }
@@ -448,6 +460,80 @@ function MocksAndSigns({ detail }: { detail: TrackDetail }) {
   );
 }
 
+const LESSON_BADGE = {
+  done: { label: "Done", variant: "green" },
+  started: { label: "Started", variant: "outline" },
+  todo: { label: "Not started", variant: "outline" },
+} as const;
+
+/** The theory course: each chapter's lessons, and the weakest skills. */
+function Theory({ theory }: { theory: TheoryDetail }) {
+  return (
+    <Section
+      title="Theory"
+      description="Each chapter's lessons, with the score in a finished one, and the skills this learner finds hardest."
+    >
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          {theory.chapters.map((chapter) => (
+            <div
+              key={chapter.id}
+              className="rounded-lg border border-line bg-surface p-3"
+            >
+              <p className="m-0 mb-2 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+                {chapter.title}
+              </p>
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {chapter.lessons.map((lesson) => {
+                  const badge = LESSON_BADGE[lesson.status];
+                  return (
+                    <li
+                      key={lesson.id}
+                      className="flex items-center justify-between gap-2 text-[14px]"
+                    >
+                      <span className="truncate">{lesson.title}</span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        {lesson.status === "done" && lesson.score != null ? (
+                          <span className="text-ink-3 tabular-nums">
+                            {lesson.score}%
+                          </span>
+                        ) : null}
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-lg border border-line bg-surface p-3">
+          <p className="m-0 mb-2 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+            Weakest skills
+          </p>
+          {theory.weak_skills.length === 0 ? (
+            <Empty>No weak skills yet.</Empty>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+              {theory.weak_skills.map((skill) => (
+                <li
+                  key={skill.id}
+                  className="flex items-center justify-between gap-2 text-[14px]"
+                >
+                  <span className="truncate">{skill.title}</span>
+                  <span className="shrink-0 text-ink-3 tabular-nums">
+                    {skill.right_first} of {skill.answers} right first time
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 /** Everything about one learner's practice on one track. */
 export function LearnerProgress({
   summary,
@@ -478,6 +564,9 @@ export function LearnerProgress({
       >
         <LevelsByUnit units={detail.units} />
       </Section>
+      {detail.theory && detail.theory.chapters.length > 0 ? (
+        <Theory theory={detail.theory} />
+      ) : null}
       <Trouble detail={detail} />
       <MocksAndSigns detail={detail} />
     </div>

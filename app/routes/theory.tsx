@@ -7,11 +7,12 @@ import * as React from "react";
 import { data, Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { ChevronRightIcon, StarIcon } from "~/components/brand/icons";
+import { ChevronRightIcon, LockIcon, StarIcon } from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
 import { Item, ItemContent, ItemTitle } from "~/components/ui/item";
 import { lessonPath, THEORY_COURSE } from "~/content/theory/course";
 import { theoryOn } from "~/lib/lesson/theory-flag";
+import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 import { useTheoryStore } from "~/lib/lesson/theory-store";
 import { cn } from "~/lib/utils";
 
@@ -96,6 +97,7 @@ export default function TheoryPage() {
                             </span>
                           ) : null}
                         </ItemContent>
+                        <LessonLock free={lessonFree(chapter, lesson)} />
                         <Icon icon={ChevronRightIcon} size={18} />
                       </Link>
                     </Item>
@@ -107,5 +109,16 @@ export default function TheoryPage() {
         </div>
       </main>
     </>
+  );
+}
+
+/** A lock on a lesson that needs a pass, for this learner, now. */
+function LessonLock({ free }: { free: boolean }) {
+  const walled = useLessonWall(free);
+  if (!walled) return null;
+  return (
+    <span className="text-ink-2" aria-label="Needs a pass">
+      <Icon icon={LockIcon} size={16} />
+    </span>
   );
 }

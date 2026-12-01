@@ -15,6 +15,10 @@
  *   daily    the latest day; on the same day a clean pass wins.
  *   test     the latest change (`updatedAt`); a result beats none.
  *   proud    union.
+ *   theory   each lesson's record: each block's best, the first and last
+ *            finish, the best stars; the attempt in progress started last,
+ *            unless it started before the lesson's last finish (ended);
+ *            each skill's box the latest; sound: this phone's.
  *
  * A reset (`resetAt`) is a floor: what the newer reset cleared is not brought
  * back from the other copy. Untimed things (levels read, best stars) then
@@ -171,6 +175,62 @@ function zustand(local: Obj, cloud: Obj, merge: (l: Obj, c: Obj) => Obj): Obj {
   };
 }
 
+/**
+ * Theory: each lesson's record only gets better (each block's best, the
+ * first finish, the last finish, the best stars); the attempt in progress
+ * at a lesson is the one started last; each skill's box the latest (as a
+ * sign's); the sound switch is this phone's.
+ */
+function mergeTheory(local: Obj, cloud: Obj): Obj {
+  const out: Obj = { ...cloud, ...local };
+  if ("lessons" in local || "lessons" in cloud) {
+    out.lessons = byKey(local.lessons, cloud.lessons, (x, y) => {
+      const a = isObj(x) ? x : {};
+      const b = isObj(y) ? y : {};
+      const first = [num(a.doneAt), num(b.doneAt)].filter((v) => v > 0);
+      const record: Obj = {
+        blocks: byKey(a.blocks, b.blocks, (p, q) =>
+          best(p, q, (v) => [num(isObj(v) ? v.score : 0)]),
+        ),
+      };
+      if (first.length) record.doneAt = Math.min(...first);
+      const last = Math.max(num(a.lastDoneAt), num(b.lastDoneAt));
+      if (last) record.lastDoneAt = last;
+      const stars = Math.max(num(a.stars), num(b.stars));
+      if (stars) record.stars = stars;
+      return record;
+    });
+  }
+  if ("play" in local || "play" in cloud) {
+    out.play = byKey(local.play, cloud.play, (x, y) =>
+      best(x, y, (v) =>
+        isObj(v)
+          ? [
+              num(v.startedAt),
+              Object.keys(isObj(v.blocks) ? v.blocks : {}).length,
+            ]
+          : [0],
+      ),
+    );
+  }
+  // An attempt started before the lesson's last finish has ended (one copy
+  // saved it mid-lesson): it never comes back.
+  if (isObj(out.play) && isObj(out.lessons)) {
+    const lessons = out.lessons;
+    out.play = Object.fromEntries(
+      Object.entries(out.play).filter(([id, attempt]) => {
+        const record = lessons[id];
+        const last = isObj(record) ? num(record.lastDoneAt) : 0;
+        return !last || num(isObj(attempt) ? attempt.startedAt : 0) > last;
+      }),
+    );
+  }
+  if ("skills" in local || "skills" in cloud) {
+    out.skills = boxes(local.skills, cloud.skills, 0);
+  }
+  return out;
+}
+
 function mergeStreak(l: Obj, c: Obj): Obj {
   const day = (o: Obj) => str(o.lastDay);
   const latest =
@@ -224,5 +284,7 @@ export function mergeStore(
       return JSON.stringify(mergeDaily(l, c));
     case "test":
       return JSON.stringify(mergeTest(l, c));
+    case "theory":
+      return JSON.stringify(zustand(l, c, mergeTheory));
   }
 }

@@ -127,10 +127,21 @@ the real test asks it, then a one-line wrap-up.
 
 A custom block that a second lesson wants becomes a kit block.
 
+## Progress, schools and the pass
+
+Progress is the account's `theory` store and events (`block_answered` and
+the lesson's level events), all on the learner's own track. Schools and
+staff see each student's chapters, lesson scores and weakest skills. How it
+is stored and counted: `docs/progress.md`, section 11.
+
+- Scored blocks name the skills they test (`skills="stop-sign give-way-sign"`,
+  ids from `app/content/theory/skills.ts`); `lessons:check` fails on a
+  scored block naming none or an unknown one.
+- With `VITE_PASSES=on`, chapters 1 to 3 and the first lesson of every other
+  chapter are free; the rest need a pass (`app/lib/lesson/theory-paywall.ts`).
+
 ## What is not built yet
 
-Progress stays on the phone (it is not one of the account's progress stores
-until the database has a `theory` store), so schools do not see it yet, and no
-events or analytics are sent. Not built: the skills and review sessions, road
-tests, the Rive and Lottie block, and the course path on home. The plan is in
-the reports named above.
+The review and mistakes sessions (the skills' boxes are kept, nothing plays
+them yet), road tests, the Rive and Lottie block, and the course path on
+home. The plan is in the reports named above.

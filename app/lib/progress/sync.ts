@@ -49,7 +49,8 @@ const STALE_MS = 60_000;
 
 /**
  * Makes the open stores read what was merged into localStorage, at a safe
- * moment: the board never mid-drive (it waits for the drive to end).
+ * moment: the board never mid-drive (it waits for the drive to end), a
+ * theory lesson never while it is open.
  */
 function refreshStores(stores: ProgressStore[]) {
   if (stores.includes("board")) {
@@ -69,6 +70,10 @@ function refreshStores(stores: ProgressStore[]) {
   if (stores.includes("pelican"))
     void import("~/lib/pelican-store").then(({ usePelicanStore }) =>
       usePelicanStore.persist.rehydrate(),
+    );
+  if (stores.includes("theory"))
+    void import("~/lib/lesson/theory-store").then(({ rehydrateTheory }) =>
+      rehydrateTheory(),
     );
   if (stores.includes("signs3d"))
     void import("~/lib/signs-3d-store").then((m) =>

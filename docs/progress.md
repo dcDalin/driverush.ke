@@ -62,12 +62,19 @@ How to change a level: `docs/schools/changing-things.md`, section 7b.
 ## 3. Events
 
 Kinds: `level_started`, `level_completed`, `task_attempt`, `mock_finished`,
-`sign_graded`, `practice_time`, `paywall_seen`, `progress_reset`.
+`sign_graded`, `block_answered`, `practice_time`, `paywall_seen`,
+`progress_reset`.
+
+A theory lesson (section 11) sends `level_started` and `level_completed` with
+the lesson's id and `payload.kind: "lesson"`, one `block_answered` per block
+(`{block, hash, score, tries, revealed, seconds, skills: [{id, box}]}`) and
+practice time on `theory`.
 
 - Made by `emitEvent` (`app/lib/progress/events/emit.ts`), the only part the
   stores import. It stamps an id, the time, the account and the track. Board
   events (time on the board included) go on the board's track; everything
-  else on the learner's own track.
+  else (signs, theory) on the learner's own track. The server puts theory on
+  the own track whatever the phone says.
 - Sent by `record_learner_events(sent_at, events)`
   (`supabase/schemas/progress/functions/record_learner_events.sql`). Each
   event is accepted or refused with a reason (`bad_event`, `wrong_user`,
@@ -136,8 +143,8 @@ locally with `CI=1` after `npm run build`).
 ## 6. The tables and the summary
 
 `learner_level_progress`, `learner_task_progress`, `learner_rule_faults`,
-`learner_sign_progress`, `learner_mock_results`, `learner_daily_activity` and
-`learner_track_summary`
+`learner_sign_progress`, `learner_block_progress`, `learner_skill_progress`,
+`learner_mock_results`, `learner_daily_activity` and `learner_track_summary`
 (`supabase/schemas/progress/tables/learner_derived.sql`). Counts add up, bests
 take the best, firsts keep the first, so events may arrive in any order.
 
@@ -223,3 +230,33 @@ Draft for the privacy page, not yet published:
 > carry on from any phone. The detailed record of each attempt is deleted
 > after 180 days; the totals stay while you have an account. Deleting your
 > account deletes all of it.
+
+## 11. Theory lessons
+
+The theory course (`docs/lessons.md`) is a second course in the same
+catalog and the same tables (owner, 2026-12-01).
+
+- **Catalog.** Chapters are units of the course `theory`, lessons are levels
+  of kind `lesson`, and each lesson's blocks are `catalog_blocks` (with a
+  revision and a content hash each) and the skills they test
+  `catalog_skills` (`app/content/theory/skills.ts`). `npm run catalog:build`
+  reads the lesson files. Editing one block bumps its revision and its
+  lesson's, and no other.
+- **The store.** `theory` (`app/lib/lesson/theory-store.ts`), on the own
+  track: each lesson's record (each block's best for the words it had, first
+  and last finish, best stars), the attempt in progress, and each skill's
+  review box (the sign trainers' rule). Merged across phones: records only
+  get better, the attempt started last wins unless the lesson has finished
+  since, boxes the latest. Folded into the tables as a floor.
+- **The tables.** `learner_block_progress` keeps a block's best for its words
+  as they are now: a best scored on older words stops counting, whatever
+  order answers arrive in. `learner_skill_progress` keeps the latest box.
+  Theory seconds share the daily cap.
+- **The summary** (own track, as signs): `theory_done` of `theory_total`
+  lessons, `theory_score` (the weighted mean of the best block scores in
+  finished lessons; a block answered on older words counts 0), `skills_strong`
+  of `skills_total` (box 2 or more). Readiness is still the board's alone.
+- **Who reads it.** A school's student page and the console's learner page
+  (`private.theory_detail`: each chapter's lessons, the weakest skills);
+  Insights' `theory_funnel` and `theory_hardest` (the blocks most missed
+  first time, at least 5 answers).

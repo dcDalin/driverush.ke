@@ -20,7 +20,6 @@
 import {
   ACCOUNTS_SEEN_KEY,
   LEGACY_KEY,
-  PHONE_PROGRESS_KEYS,
   PROGRESS_KEYS,
   VISIT_KEY,
 } from "./keys";
@@ -42,7 +41,7 @@ export function guestVisitScript(supabaseUrl: string | undefined): string {
   );
   return [
     "try{",
-    `var L=localStorage,S=sessionStorage,K=${j([...Object.values(PROGRESS_KEYS), ...Object.values(PHONE_PROGRESS_KEYS)])};`,
+    `var L=localStorage,S=sessionStorage,K=${j(Object.values(PROGRESS_KEYS))};`,
     // Signed in: keep everything (it is the account's offline copy).
     `if(new RegExp(${j(
       `(^|; )${cookie}(\\.\\d+)?=`,
