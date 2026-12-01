@@ -230,6 +230,11 @@ vehicles and colours are `app/components/lesson/custom/street-art.tsx`.
 A lesson's road is the Model Town Board's: the same tar, green, white and
 yellow paint (`TAR`, `GRASS`, `WHITE`, `YELLOW` in `street-art.tsx`, copied
 from `app/lib/board/full-board.ts`), carrying the board's own vehicles. The
+tar, the grass and the paving have the grain of the real thing: small
+tiles of photographed surfaces (Poly Haven, CC0), tinted to the board's
+colours by `npm run build:lesson-ground` and used as fills. A drawing that
+uses them puts `<GroundDefs />` first in its `<svg>`; without it the plain
+colour shows. The
 vehicles are pictures of the real models, taken from straight above with a
 soft shadow baked in: `npm run build:lesson-sprites` (the dev server must
 be running; it photographs `/tools/car-thumb`) writes them to

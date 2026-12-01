@@ -42,6 +42,7 @@ import { whyWith } from "../why";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import {
   GRASS,
+  GroundDefs,
   LENGTH,
   SceneFlag,
   SceneFrame,
@@ -118,6 +119,7 @@ function Frame({
       role="img"
       aria-label={label}
     >
+      <GroundDefs />
       <rect width={VIEW} height={H} fill={GRASS} />
       <rect
         y={ROAD.top}

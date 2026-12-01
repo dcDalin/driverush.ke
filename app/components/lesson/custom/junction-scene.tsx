@@ -33,7 +33,13 @@ import {
 } from "../kit/parts";
 import { cue, useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { GRASS, TAR, Vehicle as ArtVehicle, WHITE } from "./street-art";
+import {
+  GRASS,
+  GroundDefs,
+  TAR,
+  Vehicle as ArtVehicle,
+  WHITE,
+} from "./street-art";
 
 type Outcome = "roll" | "stop" | "slow";
 
@@ -307,6 +313,7 @@ function Road({
         role="img"
         aria-label={`A side road with a ${sign === "stop" ? "STOP" : "GIVE WAY"} sign joins a two-way main road. Traffic in the near lane comes from the right.`}
       >
+        <GroundDefs />
         <rect width="360" height="250" fill={GRASS} />
         {/* main road */}
         <rect y="70" width="360" height="80" fill={TAR} />

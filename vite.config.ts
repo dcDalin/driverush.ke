@@ -85,7 +85,7 @@ function offlineList(
  * saved with the course, so a scene has its cars with no connection.
  */
 function lessonPictures(): string[] {
-  return ["sprites.gen.ts", "props.gen.ts"].flatMap((file) =>
+  return ["sprites.gen.ts", "props.gen.ts", "ground.gen.ts"].flatMap((file) =>
     [
       ...readFileSync(
         path.join(APP_DIR, "components/lesson/custom", file),

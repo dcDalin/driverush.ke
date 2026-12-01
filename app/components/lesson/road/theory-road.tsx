@@ -41,7 +41,12 @@ import {
   PlayIcon,
   StarIcon,
 } from "~/components/brand/icons";
-import { Prop } from "~/components/lesson/custom/street-art";
+import {
+  GRASS,
+  GroundDefs,
+  Prop,
+  TAR,
+} from "~/components/lesson/custom/street-art";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { Button } from "~/components/ui/button";
 import {
@@ -237,6 +242,10 @@ export function TheoryRoad({
           compact && "theory-road-art",
         )}
       >
+        <GroundDefs />
+        {compact ? null : (
+          <rect width={ROAD.width} height={road.height} fill={GRASS} />
+        )}
         {/* Trees by the road, from above: where there is room. */}
         {road.stops.map((stop, i) => (
           <Trees
@@ -256,11 +265,7 @@ export function TheoryRoad({
             stroke="#126b27"
           />
           <path d={road.path} strokeWidth={ROAD.roadWidth} stroke="#e6b01c" />
-          <path
-            d={road.path}
-            strokeWidth={ROAD.roadWidth - 5}
-            stroke="#17181a"
-          />
+          <path d={road.path} strokeWidth={ROAD.roadWidth - 5} stroke={TAR} />
           <path
             d={road.path}
             strokeWidth={2.2}

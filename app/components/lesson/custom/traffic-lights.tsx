@@ -40,7 +40,7 @@ import { cn } from "~/lib/utils";
 import { AnswerButton, type AnswerState, Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { GRASS, LENGTH, TAR, Vehicle, WHITE } from "./street-art";
+import { GRASS, GroundDefs, LENGTH, TAR, Vehicle, WHITE } from "./street-art";
 
 // ---- the signal head ------------------------------------------------------
 
@@ -159,6 +159,7 @@ function Road({
         role="img"
         aria-label={label}
       >
+        <GroundDefs />
         <rect width="400" height="150" fill={GRASS} />
         {/* the cross road, then the road you are on */}
         <rect x="276" width="60" height="150" fill={TAR} />

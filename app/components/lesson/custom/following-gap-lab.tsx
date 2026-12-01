@@ -33,7 +33,7 @@ import { cn } from "~/lib/utils";
 import { Prompt } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { LENGTH, TAR, Vehicle, WHITE } from "./street-art";
+import { GroundDefs, LENGTH, TAR, Vehicle, WHITE } from "./street-art";
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six"];
 const MIN = GAPS[0];
@@ -165,6 +165,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
           role="img"
           aria-label={`Your car is ${Math.round(gapMetres(s.gap))} metres behind a lorry at ${FOLLOW_KMH} km/h.`}
         >
+          <GroundDefs />
           <rect y="30" width="400" height="60" fill={TAR} />
           <g className={cn("gap-dashes", !active && "gap-dashes-still")}>
             <line
@@ -431,6 +432,7 @@ function Challenge({
               : `Your car is ${s.gap} seconds behind a lorry on a wet road.`
           }
         >
+          <GroundDefs />
           <rect y="30" width="400" height="60" fill={TAR} />
           <line
             x1="0"

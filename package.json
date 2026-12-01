@@ -12,6 +12,7 @@
     "build:car-thumbs": "node scripts/build-car-thumbs.mjs",
     "build:lesson-sprites": "node scripts/build-lesson-sprites.mjs",
     "build:lesson-props": "node scripts/build-lesson-props.mjs",
+    "build:lesson-ground": "node scripts/build-lesson-ground.mjs",
     "build:sponsors": "node scripts/build-sponsor-art.mjs",
     "render:sponsor": "node scripts/render-sponsor-car.mjs",
     "build": "react-router build && node scripts/upload-sourcemaps.mjs",

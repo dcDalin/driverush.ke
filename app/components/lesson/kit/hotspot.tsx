@@ -24,6 +24,7 @@ import {
 import { pickScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { GroundDefs } from "../custom/street-art";
 import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers } from "../why";
@@ -126,6 +127,7 @@ export function Hotspot({
           role="img"
           aria-label={scene.label}
         >
+          <GroundDefs />
           <Art />
         </svg>
         <div role="group" aria-label="Places you can tap">

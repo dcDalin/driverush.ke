@@ -52,6 +52,7 @@ to date when an asset or an agreement changes. No personal contact details here.
 - **In the repository:** only the pictures. The kits stay outside it, in `~/Downloads/lesson-assets/<kit>/` on the owner's machine (the script reads them from there, or from `LESSON_ASSETS`).
 - **Credit:** none is required. Kenney asks for none; a mention is a courtesy we can add with the car models' credit.
 - **Not covered yet:** a boda boda with its rider is still drawn by hand. No free model of one was found.
+- **The ground** (tar, grass, paving) is three photographed textures from Poly Haven, downloaded on 2026-12-01 with the owner's go-ahead, all CC0 (polyhaven.com/license: no credit required, commercial use allowed): "Aerial Asphalt 01" by Rob Tuytel (https://polyhaven.com/a/aerial_asphalt_01), "Leafy Grass" and "Concrete Pavement" by Charlotte Baglioni (https://polyhaven.com/a/leafy_grass, https://polyhaven.com/a/concrete_pavement). `scripts/build-lesson-ground.mjs` cuts them to small tiles tinted to the board's paint, in `public/assets/lesson/ground/`. The downloads stay outside the repository, in `~/Downloads/lesson-assets/textures/`.
 
 ## Driving schools' brands (Model Town Board sponsors)
 

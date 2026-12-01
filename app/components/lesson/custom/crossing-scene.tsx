@@ -16,6 +16,7 @@ import type * as React from "react";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import {
   GRASS,
+  GroundDefs,
   KERB,
   PAVEMENT,
   SceneFlag,
@@ -169,6 +170,7 @@ function Scene({ play }: { play: ScenePlay<Outcome> }) {
 export function CrossingRoad() {
   return (
     <>
+      <GroundDefs />
       <rect width={W} height={H} fill={GRASS} />
       <rect y={ROAD.top - 14} width={W} height="14" fill={PAVEMENT} />
       <rect y={ROAD.bottom} width={W} height="14" fill={PAVEMENT} />

@@ -11,17 +11,53 @@
  */
 import type * as React from "react";
 
+import { GROUND } from "./ground.gen";
 import { type PropName, PROPS } from "./props.gen";
 import { type SpriteName, SPRITES } from "./sprites.gen";
 
-/** The board's paint (`C` in `full-board.ts`). */
-export const TAR = "#17181a";
-export const GRASS = "#177a2e";
+/**
+ * The ground: the board's paint (`C` in `full-board.ts`) with the grain of
+ * the real thing. Each is a tile of a photographed surface, tinted to the
+ * board's colour (`scripts/build-lesson-ground.mjs`), used as a fill or a
+ * stroke; the plain colour after it is what shows in a drawing that has not
+ * got `<GroundDefs />`, or before the tile arrives.
+ */
+export const TAR = `url(#ls-tar) ${GROUND.tar.flat}`;
+export const GRASS = `url(#ls-grass) ${GROUND.grass.flat}`;
+/** A footpath beside the road: the board has none. */
+export const PAVEMENT = `url(#ls-paving) ${GROUND.paving.flat}`;
+export const KERB = "#77756d";
+/** Painted lines stay plain paint. */
 export const WHITE = "#f4f4ee";
 export const YELLOW = "#e6b01c";
-/** A footpath beside the road, and its edge: the board has neither. */
-export const PAVEMENT = "#aeaba1";
-export const KERB = "#77756d";
+
+/** The ground's tiles, for the drawing they are in: once per `<svg>`. */
+export function GroundDefs() {
+  return (
+    <defs>
+      {(Object.keys(GROUND) as (keyof typeof GROUND)[]).map((name) => {
+        const tile = GROUND[name];
+        return (
+          <pattern
+            key={name}
+            id={`ls-${name}`}
+            patternUnits="userSpaceOnUse"
+            width={tile.units}
+            height={tile.units}
+          >
+            <rect width={tile.units} height={tile.units} fill={tile.flat} />
+            <image
+              href={tile.src}
+              width={tile.units}
+              height={tile.units}
+              preserveAspectRatio="none"
+            />
+          </pattern>
+        );
+      })}
+    </defs>
+  );
+}
 
 type Kind = "you" | "car" | "matatu" | "lorry" | "boda" | "walker";
 
@@ -72,7 +108,11 @@ export const LENGTH: Record<Kind, number> = {
 export function preloadSprites(): Promise<void> {
   if (typeof Image === "undefined") return Promise.resolve();
   return Promise.all(
-    [...Object.values(SPRITES), ...Object.values(PROPS)].map(
+    [
+      ...Object.values(SPRITES),
+      ...Object.values(PROPS),
+      ...Object.values(GROUND),
+    ].map(
       (sprite) =>
         new Promise<void>((resolve) => {
           const image = new Image();

@@ -37,6 +37,7 @@ import { whyWith } from "../why";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import {
   GRASS,
+  GroundDefs,
   Prop,
   SceneFlag,
   SceneFrame,
@@ -105,6 +106,7 @@ function Crossroads({ children }: { children?: React.ReactNode }) {
       role="img"
       aria-label="A crossroads from above. Every traffic light is dark. Your car comes up from the bottom of the picture."
     >
+      <GroundDefs />
       <rect width={W} height={H} fill={GRASS} />
       <rect x={LEFT} width={road} height={H} fill={TAR} />
       <rect y={TOP} width={W} height={road} fill={TAR} />

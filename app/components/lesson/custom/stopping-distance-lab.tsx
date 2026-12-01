@@ -28,7 +28,7 @@ import { cn } from "~/lib/utils";
 
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { TAR, Vehicle, WHITE } from "./street-art";
+import { GroundDefs, TAR, Vehicle, WHITE } from "./street-art";
 
 type Mode = "explore" | "conditions" | "challenge";
 
@@ -211,6 +211,7 @@ export function StoppingDistanceLab({
               : "The road ahead, with a matatu stopped on it."
           }
         >
+          <GroundDefs />
           <rect x="0" y="18" width="400" height="34" fill={TAR} />
           <line
             x1="0"
