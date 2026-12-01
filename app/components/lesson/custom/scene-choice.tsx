@@ -19,6 +19,7 @@ import {
 } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { WhyScene } from "../why";
 
 export type ScenePlay<Outcome extends string> = {
   /** What to play; null while the learner is still deciding. */
@@ -61,6 +62,17 @@ export function SceneChoice<Outcome extends string>({
       message: options[i]?.props.because,
     }),
     score: (misses) => pickScore(options.length, misses),
+    explore: predict ? undefined : (
+      <WhyScene<Outcome>
+        scene={scene}
+        options={options.map((o) => ({
+          label: o.props.children,
+          correct: Boolean(o.props.correct),
+          because: o.props.because,
+          outcome: o.props.outcome as Outcome | undefined,
+        }))}
+      />
+    ),
   });
 
   // The journey plays only for an answer given now: a block found already

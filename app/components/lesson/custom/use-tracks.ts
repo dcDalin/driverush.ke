@@ -53,8 +53,10 @@ export function useTracks<Name extends string>(
   // The tracks as they are when a run starts: a new object every render
   // must not restart the run.
   const latest = React.useRef(tracks);
+  const from = React.useRef(startAt);
   React.useLayoutEffect(() => {
     latest.current = tracks;
+    from.current = startAt;
   });
 
   React.useEffect(() => {
@@ -78,7 +80,7 @@ export function useTracks<Name extends string>(
           fill: "both",
         },
       );
-      animation.currentTime = startAt * 1000;
+      animation.currentTime = from.current * 1000;
       if (finished || still) animation.finish();
       made.push(animation);
     }
@@ -87,7 +89,17 @@ export function useTracks<Name extends string>(
       for (const animation of made) animation.cancel();
       animations.current = [];
     };
-  }, [run, duration, loop, startAt, finished]);
+  }, [run, duration, loop, finished]);
+
+  // A new moment to stand at, with nothing else changed: the same
+  // animations, moved (a slider dragging through a scene).
+  React.useEffect(() => {
+    for (const animation of animations.current) {
+      if (animation.playState !== "finished") {
+        animation.currentTime = startAt * 1000;
+      }
+    }
+  }, [startAt]);
 
   React.useEffect(() => {
     for (const animation of animations.current) {
@@ -95,7 +107,7 @@ export function useTracks<Name extends string>(
       if (paused) animation.pause();
       else animation.play();
     }
-  }, [paused, run, duration, loop, startAt, finished]);
+  }, [paused, run, duration, loop, finished]);
 
   return {
     bind: (name: Name) => (element: SVGGElement | null) => {

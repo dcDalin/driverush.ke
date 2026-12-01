@@ -17,7 +17,9 @@ import { Button } from "~/components/ui/button";
 import type { BlockResult } from "~/lib/lesson/theory-store";
 import { cn } from "~/lib/utils";
 
+import { type Feel, useFeel } from "./feel";
 import { ActionsContext, type Footer } from "./lesson-runtime";
+import { whyWith } from "./why";
 
 /** How a block answered before this visit went, in a few words. */
 function resultWords(result: BlockResult): string {
@@ -25,6 +27,45 @@ function resultWords(result: BlockResult): string {
   return result.tries <= 1
     ? "Right first time"
     : `Right on try ${result.tries}`;
+}
+
+/**
+ * The sound of a button, by what it does. Check has none of its own: the
+ * verdict that follows it is the sound.
+ */
+/** The sparks an answer right first time throws: ten, in the house colours. */
+const SPARKS = [
+  "var(--success)",
+  "var(--kenya-gold)",
+  "var(--info)",
+  "var(--rush)",
+] as const;
+
+function Burst() {
+  return (
+    <span className="lesson-burst" aria-hidden>
+      {Array.from({ length: 10 }, (_, i) => (
+        <i
+          key={i}
+          style={
+            {
+              "--a": `${i * 36 + (i % 2 === 0 ? 8 : -6)}deg`,
+              "--d": `${i % 3 === 0 ? 34 : i % 3 === 1 ? 26 : 20}px`,
+              "--c": SPARKS[i % SPARKS.length],
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </span>
+  );
+}
+
+function soundOf(label: string): Feel | null {
+  if (label === "Continue" || label === "Finish") return "next";
+  if (label === "Try again") return "retry";
+  if (label === "Show me") return "show";
+  if (label === "Check") return null;
+  return "tap";
 }
 
 export function BlockActions({
@@ -43,6 +84,7 @@ export function BlockActions({
   result: BlockResult | undefined;
 }) {
   const actions = React.use(ActionsContext);
+  const feel = useFeel();
   const strip = React.useRef<HTMLDivElement>(null);
   const mine = active && actions?.activeId === id;
   const footer: Footer | null = mine
@@ -90,6 +132,10 @@ export function BlockActions({
   }
   if (!footer) return null;
 
+  // The verdict of the block being played, as it lands: the only time
+  // anything celebrates.
+  const fresh = mine && Boolean(actions.feedbacks[id]);
+  const firstTry = scored && result?.tries === 1 && !result.revealed;
   const banded = said && tone !== "neutral";
   const secondary = mine ? footer.secondary : undefined;
   const why = footer.why;
@@ -110,11 +156,13 @@ export function BlockActions({
         banded && tone === "wrong" && "lesson-band-wrong bg-danger-soft",
       )}
     >
+      {fresh && tone === "right" ? <span className="lesson-sheen" /> : null}
       {said ? (
-        <div className="flex items-start gap-2.5">
+        <div className="relative flex items-start gap-2.5">
           {tone === "right" ? (
-            <span className="lesson-verdict mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-success text-success-foreground">
+            <span className="lesson-verdict relative mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-success text-success-foreground">
               <Icon icon={CheckIcon} size={15} />
+              {fresh && firstTry ? <Burst /> : null}
             </span>
           ) : tone === "wrong" ? (
             <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-danger text-danger-foreground">
@@ -132,6 +180,11 @@ export function BlockActions({
                 )}
               >
                 {footer.title}
+                {fresh && firstTry && actions.streak >= 3 ? (
+                  <span className="lesson-streak ml-2 inline-flex items-center rounded-full bg-success px-2 py-0.5 align-middle text-[12.5px] font-bold text-success-foreground">
+                    {actions.streak} in a row
+                  </span>
+                ) : null}
               </p>
             ) : null}
             {footer.message ? (
@@ -163,7 +216,9 @@ export function BlockActions({
             <Button
               type="button"
               variant="quiet"
-              onClick={() => actions.openWhy(why)}
+              onClick={() =>
+                actions.openWhy(typeof why === "string" ? whyWith(why) : why)
+              }
             >
               Why?
             </Button>
@@ -173,7 +228,11 @@ export function BlockActions({
               type="button"
               variant="paper"
               size="lg"
-              onClick={secondary.onClick}
+              onClick={() => {
+                const sound = soundOf(secondary.label);
+                if (sound) feel(sound);
+                secondary.onClick();
+              }}
               className="px-5"
             >
               {secondary.label}
@@ -187,7 +246,11 @@ export function BlockActions({
                 tone === "right" ? "green" : tone === "wrong" ? "rush" : "ink"
               }
               disabled={primary.disabled}
-              onClick={primary.onClick}
+              onClick={() => {
+                const sound = soundOf(primary.label);
+                if (sound) feel(sound);
+                primary.onClick();
+              }}
               className="min-w-36"
             >
               {primary.label}

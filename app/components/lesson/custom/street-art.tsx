@@ -159,7 +159,7 @@ export function SceneFlag({
 /** The frame every scene sits in. */
 export function SceneFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-soft border border-line">
+    <div className="scene-frame relative overflow-hidden rounded-soft border border-line">
       {children}
     </div>
   );

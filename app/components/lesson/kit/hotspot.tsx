@@ -24,24 +24,13 @@ import {
 import { pickScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
+import { WhyAnswers } from "../why";
 import { HOTSPOT_ART } from "./hotspot-art";
 import { type AnswerState, partsOf, Prompt, promptOf } from "./parts";
+import { Spot } from "./spot";
 import { useQuestion } from "./use-question";
-
-type SpotProps = {
-  /** The place's name in the scene (`hotspot-scenes.ts`). */
-  at: string;
-  correct?: boolean;
-  because?: string;
-  /** What the place is, in words: its name for a screen reader and below. */
-  children?: React.ReactNode;
-};
-
-/** One place of a `<Hotspot>` (read by the Hotspot, renders nothing itself). */
-export function Spot(_: SpotProps) {
-  return null;
-}
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
@@ -60,6 +49,7 @@ export function Hotspot({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
+  const feel = useFeel();
   const spots = partsOf(children, Spot);
   const prompt = promptOf(children, [Spot]);
   const scene = hotspotScene(sceneName);
@@ -85,12 +75,23 @@ export function Hotspot({
     },
     score: (misses) => pickScore(spots.length, misses),
     reveal: right.length > 1 ? "These are the places." : undefined,
+    explore: predict ? undefined : (
+      <WhyAnswers
+        title="Tap any place to see why."
+        answers={spots.map((s) => ({
+          label: s.props.children,
+          correct: Boolean(s.props.correct),
+          because: s.props.because,
+        }))}
+      />
+    ),
   });
 
   if (!scene) return null;
   const Art = HOTSPOT_ART[sceneName as HotspotSceneName];
   const picked = q.answer ?? [];
   const toggle = (i: number) => {
+    feel("tap");
     if (multiple) {
       q.setAnswer(
         picked.includes(i) ? picked.filter((p) => p !== i) : [...picked, i],
@@ -118,7 +119,7 @@ export function Hotspot({
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{prompt}</Prompt>
-      <div className="relative overflow-hidden rounded-soft border border-line">
+      <div className="scene-frame relative overflow-hidden rounded-soft border border-line">
         <svg
           viewBox={`0 0 ${scene.width} ${scene.height}`}
           className="block h-auto w-full"

@@ -27,6 +27,16 @@ export default function remarkLessonBlocks() {
     if (problems.length > 0) {
       file.fail(`Lesson problems:\n- ${problems.join("\n- ")}`);
     }
+    // Every tag the lesson writes, inline ones and those inside attributes
+    // (`art={<SignArt />}`) included: the player fetches the code of just
+    // these before the lesson opens (`lazy-blocks.tsx`).
+    const uses = [
+      ...new Set(
+        [...String(file.value).matchAll(/<([A-Z][A-Za-z]*)/g)].map(
+          (m) => m[1] ?? "",
+        ),
+      ),
+    ].sort();
     tree.children.push({
       type: "mdxjsEsm",
       value: "",
@@ -48,6 +58,11 @@ export default function remarkLessonBlocks() {
                     type: "VariableDeclarator",
                     id: { type: "Identifier", name: "blocks" },
                     init: valueToEstree(blocks),
+                  },
+                  {
+                    type: "VariableDeclarator",
+                    id: { type: "Identifier", name: "uses" },
+                    init: valueToEstree(uses),
                   },
                 ],
               },

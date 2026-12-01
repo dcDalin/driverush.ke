@@ -18,7 +18,6 @@
 import * as React from "react";
 import { Link } from "react-router";
 
-import { CelebrationConfetti } from "~/components/brand/celebration-confetti";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, StarIcon } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
@@ -40,10 +39,11 @@ import {
 } from "~/lib/lesson/theory-store";
 import { bumpPracticeStreak } from "~/lib/practice-streak";
 import { useActiveTime } from "~/lib/progress/events/active-time";
-import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
+import { feel } from "./feel";
+import { lessonReady, preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
 
 export type LessonPlayerProps = {
@@ -51,6 +51,8 @@ export type LessonPlayerProps = {
   title: string;
   chapterTitle: string;
   blocks: readonly BlockInfo[];
+  /** Every tag the lesson writes (the lesson module's `uses`). */
+  uses?: string[];
   Body: LessonModule["default"];
   /** Every block open with its answer marked (the authoring preview). */
   preview?: boolean;
@@ -62,9 +64,34 @@ export function LessonPlayer(props: LessonPlayerProps) {
   // The saved progress lives in this phone's storage: render after mount.
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
-  if (!mounted) return <LoadingPanel label="Opening the lesson" />;
+  // The scenes this lesson uses, and only those, fetched before it shows:
+  // nothing pops in while it is played. Here already after a warm-up.
+  const { blocks, uses } = props;
+  const [ready, setReady] = React.useState(() =>
+    lessonReady({ blocks: [...blocks], uses }),
+  );
+  React.useEffect(() => {
+    if (ready) return;
+    let live = true;
+    const done = () => {
+      if (live) setReady(true);
+    };
+    // A piece that fails to come suspends its own block when reached.
+    void preloadLesson({ blocks: [...blocks], uses }).then(done, done);
+    return () => {
+      live = false;
+    };
+  }, [ready, blocks, uses]);
+  if (!mounted || !ready) return <LoadingPanel label="Opening the lesson" />;
   return <Player {...props} />;
 }
+
+/** The end card's confetti, fetched when a lesson is finished. */
+const CelebrationConfetti = React.lazy(() =>
+  import("~/components/brand/celebration-confetti").then((m) => ({
+    default: m.CelebrationConfetti,
+  })),
+);
 
 type Finished = {
   stars: number;
@@ -127,7 +154,7 @@ function Player({
       if (!preview) store().saveDraft(lessonId, id, state);
     },
     onFinish: () => {
-      if (sound) playSfx("complete");
+      feel("done", sound);
       const result = preview
         ? { stars: 0, score: 0, seconds: 0 }
         : store().finish(lessonId, blocks);
@@ -211,10 +238,12 @@ function LessonDone({
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
       {/* Every finished lesson is celebrated, a perfect one for longer. */}
-      <CelebrationConfetti
-        className="pointer-events-none absolute inset-x-0 top-1/4"
-        bursts={score === 100 ? 3 : 1}
-      />
+      <React.Suspense fallback={null}>
+        <CelebrationConfetti
+          className="pointer-events-none absolute inset-x-0 top-1/4"
+          bursts={score === 100 ? 3 : 1}
+        />
+      </React.Suspense>
       <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
         <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
           Lesson done

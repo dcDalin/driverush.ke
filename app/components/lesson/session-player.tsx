@@ -48,10 +48,11 @@ import {
 } from "~/lib/lesson/theory-store";
 import { bumpPracticeStreak } from "~/lib/practice-streak";
 import { useActiveTime } from "~/lib/progress/events/active-time";
-import { playSfx } from "~/lib/sounds";
+import { BUZZ, buzz, playSfx } from "~/lib/sounds";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
 import { ChapterPlate } from "./chapter-plate";
+import { preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
 import { LessonScopeContext } from "./lesson-runtime";
 
@@ -140,7 +141,13 @@ function Session({
       ids.flatMap((id) => {
         const place = lessonById(id);
         return place
-          ? [loadLesson(place.lesson.file).then((m) => [id, m] as const)]
+          ? [
+              loadLesson(place.lesson.file).then(async (m) => {
+                // Its scenes too, so none pops in mid-session.
+                await preloadLesson(m).catch(() => {});
+                return [id, m] as const;
+              }),
+            ]
           : [];
       }),
     ).then((loaded) => {
@@ -240,6 +247,7 @@ function SessionRun({
     },
     onFinish: () => {
       if (sound) playSfx("complete");
+      buzz(BUZZ.done);
       const after = store().skills;
       const stronger = [...new Set(items.flatMap((b) => b.skills))].filter(
         (id) => (after[id]?.box ?? 0) > (before.current[id]?.box ?? 0),

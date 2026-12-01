@@ -17,18 +17,12 @@ import { useNavigate } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import { CloseIcon, SoundIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "~/components/ui/sheet";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { BlockResult, SavedLesson } from "~/lib/lesson/theory-store";
 import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
+import { warmLessonSounds } from "./feel";
 import {
   ActionsContext,
   type Footer,
@@ -36,6 +30,10 @@ import {
   type LessonRuntime,
 } from "./lesson-runtime";
 import { SegmentedProgress } from "./segmented-progress";
+
+/** The sheet and its dialog code, fetched once there is an answer to ask about. */
+const loadWhySheet = () => import("./why-sheet");
+const WhySheet = React.lazy(loadWhySheet);
 
 export type RunnerOptions = {
   /** The blocks, in order; ids are what `LessonBlock` finds them by. */
@@ -78,8 +76,12 @@ export function useBlockRunner({
   } | null>(null);
   // How each block answered in this run went: it stays under the block.
   const [feedbacks, setFeedbacks] = React.useState<Record<string, Footer>>({});
+  // Scored answers right first time, in a row, in this run.
+  const [streak, setStreak] = React.useState(0);
   const [why, setWhy] = React.useState<React.ReactNode>(null);
   const [whyOpen, setWhyOpen] = React.useState(false);
+  // Opened at least once: only then is the sheet in the page at all.
+  const [whyAsked, setWhyAsked] = React.useState(false);
   const shownAt = React.useRef(Date.now());
 
   const activeId = blocks[cursor]?.id ?? "";
@@ -122,6 +124,10 @@ export function useBlockRunner({
         show();
         return;
       }
+      if (info.scored) {
+        const first = result.tries <= 1 && !result.revealed && result.score > 0;
+        setStreak((n) => (first ? n + 1 : 0));
+      }
       if (!preview) {
         latest.current.onAnswer(
           id,
@@ -163,14 +169,16 @@ export function useBlockRunner({
       latest.current.onFinish();
       return;
     }
-    // The next block slides up with a soft whoosh (Gonasi's reveal).
-    if (sound) playSfx("whoosh");
+    // The next block arrives with a soft whoosh, a beat after Continue's
+    // click (Gonasi's scroll sound, at its volume).
+    if (sound) window.setTimeout(() => playSfx("whoosh", 0.2), 100);
     setCursor((c) => c + 1);
   }, [cursor, blocks.length, sound]);
 
   /** Back to the first block, nothing answered (play it again). */
   const reset = React.useCallback(() => {
     states.current.clear();
+    setStreak(0);
     setFeedbacks({});
     setFooterState(null);
     setCursor(0);
@@ -179,6 +187,12 @@ export function useBlockRunner({
   React.useEffect(() => {
     shownAt.current = Date.now();
   }, [cursor]);
+
+  // A lesson's sounds, fetched and decoded before the first is needed: a
+  // verdict's sound has to land with the verdict, not after it.
+  React.useEffect(() => {
+    if (sound) warmLessonSounds();
+  }, [sound]);
 
   // Bring the new block to the top of the screen, under the bar (Gonasi's
   // scroll: the block's start, smoothly; the room under the last block is
@@ -257,17 +271,24 @@ export function useBlockRunner({
 
   const openWhy = React.useCallback((text: React.ReactNode) => {
     setWhy(text);
+    setWhyAsked(true);
     setWhyOpen(true);
   }, []);
+  // The first answer of a run: fetch the sheet now, so "Why?" opens at once.
+  const answeredAny = Object.keys(feedbacks).length > 0;
+  React.useEffect(() => {
+    if (answeredAny) void loadWhySheet().catch(() => {});
+  }, [answeredAny]);
   const actions = React.useMemo(
     () => ({
       activeId,
       shown,
       feedbacks,
       last: cursor >= blocks.length - 1,
+      streak,
       openWhy,
     }),
-    [activeId, shown, feedbacks, cursor, blocks.length, openWhy],
+    [activeId, shown, feedbacks, cursor, blocks.length, streak, openWhy],
   );
 
   return {
@@ -277,6 +298,7 @@ export function useBlockRunner({
     activeAnswered,
     why,
     whyOpen,
+    whyAsked,
     setWhyOpen,
     reset,
   };
@@ -310,8 +332,16 @@ export function PlayerFrame({
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
-  const { runtime, actions, cursor, activeAnswered, why, whyOpen, setWhyOpen } =
-    runner;
+  const {
+    runtime,
+    actions,
+    cursor,
+    activeAnswered,
+    why,
+    whyOpen,
+    whyAsked,
+    setWhyOpen,
+  } = runner;
   return (
     <LessonContext value={runtime}>
       <ActionsContext value={actions}>
@@ -360,16 +390,13 @@ export function PlayerFrame({
             {children}
           </main>
 
-          <Sheet open={whyOpen} onOpenChange={setWhyOpen}>
-            <SheetContent side="bottom">
-              <SheetHeader>
-                <SheetTitle>Why?</SheetTitle>
-              </SheetHeader>
-              <SheetBody className="pb-8 text-[17px] leading-relaxed">
+          {whyAsked ? (
+            <React.Suspense fallback={null}>
+              <WhySheet open={whyOpen} onOpenChange={setWhyOpen}>
                 {why}
-              </SheetBody>
-            </SheetContent>
-          </Sheet>
+              </WhySheet>
+            </React.Suspense>
+          ) : null}
         </div>
       </ActionsContext>
     </LessonContext>

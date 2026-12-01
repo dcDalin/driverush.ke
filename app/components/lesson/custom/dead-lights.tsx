@@ -16,6 +16,7 @@ import "./scenes.css";
 
 import * as React from "react";
 
+import { Slider } from "~/components/ui/slider";
 import {
   ACTORS,
   goodMoment,
@@ -27,10 +28,12 @@ import {
   YOUR_LINE,
 } from "~/lib/lesson/dead-lights";
 import { trueFalseScore } from "~/lib/lesson/score";
+import { cn } from "~/lib/utils";
 
 import { Prompt, promptOf } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { whyWith } from "../why";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import {
   GRASS,
@@ -327,6 +330,65 @@ function names(list: readonly { name: string }[]): string {
   return `${all.slice(0, -1).join(", ")} and ${all.at(-1)} were`;
 }
 
+/**
+ * In the "Why?" sheet: the same junction, stopped, with a slider through
+ * its twelve seconds. Dragging it shows who is still moving at each moment,
+ * and so when the rule says go.
+ */
+function GoMoments() {
+  const [t, setT] = React.useState(0);
+  const loop = useTracks(LOOP, {
+    duration: PERIOD,
+    loop: true,
+    paused: true,
+    run: "moments",
+    startAt: t,
+  });
+  const moving = stillMoving(t);
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
+      <p className="m-0 text-[14px] font-bold text-ink">
+        Drag through the moment. When has everyone stopped?
+      </p>
+      <SceneFrame>
+        <Crossroads>
+          {ACTORS.map((a) => (
+            <g key={a.id} ref={loop.bind(a.id)} style={loop.rest(a.id)}>
+              <Vehicle kind={a.kind} />
+            </g>
+          ))}
+          <g transform={`translate(${YOU.x} ${YOU.y}) rotate(${NORTH})`}>
+            <Vehicle kind="you" />
+          </g>
+        </Crossroads>
+      </SceneFrame>
+      <Slider
+        min={0}
+        max={PERIOD - 0.1}
+        step={0.1}
+        value={[t]}
+        thumbLabel="The moment, in seconds"
+        onValueChange={([v]) => {
+          if (v !== undefined) setT(v);
+        }}
+      />
+      <p
+        aria-live="polite"
+        className={cn(
+          "m-0 rounded-soft px-3 py-2 text-[15px] leading-snug font-semibold",
+          moving.length === 0
+            ? "bg-success-soft text-success-strong"
+            : "bg-danger-soft text-danger-strong",
+        )}
+      >
+        {moving.length === 0
+          ? "Everyone has stopped, and nobody is crossing: now you go."
+          : `${names(moving)} still moving: wait.`}
+      </p>
+    </div>
+  );
+}
+
 function GoTask({
   why,
   children,
@@ -349,6 +411,7 @@ function GoTask({
   const [pressed, setPressed] = React.useState(false);
   const { active, result, complete, setFooter, save, sound } = block;
   const over = s.phase === "done" || block.settled;
+  const sheet = React.useMemo(() => whyWith(why, <GoMoments />), [why]);
 
   const loop = useTracks(LOOP, {
     duration: PERIOD,
@@ -385,7 +448,7 @@ function GoTask({
           title: "Now it's yours.",
           message:
             "Everyone else had stopped, so you knew the junction was safe.",
-          why,
+          why: sheet,
         },
       );
       return;
@@ -395,7 +458,7 @@ function GoTask({
     const next = { misses: s.misses + 1, phase: "wrong" as const };
     setS(next);
     save(next);
-  }, [loop, s, sound, save, complete, why]);
+  }, [loop, s, sound, save, complete, sheet]);
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -410,7 +473,7 @@ function GoTask({
         tone: "wrong",
         title: "Not yet.",
         message: `${caught || "Someone was"} still moving. Go only when everyone else has stopped.`,
-        why,
+        why: sheet,
         primary: {
           label: "Try again",
           onClick: () => {
@@ -433,7 +496,7 @@ function GoTask({
                       title: "Here it is.",
                       message:
                         "The lorry and the car facing you have both stopped, and nobody is crossing. Now you go.",
-                      why,
+                      why: sheet,
                     },
                   );
                 },
@@ -444,7 +507,7 @@ function GoTask({
     // `go` changes with the loop's handle every render; the footer only
     // needs to follow the phase.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, result, s, caught, setFooter, save, complete, why]);
+  }, [active, result, s, caught, setFooter, save, complete, sheet]);
 
   return (
     <div className="flex flex-col gap-4">

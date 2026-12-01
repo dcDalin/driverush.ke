@@ -18,7 +18,7 @@ import {
   THEORY_PATH,
 } from "~/content/theory/course";
 import { lessonPromise, loadLesson } from "~/lib/lesson/lesson-modules";
-import { lessonFrontmatterSchema } from "~/lib/lesson/lesson-types";
+import { objectiveOf } from "~/lib/lesson/lesson-types";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 
@@ -66,14 +66,13 @@ async function lessonData({
     throw data("Not found", { status: 404 });
   }
   const lesson = await loadLesson(place.lesson.file);
-  const frontmatter = lessonFrontmatterSchema.parse(lesson.frontmatter);
   return {
     preview,
     file: place.lesson.file,
     lessonId: place.lesson.id,
     title: place.lesson.title,
     chapterTitle: `Chapter ${place.chapter.n}: ${place.chapter.title}`,
-    objective: frontmatter.objective,
+    objective: objectiveOf(lesson),
     blocks: lesson.blocks,
     free: lessonFree(place.chapter, place.lesson),
     next: nextOnRoad(place, preview),
@@ -129,6 +128,7 @@ function Lesson({ data: d }: { data: Route.ComponentProps["loaderData"] }) {
       title={d.title}
       chapterTitle={d.chapterTitle}
       blocks={d.blocks}
+      uses={lesson.uses}
       Body={lesson.default}
       preview={d.preview}
       next={d.next}

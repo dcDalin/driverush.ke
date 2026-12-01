@@ -15,6 +15,7 @@ import * as React from "react";
 import { pickScore } from "~/lib/lesson/score";
 
 import { useBlock } from "../lesson-runtime";
+import { WhyAnswers } from "../why";
 import {
   AnswerButton,
   type AnswerState,
@@ -86,6 +87,15 @@ export function Choice({
     },
     score: (misses) => pickScore(options.length, misses),
     reveal: right.length > 1 ? "These are the right answers." : undefined,
+    explore: predict ? undefined : (
+      <WhyAnswers
+        answers={options.map((o) => ({
+          label: o.props.children,
+          correct: Boolean(o.props.correct),
+          because: o.props.because,
+        }))}
+      />
+    ),
   });
 
   const picked = q.answer ?? [];

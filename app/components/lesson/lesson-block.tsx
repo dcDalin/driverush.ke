@@ -14,6 +14,7 @@ import { cn } from "~/lib/utils";
 
 import { BlockActions } from "./block-actions";
 import {
+  ActionsContext,
   BlockContext,
   type BlockStatus,
   LessonScopeContext,
@@ -28,6 +29,7 @@ export function LessonBlock({
   children?: React.ReactNode;
 }) {
   const lesson = useLesson();
+  const actions = React.use(ActionsContext);
   const scope = React.use(LessonScopeContext);
   const key = scope ? `${scope}/${id}` : id;
   const index = lesson.blocks.findIndex((b) => b.id === key);
@@ -45,6 +47,15 @@ export function LessonBlock({
 
   const info = lesson.blocks[index];
   const card = info?.type !== "Read";
+  // A verdict is showing on the block being played (right, wrong, or a
+  // guess's "let's see"): its picture stays in sight while it plays out.
+  const judged =
+    status === "active" &&
+    Boolean(
+      actions &&
+      (actions.feedbacks[key] ??
+        (actions.shown && actions.shown.tone !== "neutral")),
+    );
 
   return (
     <section
@@ -52,6 +63,7 @@ export function LessonBlock({
       // A review mixes lessons: each block takes its place in the session.
       style={{ order: index }}
       data-status={status}
+      data-judged={judged || undefined}
       aria-current={status === "active" ? "step" : undefined}
       // Clear of the bar on top when Continue brings it up. The scroll
       // measures this element, so what moves as it arrives is the frame
@@ -66,7 +78,11 @@ export function LessonBlock({
               "-mx-4 border-y border-line bg-surface px-4 py-5 sm:mx-0 sm:rounded-soft sm:border",
           )}
         >
-          <div inert={status === "done"}>{children}</div>
+          {/* A scene whose code is not here yet (it is fetched before the
+              lesson opens, so this is the rare miss) holds this block only. */}
+          <React.Suspense fallback={<div className="min-h-48" aria-busy />}>
+            <div inert={status === "done"}>{children}</div>
+          </React.Suspense>
           <BlockActions
             id={key}
             active={status === "active"}

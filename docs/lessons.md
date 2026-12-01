@@ -56,6 +56,21 @@ route), read closely on 2026-12-01:
   weight: a done segment fills with a small spring, the current one
   breathes.
 
+- **Guided retry in every block.** What was tried and found wrong is
+  ruled out on the next try: a wrong answer, word or place is crossed out; a
+  wrong bin is crossed out for that item (`<Sort>`); a step tried in a place
+  cannot be tried there again (`<Order>`, which also keeps the right start).
+- **The verdict is instant and felt.** In the frame Check is pressed the
+  picked answer reacts (a spring and a drawn tick, or a shake), the band
+  lands, a sound plays and the phone buzzes (`feel.ts`). Right is the
+  bigger of the two (sparks for a first-time right, "3 in a row" from the
+  third); wrong is short and goes straight to the reason and a way on.
+  While a verdict plays out, the block's picture stays pinned in sight.
+- **"Why?" is something to do.** The sheet (`why.tsx`) gives the words and
+  their handbook page, then lets the learner tap every answer for its
+  reason, play a scene's other endings ("What if?"), or drag through a
+  timed task's seconds to see when it was safe.
+
 Kept from our own design, where Gonasi differs: answers are saved on the
 phone, so nothing waits on the network between blocks; a wrong answer says
 why in words; Enter presses the main button; the buttons keep the house
@@ -63,6 +78,27 @@ shape. Gonasi's "+N pts" chip is left out: the course has no points.
 
 The motion is in `app/components/lesson/lesson-play.css`, transform and
 opacity only.
+
+### Sound and haptics
+
+`app/components/lesson/feel.ts` is the one place a lesson makes a sound or
+a buzz: `feel("tap" | "right" | "wrong" | "retry" | "show" | "next" |
+"flip" | "done")`. The sounds are Gonasi's (`public/assets/sounds/`, mono,
+about 115 KB for all ten); the player fetches and decodes them as a lesson
+opens, so a verdict's sound lands with the verdict. Sound follows the
+switch on the top bar; the buzz does not. Android buzzes through the
+vibration API; an iPhone, which has none, ticks through a hidden switch
+control (`buzz` in `app/lib/sounds.ts`).
+
+### What a lesson downloads
+
+A lesson page fetches the player, the plain question blocks, and then only
+the scenes, labs and pictures that lesson uses
+(`app/components/lesson/lazy-blocks.tsx`): the build lists each lesson's
+tags (`uses`), and the player fetches exactly those before it shows the
+lesson, so nothing pops in while it is played. The "Why?" sheet and the end
+card's confetti come when first needed. A new scene or lab is added to
+`LOADERS` there, not imported into `lesson-components.tsx`.
 
 ## Writing a lesson
 
@@ -132,7 +168,7 @@ The body is the lesson's blocks, top to bottom:
 | `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                  | `<Option outcome correct? because?>` |
 | `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                                     |                                      |
 | `<SetLights answer>`    | switches a signal head's lamps on to make a signal (`answer="red amber"`)                               |                                      |
-| `<TrafficLights>`       | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, near)    |                                      |
+| `<TrafficLights>`       | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)   |                                      |
 | `<FollowingGapLab>`     | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)     |                                      |
 | `<Hotspot scene>`       | taps a place in a picture (or several, `multiple`)                                                      | `<Spot at correct? because?>`        |
 | `<DeadLights>`          | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`) | `<Option outcome correct? because?>` |
@@ -169,7 +205,14 @@ the real test asks it, then a one-line wrap-up.
 2. List it in `BLOCK_TYPES` (`app/lib/lesson/block-types.ts`): kit or custom,
    scored or not, its default weight, its part tags, the attributes it needs.
 3. Map its tag (and its parts) in `app/components/lesson/lesson-components.tsx`.
-   A test fails if a known tag has no component.
+   A test fails if a known tag has no component. A scene, a lab or anything
+   that brings data with it goes in `LOADERS` in
+   `app/components/lesson/lazy-blocks.tsx` instead, so only the lessons
+   that use it fetch it; a part it reads (`<Spot>`) stays in a file of its
+   own.
+4. A question block passes `explore` to `useQuestion` (`<WhyAnswers>`, or
+   its own piece) so its "Why?" sheet has something to try, and reads
+   `q.missed` to rule out what was tried.
 
 A custom block that a second lesson wants becomes a kit block.
 
@@ -209,9 +252,10 @@ the network once, for its files. Guide to the worker: `public/sw.js`.
   `clientLoader` that works its data out from code (the outline, the
   lesson's chunk), the same function the server's `loader` runs for a first
   visit. So a lesson never opened still opens offline.
-- **The next lesson is fetched ahead**: the stop Continue opens when the
-  page is idle, any other as a finger lands on it (`warmLesson`). Not on
-  data saver or 2G.
+- **The next lesson is fetched ahead**, with the scenes it uses: the stop
+  Continue opens when the page is idle, any other as a finger lands on it
+  (`warmLessonWhole`). Not on data saver or 2G.
+- **The sounds are saved with the course** (`THEORY_SOUNDS` in the worker).
 - **A lesson that is not saved** (data saver, a first visit offline) says so
   (`lesson-not-saved.tsx`), in place of the app's "road closed".
 

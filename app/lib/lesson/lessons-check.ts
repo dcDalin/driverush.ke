@@ -28,8 +28,8 @@ import { signPageBySlug } from "~/lib/road-sign-pages";
 import { KNOWN_TAGS } from "./block-types";
 import { hotspotScene } from "./hotspot-scenes";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
+import { lessonFrontmatterSchema } from "./lesson-frontmatter";
 import { parseLesson } from "./lesson-manifests.server";
-import { lessonFrontmatterSchema } from "./lesson-types";
 import { isRoadLine } from "./road-lines";
 
 export const MAX_READ_WORDS = 60;

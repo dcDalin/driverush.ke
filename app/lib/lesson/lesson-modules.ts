@@ -4,8 +4,6 @@
  * and its `clientLoader` does too (so a move from another page shows the
  * lesson whole).
  */
-import { linkPrefetch } from "~/lib/ui/link-prefetch";
-
 import type { LessonModule } from "./lesson-types";
 
 const IMPORTERS = import.meta.glob<LessonModule>(
@@ -24,17 +22,6 @@ export async function loadLesson(file: string): Promise<LessonModule> {
   const module = await importer();
   loaded.set(file, module);
   return module;
-}
-
-/**
- * Fetches a lesson's chunk ahead of the tap that opens it (the next stop
- * on the road, a stop under the finger), so the lesson opens at once. Not
- * on a phone saving data or on 2G (`linkPrefetch`), and never an error: a
- * chunk that does not come now is asked for again when the lesson opens.
- */
-export function warmLesson(file: string): void {
-  if (loaded.has(file) || linkPrefetch() === "none") return;
-  void loadLesson(file).catch(() => {});
 }
 
 /** The lesson at `file` if its chunk has already arrived. */

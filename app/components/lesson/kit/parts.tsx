@@ -10,6 +10,8 @@ import { CheckIcon, CloseIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
+import { useFeel } from "../feel";
+
 /** The children that are `part` elements, with their props. */
 export function partsOf<P>(
   children: React.ReactNode,
@@ -71,24 +73,30 @@ export function AnswerButton({
   children?: React.ReactNode;
   className?: string;
 }) {
+  const feel = useFeel();
   return (
     <Button
       type="button"
       variant="paper"
+      data-answer={state}
       aria-pressed={
         state === "picked" || state === "right" || state === "wrong"
       }
       disabled={disabled || state === "ruled"}
-      onClick={onClick}
+      onClick={() => {
+        feel("tap");
+        onClick();
+      }}
       className={cn(
         "h-auto min-h-13 w-full justify-start gap-3 border-2 px-4 py-3 text-left text-[16px] leading-snug font-semibold whitespace-normal disabled:opacity-100",
         state === "ruled" &&
           "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
         state === "picked" && "border-state-now bg-state-now-soft",
+        // How each state moves is `lesson-play.css`, by `data-answer`.
         state === "right" &&
-          "dr-confirm border-success-line bg-success-soft text-success-strong",
+          "border-success-line bg-success-soft text-success-strong",
         state === "wrong" &&
-          "dr-shake border-danger-line bg-danger-soft text-danger-strong",
+          "border-danger-line bg-danger-soft text-danger-strong",
         state === "missed" && "border-dashed border-success-line",
         className,
       )}

@@ -10,9 +10,9 @@
  */
 import * as React from "react";
 
-import { BUZZ, buzz, playSfx } from "~/lib/sounds";
-
+import { feel } from "../feel";
 import type { BlockApi, Footer } from "../lesson-runtime";
+import { whyWith } from "../why";
 
 export type Verdict = { right: boolean; message?: React.ReactNode };
 
@@ -36,11 +36,9 @@ function praiseFor(id: string): string {
   return PRAISE[n] ?? "Nice.";
 }
 
-/** The sound (and, for a miss, the buzz) of an answer. */
+/** The sound and the buzz of a verdict, in the frame it is shown. */
 export function cue(on: boolean, kind: "correct" | "wrong") {
-  if (!on) return;
-  playSfx(kind);
-  if (kind === "wrong") buzz(BUZZ.miss);
+  feel(kind === "correct" ? "right" : "wrong", on);
 }
 
 type QuestionOptions<A> = {
@@ -54,7 +52,14 @@ type QuestionOptions<A> = {
   predict?: boolean;
   /** What Show me says, beside the right answer now marked. */
   reveal?: React.ReactNode;
+  /** Something to try in the "Why?" sheet, under the words (`why.tsx`). */
+  explore?: React.ReactNode;
 };
+
+/** The "Why?" sheet of a question: its words, and what there is to try. */
+function sheet<A>(o: QuestionOptions<A>): React.ReactNode {
+  return whyWith(o.why, o.explore);
+}
 
 export function useQuestion<A>(options: QuestionOptions<A>) {
   const { block, predict = false } = options;
@@ -96,7 +101,12 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     finish(
       { ...s, phase: "revealed" },
       { score: 0, revealed: true },
-      { tone: "neutral", title: "Here it is.", message: o.reveal, why: o.why },
+      {
+        tone: "neutral",
+        title: "Here it is.",
+        message: o.reveal,
+        why: sheet(o),
+      },
     );
   }, [finish]);
 
@@ -116,7 +126,7 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
           tone: "neutral",
           title: "Let's see.",
           message: verdict.message,
-          why: o.why,
+          why: sheet(o),
         },
       );
       return;
@@ -130,7 +140,7 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
           tone: "right",
           title: praiseFor(o.block.id),
           message: verdict.message,
-          why: o.why,
+          why: sheet(o),
         },
       );
       return;
@@ -161,12 +171,12 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
           tries: s.misses + 1,
           revealed: false,
         },
-        { tone: o.predict ? "neutral" : "right", why: o.why },
+        { tone: o.predict ? "neutral" : "right", why: sheet(o) },
       );
     } else if (s.phase === "revealed") {
       o.block.complete(
         { score: 0, tries: s.misses, revealed: true },
-        { tone: "neutral", why: o.why },
+        { tone: "neutral", why: sheet(o) },
       );
     }
     // Once, on the block becoming active with a finished draft.
@@ -194,7 +204,7 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
       tone: "wrong",
       title: s.misses > 1 ? "Not this time." : "Not quite.",
       message: s.answer === null ? undefined : o.judge(s.answer).message,
-      why: o.why,
+      why: sheet(o),
       primary: { label: "Try again", onClick: retry },
       secondary:
         s.misses >= 2 ? { label: "Show me", onClick: showMe } : undefined,

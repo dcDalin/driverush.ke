@@ -20,6 +20,7 @@ import {
 import { itemsScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { Prompt } from "./parts";
 import { useQuestion } from "./use-question";
@@ -50,6 +51,7 @@ export function SetLights({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
+  const feel = useFeel();
   const target = parseLamps(answer);
   const signal = signalOf(target);
   const q = useQuestion<Lamp[]>({
@@ -77,10 +79,12 @@ export function SetLights({
     q.phase === "revealed" || (q.showAnswer && q.answer === null)
       ? target
       : (q.answer ?? []);
-  const toggle = (lamp: Lamp) =>
+  const toggle = (lamp: Lamp) => {
+    feel("tap");
     q.setAnswer(
       lit.includes(lamp) ? lit.filter((l) => l !== lamp) : [...lit, lamp],
     );
+  };
 
   return (
     <div className="flex flex-col gap-4">

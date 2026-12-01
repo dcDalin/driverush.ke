@@ -7,6 +7,7 @@ import type * as React from "react";
 import { trueFalseScore } from "~/lib/lesson/score";
 
 import { useBlock } from "../lesson-runtime";
+import { WhyAnswers } from "../why";
 import { AnswerButton, type AnswerState, Prompt } from "./parts";
 import { useQuestion } from "./use-question";
 
@@ -30,6 +31,15 @@ export function TrueFalse({
     ready: (a) => a !== null,
     judge: (picked) => ({ right: picked === truth, message: because }),
     score: trueFalseScore,
+    explore: (
+      <WhyAnswers
+        answers={[true, false].map((value) => ({
+          label: value ? "True" : "False",
+          correct: value === truth,
+          because: value === truth ? undefined : because,
+        }))}
+      />
+    ),
   });
 
   const stateOf = (value: boolean): AnswerState => {

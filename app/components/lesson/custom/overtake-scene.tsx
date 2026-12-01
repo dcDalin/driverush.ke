@@ -17,6 +17,7 @@ import "./scenes.css";
 
 import * as React from "react";
 
+import { Slider } from "~/components/ui/slider";
 import {
   BROKEN,
   CAR,
@@ -32,10 +33,12 @@ import {
 } from "~/lib/lesson/overtake";
 import { ROAD_LINES, type RoadLine } from "~/lib/lesson/road-lines";
 import { trueFalseScore } from "~/lib/lesson/score";
+import { cn } from "~/lib/utils";
 
 import { Prompt, promptOf } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { whyWith } from "../why";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import {
   GRASS,
@@ -355,6 +358,93 @@ function CentreLine() {
   );
 }
 
+const MOMENT: Record<Fault, string> = {
+  line: "The line beside you is continuous: stay on your side.",
+  traffic: "The line is broken, but traffic is coming: stay.",
+  ends: "The broken line is about to end: there is no room to get back. Stay.",
+};
+
+/**
+ * In the "Why?" sheet: the same road, stopped, with a slider through its
+ * fifteen seconds. Dragging it shows what the line and the road say at each
+ * moment, and so when both let you pass.
+ */
+function PassMoments() {
+  const [t, setT] = React.useState(0);
+  const loop = useTracks(STRIPS, {
+    duration: PERIOD,
+    loop: true,
+    paused: true,
+    run: "moments",
+    startAt: t,
+  });
+  const fault = passFault(t);
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
+      <p className="m-0 text-[14px] font-bold text-ink">
+        Drag along the road. When do the line and the road both let you?
+      </p>
+      <SceneFrame>
+        <Frame label="The same road, stopped at the moment the slider shows.">
+          <g ref={loop.bind("line")} style={loop.rest("line")}>
+            <CentreLine />
+          </g>
+          <g ref={loop.bind("oncoming")} style={loop.rest("oncoming")}>
+            <Oncoming />
+          </g>
+          <g transform={`translate(${LORRY_X} ${MINE})`}>
+            <Vehicle kind="lorry" />
+          </g>
+          <g transform={`translate(${CAR_X} ${MINE})`}>
+            <Vehicle kind="you" />
+          </g>
+        </Frame>
+      </SceneFrame>
+      <Slider
+        min={0}
+        max={PERIOD - 0.1}
+        step={0.1}
+        value={[t]}
+        thumbLabel="The moment, in seconds"
+        onValueChange={([v]) => {
+          if (v !== undefined) setT(v);
+        }}
+      />
+      <p
+        aria-live="polite"
+        className={cn(
+          "m-0 rounded-soft px-3 py-2 text-[15px] leading-snug font-semibold",
+          fault === null
+            ? "bg-success-soft text-success-strong"
+            : "bg-danger-soft text-danger-strong",
+        )}
+      >
+        {fault === null
+          ? "The line is broken and the road is clear: now you may pass."
+          : MOMENT[fault]}
+      </p>
+    </div>
+  );
+}
+
+/** The oncoming lane's traffic along its strip, twice over for the loop. */
+function Oncoming() {
+  return (
+    <>
+      {[0, ONCOMING_STRIP].flatMap((offset) =>
+        ONCOMING.map((v) => (
+          <g
+            key={`${offset}-${v.at}`}
+            transform={`translate(${offset + VIEW + v.at + LENGTH[v.kind] / 2} ${THEIRS}) rotate(180)`}
+          >
+            <Vehicle kind={v.kind} />
+          </g>
+        )),
+      )}
+    </>
+  );
+}
+
 function PassTask({
   why,
   children,
@@ -376,6 +466,7 @@ function PassTask({
   const [pressed, setPressed] = React.useState(false);
   const { active, result, complete, setFooter, save, sound } = block;
   const over = block.settled;
+  const sheet = React.useMemo(() => whyWith(why, <PassMoments />), [why]);
 
   const loop = useTracks(STRIPS, {
     duration: PERIOD,
@@ -413,7 +504,7 @@ function PassTask({
           title: "Clean pass.",
           message:
             "The line was broken, the road was clear, and you were back on your side in time.",
-          why,
+          why: sheet,
         },
       );
       return;
@@ -437,7 +528,7 @@ function PassTask({
         tone: "wrong",
         title: "Not there.",
         message: SAID[s.fault ?? "line"].message,
-        why,
+        why: sheet,
         primary: {
           label: "Try again",
           onClick: () => {
@@ -461,7 +552,7 @@ function PassTask({
                       title: "Here it is.",
                       message:
                         "Let the first broken stretch go: traffic is coming. On the second the road is clear, so that is the one.",
-                      why,
+                      why: sheet,
                     },
                   );
                 },
@@ -472,7 +563,7 @@ function PassTask({
     // `press` reads the loop's clock, which is the same every render; the
     // footer only needs to follow the phase.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, result, s, setFooter, save, complete, why]);
+  }, [active, result, s, setFooter, save, complete, sheet]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -485,16 +576,7 @@ function PassTask({
             ))}
           </g>
           <g ref={loop.bind("oncoming")} style={loop.rest("oncoming")}>
-            {[0, ONCOMING_STRIP].flatMap((offset) =>
-              ONCOMING.map((v) => (
-                <g
-                  key={`${offset}-${v.at}`}
-                  transform={`translate(${offset + VIEW + v.at + LENGTH[v.kind] / 2} ${THEIRS}) rotate(180)`}
-                >
-                  <Vehicle kind={v.kind} />
-                </g>
-              )),
-            )}
+            <Oncoming />
           </g>
           <g transform={`translate(${LORRY_X} ${MINE})`}>
             <Vehicle kind="lorry" />

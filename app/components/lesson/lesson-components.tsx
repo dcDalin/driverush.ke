@@ -6,27 +6,22 @@
  */
 import type * as React from "react";
 
-import { CrossingScene } from "./custom/crossing-scene";
-import { DeadLights } from "./custom/dead-lights";
-import { FollowingGapLab } from "./custom/following-gap-lab";
-import { JunctionScene } from "./custom/junction-scene";
-import { OvertakeScene } from "./custom/overtake-scene";
-import { StoppingDistanceLab } from "./custom/stopping-distance-lab";
-import { LightArt, TrafficLights } from "./custom/traffic-lights";
 import { Choice, Option } from "./kit/choice";
 import { Blank, Chip, FillBlank } from "./kit/fill-blank";
-import { Hotspot, Spot } from "./kit/hotspot";
-import { LineArt } from "./kit/line-art";
 import { Order, Step } from "./kit/order";
 import { Read } from "./kit/read";
 import { Card, Reveal } from "./kit/reveal";
-import { SetLights } from "./kit/set-lights";
-import { SignArt } from "./kit/sign-art";
 import { Item, Sort } from "./kit/sort";
+import { Spot } from "./kit/spot";
 import { TrueFalse } from "./kit/true-false";
+import { LAZY_PIECES } from "./lazy-blocks";
 import { LessonBlock } from "./lesson-block";
 
-/** Each block tag, by its name in `BLOCK_TYPES`. */
+/**
+ * Each block tag, by its name in `BLOCK_TYPES`. The plain question blocks
+ * are part of the player; the scenes, labs and the tap-a-picture block are
+ * fetched by the lessons that use them (`lazy-blocks.tsx`).
+ */
 export const BLOCK_COMPONENTS = {
   Read,
   Reveal,
@@ -35,15 +30,15 @@ export const BLOCK_COMPONENTS = {
   FillBlank,
   Sort,
   Order,
-  JunctionScene,
-  StoppingDistanceLab,
-  SetLights,
-  TrafficLights,
-  FollowingGapLab,
-  Hotspot,
-  DeadLights,
-  OvertakeScene,
-  CrossingScene,
+  JunctionScene: LAZY_PIECES.JunctionScene,
+  StoppingDistanceLab: LAZY_PIECES.StoppingDistanceLab,
+  SetLights: LAZY_PIECES.SetLights,
+  TrafficLights: LAZY_PIECES.TrafficLights,
+  FollowingGapLab: LAZY_PIECES.FollowingGapLab,
+  Hotspot: LAZY_PIECES.Hotspot,
+  DeadLights: LAZY_PIECES.DeadLights,
+  OvertakeScene: LAZY_PIECES.OvertakeScene,
+  CrossingScene: LAZY_PIECES.CrossingScene,
 } as const;
 
 const markdown = {
@@ -82,7 +77,7 @@ export const LESSON_COMPONENTS = {
   Item,
   Step,
   Spot,
-  SignArt,
-  LightArt,
-  LineArt,
+  SignArt: LAZY_PIECES.SignArt,
+  LightArt: LAZY_PIECES.LightArt,
+  LineArt: LAZY_PIECES.LineArt,
 };

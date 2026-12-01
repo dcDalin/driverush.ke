@@ -87,6 +87,22 @@ const BOARD_FILES = [
 const GAME_LIST = "/sw-board.json";
 /** Every built file the theory course needs: its pages, player and lessons. */
 const THEORY_LIST = "/sw-theory.json";
+/**
+ * The lesson player's sounds: saved with the course, so a lesson played
+ * with no connection still sounds (about 115 KB in all).
+ */
+const THEORY_SOUNDS = [
+  "tap",
+  "next",
+  "retry",
+  "show",
+  "correct",
+  "wrong",
+  "reveal",
+  "whoosh",
+  "complete",
+  "lesson-complete",
+].map((name) => `/assets/sounds/${name}.mp3`);
 const THEORY_PAGE = "/theory";
 /** Where the course's routes are kept, per build (a cache key, not a page). */
 const THEORY_ROUTES = "/sw-theory-routes";
@@ -230,7 +246,7 @@ async function saveTheory({ version, paths }) {
   if (!list) return false;
   const files = await caches.open(FILES);
   const missing = [];
-  for (const url of list) {
+  for (const url of [...list, ...THEORY_SOUNDS]) {
     if (!(await caches.match(url))) missing.push(url);
   }
   let failed = 0;

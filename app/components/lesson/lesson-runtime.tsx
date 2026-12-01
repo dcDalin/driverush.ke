@@ -46,6 +46,8 @@ export type BlockActionsState = {
   feedbacks: Readonly<Record<string, Footer>>;
   /** The active block is the last: its Continue is Finish. */
   last: boolean;
+  /** Scored answers right first time in a row, the last one included. */
+  streak: number;
   openWhy: (why: React.ReactNode) => void;
 };
 

@@ -28,10 +28,10 @@ import {
   PlayIcon,
   StarIcon,
 } from "~/components/brand/icons";
+import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { roadTestId, type TheoryChapter } from "~/content/theory/course";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import type { Stop } from "~/lib/lesson/course-progress";
-import { warmLesson } from "~/lib/lesson/lesson-modules";
 import { layoutRoad, poseAtStop, ROAD } from "~/lib/lesson/road";
 import {
   FREE_CHAPTERS,
@@ -400,7 +400,9 @@ function StopNode({
   const title = stop.kind === "lesson" ? stop.lesson.title : "Road test";
 
   const warm =
-    stop.kind === "lesson" ? () => warmLesson(stop.lesson.file) : undefined;
+    stop.kind === "lesson"
+      ? () => warmLessonWhole(stop.lesson.file)
+      : undefined;
 
   return (
     <>

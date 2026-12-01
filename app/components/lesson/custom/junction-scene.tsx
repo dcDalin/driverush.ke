@@ -299,7 +299,7 @@ function Road({
   const nearMiss = outcome === "roll" && (boda || convoy);
 
   return (
-    <div className="relative overflow-hidden rounded-soft border border-line">
+    <div className="scene-frame relative overflow-hidden rounded-soft border border-line">
       <svg
         viewBox="0 0 360 250"
         className="block h-auto w-full"

@@ -15,7 +15,9 @@ import { Button } from "~/components/ui/button";
 import { pickScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
+import { WhyAnswers } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { useQuestion } from "./use-question";
 
@@ -64,6 +66,7 @@ export function FillBlank({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
+  const feel = useFeel();
   const chips = partsOf(children, Chip);
   const sentence = promptOf(children, [Chip]);
   const rightAt = chips.findIndex((c) => c.props.correct);
@@ -87,6 +90,16 @@ export function FillBlank({
       message: chips[i]?.props.because,
     }),
     score: (misses) => pickScore(chips.length, misses),
+    explore: (
+      <WhyAnswers
+        title="Tap any word to see why."
+        answers={chips.map((c) => ({
+          label: c.props.children,
+          correct: Boolean(c.props.correct),
+          because: c.props.because,
+        }))}
+      />
+    ),
   });
 
   const shown = q.answer ?? (q.showAnswer && rightAt !== -1 ? rightAt : null);
@@ -116,11 +129,18 @@ export function FillBlank({
             type="button"
             variant="paper"
             aria-pressed={q.answer === i}
-            disabled={q.locked}
-            onClick={() => q.setAnswer(i)}
+            // Tried and found wrong: crossed out for the next try.
+            disabled={q.locked || q.missed.includes(i)}
+            onClick={() => {
+              feel("tap");
+              q.setAnswer(i);
+            }}
             className={cn(
-              "h-11 border-2 px-4 text-[16px]",
+              "lesson-press h-12 border-2 px-4 text-[16px] disabled:opacity-100",
               q.answer === i && "border-state-now bg-state-now-soft",
+              q.missed.includes(i) &&
+                q.answer !== i &&
+                "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
             )}
           >
             {chips[i]?.props.children}

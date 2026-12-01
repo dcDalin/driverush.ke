@@ -12,6 +12,7 @@ import { data, Link } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import { PlayIcon } from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
+import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { OfflineNote } from "~/components/lesson/offline-note";
 import { PracticeCards } from "~/components/lesson/practice-cards";
 import { ProgressRing } from "~/components/lesson/road/progress-ring";
@@ -20,7 +21,6 @@ import { TheoryRoad } from "~/components/lesson/road/theory-road";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
-import { warmLesson } from "~/lib/lesson/lesson-modules";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -58,7 +58,7 @@ export default function TheoryPage() {
     if (!nextFile) return;
     const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 600));
     const cancel = window.cancelIdleCallback ?? clearTimeout;
-    const handle = idle(() => warmLesson(nextFile));
+    const handle = idle(() => warmLessonWhole(nextFile));
     return () => cancel(handle);
   }, [nextFile]);
 
