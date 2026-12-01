@@ -87,6 +87,18 @@ test("a branch admin joins, runs their students and leaves", async ({
   await many.getByRole("link", { name: "Done" }).click();
   await latestEmail(b, /Heltz Driving Academy added you/, since);
 
+  // Every invite and where it stands (owner, 2026-12-01): waiting, and open
+  // for 7 days.
+  await say(
+    admin,
+    "Branch admin",
+    "Opens Invites: each one waiting, open for 7 days",
+  );
+  await admin.goto(`${base}/invites?vq=${encodeURIComponent(a)}`);
+  const invited = admin.getByRole("listitem").filter({ hasText: a });
+  await expect(invited.getByText("Waiting", { exact: true })).toBeVisible();
+  await expect(invited.getByText(/Expires in 7 days/)).toBeVisible();
+
   // The invite's link is the school's checkout: they sign up and pay; then release them.
   const learner = await person();
   await say(

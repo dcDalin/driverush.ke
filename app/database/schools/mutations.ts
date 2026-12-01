@@ -176,7 +176,7 @@ export async function updateBranchDetails(
   );
 }
 
-/** Sends a waiting student invite again (renewed 30 days, within the limits). */
+/** Sends a waiting student invite again (open another INVITE_DAYS, within the limits). */
 export async function resendStudentInvite(supabase: Client, linkId: string) {
   const { data, error } = await supabase.rpc("school_resend_student_invite", {
     p_link_id: linkId,
@@ -186,7 +186,7 @@ export async function resendStudentInvite(supabase: Client, linkId: string) {
   return row ? ok(row) : fail(reasonFor({ message: "not_found" }));
 }
 
-/** Sends a waiting owner or admin invite again (renewed 30 days, within the limits). */
+/** Sends a waiting owner or admin invite again (open another INVITE_DAYS, within the limits). */
 export async function resendMemberInvite(supabase: Client, inviteId: string) {
   const { data, error } = await supabase.rpc("school_resend_member_invite", {
     p_invite_id: inviteId,

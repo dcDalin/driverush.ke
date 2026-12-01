@@ -121,6 +121,10 @@ grant execute on function public.school_student_progress(uuid, uuid, text) to au
 grant execute on function private.school_student_progress(uuid, uuid, text) to authenticated;
 grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
 grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
+grant execute on function public.school_invites(uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function private.school_invites(uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function public.school_invite_counts(uuid) to authenticated;
+grant execute on function private.school_invite_counts(uuid) to authenticated;
 grant execute on function public.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;

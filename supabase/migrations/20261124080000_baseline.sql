@@ -348,6 +348,24 @@ as $$
   select date_trunc('day', p_at at time zone 'Africa/Nairobi') at time zone 'Africa/Nairobi';
 $$;
 
+-- How long an invite stays open after it was last sent (owner, 2026-12-01:
+-- "a few days"): a student's invite to join a school and an owner's or
+-- admin's invite onto its team alike. Sending again renews it. Mirrored by
+-- INVITE_DAYS in app/lib/school/invites.ts (parity test).
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: the invite tables' defaults, school_add_student,
+--          school_add_admin, the resends, the hand-over
+create or replace function private.invite_lifetime()
+returns interval
+language sql
+immutable
+set search_path = ''
+as $$
+  select interval '7 days';
+$$;
+
 -- How many new students one school may invite in a Nairobi day.
 --
 -- Access:  service_role
@@ -432,6 +450,11 @@ comment on function private.checkout_hourly_cap() is
   'How many pass checkouts one learner may start in an hour (10).';
 comment on function private.progress_limits() is
   'The numbers progress tracking runs on: event caps, retention, the day cap, ready, mock pass, inactive and stuck.';
+
+revoke all on function private.invite_lifetime() from public;
+grant execute on function private.invite_lifetime() to service_role;
+comment on function private.invite_lifetime() is
+  'How long an invite (a student''s or a team member''s) stays open after it was last sent: 7 days.';
 
 -- ── supabase/schemas/profiles/enums/app_role.sql
 -- ===================================================
@@ -641,10 +664,10 @@ create table public.school_member_invites (
   keep_previous_owner boolean not null default false check (not keep_previous_owner or role = 'owner'),
   status public.invite_status not null default 'pending',
   invited_by uuid references auth.users (id) on delete set null,
-  -- Lapses 30 days after it was last sent; sent at most 5 times, at least
+  -- Lapses 7 days after it was last sent (private.invite_lifetime); sent at most 5 times, at least
   -- 10 minutes apart (private.invite_resend). A lapsed invite stays pending
   -- but is never taken up or counted until it is sent again.
-  expires_at timestamptz not null default (now() + interval '30 days'),
+  expires_at timestamptz not null default (now() + private.invite_lifetime()),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
@@ -1096,10 +1119,10 @@ create table public.school_student_links (
   -- and past students are an indexed range, never a scan of every pass.
   pass_ends_at timestamptz,
   end_reason public.link_end_reason,
-  -- While pending (owner, 2026-11-26): the invite lapses 30 days after it was
+  -- While pending (owner, 2026-11-26/12-01): the invite lapses 7 days after it was
   -- last sent, and is sent at most 5 times, at least 10 minutes apart
   -- (private.invite_resend). Re-sending renews it. Meaningless once started.
-  expires_at timestamptz not null default (now() + interval '30 days'),
+  expires_at timestamptz not null default (now() + private.invite_lifetime()),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
   foreign key (branch_id, school_id)
@@ -3769,10 +3792,10 @@ begin
   if v_status = 'setup' then
     update public.schools set status = 'active' where id = p_school_id;
     -- The admins staff added during set-up are emailed now: their invites
-    -- run 30 days from today, however long set-up took (a lapsed one would
+    -- run 7 days from today, however long set-up took (a lapsed one would
     -- be emailed but could not be taken up).
     update public.school_member_invites
-       set expires_at = now() + interval '30 days', last_sent_at = now()
+       set expires_at = now() + private.invite_lifetime(), last_sent_at = now()
      where school_id = p_school_id and status = 'pending' and role = 'admin';
   end if;
   return v_result;
@@ -4259,7 +4282,7 @@ begin
     end if;
     update public.school_member_invites
        set branch_ids = p_branch_ids,
-           expires_at = now() + interval '30 days',
+           expires_at = now() + private.invite_lifetime(),
            sent_count = sent_count + 1,
            last_sent_at = now()
      where id = v_invite.id;
@@ -4773,6 +4796,212 @@ comment on function public.my_schools() is 'The schools the caller runs.';
 comment on function public.my_member_invites() is 'Invites waiting for the caller.';
 comment on function public.school_accept_member_invite(uuid) is 'Accept a school''s invite.';
 comment on function public.school_decline_member_invite(uuid) is 'Decline a school''s invite.';
+
+-- ── supabase/schemas/schools/functions/school_invites.sql
+-- ===================================================
+-- FUNCTIONS: every invite a school sent, and where it stands (owner, 2026-12-01)
+-- ===================================================
+-- One list for the Invites page: the school's invites to students
+-- (school_student_links, not those who joined on their own with the code)
+-- and, for the owner and staff, its invites onto the team
+-- (school_member_invites). Each has one status:
+--   waiting    sent, not answered, still open (expires_at in the future)
+--   expired    not answered in time (private.invite_lifetime after it was
+--              last sent); sending it again opens it again
+--   accepted   a student paid and joined, or a person joined the team
+--   declined   a person said no to a team invite (a student's "No thanks"
+--              stays private: to the school it is waiting, then expired)
+--   withdrawn  the school took it back
+-- Newest sent first, a page at a time, with the total that matched.
+
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   admin (private.is_school_member or is_staff; team invites only for
+--          the owner and staff)
+-- Callers: the school's Invites page, the console's school Invites tab (session)
+create or replace function private.school_invites(
+  p_school_id uuid,
+  p_status text default 'all',
+  p_kind text default 'all',
+  p_search text default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns table (
+  kind text,
+  id uuid,
+  email extensions.citext,
+  branch_ids uuid[],
+  invited_by_name text,
+  first_sent_at timestamptz,
+  last_sent_at timestamptz,
+  sent_count integer,
+  expires_at timestamptz,
+  status text,
+  answered_at timestamptz,
+  total_count bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_staff boolean := private.is_staff();
+  v_team boolean;
+  v_now timestamptz := now();
+  v_pattern text;
+begin
+  if not v_staff and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if coalesce(p_status, 'all') not in ('all', 'waiting', 'expired', 'accepted', 'declined', 'withdrawn')
+     or coalesce(p_kind, 'all') not in ('all', 'student', 'team') then
+    raise exception 'bad_filter' using errcode = '22023';
+  end if;
+  v_team := v_staff or private.is_school_owner(p_school_id);
+  v_pattern := case when nullif(btrim(p_search), '') is null then null
+                    else '%' || replace(replace(replace(btrim(p_search), '\', '\\'), '%', '\%'), '_', '\_') || '%' end;
+
+  return query
+  with invites as (
+    select 'student'::text as kind, l.id, l.email, array[l.branch_id] as branch_ids, l.added_by as by,
+           l.added_at as first_sent_at, l.last_sent_at, l.sent_count::integer as sent_count, l.expires_at,
+           case l.status
+             when 'pending' then case when l.expires_at > v_now then 'waiting' else 'expired' end
+             when 'cancelled' then 'withdrawn'
+             else 'accepted'
+           end as status,
+           case l.status when 'pending' then null::timestamptz
+                         when 'cancelled' then l.ended_at
+                         else l.starts_at end as answered_at
+      from public.school_student_links as l
+     where l.school_id = p_school_id
+       and l.source <> 'school_code'
+       and coalesce(p_kind, 'all') in ('all', 'student')
+    union all
+    select i.role::text, i.id, i.email, i.branch_ids, i.invited_by,
+           i.created_at, i.last_sent_at, i.sent_count::integer, i.expires_at,
+           case i.status
+             when 'pending' then case when i.expires_at > v_now then 'waiting' else 'expired' end
+             when 'cancelled' then 'withdrawn'
+             else i.status::text
+           end,
+           i.closed_at
+      from public.school_member_invites as i
+     where i.school_id = p_school_id
+       and v_team
+       and coalesce(p_kind, 'all') in ('all', 'team')
+  )
+  select i.kind, i.id, i.email, i.branch_ids,
+         case when i.by is not null then private.person_name(i.by) end,
+         i.first_sent_at, i.last_sent_at, i.sent_count, i.expires_at, i.status, i.answered_at,
+         count(*) over ()
+    from invites as i
+   where (coalesce(p_status, 'all') = 'all' or i.status = p_status)
+     and (v_pattern is null or i.email::text ilike v_pattern)
+   order by i.last_sent_at desc, i.id
+   limit least(greatest(coalesce(p_limit, 25), 1), 200)
+  offset greatest(coalesce(p_offset, 0), 0);
+end;
+$$;
+
+-- How many of the school's invites are in each status (the page's counts).
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   admin (as private.school_invites)
+-- Callers: the school's Invites page, the console's school Invites tab (session)
+create or replace function private.school_invite_counts(p_school_id uuid)
+returns table (status text, invites integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_staff boolean := private.is_staff();
+  v_team boolean;
+  v_now timestamptz := now();
+begin
+  if not v_staff and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_team := v_staff or private.is_school_owner(p_school_id);
+  return query
+  select s.status, count(*)::integer
+    from (
+      select case l.status
+               when 'pending' then case when l.expires_at > v_now then 'waiting' else 'expired' end
+               when 'cancelled' then 'withdrawn'
+               else 'accepted'
+             end as status
+        from public.school_student_links as l
+       where l.school_id = p_school_id and l.source <> 'school_code'
+      union all
+      select case i.status
+               when 'pending' then case when i.expires_at > v_now then 'waiting' else 'expired' end
+               when 'cancelled' then 'withdrawn'
+               else i.status::text
+             end
+        from public.school_member_invites as i
+       where i.school_id = p_school_id and v_team
+    ) as s
+   group by s.status;
+end;
+$$;
+
+create or replace function public.school_invites(
+  p_school_id uuid,
+  p_status text default 'all',
+  p_kind text default 'all',
+  p_search text default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns table (
+  kind text,
+  id uuid,
+  email extensions.citext,
+  branch_ids uuid[],
+  invited_by_name text,
+  first_sent_at timestamptz,
+  last_sent_at timestamptz,
+  sent_count integer,
+  expires_at timestamptz,
+  status text,
+  answered_at timestamptz,
+  total_count bigint
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_invites(p_school_id, p_status, p_kind, p_search, p_limit, p_offset);
+$$;
+
+create or replace function public.school_invite_counts(p_school_id uuid)
+returns table (status text, invites integer)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_invite_counts(p_school_id);
+$$;
+
+revoke all on function private.school_invites(uuid, text, text, text, integer, integer) from public;
+revoke all on function public.school_invites(uuid, text, text, text, integer, integer) from public;
+revoke all on function private.school_invite_counts(uuid) from public;
+revoke all on function public.school_invite_counts(uuid) from public;
+
+comment on function private.school_invites(uuid, text, text, text, integer, integer) is
+  'A page of a school''s invites (students; the team for the owner and staff), each waiting, expired, accepted, declined or withdrawn.';
+comment on function public.school_invites(uuid, text, text, text, integer, integer) is
+  'A page of a school''s invites (students; the team for the owner and staff), each waiting, expired, accepted, declined or withdrawn.';
+comment on function private.school_invite_counts(uuid) is
+  'How many of a school''s invites are in each status.';
+comment on function public.school_invite_counts(uuid) is
+  'How many of a school''s invites are in each status.';
 
 -- ── supabase/schemas/notifications/functions/notify.sql
 -- ===================================================
@@ -6710,7 +6939,7 @@ begin
   if v_open.id is not null then
     perform private.invite_resend(v_open.last_sent_at, v_open.sent_count);
     update public.school_student_links
-       set expires_at = now() + interval '30 days',
+       set expires_at = now() + private.invite_lifetime(),
            sent_count = sent_count + 1,
            last_sent_at = now()
      where id = v_open.id;
@@ -6920,8 +7149,8 @@ comment on function public.school_move_student_branch(uuid, uuid) is
 -- FUNCTIONS: invites lapse, and are sent again within limits
 -- ===================================================
 -- Owner, 2026-11-26. A student's pending link and an owner or admin invite
--- lapse 30 days after they were last sent: they stay pending, but no one
--- can accept them and nothing counts them (the 50-admin count, the console). Sending one again renews it for 30 days.
+-- lapse 7 days after they were last sent (private.invite_lifetime): they stay pending, but no one
+-- can accept them and nothing counts them (the 50-admin count, the console). Sending one again renews it for 7 days.
 -- Each is sent at most 5 times, at least 10 minutes apart, so a school cannot
 -- flood an inbox; after 5, withdraw it and add the person again.
 
@@ -6947,7 +7176,7 @@ begin
 end;
 $$;
 
--- Sends a student's invite again: renews it for 30 days and returns what the
+-- Sends a student's invite again: renews it for 7 days and returns what the
 -- email needs. Only a link still waiting.
 --
 -- Access:  authenticated (school owner or admin of the link's branch, never DriveRush staff)
@@ -6971,7 +7200,7 @@ begin
   end if;
   perform private.invite_resend(v_link.last_sent_at, v_link.sent_count);
   update public.school_student_links
-     set expires_at = now() + interval '30 days',
+     set expires_at = now() + private.invite_lifetime(),
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_link_id;
@@ -6984,7 +7213,7 @@ begin
 end;
 $$;
 
--- Sends an owner or admin invite again: renews it for 30 days and returns
+-- Sends an owner or admin invite again: renews it for 7 days and returns
 -- what the email needs. A school's owner may re-send admin invites; an owner
 -- invite (a hand-over) is DriveRush staff's. Sending it again never joins
 -- anyone: the person accepts it themselves (owner, 2026-11-30).
@@ -7016,7 +7245,7 @@ begin
     perform private.assert_admin_room(v_invite.school_id);
   end if;
   update public.school_member_invites
-     set expires_at = now() + interval '30 days',
+     set expires_at = now() + private.invite_lifetime(),
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_invite_id;
@@ -7065,13 +7294,13 @@ grant execute on function public.school_resend_member_invite(uuid) to service_ro
 comment on function private.invite_resend(timestamptz, integer) is
   'Refuses an invite send under 10 minutes after the last one (resend_too_soon) or past 5 (resend_limit).';
 comment on function private.school_resend_student_invite(uuid) is
-  'School team: sends a waiting student invite again (renewed 30 days), within the limits.';
+  'School team: sends a waiting student invite again (renewed for 7 days), within the limits.';
 comment on function public.school_resend_student_invite(uuid) is
-  'School team: sends a waiting student invite again (renewed 30 days), within the limits.';
+  'School team: sends a waiting student invite again (renewed for 7 days), within the limits.';
 comment on function private.school_resend_member_invite(uuid) is
-  'Owner (admin invites) or staff: sends a waiting member invite again (renewed 30 days), within the limits.';
+  'Owner (admin invites) or staff: sends a waiting member invite again (renewed for 7 days), within the limits.';
 comment on function public.school_resend_member_invite(uuid) is
-  'Owner (admin invites) or staff: sends a waiting member invite again (renewed 30 days), within the limits.';
+  'Owner (admin invites) or staff: sends a waiting member invite again (renewed for 7 days), within the limits.';
 
 -- ── supabase/schemas/students/functions/learner_links.sql
 -- ===================================================
@@ -7217,7 +7446,7 @@ comment on function public.learner_decline_school_link(uuid) is
 -- Guard:   self (answers for the caller's own email only)
 -- Callers: /api/me/school-invites (learner session), the account schools page
 create or replace function private.my_school_invites()
-returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz)
+returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz, expires_at timestamptz)
 language plpgsql
 stable
 security definer
@@ -7230,7 +7459,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select l.id, s.name, b.name, l.added_at
+    select l.id, s.name, b.name, l.added_at, l.expires_at
       from public.school_student_links as l
       join public.schools as s on s.id = l.school_id and s.status = 'active'
       join public.school_branches as b on b.id = l.branch_id
@@ -7329,7 +7558,7 @@ $$;
 -- Guard:   self (the private body answers for the caller's own email)
 -- Callers: /api/me/school-invites (learner session)
 create or replace function public.my_school_invites()
-returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz)
+returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz, expires_at timestamptz)
 language sql
 stable
 security invoker
@@ -13600,6 +13829,10 @@ grant execute on function public.school_student_progress(uuid, uuid, text) to au
 grant execute on function private.school_student_progress(uuid, uuid, text) to authenticated;
 grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
 grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
+grant execute on function public.school_invites(uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function private.school_invites(uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function public.school_invite_counts(uuid) to authenticated;
+grant execute on function private.school_invite_counts(uuid) to authenticated;
 grant execute on function public.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;

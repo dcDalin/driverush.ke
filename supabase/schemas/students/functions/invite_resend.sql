@@ -2,8 +2,8 @@
 -- FUNCTIONS: invites lapse, and are sent again within limits
 -- ===================================================
 -- Owner, 2026-11-26. A student's pending link and an owner or admin invite
--- lapse 30 days after they were last sent: they stay pending, but no one
--- can accept them and nothing counts them (the 50-admin count, the console). Sending one again renews it for 30 days.
+-- lapse 7 days after they were last sent (private.invite_lifetime): they stay pending, but no one
+-- can accept them and nothing counts them (the 50-admin count, the console). Sending one again renews it for 7 days.
 -- Each is sent at most 5 times, at least 10 minutes apart, so a school cannot
 -- flood an inbox; after 5, withdraw it and add the person again.
 
@@ -29,7 +29,7 @@ begin
 end;
 $$;
 
--- Sends a student's invite again: renews it for 30 days and returns what the
+-- Sends a student's invite again: renews it for 7 days and returns what the
 -- email needs. Only a link still waiting.
 --
 -- Access:  authenticated (school owner or admin of the link's branch, never DriveRush staff)
@@ -53,7 +53,7 @@ begin
   end if;
   perform private.invite_resend(v_link.last_sent_at, v_link.sent_count);
   update public.school_student_links
-     set expires_at = now() + interval '30 days',
+     set expires_at = now() + private.invite_lifetime(),
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_link_id;
@@ -66,7 +66,7 @@ begin
 end;
 $$;
 
--- Sends an owner or admin invite again: renews it for 30 days and returns
+-- Sends an owner or admin invite again: renews it for 7 days and returns
 -- what the email needs. A school's owner may re-send admin invites; an owner
 -- invite (a hand-over) is DriveRush staff's. Sending it again never joins
 -- anyone: the person accepts it themselves (owner, 2026-11-30).
@@ -98,7 +98,7 @@ begin
     perform private.assert_admin_room(v_invite.school_id);
   end if;
   update public.school_member_invites
-     set expires_at = now() + interval '30 days',
+     set expires_at = now() + private.invite_lifetime(),
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_invite_id;
@@ -147,10 +147,10 @@ grant execute on function public.school_resend_member_invite(uuid) to service_ro
 comment on function private.invite_resend(timestamptz, integer) is
   'Refuses an invite send under 10 minutes after the last one (resend_too_soon) or past 5 (resend_limit).';
 comment on function private.school_resend_student_invite(uuid) is
-  'School team: sends a waiting student invite again (renewed 30 days), within the limits.';
+  'School team: sends a waiting student invite again (renewed for 7 days), within the limits.';
 comment on function public.school_resend_student_invite(uuid) is
-  'School team: sends a waiting student invite again (renewed 30 days), within the limits.';
+  'School team: sends a waiting student invite again (renewed for 7 days), within the limits.';
 comment on function private.school_resend_member_invite(uuid) is
-  'Owner (admin invites) or staff: sends a waiting member invite again (renewed 30 days), within the limits.';
+  'Owner (admin invites) or staff: sends a waiting member invite again (renewed for 7 days), within the limits.';
 comment on function public.school_resend_member_invite(uuid) is
-  'Owner (admin invites) or staff: sends a waiting member invite again (renewed 30 days), within the limits.';
+  'Owner (admin invites) or staff: sends a waiting member invite again (renewed for 7 days), within the limits.';

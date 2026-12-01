@@ -190,7 +190,7 @@ admin of every branch" (`HandOverSchema`). In `consoleAction`:
    it invites the owner through `private.set_school_owner` (`invited`, or
    `unchanged` when they own it already), and if the school was in `setup`
    it makes it `active` and
-   renews every pending admin invite to 30 days from now (set-up may have
+   renews every pending admin invite to 7 days from now (set-up may have
    taken longer than an invite lasts).
 3. After the answer: on a first hand-over, `emailHeldInvites`
    (`app/lib/school/action.server.ts`) emails every admin and admin invite
@@ -335,12 +335,20 @@ emails to `school_add_students`, which runs each one through
 
 `supabase/schemas/students/functions/invite_resend.sql`:
 
-- A waiting student link (and an owner or admin invite) lapses 30 days after
+- A waiting student link (and an owner or admin invite) lapses 7 days after
   it was last sent. It stays `pending` but nothing offers it or counts it.
 - "Email again" (`resend-student`, `school_resend_student_invite`) renews it
-  for 30 days, at most 5 sends, at least 10 minutes apart
+  for 7 days, at most 5 sends, at least 10 minutes apart
   (`private.invite_resend`: `resend_too_soon`, `resend_limit`). After 5,
   withdraw it and add the person again.
+- The Invites page (`/school/:schoolId/invites`, the console's school
+  Invites tab; `school_invites`, `school_invite_counts` in
+  `supabase/schemas/schools/functions/school_invites.sql`) lists every
+  invite with one status: waiting (with the day it expires), expired,
+  accepted, declined or withdrawn. Admins see the students' invites, the
+  owner and staff the team's too. Learners who joined with the school's
+  code had no invite and are not listed. The emails, the learner's invite
+  card and `/school` all say until when an invite is open.
 - A learner who said no is never emailed again. The school is not told:
   the send counts and the toast says it was sent (`inviteDeclined`,
   `app/database/learner/declines.server.ts`, asked with the service role).

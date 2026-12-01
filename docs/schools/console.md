@@ -407,7 +407,7 @@ Rules worth knowing:
 - **No thanks stays theirs.** A learner who says no is not shown to you as
   such: the invite stays waiting until it lapses, and "Email again" sends
   them nothing.
-- **An invite lasts 30 days.** "Email again" renews it, at most 5 times and
+- **An invite lasts 7 days.** "Email again" renews it, at most 5 times and
   at least 10 minutes apart ("Wait 10 minutes"). After 5, withdraw it and
   add them again.
 - **When their pass ends** they stay on your list, marked "Pass ended (view

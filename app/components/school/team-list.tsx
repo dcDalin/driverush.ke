@@ -29,6 +29,7 @@ import {
 } from "~/lib/console/use-school-lists";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { adminCount, MAX_ADMINS } from "~/lib/school/admins";
+import { expiryWords } from "~/lib/school/invites";
 import { MAX_SENDS } from "~/lib/school/student-filters";
 import { useSchoolPath } from "~/lib/school/use-school";
 
@@ -48,6 +49,8 @@ type Person = {
   branchIds: string[];
   expired: boolean;
   sentCount: number;
+  /** An invite's last day (waiting or expired ones). */
+  expiresAt?: string;
 };
 
 export function TeamList({
@@ -82,6 +85,7 @@ export function TeamList({
       branchIds: i.branch_ids,
       expired: i.expired,
       sentCount: i.sent_count,
+      expiresAt: i.expires_at,
     })),
     ...(declinedInvites ?? []).map((i) => ({
       key: i.id,
@@ -251,10 +255,21 @@ function RoleBadge({ person }: { person: Person }) {
   if (person.kind === "admin") return <Badge variant="outline">admin</Badge>;
   if (person.kind === "declined")
     return <Badge variant="outline">Declined</Badge>;
-  return person.expired ? (
-    <Badge variant="outline">invite expired</Badge>
-  ) : (
-    <Badge variant="amber">invited</Badge>
+  const until = person.expiresAt
+    ? expiryWords({
+        status: person.expired ? "expired" : "waiting",
+        expires_at: person.expiresAt,
+      })
+    : null;
+  return (
+    <>
+      {person.expired ? (
+        <Badge variant="outline">invite expired</Badge>
+      ) : (
+        <Badge variant="amber">invited</Badge>
+      )}
+      {until ? <span className="text-[12px] text-ink-3">{until}</span> : null}
+    </>
   );
 }
 

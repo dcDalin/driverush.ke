@@ -367,7 +367,7 @@ An add is an invite, and a learner joins only by paying the school's pass
 or on `/account/schools`, both of which open `/pass?invite=`. Signing up
 joins nothing by itself. Until they pay the school sees "Waiting for them".
 A learner who said no thanks also shows as waiting: that answer is theirs
-alone (`school_invite_declines`). An invite lapses 30 days after it was last
+alone (`school_invite_declines`). An invite lapses 7 days after it was last
 sent; **Email again** renews it, up to 5 times and 10 minutes apart. If Join
 says the school is not taking payments, the school is not public yet or has
 no live bank.

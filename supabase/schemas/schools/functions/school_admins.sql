@@ -88,7 +88,7 @@ begin
     end if;
     update public.school_member_invites
        set branch_ids = p_branch_ids,
-           expires_at = now() + interval '30 days',
+           expires_at = now() + private.invite_lifetime(),
            sent_count = sent_count + 1,
            last_sent_at = now()
      where id = v_invite.id;

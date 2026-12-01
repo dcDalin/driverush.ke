@@ -7,10 +7,20 @@
  */
 import { createElement } from "react";
 
+import { INVITE_DAYS, inviteDay } from "~/lib/school/invites";
 import { NoticeEmail } from "~emails/notice.tsx";
 import { renderEmail } from "~emails/render.ts";
 
 import type { Email } from "./send.server";
+
+/**
+ * Every invite says how long it is open (owner, 2026-12-01): INVITE_DAYS
+ * from when it is sent, as the database counts it.
+ */
+export function openUntil(now = Date.now()) {
+  const until = inviteDay(new Date(now + INVITE_DAYS * 864e5).toISOString());
+  return `This invite is open for ${INVITE_DAYS} days, until ${until}. If it runs out, ask for it to be sent again.`;
+}
 
 type Message = Omit<Email, "to">;
 
@@ -90,6 +100,7 @@ export function ownerEmail({
         ? `Left for you: ${list(left)}. Your school's dashboard walks you through each one.`
         : "From your school's dashboard you add branches and admins, add your students, set your pass price and see what you earn.",
       "Sign in with this email address (with Google or by creating an account), then accept the invite and the school is yours.",
+      openUntil(),
     ],
     button: { label: "See the invite", href: `${origin}/school` },
   });
@@ -117,6 +128,7 @@ export function adminEmail({
       `${school} invites you to be one of its admins${where}.`,
       "Admins add students in any of its branches and follow their progress on the Model Town Board course.",
       "Sign in with this email address (with Google or by creating an account), then accept the invite. You can say no, too.",
+      openUntil(),
     ],
     button: { label: "See the invite", href: `${origin}/school` },
   });
@@ -147,6 +159,7 @@ export function studentEmail({
       `${school}${at} added you as a student on DriveRush, the Model Town Board course.`,
       `Sign in with this email address (or sign up with it, with Google or a password), then get your pass through ${school} by M-Pesa or card. Once you pay, the whole course opens, the board wears ${school}'s cars and your school sees your progress.`,
       "Already have a pass? You keep it. The new one has its own progress, and you choose which one to play.",
+      openUntil(),
     ],
     button: {
       label: `Join ${school}`,

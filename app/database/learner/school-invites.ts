@@ -7,7 +7,13 @@
 import { orThrow, toResult } from "../result";
 import type { TypedSupabaseClient } from "../types";
 
-export type SchoolInvite = { id: string; school: string; branch: string };
+export type SchoolInvite = {
+  id: string;
+  school: string;
+  branch: string;
+  /** The invite's last day (owner, 2026-12-01: INVITE_DAYS after it was sent). */
+  expiresAt: string;
+};
 export type Enrolment = {
   id: string;
   schoolId: string;
@@ -23,6 +29,7 @@ export async function listMySchoolInvites(
     id: row.link_id,
     school: row.school_name,
     branch: row.branch_name ?? "",
+    expiresAt: row.expires_at,
   }));
 }
 

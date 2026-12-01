@@ -188,10 +188,10 @@ begin
   if v_status = 'setup' then
     update public.schools set status = 'active' where id = p_school_id;
     -- The admins staff added during set-up are emailed now: their invites
-    -- run 30 days from today, however long set-up took (a lapsed one would
+    -- run 7 days from today, however long set-up took (a lapsed one would
     -- be emailed but could not be taken up).
     update public.school_member_invites
-       set expires_at = now() + interval '30 days', last_sent_at = now()
+       set expires_at = now() + private.invite_lifetime(), last_sent_at = now()
      where school_id = p_school_id and status = 'pending' and role = 'admin';
   end if;
   return v_result;

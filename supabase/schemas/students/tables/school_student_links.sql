@@ -31,10 +31,10 @@ create table public.school_student_links (
   -- and past students are an indexed range, never a scan of every pass.
   pass_ends_at timestamptz,
   end_reason public.link_end_reason,
-  -- While pending (owner, 2026-11-26): the invite lapses 30 days after it was
+  -- While pending (owner, 2026-11-26/12-01): the invite lapses 7 days after it was
   -- last sent, and is sent at most 5 times, at least 10 minutes apart
   -- (private.invite_resend). Re-sending renews it. Meaningless once started.
-  expires_at timestamptz not null default (now() + interval '30 days'),
+  expires_at timestamptz not null default (now() + private.invite_lifetime()),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
   foreign key (branch_id, school_id)

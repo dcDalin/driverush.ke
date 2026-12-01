@@ -52,6 +52,7 @@ import { schoolReadiness } from "~/database/schools/readiness";
 import { requireUser } from "~/lib/auth/require.server";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { schoolAction } from "~/lib/school/action.server";
+import { INVITE_DAYS } from "~/lib/school/invites";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
@@ -364,7 +365,7 @@ export default function SchoolOverview() {
                       : `${expired} invites have run out`
                   }
                 >
-                  An invite lasts 30 days.{" "}
+                  An invite lasts {INVITE_DAYS} days.{" "}
                   <Link
                     to={`${to("students")}?tab=manage&sstatus=expired`}
                     className={link}

@@ -9,6 +9,7 @@ import {
   GridIcon,
   HistoryIcon,
   LearnerIcon,
+  MailIcon,
   PeopleIcon,
   PinIcon,
   SchoolIcon,
@@ -51,6 +52,13 @@ export function schoolNav(
           to: schoolPath(schoolId, "students"),
           icon: LearnerIcon,
           description: "Everyone you have added, their progress and pass.",
+        },
+        {
+          id: "invites",
+          label: "Invites",
+          to: schoolPath(schoolId, "invites"),
+          icon: MailIcon,
+          description: "Every invite sent, and where each stands.",
         },
         {
           id: "activity",

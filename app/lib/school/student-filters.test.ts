@@ -16,6 +16,7 @@ const student = (
   status,
   addedAt: null,
   inviteExpired: false,
+  expiresAt: "2026-11-08T00:00:00Z",
   sentCount: 1,
   lastSentAt: "2026-11-01T00:00:00Z",
   summary: null,

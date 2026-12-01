@@ -18,6 +18,7 @@ import { Button } from "~/components/ui/button";
 import type { StudentRow } from "~/database/schools/dashboard";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { branchFilterOptions } from "~/lib/school/branches";
+import { expiryWords } from "~/lib/school/invites";
 import { schoolPath } from "~/lib/school/nav";
 import {
   ALL,
@@ -198,6 +199,14 @@ function StudentItem({
               {sent("resend-student")
                 ? "now"
                 : DATE.format(new Date(student.lastSentAt))}
+            </span>
+          ) : null}
+          {student.status === "pending" && !sent("resend-student") ? (
+            <span className="text-ink-3">
+              {expiryWords({
+                status: student.inviteExpired ? "expired" : "waiting",
+                expires_at: student.expiresAt,
+              })}
             </span>
           ) : null}
           {student.status === "ended" && (

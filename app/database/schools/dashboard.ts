@@ -46,8 +46,10 @@ export type StudentRow = {
    */
   status: "pending" | "active" | "ended";
   addedAt: string | null;
-  /** A waiting invite past its 30 days: send it again to renew it. */
+  /** A waiting invite past its INVITE_DAYS: send it again to renew it. */
   inviteExpired: boolean;
+  /** When the invite closes (or closed); meaningless once they joined. */
+  expiresAt: string;
   /** How many times the invite has been sent (at most 5), and when last. */
   sentCount: number;
   lastSentAt: string;
@@ -124,6 +126,7 @@ export async function getSchoolDashboard(
       addedAt: link.added_at,
       inviteExpired:
         link.status === "pending" && Date.parse(link.expires_at) <= now,
+      expiresAt: link.expires_at,
       sentCount: link.sent_count,
       lastSentAt: link.last_sent_at,
       summary: row

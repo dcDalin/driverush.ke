@@ -7,6 +7,7 @@
 import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { INVITE_DAYS } from "~/lib/school/invites";
 import { linkIsCurrent, PAST_AFTER_DAYS } from "~/lib/school/student-filters";
 
 const sql = postgres(
@@ -120,6 +121,12 @@ describe("current or past: the app and the database agree", () => {
         ${at(NOW)}::timestamptz
       ) as current`;
     expect(linkIsCurrent(c, NOW)).toBe(row?.current);
+  });
+
+  it("an invite lasts as long in the app as in the database", async () => {
+    const [row] = await sql<{ days: number }[]>`
+      select extract(day from private.invite_lifetime())::int as days`;
+    expect(row?.days).toBe(INVITE_DAYS);
   });
 
   it("the window is the database's", async () => {

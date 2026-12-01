@@ -180,6 +180,12 @@ missing backticked path, a broken link or an em dash in the docs.
   school switcher (`components/school/school-switcher.tsx`, `DashShell`'s
   `switcher`) and the account menu list them. Declined invites show on the
   Team page for 30 days.
+- Every invite (a student's or onto a team) is open 7 days after it was last
+  sent (owner, 2026-12-01; `private.invite_lifetime`, mirrored by
+  `INVITE_DAYS` in `app/lib/school/invites.ts`, parity test); sending again
+  reopens it. The Invites page (`/school/:schoolId/invites`, console tab;
+  `school_invites`, `school_invite_counts`) gives each one status: waiting
+  (and its last day), expired, accepted, declined or withdrawn.
 - Admins work across every branch (owner, 2026-11-30):
   `private.can_see_branch` is any owner or admin of the branch's school,
   `can_manage_branch` that plus the school active (never staff). An
@@ -192,7 +198,7 @@ missing backticked path, a broken link or an em dash in the docs.
 - `/school/:schoolId` (owners, branch admins) is a dashboard on the same
   frame as the console (`DashShell`): `layouts/school-layout.tsx` reads
   everything once (`lib/school/load.server.ts`), the pages under it
-  (`routes/school/`: overview, students, activity, passes, team, branches,
+  (`routes/school/`: overview, students, invites, activity, passes, team, branches,
   profile)
   have no loader and read it through `useSchool()`, every action hands to
   `lib/school/action.server.ts`. Pages show and link; every change is a

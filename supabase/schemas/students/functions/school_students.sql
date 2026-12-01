@@ -53,7 +53,7 @@ begin
   if v_open.id is not null then
     perform private.invite_resend(v_open.last_sent_at, v_open.sent_count);
     update public.school_student_links
-       set expires_at = now() + interval '30 days',
+       set expires_at = now() + private.invite_lifetime(),
            sent_count = sent_count + 1,
            last_sent_at = now()
      where id = v_open.id;

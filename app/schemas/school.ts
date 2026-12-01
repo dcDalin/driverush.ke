@@ -326,3 +326,27 @@ export function activityParams(search: URLSearchParams): ActivityParams {
     page: search.get("apage") ?? 1,
   });
 }
+
+/**
+ * The Invites page's filters (owner, 2026-12-01), in the address
+ * (`?vstatus=&vkind=&vq=&vpage=`, prefixed so they sit beside a console
+ * page's own): a bad value falls back, never errors.
+ */
+export const InviteParamsSchema = z.object({
+  status: z
+    .enum(["all", "waiting", "expired", "accepted", "declined", "withdrawn"])
+    .catch("all"),
+  kind: z.enum(["all", "student", "team"]).catch("all"),
+  q: z.string().trim().max(80).catch(""),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type InviteParams = z.infer<typeof InviteParamsSchema>;
+
+export function inviteParams(search: URLSearchParams): InviteParams {
+  return InviteParamsSchema.parse({
+    status: search.get("vstatus") ?? "all",
+    kind: search.get("vkind") ?? "all",
+    q: search.get("vq") ?? "",
+    page: search.get("vpage") ?? 1,
+  });
+}

@@ -44,6 +44,7 @@ import {
   makeSubaccount,
   switchOffSubaccount,
 } from "~/lib/payments/subaccounts.server";
+import { INVITE_DAYS } from "~/lib/school/invites";
 import { afterResponse } from "~/lib/server/after-response.server";
 import { RequestBankSchema, SetPassPriceSchema } from "~/schemas/billing";
 import {
@@ -98,8 +99,8 @@ const DONE = {
   "set-pass-price": "Price saved. New payments use it.",
   "request-bank":
     "Bank sent to DriveRush. We check it with you, then your learners can pay.",
-  "resend-student": "Sent again. The invite lasts another 30 days.",
-  "resend-invite": "Sent again. The invite lasts another 30 days.",
+  "resend-student": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
+  "resend-invite": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
 } as const;
 
 export async function schoolAction(
@@ -464,7 +465,7 @@ export async function schoolAction(
     }
     if (v.intent === "resend-student") {
       // The database checks the branch, the 10 minutes and the 5 sends, and
-      // renews the invite for 30 days; then the email goes.
+      // renews the invite for INVITE_DAYS; then the email goes.
       const sent = await schools.resendStudentInvite(supabase, v.linkId);
       const invite = sent.data;
       if (invite) {

@@ -2742,6 +2742,7 @@ export type Database = {
         Returns: {
           added_at: string;
           branch_name: string;
+          expires_at: string;
           link_id: string;
           school_name: string;
         }[];
@@ -2886,6 +2887,37 @@ export type Database = {
           price_kes: number;
           school_share_kes: number;
           status: Database["public"]["Enums"]["payment_status"];
+        }[];
+      };
+      school_invite_counts: {
+        Args: { p_school_id: string };
+        Returns: {
+          invites: number;
+          status: string;
+        }[];
+      };
+      school_invites: {
+        Args: {
+          p_kind?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_school_id: string;
+          p_search?: string;
+          p_status?: string;
+        };
+        Returns: {
+          answered_at: string;
+          branch_ids: string[];
+          email: string;
+          expires_at: string;
+          first_sent_at: string;
+          id: string;
+          invited_by_name: string;
+          kind: string;
+          last_sent_at: string;
+          sent_count: number;
+          status: string;
+          total_count: number;
         }[];
       };
       school_leave_as_admin: {

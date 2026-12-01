@@ -12,7 +12,7 @@
 -- Guard:   self (answers for the caller's own email only)
 -- Callers: /api/me/school-invites (learner session), the account schools page
 create or replace function private.my_school_invites()
-returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz)
+returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz, expires_at timestamptz)
 language plpgsql
 stable
 security definer
@@ -25,7 +25,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select l.id, s.name, b.name, l.added_at
+    select l.id, s.name, b.name, l.added_at, l.expires_at
       from public.school_student_links as l
       join public.schools as s on s.id = l.school_id and s.status = 'active'
       join public.school_branches as b on b.id = l.branch_id
@@ -124,7 +124,7 @@ $$;
 -- Guard:   self (the private body answers for the caller's own email)
 -- Callers: /api/me/school-invites (learner session)
 create or replace function public.my_school_invites()
-returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz)
+returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz, expires_at timestamptz)
 language sql
 stable
 security invoker

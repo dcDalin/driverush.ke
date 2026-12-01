@@ -64,7 +64,7 @@ Several passes at once, one progress each (owner, 2026-11-30;
 
 Invites lapse and are sent within limits (owner, 2026-11-26;
 `students/functions/invite_resend.sql`). A waiting student link and an owner
-or admin invite lapse 30 days after they were last sent: they stay
+or admin invite lapse 7 days after they were last sent: they stay
 `pending`, but nothing offers them to the learner, lets them be paid or
 joined, or counts them in the 50 admins. Sending one again
 (`school_resend_student_invite`, `school_resend_member_invite`, or adding

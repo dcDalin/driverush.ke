@@ -226,6 +226,7 @@ function SchoolPage({
             badge: school.payments?.pending_bank_label ? dot : null,
           },
           { label: "Sponsorship", to: to("sponsorship") },
+          { label: "Invites", to: to("invites") },
           { label: "Activity", to: to("activity") },
         ]}
       />

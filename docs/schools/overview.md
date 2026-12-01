@@ -64,7 +64,7 @@ branches. That is an invitation, not a sign-up. The learner joins by paying the 
 email's button and the invite in their account both open the school's
 checkout (owner, 2026-11-30). Signing up alone joins nothing, and the school
 sees no progress until the learner pays. A "no thanks" stays private: to the
-school the invitation just goes unanswered. Invitations lapse after 30 days
+school the invitation just goes unanswered. Invitations lapse after 7 days
 and can be sent again a few times; the school can withdraw one, move a
 learner to another branch, or release them.
 
