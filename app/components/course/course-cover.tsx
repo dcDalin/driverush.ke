@@ -1,10 +1,10 @@
 /**
  * The pictures of the three courses, drawn as one family: the lesson
- * scenes' ground (the Model Town Board's paint with the grain of the real
- * thing), the board's own vehicles from above, and signs facing you on
- * short poles, as a lesson draws them (`lesson/custom/street-art.tsx`).
- * One camera, one palette, one scale, so the three read as parts of one
- * thing and each shows what you do in it:
+ * scenes' stage (`lesson/custom/iso-stage.tsx`: the Model Town Board's
+ * paint seen from above and to one side, the board's own vehicles and
+ * little models standing on it), and signs facing you on short poles, as
+ * a lesson draws them. One camera, one palette, one scale, so the three
+ * read as parts of one thing and each shows what you do in it:
  *
  * - `theory`: a decision on a real road (a crossing, someone on it);
  * - `board`: the board's roundabout, with cars going round it. The car
@@ -19,18 +19,24 @@
  * sharp at any size.
  */
 import {
+  Block,
+  IsoStage,
+  Thing,
+  Vehicle,
+} from "~/components/lesson/custom/iso-stage";
+import {
   GRASS,
   GroundDefs,
+  KERB,
   PAVEMENT,
-  Prop,
   TAR,
-  Vehicle,
   WHITE,
   YELLOW,
   Zebra,
 } from "~/components/lesson/custom/street-art";
 import { CAR, LiveryCar } from "~/components/lesson/road/livery-car";
 import { posterSchool } from "~/lib/board/poster";
+import { camera } from "~/lib/lesson/iso";
 import { cn } from "~/lib/utils";
 
 export type CourseId = "theory" | "board" | "signs";
@@ -41,29 +47,38 @@ const H = 225;
 
 export type CoverView = "tile" | "banner";
 
+/** The stage's turn, as the lesson scenes are seen. */
+const YAW = -22.5;
+const CAM = camera(YAW);
+
 /**
- * The part of the drawing each cover shows. A tile is 16 by 10 and a
- * banner 2 by 1; the crossing is framed close, so the people on it read at
- * a tile's size.
+ * How much of the stage each cover shows, round the middle of its flat
+ * (in the picture's units): a tile is 16 by 10, a banner 2 by 1. The
+ * crossing is framed close, so the people on it read at a tile's size.
  */
-const VIEW: Record<CoverView, Record<CourseId, string>> = {
-  tile: {
-    theory: "66 34 240 150",
-    board: "24 15 312 195",
-    signs: `0 0 ${W} ${H}`,
-  },
-  banner: {
-    theory: "50 49 252 126",
-    board: "0 22 360 180",
-    signs: "0 12 360 180",
-  },
+const FRAME: Record<CoverView, Record<"theory" | "board", number>> = {
+  tile: { theory: 250, board: 330 },
+  banner: { theory: 300, board: 380 },
+};
+
+function cropOf(course: "theory" | "board", view: CoverView) {
+  const w = FRAME[view][course];
+  const h = view === "tile" ? (w * 10) / 16 : w / 2;
+  const [x, y] = CAM.project(W / 2, H / 2);
+  return { x: x - w / 2, y: y - h / 2 - 10, w, h };
+}
+
+/** The signs are not a stage: they face you, as on a chart. */
+const SIGNS_VIEW: Record<CoverView, string> = {
+  tile: `0 0 ${W} ${H}`,
+  banner: "0 12 360 180",
 };
 
 const LABEL: Record<CourseId, string> = {
   theory:
-    "A car waits at a pedestrian crossing while someone walks across, seen from above.",
+    "A car waits at a pedestrian crossing while someone walks across, on a little model street.",
   board:
-    "The Model Town Board's roundabout from above, with cars going round it.",
+    "The Model Town Board's roundabout as a little model, with cars going round it.",
   signs: "Three road signs beside a road: STOP, GIVE WAY and a 50 limit.",
 };
 
@@ -76,40 +91,48 @@ export function CourseCover({
   view?: CoverView;
   className?: string;
 }) {
+  if (course === "signs") {
+    return (
+      <svg
+        viewBox={SIGNS_VIEW[view]}
+        preserveAspectRatio="xMidYMid slice"
+        role="img"
+        aria-label={LABEL.signs}
+        className={cn("block h-full w-full", className)}
+      >
+        <GroundDefs />
+        <rect width={W} height={H} fill={GRASS} />
+        <Signs />
+      </svg>
+    );
+  }
   return (
-    <svg
-      viewBox={VIEW[view][course]}
-      preserveAspectRatio="xMidYMid slice"
-      role="img"
-      aria-label={LABEL[course]}
-      className={cn("block h-full w-full", className)}
+    <IsoStage
+      width={W}
+      height={H}
+      yaw={YAW}
+      crop={cropOf(course, view)}
+      slice
+      label={LABEL[course]}
+      className={cn("h-full", className)}
     >
-      <GroundDefs />
-      <rect width={W} height={H} fill={GRASS} />
-      {course === "theory" ? <Crossing /> : null}
-      {course === "board" ? <Roundabout /> : null}
-      {course === "signs" ? <Signs /> : null}
-    </svg>
+      <rect x={-200} y={-200} width={W + 400} height={H + 400} fill={GRASS} />
+      {course === "theory" ? <Crossing /> : <Roundabout />}
+    </IsoStage>
   );
 }
 
-/** A thing placed on the picture, turned to face its way. */
+/** A vehicle at a spot on the flat, heading its way. */
 function At({
   x,
   y,
-  turn = 0,
   children,
 }: {
   x: number;
   y: number;
-  turn?: number;
   children: React.ReactNode;
 }) {
-  return (
-    <g transform={`translate(${x} ${y})${turn ? ` rotate(${turn})` : ""}`}>
-      {children}
-    </g>
-  );
+  return <g transform={`translate(${x} ${y})`}>{children}</g>;
 }
 
 // ---- theory: a decision on a real road ------------------------------------
@@ -120,11 +143,27 @@ function Crossing() {
   const mid = top + road / 2;
   return (
     <>
-      <rect y={top - 13} width={W} height={13} fill={PAVEMENT} />
-      <rect y={top + road} width={W} height={13} fill={PAVEMENT} />
-      <rect y={top} width={W} height={road} fill={TAR} />
+      <rect x={-200} y={top} width={W + 400} height={road} fill={TAR} />
+      <Block
+        x={-200}
+        y={top - 13}
+        w={W + 400}
+        h={13}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={-200}
+        y={top + road}
+        w={W + 400}
+        h={13}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
       <line
-        x1="0"
+        x1="-200"
         y1={mid}
         x2="150"
         y2={mid}
@@ -135,7 +174,7 @@ function Crossing() {
       <line
         x1="226"
         y1={mid}
-        x2={W}
+        x2={W + 200}
         y2={mid}
         stroke={WHITE}
         strokeWidth="2"
@@ -159,40 +198,33 @@ function Crossing() {
         stroke={WHITE}
         strokeWidth="3"
       />
-      <At x={318} y={40}>
-        <Prop name="tree-round" size={1.5} />
-      </At>
-      <At x={40} y={42}>
-        <Prop name="tree-oak" size={1.4} />
-      </At>
-      <At x={74} y={222}>
-        <Prop name="tree-palm" size={1.5} />
-      </At>
-      <At x={300} y={220}>
-        <Prop name="tree-oak" size={1.3} />
-      </At>
+      {/* far side: a shop and trees */}
+      <Thing name="tree-large" x={40} y={30} />
+      <Thing name="shop" x={110} y={26} size={0.7} />
+      <Thing name="lamp" x={236} y={56} />
+      <Thing name="house-b" x={300} y={24} size={0.75} />
+      <Thing name="child-stand" x={198} y={top - 5} heading={90} />
       {/* Kenya keeps left: going right is the far lane, going left the near. */}
       <At x={128} y={top + 22}>
-        <Vehicle kind="you" braking />
+        <Vehicle name="you" heading={0} braking />
       </At>
-      <At x={252} y={top + 66} turn={180}>
-        <Vehicle kind="car" look="blue" braking />
+      <Thing name="woman-walk" x={186} y={mid + 10} heading={90} />
+      <At x={252} y={top + 66}>
+        <Vehicle name="car-blue" heading={180} braking />
       </At>
-      <At x={44} y={top + 66} turn={180}>
-        <Vehicle kind="matatu" />
+      <At x={44} y={top + 66}>
+        <Vehicle name="matatu" heading={180} />
       </At>
-      <At x={188} y={mid + 12}>
-        <Vehicle kind="walker" who="woman" facing="down" />
-      </At>
-      <At x={196} y={top - 2}>
-        <Vehicle kind="walker" who="child" facing="waiting" />
-      </At>
+      {/* near side */}
+      <Thing name="tree-palm" x={74} y={200} />
+      <Thing name="bush" x={150} y={186} />
+      <Thing name="tree-oak" x={300} y={196} />
     </>
   );
 }
 
 /** The road's car is drawn bigger than a scene's: bring it to scale. */
-const LEARNER = (34 * 1.15) / CAR.length;
+const LEARNER = 39 / CAR.length;
 
 // ---- board: the roundabout ---------------------------------------------------
 
@@ -209,18 +241,45 @@ function Roundabout() {
     return {
       x: Math.round((cx + Math.cos(rad) * r) * 10) / 10,
       y: Math.round((cy + Math.sin(rad) * r) * 10) / 10,
-      turn: a + 90,
+      heading: a + 90,
     };
   };
   const dash = { stroke: WHITE, strokeWidth: 2, strokeDasharray: "12 9" };
+  const Car = ({
+    x,
+    y,
+    heading,
+    name,
+  }: {
+    x: number;
+    y: number;
+    heading: number;
+    name: "car-red" | "car-white" | "car-silver";
+  }) => (
+    <At x={x} y={y}>
+      <Vehicle name={name} heading={heading} />
+    </At>
+  );
   return (
     <>
       {/* the four arms, edged in the board's yellow */}
-      <rect y={cy - arm / 2 - 2} width={W} height={arm + 4} fill={YELLOW} />
-      <rect x={cx - arm / 2 - 2} width={arm + 4} height={H} fill={YELLOW} />
+      <rect
+        x={-200}
+        y={cy - arm / 2 - 2}
+        width={W + 400}
+        height={arm + 4}
+        fill={YELLOW}
+      />
+      <rect
+        x={cx - arm / 2 - 2}
+        y={-200}
+        width={arm + 4}
+        height={H + 400}
+        fill={YELLOW}
+      />
       <circle cx={cx} cy={cy} r={outer + 2} fill={YELLOW} />
-      <rect y={cy - arm / 2} width={W} height={arm} fill={TAR} />
-      <rect x={cx - arm / 2} width={arm} height={H} fill={TAR} />
+      <rect x={-200} y={cy - arm / 2} width={W + 400} height={arm} fill={TAR} />
+      <rect x={cx - arm / 2} y={-200} width={arm} height={H + 400} fill={TAR} />
       <circle cx={cx} cy={cy} r={outer} fill={TAR} />
       <line x1="0" y1={cy} x2={cx - outer - 6} y2={cy} {...dash} />
       <line x1={cx + outer + 6} y1={cy} x2={W} y2={cy} {...dash} />
@@ -229,30 +288,30 @@ function Roundabout() {
       <circle cx={cx} cy={cy} r={lane} fill="none" {...dash} />
       <circle cx={cx} cy={cy} r={island + 2} fill={YELLOW} />
       <circle cx={cx} cy={cy} r={island} fill={GRASS} />
-      <At x={cx} y={cy + 20}>
-        <Prop name="tree-round" size={1.5} />
-      </At>
-      <At {...onRing(-58, lane + 12)}>
-        <Vehicle kind="car" look="red" />
-      </At>
-      <At {...onRing(150, lane - 12)}>
-        <Vehicle kind="car" look="white" />
-      </At>
-      <At {...onRing(38, lane + 12)}>
-        <Vehicle kind="car" look="silver" />
-      </At>
+      <Thing name="tree-round" x={cx} y={cy + 4} size={1.3} />
+      <Car {...onRing(-58, lane + 12)} name="car-red" />
+      <Car {...onRing(150, lane - 12)} name="car-white" />
+      <Car {...onRing(38, lane + 12)} name="car-silver" />
       {/* You, coming up to it on the left of your road, in the paint of
           the school on the board today (the same school on the server and
           in the browser: it goes by the day). On the side road, so a
           banner's crop never cuts it. */}
-      <At x={56} y={cy - arm / 4} turn={-90}>
+      <At x={56} y={cy - arm / 4}>
         <g transform={`scale(${LEARNER})`}>
-          <LiveryCar sponsor={posterSchool()} paintId="cover-car-paint" />
+          <LiveryCar
+            sponsor={posterSchool()}
+            pose={{ x: 0, y: 0, angle: -90 }}
+            paintId="cover-car-paint"
+          />
         </g>
       </At>
-      <At x={W - 34} y={cy + arm / 4} turn={180}>
-        <Vehicle kind="matatu" />
+      <At x={W - 34} y={cy + arm / 4}>
+        <Vehicle name="matatu" heading={180} />
       </At>
+      <Thing name="tree-oak" x={40} y={30} />
+      <Thing name="house-a" x={300} y={26} size={0.7} />
+      <Thing name="tree-palm" x={310} y={200} />
+      <Thing name="tree-small" x={50} y={196} />
     </>
   );
 }

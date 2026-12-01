@@ -15,6 +15,7 @@ import "./junction-scene.css";
 import type * as React from "react";
 
 import { CONVOY, ENTRY_X, PERIOD, STRIP } from "~/lib/lesson/junction-gap";
+import { junctionRun } from "~/lib/lesson/junction-physics";
 import { cn } from "~/lib/utils";
 
 import {
@@ -23,11 +24,12 @@ import {
   IsoStage,
   picturesOf,
   Sign,
+  StageClip,
   Thing,
   Vehicle,
 } from "./iso-stage";
 import { GRASS, KERB, PAVEMENT, TAR, WHITE } from "./street-art";
-import { type Track, useTracks } from "./use-tracks";
+import { useTracks } from "./use-tracks";
 
 export type JunctionOutcome = "roll" | "stop" | "slow";
 
@@ -38,10 +40,10 @@ const YAW = -22.5;
 
 /** Everything the scene draws, to fetch before it shows. */
 export const PICTURES = picturesOf(YAW, {
-  you: [-90, -112.5, -135, -157.5, 180],
+  you: [-90, -112.5, -135, -157.5, 180, -202.5],
   "car-blue": [0],
   "car-silver": [180],
-  matatu: [180],
+  matatu: [180, 157.5, 202.5],
   "tree-large": undefined,
   "tree-small": undefined,
   "tree-oak": undefined,
@@ -52,68 +54,6 @@ export const PICTURES = picturesOf(YAW, {
   shop: undefined,
   lamp: [90, 180],
 });
-
-/** Your car, nose up the side road, and where it goes for each outcome. */
-const HOME = { x: 151, y: 215 };
-const LINE = { x: 151, y: 175 };
-const N = -90;
-const W = -180;
-const at = (t: number, x: number, y: number, r: number, ease?: string) => ({
-  t,
-  x,
-  y,
-  r,
-  ease,
-});
-const YOU: Record<
-  "roll" | "stop" | "slow" | "join" | "wait" | "still",
-  { seconds: number; track: Track }
-> = {
-  roll: {
-    seconds: 1.1,
-    track: [
-      at(0, HOME.x, HOME.y, N),
-      at(0.77, 151, 155, N),
-      at(1.1, 151, 151, N),
-    ],
-  },
-  stop: {
-    seconds: 3,
-    track: [
-      at(0, HOME.x, HOME.y, N, "ease-out"),
-      at(0.66, LINE.x, LINE.y, N),
-      at(1.86, LINE.x, LINE.y, N, "ease-in"),
-      at(2.4, 137, 145, -140, "ease-out"),
-      at(3, 81, 131, W),
-    ],
-  },
-  slow: {
-    seconds: 2.2,
-    track: [
-      at(0, HOME.x, HOME.y, N, "ease-out"),
-      at(0.88, LINE.x, LINE.y, N, "ease-in"),
-      at(1.43, 137, 145, -140, "ease-out"),
-      at(2.2, 81, 131, W),
-    ],
-  },
-  join: {
-    seconds: 3,
-    track: [
-      at(0, LINE.x, LINE.y, N, "ease-in"),
-      at(0.75, 137, 145, -140),
-      at(1.35, 81, 131, W, "ease-in"),
-      at(3, -129, 131, W),
-    ],
-  },
-  wait: {
-    seconds: 1,
-    track: [at(0, LINE.x, LINE.y, N), at(1, LINE.x, LINE.y, N)],
-  },
-  still: {
-    seconds: 1,
-    track: [at(0, HOME.x, HOME.y, N), at(1, HOME.x, HOME.y, N)],
-  },
-};
 
 export function JunctionRoad({
   sign,
@@ -128,11 +68,26 @@ export function JunctionRoad({
   boda: boolean;
   convoy?: { paused: boolean; run: number };
 }) {
-  const nearMiss = outcome === "roll" && (boda || convoy);
-  const play = YOU[outcome ?? "still"];
+  // The traffic is played by the physics (`junction-physics.ts`): the
+  // matatu and the boda brake for you as people do, and what happens is
+  // what the run says. The gap task's traffic is its own timed strip.
+  const play = junctionRun(outcome ?? "still", {
+    boda,
+    traffic: !convoy,
+  });
+  const flag = convoy
+    ? outcome === "roll"
+      ? { text: "Near miss" as const, at: 0 }
+      : null
+    : play.flag;
+  const physics = play.tracks;
   const tracks = useTracks(
-    { you: play.track },
-    { duration: play.seconds, run: `${outcome}-${runKey}` },
+    {
+      you: physics.you,
+      matatu: physics.matatu ?? physics.you,
+      boda: physics.boda ?? physics.you,
+    },
+    { duration: play.seconds, run: `${outcome}-${runKey}-${boda}` },
   );
 
   return (
@@ -154,83 +109,78 @@ export function JunctionRoad({
         <Thing name="lamp" x={262} y={63} heading={90} />
         <Thing name="house-b" x={318} y={28} heading={90} size={0.8} />
 
-        {/* far lane: traffic going right, for life */}
-        <g
-          className="jc-move jc-matatu"
-          key={`far-${runKey}`}
-          style={{ animationDuration: "9s", animationDirection: "reverse" }}
-        >
-          <MainRoadVehicle kind="car" x={40} y={80} flip />
-        </g>
-
-        {convoy ? (
+        <StageClip width={360} height={250} tall={30}>
+          {/* far lane: traffic going right, for life */}
           <g
-            key={`convoy-${convoy.run}`}
-            className={cn("jc-convoy", convoy.paused && "jc-paused")}
-            style={
-              {
-                "--jc-period": `${PERIOD}s`,
-                "--jc-strip": STRIP,
-              } as React.CSSProperties
-            }
+            className="jc-move jc-matatu"
+            key={`far-${runKey}`}
+            style={{ animationDuration: "9s", animationDirection: "reverse" }}
           >
-            {[0, STRIP].map((offset) =>
-              CONVOY.map((v) => (
-                <MainRoadVehicle
-                  key={`${offset}-${v.at}`}
-                  kind={v.kind}
-                  x={ENTRY_X + v.at + offset}
-                  y={118}
-                />
-              )),
-            )}
+            <MainRoadVehicle kind="car" x={40} y={80} flip />
           </g>
-        ) : (
-          <>
+
+          {convoy ? (
             <g
-              key={`matatu-${runKey}`}
-              className={outcome ? "jc-move jc-matatu" : undefined}
+              key={`convoy-${convoy.run}`}
+              className={cn("jc-convoy", convoy.paused && "jc-paused")}
+              style={
+                {
+                  "--jc-period": `${PERIOD}s`,
+                  "--jc-strip": STRIP,
+                } as React.CSSProperties
+              }
             >
-              <MainRoadVehicle kind="matatu" x={300} y={118} />
+              {[0, STRIP].map((offset) =>
+                CONVOY.map((v) => (
+                  <MainRoadVehicle
+                    key={`${offset}-${v.at}`}
+                    kind={v.kind}
+                    x={ENTRY_X + v.at + offset}
+                    y={118}
+                  />
+                )),
+              )}
             </g>
-            {boda ? (
-              <g
-                key={`boda-${runKey}`}
-                className={
-                  outcome
-                    ? `jc-move ${outcome === "roll" ? "jc-boda-swerve" : "jc-boda"}`
-                    : undefined
-                }
-              >
-                <MainRoadVehicle kind="boda" x={322} y={124} />
+          ) : (
+            <>
+              <g ref={tracks.bind("matatu")} style={tracks.rest("matatu")}>
+                <Vehicle name="matatu" {...tracks.facing("matatu")} />
               </g>
-            ) : null}
-          </>
-        )}
+              {boda ? (
+                <g ref={tracks.bind("boda")} style={tracks.rest("boda")}>
+                  <Boda heading={180} />
+                </g>
+              ) : null}
+            </>
+          )}
+        </StageClip>
 
         {/* near side: the sign, the verge */}
-        <Sign kind={sign} x={114} y={170} />
         <Thing name="tree-oak" x={40} y={206} />
         <Thing name="bush" x={92} y={236} />
         <Thing name="tree-round" x={300} y={214} />
         <Thing name="lamp" x={226} y={176} heading={180} />
 
-        {/* your car */}
-        <g ref={tracks.bind("you")} style={tracks.rest("you")}>
-          <Vehicle name="you" {...tracks.facing("you")} />
-        </g>
+        <StageClip width={360} height={250} tall={30}>
+          {/* your car */}
+          <g ref={tracks.bind("you")} style={tracks.rest("you")}>
+            <Vehicle name="you" {...tracks.facing("you")} />
+          </g>
+        </StageClip>
+        {/* the sign: in front of your car once it has passed it */}
+        <Sign kind={sign} x={114} y={170} />
       </IsoStage>
-      {nearMiss ? (
+      {flag ? (
         <span
           key={`flash-${runKey}`}
           className="jc-flash absolute top-3 left-3 rounded-soft bg-danger px-2.5 py-1 text-[14px] font-bold text-danger-foreground"
           style={
             {
-              "--jc-flash-delay": convoy ? "0ms" : "650ms",
+              "--jc-flash-delay": `${Math.round(flag.at * 1000)}ms`,
             } as React.CSSProperties
           }
         >
-          Near miss
+          {flag.text}
         </span>
       ) : null}
     </div>

@@ -153,12 +153,13 @@
   }
 }
 
-/* A lesson's pad: raised off the ground, pressed when tapped. */
+/* A lesson's pad: a round plinth on the board, seen from the side as the
+   scenes are (an ellipse with its edge showing), pressed when tapped. */
 .road-pad {
   --pad-edge: color-mix(in srgb, var(--color-line, #cfd3d8) 70%, #6b7078);
   box-shadow:
-    0 5px 0 var(--pad-edge),
-    0 12px 14px -6px rgb(0 0 0 / 0.35);
+    0 8px 0 var(--pad-edge),
+    0 16px 14px -6px rgb(0 0 0 / 0.4);
   transition:
     transform 120ms var(--ease-snap, ease-out),
     box-shadow 120ms var(--ease-snap, ease-out);
@@ -171,7 +172,7 @@
   animation: road-pad-next 2.4s ease-in-out infinite;
 }
 .road-pad:active {
-  transform: translateY(4px);
+  transform: translateY(6px);
   box-shadow:
     0 1px 0 var(--pad-edge),
     0 4px 6px -4px rgb(0 0 0 / 0.35);
@@ -180,14 +181,14 @@
   0%,
   100% {
     box-shadow:
-      0 5px 0 var(--pad-edge),
-      0 12px 14px -6px rgb(0 0 0 / 0.35),
+      0 8px 0 var(--pad-edge),
+      0 16px 14px -6px rgb(0 0 0 / 0.4),
       0 0 0 0 color-mix(in srgb, var(--rush) 40%, transparent);
   }
   50% {
     box-shadow:
-      0 5px 0 var(--pad-edge),
-      0 12px 14px -6px rgb(0 0 0 / 0.35),
+      0 8px 0 var(--pad-edge),
+      0 16px 14px -6px rgb(0 0 0 / 0.4),
       0 0 0 11px color-mix(in srgb, var(--rush) 0%, transparent);
   }
 }

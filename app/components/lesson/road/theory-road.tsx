@@ -264,10 +264,25 @@ export function TheoryRoad({
             {/* The board's road: a darker verge, the yellow edges, the
                 tar and its broken white centre line. */}
             <g fill="none" strokeLinecap="butt" strokeLinejoin="round">
+              {/* its shadow on the board: the road is a raised strip */}
+              <path
+                d={road.path}
+                strokeWidth={ROAD.roadWidth + 26}
+                stroke="#0b3d17"
+                opacity={0.45}
+                transform="translate(3 9)"
+              />
               <path
                 d={road.path}
                 strokeWidth={ROAD.roadWidth + 22}
                 stroke="#126b27"
+              />
+              {/* the near edge of the tar, in shade */}
+              <path
+                d={road.path}
+                strokeWidth={ROAD.roadWidth}
+                stroke="#9a7410"
+                transform="translate(0 4)"
               />
               <path
                 d={road.path}
@@ -317,6 +332,20 @@ export function TheoryRoad({
                   x={stop.side === "left" ? 34 : 326}
                   y={stop.y - 120}
                   seed={i}
+                />
+                {/* a street lamp at the stop, and a house past it */}
+                <Thing
+                  name="lamp"
+                  x={stop.x - ROAD.roadWidth / 2 - 12}
+                  y={stop.y - 18}
+                  heading={0}
+                />
+                <Thing
+                  name={HOUSES[i % HOUSES.length] ?? "house-a"}
+                  x={stop.side === "left" ? 306 : 54}
+                  y={stop.y + 104}
+                  heading={stop.side === "left" ? 180 : 0}
+                  size={0.7}
                 />
                 {stop.gateY === undefined ? null : (
                   <Gantry x={stop.x} y={stop.gateY} />
@@ -546,11 +575,11 @@ function StopNode({
               stop.kind === "road_test"
                 ? "rounded-[10px]!"
                 : cn(
-                    "road-pad size-14 rounded-full! text-[18px] font-bold",
+                    "road-pad h-11 w-14 rounded-[50%]! text-[18px] font-bold",
                     done &&
                       "bg-kenya-green text-kenya-green-foreground hover:bg-kenya-green",
                     next &&
-                      "size-16 bg-rush text-primary-foreground hover:bg-rush",
+                      "h-12 w-16 bg-rush text-primary-foreground hover:bg-rush",
                     !done && !next && "bg-surface text-ink-2 hover:bg-surface",
                   ),
             )}
@@ -751,6 +780,8 @@ function Chequers({ x, y, width }: { x: number; y: number; width: number }) {
  * A tree or two beside the road, the same every time for a place: little
  * models (Kenney's, CC0), as on a model town's table.
  */
+const HOUSES: readonly IsoName[] = ["house-a", "house-c", "house-b", "shop"];
+
 const TREES: readonly IsoName[] = [
   "tree-oak",
   "tree-round",

@@ -10,7 +10,10 @@
  *     </Hotspot>
  *
  * The pictures and their places are `app/lib/lesson/hotspot-scenes.ts`
- * (data) and `hotspot-art.tsx` (drawings).
+ * (data) and `hotspot-art.tsx` (drawings, on the scenes' stage). The
+ * places are boxes on the stage's flat: the buttons lie on a layer turned
+ * by the same camera as the ground (a CSS `matrix()`), so each lies on the
+ * road where its box is, foreshortened like the paint under it.
  */
 import "../custom/scenes.css";
 
@@ -21,10 +24,11 @@ import {
   hotspotScene,
   type HotspotSceneName,
 } from "~/lib/lesson/hotspot-scenes";
+import { boundsOf, camera, round } from "~/lib/lesson/iso";
 import { pickScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
-import { GroundDefs } from "../custom/street-art";
+import { IsoStage, picturesOf } from "../custom/iso-stage";
 import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers } from "../why";
@@ -34,6 +38,42 @@ import { Spot } from "./spot";
 import { useQuestion } from "./use-question";
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+
+/** The slab's thickness, as `IsoStage` is given it here. */
+const SLAB = 9;
+
+/** Every scene's pictures, to fetch before a Hotspot shows. */
+export const PICTURES = [
+  ...new Set(
+    Object.values(HOTSPOT_ART).flatMap((art) => picturesOf(art.yaw, art.uses)),
+  ),
+];
+
+/**
+ * Where the flat lies in the picture, as CSS for a layer the size of the
+ * flat: placed at the flat's corner and turned by the ground's matrix.
+ */
+function planeStyle(
+  width: number,
+  height: number,
+  yaw: number,
+  top: number,
+): React.CSSProperties {
+  const cam = camera(yaw);
+  // As `IsoStage` frames it (its slab and shadow room).
+  const box = boundsOf(cam, width, height, { top, slab: SLAB + 6 });
+  return {
+    position: "absolute",
+    left: pct(-box.x, box.w),
+    top: pct(-box.y, box.h),
+    width: pct(width, box.w),
+    height: pct(height, box.h),
+    transformOrigin: "0 0",
+    transform: `matrix(${[cam.a, cam.b, cam.c, cam.d, 0, 0]
+      .map((n) => round(n, 5))
+      .join(", ")})`,
+  };
+}
 
 export function Hotspot({
   scene: sceneName,
@@ -89,7 +129,8 @@ export function Hotspot({
   });
 
   if (!scene) return null;
-  const Art = HOTSPOT_ART[sceneName as HotspotSceneName];
+  const art = HOTSPOT_ART[sceneName as HotspotSceneName];
+  const Art = art.draw;
   const picked = q.answer ?? [];
   const toggle = (i: number) => {
     feel("tap");
@@ -120,17 +161,22 @@ export function Hotspot({
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{prompt}</Prompt>
-      <div className="scene-frame relative overflow-hidden rounded-soft border border-line">
-        <svg
-          viewBox={`0 0 ${scene.width} ${scene.height}`}
-          className="block h-auto w-full"
-          role="img"
-          aria-label={scene.label}
+      <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
+        <IsoStage
+          width={scene.width}
+          height={scene.height}
+          yaw={art.yaw}
+          top={art.top}
+          slab={SLAB}
+          label={scene.label}
         >
-          <GroundDefs />
           <Art />
-        </svg>
-        <div role="group" aria-label="Places you can tap">
+        </IsoStage>
+        <div
+          role="group"
+          aria-label="Places you can tap"
+          style={planeStyle(scene.width, scene.height, art.yaw, art.top)}
+        >
           {spots.map((spot, i) => {
             const box = scene.spots[spot.props.at];
             if (!box) return null;

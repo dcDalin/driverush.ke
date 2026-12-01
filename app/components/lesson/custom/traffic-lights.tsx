@@ -1,5 +1,6 @@
 /**
- * Traffic lights at a junction, from above (lesson 1.2), a custom block.
+ * Traffic lights at a junction, on the scenes' stage (`iso-stage.tsx`;
+ * lesson 1.2), a custom block.
  * Kenya drives on the left: your car comes from the left of the picture in
  * the upper lane, and the stop line is before the cross road.
  *
@@ -18,6 +19,7 @@ import "./traffic-lights.css";
 
 import * as React from "react";
 
+import { camera, round } from "~/lib/lesson/iso";
 import {
   AMBER_AT,
   AMBER_CALL,
@@ -40,7 +42,16 @@ import { cn } from "~/lib/utils";
 import { AnswerButton, type AnswerState, Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { GRASS, GroundDefs, LENGTH, TAR, Vehicle, WHITE } from "./street-art";
+import {
+  Block,
+  IsoStage,
+  picturesOf,
+  Stand,
+  Thing,
+  useCamera,
+  Vehicle,
+} from "./iso-stage";
+import { GRASS, KERB, LENGTH, PAVEMENT, TAR, WHITE } from "./street-art";
 
 // ---- the signal head ------------------------------------------------------
 
@@ -129,6 +140,183 @@ type Play = {
   measure?: number;
 };
 
+/**
+ * The scene is laid out on the flat as the drawing from above was (400 by
+ * 150: your road left to right at y 45 to 105, the cross road at x 276 to
+ * 336), on a bigger slab so cars come and go on the board, and the
+ * picture is cut to the junction.
+ */
+const YAW = 0;
+const FLAT = { x: -170, y: -90, w: 760, h: 250 };
+const VIEW = viewOf(YAW, { x0: -6, x1: 406, y0: 0, y1: FLAT.y + FLAT.h }, 44);
+
+/** The picture's box that shows `region` of the flat, `top` higher for what stands on it. */
+function viewOf(
+  yaw: number,
+  region: { x0: number; x1: number; y0: number; y1: number },
+  top: number,
+) {
+  const cam = camera(yaw);
+  const points = [
+    [region.x0, region.y0],
+    [region.x1, region.y0],
+    [region.x0, region.y1],
+    [region.x1, region.y1],
+  ].map(([x, y]) => cam.project(x! - FLAT.x, y! - FLAT.y));
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys) - top;
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) + 12 - y };
+}
+
+/** Everything the scene draws, to fetch before it shows. */
+export const PICTURES = picturesOf(YAW, {
+  you: [0],
+  matatu: [90],
+  "house-a": [90],
+  "house-b": [90],
+  shop: [90],
+  "tree-large": undefined,
+  "tree-round": undefined,
+  "tree-small": undefined,
+  bush: undefined,
+  lamp: [90],
+  "woman-stand": [90],
+  "man-walk": [180],
+});
+
+/** The light on its post, its lamps to you. */
+function Post({ lamps }: { lamps: readonly Lamp[] }) {
+  const cam = useCamera();
+  const tall = 34 * cam.rise;
+  return (
+    <Stand x={LINE - 2} y={37}>
+      <ellipse cx="3" cy="0.5" rx="5" ry="2" fill="#050608" opacity="0.3" />
+      <rect x="-1.4" y={-tall} width="2.8" height={tall} fill="#3a3d44" />
+      <g transform={`translate(-6.5 ${round(-tall - 26, 2)})`}>
+        <rect width="13" height="28" rx="3" fill="#16181c" />
+        <rect x="11" width="2" height="28" rx="1" fill="#0b0c0e" />
+        {LAMP_ORDER.map((lamp, i) => (
+          <circle
+            key={lamp}
+            cx="6.5"
+            cy={5.5 + i * 8.5}
+            r="3.2"
+            className="tl-lamp"
+            data-lamp={lamp}
+            data-on={lamps.includes(lamp)}
+          />
+        ))}
+      </g>
+    </Stand>
+  );
+}
+
+/** The flat: grass, the two roads, raised pavements, the lines. */
+function Ground() {
+  const left = FLAT.x;
+  const right = FLAT.x + FLAT.w;
+  const far = FLAT.y;
+  const near = FLAT.y + FLAT.h;
+  return (
+    <g>
+      <rect x={left} y={far} width={FLAT.w} height={FLAT.h} fill={GRASS} />
+      {/* the cross road, then the road you are on */}
+      <rect x="276" y={far} width="60" height={FLAT.h} fill={TAR} />
+      <rect x={left} y="45" width={FLAT.w} height="60" fill={TAR} />
+      {/* pavements, a kerb high, at the four corners */}
+      <Block
+        x={left}
+        y={33}
+        w={264 - left}
+        h={12}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={264}
+        y={far}
+        w={12}
+        h={45 - far}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={336}
+        y={far}
+        w={12}
+        h={45 - far}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={348}
+        y={33}
+        w={right - 348}
+        h={12}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={left}
+        y={105}
+        w={264 - left}
+        h={12}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={264}
+        y={105}
+        w={12}
+        h={near - 105}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={336}
+        y={105}
+        w={12}
+        h={near - 105}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={348}
+        y={105}
+        w={right - 348}
+        h={12}
+        z={2.2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <g stroke={WHITE} strokeWidth="2">
+        <line x1={left} y1="75" x2="270" y2="75" strokeDasharray="14 10" />
+        <line x1="342" y1="75" x2={right} y2="75" strokeDasharray="14 10" />
+        <line x1="306" y1={far} x2="306" y2="40" strokeDasharray="10 8" />
+        <line x1="306" y1="110" x2="306" y2={near} strokeDasharray="10 8" />
+      </g>
+      {/* your stop line */}
+      <line
+        x1={LINE + 2}
+        y1="46"
+        x2={LINE + 2}
+        y2="75"
+        stroke="#ffffff"
+        strokeWidth="4"
+      />
+    </g>
+  );
+}
+
 function Road({
   play,
   label,
@@ -152,155 +340,127 @@ function Road({
   const drive = play.drive;
 
   return (
-    <div className="scene-frame relative overflow-hidden rounded-soft border border-line">
-      <svg
-        viewBox="0 0 400 150"
-        className="block h-auto w-full"
-        role="img"
-        aria-label={label}
+    <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
+      <IsoStage
+        width={FLAT.w}
+        height={FLAT.h}
+        yaw={YAW}
+        crop={VIEW}
+        label={label}
       >
-        <GroundDefs />
-        <rect width="400" height="150" fill={GRASS} />
-        {/* the cross road, then the road you are on */}
-        <rect x="276" width="60" height="150" fill={TAR} />
-        <rect y="45" width="400" height="60" fill={TAR} />
-        <line
-          x1="0"
-          y1="75"
-          x2="270"
-          y2="75"
-          stroke={WHITE}
-          strokeWidth="2"
-          strokeDasharray="14 10"
-        />
-        <line
-          x1="342"
-          y1="75"
-          x2="400"
-          y2="75"
-          stroke={WHITE}
-          strokeWidth="2"
-          strokeDasharray="14 10"
-        />
-        <line
-          x1="306"
-          y1="0"
-          x2="306"
-          y2="40"
-          stroke={WHITE}
-          strokeWidth="2"
-          strokeDasharray="10 8"
-        />
-        <line
-          x1="306"
-          y1="110"
-          x2="306"
-          y2="150"
-          stroke={WHITE}
-          strokeWidth="2"
-          strokeDasharray="10 8"
-        />
-        {/* your stop line */}
-        <line
-          x1={LINE + 2}
-          y1="46"
-          x2={LINE + 2}
-          y2="75"
-          stroke="#ffffff"
-          strokeWidth="4"
-        />
-        {/* the light, on its post beside the line */}
-        <g transform={`translate(${LINE - 9} 6)`}>
-          <rect x="6" y="28" width="3" height="10" fill="#23252a" />
-          <rect width="15" height="30" rx="4" fill="#16181c" />
-          {LAMP_ORDER.map((lamp, i) => (
-            <circle
-              key={lamp}
-              cx="7.5"
-              cy={6 + i * 9}
-              r="3.4"
-              className="tl-lamp"
-              data-lamp={lamp}
-              data-on={lamps.includes(lamp)}
-            />
-          ))}
-        </g>
+        <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
+          <Ground />
 
-        {/* how far the line is, while you decide */}
-        {play.measure && signal === "amber" ? (
-          <g className="tl-measure">
-            <line
-              x1={play.front + 3}
-              y1="34"
-              x2={LINE}
-              y2="34"
-              stroke="#ffffff"
-              strokeWidth="1.5"
-              strokeDasharray="3 3"
-            />
-            <text
-              x={LINE - 16}
-              y="28"
-              textAnchor="end"
-              className="fill-white text-[11px] font-bold"
+          {/* the far side: shops and houses */}
+          <Thing name="tree-large" x={-30} y={10} />
+          <Thing name="house-a" x={40} y={2} size={0.72} />
+          <Thing name="shop" x={150} y={8} size={0.66} />
+          <Thing name="tree-small" x={226} y={18} />
+          <Thing name="house-b" x={392} y={0} size={0.72} />
+          <Thing name="lamp" x={200} y={36} />
+          <Post lamps={lamps} />
+
+          {/* how far the line is, while you decide */}
+          {play.measure && signal === "amber" ? (
+            <g className="tl-measure">
+              <line
+                x1={play.front + 3}
+                y1="50"
+                x2={LINE}
+                y2="50"
+                stroke="#ffffff"
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+              />
+              <Stand x={(play.front + LINE) / 2} y={50}>
+                <rect
+                  x="-30"
+                  y="-27"
+                  width="60"
+                  height="13"
+                  rx="3.5"
+                  fill="#16181c"
+                  opacity="0.92"
+                />
+                <text
+                  x="0"
+                  y="-17.8"
+                  textAnchor="middle"
+                  fontSize="8"
+                  fontWeight="700"
+                  fill="#fff"
+                >
+                  {play.measure} m to the line
+                </text>
+              </Stand>
+            </g>
+          ) : null}
+
+          {/* your car: its front is at `front` */}
+          <g
+            className={cn("tl-car", drive && "tl-car-run")}
+            style={
+              {
+                "--from": `${(drive?.from ?? play.front) - CAR}px`,
+                "--to": `${(drive?.to ?? play.front) - CAR}px`,
+                "--ms": `${drive?.ms ?? 0}ms`,
+                "--ease": drive?.ease ?? "linear",
+              } as React.CSSProperties
+            }
+          >
+            {/* The group's left edge is the car's tail; its nose is at CAR. */}
+            <g transform={`translate(${CAR - LENGTH.you / 2} 60)`}>
+              <Vehicle name="you" heading={0} />
+            </g>
+          </g>
+
+          {/* the matatu on the cross road, which has green when you have red */}
+          {play.cross !== undefined ? (
+            <g
+              className="tl-cross"
+              style={{ animationDelay: `${play.cross}ms` }}
             >
-              {play.measure} m to the line
-            </text>
-          </g>
-        ) : null}
+              <g transform="translate(321 -26)">
+                <Vehicle name="matatu" heading={90} />
+              </g>
+            </g>
+          ) : null}
 
-        {/* the matatu on the cross road, which has green when you have red */}
-        {play.cross !== undefined ? (
-          <g className="tl-cross" style={{ animationDelay: `${play.cross}ms` }}>
-            <rect
-              x="312"
-              y="-44"
-              width="17"
-              height="36"
-              rx="3"
-              fill="#f2c94c"
-            />
-            <rect x="315" y="-18" width="11" height="7" rx="1" fill="#3a3d44" />
-          </g>
-        ) : null}
+          {/* the near side */}
+          <Thing name="woman-stand" x={232} y={111} />
+          <Thing name="man-walk" x={120} y={112} heading={180} />
+          <Thing name="tree-round" x={60} y={140} />
+          <Thing name="bush" x={180} y={134} />
+          <Thing name="tree-large" x={380} y={140} />
 
-        {/* your car: its front is at `front` */}
-        <g
-          className={cn("tl-car", drive && "tl-car-run")}
-          style={
-            {
-              "--from": `${(drive?.from ?? play.front) - CAR}px`,
-              "--to": `${(drive?.to ?? play.front) - CAR}px`,
-              "--ms": `${drive?.ms ?? 0}ms`,
-              "--ease": drive?.ease ?? "linear",
-            } as React.CSSProperties
-          }
-        >
-          {/* The group's left edge is the car's tail; its nose is at CAR. */}
-          <g transform={`translate(${CAR - LENGTH.you / 2} 60)`}>
-            <Vehicle kind="you" />
-          </g>
+          {play.alert !== undefined ? (
+            <Stand x={306} y={75}>
+              <g
+                className="tl-alert"
+                style={{ animationDelay: `${play.alert}ms` }}
+              >
+                <circle cx="0" cy="-40" r="11" fill="#e5484d" />
+                <text
+                  x="0"
+                  y="-35.5"
+                  textAnchor="middle"
+                  fontSize="14"
+                  fontWeight="700"
+                  fill="#fff"
+                >
+                  !
+                </text>
+              </g>
+            </Stand>
+          ) : null}
         </g>
-
-        {play.alert !== undefined ? (
-          <g className="tl-alert" style={{ animationDelay: `${play.alert}ms` }}>
-            <circle cx="306" cy="30" r="12" fill="#e5484d" />
-            <text
-              x="306"
-              y="35.5"
-              textAnchor="middle"
-              className="fill-white text-[16px] font-bold"
-            >
-              !
-            </text>
-          </g>
-        ) : null}
-      </svg>
+      </IsoStage>
       {head ? (
         <SignalHead
           lamps={lamps}
           size="md"
-          className="absolute top-2 right-2 shadow-md"
+          // Smaller on a phone, so the cross road shows beside it.
+          className="absolute top-2 right-2 origin-top-right shadow-md max-sm:scale-[0.62]"
         />
       ) : null}
     </div>

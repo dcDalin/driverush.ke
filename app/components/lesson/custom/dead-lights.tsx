@@ -1,6 +1,6 @@
 /**
- * A crossroads whose traffic lights are not working, from above (lesson
- * 1.3), a custom block. The handbook's rule (p. 42): stop at the
+ * A crossroads whose traffic lights are not working, on the scenes' stage
+ * (`iso-stage.tsx`; lesson 1.3), a custom block. The handbook's rule (p. 42): stop at the
  * intersection, and proceed when you know other turning and approaching
  * vehicles, bicycles or pedestrians have stopped.
  *
@@ -34,15 +34,25 @@ import { Prompt, promptOf } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { whyWith } from "../why";
+import {
+  Block,
+  Boda,
+  IsoStage,
+  type IsoVehicle,
+  picturesOf,
+  StageClip,
+  Stand,
+  Thing,
+  useCamera,
+  Vehicle,
+} from "./iso-stage";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import {
   GRASS,
-  GroundDefs,
-  Prop,
+  KERB,
+  PAVEMENT,
   SceneFlag,
-  SceneFrame,
   TAR,
-  Vehicle,
   WHITE,
   YELLOW,
 } from "./street-art";
@@ -86,30 +96,100 @@ const RIGHT = cx + HALF;
 const TOP = cy - HALF;
 const BOTTOM = cy + HALF;
 
-/** A signal head with nothing lit. */
-function DeadHead({ x, y }: { x: number; y: number }) {
+/** The camera's turn: your arm comes at you from the front left. */
+const YAW = -22.5;
+
+/** Everything the scene draws, to fetch before it shows. */
+export const PICTURES = picturesOf(YAW, {
+  you: [-90],
+  matatu: [180],
+  lorry: [180],
+  "car-silver": [90],
+  "woman-walk": [0],
+  "man-stand": [90],
+  "block-a": [90],
+  "house-c": [90],
+  "tree-oak": undefined,
+  "tree-round": undefined,
+  "tree-palm": undefined,
+  "tree-small": undefined,
+  lamp: [180],
+});
+
+/** Its frame: the table the stage stands on. */
+function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect x="-5.5" y="-13" width="11" height="26" rx="3" fill="#15171b" />
-      {[-7.5, 0, 7.5].map((dy) => (
-        <circle key={dy} cy={dy} r="2.6" fill="#3d4148" />
-      ))}
-    </g>
+    <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
+      {children}
+    </div>
   );
 }
 
-function Crossroads({ children }: { children?: React.ReactNode }) {
+/** A traffic light on its pole, its head to you, with nothing lit. */
+function DeadSignal({ x, y }: { x: number; y: number }) {
+  const cam = useCamera();
+  const pole = 30 * cam.rise;
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="block h-auto w-full"
-      role="img"
-      aria-label="A crossroads from above. Every traffic light is dark. Your car comes up from the bottom of the picture."
+    <Stand x={x} y={y}>
+      <ellipse cx="2" cy="0.5" rx="5" ry="2" fill="#050608" opacity="0.3" />
+      <rect x="-1.3" y={-pole} width="2.6" height={pole} fill="#5b6068" />
+      <g transform={`translate(0 ${-pole - 12})`}>
+        <rect x="-6" y="-13" width="12" height="27" rx="2.6" fill="#15171b" />
+        <rect x="-6" y="-13" width="3" height="27" rx="1.5" fill="#2a2d33" />
+        {[-7.5, 0, 7.5].map((dy) => (
+          <g key={dy}>
+            <circle cy={dy} r="2.8" fill="#3d4148" />
+            <path
+              d={`M -3.6 ${dy - 2.4} a 3.8 3.8 0 0 1 7.2 0`}
+              fill="none"
+              stroke="#0b0c0e"
+              strokeWidth="1.4"
+            />
+          </g>
+        ))}
+      </g>
+    </Stand>
+  );
+}
+
+/** Pavement along one edge of a corner, a kerb high. */
+const pave = (x: number, y: number, w: number, h: number) => (
+  <Block x={x} y={y} w={w} h={h} z={2.2} fill={PAVEMENT} side={KERB} />
+);
+
+/**
+ * The crossroads, with what stands on its far corners; `children` (the
+ * traffic) is drawn between the far corners and the near ones, and `near`
+ * (your car) last of all.
+ */
+function Crossroads({
+  children,
+  near,
+}: {
+  children?: React.ReactNode;
+  near?: React.ReactNode;
+}) {
+  const P = 12;
+  return (
+    <IsoStage
+      width={W}
+      height={H}
+      yaw={YAW}
+      top={56}
+      label="A crossroads from above. Every traffic light is dark. Your car comes up from the bottom of the picture."
     >
-      <GroundDefs />
       <rect width={W} height={H} fill={GRASS} />
       <rect x={LEFT} width={road} height={H} fill={TAR} />
       <rect y={TOP} width={W} height={road} fill={TAR} />
+      {/* pavements round each corner */}
+      {pave(0, TOP - P, LEFT, P)}
+      {pave(LEFT - P, 0, P, TOP - P)}
+      {pave(RIGHT, TOP - P, W - RIGHT, P)}
+      {pave(RIGHT, 0, P, TOP - P)}
+      {pave(0, BOTTOM, LEFT, P)}
+      {pave(LEFT - P, BOTTOM + P, P, H - BOTTOM - P)}
+      {pave(RIGHT, BOTTOM, W - RIGHT, P)}
+      {pave(RIGHT, BOTTOM + P, P, H - BOTTOM - P)}
       {/* the yellow line down the middle of each arm */}
       <g stroke={YELLOW} strokeWidth="2" strokeDasharray="12 9">
         <line x1={cx} y1="0" x2={cx} y2={TOP - 28} />
@@ -136,26 +216,45 @@ function Crossroads({ children }: { children?: React.ReactNode }) {
           />
         ))}
       </g>
-      {/* A town junction: a building and a few trees on its corners. */}
-      <g transform="translate(52 92)">
-        <Prop name="block-a" size={0.8} />
-      </g>
-      <g transform="translate(306 70)">
-        <Prop name="tree-oak" size={0.8} />
-      </g>
-      <g transform="translate(38 290)">
-        <Prop name="tree-round" size={0.9} />
-      </g>
-      <g transform="translate(318 292)">
-        <Prop name="tree-palm" size={0.9} />
-      </g>
-      <DeadHead x={LEFT - 14} y={BOTTOM + 18} />
-      <DeadHead x={RIGHT + 16} y={TOP - 42} />
-      <DeadHead x={RIGHT + 18} y={BOTTOM + 16} />
-      <DeadHead x={LEFT - 30} y={TOP - 14} />
-      {children}
-    </svg>
+
+      {/* A town junction: buildings and trees on the far corners. */}
+      <Thing name="tree-small" x={16} y={20} />
+      <Thing name="block-a" x={66} y={52} size={0.72} />
+      <Thing name="house-c" x={296} y={46} size={0.72} />
+      <Thing name="tree-oak" x={344} y={84} size={0.85} />
+      <DeadSignal x={LEFT - 30} y={TOP - 14} />
+      <DeadSignal x={RIGHT + 16} y={TOP - 42} />
+      <Thing name="man-stand" x={RIGHT + 8} y={TOP - 8} />
+
+      <StageClip width={W} height={H} tall={26}>
+        {children}
+      </StageClip>
+
+      {/* the near corners */}
+      <DeadSignal x={LEFT - 14} y={BOTTOM + 18} />
+      <DeadSignal x={RIGHT + 18} y={BOTTOM + 16} />
+      <Thing name="lamp" x={RIGHT + 8} y={BOTTOM + 60} heading={180} />
+      <Thing name="tree-round" x={44} y={264} size={0.9} />
+      <Thing name="tree-palm" x={318} y={282} size={0.85} />
+      <StageClip width={W} height={H} tall={26}>
+        {near}
+      </StageClip>
+    </IsoStage>
   );
+}
+
+/** One of the others at the junction, as its kind is drawn. */
+function Actor({
+  kind,
+  heading,
+}: {
+  kind: "matatu" | "boda" | "walker" | "lorry" | "car";
+  heading: number;
+}) {
+  if (kind === "boda") return <Boda heading={heading} />;
+  if (kind === "walker") return <Thing name="woman-walk" heading={heading} />;
+  const name: IsoVehicle = kind === "car" ? "car-silver" : kind;
+  return <Vehicle name={name} heading={heading} />;
 }
 
 // ---- choose: what does everyone do? -------------------------------------------
@@ -289,16 +388,19 @@ function ChooseScene({
   });
   const wrong = play.outcome === "through";
   return (
-    <SceneFrame>
-      <Crossroads>
-        <g ref={move.bind("matatu")} style={move.rest("matatu")}>
-          <Vehicle kind="matatu" />
-        </g>
+    <Frame>
+      <Crossroads
+        near={
+          <g ref={move.bind("you")} style={move.rest("you")}>
+            <Vehicle name="you" {...move.facing("you")} />
+          </g>
+        }
+      >
         <g ref={move.bind("facing")} style={move.rest("facing")}>
-          <Vehicle kind="car" />
+          <Vehicle name="car-silver" {...move.facing("facing")} />
         </g>
-        <g ref={move.bind("you")} style={move.rest("you")}>
-          <Vehicle kind="you" />
+        <g ref={move.bind("matatu")} style={move.rest("matatu")}>
+          <Vehicle name="matatu" {...move.facing("matatu")} />
         </g>
       </Crossroads>
       {wrong ? (
@@ -306,7 +408,7 @@ function ChooseScene({
           {quiet ? "Near miss" : "Nobody gets through"}
         </SceneFlag>
       ) : null}
-    </SceneFrame>
+    </Frame>
   );
 }
 
@@ -322,6 +424,12 @@ const LOOP = Object.fromEntries(
 ) as Record<string, Track>;
 
 const GOOD = goodMoment();
+
+/** The others, far lanes first, so nearer ones are drawn over them. */
+const DRAW_ORDER = ["walker", "boda", "car", "matatu", "lorry"];
+const DRAWN = [...ACTORS].sort(
+  (a, b) => DRAW_ORDER.indexOf(a.id) - DRAW_ORDER.indexOf(b.id),
+);
 
 const YOUR_MOVES: Record<GoState["phase"], Track> = {
   waiting: [
@@ -366,18 +474,21 @@ function GoMoments() {
       <p className="m-0 text-[14px] font-bold text-ink">
         Drag through the moment. When has everyone stopped?
       </p>
-      <SceneFrame>
-        <Crossroads>
-          {ACTORS.map((a) => (
+      <Frame>
+        <Crossroads
+          near={
+            <g transform={`translate(${YOU.x} ${YOU.y})`}>
+              <Vehicle name="you" heading={NORTH} />
+            </g>
+          }
+        >
+          {DRAWN.map((a) => (
             <g key={a.id} ref={loop.bind(a.id)} style={loop.rest(a.id)}>
-              <Vehicle kind={a.kind} />
+              <Actor kind={a.kind} heading={a.heading} />
             </g>
           ))}
-          <g transform={`translate(${YOU.x} ${YOU.y}) rotate(${NORTH})`}>
-            <Vehicle kind="you" />
-          </g>
         </Crossroads>
-      </SceneFrame>
+      </Frame>
       <Slider
         min={0}
         max={PERIOD - 0.1}
@@ -527,21 +638,24 @@ function GoTask({
 
   return (
     <div className="flex flex-col gap-4">
-      <SceneFrame>
-        <Crossroads>
-          {ACTORS.map((a) => (
+      <Frame>
+        <Crossroads
+          near={
+            <g ref={you.bind("you")} style={you.rest("you")}>
+              <Vehicle name="you" {...you.facing("you")} />
+            </g>
+          }
+        >
+          {DRAWN.map((a) => (
             <g key={a.id} ref={loop.bind(a.id)} style={loop.rest(a.id)}>
-              <Vehicle kind={a.kind} />
+              <Actor kind={a.kind} heading={a.heading} />
             </g>
           ))}
-          <g ref={you.bind("you")} style={you.rest("you")}>
-            <Vehicle kind="you" />
-          </g>
         </Crossroads>
         {s.phase === "wrong" && !over ? (
           <SceneFlag key={s.misses}>Too soon</SceneFlag>
         ) : null}
-      </SceneFrame>
+      </Frame>
       <Prompt>{promptOf(children, [])}</Prompt>
     </div>
   );

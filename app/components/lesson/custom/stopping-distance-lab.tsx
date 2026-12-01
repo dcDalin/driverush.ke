@@ -1,5 +1,6 @@
 /**
- * The stopping-distance lab (lesson 6.2), a custom block: a speed slider, a
+ * The stopping-distance lab (lesson 6.2), a custom block, on the scenes'
+ * stage (`iso-stage.tsx`): a speed slider, a
  * Brake button, and the road the car covers painted in two colours, grey
  * while the driver reacts and red while the brakes work.
  *
@@ -16,6 +17,7 @@ import * as React from "react";
 import { Button } from "~/components/ui/button";
 import { Slider } from "~/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
+import { camera } from "~/lib/lesson/iso";
 import { trueFalseScore } from "~/lib/lesson/score";
 import {
   fastestSafe,
@@ -28,7 +30,8 @@ import { cn } from "~/lib/utils";
 
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { GroundDefs, TAR, Vehicle, WHITE } from "./street-art";
+import { Block, IsoStage, picturesOf, Thing, Vehicle } from "./iso-stage";
+import { GRASS, KERB, PAVEMENT, TAR, WHITE } from "./street-art";
 
 type Mode = "explore" | "conditions" | "challenge";
 
@@ -46,6 +49,87 @@ type LabState = {
 
 const SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100];
 const ROAD_METRES = 110;
+
+/**
+ * The road is laid out on the flat as the drawing from above was (400 by
+ * 70, the road at y 18 to 52), seen from in front on a longer slab, and
+ * the picture cut to the 110 m the lab measures.
+ */
+const YAW = 0;
+const FLAT = { x: -160, y: -70, w: 720, h: 150 };
+const VIEW = (() => {
+  const cam = camera(YAW);
+  const [x0, y0] = cam.project(-4 - FLAT.x, 0 - FLAT.y);
+  const [x1, y1] = cam.project(404 - FLAT.x, FLAT.h);
+  return { x: x0, y: y0 - 46, w: x1 - x0, h: y1 + 12 - (y0 - 46) };
+})();
+
+/** Everything the lab draws, to fetch before it shows. */
+export const PICTURES = picturesOf(YAW, {
+  you: [0],
+  matatu: [0],
+  "house-a": [90],
+  "house-c": [90],
+  "tree-large": undefined,
+  "tree-small": undefined,
+  bush: undefined,
+  lamp: [90],
+});
+
+/** The flat: grass, the road, raised pavements, the centre line. */
+function Ground() {
+  const left = FLAT.x;
+  return (
+    <g>
+      <rect x={left} y={FLAT.y} width={FLAT.w} height={FLAT.h} fill={GRASS} />
+      <rect x={left} y="18" width={FLAT.w} height="34" fill={TAR} />
+      <Block
+        x={left}
+        y={8}
+        w={FLAT.w}
+        h={10}
+        z={2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={left}
+        y={52}
+        w={FLAT.w}
+        h={10}
+        z={2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <line
+        x1={left}
+        y1="35"
+        x2={left + FLAT.w}
+        y2="35"
+        stroke={WHITE}
+        strokeDasharray="12 10"
+        strokeWidth="2"
+      />
+    </g>
+  );
+}
+
+/** Houses and trees behind the road, a bush or two in front. */
+function Roadside() {
+  return (
+    <g>
+      <Thing name="tree-large" x={-10} y={-8} size={0.8} />
+      <Thing name="house-a" x={60} y={-14} size={0.62} />
+      <Thing name="tree-small" x={128} y={-2} size={0.85} />
+      <Thing name="house-c" x={196} y={-14} size={0.62} />
+      <Thing name="lamp" x={262} y={8} size={0.8} />
+      <Thing name="tree-large" x={318} y={-6} size={0.8} />
+      <Thing name="house-a" x={384} y={-14} size={0.62} />
+      <Thing name="bush" x={90} y={70} />
+      <Thing name="bush" x={300} y={72} />
+    </g>
+  );
+}
 
 export function StoppingDistanceLab({
   mode = "explore",
@@ -201,66 +285,60 @@ export function StoppingDistanceLab({
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
-        <svg
-          viewBox="0 0 400 70"
-          className="block h-auto w-full"
-          role="img"
-          aria-label={
+        <IsoStage
+          width={FLAT.w}
+          height={FLAT.h}
+          yaw={YAW}
+          crop={VIEW}
+          label={
             show
               ? `At ${s.speed} km/h the car travels ${Math.round(stop.thinking)} metres while you react and ${Math.round(stop.braking)} metres while it brakes.`
               : "The road ahead, with a matatu stopped on it."
           }
         >
-          <GroundDefs />
-          <rect x="0" y="18" width="400" height="34" fill={TAR} />
-          <line
-            x1="0"
-            y1="35"
-            x2="400"
-            y2="35"
-            stroke={WHITE}
-            strokeDasharray="12 10"
-            strokeWidth="2"
-          />
-          {/* the matatu */}
-          {mode === "challenge" || hazardAt ? (
-            <g
-              transform={`translate(${(hazardAt / ROAD_METRES) * 400 + 8} 22)`}
-            >
-              <g transform="translate(17 8) scale(0.8)">
-                <Vehicle kind="matatu" />
+          <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
+            <Ground />
+            <Roadside />
+            {/* the matatu */}
+            {mode === "challenge" || hazardAt ? (
+              <g
+                transform={`translate(${(hazardAt / ROAD_METRES) * 400 + 8} 22)`}
+              >
+                <g transform="translate(17 8) scale(0.8)">
+                  <Vehicle name="matatu" heading={0} braking />
+                </g>
+              </g>
+            ) : null}
+            {show ? (
+              <g>
+                <rect
+                  key={`t-${s.speed}-${s.surface}-${s.tyres}`}
+                  className="lab-bar"
+                  x="8"
+                  y="38"
+                  height="10"
+                  width={(stop.thinking / ROAD_METRES) * 392}
+                  fill="#9aa0a6"
+                />
+                <rect
+                  key={`b-${s.speed}-${s.surface}-${s.tyres}`}
+                  className="lab-bar lab-bar-late"
+                  x={8 + (stop.thinking / ROAD_METRES) * 392}
+                  y="38"
+                  height="10"
+                  width={(stop.braking / ROAD_METRES) * 392}
+                  fill="#e5484d"
+                />
+              </g>
+            ) : null}
+            {/* your car */}
+            <g transform="translate(8 22)">
+              <g transform="translate(13 7) scale(0.76)">
+                <Vehicle name="you" heading={0} />
               </g>
             </g>
-          ) : null}
-          {show ? (
-            <g>
-              <rect
-                key={`t-${s.speed}-${s.surface}-${s.tyres}`}
-                className="lab-bar"
-                x="8"
-                y="38"
-                height="10"
-                width={(stop.thinking / ROAD_METRES) * 392}
-                fill="#9aa0a6"
-              />
-              <rect
-                key={`b-${s.speed}-${s.surface}-${s.tyres}`}
-                className="lab-bar lab-bar-late"
-                x={8 + (stop.thinking / ROAD_METRES) * 392}
-                y="38"
-                height="10"
-                width={(stop.braking / ROAD_METRES) * 392}
-                fill="#e5484d"
-              />
-            </g>
-          ) : null}
-          {/* your car */}
-          <g transform="translate(8 22)">
-            <g transform="translate(13 7) scale(0.76)">
-              <Vehicle kind="you" />
-            </g>
           </g>
-        </svg>
+        </IsoStage>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
           {show ? (
             <>

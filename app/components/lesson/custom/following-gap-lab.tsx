@@ -10,7 +10,10 @@
  *   crate falls off the lorry and stays where it lands. The view is the
  *   road's now: your car covers its thinking distance, then brakes.
  *
- * The rules and figures are `app/lib/lesson/following.ts`.
+ * The rules and figures are `app/lib/lesson/following.ts`. The road is
+ * on the scenes' stage (`iso-stage.tsx`): laid out on the flat as the
+ * drawing from above was (400 by 96, the road at y 30 to 90), seen from in
+ * front on a longer slab, the picture cut to the 400 the lab uses.
  */
 import "./following-gap-lab.css";
 
@@ -26,6 +29,7 @@ import {
   smallestSafeGap,
   stopsInGap,
 } from "~/lib/lesson/following";
+import { camera, round } from "~/lib/lesson/iso";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { stoppingDistance, type Surface } from "~/lib/lesson/stopping";
 import { cn } from "~/lib/utils";
@@ -33,7 +37,16 @@ import { cn } from "~/lib/utils";
 import { Prompt } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { GroundDefs, LENGTH, TAR, Vehicle, WHITE } from "./street-art";
+import {
+  Block,
+  IsoStage,
+  picturesOf,
+  Stand,
+  Thing,
+  useCamera,
+  Vehicle,
+} from "./iso-stage";
+import { GRASS, KERB, LENGTH, PAVEMENT, TAR, WHITE } from "./street-art";
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six"];
 const MIN = GAPS[0];
@@ -44,6 +57,27 @@ const SCALE = 1.35;
 /** The middle of the lane both vehicles are in (the upper one: keep left). */
 const LANE = 45;
 
+const YAW = 0;
+const FLAT = { x: -160, y: -60, w: 760, h: 176 };
+const VIEW = (() => {
+  const cam = camera(YAW);
+  const [x0, y0] = cam.project(-4 - FLAT.x, 0 - FLAT.y);
+  const [x1, y1] = cam.project(404 - FLAT.x, FLAT.h);
+  return { x: x0, y: y0 - 46, w: x1 - x0, h: y1 + 12 - (y0 - 46) };
+})();
+
+/** Everything the lab draws, to fetch before it shows. */
+export const PICTURES = picturesOf(YAW, {
+  you: [0],
+  lorry: [0],
+  "house-a": [90],
+  "house-b": [90],
+  "tree-large": undefined,
+  "tree-round": undefined,
+  bush: undefined,
+  lamp: [90],
+});
+
 /** The lorry, with its back at `x`. */
 function Lorry({ x }: { x: number }) {
   // `x` is the lorry's back: the count starts when the post passes it.
@@ -51,7 +85,7 @@ function Lorry({ x }: { x: number }) {
     <g
       transform={`translate(${x + (LENGTH.lorry * SCALE) / 2} ${LANE}) scale(${SCALE})`}
     >
-      <Vehicle kind="lorry" />
+      <Vehicle name="lorry" heading={0} />
     </g>
   );
 }
@@ -62,8 +96,125 @@ function Car({ front }: { front: number }) {
     <g
       transform={`translate(${front - (LENGTH.you * SCALE) / 2} ${LANE}) scale(${SCALE})`}
     >
-      <Vehicle kind="you" />
+      <Vehicle name="you" heading={0} />
     </g>
+  );
+}
+
+/** The flat: grass, the road, raised pavements (the centre line is the caller's). */
+function Ground({ wet }: { wet?: boolean }) {
+  const left = FLAT.x;
+  return (
+    <g>
+      <rect x={left} y={FLAT.y} width={FLAT.w} height={FLAT.h} fill={GRASS} />
+      <rect x={left} y="30" width={FLAT.w} height="60" fill={TAR} />
+      {wet ? (
+        // A wet road's sheen.
+        <rect
+          x={left}
+          y="30"
+          width={FLAT.w}
+          height="60"
+          fill="#9cc7ff"
+          opacity="0.12"
+        />
+      ) : null}
+      <Block
+        x={left}
+        y={20}
+        w={FLAT.w}
+        h={10}
+        z={2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+      <Block
+        x={left}
+        y={90}
+        w={FLAT.w}
+        h={10}
+        z={2}
+        fill={PAVEMENT}
+        side={KERB}
+      />
+    </g>
+  );
+}
+
+/** Houses and trees along the road, far side and near, from `from` on. */
+function Roadside({ from = -160 }: { from?: number }) {
+  const things = [];
+  for (let x = from, i = 0; x < 820; x += 92, i += 1) {
+    const far = i % 3;
+    things.push(
+      far === 0 ? (
+        <Thing key={`f${x}`} name="house-a" x={x} y={-8} size={0.62} />
+      ) : far === 1 ? (
+        <Thing key={`f${x}`} name="tree-large" x={x} y={8} size={0.8} />
+      ) : (
+        <Thing key={`f${x}`} name="house-b" x={x} y={-6} size={0.62} />
+      ),
+    );
+  }
+  for (let x = from + 46, i = 0; x < 820; x += 138, i += 1) {
+    things.push(
+      <Thing
+        key={`n${x}`}
+        name={i % 2 === 0 ? "bush" : "tree-round"}
+        x={x}
+        y={i % 2 === 0 ? 106 : 112}
+        size={i % 2 === 0 ? 1 : 0.7}
+      />,
+    );
+  }
+  return <g>{things}</g>;
+}
+
+/** Rain, in the air over the road. */
+function Rain() {
+  return (
+    <g stroke="#9cc7ff" strokeWidth="1.2" opacity="0.5">
+      {Array.from({ length: 16 }, (_, i) => (
+        <Stand key={i} x={12 + i * 25} y={i % 2 === 0 ? 40 : 70}>
+          <line x1="3" y1={-46 - (i % 3) * 8} x2="-1" y2={-36 - (i % 3) * 8} />
+        </Stand>
+      ))}
+    </g>
+  );
+}
+
+/** The crate that falls off the lorry: a box standing on the road. */
+function Crate({ x }: { x: number }) {
+  const cam = useCamera();
+  const tall = round(11 * cam.rise, 2);
+  const deep = round(11 * cam.d, 2);
+  return (
+    <Stand x={x + 6} y={LANE}>
+      <ellipse cx="2" cy="1" rx="8" ry="2.6" fill="#050608" opacity="0.32" />
+      <polygon
+        points={`-6,${-tall} 6,${-tall} 6,${-tall - deep} -6,${-tall - deep}`}
+        fill="#d9a05a"
+        stroke="#7a4f1c"
+        strokeWidth="0.8"
+      />
+      <rect
+        x="-6"
+        y={-tall}
+        width="12"
+        height={tall}
+        fill="#c98a3c"
+        stroke="#7a4f1c"
+        strokeWidth="0.8"
+      />
+      <line
+        x1="-6"
+        y1={-tall / 2}
+        x2="6"
+        y2={-tall / 2}
+        stroke="#7a4f1c"
+        strokeWidth="0.8"
+      />
+    </Stand>
   );
 }
 
@@ -89,6 +240,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
   const [count, setCount] = React.useState<number | null>(null);
   const [shown, setShown] = React.useState<number | null>(null);
   const post = React.useRef<SVGGElement>(null);
+  const scenery = React.useRef<SVGGElement>(null);
   const frame = React.useRef(0);
   const { active, result, complete, setFooter, save } = block;
   const done = s.counted.length >= 3;
@@ -106,6 +258,10 @@ function Explore({ children }: { children?: React.ReactNode }) {
       const t = (now - started) / 1000;
       const x = POST_FROM - t * PER_SECOND;
       post.current?.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
+      scenery.current?.setAttribute(
+        "transform",
+        `translate(${(x - POST_FROM).toFixed(1)} 0)`,
+      );
       const whole = Math.max(0, Math.min(gap, Math.floor(t - lead)));
       if (whole !== last) {
         last = whole;
@@ -159,43 +315,66 @@ function Explore({ children }: { children?: React.ReactNode }) {
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
       <div className="rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
-        <svg
-          viewBox="0 0 400 96"
-          className="block h-auto w-full"
-          role="img"
-          aria-label={`Your car is ${Math.round(gapMetres(s.gap))} metres behind a lorry at ${FOLLOW_KMH} km/h.`}
+        <IsoStage
+          width={FLAT.w}
+          height={FLAT.h}
+          yaw={YAW}
+          crop={VIEW}
+          label={`Your car is ${Math.round(gapMetres(s.gap))} metres behind a lorry at ${FOLLOW_KMH} km/h.`}
         >
-          <GroundDefs />
-          <rect y="30" width="400" height="60" fill={TAR} />
-          <g className={cn("gap-dashes", !active && "gap-dashes-still")}>
-            <line
-              x1="-48"
-              y1="60"
-              x2="448"
-              y2="60"
-              stroke={WHITE}
-              strokeWidth="2"
-              strokeDasharray="14 10"
-            />
+          <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
+            <Ground />
+            <g className={cn("gap-dashes", !active && "gap-dashes-still")}>
+              <line
+                x1={FLAT.x}
+                y1="60"
+                x2={FLAT.x + FLAT.w + 48}
+                y2="60"
+                stroke={WHITE}
+                strokeWidth="2"
+                strokeDasharray="14 10"
+              />
+            </g>
+            {/* the houses and trees go by with the post */}
+            <g ref={scenery}>
+              <Roadside />
+            </g>
+            {/* the post beside the road: the fixed mark you count from */}
+            <g ref={post} transform={`translate(${POST_FROM} 0)`}>
+              <line
+                x1="0"
+                y1="30"
+                x2="0"
+                y2="90"
+                stroke="#ffb224"
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+                opacity="0.8"
+              />
+              <Stand y={25}>
+                <ellipse
+                  cx="2"
+                  cy="0.5"
+                  rx="4"
+                  ry="1.6"
+                  fill="#050608"
+                  opacity="0.3"
+                />
+                <rect x="-1.4" y="-24" width="2.8" height="24" fill="#c9ced6" />
+                <rect
+                  x="-6"
+                  y="-34"
+                  width="12"
+                  height="11"
+                  rx="2"
+                  fill="#ffb224"
+                />
+              </Stand>
+            </g>
+            <Lorry x={LORRY_BACK} />
+            <Car front={carFront} />
           </g>
-          {/* the post beside the road: the fixed mark you count from */}
-          <g ref={post} transform={`translate(${POST_FROM} 0)`}>
-            <rect x="-1.5" y="10" width="3" height="20" fill="#c9ced6" />
-            <rect x="-7" y="1" width="14" height="11" rx="2" fill="#ffb224" />
-            <line
-              x1="0"
-              y1="30"
-              x2="0"
-              y2="90"
-              stroke="#ffb224"
-              strokeWidth="1.5"
-              strokeDasharray="3 3"
-              opacity="0.8"
-            />
-          </g>
-          <Lorry x={LORRY_BACK} />
-          <Car front={carFront} />
-        </svg>
+        </IsoStage>
         <div
           className="mt-2 flex min-h-11 items-center gap-3 text-white"
           aria-live="polite"
@@ -260,6 +439,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
               "transform",
               `translate(${POST_FROM} 0)`,
             );
+            scenery.current?.removeAttribute("transform");
             setS((prev) => {
               const next = { ...prev, gap: v };
               save(next);
@@ -421,103 +601,90 @@ function Challenge({
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
       <div className="rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
-        <svg
+        <IsoStage
           key={run}
-          viewBox="0 0 400 96"
-          className="block h-auto w-full overflow-hidden"
-          role="img"
-          aria-label={
+          width={FLAT.w}
+          height={FLAT.h}
+          yaw={YAW}
+          crop={VIEW}
+          label={
             played
               ? `With a gap of ${s.gap} seconds you ${inTime ? "stop before" : "hit"} the crate.`
               : `Your car is ${s.gap} seconds behind a lorry on a wet road.`
           }
         >
-          <GroundDefs />
-          <rect y="30" width="400" height="60" fill={TAR} />
-          <line
-            x1="0"
-            y1="60"
-            x2="400"
-            y2="60"
-            stroke={WHITE}
-            strokeWidth="2"
-            strokeDasharray="14 10"
-          />
-          {surface === "wet" ? (
-            <g stroke="#9cc7ff" strokeWidth="1.2" opacity="0.45">
-              {Array.from({ length: 16 }, (_, i) => (
-                <line
-                  key={i}
-                  x1={12 + i * 25}
-                  y1={i % 2 === 0 ? 2 : 10}
-                  x2={6 + i * 25}
-                  y2={i % 2 === 0 ? 12 : 20}
+          <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
+            <Ground wet={surface === "wet"} />
+            <line
+              x1={FLAT.x}
+              y1="60"
+              x2={FLAT.x + FLAT.w}
+              y2="60"
+              stroke={WHITE}
+              strokeWidth="2"
+              strokeDasharray="14 10"
+            />
+            <Roadside />
+            {/* the road you used: grey while you react, red while you brake */}
+            {played ? (
+              <g>
+                <rect
+                  className={cn(moving && "gap-bar")}
+                  style={timing}
+                  x={START}
+                  y="80"
+                  height="5"
+                  width={Math.max(0, Math.min(thinkEnd, rest) - START)}
+                  fill="#9aa0a6"
                 />
-              ))}
+                <rect
+                  className={cn(moving && "gap-bar gap-bar-late")}
+                  style={timing}
+                  x={Math.min(thinkEnd, rest)}
+                  y="80"
+                  height="5"
+                  width={Math.max(0, rest - thinkEnd)}
+                  fill="#e5484d"
+                />
+              </g>
+            ) : null}
+            <g className={cn(played && (moving ? "gap-lorry-off" : "hidden"))}>
+              <Lorry x={crate + 3} />
             </g>
-          ) : null}
-          {/* the road you used: grey while you react, red while you brake */}
-          {played ? (
-            <g>
-              <rect
-                className={cn(moving && "gap-bar")}
-                style={timing}
-                x={START}
-                y="80"
-                height="5"
-                width={Math.max(0, Math.min(thinkEnd, rest) - START)}
-                fill="#9aa0a6"
-              />
-              <rect
-                className={cn(moving && "gap-bar gap-bar-late")}
-                style={timing}
-                x={Math.min(thinkEnd, rest)}
-                y="80"
-                height="5"
-                width={Math.max(0, rest - thinkEnd)}
-                fill="#e5484d"
-              />
+            {played ? (
+              <g className={cn(moving && "gap-crate")}>
+                <Crate x={crate} />
+              </g>
+            ) : null}
+            <g
+              className={cn(moving && "gap-car")}
+              style={{
+                ...timing,
+                transform: played ? `translateX(${rest - START}px)` : undefined,
+              }}
+            >
+              <Car front={START} />
             </g>
-          ) : null}
-          <g className={cn(played && (moving ? "gap-lorry-off" : "hidden"))}>
-            <Lorry x={crate + 3} />
+            {surface === "wet" ? <Rain /> : null}
+            {hit ? (
+              <Stand x={crate + 6} y={LANE}>
+                <g className={cn(moving && "gap-hit")} style={timing}>
+                  <circle cx="0" cy="-40" r="9" fill="#e5484d" />
+                  <text
+                    x="0"
+                    y="-35.5"
+                    textAnchor="middle"
+                    fontSize="13"
+                    fontWeight="700"
+                    fill="#fff"
+                  >
+                    !
+                  </text>
+                </g>
+              </Stand>
+            ) : null}
           </g>
-          {played ? (
-            <g className={cn(moving && "gap-crate")}>
-              <rect
-                x={crate}
-                y={LANE - 6}
-                width="12"
-                height="12"
-                rx="1.5"
-                fill="#c98a3c"
-                stroke="#7a4f1c"
-              />
-            </g>
-          ) : null}
-          <g
-            className={cn(moving && "gap-car")}
-            style={{
-              ...timing,
-              transform: played ? `translateX(${rest - START}px)` : undefined,
-            }}
-          >
-            <Car front={START} />
-          </g>
-          {hit ? (
-            <g className={cn(moving && "gap-hit")} style={timing}>
-              <circle cx={crate + 6} cy="14" r="9" fill="#e5484d" />
-              <text
-                x={crate + 6}
-                y="19"
-                textAnchor="middle"
-                className="fill-white text-[13px] font-bold"
-              >
-                !
-              </text>
-            </g>
-          ) : null}
-        </svg>
+        </IsoStage>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
           {played ? (
             <>

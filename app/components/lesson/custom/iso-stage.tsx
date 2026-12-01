@@ -68,6 +68,7 @@ export function IsoStage({
   crop,
   label,
   className,
+  slice = false,
   children,
 }: {
   /** The flat, in the scene's units. */
@@ -84,6 +85,8 @@ export function IsoStage({
   /** What the picture shows, for a screen reader. */
   label: string;
   className?: string;
+  /** Fill its box, cutting off what does not fit (a cover). */
+  slice?: boolean;
   children: React.ReactNode;
 }) {
   const cam = React.useMemo(() => camera(yaw), [yaw]);
@@ -93,6 +96,7 @@ export function IsoStage({
   return (
     <svg
       viewBox={view}
+      preserveAspectRatio={slice ? "xMidYMid slice" : undefined}
       className={cn("block h-auto w-full", className)}
       role="img"
       aria-label={label}
@@ -568,4 +572,81 @@ export function preloadPictures(urls: readonly string[]): Promise<void> {
         }),
     ),
   ).then(() => undefined);
+}
+
+// ---- keeping what moves on the slab ------------------------------------------
+
+/*
+ * A car that drives off the end, or a strip of road that scrolls by, is cut
+ * where the slab ends, as if it came from (or went into) the rest of the
+ * road. The cut is the slab and the room above it (`tall` units up), so
+ * things standing near an edge keep their heads. Drawn inside an
+ * `<IsoStage>`, on the flat.
+ */
+type P = [number, number];
+
+/** The convex hull of some points (monotone chain). */
+function hull(points: P[]): P[] {
+  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const cross = (o: P, a: P, b: P) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: P[] = [];
+  for (const p of sorted) {
+    while (
+      lower.length >= 2 &&
+      cross(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <= 0
+    ) {
+      lower.pop();
+    }
+    lower.push(p);
+  }
+  const upper: P[] = [];
+  for (const p of [...sorted].reverse()) {
+    while (
+      upper.length >= 2 &&
+      cross(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <= 0
+    ) {
+      upper.pop();
+    }
+    upper.push(p);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+export function StageClip({
+  width,
+  height,
+  tall = 90,
+  children,
+}: {
+  width: number;
+  height: number;
+  tall?: number;
+  children: React.ReactNode;
+}) {
+  const cam = useCamera();
+  const id = React.useId().replace(/:/g, "");
+  const [lx, ly] = liftOf(cam, tall);
+  const corners: P[] = [
+    [0, 0],
+    [width, 0],
+    [width, height],
+    [0, height],
+  ];
+  const points = hull([
+    ...corners,
+    ...corners.map(([x, y]): P => [x + lx, y + ly]),
+  ])
+    .map(([x, y]) => `${round(x, 2)},${round(y, 2)}`)
+    .join(" ");
+  return (
+    <>
+      <defs>
+        <clipPath id={`clip-${id}`}>
+          <polygon points={points} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#clip-${id})`}>{children}</g>
+    </>
+  );
 }

@@ -1,6 +1,6 @@
 /**
- * A two-way road from above with a slow lorry ahead of you (lesson 1.4), a
- * custom block. The yellow line down the middle says whether you may pass
+ * A two-way country road on the scenes' stage (`iso-stage.tsx`), with a
+ * slow lorry ahead of you (lesson 1.4), a custom block. The yellow line down the middle says whether you may pass
  * (handbook, p. 10): continuous, stick to your side; broken, you may
  * overtake if the road is clear. Kenya drives on the left, so heading right
  * your lane is the upper one and oncoming traffic uses the lower.
@@ -39,17 +39,18 @@ import { Prompt, promptOf } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { whyWith } from "../why";
-import { SceneChoice, type ScenePlay } from "./scene-choice";
+import type { IsoName } from "./iso-sprites.gen";
 import {
-  GRASS,
-  GroundDefs,
-  LENGTH,
-  SceneFlag,
-  SceneFrame,
-  TAR,
+  Boda,
+  IsoStage,
+  type IsoVehicle,
+  picturesOf,
+  StageClip,
+  Thing,
   Vehicle,
-  YELLOW,
-} from "./street-art";
+} from "./iso-stage";
+import { SceneChoice, type ScenePlay } from "./scene-choice";
+import { GRASS, LENGTH, SceneFlag, TAR, WHITE, YELLOW } from "./street-art";
 import { type Key, type Track, useTracks } from "./use-tracks";
 
 type Outcome = "overtake" | "wait";
@@ -95,31 +96,80 @@ const THEIRS = 103;
 const CAR_X = (CAR.rear + CAR.front) / 2;
 const LORRY_X = (LORRY.rear + LORRY.front) / 2;
 
-function Bush({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <circle r="8" fill="#0d5720" />
-      <circle cx="-1.5" cy="-1.5" r="6" fill="#126b27" />
-      <circle cx="4" cy="-3.5" r="4" fill="#1a8a36" />
-    </g>
-  );
+/** The camera's turn, as the junction's: the road runs away to the right. */
+const YAW = -22.5;
+
+/** Everything the scene draws, to fetch before it shows. */
+export const PICTURES = picturesOf(YAW, {
+  you: [0, 26, -26],
+  lorry: [0],
+  matatu: [180],
+  "car-silver": [180],
+  "tree-large": undefined,
+  "tree-small": undefined,
+  "tree-round": undefined,
+  "tree-palm": undefined,
+  bush: undefined,
+});
+
+/** What grows along the verge, in turn. */
+const VERGE: readonly IsoName[] = [
+  "tree-large",
+  "bush",
+  "tree-round",
+  "tree-small",
+  "bush",
+  "tree-palm",
+  "bush",
+];
+
+/**
+ * The verge going by: one side of the road (`far`, behind the traffic, or
+ * near, in front of it), a thing every `every` units from `from` to `to`.
+ */
+function Verge({
+  side,
+  from,
+  to,
+  every,
+  loop,
+}: {
+  side: "far" | "near";
+  from: number;
+  to: number;
+  every: number;
+  /** The strip's length: the verge repeats after it, so the loop never jumps. */
+  loop: number;
+}) {
+  const things: React.ReactNode[] = [];
+  const count = Math.round(loop / every);
+  for (let i = 0, x = from; x < to; i += 1, x += every) {
+    const k = i % count;
+    const name =
+      VERGE[(k * 3 + (side === "far" ? 0 : 4)) % VERGE.length] ?? "bush";
+    const y =
+      side === "far" ? (k % 2 === 0 ? 18 : 10) : k % 2 === 0 ? 140 : 146;
+    things.push(<Thing key={i} name={name} x={x} y={y} size={0.85} />);
+  }
+  return <>{things}</>;
 }
 
+/** The road's stage: grass, tar, white edge lines; `children` on the road, clipped to the slab. */
 function Frame({
   label,
+  far,
+  near,
   children,
 }: {
   label: string;
+  /** The verge behind the road (scrolling, perhaps). */
+  far?: React.ReactNode;
+  /** The verge in front of the road. */
+  near?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <svg
-      viewBox={`0 0 ${VIEW} ${H}`}
-      className="block h-auto w-full"
-      role="img"
-      aria-label={label}
-    >
-      <GroundDefs />
+    <IsoStage width={VIEW} height={H} yaw={YAW} top={50} label={label}>
       <rect width={VIEW} height={H} fill={GRASS} />
       <rect
         y={ROAD.top}
@@ -127,8 +177,31 @@ function Frame({
         height={ROAD.bottom - ROAD.top}
         fill={TAR}
       />
+      <g stroke={WHITE} strokeWidth="1.6" opacity="0.85">
+        <line x1="0" y1={ROAD.top + 4} x2={VIEW} y2={ROAD.top + 4} />
+        <line x1="0" y1={ROAD.bottom - 4} x2={VIEW} y2={ROAD.bottom - 4} />
+      </g>
+      {/* Each cut to the slab: what grows on the verge stands taller than
+          a car, and a car parked off the end must not show above it. */}
+      <StageClip width={VIEW} height={H} tall={56}>
+        {far}
+      </StageClip>
+      <StageClip width={VIEW} height={H} tall={20}>
+        {children}
+      </StageClip>
+      <StageClip width={VIEW} height={H} tall={56}>
+        {near}
+      </StageClip>
+    </IsoStage>
+  );
+}
+
+/** The frame a scene sits in, on the table its slab stands on. */
+function Table({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
       {children}
-    </svg>
+    </div>
   );
 }
 
@@ -241,41 +314,55 @@ function ChooseScene({
       finished: play.finished || !play.outcome,
     },
   );
+  const scroll = {
+    "--scene-strip": STRIP,
+    "--scene-period": "3.9s",
+  } as React.CSSProperties;
   return (
-    <SceneFrame>
+    <Table>
       <Frame
-        label={`A two-way road from above. Your car follows a slow lorry. The line down the middle is ${broken ? "broken" : "continuous"} yellow.`}
+        label={`A two-way road. Your car follows a slow lorry. The line down the middle is ${broken ? "broken" : "continuous"} yellow.`}
+        far={
+          <g className="scene-scroll" style={scroll}>
+            <line
+              x1="0"
+              y1={ROAD.middle}
+              x2={VIEW + STRIP}
+              y2={ROAD.middle}
+              stroke={YELLOW}
+              strokeWidth="3"
+              strokeDasharray={broken ? "14 10" : undefined}
+            />
+            <Verge
+              side="far"
+              from={30}
+              to={VIEW + STRIP + 40}
+              every={78}
+              loop={STRIP}
+            />
+          </g>
+        }
+        near={
+          <g className="scene-scroll" style={scroll}>
+            <Verge
+              side="near"
+              from={68}
+              to={VIEW + STRIP + 40}
+              every={78}
+              loop={STRIP}
+            />
+          </g>
+        }
       >
-        <g
-          className="scene-scroll"
-          style={
-            {
-              "--scene-strip": STRIP,
-              "--scene-period": "3.9s",
-            } as React.CSSProperties
-          }
-        >
-          <line
-            x1="0"
-            y1={ROAD.middle}
-            x2={VIEW + STRIP}
-            y2={ROAD.middle}
-            stroke={YELLOW}
-            strokeWidth="3"
-            strokeDasharray={broken ? "14 10" : undefined}
-          />
-          {Array.from({ length: 10 }, (_, i) => (
-            <Bush key={i} x={30 + i * 78} y={i % 2 === 0 ? 16 : 139} />
-          ))}
-        </g>
         <g transform={`translate(${LORRY_X} ${MINE})`}>
-          <Vehicle kind="lorry" />
+          <Vehicle name="lorry" heading={0} />
         </g>
         <g ref={move.bind("matatu")} style={move.rest("matatu")}>
-          <Vehicle kind="matatu" />
+          <Vehicle name="matatu" heading={180} />
         </g>
+        {/* Your car last: from where the camera stands it is the nearest. */}
         <g ref={move.bind("you")} style={move.rest("you")}>
-          <Vehicle kind="you" />
+          <Vehicle name="you" {...move.facing("you")} />
         </g>
       </Frame>
       {flag ? (
@@ -283,7 +370,7 @@ function ChooseScene({
           {flag.text}
         </SceneFlag>
       ) : null}
-    </SceneFrame>
+    </Table>
   );
 }
 
@@ -316,8 +403,13 @@ const SAID: Record<Fault, { flag: string; message: string }> = {
 
 const GOOD = goodMoment();
 
-const STRIPS: Record<"line" | "oncoming", Track> = {
+const STRIPS: Record<"line" | "near" | "oncoming", Track> = {
   line: [
+    { t: 0, x: 0, y: 0 },
+    { t: PERIOD, x: -LINE_STRIP, y: 0 },
+  ],
+  // The near verge goes by with the line, drawn in front of the traffic.
+  near: [
     { t: 0, x: 0, y: 0 },
     { t: PERIOD, x: -LINE_STRIP, y: 0 },
   ],
@@ -387,22 +479,26 @@ function PassMoments() {
       <p className="m-0 text-[14px] font-bold text-ink">
         Drag along the road. When do the line and the road both let you?
       </p>
-      <SceneFrame>
-        <Frame label="The same road, stopped at the moment the slider shows.">
-          <g ref={loop.bind("line")} style={loop.rest("line")}>
-            <CentreLine />
+      <Table>
+        <Frame
+          label="The same road, stopped at the moment the slider shows."
+          far={
+            <g ref={loop.bind("line")} style={loop.rest("line")}>
+              <CentreLine />
+            </g>
+          }
+        >
+          <g transform={`translate(${LORRY_X} ${MINE})`}>
+            <Vehicle name="lorry" heading={0} />
           </g>
           <g ref={loop.bind("oncoming")} style={loop.rest("oncoming")}>
             <Oncoming />
           </g>
-          <g transform={`translate(${LORRY_X} ${MINE})`}>
-            <Vehicle kind="lorry" />
-          </g>
           <g transform={`translate(${CAR_X} ${MINE})`}>
-            <Vehicle kind="you" />
+            <Vehicle name="you" heading={0} />
           </g>
         </Frame>
-      </SceneFrame>
+      </Table>
       <Slider
         min={0}
         max={PERIOD - 0.1}
@@ -430,6 +526,11 @@ function PassMoments() {
   );
 }
 
+const ONCOMING_LOOK: Record<"car" | "matatu", IsoVehicle> = {
+  car: "car-silver",
+  matatu: "matatu",
+};
+
 /** The oncoming lane's traffic along its strip, twice over for the loop. */
 function Oncoming() {
   return (
@@ -438,9 +539,13 @@ function Oncoming() {
         ONCOMING.map((v) => (
           <g
             key={`${offset}-${v.at}`}
-            transform={`translate(${offset + VIEW + v.at + LENGTH[v.kind] / 2} ${THEIRS}) rotate(180)`}
+            transform={`translate(${offset + VIEW + v.at + LENGTH[v.kind] / 2} ${THEIRS})`}
           >
-            <Vehicle kind={v.kind} />
+            {v.kind === "boda" ? (
+              <Boda heading={180} />
+            ) : (
+              <Vehicle name={ONCOMING_LOOK[v.kind]} heading={180} />
+            )}
           </g>
         )),
       )}
@@ -570,28 +675,47 @@ function PassTask({
 
   return (
     <div className="flex flex-col gap-4">
-      <SceneFrame>
-        <Frame label="A two-way road from above. Your car follows a slow lorry while the yellow line down the middle changes between continuous and broken, and traffic comes the other way.">
-          <g ref={loop.bind("line")} style={loop.rest("line")}>
-            <CentreLine />
-            {Array.from({ length: 16 }, (_, i) => (
-              <Bush key={i} x={40 + i * 150} y={i % 2 === 0 ? 16 : 139} />
-            ))}
+      <Table>
+        <Frame
+          label="A two-way road. Your car follows a slow lorry while the yellow line down the middle changes between continuous and broken, and traffic comes the other way."
+          far={
+            <g ref={loop.bind("line")} style={loop.rest("line")}>
+              <CentreLine />
+              <Verge
+                side="far"
+                from={40}
+                to={LINE_STRIP * 2}
+                every={75}
+                loop={LINE_STRIP}
+              />
+            </g>
+          }
+          near={
+            <g ref={loop.bind("near")} style={loop.rest("near")}>
+              <Verge
+                side="near"
+                from={78}
+                to={LINE_STRIP * 2}
+                every={75}
+                loop={LINE_STRIP}
+              />
+            </g>
+          }
+        >
+          <g transform={`translate(${LORRY_X} ${MINE})`}>
+            <Vehicle name="lorry" heading={0} />
           </g>
           <g ref={loop.bind("oncoming")} style={loop.rest("oncoming")}>
             <Oncoming />
           </g>
-          <g transform={`translate(${LORRY_X} ${MINE})`}>
-            <Vehicle kind="lorry" />
-          </g>
           <g ref={you.bind("you")} style={you.rest("you")}>
-            <Vehicle kind="you" />
+            <Vehicle name="you" {...you.facing("you")} />
           </g>
         </Frame>
         {s.phase === "wrong" && !over ? (
           <SceneFlag key={s.misses}>{SAID[s.fault ?? "line"].flag}</SceneFlag>
         ) : null}
-      </SceneFrame>
+      </Table>
       <Prompt>{promptOf(children, [])}</Prompt>
     </div>
   );
