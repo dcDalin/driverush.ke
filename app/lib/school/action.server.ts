@@ -29,7 +29,6 @@ import {
   tellAdminRemoved,
   tellInviteWithdrawn,
   tellOwner,
-  tellStaffBankRequested,
   tellStudent,
   tellStudentReleased,
 } from "~/lib/email/notify.server";
@@ -390,14 +389,7 @@ export async function schoolAction(
         });
       }
       await switchOffSubaccount(recorded.data);
-      await afterResponse(async () =>
-        tellStaffBankRequested({
-          school: await schoolName(),
-          bank: made.label,
-          accountName: v.accountName,
-          origin,
-        }),
-      );
+      // Staff hear through the `bank_to_check` notification (audited above).
       return dataWithSuccess({ ok: true as const }, DONE[intent], { headers });
     }
     case "upload-logo": {

@@ -23,6 +23,7 @@ export function EmailLayout({
   preview,
   origin,
   footer,
+  stop,
   children,
 }: {
   /** The line inboxes show after the subject. */
@@ -31,6 +32,8 @@ export function EmailLayout({
   origin: string;
   /** Why they got this email. */
   footer: string;
+  /** A one-click way to stop this kind of email (notification emails). */
+  stop?: { href: string; label: string };
   children: React.ReactNode;
 }) {
   return (
@@ -95,6 +98,14 @@ export function EmailLayout({
             }}
           >
             {footer}
+            {stop ? (
+              <>
+                {" "}
+                <Link href={stop.href} style={{ color: EMAIL.ink3 }}>
+                  {stop.label}
+                </Link>
+              </>
+            ) : null}
           </Text>
           <Hr style={{ borderColor: EMAIL.line, margin: "12px 4px" }} />
           <Text style={{ fontSize: 12, color: EMAIL.ink3, margin: "0 4px" }}>

@@ -150,5 +150,12 @@ begin
    where u.email = 'amina@learner.test' and p.code = 'school_pass';
   perform private.settle_payment('dr_local_amina', 700, 10.50, '{"seed": true}'::jsonb);
 
+  -- Notification emails and jobs (owner, 2026-11-30): the queue, the minute
+  -- and daily jobs, and where the local stack serves the Edge Function
+  -- (`supabase start` runs it; the database reaches the API through the
+  -- host). The secret is a local one: supabase/functions/.env has the same.
+  perform private.setup_jobs();
+  perform private.set_job_secret('functions_url', 'http://host.docker.internal:54721/functions/v1');
+  perform private.set_job_secret('notification_emails_secret', 'local-notification-emails-secret');
 end;
 $$;

@@ -153,6 +153,7 @@ declare
   v_in_app boolean;
   v_email boolean;
   v_id uuid;
+  v_new boolean := true;
 begin
   if p_recipient is null or p_recipient is not distinct from p_actor then
     return null;
@@ -174,7 +175,8 @@ begin
             case when v_in_app then null else clock_timestamp() end)
     on conflict (recipient_id, dedupe_key) do update
       set params = n.params || jsonb_build_object('count', coalesce((n.params ->> 'count')::integer, 1) + 1)
-    returning id into v_id;
+    -- xmax 0: a new row (the first of the class), not the count going up.
+    returning n.id, (n.xmax = 0) into v_id, v_new;
   else
     insert into public.notifications
       (recipient_id, kind, school_id, actor_id, audit_event_id, student_link_id,
@@ -185,6 +187,16 @@ begin
             case when v_in_app then null else clock_timestamp() end)
     on conflict (recipient_id, dedupe_key) do nothing
     returning id into v_id;
+  end if;
+
+  -- By email: into the queue the Edge Function sends from. A missing queue
+  -- (not set up yet) never stops the change that caused it.
+  if v_id is not null and v_email and v_new then
+    begin
+      perform pgmq.send('notification_emails', jsonb_build_object('notification_id', v_id));
+    exception when others then
+      raise warning '[notify] email queue: % (sqlstate %)', sqlerrm, sqlstate;
+    end;
   end if;
 
   if v_id is not null and v_in_app then

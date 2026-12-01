@@ -116,3 +116,20 @@ export async function setNotificationScope(
     }),
   );
 }
+
+/**
+ * "Stop these emails" from an email's signed link: that kind's email off
+ * for that person, everywhere. Service role only (the link is the proof of
+ * who; the caller checked its signature).
+ */
+export async function stopNotificationEmail(
+  service: Client,
+  { user, kind }: { user: string; kind: string },
+) {
+  return toResult(
+    await service.rpc("stop_notification_email", {
+      p_user: user,
+      p_kind: kind,
+    }),
+  );
+}

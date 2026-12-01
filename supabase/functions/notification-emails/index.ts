@@ -1,0 +1,60 @@
+/**
+ * Edge Function `notification-emails` (owner, 2026-11-30): sends the
+ * notification emails waiting in the queue. pg_cron calls it every minute,
+ * only when something waits (private.kick_notification_emails), with a
+ * bearer secret from Vault; `verify_jwt = false` in supabase/config.toml,
+ * since the secret is the gate. The work is in handler.ts.
+ */
+import { createClient } from "@supabase/supabase-js";
+
+import type { Database } from "../_shared/database.types.ts";
+import { readEnv } from "../_shared/deno/env.ts";
+import { sendEmail } from "../_shared/send-email.ts";
+import { type Claimed, handle } from "./handler.ts";
+
+const settings = readEnv(Deno.env.toObject());
+
+Deno.serve((request) => {
+  if (!settings.ok) {
+    console.error(
+      `[notification-emails] settings missing or wrong: ${settings.problems.join(", ")}`,
+    );
+    return new Response(JSON.stringify({ error: "settings" }), { status: 500 });
+  }
+  const env = settings.env;
+  const db = createClient<Database>(
+    env.SUPABASE_URL,
+    env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+    },
+  );
+  return handle(request, {
+    secret: env.NOTIFICATION_EMAILS_SECRET,
+    tokenSecret: env.EMAIL_TOKEN_SECRET,
+    siteUrl: env.SITE_URL,
+    claim: async (batch) => {
+      const { data, error } = await db.rpc("claim_notification_emails", {
+        p_batch: batch,
+      });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as Claimed[];
+    },
+    ack: async (msgId, notificationId, state) => {
+      const { error } = await db.rpc("ack_notification_email", {
+        p_msg_id: msgId,
+        p_notification_id: notificationId,
+        p_state: state,
+      });
+      if (error) console.error(`[notification-emails] ack: ${error.message}`);
+    },
+    send: (email) =>
+      sendEmail(email, {
+        source: {
+          RESEND_API_KEY: env.RESEND_API_KEY,
+          MAILPIT_URL: env.MAILPIT_URL,
+          EMAIL_FROM: env.EMAIL_FROM,
+        },
+      }),
+  });
+});

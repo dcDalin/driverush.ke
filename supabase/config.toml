@@ -114,6 +114,7 @@ schema_paths = [
   './schemas/schools/functions/school_admins.sql',
   './schemas/schools/functions/member_invites.sql',
   './schemas/notifications/functions/notify.sql',
+  './schemas/notifications/functions/notification_jobs.sql',
   './schemas/schools/functions/school_members_list.sql',
   './schemas/schools/functions/school_profiles.sql',
   './schemas/schools/functions/school_liveries.sql',
@@ -302,10 +303,24 @@ url = ""
 skip_nonce_check = true
 
 [edge_runtime]
-enabled = false
+# On for the notification emails (owner, 2026-11-30): `supabase start`
+# serves supabase/functions; the database's minute job calls them.
+enabled = true
 policy = "per_worker"
 inspector_port = 54728
 deno_version = 2
+
+# Local values only (the hosted project's come from `supabase secrets set`
+# in the deploy). The secret matches what local_demo.sql puts in Vault.
+[edge_runtime.secrets]
+NOTIFICATION_EMAILS_SECRET = "local-notification-emails-secret"
+EMAIL_TOKEN_SECRET = "local-email-token-secret-not-for-production-use"
+SITE_URL = "http://localhost:5730"
+MAILPIT_URL = "http://host.docker.internal:54724"
+
+# pg_cron calls it with its own bearer secret (from Vault), not a user's JWT.
+[functions.notification-emails]
+verify_jwt = false
 
 [analytics]
 enabled = false

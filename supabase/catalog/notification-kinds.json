@@ -134,7 +134,7 @@
     "audience": "school",
     "category": "Money",
     "default_in_app": true,
-    "default_email": true,
+    "default_email": false,
     "roles": ["owner"],
     "label": "Your bank approved",
     "description": "DriveRush checked and approved your bank."
@@ -144,7 +144,7 @@
     "audience": "school",
     "category": "Money",
     "default_in_app": true,
-    "default_email": true,
+    "default_email": false,
     "roles": ["owner"],
     "label": "Your bank not approved",
     "description": "DriveRush could not approve your bank."

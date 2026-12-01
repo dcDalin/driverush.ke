@@ -240,26 +240,3 @@ export function bankDecisionEmail({
         button: { label: "Check your bank details", href: `${origin}/school` },
       });
 }
-
-/** To DriveRush: an owner sent bank details to check. */
-export function bankRequestedEmail({
-  school,
-  bank,
-  accountName,
-  origin,
-}: {
-  school: string;
-  bank: string;
-  accountName: string;
-  origin: string;
-}): Message {
-  return message({
-    subject: `Bank to check: ${school}`,
-    footer: "You get this as DriveRush staff (STAFF_ALERT_EMAIL).",
-    lines: [
-      `${school} sent ${bank} in the name of ${accountName}.`,
-      "Call the school, check it against their bank letter, then approve or turn it down in the console.",
-    ],
-    button: { label: "Open the console", href: `${origin}/console` },
-  });
-}

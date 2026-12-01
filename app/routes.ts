@@ -79,6 +79,8 @@ export default [
   // A learner's schools: the ones waiting for a yes, and the current one.
   route("account/schools", "routes/account-schools.tsx"),
   // What a person hears (owner, 2026-11-30): all of it, and the switches.
+  // "Stop these emails" from a notification email's signed link.
+  route("account/notifications/stop", "routes/account-notification-stop.tsx"),
   route("account/notifications", "routes/account-notifications.tsx"),
   route(
     "account/notifications/settings",

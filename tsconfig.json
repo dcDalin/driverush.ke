@@ -32,7 +32,8 @@
       "~/*": ["./app/*"],
       // Email components shared with the Edge Functions (Deno), which need
       // file extensions on relative imports.
-      "~emails/*": ["./supabase/functions/_shared/emails/*"]
+      "~emails/*": ["./supabase/functions/_shared/emails/*"],
+      "~shared/*": ["./supabase/functions/_shared/*"]
     },
     "allowImportingTsExtensions": true,
     "esModuleInterop": true,

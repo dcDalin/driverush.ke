@@ -2383,6 +2383,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      ack_notification_email: {
+        Args: { p_msg_id: number; p_notification_id: string; p_state: string };
+        Returns: undefined;
+      };
       admin_close_period: {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;
@@ -2577,6 +2581,20 @@ export type Database = {
       };
       board_schools: { Args: Record<PropertyKey, never>; Returns: Json };
       choose_track: { Args: { p_track_id: string }; Returns: undefined };
+      claim_notification_emails: {
+        Args: { p_batch?: number };
+        Returns: {
+          email: string;
+          kind: string;
+          msg_id: number;
+          name: string;
+          notification_id: string;
+          params: Json;
+          path: string;
+          recipient_id: string;
+          school_name: string;
+        }[];
+      };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       fail_payment: {
         Args: { p_raw: Json; p_reference: string };
@@ -3070,6 +3088,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_job_secret: {
+        Args: { p_name: string; p_value: string };
+        Returns: undefined;
+      };
       set_notification_preference: {
         Args: {
           p_email: boolean;
@@ -3092,6 +3114,7 @@ export type Database = {
         };
         Returns: string;
       };
+      setup_jobs: { Args: Record<PropertyKey, never>; Returns: undefined };
       start_pass_checkout: {
         Args: {
           p_branch_id?: string;
@@ -3108,6 +3131,10 @@ export type Database = {
           school_id: string;
           school_name: string;
         }[];
+      };
+      stop_notification_email: {
+        Args: { p_kind: string; p_user: string };
+        Returns: undefined;
       };
       sync_course_catalog: { Args: { p_catalog: Json }; Returns: Json };
       sync_notification_kinds: { Args: { p_kinds: Json }; Returns: Json };

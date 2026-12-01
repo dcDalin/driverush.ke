@@ -2,12 +2,16 @@
  * Pushes the committed course catalog (supabase/catalog/catalog.json) and
  * the notification kinds (supabase/catalog/notification-kinds.json) to a
  * hosted project through `public.sync_course_catalog` and
- * `public.sync_notification_kinds` (service role only).
- * The deploy workflow runs it after the migrations and before the site
- * (`.github/workflows/deploy.yml`). Safe to run twice.
+ * `public.sync_notification_kinds` (service role only), then sets up the
+ * database jobs (pg_cron: the email kick, the daily notifications, the
+ * prune) with the Vault secrets they call the Edge Function with.
+ * The deploy workflow runs it after the migrations and the Edge Function,
+ * before the site (`.github/workflows/deploy.yml`). Safe to run twice.
  *
- *   SUPABASE_URL               the project's API URL
- *   SUPABASE_SERVICE_ROLE_KEY  its secret (service role) key
+ *   SUPABASE_URL                the project's API URL
+ *   SUPABASE_SERVICE_ROLE_KEY   its secret (service role) key
+ *   NOTIFICATION_EMAILS_SECRET  the Edge Function's bearer secret (optional:
+ *                               without it the jobs are left as they are)
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -52,3 +56,31 @@ if (synced.error) {
   process.exit(1);
 }
 console.log("Notification kinds synced:", JSON.stringify(synced.data));
+
+const emailsSecret = process.env.NOTIFICATION_EMAILS_SECRET;
+if (!emailsSecret) {
+  console.log(
+    "No NOTIFICATION_EMAILS_SECRET: the database jobs are left as they are.",
+  );
+} else {
+  const secrets: [string, string][] = [
+    ["functions_url", `${url.replace(/\/$/, "")}/functions/v1`],
+    ["notification_emails_secret", emailsSecret],
+  ];
+  for (const [name, value] of secrets) {
+    const set = await client.rpc("set_job_secret", {
+      p_name: name,
+      p_value: value,
+    });
+    if (set.error) {
+      console.error(`Vault secret ${name} failed:`, set.error.message);
+      process.exit(1);
+    }
+  }
+  const jobs = await client.rpc("setup_jobs");
+  if (jobs.error) {
+    console.error("Setting up the jobs failed:", jobs.error.message);
+    process.exit(1);
+  }
+  console.log("Jobs set up: the email kick, daily notifications, the prune.");
+}

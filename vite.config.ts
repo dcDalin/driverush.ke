@@ -13,6 +13,10 @@ const APP_DIR = fileURLToPath(new URL("./app", import.meta.url));
 const EMAILS_DIR = fileURLToPath(
   new URL("./supabase/functions/_shared/emails", import.meta.url),
 );
+// Plain TypeScript shared with the Edge Functions (tsconfig `~shared/*`).
+const SHARED_DIR = fileURLToPath(
+  new URL("./supabase/functions/_shared", import.meta.url),
+);
 
 /**
  * Writes `sw-board.json` into the client build: every file the board game
@@ -177,6 +181,7 @@ export default defineConfig({
         find: /^~emails\//,
         replacement: `${EMAILS_DIR}/`,
       },
+      { find: /^~shared\//, replacement: `${SHARED_DIR}/` },
     ],
   },
   // PostHog ships browser-only ESM; bundling it into the SSR build (rather

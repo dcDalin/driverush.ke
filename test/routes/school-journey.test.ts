@@ -39,7 +39,6 @@ import {
 process.env.PAYSTACK_SECRET_KEY = "sk_test_journey123";
 process.env.MAILPIT_URL = "http://mailpit.stub";
 delete process.env.RESEND_API_KEY;
-process.env.STAFF_ALERT_EMAIL = "alerts@driverush.test";
 
 const realFetch = globalThis.fetch;
 const emails: { to: string; subject: string; text: string }[] = [];
@@ -307,9 +306,13 @@ describe("a school end to end", () => {
     // Earnings are streamed: a promise of rows, not the rows.
     expect(loaded.earnings).toBeInstanceOf(Promise);
     await expect(loaded.earnings).resolves.toEqual([]);
-    expect(sent("alerts@driverush.test").at(-1)?.subject).toBe(
-      "Bank to check: Journey Driving School",
-    );
+    // Staff hear in the console's bell (and by email, through the queue).
+    const told = await serviceClient()
+      .from("notifications")
+      .select("id")
+      .eq("kind", "bank_to_check")
+      .eq("school_id", schoolId);
+    expect(told.data?.length ?? 0).toBeGreaterThan(0);
     expect((await loadStaff()).data.school.setup.payments).toBe("waiting");
   });
 
