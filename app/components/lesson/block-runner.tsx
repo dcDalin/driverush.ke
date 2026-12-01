@@ -56,8 +56,23 @@ export function glideTo(
   if (!el) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const root = document.documentElement;
-  const before = window.scrollY;
-  el.scrollIntoView({ behavior: smooth && !reduce ? "smooth" : "auto", block });
+  // Where the page should end up, worked out here: the block's top just
+  // under the lesson's header (its own scroll margin), or its foot at the
+  // bottom of the screen. Measured again when needed, never assumed.
+  const target = () => {
+    const box = el.getBoundingClientRect();
+    if (block === "end") {
+      const over = box.bottom - window.innerHeight + 16;
+      return over > 0 ? window.scrollY + over : window.scrollY;
+    }
+    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    return Math.max(0, window.scrollY + box.top - margin);
+  };
+  const to = target();
+  // Already there: nothing moves, so nothing waits (no tap is held back).
+  if (Math.abs(to - window.scrollY) < 2) return;
+  const glide = smooth && !reduce;
+  window.scrollTo({ top: to, behavior: glide ? "smooth" : "auto" });
   root.setAttribute("data-gliding", "");
   window.clearTimeout(glideTimer);
   const release = () => {
@@ -67,24 +82,21 @@ export function glideTo(
       300,
     );
   };
-  // No move needed, or no smooth scroll: let go at once (after the beat).
-  if (Math.abs(window.scrollY - before) < 1 && (!smooth || reduce)) {
+  if (!glide) {
     release();
     return;
   }
   window.addEventListener("scrollend", release, { once: true });
   // A browser with no `scrollend`: let go anyway.
   glideTimer = window.setTimeout(release, 1200);
-  // A glide that never got going (a phone dropping frames, a page in the
-  // background): finish the trip at once rather than leave the block off
-  // screen.
+  // A glide that never got going or stopped short (a phone dropping
+  // frames, a page in the background, something above changing size):
+  // finish the trip at once, to where the block is now.
   window.setTimeout(() => {
-    const box = el.getBoundingClientRect();
-    const off =
-      block === "end"
-        ? box.bottom > window.innerHeight
-        : box.top < 0 || box.top > 160;
-    if (off) el.scrollIntoView({ behavior: "auto", block });
+    const now = target();
+    if (Math.abs(now - window.scrollY) > 24) {
+      window.scrollTo({ top: now, behavior: "auto" });
+    }
   }, 900);
 }
 
