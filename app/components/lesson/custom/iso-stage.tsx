@@ -83,6 +83,8 @@ export function IsoStage({
   slice = false,
   trim,
   exact = false,
+  wet = false,
+  onSettled,
   children,
 }: {
   /** The flat, in the scene's units. */
@@ -113,6 +115,15 @@ export function IsoStage({
    * a scene that lays HTML over places in the picture.
    */
   exact?: boolean;
+  /** The road is wet: in 3D it shines. */
+  wet?: boolean;
+  /**
+   * Told when the picture is final: the 3D is up, or it will not come
+   * (no 3D on this device, it failed, or it took too long and the drawing
+   * stays). A timing task starts its clock only then, so the picture
+   * never changes under the learner mid-task (`useStageSettled` inside).
+   */
+  onSettled?: (settled: boolean) => void;
   children: React.ReactNode;
 }) {
   const cam = React.useMemo(() => camera(yaw), [yaw]);
@@ -126,6 +137,14 @@ export function IsoStage({
   const groundRef = React.useRef<SVGGElement>(null);
   const [live, setLive] = React.useState(false);
   const [waiting, setWaiting] = React.useState(false);
+  const [settled, setSettled] = React.useState(false);
+  const told = React.useRef(onSettled);
+  React.useLayoutEffect(() => {
+    told.current = onSettled;
+  });
+  React.useEffect(() => {
+    told.current?.(settled);
+  }, [settled]);
 
   const svg = (
     <svg
@@ -142,7 +161,10 @@ export function IsoStage({
         ...(slice ? cut?.style : null),
         opacity: live ? 0 : 1,
         filter: waiting ? "saturate(0.75) brightness(0.88)" : undefined,
-        transition: "opacity 300ms ease, filter 300ms ease",
+        // The 3D fades in over it first, then the drawing goes: a crossfade.
+        transition: live
+          ? "opacity 200ms ease 450ms, filter 300ms ease"
+          : "opacity 300ms ease, filter 300ms ease",
       }}
       role="img"
       aria-label={label}
@@ -181,9 +203,11 @@ export function IsoStage({
       ))}
       <CameraContext.Provider value={cam}>
         <UprightContext.Provider value={slice ? null : store}>
-          <g ref={groundRef} transform={cam.ground} data-ground="">
-            {children}
-          </g>
+          <SettledContext.Provider value={slice || settled}>
+            <g ref={groundRef} transform={cam.ground} data-ground="">
+              {children}
+            </g>
+          </SettledContext.Provider>
         </UprightContext.Provider>
       </CameraContext.Provider>
     </svg>
@@ -206,9 +230,11 @@ export function IsoStage({
         height={height}
         slab={slab}
         exact={exact}
+        wet={wet}
         onLive={setLive}
         live={live}
         onWaiting={setWaiting}
+        onSettled={setSettled}
       />
     </div>
   );
@@ -224,10 +250,24 @@ type Stage3DProps = {
   height: number;
   slab: number;
   exact: boolean;
+  wet: boolean;
   onLive: (live: boolean) => void;
 };
 
 const Stage3D = React.lazy(() => import("../scene3d/stage-3d"));
+
+const SettledContext = React.createContext(true);
+
+/**
+ * Inside a stage: is its picture final (3D up, or not coming)? A timing
+ * task waits for it before starting its clock. Outside one, always true.
+ */
+export function useStageSettled() {
+  return React.useContext(SettledContext);
+}
+
+/** How long a stage waits for its 3D before keeping the drawing for good. */
+const GIVE_UP_MS = 6000;
 
 /**
  * Anything wrong in 3D (a model that would not load with no connection, a
@@ -281,22 +321,32 @@ export function canDraw3d(): boolean {
 function Stage3DGate({
   live,
   onWaiting,
+  onSettled,
   ...props
 }: Stage3DProps & {
   /** The 3D picture is up. */
   live: boolean;
   /** The 3D picture is on its way (the drawing is dimmed under the loader). */
   onWaiting: (waiting: boolean) => void;
+  /** The picture is final: 3D up, or not coming. */
+  onSettled: (settled: boolean) => void;
 }) {
   const host = React.useRef<HTMLDivElement>(null);
   const [near, setNear] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
+  const [noWebgl, setNoWebgl] = React.useState(false);
   const { onLive } = props;
   React.useEffect(() => {
     can3d ??= wants3d();
-    if (!can3d) return;
+    if (!can3d) {
+      setNoWebgl(true);
+      return;
+    }
     const el = host.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setNoWebgl(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => setNear(Boolean(entry?.isIntersecting)),
       { rootMargin: "300px 0px" },
@@ -307,6 +357,16 @@ function Stage3DGate({
   React.useEffect(() => {
     if (!near) onLive(false);
   }, [near, onLive]);
+  // A 3D picture that takes too long is not swapped in later, under a
+  // learner already playing: the drawing stays for this stage.
+  React.useEffect(() => {
+    if (!near || live || failed) return;
+    const timer = window.setTimeout(() => setFailed(true), GIVE_UP_MS);
+    return () => window.clearTimeout(timer);
+  }, [near, live, failed]);
+  React.useEffect(() => {
+    onSettled(noWebgl || failed || live);
+  }, [noWebgl, failed, live, onSettled]);
   // The loader shows only for a wait long enough to notice: a scene whose
   // 3D is already here goes straight to it, with no flash.
   const loading = near && !live && !failed;
@@ -323,21 +383,27 @@ function Stage3DGate({
   return (
     <div ref={host} className="pointer-events-none absolute inset-0">
       {near && !failed ? (
-        <Fallback2d
-          onFail={() => {
-            setFailed(true);
-            onLive(false);
-          }}
+        <div
+          className="absolute inset-0 transition-opacity duration-500"
+          style={{ opacity: live ? 1 : 0 }}
         >
-          <React.Suspense fallback={null}>
-            <Stage3D {...props} />
-          </React.Suspense>
-        </Fallback2d>
+          <Fallback2d
+            onFail={() => {
+              setFailed(true);
+              onLive(false);
+            }}
+          >
+            <React.Suspense fallback={null}>
+              <Stage3D {...props} />
+            </React.Suspense>
+          </Fallback2d>
+        </div>
       ) : null}
+      {/* In a corner, clear of what the scene is about. */}
       <div
         aria-hidden={!showLoader}
         className={cn(
-          "absolute inset-0 grid place-items-center transition-opacity duration-300",
+          "absolute right-2 bottom-2 transition-opacity duration-300",
           showLoader ? "opacity-100" : "opacity-0",
         )}
       >
@@ -345,10 +411,10 @@ function Stage3DGate({
           <div
             role="status"
             aria-live="polite"
-            className="flex items-center gap-2.5 rounded-soft border border-line bg-surface/90 py-2 pr-3.5 pl-2.5 shadow-md backdrop-blur-sm"
+            className="flex items-center gap-1.5 rounded-soft border border-line bg-surface/90 py-1 pr-2.5 pl-1.5 shadow-sm backdrop-blur-sm"
           >
-            <TrafficLoader size="sm" aria-hidden className="h-9 w-auto" />
-            <TrafficLoaderStatus className="text-[13px] font-semibold">
+            <TrafficLoader size="sm" aria-hidden className="h-6 w-auto" />
+            <TrafficLoaderStatus className="text-[12px] font-semibold">
               Loading 3D
             </TrafficLoaderStatus>
           </div>
@@ -521,6 +587,28 @@ export function liftOf(cam: Camera, z: number): [number, number] {
   const sy = -z * cam.rise;
   const det = cam.a * cam.d - cam.b * cam.c;
   return [(-cam.c * sy) / det, (cam.a * sy) / det];
+}
+
+/**
+ * Paint on top of a raised part of the ground, `z` high: a yellow kerb, a
+ * grass strip, a parking bay on a pavement. Drawn lifted in the drawing,
+ * and in 3D laid on the block's top (`scene3d/ground.ts` takes it as a
+ * layer of its own at that height), never buried under the block.
+ */
+export function OnTop({
+  z,
+  children,
+}: {
+  z: number;
+  children: React.ReactNode;
+}) {
+  const cam = useCamera();
+  const [x, y] = liftOf(cam, z);
+  return (
+    <g data-on-top={z} transform={`translate(${round(x, 2)} ${round(y, 2)})`}>
+      {children}
+    </g>
+  );
 }
 
 /** Sorts things standing on the flat far to near, for drawing in order. */

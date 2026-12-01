@@ -451,7 +451,10 @@ one never loads every lesson.
 
 Each chapter ends in its road test (`/theory/:chapter/road-test`), its
 checkpoint: the chapter's scored questions together (up to 10, every lesson
-in turn, a new order each try), 80% right first time to pass. A pass earns
+in turn, a new order each try; a question a lesson mixes in from another
+chapter is left out), 80% right first time to pass. Every scored question
+must read on its own (no "the same lorry"), as road tests, Review and
+Mistakes ask it without the blocks around it. A pass earns
 the chapter's plate (`chapter-plate.tsx`) and is a level of kind
 `road_test` in the catalog (`road-test-<chapter>`), sent as
 `level_completed`; misses go to Mistakes, and it can be taken again any
@@ -498,8 +501,11 @@ in `docs/home.md`; in short:
   board on the roof. As it drives, the picture for its heading is swapped
   in (`placeCar`). It is
   parked at the learner's stop; after a lesson's Continue it drives to the
-  next one (`road/use-car-drive.ts`), the page following, and that stop's
-  card opens. Crossing into a new chapter throws confetti. Where the car was
+  next one (`road/use-car-drive.ts`: 2 s at most, a tap skips it), the page
+  following, and that stop's card opens. Crossing into a new chapter throws
+  confetti. The next stop is the first not done after the one last finished
+  (`course-progress.ts`), so a learner who starts at chapter 6 carries on
+  there; the road's Start, the header and the car all use it. Where the car was
   last seen is kept on the phone only. (A school's wrap is not on it yet:
   that needs the pictures made with each livery.)
 - **The school on the road**: the school whose car it is has a billboard

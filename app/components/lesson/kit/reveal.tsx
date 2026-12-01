@@ -52,7 +52,7 @@ export function Reveal({
     } else {
       setFooter({
         tone: "neutral",
-        message: `Tap each card to turn it over (${turned.length} of ${cards.length}).`,
+        message: `Turn each card over (${turned.length} of ${cards.length}).`,
       });
     }
   }, [active, result, all, turned.length, cards.length, complete, setFooter]);
@@ -95,7 +95,7 @@ export function Reveal({
                 </span>
               ) : (
                 <span className="mt-auto flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
-                  <Icon icon={RotateIcon} size={14} /> Tap to turn over
+                  <Icon icon={RotateIcon} size={14} /> Turn over
                 </span>
               )}
             </Button>

@@ -28,6 +28,8 @@ export function TrueFalse({
   const q = useQuestion<boolean>({
     block,
     why,
+    // True or false: a wrong answer shows the right one at once.
+    choices: 2,
     ready: (a) => a !== null,
     judge: (picked) => ({ right: picked === truth, message: because }),
     score: trueFalseScore,

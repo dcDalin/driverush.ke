@@ -1,5 +1,5 @@
 {
-  "hash": "c4cd762521e4b18e",
+  "hash": "93cd3ec8fb6c910d",
   "courses": [
     {
       "id": "board",
@@ -1072,8 +1072,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "6aed3161a5d101bb"
+      "revision": 2,
+      "hash": "ca92966b9ba17bd7"
     },
     {
       "id": "red-amber-green",
@@ -1086,8 +1086,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 2,
-      "hash": "9a2d1a5c99b0f26b"
+      "revision": 3,
+      "hash": "3b960247b180297f"
     },
     {
       "id": "lights-are-dead",
@@ -1100,8 +1100,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "1f9284b395839795"
+      "revision": 2,
+      "hash": "30087122c3a50eae"
     },
     {
       "id": "keep-left-and-lines",
@@ -1114,8 +1114,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "c7b01383459e03d6"
+      "revision": 2,
+      "hash": "b777da13be002961"
     },
     {
       "id": "crossings-and-kerbs",
@@ -1128,8 +1128,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "1f6c655a11acf6e0"
+      "revision": 2,
+      "hash": "ddf726aa35c71248"
     },
     {
       "id": "road-test-reading-the-road",
@@ -1142,8 +1142,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "5f6392318a509354"
+      "revision": 5,
+      "hash": "3769e7c06fa4c9bb"
     },
     {
       "id": "stopping-distance",
@@ -1156,8 +1156,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "7c4c82733db9c00b"
+      "revision": 2,
+      "hash": "20f4dd132f574499"
     },
     {
       "id": "four-second-rule",
@@ -1170,8 +1170,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 2,
-      "hash": "0a11dc5868b87e3a"
+      "revision": 3,
+      "hash": "7fe342d3d445f997"
     },
     {
       "id": "road-test-speed-and-space",
@@ -1184,8 +1184,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 3,
-      "hash": "e09d53e63d043ec6"
+      "revision": 4,
+      "hash": "57046308b511abe7"
     }
   ],
   "aliases": [
@@ -1809,8 +1809,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["give-way-sign"],
-      "revision": 1,
-      "hash": "006dc3b3f28b"
+      "revision": 2,
+      "hash": "d8ce6bf5dd16"
     },
     {
       "level": "stop-or-give-way",
@@ -1880,36 +1880,25 @@
     },
     {
       "level": "stop-or-give-way",
-      "id": "green",
-      "position": 9,
-      "type": "TrueFalse",
-      "scored": true,
-      "weight": 2,
-      "skills": ["traffic-lights"],
-      "revision": 1,
-      "hash": "3d3704bc668c"
-    },
-    {
-      "level": "stop-or-give-way",
       "id": "test-stop",
-      "position": 10,
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
       "skills": ["stop-sign", "look-right-left-right"],
-      "revision": 1,
-      "hash": "b762b8f4e2d8"
+      "revision": 2,
+      "hash": "aa312bc3dfae"
     },
     {
       "level": "stop-or-give-way",
       "id": "read-2",
-      "position": 11,
+      "position": 10,
       "type": "Read",
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 1,
-      "hash": "fee19d317c12"
+      "revision": 2,
+      "hash": "c53194bcb763"
     },
     {
       "level": "red-amber-green",
@@ -1941,8 +1930,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["traffic-lights"],
-      "revision": 1,
-      "hash": "f6cde8065341"
+      "revision": 2,
+      "hash": "3eba13a686ed"
     },
     {
       "level": "red-amber-green",
@@ -2007,8 +1996,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["amber-light"],
-      "revision": 1,
-      "hash": "a93192a0cac5"
+      "revision": 2,
+      "hash": "040e6c704f99"
     },
     {
       "level": "red-amber-green",
@@ -2018,8 +2007,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["traffic-lights"],
-      "revision": 1,
-      "hash": "1a7915008337"
+      "revision": 2,
+      "hash": "2e829c3440b1"
     },
     {
       "level": "red-amber-green",
@@ -2106,8 +2095,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["dead-lights"],
-      "revision": 1,
-      "hash": "60ef249502e0"
+      "revision": 2,
+      "hash": "9261a970556d"
     },
     {
       "level": "lights-are-dead",
@@ -2117,8 +2106,8 @@
       "scored": true,
       "weight": 4,
       "skills": ["dead-lights"],
-      "revision": 1,
-      "hash": "a5970dbf24a3"
+      "revision": 2,
+      "hash": "b934ab9ccce9"
     },
     {
       "level": "lights-are-dead",
@@ -2128,8 +2117,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["dead-lights"],
-      "revision": 1,
-      "hash": "4134e770a02a"
+      "revision": 2,
+      "hash": "8a568350ce23"
     },
     {
       "level": "lights-are-dead",
@@ -2144,30 +2133,19 @@
     },
     {
       "level": "lights-are-dead",
-      "id": "not-green",
-      "position": 9,
-      "type": "TrueFalse",
-      "scored": true,
-      "weight": 2,
-      "skills": ["dead-lights"],
-      "revision": 1,
-      "hash": "51e3a1a829bc"
-    },
-    {
-      "level": "lights-are-dead",
       "id": "mix-amber",
-      "position": 10,
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
       "skills": ["amber-light"],
-      "revision": 1,
-      "hash": "8902feef7b7a"
+      "revision": 2,
+      "hash": "6f2df7ebb3f5"
     },
     {
       "level": "lights-are-dead",
       "id": "mix-stop",
-      "position": 11,
+      "position": 10,
       "type": "FillBlank",
       "scored": true,
       "weight": 3,
@@ -2178,18 +2156,18 @@
     {
       "level": "lights-are-dead",
       "id": "test-blackout",
-      "position": 12,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
       "skills": ["dead-lights"],
-      "revision": 1,
-      "hash": "9f7009cfc93d"
+      "revision": 2,
+      "hash": "bc517c2068d1"
     },
     {
       "level": "lights-are-dead",
       "id": "read-2",
-      "position": 13,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -2249,8 +2227,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["centre-line", "safe-overtake"],
-      "revision": 1,
-      "hash": "d241445a8687"
+      "revision": 2,
+      "hash": "d1ccdd73f151"
     },
     {
       "level": "keep-left-and-lines",
@@ -2265,25 +2243,25 @@
     },
     {
       "level": "keep-left-and-lines",
-      "id": "between-lanes",
-      "position": 7,
-      "type": "Choice",
-      "scored": true,
-      "weight": 3,
-      "skills": ["lane-lines"],
-      "revision": 1,
-      "hash": "8888584876a7"
-    },
-    {
-      "level": "keep-left-and-lines",
       "id": "read-2",
-      "position": 8,
+      "position": 7,
       "type": "Read",
       "scored": false,
       "weight": 1,
       "skills": [],
       "revision": 1,
       "hash": "394d9a95d780"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "between-lanes",
+      "position": 8,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["lane-lines"],
+      "revision": 2,
+      "hash": "cd4fd7e8258f"
     },
     {
       "level": "keep-left-and-lines",
@@ -2436,24 +2414,13 @@
       "scored": true,
       "weight": 3,
       "skills": ["yellow-kerb", "pedestrian-crossing"],
-      "revision": 1,
-      "hash": "98994081772a"
-    },
-    {
-      "level": "crossings-and-kerbs",
-      "id": "fourth",
-      "position": 10,
-      "type": "FillBlank",
-      "scored": true,
-      "weight": 3,
-      "skills": ["yellow-kerb"],
-      "revision": 1,
-      "hash": "25293a289557"
+      "revision": 2,
+      "hash": "a8969d2ac4e8"
     },
     {
       "level": "crossings-and-kerbs",
       "id": "mix-line",
-      "position": 11,
+      "position": 10,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -2464,24 +2431,24 @@
     {
       "level": "crossings-and-kerbs",
       "id": "test-kerb",
-      "position": 12,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
       "skills": ["yellow-kerb"],
-      "revision": 1,
-      "hash": "743898d7061a"
+      "revision": 2,
+      "hash": "71280bfdee98"
     },
     {
       "level": "crossings-and-kerbs",
       "id": "read-3",
-      "position": 13,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 1,
-      "hash": "a5fa47e1ac29"
+      "revision": 2,
+      "hash": "a924e03ba685"
     },
     {
       "level": "stopping-distance",
@@ -2524,8 +2491,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["thinking-distance"],
-      "revision": 1,
-      "hash": "1461ce3cb05d"
+      "revision": 2,
+      "hash": "5c8d89823c39"
     },
     {
       "level": "stopping-distance",
@@ -2540,19 +2507,8 @@
     },
     {
       "level": "stopping-distance",
-      "id": "formula",
-      "position": 6,
-      "type": "FillBlank",
-      "scored": true,
-      "weight": 3,
-      "skills": ["stopping-distance"],
-      "revision": 1,
-      "hash": "18bb53a9fc65"
-    },
-    {
-      "level": "stopping-distance",
       "id": "conditions",
-      "position": 7,
+      "position": 6,
       "type": "StoppingDistanceLab",
       "scored": false,
       "weight": 5,
@@ -2563,18 +2519,18 @@
     {
       "level": "stopping-distance",
       "id": "which-part",
-      "position": 8,
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
       "skills": ["braking-distance"],
-      "revision": 1,
-      "hash": "068a01504f4c"
+      "revision": 2,
+      "hash": "83e6b9e914ef"
     },
     {
       "level": "stopping-distance",
       "id": "what-lengthens",
-      "position": 9,
+      "position": 8,
       "type": "Sort",
       "scored": true,
       "weight": 4,
@@ -2585,7 +2541,7 @@
     {
       "level": "stopping-distance",
       "id": "read-3",
-      "position": 10,
+      "position": 9,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -2596,7 +2552,7 @@
     {
       "level": "stopping-distance",
       "id": "challenge",
-      "position": 11,
+      "position": 10,
       "type": "StoppingDistanceLab",
       "scored": true,
       "weight": 5,
@@ -2607,7 +2563,7 @@
     {
       "level": "stopping-distance",
       "id": "mix-pedestrians",
-      "position": 12,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -2618,18 +2574,18 @@
     {
       "level": "stopping-distance",
       "id": "mix-red-amber",
-      "position": 13,
+      "position": 12,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
       "skills": ["traffic-lights"],
-      "revision": 1,
-      "hash": "69aeead2a227"
+      "revision": 2,
+      "hash": "cd2721af5af7"
     },
     {
       "level": "stopping-distance",
       "id": "test-sum",
-      "position": 14,
+      "position": 13,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -2640,7 +2596,7 @@
     {
       "level": "stopping-distance",
       "id": "read-4",
-      "position": 15,
+      "position": 14,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -2678,8 +2634,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["four-second-rule"],
-      "revision": 2,
-      "hash": "8b376004ebc5"
+      "revision": 3,
+      "hash": "fdd9a9deaa38"
     },
     {
       "level": "four-second-rule",
@@ -2711,8 +2667,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["four-second-rule"],
-      "revision": 2,
-      "hash": "4e7b27a8798a"
+      "revision": 3,
+      "hash": "b5115575a575"
     },
     {
       "level": "four-second-rule",
@@ -2722,8 +2678,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["four-second-rule", "gap-in-rain-and-fog"],
-      "revision": 2,
-      "hash": "3658384dd20f"
+      "revision": 3,
+      "hash": "d0034a768d2c"
     },
     {
       "level": "four-second-rule",
@@ -2733,8 +2689,8 @@
       "scored": true,
       "weight": 4,
       "skills": ["four-second-rule", "gap-in-rain-and-fog"],
-      "revision": 1,
-      "hash": "8314f052bee7"
+      "revision": 2,
+      "hash": "0eb7899ad564"
     },
     {
       "level": "four-second-rule",
@@ -2766,8 +2722,8 @@
       "scored": true,
       "weight": 2,
       "skills": ["amber-light"],
-      "revision": 2,
-      "hash": "217ee658eedc"
+      "revision": 3,
+      "hash": "b2ce7de41a56"
     },
     {
       "level": "four-second-rule",
@@ -2788,8 +2744,56 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 2,
-      "hash": "2847c449331c"
+      "revision": 3,
+      "hash": "0226988bd0b2"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "green",
+      "position": 9,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["traffic-lights"],
+      "revision": 1,
+      "hash": "3d3704bc668c",
+      "retired": "2026-12-01"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "not-green",
+      "position": 9,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "51e3a1a829bc",
+      "retired": "2026-12-01"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "fourth",
+      "position": 10,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["yellow-kerb"],
+      "revision": 1,
+      "hash": "25293a289557",
+      "retired": "2026-12-01"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "formula",
+      "position": 6,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stopping-distance"],
+      "revision": 1,
+      "hash": "18bb53a9fc65",
+      "retired": "2026-12-01"
     },
     {
       "level": "red-amber-green",

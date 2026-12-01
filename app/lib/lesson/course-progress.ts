@@ -74,7 +74,23 @@ export function courseStops(
       best: test ? test.best : null,
     });
   }
-  const next = stops.find((s) => s.state !== "done");
+  // Next is the first stop not done after the one last finished (a lesson
+  // finished, a road test taken), so a learner who started further on
+  // carries on from there: the road's car, its Start, the header and a
+  // lesson's "Next on the road" all agree. Nothing after it: the first not
+  // done from the start.
+  const lastAt = stops.map((s) =>
+    s.kind === "lesson"
+      ? (progress.lessons[s.lesson.id]?.lastDoneAt ??
+        progress.lessons[s.lesson.id]?.doneAt ??
+        0)
+      : (progress.roadTests[s.chapter.id]?.lastAt ?? 0),
+  );
+  const latest = Math.max(0, ...lastAt);
+  const from = latest > 0 ? lastAt.indexOf(latest) : -1;
+  const next =
+    stops.find((s, i) => i > from && s.state !== "done") ??
+    stops.find((s) => s.state !== "done");
   if (next) next.state = "next";
   return stops;
 }

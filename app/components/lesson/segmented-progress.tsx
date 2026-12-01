@@ -8,15 +8,25 @@ import "./lesson-play.css";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import { cn } from "~/lib/utils";
 
+import type { Outcome } from "./block-runner";
+
 export function SegmentedProgress({
   blocks,
   active,
   activeDone,
+  outcomes = {},
+  test = false,
 }: {
   blocks: readonly BlockInfo[];
   active: number;
   /** The active block is answered (its segment fills before Continue). */
   activeDone: boolean;
+  /**
+   * How each answered block went: one whose answer was shown is "seen"
+   * (grey, not green); in a road test one not right first time is amber.
+   */
+  outcomes?: Readonly<Record<string, Outcome>>;
+  test?: boolean;
 }) {
   const done = Math.min(blocks.length, active + (activeDone ? 1 : 0));
   return (
@@ -32,11 +42,17 @@ export function SegmentedProgress({
         <span
           key={b.id}
           style={{ flexGrow: b.weight }}
-          className="relative h-full basis-0 overflow-hidden rounded-full bg-state-todo"
+          // Never a sliver: a light block is at least a dot.
+          className="relative h-full min-w-2.5 basis-0 overflow-hidden rounded-full bg-state-todo"
         >
           <span
             className={cn(
-              "lesson-segment-fill absolute inset-0 rounded-full bg-state-done",
+              "lesson-segment-fill absolute inset-0 rounded-full",
+              outcomes[b.id] === "seen"
+                ? "bg-state-locked"
+                : test && outcomes[b.id] === "later"
+                  ? "bg-state-next"
+                  : "bg-state-done",
               i < done ? "scale-x-100" : "scale-x-0",
             )}
           />

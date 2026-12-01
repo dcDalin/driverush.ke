@@ -43,22 +43,26 @@ const MATATU: Actor = {
   reaction: 0.8,
 };
 
-/** The boda boda behind the matatu, pulling out to pass it. */
+/**
+ * The boda boda hidden behind the matatu: it rides up the inside of the
+ * centre line past it, as bodas do, and so past the junction's mouth,
+ * where a car rolling out into the lane meets it.
+ */
 const BODA: Actor = {
   id: "boda",
   kind: "boda",
   path: [
-    { x: 420, y: 128 },
-    { x: 372, y: 127 },
-    { x: 320, y: 112 },
-    { x: 100, y: 112 },
-    { x: -900, y: 124 },
+    { x: 440, y: 113 },
+    { x: -900, y: 113 },
   ],
   // Its middle at x 405, behind the matatu, closing on it.
   from: 15,
-  speed: 7,
-  cruise: 11,
-  reaction: 0.6,
+  speed: 9,
+  cruise: 12,
+  reaction: 0.8,
+  // A rider watches the road they are about to take: a car waiting at
+  // the line is not in it; one rolling out into the lane is.
+  sees: "path",
 };
 
 export type JunctionRun = {
@@ -66,6 +70,10 @@ export type JunctionRun = {
   tracks: { you: Track; matatu?: Track; boda?: Track };
   /** What to say over the picture, and when (seconds into the run). */
   flag: { text: "Crash" | "Near miss"; at: number } | null;
+  /** Every collision in the run (for the tests). */
+  crashes: readonly { t: number; a: string; b: string }[];
+  /** The hardest each road user braked (for the tests). */
+  hardest: Readonly<Record<string, { brake: number; t: number }>>;
 };
 
 function you(play: JunctionPlay): Actor {
@@ -80,21 +88,23 @@ function you(play: JunctionPlay): Actor {
       // Never stops: creeps over the line, eyes on the road ahead only.
       return { ...base, from: HOME_S, speed: 2.6, cruise: 2.8, looks: false };
     case "stop":
+      // A full stop at the line, a good look both ways, then go.
       return {
         ...base,
         from: HOME_S,
         speed: 3,
         cruise: 4.5,
-        stops: [{ at: LINE_AT, hold: 1 }],
+        stops: [{ at: LINE_AT, hold: 1.2 }],
       };
     case "slow":
-      // Slows almost to a stop to look, and goes.
+      // Give way: slows to a crawl over the line, looks, and goes without
+      // stopping, because the road is clear.
       return {
         ...base,
         from: HOME_S,
         speed: 3,
-        cruise: 4.5,
-        stops: [{ at: LINE_AT, hold: 0.1 }],
+        cruise: 1.6,
+        then: { t: 1.9, cruise: 5 },
       };
     case "join":
       return { ...base, from: LINE_S, cruise: 5, waitFor: 0.2 };
@@ -156,6 +166,8 @@ export function junctionRun(
       matatu: sim.tracks.matatu,
       boda: sim.tracks.boda,
     },
+    crashes: sim.crashes,
+    hardest: sim.hardest,
     flag: crash
       ? { text: "Crash", at: crash.t }
       : scare !== null

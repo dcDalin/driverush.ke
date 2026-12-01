@@ -10,10 +10,16 @@ function Slider({
   min = 0,
   max = 100,
   thumbLabel,
+  valueText,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root> & {
   /** The thumb's accessible name ("Speed in km/h"): the part a screen reader announces. */
   thumbLabel?: string;
+  /**
+   * What a value says aloud, with its unit ("44 metres"): without it a
+   * screen reader reads the bare number.
+   */
+  valueText?: (value: number) => string;
 }) {
   const _values = React.useMemo(
     () =>
@@ -56,8 +62,16 @@ function Slider({
           key={i}
           data-slot="slider-thumb"
           aria-label={thumbLabel}
+          aria-valuetext={
+            valueText && _values[i] !== undefined
+              ? valueText(_values[i])
+              : undefined
+          }
           className={cn(
-            "block size-5 rounded-full border-2 border-rush bg-surface shadow-sm",
+            // A 20px dot to see, a 44px target for a thumb (the ring of
+            // empty space around it, `before:`).
+            "relative block size-5 rounded-full border-2 border-rush bg-surface shadow-sm",
+            "before:absolute before:-inset-3 before:rounded-full before:content-['']",
             "transition-shadow duration-100 ease-snap outline-none",
             "focus-visible:ring-4 focus-visible:ring-rush/15",
             "disabled:pointer-events-none disabled:opacity-50",

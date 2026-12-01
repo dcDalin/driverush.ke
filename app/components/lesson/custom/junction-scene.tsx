@@ -11,7 +11,7 @@
  */
 import * as React from "react";
 
-import { gapIsSafe } from "~/lib/lesson/junction-gap";
+import { judgeGo } from "~/lib/lesson/junction-gap";
 import { junctionRun } from "~/lib/lesson/junction-physics";
 import { pickScore, trueFalseScore } from "~/lib/lesson/score";
 
@@ -32,6 +32,7 @@ import {
   type JunctionSign as Sign,
   YAW,
 } from "./junction-road";
+import { REVEAL_AFTER } from "./scene-choice";
 import { headingsOf } from "./use-tracks";
 
 /** Everything the scene draws, to fetch before it shows. */
@@ -116,12 +117,16 @@ function ChooseTask({
       message: options[i]?.props.because,
     }),
     score: (misses) => pickScore(options.length, misses),
+    // The verdict lands once the scene has played its moment.
+    revealAfter: REVEAL_AFTER,
+    choices: options.length,
   });
 
+  // Show me plays the right answer; anything else plays the answer given.
   const played =
     q.phase === "answering"
       ? null
-      : q.phase === "revealed"
+      : q.phase === "revealed" && (q.shown || q.answer === null)
         ? options[rightAt]
         : q.answer === null
           ? null
@@ -145,7 +150,8 @@ function ChooseTask({
       <Road
         sign={sign}
         outcome={outcome ?? null}
-        runKey={`${q.phase}-${q.misses}`}
+        // One run per Check: the verdict landing does not restart it.
+        runKey={`${q.phase === "answering" ? "idle" : "play"}-${q.checks}`}
         boda={Boolean(boda) && !block.settled}
       />
       <Prompt>{prompt}</Prompt>
@@ -187,6 +193,10 @@ function GapTask({
       },
   );
   const [run, setRun] = React.useState(0);
+  // The traffic only starts once the picture is final: the strip (and so
+  // the clock it is judged on) starts again from 0 then.
+  const [settled, setSettled] = React.useState(false);
+  const strip = React.useRef<SVGGElement>(null);
   const started = React.useRef(0);
   const { active, result, complete, setFooter, save, sound } = block;
 
@@ -194,9 +204,20 @@ function GapTask({
     started.current = performance.now();
   }, [run]);
 
+  // The press is judged on the moment the strip is drawn at: its own CSS
+  // animation's time, so the picture and the verdict cannot disagree.
+  const stripSeconds = () => {
+    const animation = strip.current?.getAnimations?.()[0];
+    const ms = Number(animation?.currentTime ?? NaN);
+    return Number.isFinite(ms)
+      ? ms / 1000
+      : (performance.now() - started.current) / 1000;
+  };
+
   const go = React.useCallback(() => {
-    const seconds = (performance.now() - started.current) / 1000;
-    if (gapIsSafe(seconds)) {
+    if (!settled) return;
+    const judged = judgeGo(stripSeconds());
+    if (judged.good) {
       cue(sound, "correct");
       const next = { ...s, phase: "done" as const };
       setS(next);
@@ -220,7 +241,8 @@ function GapTask({
       setS(next);
       save(next);
     }
-  }, [s, sound, save, complete, why]);
+    // `stripSeconds` reads the strip's own animation when pressed.
+  }, [s, sound, save, complete, why, settled]);
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -283,7 +305,12 @@ function GapTask({
               : "wait"
         }
         runKey={`gap-${run}-${s.phase}`}
-        convoy={{ paused: s.phase === "wrong", run }}
+        convoy={{
+          paused: s.phase === "wrong" || !settled,
+          run: settled ? run + 1000 : run,
+          ref: strip,
+        }}
+        onSettled={setSettled}
         boda={false}
       />
       <Prompt>{prompt}</Prompt>

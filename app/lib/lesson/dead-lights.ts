@@ -10,6 +10,8 @@
  * tracks and the press is judged on the same numbers, so the two can never
  * disagree.
  */
+import { judgedAt } from "./reaction";
+
 export const PERIOD = 12;
 
 /** The crossroads: two 80-wide roads crossing at the middle of the picture. */
@@ -147,6 +149,20 @@ export function stillMoving(seconds: number): Actor[] {
 /** The handbook's test: go only when everyone else has stopped. */
 export function safeToGo(seconds: number): boolean {
   return stillMoving(seconds).length === 0;
+}
+
+/**
+ * A press of Go at `seconds` into the loop's own animation: safe now, or a
+ * reaction time ago (`reaction.ts`). `moving` names only who was moving at
+ * the moment judged.
+ */
+export function judgeGo(seconds: number) {
+  const judged = judgedAt(seconds, safeToGo);
+  return {
+    at: judged.at,
+    safe: judged.good,
+    moving: judged.good ? [] : stillMoving(seconds),
+  };
 }
 
 /** The middle of the longest stretch when everyone has stopped. */

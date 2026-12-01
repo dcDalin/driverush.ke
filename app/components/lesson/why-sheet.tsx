@@ -24,7 +24,12 @@ export default function WhySheet({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom">
+      {/* A sheet from the bottom on a phone; on a wider screen a card in the
+          middle, as wide as the lesson, not the whole window. */}
+      <SheetContent
+        side="bottom"
+        className="sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-[min(560px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:rounded-soft sm:border"
+      >
         <SheetHeader>
           <SheetTitle>Why?</SheetTitle>
         </SheetHeader>

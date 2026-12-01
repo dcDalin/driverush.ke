@@ -64,6 +64,39 @@ describe("the theory path", () => {
     expect(lessonsDone(stops)).toEqual({ done: 2, total: 3 });
   });
 
+  it("carries on from the stop last finished, even further on", () => {
+    // Chapter two's lesson done first: its road test is next, not lesson a.
+    const stops = courseStops(CHAPTERS, {
+      lessons: { c: { blocks: {}, doneAt: 5, lastDoneAt: 5 } },
+      play: {},
+      roadTests: {},
+    });
+    expect(nextStop(stops)?.href).toBe("/theory/two/road-test");
+    // Then lesson a, played after: lesson b is next.
+    const later = courseStops(CHAPTERS, {
+      lessons: {
+        c: { blocks: {}, doneAt: 5, lastDoneAt: 5 },
+        a: { blocks: {}, doneAt: 9, lastDoneAt: 9 },
+      },
+      play: {},
+      roadTests: {},
+    });
+    expect(nextStop(later)).toMatchObject({
+      kind: "lesson",
+      lesson: { id: "b" },
+    });
+    // Everything after the last one done: back to the first not done.
+    const wrap = courseStops(CHAPTERS, {
+      lessons: { c: { blocks: {}, doneAt: 5, lastDoneAt: 5 } },
+      play: {},
+      roadTests: { two: { best: 90, tries: 1, lastAt: 6, passedAt: 6 } },
+    });
+    expect(nextStop(wrap)).toMatchObject({
+      kind: "lesson",
+      lesson: { id: "a" },
+    });
+  });
+
   it("says Continue for a lesson half done, not for one finished before", () => {
     const half = courseStops(CHAPTERS, {
       lessons: {},

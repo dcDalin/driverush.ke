@@ -16,6 +16,16 @@ import { useNavigate } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
 import { CloseIcon, SoundIcon } from "~/components/brand/icons";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { BlockResult, SavedLesson } from "~/lib/lesson/theory-store";
@@ -31,9 +41,67 @@ import {
 } from "./lesson-runtime";
 import { SegmentedProgress } from "./segmented-progress";
 
+/**
+ * Scrolls the page to an element and holds taps on the blocks back while it
+ * glides, and for a moment after it stops (`[data-gliding]` in
+ * `lesson-play.css`): a thumb on its way down never lands on whatever slid
+ * under it.
+ */
+let glideTimer = 0;
+export function glideTo(
+  el: Element | null | undefined,
+  block: ScrollLogicalPosition,
+  smooth = true,
+) {
+  if (!el) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const root = document.documentElement;
+  const before = window.scrollY;
+  el.scrollIntoView({ behavior: smooth && !reduce ? "smooth" : "auto", block });
+  root.setAttribute("data-gliding", "");
+  window.clearTimeout(glideTimer);
+  const release = () => {
+    window.clearTimeout(glideTimer);
+    glideTimer = window.setTimeout(
+      () => root.removeAttribute("data-gliding"),
+      300,
+    );
+  };
+  // No move needed, or no smooth scroll: let go at once (after the beat).
+  if (Math.abs(window.scrollY - before) < 1 && (!smooth || reduce)) {
+    release();
+    return;
+  }
+  window.addEventListener("scrollend", release, { once: true });
+  // A browser with no `scrollend`: let go anyway.
+  glideTimer = window.setTimeout(release, 1200);
+  // A glide that never got going (a phone dropping frames, a page in the
+  // background): finish the trip at once rather than leave the block off
+  // screen.
+  window.setTimeout(() => {
+    const box = el.getBoundingClientRect();
+    const off =
+      block === "end"
+        ? box.bottom > window.innerHeight
+        : box.top < 0 || box.top > 160;
+    if (off) el.scrollIntoView({ behavior: "auto", block });
+  }, 900);
+}
+
+/** Focus a block for the keyboard (its section), without scrolling to it. */
+export function focusBlock(id: string) {
+  const el = document.querySelector<HTMLElement>(
+    `[data-block="${CSS.escape(id)}"]`,
+  );
+  el?.focus({ preventScroll: true });
+}
+
 /** The sheet and its dialog code, fetched once there is an answer to ask about. */
 const loadWhySheet = () => import("./why-sheet");
 const WhySheet = React.lazy(loadWhySheet);
+
+/** How a block went, as the bar on top shows it. */
+export type Outcome = "first" | "later" | "seen";
 
 export type RunnerOptions = {
   /** The blocks, in order; ids are what `LessonBlock` finds them by. */
@@ -42,6 +110,8 @@ export type RunnerOptions = {
   /** What blocks restore from (answers given, drafts). */
   saved: SavedLesson | undefined;
   preview: boolean;
+  /** A road test (`LessonRuntime.test`). */
+  test?: boolean;
   sound: boolean;
   /** Already answered in this run (a block's effect running twice). */
   answeredBefore: (id: string, info: BlockInfo) => boolean;
@@ -63,6 +133,7 @@ export function useBlockRunner({
   initialCursor,
   saved,
   preview,
+  test = false,
   sound,
   answeredBefore,
   onAnswer,
@@ -78,6 +149,9 @@ export function useBlockRunner({
   const [feedbacks, setFeedbacks] = React.useState<Record<string, Footer>>({});
   // Scored answers right first time, in a row, in this run.
   const [streak, setStreak] = React.useState(0);
+  // How each block answered in this run went, for the bar on top: right
+  // first time, right later (or wrong, in a road test), or the answer shown.
+  const [outcomes, setOutcomes] = React.useState<Record<string, Outcome>>({});
   const [why, setWhy] = React.useState<React.ReactNode>(null);
   const [whyOpen, setWhyOpen] = React.useState(false);
   // Opened at least once: only then is the sheet in the page at all.
@@ -127,6 +201,10 @@ export function useBlockRunner({
       if (info.scored) {
         const first = result.tries <= 1 && !result.revealed && result.score > 0;
         setStreak((n) => (first ? n + 1 : 0));
+        setOutcomes((all) => ({
+          ...all,
+          [id]: result.revealed ? "seen" : first ? "first" : "later",
+        }));
       }
       if (!preview) {
         latest.current.onAnswer(
@@ -148,12 +226,23 @@ export function useBlockRunner({
       active: cursor,
       saved,
       preview,
+      test,
       sound,
       setFooter,
       complete,
       saveState,
     }),
-    [blocks, cursor, saved, preview, sound, setFooter, complete, saveState],
+    [
+      blocks,
+      cursor,
+      saved,
+      preview,
+      test,
+      sound,
+      setFooter,
+      complete,
+      saveState,
+    ],
   );
 
   // A block already answered (a reload after its Check) is ready to go on.
@@ -179,6 +268,7 @@ export function useBlockRunner({
   const reset = React.useCallback(() => {
     states.current.clear();
     setStreak(0);
+    setOutcomes({});
     setFeedbacks({});
     setFooterState(null);
     setCursor(0);
@@ -214,13 +304,9 @@ export function useBlockRunner({
       () => {
         scrolledTo.current = cursor;
         const el = document.querySelector(`[data-block="${CSS.escape(id)}"]`);
-        const reduce = window.matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
-        el?.scrollIntoView({
-          behavior: resuming || reduce ? "auto" : "smooth",
-          block: "start",
-        });
+        glideTo(el, "start", !resuming);
+        // The keyboard follows: the new block is where Tab goes from.
+        if (!resuming) focusBlock(id);
       },
       resuming ? 250 : 16,
     );
@@ -294,6 +380,7 @@ export function useBlockRunner({
   return {
     runtime,
     actions,
+    outcomes,
     cursor,
     activeAnswered,
     why,
@@ -342,10 +429,24 @@ export function PlayerFrame({
     whyAsked,
     setWhyOpen,
   } = runner;
+  // Leaving after two or more blocks asks first: a slip of the thumb on
+  // Close should not throw away five minutes.
+  const [leaving, setLeaving] = React.useState(false);
+  const played = cursor + (activeAnswered ? 1 : 0);
+  const close = () => {
+    if (played >= 2 && !runtime.preview) setLeaving(true);
+    else navigate(exitTo);
+  };
   return (
     <LessonContext value={runtime}>
       <ActionsContext value={actions}>
         <div className="min-h-dvh bg-paper">
+          <a
+            href="#lesson-main"
+            className="sr-only z-30 rounded-soft bg-ink px-3 py-2 text-paper focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          >
+            Skip to the lesson
+          </a>
           <header className="sticky top-0 z-20 border-b border-line bg-paper">
             <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2.5">
               <Button
@@ -353,7 +454,7 @@ export function PlayerFrame({
                 variant="ghost"
                 size="icon"
                 aria-label={closeLabel}
-                onClick={() => navigate(exitTo)}
+                onClick={close}
               >
                 <Icon icon={CloseIcon} size={22} />
               </Button>
@@ -361,6 +462,8 @@ export function PlayerFrame({
                 blocks={blocks}
                 active={cursor}
                 activeDone={activeAnswered}
+                outcomes={runner.outcomes}
+                test={runtime.test ?? false}
               />
               <Button
                 type="button"
@@ -377,7 +480,11 @@ export function PlayerFrame({
           </header>
 
           {/* Room below, so the newest block can always reach the top. */}
-          <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 pt-6 pb-[80vh]">
+          <main
+            id="lesson-main"
+            tabIndex={-1}
+            className="mx-auto flex max-w-2xl flex-col gap-8 px-4 pt-6 pb-[80vh] outline-none"
+          >
             <div className="order-first">
               <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
                 {eyebrow}
@@ -397,6 +504,23 @@ export function PlayerFrame({
               </WhySheet>
             </React.Suspense>
           ) : null}
+          <AlertDialog open={leaving} onOpenChange={setLeaving}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Leave the lesson?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  What you have answered so far is kept: you can carry on from
+                  here.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep going</AlertDialogCancel>
+                <AlertDialogAction onClick={() => navigate(exitTo)}>
+                  Leave
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </ActionsContext>
     </LessonContext>

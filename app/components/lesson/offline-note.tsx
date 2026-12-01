@@ -26,7 +26,7 @@ export function OfflineNote({ className }: { className?: string }) {
         className="mt-0.5 shrink-0"
       />
       {online
-        ? "Saved on this phone. Every lesson works with no connection."
+        ? "The lessons are saved on this device: they play with no connection."
         : saved
           ? "You are offline. Lessons still work, and what you do is sent when you are back online."
           : "You are offline. Lessons you have opened still work."}

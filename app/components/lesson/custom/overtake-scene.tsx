@@ -23,6 +23,7 @@ import {
   BROKEN,
   CAR,
   goodMoment,
+  judgePass,
   LINE_STRIP,
   LORRY,
   ONCOMING,
@@ -190,9 +191,12 @@ function Frame({
   label,
   far,
   near,
+  onSettled,
   children,
 }: {
   label: string;
+  /** The picture is final (3D up, or not coming): a timing task may start. */
+  onSettled?: (settled: boolean) => void;
   /** The verge behind the road (scrolling, perhaps). */
   far?: React.ReactNode;
   /** The verge in front of the road. */
@@ -200,7 +204,14 @@ function Frame({
   children: React.ReactNode;
 }) {
   return (
-    <IsoStage width={VIEW} height={H} yaw={YAW} crop={CROP} label={label}>
+    <IsoStage
+      width={VIEW}
+      height={H}
+      yaw={YAW}
+      crop={CROP}
+      label={label}
+      onSettled={onSettled}
+    >
       <rect width={VIEW} height={H} fill={GRASS} />
       <rect
         y={ROAD.top}
@@ -405,6 +416,38 @@ const STILL: Track = [here, hold(here, PASS_LENGTH)];
 function CentreLine() {
   const cuts = [0, ...BROKEN.flatMap((b) => [b.from, b.to]), LINE_STRIP];
   return (
+    <g>
+      {/* Before each broken stretch ends, arrows in your lane bend back to
+          your side, as painted on the road: the line is about to turn
+          continuous, so a pass must be over by then. */}
+      <g
+        stroke={WHITE}
+        strokeWidth="2.4"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {[0, LINE_STRIP].flatMap((offset) =>
+          BROKEN.flatMap((b) =>
+            [150, 100, 50].map((back) => {
+              const x = offset + b.to - back;
+              return (
+                <path
+                  key={`${offset}-${b.to}-${back}`}
+                  d={`M ${x} ${ROAD.middle - 4} L ${x + 22} ${ROAD.middle - 16} M ${x + 22} ${ROAD.middle - 16} l -8 0 M ${x + 22} ${ROAD.middle - 16} l -3 7`}
+                />
+              );
+            }),
+          ),
+        )}
+      </g>
+      <CentreStripes cuts={cuts} />
+    </g>
+  );
+}
+
+function CentreStripes({ cuts }: { cuts: readonly number[] }) {
+  return (
     <g stroke={YELLOW} strokeWidth="3">
       {[0, LINE_STRIP].flatMap((offset) =>
         cuts.slice(0, -1).map((from, i) => {
@@ -478,6 +521,7 @@ function PassMoments() {
         step={0.1}
         value={[t]}
         thumbLabel="The moment, in seconds"
+        valueText={(v) => `${v.toFixed(1)} seconds in`}
         onValueChange={([v]) => {
           if (v !== undefined) setT(v);
         }}
@@ -542,6 +586,9 @@ function PassTask({
       },
   );
   const [run, setRun] = React.useState(0);
+  // The road only starts going by once the picture is final, so the 2.5D
+  // to 3D switch never happens under the learner mid-task.
+  const [settled, setSettled] = React.useState(false);
   // Show me: the loop jumps to a good moment and the pass plays.
   const [shown, setShown] = React.useState(false);
   const [pressed, setPressed] = React.useState(false);
@@ -552,8 +599,8 @@ function PassTask({
   const loop = useTracks(STRIPS, {
     duration: PERIOD,
     loop: true,
-    paused: over || s.phase === "wrong" || !active,
-    run: `${run}-${over}-${shown}`,
+    paused: over || s.phase === "wrong" || !active || !settled,
+    run: `${run}-${over}-${shown}-${settled}`,
     startAt: over ? GOOD + PASS_LENGTH : shown ? GOOD : 0,
   });
   const done = s.phase === "done" || over;
@@ -567,7 +614,10 @@ function PassTask({
   );
 
   const press = () => {
-    const fault = passFault(loop.now());
+    if (!settled) return;
+    // Judged at the moment drawn (the strips' own animation), with a
+    // reaction time's grace (`reaction.ts`).
+    const { fault } = judgePass(loop.now());
     setPressed(true);
     if (fault === null) {
       cue(sound, "correct");
@@ -650,6 +700,7 @@ function PassTask({
     <div className="flex flex-col gap-4">
       <Table>
         <Frame
+          onSettled={setSettled}
           label="A two-way road. Your car follows a slow lorry while the yellow line down the middle changes between continuous and broken, and traffic comes the other way."
           far={
             <g ref={loop.bind("line")} style={loop.rest("line")}>

@@ -22,8 +22,10 @@ import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, StarIcon } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
+import { THEORY_COURSE } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
 import type { BlockInfo } from "~/lib/lesson/block-types";
+import { courseStops, nextStop } from "~/lib/lesson/course-progress";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
 import { pickMistakes } from "~/lib/lesson/review";
 import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
@@ -80,8 +82,13 @@ export function LessonPlayer(props: LessonPlayerProps) {
     };
     // A piece that fails to come suspends its own block when reached.
     void preloadLesson({ blocks: [...blocks], uses }).then(done, done);
+    // And one that is slow (a picture on a weak line, a tab in the
+    // background) never holds the lesson closed: it opens after a few
+    // seconds whatever, and the late piece shows when it comes.
+    const timer = window.setTimeout(done, 3500);
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
   }, [ready, blocks, uses]);
   if (!mounted || !ready) return <LoadingPanel label="Opening the lesson" />;
@@ -246,10 +253,38 @@ function LessonDone({
   exitTo: string;
   onAgain: () => void;
 }) {
+  // Read when the card shows: this lesson is done by now.
+  const [upNext] = React.useState(() => {
+    const s = useTheoryStore.getState();
+    const stop = nextStop(
+      courseStops(THEORY_COURSE.chapters, {
+        lessons: s.lessons,
+        play: s.play,
+        roadTests: s.roadTests,
+      }),
+    );
+    if (!stop) return next;
+    return {
+      title:
+        stop.kind === "lesson"
+          ? stop.lesson.title
+          : `Road test, ${stop.chapter.title}`,
+      href: stop.href,
+    };
+  });
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
+      {/* The big moment gets the confetti (the chapter's own). */}
+      {stars === 3 ? (
+        <div className="pointer-events-none fixed inset-0 z-40 grid place-items-center">
+          <LottieMoment
+            name="chapter"
+            className="aspect-square w-[min(100vw,30rem)]"
+          />
+        </div>
+      ) : null}
       <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
         <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
           Lesson done
@@ -291,19 +326,24 @@ function LessonDone({
           <Stat label="Days in a row" value={streak ? String(streak) : "1"} />
         </dl>
         <div className="flex w-full flex-col gap-3">
-          {/* Back to the road: the car drives on to the next stop, which
-              opens there (the one thing to do next). */}
-          <Button asChild size="lg" variant="ink">
+          {/* The one thing to do next: the road's own next stop (the
+              first not done, wherever the learner has been playing), so
+              this card, the road and the top bar agree. Back to the road
+              under it: the car drives on there. */}
+          {upNext ? (
+            <Button asChild size="lg" variant="ink">
+              <Link to={upNext.href} replace>
+                Next: {upNext.title}
+                <Icon icon={ArrowRightIcon} size={18} />
+              </Link>
+            </Button>
+          ) : null}
+          <Button asChild size="lg" variant={upNext ? "paper" : "ink"}>
             <Link to={exitTo} replace>
-              Continue
-              <Icon icon={ArrowRightIcon} size={18} />
+              Back to the road
+              {upNext ? null : <Icon icon={ArrowRightIcon} size={18} />}
             </Link>
           </Button>
-          {next ? (
-            <p className="m-0 -mt-1 text-[13.5px] text-ink-2">
-              Next on the road: {next.title}
-            </p>
-          ) : null}
           {mistakes > 0 ? (
             <Button asChild size="lg" variant="paper">
               <Link to="/theory/mistakes">Fix your mistakes ({mistakes})</Link>

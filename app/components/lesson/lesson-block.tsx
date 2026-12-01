@@ -60,6 +60,8 @@ export function LessonBlock({
   return (
     <section
       data-block={key}
+      // Focused (not tabbed to) when it arrives, so Tab goes on from here.
+      tabIndex={-1}
       // A review mixes lessons: each block takes its place in the session.
       style={{ order: index }}
       data-status={status}
@@ -68,7 +70,10 @@ export function LessonBlock({
       // Clear of the bar on top when Continue brings it up. The scroll
       // measures this element, so what moves as it arrives is the frame
       // inside it.
-      className={card ? "scroll-mt-[78px]" : "scroll-mt-[86px]"}
+      className={cn(
+        "outline-none",
+        card ? "scroll-mt-[78px]" : "scroll-mt-[86px]",
+      )}
     >
       <BlockContext value={blockScope}>
         <div

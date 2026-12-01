@@ -328,14 +328,27 @@
 }
 
 /*
- * While a verdict plays out, the block's picture stays in sight: on a small
- * phone the band under the answers would otherwise push the scene, which is
- * where the answer is being acted out, off the top of the screen.
+ * The picture is never pinned over the question: after Check the learner
+ * reads the question, their answer and the verdict together, the picture
+ * above them. On a wide screen a scene is capped so the question and its
+ * answers still fit on the first screen with it.
  */
-[data-judged] .scene-frame {
-  position: sticky;
-  top: 74px;
-  z-index: 5;
+@media (min-width: 640px) {
+  [data-block] .scene-frame {
+    width: 100%;
+    /* Height about the screen less the room a question needs (its words,
+       three answers, Check): for a scene about 3:2, that width. */
+    max-width: min(100%, max(460px, calc((100dvh - 420px) * 1.5)));
+    margin-inline: auto;
+  }
+}
+
+/*
+ * Taps are held back while the page glides to the next block, and a moment
+ * after: a thumb on its way down must not land on what slid under it.
+ */
+[data-gliding] main [data-block] {
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -47,7 +47,7 @@ import {
   useCamera,
   Vehicle,
 } from "./iso-stage";
-import { GRASS, KERB, LENGTH, PAVEMENT, TAR, WHITE } from "./street-art";
+import { GRASS, KERB, LENGTH, PAVEMENT, TAR, YELLOW } from "./street-art";
 import { headingsOf, useTracks } from "./use-tracks";
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six"];
@@ -343,7 +343,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
                 y1="60"
                 x2={FLAT.x + FLAT.w + 48}
                 y2="60"
-                stroke={WHITE}
+                stroke={YELLOW}
                 strokeWidth="2"
                 strokeDasharray="14 10"
               />
@@ -445,6 +445,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
           value={[s.gap]}
           disabled={counting || !active}
           thumbLabel="Distance behind the lorry"
+          valueText={(g) => `${Math.round(gapMetres(g))} metres, ${g} seconds`}
           onValueChange={([v]) => {
             if (v === undefined) return;
             setShown(null);
@@ -616,6 +617,7 @@ function Challenge({
           height={FLAT.h}
           yaw={YAW}
           crop={VIEW}
+          wet={surface === "wet"}
           label={
             played
               ? `With a gap of ${s.gap} seconds you ${inTime ? "stop before" : "hit"} the crate.`
@@ -629,7 +631,7 @@ function Challenge({
               y1="60"
               x2={FLAT.x + FLAT.w}
               y2="60"
-              stroke={WHITE}
+              stroke={YELLOW}
               strokeWidth="2"
               strokeDasharray="14 10"
             />
@@ -707,7 +709,7 @@ function Challenge({
               </span>
               <span className={cn("ml-auto", hit && "text-[#ff8a8f]")}>
                 {hit
-                  ? `${Math.round(stop.total - have)} m short`
+                  ? `${Math.round(stop.total) - Math.round(have)} m short`
                   : `${Math.round(have - stop.total)} m to spare`}
               </span>
             </>
@@ -737,6 +739,7 @@ function Challenge({
           value={[s.gap]}
           disabled={!active || s.phase !== "choosing" || Boolean(result)}
           thumbLabel="Your gap in seconds"
+          valueText={(g) => `${g} seconds, ${Math.round(gapMetres(g))} metres`}
           onValueChange={([v]) => {
             if (v === undefined) return;
             update({ ...s, gap: v });

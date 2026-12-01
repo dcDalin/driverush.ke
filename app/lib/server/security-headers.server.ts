@@ -16,12 +16,15 @@ import type { MiddlewareFunction } from "react-router";
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.posthog.com",
+  // 'wasm-unsafe-eval': the 3D scenes' model decoder (meshopt) is
+  // WebAssembly; it allows compiling WebAssembly only, not eval of strings.
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com https://*.posthog.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.posthog.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com http://127.0.0.1:54721 ws://127.0.0.1:54721",
+  // blob: and data: the 3D model loader reads a model's own pictures that way.
+  "connect-src 'self' blob: data: https://*.supabase.co wss://*.supabase.co https://*.posthog.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com http://127.0.0.1:54721 ws://127.0.0.1:54721",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "object-src 'none'",

@@ -28,7 +28,7 @@ export function LineArt({
       aria-label={label ?? line.name}
       className={cn(
         "inline-block h-auto rounded-soft align-middle",
-        size === "sm" ? "w-20" : "w-30",
+        size === "sm" ? "w-24" : "w-36",
       )}
     >
       <rect width="120" height="48" fill={TAR} />

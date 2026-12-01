@@ -8,6 +8,8 @@
  * Everything is in the scene's own units (a 400-wide picture) and seconds
  * into the loop.
  */
+import { judgedAt } from "./reaction";
+
 export const PERIOD = 15;
 
 /** How fast the road goes by under you, and how fast oncoming traffic closes. */
@@ -90,6 +92,18 @@ export function passFault(seconds: number): "line" | "traffic" | "ends" | null {
   const back = LORRY.front + ROAD_SPEED * PASS_SECONDS;
   if (!brokenBetween(CAR.rear, back, seconds)) return "ends";
   return null;
+}
+
+/**
+ * A press of Overtake at `seconds` into the strips' own animation: judged
+ * now, or a reaction time ago if that was a good pass (`reaction.ts`).
+ */
+export function judgePass(seconds: number) {
+  const judged = judgedAt(seconds, (t) => passFault(t) === null);
+  return {
+    at: judged.at,
+    fault: judged.good ? null : passFault(seconds),
+  };
 }
 
 /** A moment in the loop when the pass is good, for Show me. */

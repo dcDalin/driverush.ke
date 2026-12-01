@@ -15,6 +15,7 @@
  * Only questions still in the course count (`REVIEW_BLOCKS`, from the
  * catalog); a question the learner never met is never asked in a review.
  */
+import { skillById } from "~/content/theory/skills";
 import { isDue } from "~/lib/pelican-progress";
 
 import type { BlockName } from "./block-types";
@@ -169,10 +170,20 @@ export function pickRoadTest(
   lessonIds: readonly string[],
   seed: number,
   size = ROAD_TEST_SIZE,
+  /**
+   * The chapter whose test it is: a question a lesson mixes in from
+   * another chapter (its skills all taught elsewhere) is left out, so a
+   * chapter's test only asks what the chapter teaches.
+   */
+  chapterId?: string,
 ): ReviewBlock[] {
+  const ours = (b: ReviewBlock) =>
+    !chapterId ||
+    b.skills.length === 0 ||
+    b.skills.some((id) => skillById(id)?.chapter === chapterId);
   const byLesson = lessonIds.map((id) =>
     shuffled(
-      index.filter((b) => b.lesson === id),
+      index.filter((b) => b.lesson === id && ours(b)),
       `${seed}:${id}`,
     ),
   );

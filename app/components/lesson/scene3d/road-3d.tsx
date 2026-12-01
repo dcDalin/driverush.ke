@@ -82,6 +82,15 @@ export default function Road3D(props: Props) {
   const [tier] = React.useState(deviceTier);
   // The slice of the road on screen, in CSS pixels down the road's frame.
   const [slice, setSlice] = React.useState({ top: 0, height: 0, width: 0 });
+  // It fades in over the road's drawing, a crossfade rather than a swap.
+  const [shown, setShown] = React.useState(false);
+  const live = React.useCallback(
+    (on: boolean) => {
+      setShown(on);
+      onLive(on);
+    },
+    [onLive],
+  );
   React.useEffect(() => () => onLive(false), [onLive]);
   React.useEffect(() => {
     let frame = 0;
@@ -125,13 +134,15 @@ export default function Road3D(props: Props) {
       style={{
         height: slice.height || "100%",
         transform: `translateY(${slice.top.toFixed(1)}px)`,
+        opacity: shown ? 1 : 0,
+        transition: "opacity 500ms ease",
       }}
     >
       {slice.height > 0 ? (
         <Canvas
           orthographic
           frameloop="demand"
-          shadows={tier === "high" ? "soft" : false}
+          shadows={tier === "high" ? "percentage" : false}
           camera={{ manual: true, near: 1, far: 8000 }}
           dpr={tier === "high" ? [1, 2] : [1, 1.5]}
           gl={{ antialias: true, alpha: true }}
@@ -171,7 +182,7 @@ export default function Road3D(props: Props) {
               sponsor={props.sponsor}
               tier={tier}
             />
-            <Ready onLive={onLive} />
+            <Ready onLive={live} />
           </React.Suspense>
         </Canvas>
       ) : null}

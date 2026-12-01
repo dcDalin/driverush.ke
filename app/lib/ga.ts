@@ -84,6 +84,7 @@ var nv=navigator;if(nv.webdriver)return;
 if(/headless|[^u]bot\\b|crawl|spider|lighthouse|pagespeed|puppeteer|playwright|phantomjs|selenium/i.test(nv.userAgent))return;
 try{if(nv.userAgentData&&nv.userAgentData.brands.some(function(b){return /headless/i.test(b.brand)}))return;}catch(e){}
 if(/^\\/tools(\\/|$)/.test(l.pathname))return;
+if(!dbg&&/^(localhost|127\\.|\\[::1\\]|0\\.0\\.0\\.0)/.test(l.hostname))return;
 var kp=new URLSearchParams();q.forEach(function(v,k){if(K.indexOf(k)>=0)kp.append(k,v)});P.path=l.pathname+(kp.toString()?'?'+kp.toString():'');
 function go(){try{
 w.dataLayer=w.dataLayer||[];

@@ -100,11 +100,13 @@ function draw(
 }
 
 export type GroundLayer = {
-  /** The moving element: where it is now gives where the layer is. */
+  /** The element: where it is now gives where the layer is. */
   el: SVGGraphicsElement;
   canvas: HTMLCanvasElement;
   /** Its box in its own units (before it moves). */
   box: { x: number; y: number; w: number; h: number };
+  /** Paint on a raised block: its height, placed by its parent. */
+  z?: number;
 };
 
 export type GroundPicture = {
@@ -114,6 +116,46 @@ export type GroundPicture = {
   stamp: string;
 };
 
+/** The paint a picture of the drawing needs, read off the live page. */
+const PAINT = [
+  "fill",
+  "stroke",
+  "stroke-width",
+  "stroke-dasharray",
+  "stroke-linecap",
+  "opacity",
+  "fill-opacity",
+  "stroke-opacity",
+  "display",
+  "visibility",
+] as const;
+
+/**
+ * Copies each element's computed paint onto its copy, so paint set by a
+ * class or an animation (a lamp lit by CSS, a line coloured by a class)
+ * is in the picture too. A fill that points at a pattern is pointed at it
+ * by name again (the computed value carries the page's address).
+ */
+export function inlinePaint(source: Element, copy: Element) {
+  const from = [source, ...source.querySelectorAll("*")];
+  const to = [copy, ...copy.querySelectorAll("*")];
+  if (from.length !== to.length) return;
+  for (let i = 0; i < from.length; i += 1) {
+    const live = from[i]!;
+    const el = to[i]!;
+    if (!(live instanceof SVGElement)) continue;
+    const style = getComputedStyle(live);
+    let css = "";
+    for (const name of PAINT) {
+      let value = style.getPropertyValue(name);
+      if (!value) continue;
+      value = value.replace(/url\(["']?[^"')]*#([^"')]+)["']?\)/g, "url(#$1)");
+      css += `${name}:${value};`;
+    }
+    el.setAttribute("style", css + (el.getAttribute("style") ?? ""));
+  }
+}
+
 /** What of the ground is drawn, without its uprights: changes mean a new picture. */
 export function groundStamp(ground: SVGGElement): string {
   const copy = ground.cloneNode(true) as Element;
@@ -121,9 +163,20 @@ export function groundStamp(ground: SVGGElement): string {
   return copy.innerHTML;
 }
 
+/** A box grown on every side (a line's box has no height of its own). */
+function padded(b: DOMRect, by: number) {
+  return {
+    x: b.x - by,
+    y: b.y - by,
+    w: b.width + by * 2,
+    h: b.height + by * 2,
+  };
+}
+
 /**
  * The flat `width` by `height` of a stage, from above, at `scale` canvas
- * pixels to a unit, with its moving parts as layers of their own.
+ * pixels to a unit, with its moving parts, and the paint on its raised
+ * blocks, as layers of their own.
  */
 export async function pictureGround(
   svg: SVGSVGElement,
@@ -133,39 +186,63 @@ export async function pictureGround(
   scale: number,
 ): Promise<GroundPicture> {
   const defs = await patternsOf(svg);
+  // Paint on raised blocks: laid on the block's top in 3D, not under it.
+  const tops = [...ground.querySelectorAll("[data-on-top]")].filter(
+    (el) =>
+      !el.closest("[data-upright]") &&
+      !el.parentElement?.closest("[data-on-top]"),
+  ) as SVGGElement[];
   // The moving parts that are ground (not only uprights inside them).
   const live = [...ground.querySelectorAll("g")].filter(
     (el) =>
       !el.closest("[data-upright]") &&
+      !el.closest("[data-on-top]") &&
       moving(el) &&
       !el.parentElement?.closest("g[data-live-layer]"),
   ) as SVGGElement[];
   live.forEach((el, i) => el.setAttribute("data-live-layer", String(i)));
   try {
     const copy = ground.cloneNode(true) as Element;
-    strip(copy, (el) => el.hasAttribute("data-live-layer"));
+    inlinePaint(ground, copy);
+    strip(
+      copy,
+      (el) =>
+        el.hasAttribute("data-live-layer") || el.hasAttribute("data-on-top"),
+    );
     const stamp = copy.innerHTML;
+    // Grass under anything the scene leaves undrawn (a strip on a bigger
+    // slab), as the drawing's slab would be.
+    const under = `<rect x="0" y="0" width="${width}" height="${height}" fill="url(#ls-grass) #177a2e" style="fill:url(#ls-grass) #177a2e"/>`;
     const base = await draw(
-      defs + copy.innerHTML,
+      defs + under + copy.innerHTML,
       { x: 0, y: 0, w: width, h: height },
       scale,
     );
     const layers: GroundLayer[] = [];
-    for (const el of live) {
+    const take = async (el: SVGGElement, z?: number) => {
       const part = el.cloneNode(true) as Element;
+      inlinePaint(el, part);
       part.removeAttribute("transform");
-      part.removeAttribute("style");
       part.removeAttribute("class");
+      // Keep its paint, not its movement.
+      const style = part.getAttribute("style") ?? "";
+      part.setAttribute(
+        "style",
+        style.replace(/(^|;)\s*(transform|animation)[^;]*;?/g, "$1"),
+      );
       strip(part, () => false);
-      if (!part.innerHTML.trim()) continue;
+      if (!part.innerHTML.trim()) return;
       const bbox = el.getBBox();
-      if (bbox.width < 1 || bbox.height < 1) continue;
-      const box = { x: bbox.x, y: bbox.y, w: bbox.width, h: bbox.height };
+      if (bbox.width < 0.5 && bbox.height < 0.5) return;
+      const box = padded(bbox, 3);
       // Long strips are drawn less sharply, to stay inside a texture.
       const fit = Math.min(scale, 4096 / Math.max(box.w, box.h));
       const canvas = await draw(defs + part.outerHTML, box, fit);
-      layers.push({ el, canvas, box });
-    }
+      layers.push({ el, canvas, box, z });
+    };
+    for (const el of live) await take(el);
+    for (const el of tops)
+      await take(el, Number(el.getAttribute("data-on-top")) || 0);
     return { base, layers, stamp };
   } finally {
     live.forEach((el) => el.removeAttribute("data-live-layer"));

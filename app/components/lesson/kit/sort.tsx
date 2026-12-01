@@ -38,6 +38,8 @@ type SortState = {
   lastMiss: number | null;
   /** Bins tried for the item in hand and found wrong: not to be tried again. */
   ruled?: string[];
+  /** This attempt's own order of the items (kept with the answers). */
+  seed?: string;
 };
 
 export function Sort({
@@ -54,22 +56,24 @@ export function Sort({
   const block = useBlock();
   const items = partsOf(children, Item);
   const prompt = promptOf(children, [Item]);
-  const order = React.useMemo(
-    () =>
-      seededShuffle(
-        items.map((_, i) => i),
-        id,
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [id, items.length],
-  );
   const [state, setState] = React.useState<SortState>(
     () =>
       (block.savedState as SortState | undefined) ?? {
         placed: [],
         mistakes: 0,
         lastMiss: null,
+        // A new order each attempt, so the bins are read, not remembered.
+        seed: Math.random().toString(36).slice(2, 8),
       },
+  );
+  const order = React.useMemo(
+    () =>
+      seededShuffle(
+        items.map((_, i) => i),
+        `${id}:${state.seed ?? ""}`,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [id, items.length, state.seed],
   );
   const settled = block.settled;
   const current = settled
@@ -98,7 +102,7 @@ export function Sort({
           why: whyWith(
             why,
             <WhyAnswers
-              title="Tap any one to see where it goes, and why."
+              title="Choose any one to see where it goes, and why."
               answers={items.map((item) => ({
                 label: item.props.children,
                 correct: true,
@@ -156,7 +160,9 @@ export function Sort({
           <div
             key={`${current}-${state.mistakes}`}
             className={cn(
-              "rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-xs",
+              // Room for two lines always: a card that wraps does not push
+              // the buttons under it.
+              "flex min-h-[5.5rem] items-center justify-center rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-xs",
               state.lastMiss === current
                 ? "dr-shake border-danger-line"
                 : "dr-pop",
@@ -164,11 +170,6 @@ export function Sort({
           >
             {items[current]?.props.children}
           </div>
-          {missed?.props.because ? (
-            <p className="m-0 rounded-soft bg-danger-soft px-3 py-2 text-[15px] text-danger-strong">
-              {missed.props.because}
-            </p>
-          ) : null}
           <div
             className={cn(
               "grid gap-3",
@@ -198,6 +199,16 @@ export function Sort({
               );
             })}
           </div>
+          {/* Why the last try was wrong: under the buttons, so they never
+              move under a thumb as it appears. */}
+          {missed?.props.because ? (
+            <p
+              aria-live="polite"
+              className="m-0 rounded-soft bg-danger-soft px-3 py-2 text-[15px] text-danger-strong"
+            >
+              {missed.props.because}
+            </p>
+          ) : null}
         </div>
       ) : null}
       <div

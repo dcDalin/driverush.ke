@@ -16,7 +16,7 @@ import type { HotspotSceneName } from "~/lib/lesson/hotspot-scenes";
 
 import {
   Block,
-  liftOf,
+  OnTop,
   Stand,
   Thing,
   useCamera,
@@ -34,19 +34,6 @@ import {
 
 /** A kerb's height, on the flat's units. */
 const KERB_Z = 2.2;
-
-/** Draws its children on top of a raised part of the ground, `z` high. */
-function OnTop({ z, children }: { z: number; children: React.ReactNode }) {
-  const cam = useCamera();
-  const [x, y] = liftOf(cam, z);
-  return (
-    <g
-      transform={`translate(${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100})`}
-    >
-      {children}
-    </g>
-  );
-}
 
 /** A board on two legs, its face to you. */
 function Board({

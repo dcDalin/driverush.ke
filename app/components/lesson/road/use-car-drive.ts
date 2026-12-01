@@ -153,12 +153,19 @@ export function useCarDrive({
 
     let frame = 0;
     let began = 0;
+    // A tap anywhere skips the drive: the car is at its stop at once.
+    let skip = false;
+    const skipIt = () => {
+      skip = true;
+    };
+    window.addEventListener("pointerdown", skipIt, { passive: true });
+    window.addEventListener("keydown", skipIt);
     // A beat to see where the car is, then it pulls away.
     const wait = window.setTimeout(() => {
       callbacks.current.onDepart?.();
       const tick = (now: number) => {
         if (!began) began = now;
-        const t = Math.min(1, (now - began) / duration);
+        const t = skip ? 1 : Math.min(1, (now - began) / duration);
         const pose = poseAt(road, start + distance * driveEase(t));
         place(car, pose);
         look(pose.y, false);
@@ -176,10 +183,12 @@ export function useCarDrive({
         callbacks.current.onArrive?.(crossed);
       };
       frame = requestAnimationFrame(tick);
-    }, 700);
+    }, 300);
 
     return () => {
       window.clearTimeout(wait);
+      window.removeEventListener("pointerdown", skipIt);
+      window.removeEventListener("keydown", skipIt);
       cancelAnimationFrame(frame);
       window.removeEventListener("wheel", letGo);
       window.removeEventListener("touchmove", letGo);

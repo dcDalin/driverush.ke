@@ -18,10 +18,10 @@ confirm:
 </TrafficLights>
 
 <Choice id="red-amber-moves" skills="traffic-lights" why="RED and AMBER together also mean STOP. They only alert the driver to get ready (handbook, p. 42).">
-  Red and amber came on together. What did the car do?
-  <Option correct because="Red and amber still mean stop. They only tell you green is next.">It stayed behind the line</Option>
-  <Option because="Look again: the car did not move until green. Red and amber still mean stop.">It moved off</Option>
-  <Option because="It was already stopped. Red and amber tell it to get ready, not to back away.">It reversed a little</Option>
+  You are stopped at a red light. Now red and amber show together. What do you do?
+  <Option correct because="Red and amber still mean stop. They only tell you green is next: get ready.">Stay behind the line, and get ready</Option>
+  <Option because="Red and amber still mean stop. Wait for green.">Move off, since green comes next</Option>
+  <Option because="You are already stopped. Red and amber tell you to get ready, not to back away.">Reverse a little</Option>
 </Choice>
 
 **Red**: stop. **Red and amber**: still stop, and get ready. **Green**: go, if the road is clear.
@@ -54,13 +54,13 @@ confirm:
 </TrafficLights>
 
 <TrafficLights id="amber-close" skills="amber-light" distance="close" why="AMBER means STOP at the line (handbook, p. 42). At 50 km/h a car stops in about 24 m, so from 30 m there is still room.">
-  Same road, same speed. This time the light turns amber when you are 30 m from the line. It feels too late to stop. Is it?
+  You're doing 50 in town. The light turns amber when you are 30 m from the line. It feels too late to stop. Brake, or keep going?
 </TrafficLights>
 
 <Choice id="blocked-green" skills="traffic-lights" why="GREEN means you may go on if the road is clear (handbook, p. 42). A junction you cannot leave is not clear.">
   Your light is green, but the traffic ahead is stuck. If you go, you will stop in the middle of the junction. What do you do?
   <Option correct>Wait behind the line until there is room on the other side</Option>
-  <Option because="Green means go if the road is clear. It is not: you would block the cross road when its light changes.">Go: green means go</Option>
+  <Option because="Green means go if the road is clear. It is not: you would block the cross road when its light changes.">Go: green means go, and the queue will move before the lights change</Option>
   <Option because="The horn does not make room. Wait behind the line.">Hoot until they move</Option>
 </Choice>
 

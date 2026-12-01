@@ -28,10 +28,12 @@ import {
 import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
+import { Prompt } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { Block, IsoStage, picturesOf, Thing, Vehicle } from "./iso-stage";
-import { GRASS, KERB, PAVEMENT, TAR, WHITE } from "./street-art";
+import { GRASS, KERB, PAVEMENT, SceneFlag, TAR, YELLOW } from "./street-art";
+import { useTracks } from "./use-tracks";
 
 type Mode = "explore" | "conditions" | "challenge";
 
@@ -49,6 +51,65 @@ type LabState = {
 
 const SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100];
 const ROAD_METRES = 110;
+
+/** The car and the matatu at full size, as the 3D picture draws them. */
+const SCALE = 1;
+/** Scene units a metre: the 110 m the lab measures over 392 units. */
+const U = 392 / ROAD_METRES;
+/** Your car's nose at the start, where every distance is measured from. */
+const ORIGIN = 36;
+const CAR_HALF = (39.1 * SCALE) / 2;
+const MATATU_HALF = (49.1 * SCALE) / 2;
+const MATATU_REAR = (hazardAt: number) => ORIGIN + hazardAt * U;
+/** Your car standing at the start, in its lane. */
+const PARKED = [
+  { t: 0, x: ORIGIN - CAR_HALF, y: 29, r: 0 },
+  { t: 1, x: ORIGIN - CAR_HALF, y: 29, r: 0 },
+];
+
+/**
+ * The stop as a track: `speed` km/h through `thinking` metres, then braking
+ * evenly to rest after `braking` more; when that is past the matatu
+ * (`hazardAt` metres), it stops against it and `crashAt` says when.
+ */
+function driveOut(
+  speed: number,
+  thinking: number,
+  braking: number,
+  hazardAt: number,
+) {
+  const v = speed / 3.6;
+  const react = thinking / v;
+  const decel = (v * v) / (2 * braking);
+  const stopAfter = react + v / decel;
+  const limit = hazardAt ? hazardAt : Infinity;
+  const track: { t: number; x: number; y: number; r: number }[] = [];
+  let crashAt: number | null = null;
+  const step = 1 / 30;
+  for (let t = 0; ; t += step) {
+    const done = t >= stopAfter;
+    const time = Math.min(t, stopAfter);
+    let d =
+      time <= react
+        ? v * time
+        : thinking + v * (time - react) - 0.5 * decel * (time - react) ** 2;
+    if (d >= limit) {
+      d = limit;
+      crashAt ??= Math.round(t * 100) / 100;
+    }
+    track.push({
+      t: Math.round(t * 100) / 100,
+      x: Math.round((ORIGIN - CAR_HALF + d * U) * 100) / 100,
+      y: 29,
+      r: 0,
+    });
+    if (done || crashAt !== null) break;
+  }
+  // A beat at rest, so the end shows before anything moves on.
+  const last = track.at(-1)!;
+  track.push({ ...last, t: Math.round((last.t + 0.6) * 100) / 100 });
+  return { track, seconds: last.t + 0.6, crashAt };
+}
 
 /**
  * The road is laid out on the flat as the drawing from above was (400 by
@@ -106,7 +167,7 @@ function Ground() {
         y1="35"
         x2={left + FLAT.w}
         y2="35"
-        stroke={WHITE}
+        stroke={YELLOW}
         strokeDasharray="12 10"
         strokeWidth="2"
       />
@@ -135,11 +196,17 @@ export function StoppingDistanceLab({
   mode = "explore",
   hazardAt = 30,
   why,
+  children,
 }: {
   id: string;
   mode?: Mode;
   hazardAt?: number;
   why?: string;
+  /**
+   * The question, as the four-second lab takes it: so the block reads on
+   * its own in a road test or Review, away from the lesson around it.
+   */
+  children?: React.ReactNode;
 }) {
   const block = useBlock();
   const [s, setS] = React.useState<LabState>(
@@ -282,14 +349,31 @@ export function StoppingDistanceLab({
   const locked = !active || Boolean(result) || s.phase !== "trying";
   const show = s.braked || block.settled;
 
+  // The stop, driven out: steady through the thinking distance, then
+  // braking to rest, or into the matatu when the stop is longer than the gap.
+  const drive = React.useMemo(
+    () => driveOut(s.speed, stop.thinking, stop.braking, hazardAt),
+    [s.speed, stop.thinking, stop.braking, hazardAt],
+  );
+  const tracks = useTracks(
+    { you: show ? drive.track : PARKED },
+    {
+      duration: show ? drive.seconds : 1,
+      run: `${s.speed}-${s.surface}-${s.tyres}-${show}-${s.tried.length}-${s.misses}`,
+      finished: block.settled && !s.braked,
+    },
+  );
+
   return (
     <div className="flex flex-col gap-4">
+      {children ? <Prompt>{children}</Prompt> : null}
       <div className="rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
         <IsoStage
           width={FLAT.w}
           height={FLAT.h}
           yaw={YAW}
           crop={VIEW}
+          wet={s.surface === "wet"}
           label={
             show
               ? `At ${s.speed} km/h the car travels ${Math.round(stop.thinking)} metres while you react and ${Math.round(stop.braking)} metres while it brakes.`
@@ -299,46 +383,55 @@ export function StoppingDistanceLab({
           <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
             <Ground />
             <Roadside />
-            {/* the matatu */}
+            {/* the matatu, `hazardAt` metres beyond your nose */}
             {mode === "challenge" || hazardAt ? (
               <g
-                transform={`translate(${(hazardAt / ROAD_METRES) * 400 + 8} 22)`}
+                transform={`translate(${MATATU_REAR(hazardAt) + MATATU_HALF} 29)`}
               >
-                <g transform="translate(17 8) scale(0.8)">
+                <g transform={`scale(${SCALE})`}>
                   <Vehicle name="matatu" heading={0} braking />
                 </g>
               </g>
             ) : null}
+            {/* the bars, in your lane from your nose: grey while you
+                react, red while the brakes work */}
             {show ? (
               <g>
                 <rect
                   key={`t-${s.speed}-${s.surface}-${s.tyres}`}
                   className="lab-bar"
-                  x="8"
-                  y="38"
+                  x={ORIGIN}
+                  y="24"
                   height="10"
-                  width={(stop.thinking / ROAD_METRES) * 392}
-                  fill="#9aa0a6"
+                  width={stop.thinking * U}
+                  fill="#c9ced4"
+                  stroke="#ffffff"
+                  strokeWidth="1.2"
                 />
                 <rect
                   key={`b-${s.speed}-${s.surface}-${s.tyres}`}
                   className="lab-bar lab-bar-late"
-                  x={8 + (stop.thinking / ROAD_METRES) * 392}
-                  y="38"
+                  x={ORIGIN + stop.thinking * U}
+                  y="24"
                   height="10"
-                  width={(stop.braking / ROAD_METRES) * 392}
+                  width={stop.braking * U}
                   fill="#e5484d"
+                  stroke="#ffffff"
+                  strokeWidth="1.2"
                 />
               </g>
             ) : null}
-            {/* your car */}
-            <g transform="translate(8 22)">
-              <g transform="translate(13 7) scale(0.76)">
-                <Vehicle name="you" heading={0} />
+            {/* your car: it drives the stop out along the bars */}
+            <g ref={tracks.bind("you")} style={tracks.rest("you")}>
+              <g transform={`scale(${SCALE})`}>
+                <Vehicle name="you" {...tracks.facing("you")} />
               </g>
             </g>
           </g>
         </IsoStage>
+        {show && drive.crashAt !== null ? (
+          <SceneFlag delay={Math.round(drive.crashAt * 1000)}>Crash</SceneFlag>
+        ) : null}
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
           {show ? (
             <>
@@ -360,7 +453,10 @@ export function StoppingDistanceLab({
               </span>
             </>
           ) : (
-            <span>Matatu {hazardAt} m ahead. Wet road.</span>
+            <span>
+              Matatu {hazardAt} m ahead.
+              {s.surface === "wet" ? " Wet road." : " Dry road."}
+            </span>
           )}
         </div>
       </div>
@@ -379,6 +475,7 @@ export function StoppingDistanceLab({
           value={[s.speed]}
           disabled={locked && mode === "challenge"}
           thumbLabel="Speed in km/h"
+          valueText={(v) => `${v} kilometres an hour`}
           onValueChange={([v]) => {
             if (v === undefined) return;
             update({

@@ -4,7 +4,8 @@
  *   - signed in: keeps progress on the account (`~/lib/progress/sync`);
  *   - signed out after being signed in: clears the phone and reloads, so the
  *     next person starts clean;
- *   - a guest: once per visit, a quiet toast that their progress is not saved,
+ *   - a guest: once per visit, a quiet toast that their progress lasts
+ *     the visit (never during a lesson: it waits for the road),
  *     the first time they make some (or at once if progress from before
  *     accounts is waiting), with a button that opens the sign-in sheet.
  */
@@ -117,8 +118,14 @@ export function ProgressSync() {
     const start = snapshot();
     const timer = window.setInterval(() => {
       if (snapshot() === start) return;
+      // Never in the middle of a lesson, a review or a road test: it would
+      // cover the lesson's bar at the first moment of delight. It waits
+      // for the road, or any other page.
+      if (/^\/theory\/./.test(window.location.pathname)) return;
       window.clearInterval(timer);
-      nudge("Your progress is not saved. Sign in to keep it.");
+      // True to the rule (`guest-visit.ts`): a guest's progress lasts the
+      // visit.
+      nudge("Saved on this device for this visit. Sign in to keep it.");
     }, WATCH_EVERY_MS);
     return () => window.clearInterval(timer);
   }, [session.status, show]);

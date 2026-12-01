@@ -186,6 +186,16 @@ describe("a road test", () => {
     ]);
   });
 
+  it("leaves out what a lesson mixes in from another chapter", () => {
+    const mixed: ReviewBlock[] = [
+      q("l", "own", ["four-second-rule"]),
+      q("l", "both", ["four-second-rule", "amber-light"]),
+      q("l", "mix", ["amber-light"]),
+    ];
+    const picked = pickRoadTest(mixed, ["l"], 1, 10, "speed-and-space");
+    expect(picked.map((b) => b.block).sort()).toEqual(["both", "own"]);
+  });
+
   it("takes ten from a big chapter, lessons in turn", () => {
     const big: ReviewBlock[] = Array.from({ length: 4 }, (_, l) =>
       Array.from({ length: 6 }, (_, n) => q(`l${l}`, `${n}`, ["s"])),

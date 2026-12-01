@@ -61,7 +61,8 @@ import {
   useCamera,
   Vehicle,
 } from "./iso-stage";
-import { GRASS, KERB, PAVEMENT, SceneFlag, TAR, WHITE } from "./street-art";
+import { REVEAL_AFTER } from "./scene-choice";
+import { GRASS, KERB, PAVEMENT, SceneFlag, TAR, YELLOW } from "./street-art";
 import { headingsOf, useTracks } from "./use-tracks";
 
 // ---- the signal head ------------------------------------------------------
@@ -195,6 +196,13 @@ function runHeadings(id: "you" | "matatu"): number[] {
 }
 
 /** The light on its post, its lamps to you. */
+/** Each lamp's light, as `traffic-lights.css` colours it. */
+const LAMP_FILL: Record<Lamp, string> = {
+  red: "#ff4d4f",
+  amber: "#ffb224",
+  green: "#3dd68c",
+};
+
 function Post({ lamps }: { lamps: readonly Lamp[] }) {
   const cam = useCamera();
   const tall = 34 * cam.rise;
@@ -205,17 +213,33 @@ function Post({ lamps }: { lamps: readonly Lamp[] }) {
       <g transform={`translate(-6.5 ${round(-tall - 26, 2)})`}>
         <rect width="13" height="28" rx="3" fill="#16181c" />
         <rect x="11" width="2" height="28" rx="1" fill="#0b0c0e" />
-        {LAMP_ORDER.map((lamp, i) => (
-          <circle
-            key={lamp}
-            cx="6.5"
-            cy={5.5 + i * 8.5}
-            r="3.2"
-            className="tl-lamp"
-            data-lamp={lamp}
-            data-on={lamps.includes(lamp)}
-          />
-        ))}
+        {LAMP_ORDER.map((lamp, i) => {
+          const on = lamps.includes(lamp);
+          // The colour is on the lamp itself, not only in CSS: the 3D
+          // picture draws this as an image, where page CSS does not reach.
+          return (
+            <g key={lamp}>
+              {on ? (
+                <circle
+                  cx="6.5"
+                  cy={5.5 + i * 8.5}
+                  r="5.4"
+                  fill={LAMP_FILL[lamp]}
+                  opacity="0.35"
+                />
+              ) : null}
+              <circle
+                cx="6.5"
+                cy={5.5 + i * 8.5}
+                r="3.2"
+                fill={on ? LAMP_FILL[lamp] : "#3a3d44"}
+                className="tl-lamp"
+                data-lamp={lamp}
+                data-on={on}
+              />
+            </g>
+          );
+        })}
       </g>
     </Stand>
   );
@@ -306,7 +330,8 @@ function Ground() {
         fill={PAVEMENT}
         side={KERB}
       />
-      <g stroke={WHITE} strokeWidth="2">
+      {/* centre lines: yellow, as on two-way roads */}
+      <g stroke={YELLOW} strokeWidth="2">
         <line x1={left} y1="75" x2="270" y2="75" strokeDasharray="14 10" />
         <line x1="342" y1="75" x2={right} y2="75" strokeDasharray="14 10" />
         <line x1="306" y1={far} x2="306" y2="40" strokeDasharray="10 8" />
@@ -460,8 +485,9 @@ function Road({
         <SignalHead
           lamps={lamps}
           size="md"
-          // Smaller on a phone, so the cross road shows beside it.
-          className="absolute top-2 right-2 origin-top-right shadow-md max-sm:scale-[0.62]"
+          // On a phone, smaller and over the far verge's houses at the top
+          // left, clear of the junction and of your lane.
+          className="absolute top-2 right-2 origin-top-right shadow-md max-sm:right-auto max-sm:left-2 max-sm:origin-top-left max-sm:scale-[0.5]"
         />
       ) : null}
     </div>
@@ -629,14 +655,25 @@ function AmberTask({
     }),
     score: trueFalseScore,
     reveal: SAID[distance][right],
+    // The verdict lands once the car has met the light; two answers, so a
+    // wrong one is shown up rather than retried.
+    revealAfter: REVEAL_AFTER,
+    choices: 2,
   });
   // The car drives up once, the first time the block is met.
   const [arrives] = React.useState(
     () => block.active && block.savedState === undefined,
   );
 
-  const answered = q.phase === "right" || q.phase === "wrong";
-  const call = q.phase === "revealed" ? right : answered ? q.answer : null;
+  const answered =
+    q.phase === "right" || q.phase === "wrong" || q.phase === "watching";
+  // Show me plays the right call; a wrong call stays on screen as it lands.
+  const call =
+    q.phase === "revealed" && (q.shown || q.answer === null)
+      ? right
+      : answered || q.phase === "revealed"
+        ? q.answer
+        : null;
   const shown = call ?? (block.settled ? right : null);
   const scene = amberScene(
     distance,
@@ -662,7 +699,8 @@ function AmberTask({
   return (
     <div className="flex flex-col gap-4">
       <Road
-        key={`${q.phase}-${q.misses}`}
+        // One run per Check: the verdict landing does not restart it.
+        key={`${q.phase === "answering" ? "idle" : "play"}-${q.checks}`}
         run={scene.run}
         still={scene.still}
         measure={shown === null ? AMBER_AT[distance] : undefined}

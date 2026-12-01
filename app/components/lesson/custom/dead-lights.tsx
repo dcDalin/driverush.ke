@@ -22,11 +22,16 @@ import {
   goodMoment,
   JUNCTION,
   PERIOD,
-  stillMoving,
   YOU,
   YOUR_LINE,
 } from "~/lib/lesson/dead-lights";
-import { chooseRun, goLoop, yourMove } from "~/lib/lesson/dead-lights-physics";
+import {
+  chooseRun,
+  goLoop,
+  seenMoving,
+  yourMove,
+} from "~/lib/lesson/dead-lights-physics";
+import { judgedAt } from "~/lib/lesson/reaction";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
@@ -191,9 +196,12 @@ const pave = (x: number, y: number, w: number, h: number) => (
 function Crossroads({
   children,
   near,
+  onSettled,
 }: {
   children?: React.ReactNode;
   near?: React.ReactNode;
+  /** The picture is final (3D up, or not coming): a timing task may start. */
+  onSettled?: (settled: boolean) => void;
 }) {
   const P = 12;
   return (
@@ -202,6 +210,7 @@ function Crossroads({
       height={H}
       yaw={YAW}
       top={56}
+      onSettled={onSettled}
       label="A crossroads from above. Every traffic light is dark. Your car comes up from the bottom of the picture."
     >
       <rect width={W} height={H} fill={GRASS} />
@@ -350,6 +359,12 @@ const DRAWN = [...ACTORS].sort(
   (a, b) => DRAW_ORDER.indexOf(a.id) - DRAW_ORDER.indexOf(b.id),
 );
 
+/** The others the learner can see moving at `t`, as the feedback names them. */
+function whoMoves(t: number) {
+  const seen = seenMoving(t);
+  return ACTORS.filter((a) => (seen as readonly string[]).includes(a.id));
+}
+
 function names(list: readonly { name: string }[]): string {
   const all = list.map((a, i) => (i === 0 ? a.name : a.name.toLowerCase()));
   if (all.length < 2) return `${all[0] ?? "Someone"} was`;
@@ -370,7 +385,7 @@ function GoMoments() {
     run: "moments",
     startAt: t,
   });
-  const moving = stillMoving(t);
+  const moving = whoMoves(t);
   return (
     <div className="flex flex-col gap-3 border-t border-line pt-4">
       <p className="m-0 text-[14px] font-bold text-ink">
@@ -397,6 +412,7 @@ function GoMoments() {
         step={0.1}
         value={[t]}
         thumbLabel="The moment, in seconds"
+        valueText={(v) => `${v.toFixed(1)} seconds in`}
         onValueChange={([v]) => {
           if (v !== undefined) setT(v);
         }}
@@ -442,11 +458,13 @@ function GoTask({
   const over = s.phase === "done" || block.settled;
   const sheet = React.useMemo(() => whyWith(why, <GoMoments />), [why]);
 
+  // The others only start once the picture is final, and from the start.
+  const [settled, setSettled] = React.useState(false);
   const loop = useTracks(LOOP, {
     duration: PERIOD,
     loop: true,
-    paused: over || s.phase !== "waiting" || !active,
-    run: `${run}-${over}`,
+    paused: over || s.phase !== "waiting" || !active || !settled,
+    run: `${run}-${over}-${settled}`,
     startAt: over ? GOOD : 0,
   });
   const mine = yourMove(over ? "done" : s.phase);
@@ -460,7 +478,11 @@ function GoTask({
   );
 
   const go = React.useCallback(() => {
-    const moving = stillMoving(loop.now());
+    if (!settled) return;
+    // Judged at the moment drawn (the loop's own animation), with a
+    // reaction time's grace (`reaction.ts`).
+    const judged = judgedAt(loop.now(), (at) => seenMoving(at).length === 0);
+    const moving = judged.good ? [] : whoMoves(loop.now());
     setPressed(true);
     if (moving.length === 0) {
       cue(sound, "correct");
@@ -488,7 +510,7 @@ function GoTask({
     const next = { misses: s.misses + 1, phase: "wrong" as const };
     setS(next);
     save(next);
-  }, [loop, s, sound, save, complete, sheet]);
+  }, [loop, s, sound, save, complete, sheet, settled]);
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -543,6 +565,7 @@ function GoTask({
     <div className="flex flex-col gap-4">
       <Frame>
         <Crossroads
+          onSettled={setSettled}
           near={
             <g ref={you.bind("you")} style={you.rest("you")}>
               <Vehicle name="you" {...you.facing("you")} />

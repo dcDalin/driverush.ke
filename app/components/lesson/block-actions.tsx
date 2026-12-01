@@ -17,6 +17,7 @@ import { Button } from "~/components/ui/button";
 import type { BlockResult } from "~/lib/lesson/theory-store";
 import { cn } from "~/lib/utils";
 
+import { glideTo } from "./block-runner";
 import { type Feel, useFeel } from "./feel";
 import { ActionsContext, type Footer } from "./lesson-runtime";
 import { whyWith } from "./why";
@@ -110,13 +111,20 @@ export function BlockActions({
     before.current = landed;
     const el = strip.current;
     if (!landed || !el) return;
+    // The keyboard goes to the verdict's main button (Continue, Try again),
+    // unless something else has focus on purpose (a sheet, a field).
+    const focused = document.activeElement;
+    if (
+      !focused ||
+      focused === document.body ||
+      el.closest("[data-block]")?.contains(focused)
+    ) {
+      el.querySelector<HTMLButtonElement>("[data-primary]")?.focus({
+        preventScroll: true,
+      });
+    }
     if (el.getBoundingClientRect().bottom <= window.innerHeight - 12) return;
-    el.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-      block: "end",
-    });
+    glideTo(el, "end");
   }, [landed]);
 
   if (!actions) return null;
@@ -246,10 +254,20 @@ export function BlockActions({
                 tone === "right" ? "green" : tone === "wrong" ? "rush" : "ink"
               }
               disabled={primary.disabled}
+              data-primary=""
               onClick={() => {
                 const sound = soundOf(primary.label);
                 if (sound) feel(sound);
                 primary.onClick();
+                // Try again: the whole block (its scene, its question) back
+                // in view under the bar, and the keyboard with it.
+                if (primary.label === "Try again") {
+                  const section = strip.current?.closest("[data-block]");
+                  glideTo(section, "start");
+                  if (section instanceof HTMLElement) {
+                    section.focus({ preventScroll: true });
+                  }
+                }
               }}
               className="min-w-36"
             >

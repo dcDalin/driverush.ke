@@ -31,7 +31,7 @@ import {
   Thing,
   Vehicle,
 } from "./iso-stage";
-import { GRASS, KERB, PAVEMENT, TAR, WHITE } from "./street-art";
+import { GRASS, KERB, PAVEMENT, TAR, WHITE, YELLOW } from "./street-art";
 import { useTracks } from "./use-tracks";
 
 export type JunctionOutcome = "roll" | "stop" | "slow";
@@ -71,9 +71,11 @@ const still = (play: "still" | "wait"): JunctionRun => {
     tracks: {
       you: hold(151, y, -90),
       matatu: hold(327, 129, 180),
-      boda: hold(405, 127.7, 181.2),
+      boda: hold(425, 113, 180),
     },
     flag: null,
+    crashes: [],
+    hardest: {},
   };
 };
 
@@ -120,12 +122,20 @@ export function JunctionRoad({
   runKey,
   boda,
   convoy,
+  onSettled,
 }: {
   sign: JunctionSign;
   outcome: JunctionOutcome | "join" | "wait" | null;
   runKey: string;
   boda: boolean;
-  convoy?: { paused: boolean; run: number };
+  convoy?: {
+    paused: boolean;
+    run: number;
+    /** The strip's element: its own animation is the gap task's clock. */
+    ref?: React.Ref<SVGGElement>;
+  };
+  /** The picture is final (3D up, or not coming): a timing task may start. */
+  onSettled?: (settled: boolean) => void;
 }) {
   // The traffic is played by the physics (`junction-physics.ts`): the
   // matatu and the boda brake for you as people do, and what happens is
@@ -159,6 +169,7 @@ export function JunctionRoad({
         height={250}
         yaw={YAW}
         top={48}
+        onSettled={onSettled}
         label={`A side road with a ${sign === "stop" ? "STOP" : "GIVE WAY"} sign joins a two-way main road. Traffic in the near lane comes from the right.`}
       >
         <Ground sign={sign} />
@@ -288,13 +299,13 @@ function Ground({ sign }: { sign: JunctionSign }) {
         fill={PAVEMENT}
         side={KERB}
       />
-      {/* the main road's centre line */}
+      {/* the main road's centre line: yellow, as on a two-way road */}
       <line
         x1="0"
         y1="110"
         x2="360"
         y2="110"
-        stroke={WHITE}
+        stroke={YELLOW}
         strokeWidth="2"
         strokeDasharray="14 10"
       />
@@ -304,7 +315,7 @@ function Ground({ sign }: { sign: JunctionSign }) {
         y1="168"
         x2="170"
         y2="250"
-        stroke={WHITE}
+        stroke={YELLOW}
         strokeWidth="2"
         strokeDasharray="12 10"
       />

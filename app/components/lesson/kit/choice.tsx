@@ -71,6 +71,8 @@ export function Choice({
     block,
     predict,
     why,
+    // Two options and one answer: a wrong pick shows the right one at once.
+    choices: multiple ? options.length + 1 : options.length,
     ready: (a) => (a?.length ?? 0) > 0,
     judge: (picked) => {
       if (predict) {

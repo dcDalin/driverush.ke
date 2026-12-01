@@ -35,6 +35,19 @@ export function PracticeCards({ className }: { className?: string } = {}) {
       reviewCounts(REVIEW_BLOCKS, { lessons, skills, mistakes }, Date.now()),
     [lessons, skills, mistakes],
   );
+  // A mistake right first time today waits for a second day: it is half
+  // put right, and the card says so.
+  const fixing = React.useMemo(() => {
+    const live = new Set(REVIEW_BLOCKS.map((b) => `${b.lesson}/${b.block}`));
+    let todo = 0;
+    let once = 0;
+    for (const [key, m] of Object.entries(mistakes)) {
+      if (m.cleared || !live.has(key)) continue;
+      if (m.right.length > 0) once += 1;
+      else todo += 1;
+    }
+    return { todo, once };
+  }, [mistakes]);
   if (!mounted || (counts.met < REVIEW_MIN && counts.mistakes === 0)) {
     return null;
   }
@@ -66,7 +79,7 @@ export function PracticeCards({ className }: { className?: string } = {}) {
             </span>
             <ItemContent>
               <ItemTitle className="text-[17px]">Mistakes</ItemTitle>
-              <ItemDescription>{counts.mistakes} to put right</ItemDescription>
+              <ItemDescription>{mistakeLine(fixing)}</ItemDescription>
             </ItemContent>
             <Icon icon={ChevronRightIcon} size={18} />
           </Link>
@@ -74,4 +87,14 @@ export function PracticeCards({ className }: { className?: string } = {}) {
       ) : null}
     </div>
   );
+}
+
+/** "3 to put right, 2 fixed once", or "2 fixed today: back tomorrow". */
+function mistakeLine({ todo, once }: { todo: number; once: number }) {
+  if (todo === 0) {
+    return `${once} fixed today. Get ${once === 1 ? "it" : "them"} right again tomorrow to lock ${once === 1 ? "it" : "them"} in.`;
+  }
+  return once > 0
+    ? `${todo} to put right, ${once} fixed once (again tomorrow locks ${once === 1 ? "it" : "them"} in)`
+    : `${todo} to put right`;
 }

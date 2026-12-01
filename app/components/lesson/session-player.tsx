@@ -31,6 +31,7 @@ import type { BlockInfo } from "~/lib/lesson/block-types";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
 import {
+  isBlockDue,
   pickMistakes,
   pickReview,
   pickRoadTest,
@@ -85,6 +86,21 @@ const COPY = {
   },
 } as const;
 
+/** What a review asks: the questions due again, then the weakest others. */
+function reviewNote(
+  items: readonly ReviewBlock[],
+  skills: Parameters<typeof isBlockDue>[1],
+) {
+  const due = items.filter((b) => isBlockDue(b, skills, Date.now())).length;
+  const rest = items.length - due;
+  if (due === 0) {
+    return `${items.length} questions on your weakest skills, from lessons you have done.`;
+  }
+  return rest > 0
+    ? `${due} due again, and ${rest} more on your weakest skills.`
+    : `${due} ${due === 1 ? "question" : "questions"} due again.`;
+}
+
 export function SessionPlayer({
   kind,
   chapterId,
@@ -125,6 +141,8 @@ function Session({
           REVIEW_BLOCKS,
           chapter?.lessons.map((l) => l.id) ?? [],
           Date.now(),
+          undefined,
+          chapter?.id,
         )
       : kind === "review"
         ? pickReview(REVIEW_BLOCKS, store(), Date.now())
@@ -232,6 +250,7 @@ function SessionRun({
     initialCursor: 0,
     saved,
     preview: false,
+    test: kind === "road_test",
     sound,
     answeredBefore: (id) => id in saved.blocks,
     onAnswer: (id, info, result: BlockResult, state, seconds) => {
@@ -303,7 +322,9 @@ function SessionRun({
         <p className="m-0 mt-2 text-[15px] text-ink-2">
           {kind === "road_test"
             ? `${items.length} questions from this chapter. ${roadTestNeeds(items.length)} right first time passes.`
-            : `${items.length} questions from the lessons you have done.`}
+            : kind === "review"
+              ? reviewNote(items, store().skills)
+              : `${items.length} ${items.length === 1 ? "question" : "questions"} you got wrong. Right first time on two different days puts each one right.`}
         </p>
       }
       exitTo={THEORY_PATH}
@@ -386,6 +407,15 @@ function RoadTestDone({
   const misses = summary.total - summary.right;
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
+      {/* The big moment gets the confetti (the chapter's own). */}
+      {summary.passed ? (
+        <div className="pointer-events-none fixed inset-0 z-40 grid place-items-center">
+          <LottieMoment
+            name="chapter"
+            className="aspect-square w-[min(100vw,30rem)]"
+          />
+        </div>
+      ) : null}
       <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
         <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
           Chapter {chapter.n}: road test

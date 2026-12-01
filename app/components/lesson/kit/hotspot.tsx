@@ -118,7 +118,7 @@ export function Hotspot({
     reveal: right.length > 1 ? "These are the places." : undefined,
     explore: predict ? undefined : (
       <WhyAnswers
-        title="Tap any place to see why."
+        title="Choose any place to see why."
         answers={spots.map((s) => ({
           label: s.props.children,
           correct: Boolean(s.props.correct),
@@ -241,9 +241,9 @@ export function Hotspot({
       <p className="m-0 min-h-6 text-[15px] leading-snug text-ink-2">
         {named.length === 0 ? (
           multiple ? (
-            "Tap every place that fits."
+            "Choose every place that fits."
           ) : (
-            "Tap a place in the picture."
+            "Choose a place in the picture."
           )
         ) : (
           <>

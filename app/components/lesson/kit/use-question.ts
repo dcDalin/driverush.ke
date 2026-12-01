@@ -16,7 +16,12 @@ import { whyWith } from "../why";
 
 export type Verdict = { right: boolean; message?: React.ReactNode };
 
-export type QuestionPhase = "answering" | "wrong" | "right" | "revealed";
+/**
+ * `watching`: Check pressed and the scene is playing the answer out; the
+ * verdict lands when it has (`revealAfter`).
+ */
+export type QuestionPhase =
+  "answering" | "watching" | "wrong" | "right" | "revealed";
 
 export type QuestionState<A> = {
   answer: A | null;
@@ -24,11 +29,17 @@ export type QuestionState<A> = {
   misses: number;
   /** Every answer checked and found wrong, oldest first. */
   missed?: A[];
+  /** How many times Check was pressed: a scene plays each one out once. */
+  checks?: number;
+  /** The answer was shown by Show me (not by a wrong answer revealing it). */
+  shown?: boolean;
 };
 
 const EMPTY: never[] = [];
 
-const PRAISE = ["Nice.", "That's it.", "Spot on.", "Yes.", "Exactly."];
+// No "Yes." or "No.": after a False, or a "Brake" to "Is it too late?",
+// either reads as the opposite of what was right.
+const PRAISE = ["Nice.", "That's it.", "Spot on.", "Right.", "Exactly."];
 
 function praiseFor(id: string): string {
   let n = 0;
@@ -54,6 +65,17 @@ type QuestionOptions<A> = {
   reveal?: React.ReactNode;
   /** Something to try in the "Why?" sheet, under the words (`why.tsx`). */
   explore?: React.ReactNode;
+  /**
+   * A scene plays the answer out: the verdict waits this long (ms) after
+   * Check, so the learner watches what happens before reading why.
+   */
+  revealAfter?: number;
+  /**
+   * How many answers there are to pick from. With two (or a true/false),
+   * a wrong answer shows the right one at once: a second try would be a
+   * free pass, not a question.
+   */
+  choices?: number;
 };
 
 /** The "Why?" sheet of a question: its words, and what there is to try. */
@@ -64,8 +86,11 @@ function sheet<A>(o: QuestionOptions<A>): React.ReactNode {
 export function useQuestion<A>(options: QuestionOptions<A>) {
   const { block, predict = false } = options;
   const restored = block.savedState as QuestionState<A> | undefined;
-  const [state, setState] = React.useState<QuestionState<A>>(
-    () => restored ?? { answer: null, phase: "answering", misses: 0 },
+  const [state, setState] = React.useState<QuestionState<A>>(() =>
+    // Closed while a scene was playing the answer out: ask again.
+    restored && restored.phase !== "watching"
+      ? restored
+      : { answer: null, phase: "answering", misses: restored?.misses ?? 0 },
   );
 
   // The latest of everything, so the handlers below never go stale and the
@@ -99,7 +124,7 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
   const showMe = React.useCallback(() => {
     const { options: o, state: s } = latest.current;
     finish(
-      { ...s, phase: "revealed" },
+      { ...s, phase: "revealed", shown: true },
       { score: 0, revealed: true },
       {
         tone: "neutral",
@@ -114,47 +139,102 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     setState((s) => ({ ...s, phase: "answering", answer: null }));
   }, []);
 
+  // The verdict waiting on a scene to play out (`revealAfter`).
+  const pending = React.useRef(0);
+  React.useEffect(() => () => window.clearTimeout(pending.current), []);
+
+  const land = React.useCallback(
+    (s: QuestionState<A>, verdict: Verdict) => {
+      const { options: o } = latest.current;
+      if (o.predict) {
+        finish(
+          { ...s, phase: "right" },
+          { score: 100, revealed: false },
+          {
+            tone: "neutral",
+            title: "Let's see.",
+            message: verdict.message,
+            why: sheet(o),
+          },
+        );
+        return;
+      }
+      if (verdict.right) {
+        cue(o.block.sound, "correct");
+        finish(
+          { ...s, phase: "right" },
+          { score: o.score(s.misses), revealed: false },
+          {
+            tone: "right",
+            title: praiseFor(o.block.id),
+            message: verdict.message,
+            why: sheet(o),
+          },
+        );
+        return;
+      }
+      cue(o.block.sound, "wrong");
+      const missed = [
+        ...(s.missed ?? []),
+        ...(s.answer === null ? [] : [s.answer]),
+      ];
+      // A road test: one go. The answer stands, wrong; the right one is
+      // marked, and the reasons wait for the end.
+      if (o.block.test) {
+        finish(
+          { ...s, phase: "revealed", misses: s.misses + 1, missed },
+          { score: 0, revealed: false },
+          {
+            tone: "wrong",
+            title: "Not this time.",
+            message: verdict.message,
+          },
+        );
+        return;
+      }
+      // Two answers: the other one is right, so say so rather than offer
+      // a second try that cannot be wrong.
+      if ((o.choices ?? 3) <= 2) {
+        finish(
+          { ...s, phase: "revealed", misses: s.misses + 1, missed },
+          { score: o.score(s.misses + 1), revealed: true },
+          {
+            tone: "wrong",
+            title: "Not quite.",
+            message: verdict.message,
+            why: sheet(o),
+          },
+        );
+        return;
+      }
+      const next = {
+        ...s,
+        phase: "wrong" as const,
+        misses: s.misses + 1,
+        missed,
+      };
+      setState(next);
+      o.block.save(next);
+    },
+    [finish],
+  );
+
   const check = React.useCallback(() => {
     const { options: o, state: s } = latest.current;
     if (s.answer === null || !o.ready(s.answer)) return;
     const verdict = o.judge(s.answer);
-    if (o.predict) {
-      finish(
-        { ...s, phase: "right" },
-        { score: 100, revealed: false },
-        {
-          tone: "neutral",
-          title: "Let's see.",
-          message: verdict.message,
-          why: sheet(o),
-        },
-      );
+    const checked = { ...s, checks: (s.checks ?? 0) + 1 };
+    const wait = o.block.preview ? 0 : (o.revealAfter ?? 0);
+    if (wait <= 0) {
+      land(checked, verdict);
       return;
     }
-    if (verdict.right) {
-      cue(o.block.sound, "correct");
-      finish(
-        { ...s, phase: "right" },
-        { score: o.score(s.misses), revealed: false },
-        {
-          tone: "right",
-          title: praiseFor(o.block.id),
-          message: verdict.message,
-          why: sheet(o),
-        },
-      );
-      return;
-    }
-    cue(o.block.sound, "wrong");
-    const next = {
-      ...s,
-      phase: "wrong" as const,
-      misses: s.misses + 1,
-      missed: [...(s.missed ?? []), s.answer],
-    };
-    setState(next);
-    o.block.save(next);
-  }, [finish]);
+    // The scene plays the answer out first; the verdict lands after.
+    setState({ ...checked, phase: "watching" });
+    o.block.setFooter({ tone: "neutral", title: "Watch…" });
+    window.clearTimeout(pending.current);
+    pending.current = window.setTimeout(() => land(checked, verdict), wait);
+  }, [land]);
 
   const { active, setFooter } = block;
   const canCheck = options.ready(state.answer);
@@ -203,8 +283,9 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     setFooter({
       tone: "wrong",
       title: s.misses > 1 ? "Not this time." : "Not quite.",
+      // That answer's own reason, and no "Why?" yet: the sheet explains
+      // every answer, which would give the next try away.
       message: s.answer === null ? undefined : o.judge(s.answer).message,
-      why: sheet(o),
       primary: { label: "Try again", onClick: retry },
       secondary:
         s.misses >= 2 ? { label: "Show me", onClick: showMe } : undefined,
@@ -223,13 +304,21 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     ),
     phase: state.phase,
     misses: state.misses,
+    /** Check presses so far: a scene replays its answer on each. */
+    checks: state.checks ?? 0,
+    /** Revealed by Show me, rather than by a wrong answer to two. */
+    shown: state.shown ?? false,
     /**
      * Answers already tried and found wrong: as in Gonasi, they stay
      * crossed out when the learner tries again.
      */
     missed: state.missed ?? EMPTY,
     /** No answering now: right, shown, passed, or waiting on Try again. */
-    locked: settled || state.phase === "wrong" || !active,
+    locked:
+      settled ||
+      state.phase === "wrong" ||
+      state.phase === "watching" ||
+      !active,
     /** Mark the right answer: once right or shown, passed, or in a preview. */
     showAnswer:
       block.preview ||

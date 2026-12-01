@@ -113,7 +113,7 @@ export function SetLights({
           ))}
         </div>
         <p className="m-0 text-[15px] leading-snug text-ink-2">
-          Tap a lamp to switch it on or off.
+          Choose a lamp to switch it on or off.
           {lit.length > 0 ? (
             <span className="mt-1.5 block font-semibold text-ink">
               On now: {lit.map((l) => LAMP_NAME[l].toLowerCase()).join(" and ")}

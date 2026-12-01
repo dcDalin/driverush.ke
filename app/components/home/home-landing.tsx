@@ -171,10 +171,11 @@ function Hero({
         <p className="dr-rise m-0 font-sans text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase md:text-[11.5px]">
           For your NTSA test · {freeWord()} · No account needed
         </p>
+        {/* The headline is there from the first frame: no entry animation
+            holds the page's largest text back. */}
         <h1
           id="home-title"
-          style={stagger(1)}
-          className="dr-rise m-0 font-display text-[clamp(30px,8.4vw,64px)] leading-[0.95] font-semibold tracking-tighter text-ink"
+          className="m-0 font-display text-[clamp(30px,8.4vw,64px)] leading-[0.95] font-semibold tracking-tighter text-ink"
         >
           Pass your driving test.{" "}
           <span className="text-rush">Learn it by doing.</span>

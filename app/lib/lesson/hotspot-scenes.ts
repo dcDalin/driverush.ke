@@ -32,7 +32,7 @@ export const HOTSPOT_SCENES = {
     spots: {
       verge: { x: 86, y: 58, w: 76, h: 32 },
       kerb: { x: 86, y: 93, w: 76, h: 43 },
-      crossing: { x: 214, y: 93, w: 48, h: 43 },
+      crossing: { x: 214, y: 93, w: 48, h: 88 },
       bay: { x: 300, y: 60, w: 80, h: 32 },
     },
   },

@@ -8,7 +8,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "give-way",
     type: "JunctionScene",
     weight: 5,
-    hash: "006dc3b3f28b",
+    hash: "d8ce6bf5dd16",
     skills: ["give-way-sign"],
   },
   {
@@ -45,18 +45,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "stop-or-give-way",
-    block: "green",
-    type: "TrueFalse",
-    weight: 2,
-    hash: "3d3704bc668c",
-    skills: ["traffic-lights"],
-  },
-  {
-    lesson: "stop-or-give-way",
     block: "test-stop",
     type: "Choice",
     weight: 3,
-    hash: "b762b8f4e2d8",
+    hash: "aa312bc3dfae",
     skills: ["stop-sign", "look-right-left-right"],
   },
   {
@@ -64,7 +56,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "red-amber-moves",
     type: "Choice",
     weight: 3,
-    hash: "f6cde8065341",
+    hash: "3eba13a686ed",
     skills: ["traffic-lights"],
   },
   {
@@ -104,7 +96,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "amber-close",
     type: "TrafficLights",
     weight: 5,
-    hash: "a93192a0cac5",
+    hash: "040e6c704f99",
     skills: ["amber-light"],
   },
   {
@@ -112,7 +104,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "blocked-green",
     type: "Choice",
     weight: 3,
-    hash: "1a7915008337",
+    hash: "2e829c3440b1",
     skills: ["traffic-lights"],
   },
   {
@@ -152,7 +144,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "go",
     type: "DeadLights",
     weight: 5,
-    hash: "60ef249502e0",
+    hash: "9261a970556d",
     skills: ["dead-lights"],
   },
   {
@@ -160,7 +152,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "wait-or-go",
     type: "Sort",
     weight: 4,
-    hash: "a5970dbf24a3",
+    hash: "b934ab9ccce9",
     skills: ["dead-lights"],
   },
   {
@@ -168,7 +160,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "looks-empty",
     type: "DeadLights",
     weight: 5,
-    hash: "4134e770a02a",
+    hash: "8a568350ce23",
     skills: ["dead-lights"],
   },
   {
@@ -181,18 +173,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "lights-are-dead",
-    block: "not-green",
-    type: "TrueFalse",
-    weight: 2,
-    hash: "51e3a1a829bc",
-    skills: ["dead-lights"],
-  },
-  {
-    lesson: "lights-are-dead",
     block: "mix-amber",
     type: "Choice",
     weight: 3,
-    hash: "8902feef7b7a",
+    hash: "6f2df7ebb3f5",
     skills: ["amber-light"],
   },
   {
@@ -208,7 +192,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "test-blackout",
     type: "Choice",
     weight: 3,
-    hash: "9f7009cfc93d",
+    hash: "bc517c2068d1",
     skills: ["dead-lights"],
   },
   {
@@ -224,7 +208,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "pass",
     type: "OvertakeScene",
     weight: 5,
-    hash: "d241445a8687",
+    hash: "d1ccdd73f151",
     skills: ["centre-line", "safe-overtake"],
   },
   {
@@ -240,7 +224,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "between-lanes",
     type: "Choice",
     weight: 3,
-    hash: "8888584876a7",
+    hash: "cd4fd7e8258f",
     skills: ["lane-lines"],
   },
   {
@@ -312,16 +296,8 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "not-here",
     type: "Hotspot",
     weight: 3,
-    hash: "98994081772a",
+    hash: "a8969d2ac4e8",
     skills: ["yellow-kerb", "pedestrian-crossing"],
-  },
-  {
-    lesson: "crossings-and-kerbs",
-    block: "fourth",
-    type: "FillBlank",
-    weight: 3,
-    hash: "25293a289557",
-    skills: ["yellow-kerb"],
   },
   {
     lesson: "crossings-and-kerbs",
@@ -336,7 +312,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "test-kerb",
     type: "Choice",
     weight: 3,
-    hash: "743898d7061a",
+    hash: "71280bfdee98",
     skills: ["yellow-kerb"],
   },
   {
@@ -344,23 +320,15 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "grey-part",
     type: "Choice",
     weight: 3,
-    hash: "1461ce3cb05d",
+    hash: "5c8d89823c39",
     skills: ["thinking-distance"],
-  },
-  {
-    lesson: "stopping-distance",
-    block: "formula",
-    type: "FillBlank",
-    weight: 3,
-    hash: "18bb53a9fc65",
-    skills: ["stopping-distance"],
   },
   {
     lesson: "stopping-distance",
     block: "which-part",
     type: "Choice",
     weight: 3,
-    hash: "068a01504f4c",
+    hash: "83e6b9e914ef",
     skills: ["braking-distance"],
   },
   {
@@ -392,7 +360,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "mix-red-amber",
     type: "TrueFalse",
     weight: 2,
-    hash: "69aeead2a227",
+    hash: "cd2721af5af7",
     skills: ["traffic-lights"],
   },
   {
@@ -408,7 +376,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "faster-count",
     type: "Choice",
     weight: 3,
-    hash: "8b376004ebc5",
+    hash: "fdd9a9deaa38",
     skills: ["four-second-rule"],
   },
   {
@@ -424,7 +392,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "how-many",
     type: "FillBlank",
     weight: 3,
-    hash: "4e7b27a8798a",
+    hash: "b5115575a575",
     skills: ["four-second-rule"],
   },
   {
@@ -432,7 +400,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rain",
     type: "FollowingGapLab",
     weight: 5,
-    hash: "3658384dd20f",
+    hash: "d0034a768d2c",
     skills: ["four-second-rule", "gap-in-rain-and-fog"],
   },
   {
@@ -440,7 +408,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "enough-or-close",
     type: "Sort",
     weight: 4,
-    hash: "8314f052bee7",
+    hash: "0eb7899ad564",
     skills: ["four-second-rule", "gap-in-rain-and-fog"],
   },
   {
@@ -464,7 +432,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "mix-amber",
     type: "TrueFalse",
     weight: 2,
-    hash: "217ee658eedc",
+    hash: "b2ce7de41a56",
     skills: ["amber-light"],
   },
   {

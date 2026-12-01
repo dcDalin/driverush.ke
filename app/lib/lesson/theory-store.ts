@@ -18,7 +18,11 @@
  * (`guest-visit.ts`).
  */
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import {
+  createJSONStorage,
+  persist,
+  type StateStorage,
+} from "zustand/middleware";
 
 import {
   applyGrade,
@@ -27,6 +31,7 @@ import {
 } from "~/lib/pelican-progress";
 import { dayKey } from "~/lib/practice-streak";
 import { PROGRESS_KEYS } from "~/lib/progress/keys";
+import { mergeStore } from "~/lib/progress/merge";
 
 import type { BlockInfo } from "./block-types";
 import { lessonScore, lessonStars } from "./score";
@@ -212,6 +217,24 @@ function answered(
   };
 }
 
+/**
+ * The phone's copy, written so two tabs never undo each other: each write
+ * folds in what is already saved (another tab may have written since this
+ * one read), by the same rules as two phones (`mergeStore`), so a lesson
+ * finished in one tab is never wiped by the other.
+ */
+const tabSafeStorage: StateStorage = {
+  getItem: (name) => localStorage.getItem(name),
+  setItem: (name, value) => {
+    const saved = localStorage.getItem(name);
+    localStorage.setItem(
+      name,
+      saved && saved !== value ? mergeStore("theory", value, saved) : value,
+    );
+  },
+  removeItem: (name) => localStorage.removeItem(name),
+};
+
 export const useTheoryStore = create<TheoryState>()(
   persist(
     (set, get) => ({
@@ -315,7 +338,11 @@ export const useTheoryStore = create<TheoryState>()(
     {
       name: THEORY_KEY,
       version: 2,
-      storage: createJSONStorage(() => localStorage),
+      // No storage (the server, a test): nothing is saved.
+      storage: createJSONStorage(() => {
+        if (typeof localStorage === "undefined") throw new Error("none");
+        return tabSafeStorage;
+      }),
       partialize: (s) => ({
         lessons: s.lessons,
         play: s.play,
@@ -393,4 +420,11 @@ export function lessonOpened(): () => void {
 export function rehydrateTheory() {
   if (open > 0) waiting = true;
   else void useTheoryStore.persist.rehydrate();
+}
+
+// Another tab wrote: read the merged copy (once the open lesson closes).
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === THEORY_KEY && event.newValue) rehydrateTheory();
+  });
 }

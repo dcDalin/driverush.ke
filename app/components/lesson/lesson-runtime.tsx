@@ -26,6 +26,11 @@ export type LessonRuntime = {
   saved: SavedLesson | undefined;
   /** Every block open and the answers marked: the authoring preview. */
   preview: boolean;
+  /**
+   * A road test: one go at each question (no Try again, no Why? and no
+   * Show me until the end), as an exam is.
+   */
+  test?: boolean;
   sound: boolean;
   setFooter: (blockId: string, footer: Footer | null) => void;
   complete: (blockId: string, result: BlockResult, feedback?: Footer) => void;
@@ -96,6 +101,7 @@ export function useBlock() {
     /** Answered, or the lesson is a preview: the block shows its final state. */
     settled: status === "done" || (lesson.preview && status !== "active"),
     preview: lesson.preview,
+    test: lesson.test ?? false,
     sound: lesson.sound,
     scored: info?.scored ?? false,
     result: done,

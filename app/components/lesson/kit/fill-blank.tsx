@@ -40,20 +40,26 @@ const BlankContext = React.createContext<{
 /** The gap in a `<FillBlank>` sentence. */
 export function Blank() {
   const { text, tone } = React.use(BlankContext);
+  // Word joiners either side: the gap never wraps away from the word or
+  // the full stop beside it ("stopping ." on a line of its own).
   return (
-    <span
-      className={cn(
-        "mx-1 inline-flex min-w-24 justify-center rounded-soft border-b-[3px] px-2 align-baseline",
-        tone === "empty" && "border-ink-2/50 text-transparent",
-        tone === "filled" && "border-state-now bg-state-now-soft text-ink",
-        tone === "right" &&
-          "border-success-line bg-success-soft text-success-strong",
-        tone === "wrong" &&
-          "dr-shake border-danger-line bg-danger-soft text-danger-strong",
-      )}
-    >
-      {text ?? " "}
-    </span>
+    <>
+      {"\u2060"}
+      <span
+        className={cn(
+          "mx-1 inline-flex min-w-24 justify-center rounded-soft border-b-[3px] px-2 align-baseline",
+          tone === "empty" && "border-ink-2/50 text-transparent",
+          tone === "filled" && "border-state-now bg-state-now-soft text-ink",
+          tone === "right" &&
+            "border-success-line bg-success-soft text-success-strong",
+          tone === "wrong" &&
+            "dr-shake border-danger-line bg-danger-soft text-danger-strong",
+        )}
+      >
+        {text ?? " "}
+      </span>
+      {"\u2060"}
+    </>
   );
 }
 
@@ -92,7 +98,7 @@ export function FillBlank({
     score: (misses) => pickScore(chips.length, misses),
     explore: (
       <WhyAnswers
-        title="Tap any word to see why."
+        title="Choose any word to see why."
         answers={chips.map((c) => ({
           label: c.props.children,
           correct: Boolean(c.props.correct),

@@ -60,7 +60,10 @@ export function ProgressRing({
           {done} of {total} lessons
         </p>
         <p className="m-0 mt-0.5 text-[13px] leading-tight text-ink-2">
-          {plates} of {chapters} plates earned
+          {plates > 0
+            ? `${plates} of ${chapters} plates earned`
+            : // Said until the first one: what a plate is.
+              `0 of ${chapters} plates. Pass a chapter's road test to earn its plate.`}
         </p>
       </div>
     </div>

@@ -74,7 +74,7 @@ export function Order({
     score: (misses) => itemsScore(steps.length, misses),
     explore: (
       <WhyAnswers
-        title="Tap any step to see why it sits where it does."
+        title="Choose any step to see why it sits where it does."
         answers={steps.map((s, i) => ({
           label: (
             <>
@@ -103,18 +103,9 @@ export function Order({
     }
   }, [phase, answer, setAnswer]);
 
-  // Every step tried in a place and found wrong there: when that place is
-  // the next to fill, it cannot be tried again.
-  const ruledFor = (slot: number) =>
-    q.missed.flatMap((tried) => {
-      const at = firstWrong(tried);
-      const step = tried[at];
-      return at === slot && step !== undefined ? [step] : [];
-    });
   const seq = q.showAnswer ? steps.map((_, i) => i) : (q.answer ?? []);
   const wrongAt = q.phase === "wrong" ? firstWrong(seq) : -1;
   const left = pool.filter((i) => !seq.includes(i));
-  const ruled = ruledFor(seq.length);
 
   return (
     <div className="flex flex-col gap-4">
@@ -138,7 +129,7 @@ export function Order({
                     q.setAnswer(seq.filter((v) => v !== at));
                   }}
                   className={cn(
-                    "h-auto min-h-12 flex-1 justify-start border-2 px-3 py-2.5 text-left text-[15.5px] whitespace-normal disabled:opacity-100",
+                    "h-auto min-h-12 min-w-0 flex-1 shrink justify-start border-2 px-3 py-2.5 text-left text-[15.5px] whitespace-normal disabled:opacity-100",
                     q.showAnswer &&
                       "border-success-line bg-success-soft text-success-strong",
                     slot === wrongAt &&
@@ -167,16 +158,17 @@ export function Order({
               key={i}
               type="button"
               variant="paper"
-              disabled={q.locked || ruled.includes(i)}
+              disabled={q.locked}
               onClick={() => {
                 feel("tap");
                 q.setAnswer([...seq, i]);
               }}
+              // A step is never struck out: one in the wrong place is
+              // still a step of the order. The slot it was wrong in is
+              // what the answer marks (red, above).
               className={cn(
-                "lesson-press h-auto min-h-12 border-2 px-3 py-2 text-left text-[15px] whitespace-normal disabled:opacity-100",
-                q.locked && !ruled.includes(i) && "opacity-60",
-                ruled.includes(i) &&
-                  "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
+                "lesson-press h-auto min-h-12 max-w-full min-w-0 shrink border-2 px-3 py-2 text-left text-[15px] whitespace-normal disabled:opacity-100",
+                q.locked && "opacity-60",
               )}
             >
               {steps[i]?.props.children}

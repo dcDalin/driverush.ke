@@ -30,6 +30,9 @@ export type ScenePlay<Outcome extends string> = {
   finished: boolean;
 };
 
+/** How long a scene plays an answer out before its verdict shows (ms). */
+export const REVEAL_AFTER = 1400;
+
 export function SceneChoice<Outcome extends string>({
   predict,
   why,
@@ -56,6 +59,9 @@ export function SceneChoice<Outcome extends string>({
     block,
     predict,
     why,
+    // The scene plays the choice out before the verdict lands.
+    revealAfter: REVEAL_AFTER,
+    choices: options.length,
     ready: (a) => a !== null,
     judge: (i) => ({
       right: predict ? true : Boolean(options[i]?.props.correct),
@@ -80,10 +86,12 @@ export function SceneChoice<Outcome extends string>({
   const [found] = React.useState(q.phase);
   const answeredNow = q.phase !== found || q.misses > 0;
 
+  // Show me plays the right answer; anything else plays the answer given
+  // (a wrong one of two stays on screen as its verdict lands).
   const played =
     q.phase === "answering"
       ? null
-      : q.phase === "revealed"
+      : q.phase === "revealed" && (q.shown || q.answer === null)
         ? options[rightAt]
         : q.answer === null
           ? null
@@ -105,7 +113,8 @@ export function SceneChoice<Outcome extends string>({
     <div className="flex flex-col gap-4">
       {scene({
         outcome,
-        run: `${q.phase}-${q.misses}`,
+        // One run per Check: the verdict landing does not restart it.
+        run: `${q.phase === "answering" ? "idle" : "play"}-${q.checks}`,
         finished: outcome !== null && !(played && answeredNow),
       })}
       <Prompt>{prompt}</Prompt>

@@ -110,6 +110,8 @@ export default tseslint.config(
             "castShadow",
             "color",
             "depthWrite",
+            "polygonOffsetUnits",
+            "envMapIntensity",
             "emissiveIntensity",
             "emissive",
             "dispose",

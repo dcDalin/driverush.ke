@@ -357,6 +357,39 @@ export function goLoop(): Record<LoopId, Track> {
   return out;
 }
 
+/** Where a loop track is at `t` (linear between its samples). */
+function placeAt(track: Track, t: number) {
+  const s = ((t % PERIOD) + PERIOD) % PERIOD;
+  const i = Math.min(track.length - 2, Math.max(0, Math.floor(s * 30)));
+  const a = track[i]!;
+  const b = track[i + 1] ?? a;
+  const k = b.t > a.t ? Math.min(1, Math.max(0, (s - a.t) / (b.t - a.t))) : 0;
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+}
+
+/**
+ * Who the learner can SEE moving at `seconds` into the Go task's loop: on
+ * the slab, and going faster than a walk's shuffle, a breath either side.
+ * The Go press is judged on this (`dead-lights.tsx`): the picture is the
+ * rule, so the verdict names only someone moving in it.
+ */
+export function seenMoving(seconds: number): LoopId[] {
+  const tracks = goLoop();
+  const out: LoopId[] = [];
+  for (const id of LOOP_IDS) {
+    const track = tracks[id];
+    const moving = [-0.15, 0, 0.15].some((dt) => {
+      const here = placeAt(track, seconds + dt);
+      const next = placeAt(track, seconds + dt + 0.1);
+      const onSlab = offSlab(here) === 0;
+      const speed = Math.hypot(next.x - here.x, next.y - here.y) / 0.1;
+      return onSlab && speed > 6;
+    });
+    if (moving) out.push(id);
+  }
+  return out;
+}
+
 // ---- your own moves in the Go task ------------------------------------------------
 
 export type YourMove = "waiting" | "wrong" | "done";

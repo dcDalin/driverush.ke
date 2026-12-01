@@ -498,6 +498,15 @@
     @apply border-border outline-ring/50;
   }
 
+  /* Keyboard focus is always seen: a link, or anything that acts as a
+     button, gets the house ring (buttons have theirs in `ui/button.tsx`). */
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--rush);
+    outline-offset: 2px;
+  }
+
   html {
     @apply font-sans antialiased;
     text-rendering: optimizeLegibility;

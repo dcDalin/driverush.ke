@@ -20,29 +20,22 @@ Stopping happens in two parts. Drag the speed and press **Brake**: grey is the r
 <StoppingDistanceLab id="explore" mode="explore" hazardAt={30} />
 
 <Choice id="grey-part" skills="thinking-distance" why="Your reaction takes about the same time at any speed, but the faster you go, the more road you cover in that time (handbook, p. 44).">
-  As you went faster, what happened to the grey part, the road you cover while you react?
-  <Option correct because="Your reaction takes the same time, but at 80 you cover more road in it.">It got longer</Option>
-  <Option because="It feels as if it should, because your reaction takes the same time. But faster, you cover more road in that time.">It stayed the same</Option>
-  <Option because="Look again at the grey part at 30 and at 90.">It got shorter</Option>
+  As your speed goes up, what happens to your thinking distance, the road you cover while you react?
+  <Option correct because="Your reaction takes about the same time, but faster you cover more road in it.">It gets longer</Option>
+  <Option because="It feels as if it should, because your reaction takes the same time. But faster, you cover more road in that time.">It stays the same</Option>
+  <Option because="Faster means more road covered in the same reaction time, not less.">It gets shorter</Option>
 </Choice>
 
 **Stopping distance** = **thinking distance** + **braking distance**.
 
 Thinking distance is the road you cover while you react. Braking distance is the road you cover while the brakes slow you to a stop.
 
-<FillBlank id="formula" skills="stopping-distance" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">
-  Stopping distance = thinking distance + <Blank /> distance.
-  <Chip correct>braking</Chip>
-  <Chip because="Following distance is the gap you keep to the car in front. It is not part of the stop.">following</Chip>
-  <Chip because="The two parts of a stop are thinking and braking.">safe</Chip>
-</FillBlank>
-
 <StoppingDistanceLab id="conditions" mode="conditions" hazardAt={30} />
 
 <Choice id="which-part" skills="braking-distance" why="Poor or wet roads, worn tyres, poor brakes and an overloaded car all make the braking distance longer (handbook, p. 44).">
-  A wet road and worn tyres. Which part of the stop got longer?
-  <Option correct because="The tyres have less grip, so the brakes need more road.">The red part, braking</Option>
-  <Option because="Your reaction did not change: the road and tyres only change how well the brakes work.">The grey part, thinking</Option>
+  On a wet road with worn tyres, which part of your stopping distance gets longer?
+  <Option correct because="The tyres have less grip, so the brakes need more road.">The braking distance</Option>
+  <Option because="Your reaction does not change: the road and tyres only change how well the brakes work.">The thinking distance</Option>
 </Choice>
 
 <Sort id="what-lengthens" skills="thinking-distance braking-distance" bins={["Thinking", "Braking"]} why="Thinking distance grows with speed, tiredness and distraction. Braking distance grows with speed, wet roads, worn tyres, poor brakes and overloading (handbook, p. 44).">
@@ -66,7 +59,7 @@ Back to the matatu, 30 m ahead. Now it's raining. Pick a speed you could stop fr
 </Choice>
 
 <TrueFalse id="mix-red-amber" skills="traffic-lights" answer="false" because="Red and amber together still mean STOP. They tell you to get ready." why="The handbook: RED and AMBER also mean STOP; they alert the driver to get ready (p. 42).">
-  Red and amber together mean go.
+  From chapter 1: red and amber together mean go.
 </TrueFalse>
 
 <Choice id="test-sum" skills="stopping-distance" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">

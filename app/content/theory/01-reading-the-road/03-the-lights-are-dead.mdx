@@ -38,7 +38,7 @@ confirm:
 </Order>
 
 <DeadLights id="go" skills="dead-lights" mode="go" why="Proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped (handbook, p. 42).">
-  You have stopped at the dead lights. Others are still coming. Press **Go** when you know everyone else has stopped.
+  You have stopped at a junction whose lights are dead. Others are still coming. Press **Go** when you know everyone else has stopped.
 </DeadLights>
 
 <Sort id="wait-or-go" skills="dead-lights" bins={["Wait", "Go"]} why="You proceed only when the other vehicles, bicycles and pedestrians turning or coming towards the junction have stopped (handbook, p. 42).">
@@ -47,10 +47,11 @@ confirm:
   <Item bin="Wait" because="Bicycles count too. He is still moving into the junction.">A cyclist is rolling slowly into the junction</Item>
   <Item bin="Wait" because="People on foot count too. Let her reach the other side.">A woman is halfway across the road ahead of you</Item>
   <Item bin="Go" because="Everyone has stopped and nobody is crossing: now you may go.">Every vehicle has stopped and nobody is crossing</Item>
+  <Item bin="Go" because="The others have stopped and she is safely across: now you may go.">The others have stopped, and the woman has reached the pavement</Item>
 </Sort>
 
 <DeadLights id="looks-empty" skills="dead-lights" quiet why="If the traffic lights are not working, stop at the intersection, however clear it looks (handbook, p. 42).">
-  Another junction, the lights dead again. This one looks empty, and you are late. What do you do?
+  You reach a junction whose lights are dead. It looks empty, and you are late. What do you do?
   <Option outcome="through" because="The matatu was closer than it looked, and its driver thought the same as you. Stop first, every time.">Drive through: nothing is coming</Option>
   <Option outcome="stop" correct because="You stopped, the matatu you had not seen stopped too, and then you went.">Stop anyway, look, then go</Option>
 </DeadLights>
@@ -62,12 +63,8 @@ confirm:
   <Option because="The horn is for warning others, not for hurrying an officer. Wait for her signal.">Hoot so that she sees you</Option>
 </Choice>
 
-<TrueFalse id="not-green" skills="dead-lights" answer="false" because="A light that is off gives nobody the right to go. Stop at the junction first." why="If traffic signal lights are not working, stop at the intersection (handbook, p. 42).">
-  When the lights are off, you can treat the junction as if your light were green.
-</TrueFalse>
-
 <Choice id="mix-amber" skills="amber-light" why="AMBER means stop at the stop line (handbook, p. 42).">
-  The power is back. Your light turns amber while the line is still 60 m away. What do you do?
+  Your light turns amber while the stop line is still 60 m away. What do you do?
   <Option correct>Brake, and stop at the line</Option>
   <Option because="Amber is not a signal to hurry. With room to stop, you stop.">Speed up to get through before red</Option>
   <Option because="Amber is not a weaker green. It means stop at the line.">Carry on at the same speed</Option>
@@ -83,7 +80,7 @@ confirm:
 <Choice id="test-blackout" skills="dead-lights" why="If traffic signal lights are not working because of an electrical power failure: stop at the intersection, and proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped (handbook, p. 42).">
   Traffic signal lights are not working because of a power failure. A driver should:
   <Option correct>Stop at the intersection, and proceed when other vehicles, bicycles and pedestrians have stopped</Option>
-  <Option because="No red showing does not mean green. You stop at the intersection first.">Proceed without stopping, since no light is showing red</Option>
+  <Option because="No red showing does not mean green. You stop at the intersection first.">Proceed with care without stopping, since no light is showing red to anyone</Option>
   <Option because="The size of a vehicle gives it no right of way. Everyone stops.">Give way only to vehicles bigger than their own</Option>
   <Option because="The horn does not replace stopping and looking.">Hoot and proceed with care</Option>
 </Choice>

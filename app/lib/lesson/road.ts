@@ -214,7 +214,10 @@ export function driveEase(t: number): number {
   return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
 }
 
-/** How long a drive of `distance` takes (ms): never rushed, never slow. */
+/**
+ * How long a drive of `distance` takes (ms): never rushed, and never long
+ * enough to keep a learner waiting (2 s at most, and a tap skips it).
+ */
 export function driveDuration(distance: number): number {
-  return Math.round(Math.max(1400, Math.min(3600, distance * 6.2)));
+  return Math.round(Math.max(900, Math.min(2000, distance * 3)));
 }

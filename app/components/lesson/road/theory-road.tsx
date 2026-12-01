@@ -239,10 +239,18 @@ export function TheoryRoad({
       const y =
         ((window.innerHeight * 0.33 - area.top) / area.height) * road.height;
       let chapter: number | null = null;
+      // A chapter's own sign on screen says which chapter it is: the chip
+      // steps aside (it would sit on the sign).
+      const top = ((88 - area.top) / area.height) * road.height;
+      const bottom =
+        ((window.innerHeight - area.top) / area.height) * road.height;
+      let signShowing = false;
       road.stops.forEach((stop, i) => {
-        if (stop.gateY !== undefined && stop.gateY + 40 < y) chapter = i;
+        if (stop.gateY === undefined) return;
+        if (stop.gateY + 40 < y) chapter = i;
+        if (stop.gateY > top - 30 && stop.gateY < bottom) signShowing = true;
       });
-      setOnScreen(y > road.height ? null : chapter);
+      setOnScreen(y > road.height || signShowing ? null : chapter);
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(read);
@@ -317,8 +325,8 @@ export function TheoryRoad({
               />
               <path
                 d={road.path}
-                strokeWidth={ROAD.roadWidth + 22}
-                stroke="#126b27"
+                strokeWidth={ROAD.roadWidth + 26}
+                stroke="#9d6847"
               />
               {/* the near edge of the tar, in shade */}
               <path
@@ -441,6 +449,32 @@ export function TheoryRoad({
         );
       })}
 
+      {/* Where the course skips chapters not written yet, the road says
+          so, so "Chapter 1" then "Chapter 6" is not a mystery. */}
+      {road.stops.map((stop, i) => {
+        const chapter = drawn[i]?.chapter;
+        if (stop.gateY === undefined || !chapter || i === 0) return null;
+        const before = drawn[i - 1]?.chapter.n ?? chapter.n - 1;
+        if (chapter.n <= before + 1) return null;
+        return (
+          <p
+            key={`gap-${chapter.id}`}
+            className="road-end m-0 rounded-[6px] bg-surface/95 px-2.5 py-1 text-center text-[12px] font-semibold text-ink-2 shadow-xs"
+            style={{
+              left: pct(ROAD.width / 2, ROAD.width),
+              top: pct(
+                stop.gateY - ROAD.step * 0.42 - GANTRY_LIFT,
+                road.height,
+              ),
+            }}
+          >
+            {chapter.n - before === 2
+              ? `Chapter ${before + 1} is on the way`
+              : `Chapters ${before + 1} to ${chapter.n - 1} are on the way`}
+          </p>
+        );
+      })}
+
       {/* The school's billboard, once a chapter: beside the chapter's sign,
           on the side the road leaves empty (stops and labels are below). */}
       {sponsor
@@ -497,11 +531,11 @@ export function TheoryRoad({
               behavior: "smooth",
             })
           }
-          className="road-back dr-pop fixed right-4 z-30 h-12 rounded-full pr-5 pl-4 shadow-lg"
+          className="road-back dr-pop fixed left-1/2 z-30 h-10 -translate-x-1/2 rounded-full pr-4 pl-3 text-[14px] shadow-lg"
         >
           <Icon
             icon={away === "above" ? ChevronUpIcon : ChevronDownIcon}
-            size={20}
+            size={18}
           />
           My car
         </Button>
@@ -535,7 +569,6 @@ export function TheoryRoad({
                     ).length
                 }
                 arrived={drive.arrived === i}
-                waiting={drive.driving}
               />
             </li>
           );
@@ -549,22 +582,21 @@ function StopNode({
   stop,
   n,
   arrived,
-  waiting,
 }: {
   stop: Stop;
   /** The lesson's number in its chapter. */
   n: number;
   /** The car has just reached it. */
   arrived: boolean;
-  /** The car is on its way: the next stop opens when it gets there. */
-  waiting: boolean;
 }) {
   const free =
     stop.kind === "lesson"
       ? lessonFree(stop.chapter, stop.lesson)
       : stop.chapter.n <= FREE_CHAPTERS;
   const walled = useLessonWall(free);
-  const next = stop.state === "next" && !waiting;
+  // The stop to play shows as soon as the road opens, even while the car is
+  // still on its way there.
+  const next = stop.state === "next";
   const done = stop.state === "done";
   const title = stop.kind === "lesson" ? stop.lesson.title : "Road test";
 
@@ -579,6 +611,17 @@ function StopNode({
   React.useEffect(() => {
     if (arrived) setOpen(true);
   }, [arrived]);
+  // A card left open while the page scrolls would sit over other stops:
+  // a scroll by the learner closes it.
+  React.useEffect(() => {
+    if (!open) return;
+    const startY = window.scrollY;
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) > 40) setOpen(false);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [open]);
   const playing = stop.kind === "lesson" && stop.inProgress;
   const cta =
     stop.kind === "road_test"
@@ -639,7 +682,8 @@ function StopNode({
                 n={stop.chapter.n}
                 dim={!done}
                 className={cn(
-                  "bg-surface",
+                  // Earned, it is the yellow plate the result showed.
+                  !done && "bg-surface",
                   next && "road-next border-solid border-rush text-ink",
                 )}
               />

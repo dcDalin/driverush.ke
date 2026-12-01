@@ -320,6 +320,22 @@ export default function App() {
   useCatalogRefresh(loaderData?.schoolsAt ?? null);
   // Show the message an action left (remix-toast) with the house toaster.
   useFlashToasts();
+  // A page change in a hidden tab aborts its View Transition: the browser
+  // rejects a promise React does not catch. Nothing is wrong (the page
+  // still changes), so it is not reported as an error.
+  React.useEffect(() => {
+    const quiet = (e: PromiseRejectionEvent) => {
+      const reason = e.reason as { name?: string; message?: string } | null;
+      if (
+        reason?.name === "InvalidStateError" &&
+        /transition/i.test(reason.message ?? "")
+      ) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("unhandledrejection", quiet);
+    return () => window.removeEventListener("unhandledrejection", quiet);
+  }, []);
   const shell = (
     <>
       {/* A View Transition per page (`motion.css`): moving to another page

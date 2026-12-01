@@ -42,8 +42,12 @@ import {
 const SLAB = "#3a3f3a";
 /** The perspective camera's field of view to start from, degrees. */
 const FOV = 20;
-/** How far back the camera stands, in stage widths: the perspective's strength. */
-const LENS_BACK = 2.4;
+/**
+ * How far back the camera stands, in stage widths: the perspective's
+ * strength. Gentle, so the 3D lies close to its drawing and the swap from
+ * one to the other barely moves.
+ */
+const LENS_BACK = 4.5;
 
 type Props = {
   store: UprightStore;
@@ -56,6 +60,8 @@ type Props = {
   slab: number;
   /** Lie on the drawing to the pixel (no perspective). */
   exact: boolean;
+  /** The road is wet: it shines. */
+  wet: boolean;
   onLive: (live: boolean) => void;
 };
 
@@ -96,7 +102,7 @@ export default function Stage3D(props: Props) {
       frameloop="demand"
       camera={{ manual: true, near: 1, far: 6000 }}
       dpr={high ? [1, 2] : [1, 1.5]}
-      shadows={high ? "soft" : false}
+      shadows={high ? "percentage" : false}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -121,6 +127,7 @@ function Scene({
   height,
   slab,
   exact,
+  wet,
   onLive,
   tier,
 }: Props & { tier: BoardTier }) {
@@ -160,24 +167,39 @@ function Scene({
       lens.aspect = box.w / box.h;
       lens.position.copy(middle).addScaledVector(back, distance);
       lens.quaternion.copy(turn);
-      lens.near = Math.max(1, distance - 3000);
-      lens.far = distance + 3000;
+      // Near and far hug the stage: the depth buffer then tells the
+      // ground from what lies a hair under it (the slab), with no bands.
+      const extent = Math.max(width, height) * 1.2 + 120;
+      lens.near = Math.max(1, distance - extent);
+      lens.far = distance + extent;
       lens.updateProjectionMatrix();
       lens.updateMatrixWorld();
       set({ camera: lens });
       return;
     }
-    ortho.position.copy(back).multiplyScalar(3000);
+    ortho.position.copy(back).multiplyScalar(Math.max(width, height) * 2 + 400);
     ortho.quaternion.copy(turn);
     ortho.left = box.x;
     ortho.right = box.x + box.w;
     ortho.top = -box.y;
     ortho.bottom = -(box.y + box.h);
     ortho.near = 1;
-    ortho.far = 6000;
+    ortho.far = Math.max(width, height) * 4 + 800;
     ortho.updateProjectionMatrix();
     ortho.updateMatrixWorld();
-  }, [ortho, lens, set, cam, box.x, box.y, box.w, box.h, size.width]);
+  }, [
+    ortho,
+    lens,
+    set,
+    cam,
+    box.x,
+    box.y,
+    box.w,
+    box.h,
+    size.width,
+    width,
+    height,
+  ]);
 
   // Nothing beyond the slab: a car driving off the end goes into the rest
   // of the road, as on the drawing.
@@ -238,7 +260,7 @@ function Scene({
       <primitive object={sun} />
       <primitive object={sun.target} />
       {slab > 0 ? (
-        <mesh position={[width / 2, -slab / 2 - 0.05, height / 2]}>
+        <mesh position={[width / 2, -slab / 2 - 0.6, height / 2]}>
           <boxGeometry args={[width, slab, height]} />
           <meshStandardMaterial color={SLAB} roughness={0.9} />
         </mesh>
@@ -249,9 +271,16 @@ function Scene({
         width={width}
         height={height}
         tier={tier}
+        wet={wet}
       />
       <React.Suspense fallback={null}>
-        <Things store={store} groundRef={groundRef} tier={tier} yaw={yaw} />
+        <Things
+          store={store}
+          groundRef={groundRef}
+          tier={tier}
+          yaw={yaw}
+          wet={wet}
+        />
         <Ready onLive={onLive} />
       </React.Suspense>
       <Pulse svgRef={svgRef} />
@@ -269,19 +298,41 @@ function Pulse({ svgRef }: { svgRef: React.RefObject<SVGSVGElement | null> }) {
   React.useEffect(() => {
     let frame = 0;
     let quietSince = performance.now();
+    let lastTimes = "";
+    // A change made by hand (a slider dragged through a paused scene, a
+    // light set by a button) is drawn too, not only what plays.
+    const svg = svgRef.current;
+    const observer = new MutationObserver(() => {
+      quietSince = performance.now();
+      invalidate();
+    });
+    if (svg) {
+      observer.observe(svg, {
+        subtree: true,
+        attributes: true,
+        childList: true,
+        characterData: true,
+      });
+    }
     const tick = (now: number) => {
-      const svg = svgRef.current;
-      const moving =
-        svg
-          ?.getAnimations?.({ subtree: true })
-          .some((a) => a.playState === "running") ?? false;
-      if (moving) quietSince = now;
+      const animations =
+        svgRef.current?.getAnimations?.({ subtree: true }) ?? [];
+      const moving = animations.some((a) => a.playState === "running");
+      // A paused animation moved to another moment (the "Why?" scrubber).
+      const times = animations
+        .map((a) => Math.round(Number(a.currentTime ?? 0)))
+        .join(",");
+      if (moving || times !== lastTimes) quietSince = now;
+      lastTimes = times;
       // A second more after the last move: wheels settle, people stop.
-      if (moving || now - quietSince < 1200) invalidate();
+      if (now - quietSince < 1200) invalidate();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [svgRef, invalidate]);
   return null;
 }
@@ -310,12 +361,14 @@ function Ground({
   width,
   height,
   tier,
+  wet,
 }: {
   svgRef: React.RefObject<SVGSVGElement | null>;
   groundRef: React.RefObject<SVGGElement | null>;
   width: number;
   height: number;
   tier: BoardTier;
+  wet: boolean;
 }) {
   const gl = useThree((s) => s.gl);
   const [picture, setPicture] = React.useState<GroundPicture | null>(null);
@@ -386,22 +439,33 @@ function Ground({
         receiveShadow
       >
         <planeGeometry args={[width, height]} />
-        <meshStandardMaterial map={base} roughness={0.92} metalness={0} />
+        <meshStandardMaterial
+          map={base}
+          roughness={wet ? 0.28 : 0.92}
+          metalness={0}
+          color={wet ? "#c9ccd2" : "#ffffff"}
+          envMapIntensity={wet ? 1.4 : 1}
+        />
       </mesh>
       {picture.layers.map((layer, i) => (
-        <Layer key={i} layer={layer} groundRef={groundRef} />
+        <Layer key={i} layer={layer} groundRef={groundRef} wet={wet} />
       ))}
     </>
   );
 }
 
-/** A moving part of the ground, sliding as the drawing's does. */
+/**
+ * A part of the ground taken on its own: one that moves, sliding as the
+ * drawing's does, or paint on a raised block, laid on the block's top.
+ */
 function Layer({
   layer,
   groundRef,
+  wet,
 }: {
   layer: GroundPicture["layers"][number];
   groundRef: React.RefObject<SVGGElement | null>;
+  wet: boolean;
 }) {
   const gl = useThree((s) => s.gl);
   const texture = React.useMemo(() => {
@@ -412,17 +476,24 @@ function Layer({
   }, [layer.canvas, gl]);
   React.useEffect(() => () => texture.dispose(), [texture]);
   const mesh = React.useRef<THREE.Mesh>(null);
+  const onTop = layer.z !== undefined;
   useFrame(() => {
     const ground = groundRef.current;
-    const m = ground ? flatMatrix(layer.el, ground) : null;
+    // Paint on a block is placed by its parent: its own move is only the
+    // drawing's lift.
+    const anchor = onTop
+      ? (layer.el.parentElement as unknown as SVGGraphicsElement | null)
+      : layer.el;
+    const m = ground && anchor ? flatMatrix(anchor, ground) : null;
     if (!m || !mesh.current) return;
     const cx = layer.box.x + layer.box.w / 2;
     const cy = layer.box.y + layer.box.h / 2;
     mesh.current.position.set(
       m.a * cx + m.c * cy + m.e,
-      0.06,
+      (layer.z ?? 0) + (onTop ? 0.12 : 0.06),
       m.b * cx + m.d * cy + m.f,
     );
+    mesh.current.scale.set(Math.abs(m.a) || 1, Math.abs(m.d) || 1, 1);
   });
   return (
     <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -431,9 +502,10 @@ function Layer({
         map={texture}
         transparent
         alphaTest={0.02}
-        roughness={0.92}
+        roughness={wet ? 0.3 : 0.92}
         polygonOffset
         polygonOffsetFactor={-2}
+        polygonOffsetUnits={-2}
       />
     </mesh>
   );
@@ -444,11 +516,13 @@ function Things({
   groundRef,
   tier,
   yaw,
+  wet,
 }: {
   store: UprightStore;
   groundRef: React.RefObject<SVGGElement | null>;
   tier: BoardTier;
   yaw: number;
+  wet: boolean;
 }) {
   const items = React.useSyncExternalStore(
     store.subscribe,
@@ -470,6 +544,7 @@ function Things({
           ground={ground}
           tier={tier}
           facing={facing}
+          wet={wet}
         />
       ))}
     </>
@@ -481,11 +556,13 @@ function Thing3D({
   ground,
   tier,
   facing,
+  wet,
 }: {
   item: Upright;
   ground: SVGGElement;
   tier: BoardTier;
   facing: number;
+  wet: boolean;
 }) {
   switch (item.kind) {
     case "vehicle":
@@ -497,7 +574,7 @@ function Thing3D({
     case "sign":
       return <Sign3D item={item} ground={ground} tier={tier} facing={facing} />;
     case "block":
-      return <Block3D item={item} tier={tier} />;
+      return <Block3D item={item} ground={ground} tier={tier} wet={wet} />;
     case "billboard":
       return <Billboard3D item={item} ground={ground} />;
   }

@@ -65,7 +65,7 @@ export type WhyAnswer = {
  */
 export function WhyAnswers({
   answers,
-  title = "Tap any answer to see why.",
+  title = "Choose any answer to see why.",
 }: {
   answers: readonly WhyAnswer[];
   title?: string;

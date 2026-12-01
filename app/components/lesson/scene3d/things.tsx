@@ -32,7 +32,7 @@ import { BOARD_CARS } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
-import { flatMatrix } from "./ground";
+import { flatMatrix, inlinePaint } from "./ground";
 import { MODELS } from "./models.gen";
 import { seatRider } from "./rider-pose";
 
@@ -690,36 +690,50 @@ function tileOf(name: keyof typeof GROUND) {
   return texture;
 }
 
+/** A small whole-number hash of a block's id, to keep touching blocks apart. */
+function nudgeOf(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return (Math.abs(h) % 7) * 0.025;
+}
+
 export function Block3D({
   item,
+  ground,
   tier,
+  wet,
 }: {
   item: Extract<Upright, { kind: "block" }>;
+  ground: SVGGElement;
   tier: BoardTier;
+  wet: boolean;
 }) {
   const mesh = React.useMemo(() => {
-    const ground = /ls-(tar|grass|paving)/.exec(item.fill)?.[1] as
+    const surface = /ls-(tar|grass|paving)/.exec(item.fill)?.[1] as
       keyof typeof GROUND | undefined;
+    const roughness = wet ? 0.3 : 0.9;
     let top: THREE.MeshStandardMaterial;
-    if (ground) {
-      const map = tileOf(ground).clone();
+    if (surface) {
+      const map = tileOf(surface).clone();
       map.needsUpdate = true;
       map.repeat.set(
-        item.w / GROUND[ground].units,
-        item.h / GROUND[ground].units,
+        item.w / GROUND[surface].units,
+        item.h / GROUND[surface].units,
       );
-      top = new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
+      top = new THREE.MeshStandardMaterial({ map, roughness });
     } else {
       top = new THREE.MeshStandardMaterial({
         color: flatColour(item.fill, "#aeaba1"),
-        roughness: 0.9,
+        roughness,
       });
     }
     const side = new THREE.MeshStandardMaterial({
       color: flatColour(item.side, "#77756d"),
       roughness: 0.85,
     });
-    const height = Math.max(0.2, item.z);
+    // Blocks that touch or overlap (a pavement's corner) stand at a hair
+    // different heights, so their tops never flicker through each other.
+    const height = Math.max(0.2, item.z) + nudgeOf(item.id);
     const box = new THREE.Mesh(new THREE.BoxGeometry(item.w, height, item.h), [
       side,
       side,
@@ -728,15 +742,34 @@ export function Block3D({
       side,
       side,
     ]);
-    box.position.set(item.x + item.w / 2, height / 2, item.y + item.h / 2);
     box.receiveShadow = tier === "high";
     box.castShadow = tier === "high";
+    box.userData.height = height;
     return box;
-  }, [item.x, item.y, item.w, item.h, item.z, item.fill, item.side, tier]);
+  }, [item.id, item.w, item.h, item.z, item.fill, item.side, tier, wet]);
+  // Placed where its drawing is on the flat: a block inside a moved group
+  // (a strip drawn on a bigger slab) or a moving one (a scrolling verge)
+  // goes with it.
+  useFrame(() => {
+    const m = flatMatrix(item.el, ground);
+    if (!m) return;
+    const cx = item.x + item.w / 2;
+    const cy = item.y + item.h / 2;
+    const height = mesh.userData.height as number;
+    mesh.position.set(
+      m.a * cx + m.c * cy + m.e,
+      height / 2,
+      m.b * cx + m.d * cy + m.f,
+    );
+    mesh.scale.set(Math.abs(m.a) || 1, 1, Math.abs(m.d) || 1);
+  });
   return <primitive object={mesh} />;
 }
 
-/** Draws an upright drawing (in its own units, y up negative) onto a canvas. */
+/**
+ * An upright drawing (in its own units, y up negative) as a picture's
+ * markup, with its live paint (a lamp lit by a class or an animation).
+ */
 function pictureOf(inner: SVGGraphicsElement, scale: number) {
   const box = inner.getBBox();
   if (box.width < 0.5 || box.height < 0.5) return null;
@@ -749,15 +782,23 @@ function pictureOf(inner: SVGGraphicsElement, scale: number) {
   };
   const w = Math.max(2, Math.round(view.w * scale));
   const h = Math.max(2, Math.round(view.h * scale));
+  const copy = inner.cloneNode(true) as Element;
+  inlinePaint(inner, copy);
   // A drawing made into a picture has no web fonts: name ones every phone has.
-  const body = inner.innerHTML.replace(
+  const body = copy.innerHTML.replace(
     /system-ui,?\s*sans-serif|system-ui/g,
     "Helvetica, Arial, sans-serif",
   );
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" font-family="Helvetica, Arial, sans-serif">${body}</svg>`;
-  return { markup, view, w, h };
+  return { markup, view, w, h, label: Boolean(inner.querySelector("text")) };
 }
 
+/**
+ * Any other upright drawing, standing as itself at its spot: a signal head
+ * (its lamps as lit now), a label, a board. One with words on it (a
+ * distance, a "!") is a label: drawn over the props, never hidden behind
+ * a house or a lamp post.
+ */
 export function Billboard3D({
   item,
   ground,
@@ -775,61 +816,66 @@ export function Billboard3D({
     s.visible = false;
     return s;
   }, []);
-  const last = React.useRef("");
-  const pending = React.useRef(false);
-  const checked = React.useRef(0);
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
-  // A drawing that changes while nothing moves (a light turning amber) is
-  // looked at again a few times a second.
+  // Looked at a few times a second, and drawn again when its picture
+  // changes (a light turning amber, by a class, an attribute or an
+  // animation).
   React.useEffect(() => {
-    const timer = window.setInterval(() => {
-      const inner = item.el.firstElementChild;
-      if (inner && inner.innerHTML !== last.current) invalidate();
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [item.el, invalidate]);
+    let last = "";
+    let pending = false;
+    let alive = true;
+    const look = () => {
+      const inner = item.el.firstElementChild as SVGGraphicsElement | null;
+      if (!inner || pending) return;
+      const pic = pictureOf(inner, Math.min(6, gl.getPixelRatio() * 3));
+      if (!pic || pic.markup === last) return;
+      last = pic.markup;
+      pending = true;
+      const url = URL.createObjectURL(
+        new Blob([pic.markup], { type: "image/svg+xml;charset=utf-8" }),
+      );
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+        pending = false;
+        if (!alive) return;
+        const texture = new THREE.Texture(image);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.needsUpdate = true;
+        const material = sprite.material;
+        material.map?.dispose();
+        material.map = texture;
+        material.depthTest = !pic.label;
+        material.needsUpdate = true;
+        sprite.renderOrder = pic.label ? 20 : 0;
+        sprite.scale.set(pic.view.w, pic.view.h, 1);
+        // Stand it on its spot: the drawing's 0,0 is where it touches the ground.
+        sprite.center.set(
+          -pic.view.x / pic.view.w,
+          1 + pic.view.y / pic.view.h,
+        );
+        sprite.visible = true;
+        invalidate();
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        pending = false;
+      };
+      image.src = url;
+    };
+    look();
+    const timer = window.setInterval(look, 200);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [item.el, sprite, gl, invalidate]);
 
-  useFrame((state) => {
+  useFrame(() => {
     const at = placeOf(item.el, ground);
     if (!at) return;
     sprite.position.set(at.x, 0, at.y);
-    // Drawn again when the drawing changes (a light changing colour).
-    if (state.clock.elapsedTime - checked.current < 0.2 || pending.current) {
-      return;
-    }
-    checked.current = state.clock.elapsedTime;
-    const inner = item.el.firstElementChild as SVGGraphicsElement | null;
-    if (!inner || inner.innerHTML === last.current) return;
-    const pic = pictureOf(inner, Math.min(6, gl.getPixelRatio() * 3));
-    if (!pic) return;
-    last.current = inner.innerHTML;
-    pending.current = true;
-    const url = URL.createObjectURL(
-      new Blob([pic.markup], { type: "image/svg+xml;charset=utf-8" }),
-    );
-    const image = new Image();
-    image.onload = () => {
-      const texture = new THREE.Texture(image);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.needsUpdate = true;
-      const material = sprite.material;
-      material.map?.dispose();
-      material.map = texture;
-      material.needsUpdate = true;
-      sprite.scale.set(pic.view.w, pic.view.h, 1);
-      // Stand it on its spot: the drawing's 0,0 is where it touches the ground.
-      sprite.center.set(-pic.view.x / pic.view.w, 1 + pic.view.y / pic.view.h);
-      sprite.visible = true;
-      URL.revokeObjectURL(url);
-      pending.current = false;
-      invalidate();
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      pending.current = false;
-    };
-    image.src = url;
   });
 
   return <primitive object={sprite} />;
