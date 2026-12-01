@@ -100,4 +100,6 @@ export type BlockInfo = {
   weight: number;
   /** The hash of the block's own source: a change makes a new revision. */
   hash: string;
+  /** The skills a scored block tests (`app/content/theory/skills.ts`). */
+  skills: string[];
 };

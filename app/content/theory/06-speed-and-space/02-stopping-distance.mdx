@@ -19,7 +19,7 @@ Stopping happens in two parts. Drag the speed and press **Brake**: grey is the r
 
 <StoppingDistanceLab id="explore" mode="explore" hazardAt={30} />
 
-<Choice id="grey-part" why="Your reaction takes about the same time at any speed, but the faster you go, the more road you cover in that time (handbook, p. 44).">
+<Choice id="grey-part" skills="thinking-distance" why="Your reaction takes about the same time at any speed, but the faster you go, the more road you cover in that time (handbook, p. 44).">
   As you went faster, what happened to the grey part, the road you cover while you react?
   <Option correct because="Your reaction takes the same time, but at 80 you cover more road in it.">It got longer</Option>
   <Option because="It feels as if it should, because your reaction takes the same time. But faster, you cover more road in that time.">It stayed the same</Option>
@@ -30,7 +30,7 @@ Stopping happens in two parts. Drag the speed and press **Brake**: grey is the r
 
 Thinking distance is the road you cover while you react. Braking distance is the road you cover while the brakes slow you to a stop.
 
-<FillBlank id="formula" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">
+<FillBlank id="formula" skills="stopping-distance" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">
   Stopping distance = thinking distance + <Blank /> distance.
   <Chip correct>braking</Chip>
   <Chip because="Following distance is the gap you keep to the car in front. It is not part of the stop.">following</Chip>
@@ -39,13 +39,13 @@ Thinking distance is the road you cover while you react. Braking distance is the
 
 <StoppingDistanceLab id="conditions" mode="conditions" hazardAt={30} />
 
-<Choice id="which-part" why="Poor or wet roads, worn tyres, poor brakes and an overloaded car all make the braking distance longer (handbook, p. 44).">
+<Choice id="which-part" skills="braking-distance" why="Poor or wet roads, worn tyres, poor brakes and an overloaded car all make the braking distance longer (handbook, p. 44).">
   A wet road and worn tyres. Which part of the stop got longer?
   <Option correct because="The tyres have less grip, so the brakes need more road.">The red part, braking</Option>
   <Option because="Your reaction did not change: the road and tyres only change how well the brakes work.">The grey part, thinking</Option>
 </Choice>
 
-<Sort id="what-lengthens" bins={["Thinking", "Braking"]} why="Thinking distance grows with speed, tiredness and distraction. Braking distance grows with speed, wet roads, worn tyres, poor brakes and overloading (handbook, p. 44).">
+<Sort id="what-lengthens" skills="thinking-distance braking-distance" bins={["Thinking", "Braking"]} why="Thinking distance grows with speed, tiredness and distraction. Braking distance grows with speed, wet roads, worn tyres, poor brakes and overloading (handbook, p. 44).">
   What does each one make longer? Sort them.
   <Item bin="Thinking" because="Being tired slows your reaction, so you cover more road before you brake.">You're tired</Item>
   <Item bin="Thinking" because="A phone takes your eyes and mind off the road, so you react later.">A phone in your hand</Item>
@@ -56,20 +56,20 @@ Thinking distance is the road you cover while you react. Braking distance is the
 
 Back to the matatu, 30 m ahead. Now it's raining. Pick a speed you could stop from in time, then brake.
 
-<StoppingDistanceLab id="challenge" mode="challenge" hazardAt={30} why="On a wet road the braking distance is longer, so you need a lower speed to stop in the same space (handbook, p. 44)." />
+<StoppingDistanceLab id="challenge" skills="braking-distance stopping-distance" mode="challenge" hazardAt={30} why="On a wet road the braking distance is longer, so you need a lower speed to stop in the same space (handbook, p. 44)." />
 
-<Choice id="mix-pedestrians" why="The handbook warns that people on foot face great risk when vehicles are driven fast (p. 43).">
+<Choice id="mix-pedestrians" skills="speed-and-pedestrians" why="The handbook warns that people on foot face great risk when vehicles are driven fast (p. 43).">
   Who is most at risk when cars go fast in town?
   <Option correct>People on foot</Option>
   <Option because="Drivers are at risk too, but people on foot have nothing around them.">The drivers</Option>
   <Option because="Speed puts everyone at risk, people on foot most of all.">Nobody, if the road is wide</Option>
 </Choice>
 
-<TrueFalse id="mix-red-amber" answer="false" because="Red and amber together still mean STOP. They tell you to get ready." why="The handbook: RED and AMBER also mean STOP; they alert the driver to get ready (p. 42).">
+<TrueFalse id="mix-red-amber" skills="traffic-lights" answer="false" because="Red and amber together still mean STOP. They tell you to get ready." why="The handbook: RED and AMBER also mean STOP; they alert the driver to get ready (p. 42).">
   Red and amber together mean go.
 </TrueFalse>
 
-<Choice id="test-sum" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">
+<Choice id="test-sum" skills="stopping-distance" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">
   Stopping distance is the sum of:
   <Option correct>Thinking distance and braking distance</Option>
   <Option because="Following distance is the gap you keep. It is not part of the stop.">Following distance and braking distance</Option>

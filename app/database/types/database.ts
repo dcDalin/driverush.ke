@@ -9,6 +9,57 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      catalog_blocks: {
+        Row: {
+          content_hash: string;
+          id: string;
+          level_id: string;
+          position: number;
+          retired_at: string | null;
+          revision: number;
+          scored: boolean;
+          skills: string[];
+          type: string;
+          updated_at: string;
+          weight: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_hash: string;
+          id: string;
+          level_id: string;
+          position: number;
+          retired_at?: string | null;
+          revision?: number;
+          scored: boolean;
+          skills?: string[];
+          type: string;
+          updated_at?: string;
+          weight: number;
+        };
+        Update: {
+          content_hash?: string;
+          id?: string;
+          level_id?: string;
+          position?: number;
+          retired_at?: string | null;
+          revision?: number;
+          scored?: boolean;
+          skills?: string[];
+          type?: string;
+          updated_at?: string;
+          weight?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_blocks_level_id_fkey";
+            columns: ["level_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_levels";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       catalog_challenges: {
         Row: {
           content_hash: string;
@@ -210,6 +261,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      catalog_skills: {
+        Row: {
+          id: string;
+          retired_at: string | null;
+          title: string;
+          unit_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          retired_at?: string | null;
+          title: string;
+          unit_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          retired_at?: string | null;
+          title?: string;
+          unit_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_skills_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_units";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       catalog_units: {
         Row: {
           course_id: string;
@@ -386,6 +470,70 @@ export type Database = {
           },
         ];
       };
+      learner_block_progress: {
+        Row: {
+          answers: number;
+          best_hash: string | null;
+          best_score: number;
+          block_id: string;
+          first_at: string | null;
+          first_score: number | null;
+          last_at: string | null;
+          level_id: string;
+          revealed: number;
+          seconds: number;
+          track_id: string;
+          tries: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers?: number;
+          best_hash?: string | null;
+          best_score?: number;
+          block_id: string;
+          first_at?: string | null;
+          first_score?: number | null;
+          last_at?: string | null;
+          level_id: string;
+          revealed?: number;
+          seconds?: number;
+          track_id: string;
+          tries?: number;
+          user_id: string;
+        };
+        Update: {
+          answers?: number;
+          best_hash?: string | null;
+          best_score?: number;
+          block_id?: string;
+          first_at?: string | null;
+          first_score?: number | null;
+          last_at?: string | null;
+          level_id?: string;
+          revealed?: number;
+          seconds?: number;
+          track_id?: string;
+          tries?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_block_progress_level_id_block_id_fkey";
+            columns: ["level_id", "block_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_blocks";
+            referencedColumns: ["level_id", "id"];
+          },
+          {
+            foreignKeyName: "learner_block_progress_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       learner_daily_activity: {
         Row: {
           attempts: number;
@@ -398,6 +546,7 @@ export type Database = {
           passes: number;
           sign_seconds: number;
           signs_graded: number;
+          theory_seconds: number;
           track_id: string;
           user_id: string;
         };
@@ -413,6 +562,7 @@ export type Database = {
           passes?: number;
           sign_seconds?: number;
           signs_graded?: number;
+          theory_seconds?: number;
           track_id: string;
           user_id: string;
         };
@@ -427,6 +577,7 @@ export type Database = {
           passes?: number;
           sign_seconds?: number;
           signs_graded?: number;
+          theory_seconds?: number;
           track_id?: string;
           user_id?: string;
         };
@@ -766,6 +917,51 @@ export type Database = {
           },
         ];
       };
+      learner_skill_progress: {
+        Row: {
+          answers: number;
+          box: number;
+          box_at: string | null;
+          first_at: string | null;
+          last_at: string | null;
+          right_first: number;
+          skill_id: string;
+          strong: boolean | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers?: number;
+          box?: number;
+          box_at?: string | null;
+          first_at?: string | null;
+          last_at?: string | null;
+          right_first?: number;
+          skill_id: string;
+          strong?: never;
+          user_id: string;
+        };
+        Update: {
+          answers?: number;
+          box?: number;
+          box_at?: string | null;
+          first_at?: string | null;
+          last_at?: string | null;
+          right_first?: number;
+          skill_id?: string;
+          strong?: never;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_skill_progress_skill_id_fkey";
+            columns: ["skill_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_skills";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       learner_subscriptions: {
         Row: {
           created_at: string;
@@ -944,6 +1140,8 @@ export type Database = {
           school_id: string | null;
           sign_seconds: number;
           signs_mastered: number | null;
+          skills_strong: number | null;
+          skills_total: number | null;
           streak_days: number;
           streak_last_day: string | null;
           stuck_level_id: string | null;
@@ -951,6 +1149,10 @@ export type Database = {
           test_date: string | null;
           test_result: string | null;
           test_result_day: string | null;
+          theory_done: number | null;
+          theory_score: number | null;
+          theory_seconds: number;
+          theory_total: number | null;
           total_seconds: number;
           track_id: string;
           user_id: string;
@@ -986,6 +1188,8 @@ export type Database = {
           school_id?: string | null;
           sign_seconds?: number;
           signs_mastered?: number | null;
+          skills_strong?: number | null;
+          skills_total?: number | null;
           streak_days?: number;
           streak_last_day?: string | null;
           stuck_level_id?: string | null;
@@ -993,6 +1197,10 @@ export type Database = {
           test_date?: string | null;
           test_result?: string | null;
           test_result_day?: string | null;
+          theory_done?: number | null;
+          theory_score?: number | null;
+          theory_seconds?: number;
+          theory_total?: number | null;
           total_seconds?: number;
           track_id: string;
           user_id: string;
@@ -1027,6 +1235,8 @@ export type Database = {
           school_id?: string | null;
           sign_seconds?: number;
           signs_mastered?: number | null;
+          skills_strong?: number | null;
+          skills_total?: number | null;
           streak_days?: number;
           streak_last_day?: string | null;
           stuck_level_id?: string | null;
@@ -1034,6 +1244,10 @@ export type Database = {
           test_date?: string | null;
           test_result?: string | null;
           test_result_day?: string | null;
+          theory_done?: number | null;
+          theory_score?: number | null;
+          theory_seconds?: number;
+          theory_total?: number | null;
           total_seconds?: number;
           track_id?: string;
           user_id?: string;
@@ -3196,11 +3410,13 @@ export type Database = {
         | "sign_graded"
         | "practice_time"
         | "paywall_seen"
-        | "progress_reset";
+        | "progress_reset"
+        | "block_answered";
       ledger_account_type:
         "asset" | "liability" | "equity" | "revenue" | "expense";
       ledger_side: "debit" | "credit";
-      level_kind: "warmup" | "slides" | "lanes" | "watch" | "drive" | "mock";
+      level_kind:
+        "warmup" | "slides" | "lanes" | "watch" | "drive" | "mock" | "lesson";
       link_end_reason: "released" | "left";
       livery_status: "draft" | "live" | "retired";
       payment_status: "pending" | "succeeded" | "failed" | "refunded";
@@ -3385,6 +3601,7 @@ export const Constants = {
         "practice_time",
         "paywall_seen",
         "progress_reset",
+        "block_answered",
       ],
       ledger_account_type: [
         "asset",
@@ -3394,7 +3611,15 @@ export const Constants = {
         "expense",
       ],
       ledger_side: ["debit", "credit"],
-      level_kind: ["warmup", "slides", "lanes", "watch", "drive", "mock"],
+      level_kind: [
+        "warmup",
+        "slides",
+        "lanes",
+        "watch",
+        "drive",
+        "mock",
+        "lesson",
+      ],
       link_end_reason: ["released", "left"],
       livery_status: ["draft", "live", "retired"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],

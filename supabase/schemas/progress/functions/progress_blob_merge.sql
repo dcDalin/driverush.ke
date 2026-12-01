@@ -186,6 +186,59 @@ begin
       v_changed := true;
     end if;
 
+  elsif new.store = 'theory' then
+    -- Theory (`app/lib/lesson/theory-store.ts`): lessons finished, each
+    -- block's best for its words as they are now, each skill's box.
+    for v_key, v_value in
+      select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'lessons') = 'object' then v_new -> 'lessons' else '{}' end)
+    loop
+      if jsonb_typeof(v_value) <> 'object' or v_value is not distinct from (v_old -> 'lessons' -> v_key)
+         or not exists (select 1 from public.catalog_levels where id = v_key and kind = 'lesson') then
+        continue;
+      end if;
+      if jsonb_typeof(v_value -> 'doneAt') = 'number' then
+        insert into public.learner_level_progress as lp (track_id, user_id, level_id, status, source)
+        values (new.track_id, new.user_id, v_key, 'completed', 'blob')
+        on conflict (track_id, level_id) do update set status = 'completed'
+        where lp.status <> 'completed';
+      end if;
+      insert into public.learner_block_progress as b
+        (track_id, user_id, level_id, block_id, best_score, best_hash)
+      select new.track_id, new.user_id, v_key, cb.id,
+             least(100, greatest(0, (x.value ->> 'score')::numeric))::smallint, cb.content_hash
+        from jsonb_each(case when jsonb_typeof(v_value -> 'blocks') = 'object' then v_value -> 'blocks' else '{}' end) as x
+        join public.catalog_blocks as cb on cb.level_id = v_key and cb.id = x.key
+       where jsonb_typeof(x.value) = 'object'
+         and x.value ->> 'hash' = cb.content_hash
+         and private.json_num_in(x.value, 'score', 0, 100)
+      on conflict (track_id, level_id, block_id) do update
+        set best_score = case when b.best_hash is distinct from excluded.best_hash then excluded.best_score
+                              else greatest(b.best_score, excluded.best_score) end,
+            best_hash = excluded.best_hash
+      where b.best_hash is distinct from excluded.best_hash or excluded.best_score > b.best_score;
+      v_changed := true;
+    end loop;
+
+    for v_key, v_value in
+      select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'skills') = 'object' then v_new -> 'skills' else '{}' end)
+    loop
+      if jsonb_typeof(v_value) <> 'object' or v_value is not distinct from (v_old -> 'skills' -> v_key)
+         or not private.json_num_in(v_value, 'box', 0, 5)
+         or not exists (select 1 from public.catalog_skills where id = v_key) then
+        continue;
+      end if;
+      v_at := case when jsonb_typeof(v_value -> 'at') = 'number'
+                   then to_timestamp((v_value ->> 'at')::double precision / 1000) end;
+      insert into public.learner_skill_progress as k (user_id, skill_id, box, box_at, first_at, last_at)
+      values (new.user_id, v_key, (v_value ->> 'box')::numeric::smallint, v_at, v_at, v_at)
+      on conflict (user_id, skill_id) do update
+        set box = excluded.box, box_at = excluded.box_at,
+            first_at = least(k.first_at, excluded.first_at),
+            last_at = greatest(k.last_at, excluded.last_at)
+      where k.box_at is null or (excluded.box_at is not null and excluded.box_at >= k.box_at);
+      v_changed := true;
+    end loop;
+
   elsif new.store = 'test' then
     insert into public.learner_track_summary as ts (track_id, user_id, test_date, test_result, test_result_day)
     values (new.track_id, new.user_id,

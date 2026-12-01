@@ -57,7 +57,31 @@ begin
   when 'level_started', 'paywall_seen' then
     return true;
   when 'level_completed' then
-    return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock'), true);
+    return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson'), true);
+  when 'block_answered' then
+    -- A block of a theory lesson: {block, hash, score, tries, revealed,
+    -- seconds, skills: [{id, box}]} (`app/lib/lesson/theory-events.ts`).
+    if coalesce(p ->> 'block', '') !~ '^[a-z0-9][a-z0-9-]{0,59}$'
+       or not private.json_num_in(p, 'score', 0, 100)
+       or not private.json_num_in(p, 'tries', 0, 50)
+       or (p ? 'seconds' and not private.json_num_in(p, 'seconds', 0, 3600))
+       or jsonb_typeof(p -> 'revealed') is distinct from 'boolean'
+       or (p ? 'hash' and coalesce(p ->> 'hash', '') !~ '^[0-9a-f]{12}$') then
+      return false;
+    end if;
+    if p ? 'skills' then
+      if jsonb_typeof(p -> 'skills') <> 'array' or jsonb_array_length(p -> 'skills') > 10 then
+        return false;
+      end if;
+      for v_fault in select * from jsonb_array_elements(p -> 'skills') loop
+        if jsonb_typeof(v_fault) <> 'object'
+           or coalesce(v_fault ->> 'id', '') !~ '^[a-z][a-z0-9-]{1,59}$'
+           or not private.json_num_in(v_fault, 'box', 0, 5) then
+          return false;
+        end if;
+      end loop;
+    end if;
+    return true;
   when 'task_attempt' then
     if coalesce(p ->> 'context', '') not in ('level', 'mock', 'drill', 'daily')
        or coalesce(p ->> 'outcome', '') not in ('passed', 'stopped', 'missed', 'abandoned') then
@@ -106,7 +130,7 @@ begin
        and coalesce(p ->> 'result', '') in ('knew', 'missed')
        and private.json_num_in(p, 'box', 0, 5);
   when 'practice_time' then
-    if coalesce(p ->> 'surface', '') not in ('board', 'pelican', 'signs3d')
+    if coalesce(p ->> 'surface', '') not in ('board', 'pelican', 'signs3d', 'theory')
        or not private.json_num_in(p, 'seconds', 1, 1800) then
       return false;
     end if;
@@ -221,7 +245,7 @@ begin
        or (v_event ->> 'session' is not null and v_event ->> 'session' !~ uuid_re)
        or (v_kind = 'task_attempt' and coalesce(v_event ->> 'challenge', '') = '')
        or (v_kind = 'sign_graded' and coalesce(v_event ->> 'sign', '') = '')
-       or (v_kind in ('level_started', 'level_completed') and coalesce(v_event ->> 'level', '') = '') then
+       or (v_kind in ('level_started', 'level_completed', 'block_answered') and coalesce(v_event ->> 'level', '') = '') then
       v_rejected := v_rejected || jsonb_build_object('id', v_id, 'reason', 'bad_event');
       continue;
     end if;
@@ -248,11 +272,15 @@ begin
     end if;
     if v_created is not null and v_at < v_created - interval '2 days' then v_at := v_created; end if;
 
-    -- Which track. Signs, the paywall, sign practice and a guest's practice
-    -- are the learner's own; board practice goes where the phone says, if
-    -- the track is theirs and its pass ran when it happened.
+    -- Which track. Signs, theory, the paywall, sign and theory practice and
+    -- a guest's practice are the learner's own; board practice goes where
+    -- the phone says, if the track is theirs and its pass ran when it
+    -- happened.
     v_track := null;
-    if v_kind in ('sign_graded', 'paywall_seen')
+    if v_kind in ('sign_graded', 'paywall_seen', 'block_answered')
+       or (v_kind in ('level_started', 'level_completed')
+           and exists (select 1 from public.catalog_levels
+                        where id = v_event ->> 'level' and kind = 'lesson'))
        or (v_kind = 'practice_time' and v_payload ->> 'surface' <> 'board')
        or (v_kind = 'progress_reset' and v_payload ->> 'store' <> 'board')
        or coalesce((v_event ->> 'guest')::boolean, false)
@@ -276,6 +304,9 @@ begin
       when v_kind in ('level_started', 'level_completed') then cardinality(private.resolve_levels(v_level)) > 0
       when v_kind = 'task_attempt' then exists (select 1 from public.catalog_challenges where id = v_event ->> 'challenge')
       when v_kind = 'sign_graded' then exists (select 1 from public.catalog_signs where code = v_event ->> 'sign')
+      when v_kind = 'block_answered' then exists (select 1 from public.catalog_blocks
+                                                   where level_id = v_event ->> 'level'
+                                                     and id = v_payload ->> 'block')
       else true end;
 
     insert into public.learner_events (
@@ -304,8 +335,11 @@ begin
     perform private.apply_learner_event(v_row);
   end loop;
 
-  -- Sign events count on every track's summary (a school sees signs too).
-  if exists (select 1 from public.learner_events where id = any (v_new) and kind = 'sign_graded') then
+  -- Sign and theory events count on every track's summary (a school sees
+  -- signs, theory and their time too).
+  if exists (select 1 from public.learner_events where id = any (v_new)
+              and (kind in ('sign_graded', 'block_answered')
+                   or (kind = 'practice_time' and payload ->> 'surface' = 'theory'))) then
     select coalesce(array_agg(id), '{}') into v_tracks from public.learner_tracks where user_id = p_user_id;
   end if;
   foreach v_t in array v_tracks loop

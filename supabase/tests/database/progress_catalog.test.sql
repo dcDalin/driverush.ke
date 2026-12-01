@@ -31,7 +31,7 @@ create temp table cat as
                  'pelican', pelican_id, 'signs3d', signs3d_id)) from public.catalog_signs)
   ) as j;
 
-select is((select count(*)::int from public.catalog_levels where retired_at is null), 60,
+select is((select count(*)::int from public.catalog_levels where course_id = 'board' and retired_at is null), 60,
   'db:reset loads the 60 levels of the board course');
 select is((select count(*)::int from public.catalog_signs), 83, 'and the 83 road signs by code');
 select is((select count(*)::int from public.catalog_level_aliases where alias = 'four-lane'), 2,
@@ -47,7 +47,7 @@ select is(private.catalog_sync(jsonb_set((select j from cat), '{levels}',
   'retiring a level says the counted course changed');
 select is((select retired_at::date::text from public.catalog_levels where id = 'roads'), '2026-12-01',
   'the level is kept, marked retired');
-select is((select count(*)::int from public.catalog_levels where retired_at is null and kind <> 'mock'), 58,
+select is((select count(*)::int from public.catalog_levels where course_id = 'board' and retired_at is null and kind <> 'mock'), 58,
   'and no longer counted');
 
 -- It comes back.
@@ -71,7 +71,7 @@ select private.catalog_sync((select j from cat));
 select is((select count(*)::int from public.catalog_level_aliases where alias = 'old-roads'), 0, 'and dropped when the file drops it');
 
 -- Who reads it.
-select is(tests.value_as(pg_temp.w('staff'), 'select count(*)::text from public.catalog_levels'), '60',
+select is(tests.value_as(pg_temp.w('staff'), 'select count(*)::text from public.catalog_levels where course_id = ''board'''), '60',
   'DriveRush staff read the catalog');
 select is(tests.value_as(pg_temp.w('learner_a1'), 'select count(*)::text from public.catalog_levels'), '0',
   'a learner reads nothing of it directly (the app ships its own copy)');

@@ -155,7 +155,7 @@ select is((select readiness from pg_temp.summary(pg_temp.p('eve'))),
   round((1 + 2.0 / 3) / (select count(*) from public.catalog_levels where retired_at is null and kind <> 'mock') * 100)::smallint,
   'readiness counts a drive by its stars out of 3 and every other level in full');
 select is((select next_level_id from pg_temp.summary(pg_temp.p('eve'))),
-  (select id from public.catalog_levels where retired_at is null and kind <> 'mock' and id <> 'first-drive' order by position limit 1),
+  (select id from public.catalog_levels where course_id = 'board' and retired_at is null and kind <> 'mock' and id <> 'first-drive' order by position limit 1),
   'the next level is the first not done');
 
 -- ── Stuck ──────────────────────────────────────────────────────────────

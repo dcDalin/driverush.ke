@@ -1,22 +1,24 @@
 -- ===================================================
 -- ENUMS: progress
 -- ===================================================
--- The kinds of level in a course (`app/lib/board/curriculum.ts`): the first
--- drive, cards to read, a road's lanes, a route to watch, a task to drive,
--- and the mixed mock test.
-create type public.level_kind as enum ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock');
+-- The kinds of level in a course: on the board (`app/lib/board/curriculum.ts`)
+-- the first drive, cards to read, a road's lanes, a route to watch, a task to
+-- drive and the mixed mock test; in theory (`app/content/theory/`) a lesson
+-- played block by block.
+create type public.level_kind as enum ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson');
 
 comment on type public.level_kind is
-  'A course level''s kind: warmup, slides, lanes, watch, drive or mock.';
+  'A course level''s kind: warmup, slides, lanes, watch, drive, mock, or a theory lesson.';
 
 -- What a learner did, as the phone records it (owner, 2026-11-30): opened or
 -- finished a level, tried a driving task (with its faults), finished a mock
--- test, graded a sign, practised for a while, saw the paywall, or reset a
--- trainer.
+-- test, graded a sign, answered a block of a theory lesson, practised for a
+-- while, saw the paywall, or reset a trainer.
 create type public.learner_event_kind as enum (
   'level_started', 'level_completed', 'task_attempt', 'mock_finished',
-  'sign_graded', 'practice_time', 'paywall_seen', 'progress_reset'
+  'sign_graded', 'practice_time', 'paywall_seen', 'progress_reset',
+  'block_answered'
 );
 
 comment on type public.learner_event_kind is
-  'A learner event: level started or completed, task attempt, mock finished, sign graded, practice time, paywall seen, progress reset.';
+  'A learner event: level started or completed, task attempt, mock finished, sign graded, theory block answered, practice time, paywall seen, progress reset.';

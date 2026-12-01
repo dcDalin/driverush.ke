@@ -53,3 +53,13 @@ alter table public.platform_daily_stats enable row level security;
 create policy "platform_daily_stats: staff read"
   on public.platform_daily_stats for select to authenticated
   using ((select private.is_staff()));
+
+alter table public.learner_block_progress enable row level security;
+create policy "learner_block_progress: staff read"
+  on public.learner_block_progress for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_skill_progress enable row level security;
+create policy "learner_skill_progress: staff read"
+  on public.learner_skill_progress for select to authenticated
+  using ((select private.is_staff()));

@@ -57,7 +57,12 @@ returns table (
   test_date date,
   test_result text,
   source public.enrolment_source,
-  added_by_name text
+  added_by_name text,
+  theory_done integer,
+  theory_total integer,
+  theory_score integer,
+  skills_strong integer,
+  skills_total integer
 )
 language sql
 stable
@@ -88,7 +93,14 @@ as $$
          -- Who enrolled them (owner, 2026-11-30): a school's own person, by
          -- name or email; nobody for a learner who came on their own.
          case when l.added_by is not null
-              then coalesce(nullif(btrim(ap.full_name), ''), au.email::text) end
+              then coalesce(nullif(btrim(ap.full_name), ''), au.email::text) end,
+         -- Theory, from the own track (as signs).
+         coalesce(os.theory_done, 0),
+         coalesce(os.theory_total, (select count(*)::integer from public.catalog_levels
+                                     where kind = 'lesson' and retired_at is null)),
+         os.theory_score::integer,
+         coalesce(os.skills_strong, 0),
+         coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null))
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -111,6 +123,61 @@ as $$
            when 'past' then l.pass_ends_at <= p_now - private.past_after()
            else true
          end;
+$$;
+
+-- A learner's theory in full (their own track): each chapter's lessons
+-- (finished or not, the lesson's score, when), and their weakest skills.
+-- Used inside the student and learner pages.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.track_detail, private.school_student_detail
+create or replace function private.theory_detail(p_own_track_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with lessons as (
+    select l.unit_id, l.position, jsonb_build_object(
+             'id', l.id, 'title', l.title,
+             'status', case when lp.status = 'completed' then 'done'
+                            when lp.status is not null or exists (
+                              select 1 from public.learner_block_progress as bp
+                               where bp.track_id = p_own_track_id and bp.level_id = l.id) then 'started'
+                            else 'todo' end,
+             'done_at', lp.first_completed_at,
+             'score', (select case when sum(b.weight) > 0 then round(sum(b.weight * case
+                                when bp.best_hash = b.content_hash then bp.best_score else 0 end)
+                                / sum(b.weight)) end
+                         from public.catalog_blocks as b
+                         left join public.learner_block_progress as bp
+                           on bp.track_id = p_own_track_id and bp.level_id = b.level_id and bp.block_id = b.id
+                        where b.level_id = l.id and b.scored and b.retired_at is null)
+           ) as lesson
+      from public.catalog_levels as l
+      left join public.learner_level_progress as lp on lp.track_id = p_own_track_id and lp.level_id = l.id
+     where l.kind = 'lesson' and l.retired_at is null
+  )
+  select jsonb_build_object(
+    'chapters', coalesce((
+      select jsonb_agg(jsonb_build_object('id', u.id, 'title', u.title,
+               'lessons', (select jsonb_agg(x.lesson order by x.position) from lessons as x where x.unit_id = u.id))
+             order by u.position)
+        from public.catalog_units as u
+       where u.course_id = 'theory' and u.retired_at is null
+         and exists (select 1 from lessons as x where x.unit_id = u.id)), '[]'::jsonb),
+    'weak_skills', coalesce((
+      select jsonb_agg(jsonb_build_object('id', k.skill_id, 'title', c.title, 'box', k.box,
+                                          'answers', k.answers, 'right_first', k.right_first)
+             order by k.box, k.right_first::numeric / greatest(k.answers, 1), c.title)
+        from (select * from public.learner_skill_progress
+               where user_id = (select user_id from public.learner_tracks where id = p_own_track_id)
+                 and answers > 0 and box < 2
+               order by box, right_first::numeric / greatest(answers, 1) limit 5) as k
+        join public.catalog_skills as c on c.id = k.skill_id), '[]'::jsonb)
+  );
 $$;
 
 -- One track in full, for a student's page (the school's) or a learner's
@@ -150,12 +217,12 @@ as $$
      where l.course_id = 'board' and l.retired_at is null and l.kind <> 'mock'
   ),
   days as (
-    select d.day, sum(d.board_seconds + d.sign_seconds)::integer as seconds
+    select d.day, sum(d.board_seconds + d.sign_seconds + d.theory_seconds)::integer as seconds
       from public.learner_daily_activity as d
      where d.day >= private.nairobi_day(p_now) - 83
        and (d.track_id = p_track_id
             or (d.track_id = p_own_track_id and p_track_id <> p_own_track_id
-                and (d.sign_seconds > 0 or d.signs_graded > 0)))
+                and (d.sign_seconds > 0 or d.signs_graded > 0 or d.theory_seconds > 0)))
      group by d.day
   )
   select jsonb_build_object(
@@ -197,7 +264,8 @@ as $$
                where c.retired_at is null
                group by c.category) as g), '[]'::jsonb),
     'days', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'minutes', round(seconds / 60.0)) order by day)
-                        from days), '[]'::jsonb)
+                        from days), '[]'::jsonb),
+    'theory', private.theory_detail(p_own_track_id)
   );
 $$;
 
@@ -403,10 +471,14 @@ begin
       'last_active_at', v_row.last_active_at, 'total_seconds', v_row.total_seconds,
       'attempts', v_row.attempts, 'mock_count', v_row.mock_count,
       'mock_best_clean', v_row.mock_best_clean, 'mock_best_total', v_row.mock_best_total,
-      'test_date', v_row.test_date, 'test_result', v_row.test_result)
+      'test_date', v_row.test_date, 'test_result', v_row.test_result,
+      'theory_done', v_row.theory_done, 'theory_total', v_row.theory_total,
+      'theory_score', v_row.theory_score, 'skills_strong', v_row.skills_strong,
+      'skills_total', v_row.skills_total)
   ) || case when v_row.track_id is null
             then jsonb_build_object('units', '[]'::jsonb, 'weakest', '[]'::jsonb, 'faults', '[]'::jsonb,
-                                    'mocks', '[]'::jsonb, 'signs', '[]'::jsonb, 'days', '[]'::jsonb)
+                                    'mocks', '[]'::jsonb, 'signs', '[]'::jsonb, 'days', '[]'::jsonb,
+                                    'theory', private.theory_detail(v_row.own_track_id))
             else private.track_detail(v_row.track_id, v_row.own_track_id, v_row.joined_at) end;
 end;
 $$;
@@ -620,6 +692,7 @@ $$;
 
 revoke all on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) from public;
 revoke all on function private.track_detail(uuid, uuid, timestamptz, timestamptz) from public;
+revoke all on function private.theory_detail(uuid) from public;
 revoke all on function private.school_student_progress(uuid, uuid, text) from public;
 revoke all on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function private.school_student_detail(uuid, uuid) from public;
@@ -630,9 +703,12 @@ revoke all on function public.school_student_detail(uuid, uuid) from public;
 revoke all on function public.school_class_overview(uuid, uuid) from public;
 grant execute on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) to service_role;
 grant execute on function private.track_detail(uuid, uuid, timestamptz, timestamptz) to service_role;
+grant execute on function private.theory_detail(uuid) to service_role;
 
 comment on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) is
   'Every enrolled student of a school with their figures (no guard; callers check).';
+comment on function private.theory_detail(uuid) is
+  'A learner''s theory: each chapter''s lessons (finished, score, when) and their weakest skills.';
 comment on function private.track_detail(uuid, uuid, timestamptz, timestamptz) is
   'One track in full: levels by unit, weakest tasks, mistakes by rule, mocks, signs by category, 12 weeks of practice.';
 comment on function private.school_student_progress(uuid, uuid, text) is

@@ -120,14 +120,57 @@ create index learner_mock_results_track_idx on public.learner_mock_results (trac
 create index learner_mock_results_user_idx on public.learner_mock_results (user_id);
 create index learner_mock_results_occurred_idx on public.learner_mock_results (occurred_at);
 
+-- One block of a theory lesson for one learner (own track): the best score
+-- for the block's words as they are now, the first score, tries, how often
+-- the answer was shown. best_hash is the block's content hash when that best
+-- was scored: once the block is edited, an older best stops counting.
+create table public.learner_block_progress (
+  track_id uuid not null,
+  user_id uuid not null,
+  level_id text not null,
+  block_id text not null,
+  answers integer not null default 0,
+  first_score smallint check (first_score between 0 and 100),
+  best_score smallint not null default 0 check (best_score between 0 and 100),
+  best_hash text check (best_hash is null or best_hash ~ '^[0-9a-f]{12}$'),
+  tries integer not null default 0,
+  revealed integer not null default 0,
+  seconds integer not null default 0,
+  first_at timestamptz,
+  last_at timestamptz,
+  primary key (track_id, level_id, block_id),
+  foreign key (level_id, block_id) references public.catalog_blocks (level_id, id),
+  foreign key (track_id, user_id) references public.learner_tracks (id, user_id) on delete cascade
+);
+create index learner_block_progress_track_user_idx on public.learner_block_progress (track_id, user_id);
+create index learner_block_progress_user_idx on public.learner_block_progress (user_id);
+create index learner_block_progress_block_idx on public.learner_block_progress (level_id, block_id);
+
+-- One theory skill for one learner: its review box (the phone works it out,
+-- as the sign trainers do; the latest grade wins), and how it has gone.
+create table public.learner_skill_progress (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  skill_id text not null references public.catalog_skills (id),
+  box smallint not null default 0 check (box between 0 and 5),
+  box_at timestamptz,
+  strong boolean generated always as (box >= 2) stored,
+  answers integer not null default 0,
+  right_first integer not null default 0,
+  first_at timestamptz,
+  last_at timestamptz,
+  primary key (user_id, skill_id)
+);
+create index learner_skill_progress_skill_idx on public.learner_skill_progress (skill_id);
+
 -- One day (Nairobi) of practice on one track: for streaks, time spent and
--- the charts. Signs are practised on the own track.
+-- the charts. Signs and theory are practised on the own track.
 create table public.learner_daily_activity (
   track_id uuid not null,
   user_id uuid not null,
   day date not null,
   board_seconds integer not null default 0,
   sign_seconds integer not null default 0,
+  theory_seconds integer not null default 0,
   attempts integer not null default 0,
   passes integer not null default 0,
   levels_done integer not null default 0,
@@ -173,6 +216,15 @@ create table public.learner_track_summary (
   mock_best_total smallint,
   last_mock_at timestamptz,
   signs_mastered integer,
+  -- Theory (own track only, as signs): lessons finished, of how many, the
+  -- weighted mean of the best scores in finished lessons, and skills strong
+  -- (box 2 or more) of how many.
+  theory_seconds integer not null default 0,
+  theory_done integer,
+  theory_total integer,
+  theory_score smallint check (theory_score is null or theory_score between 0 and 100),
+  skills_strong integer,
+  skills_total integer,
   resets integer not null default 0,
   ready_at timestamptz,
   -- From the saved stores (the phone's own copy): kept by the refresh.
@@ -205,5 +257,7 @@ comment on table public.learner_task_progress is 'Progress: one driving task on 
 comment on table public.learner_rule_faults is 'Progress: rules broken on one task on one track.';
 comment on table public.learner_sign_progress is 'Progress: one road sign for one learner, from both trainers.';
 comment on table public.learner_mock_results is 'Progress: every mock test finished.';
+comment on table public.learner_block_progress is 'Progress: one block of a theory lesson for one learner (best score at its revision, tries, answers shown).';
+comment on table public.learner_skill_progress is 'Progress: one theory skill for one learner (its review box, answers, right first time).';
 comment on table public.learner_daily_activity is 'Progress: one Nairobi day of practice on one track.';
 comment on table public.learner_track_summary is 'Progress: one row per track, recomputed after every change, for lists and dashboards.';

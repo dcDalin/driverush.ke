@@ -15,6 +15,7 @@ const block = (id: string, weight: number, scored = true): BlockInfo => ({
   scored,
   weight,
   hash: id,
+  skills: [],
 });
 
 describe("block scores", () => {

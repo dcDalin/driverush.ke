@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { theoryLessons } from "~/content/theory/course";
 import { ALL_LEVELS } from "~/lib/board/curriculum";
 
 import { buildCatalog, type Catalog, stableJson } from "./catalog-build.server";
@@ -30,11 +31,34 @@ describe("the course catalog", () => {
       expect(LEVEL_REVISIONS[level.id]).toBe(level.revision);
   });
 
-  it("lists every level in the code, in order, with its number", () => {
-    const live = committed.levels.filter((l) => !l.retired);
+  it("lists every board level in the code, in order, with its number", () => {
+    const live = committed.levels.filter(
+      (l) => !l.retired && l.course === "board",
+    );
     expect(live.map((l) => [l.id, l.n])).toEqual(
       ALL_LEVELS.map((l) => [l.id, l.n]),
     );
+  });
+
+  it("lists every theory lesson, with its blocks and the skills they test", () => {
+    const lessons = theoryLessons().map(({ lesson }) => lesson.id);
+    const live = committed.levels.filter(
+      (l) => !l.retired && l.course === "theory",
+    );
+    expect(live.map((l) => l.id)).toEqual(lessons);
+    expect(live.every((l) => l.kind === "lesson")).toBe(true);
+    const blocks = committed.blocks ?? [];
+    for (const id of lessons) {
+      expect(
+        blocks.some((b) => b.level === id),
+        id,
+      ).toBe(true);
+    }
+    const skills = new Set((committed.skills ?? []).map((k) => k.id));
+    for (const block of blocks.filter((b) => !b.retired)) {
+      for (const skill of block.skills)
+        expect(skills.has(skill), skill).toBe(true);
+    }
   });
 
   it("never lets an alias hide a level that exists", () => {

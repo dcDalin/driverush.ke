@@ -11,6 +11,7 @@
  * - every wrong answer says why it is wrong (`because`);
  * - a lesson reads like one: no two reading blocks in a row, none over
  *   60 words, at least 8 blocks that ask for an action;
+ * - every scored block names its skills, and they exist;
  * - signs named exist; no em dashes.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -18,17 +19,15 @@ import { join, relative } from "node:path";
 
 import type { Root } from "mdast";
 import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
-import remarkFrontmatter from "remark-frontmatter";
-import remarkMdx from "remark-mdx";
-import remarkParse from "remark-parse";
-import { unified } from "unified";
 import { parse as parseYaml } from "yaml";
 
 import { THEORY_COURSE } from "~/content/theory/course";
+import { skillById } from "~/content/theory/skills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
 import { KNOWN_TAGS } from "./block-types";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
+import { parseLesson } from "./lesson-manifests.server";
 import { lessonFrontmatterSchema } from "./lesson-types";
 
 export const MAX_READ_WORDS = 60;
@@ -66,11 +65,7 @@ export function checkLessonSource(source: string, where: string): string[] {
 
   let tree: Root;
   try {
-    tree = unified()
-      .use(remarkParse)
-      .use(remarkMdx)
-      .use(remarkFrontmatter)
-      .parse(source);
+    tree = parseLesson(source);
   } catch (error) {
     say(`does not parse as MDX: ${(error as Error).message}`);
     return problems;
@@ -116,6 +111,17 @@ export function checkLessonSource(source: string, where: string): string[] {
           `${id}: "${textOf(part).trim().slice(0, 40) || name}" needs a because (why it is wrong)`,
         );
       }
+    }
+  }
+
+  // Every scored block names the skills it tests, and they exist.
+  for (const block of shaped.blocks) {
+    if (block.scored && block.skills.length === 0) {
+      say(`${block.id}: a scored block names its skills (skills="...")`);
+    }
+    for (const skill of block.skills) {
+      if (!skillById(skill))
+        say(`${block.id}: no skill "${skill}" in skills.ts`);
     }
   }
 

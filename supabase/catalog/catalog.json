@@ -1,10 +1,15 @@
 {
-  "hash": "80602c3c040e43e6",
+  "hash": "bbce48b922877098",
   "courses": [
     {
       "id": "board",
       "title": "Model Town Board",
       "position": 1
+    },
+    {
+      "id": "theory",
+      "title": "Driving theory",
+      "position": 2
     }
   ],
   "units": [
@@ -43,6 +48,18 @@
       "course": "board",
       "title": "Mock test",
       "position": 6
+    },
+    {
+      "id": "reading-the-road",
+      "course": "theory",
+      "title": "Reading the road",
+      "position": 1
+    },
+    {
+      "id": "speed-and-space",
+      "course": "theory",
+      "title": "Speed and space",
+      "position": 2
     }
   ],
   "challenges": [
@@ -1043,6 +1060,34 @@
       "lesson": null,
       "revision": 1,
       "hash": "1ae2e62c375f481e"
+    },
+    {
+      "id": "stop-or-give-way",
+      "course": "theory",
+      "unit": "reading-the-road",
+      "n": 1,
+      "position": 1,
+      "kind": "lesson",
+      "title": "Stop or give way?",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "6aed3161a5d101bb"
+    },
+    {
+      "id": "stopping-distance",
+      "course": "theory",
+      "unit": "speed-and-space",
+      "n": 2,
+      "position": 2,
+      "kind": "lesson",
+      "title": "Stopping distance",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "7c4c82733db9c00b"
     }
   ],
   "aliases": [
@@ -1644,6 +1689,341 @@
       "category": "warning",
       "pelican": "sign-w9",
       "signs3d": "sign-3d-w_9"
+    }
+  ],
+  "blocks": [
+    {
+      "level": "stop-or-give-way",
+      "id": "hook",
+      "position": 1,
+      "type": "JunctionScene",
+      "scored": false,
+      "weight": 5,
+      "skills": [],
+      "revision": 1,
+      "hash": "a3fd86304d0d"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "give-way",
+      "position": 2,
+      "type": "JunctionScene",
+      "scored": true,
+      "weight": 5,
+      "skills": ["give-way-sign"],
+      "revision": 1,
+      "hash": "006dc3b3f28b"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "two-signs",
+      "position": 3,
+      "type": "Reveal",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
+      "revision": 1,
+      "hash": "110d5bf59ad3"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "read-1",
+      "position": 4,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "7e3941be8486"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "which-sign",
+      "position": 5,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["stop-sign", "give-way-sign"],
+      "revision": 1,
+      "hash": "65f13ac60a03"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "looks",
+      "position": 6,
+      "type": "Order",
+      "scored": true,
+      "weight": 4,
+      "skills": ["look-right-left-right"],
+      "revision": 1,
+      "hash": "012c23c39fcc"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "gap",
+      "position": 7,
+      "type": "JunctionScene",
+      "scored": true,
+      "weight": 5,
+      "skills": ["safe-gap"],
+      "revision": 1,
+      "hash": "6eb53a0386ba"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "must-stop",
+      "position": 8,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stop-sign"],
+      "revision": 1,
+      "hash": "5de73cc2b5d7"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "green",
+      "position": 9,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["traffic-lights"],
+      "revision": 1,
+      "hash": "3d3704bc668c"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "test-stop",
+      "position": 10,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stop-sign", "look-right-left-right"],
+      "revision": 1,
+      "hash": "b762b8f4e2d8"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "read-2",
+      "position": 11,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "fee19d317c12"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "hook",
+      "position": 1,
+      "type": "Choice",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "2b3134b30cc3"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "read-1",
+      "position": 2,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "c6b6d64b78d9"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "explore",
+      "position": 3,
+      "type": "StoppingDistanceLab",
+      "scored": false,
+      "weight": 5,
+      "skills": [],
+      "revision": 1,
+      "hash": "088132aa98b4"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "grey-part",
+      "position": 4,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["thinking-distance"],
+      "revision": 1,
+      "hash": "1461ce3cb05d"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "read-2",
+      "position": 5,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "7f2dc3128497"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "formula",
+      "position": 6,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stopping-distance"],
+      "revision": 1,
+      "hash": "18bb53a9fc65"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "conditions",
+      "position": 7,
+      "type": "StoppingDistanceLab",
+      "scored": false,
+      "weight": 5,
+      "skills": [],
+      "revision": 1,
+      "hash": "d7edcd12c313"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "which-part",
+      "position": 8,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["braking-distance"],
+      "revision": 1,
+      "hash": "068a01504f4c"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "what-lengthens",
+      "position": 9,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["thinking-distance", "braking-distance"],
+      "revision": 1,
+      "hash": "4b9ab8bbab38"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "read-3",
+      "position": 10,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "63fe5e633896"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "challenge",
+      "position": 11,
+      "type": "StoppingDistanceLab",
+      "scored": true,
+      "weight": 5,
+      "skills": ["braking-distance", "stopping-distance"],
+      "revision": 1,
+      "hash": "2de72a741ed4"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "mix-pedestrians",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["speed-and-pedestrians"],
+      "revision": 1,
+      "hash": "183bbb1953b1"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "mix-red-amber",
+      "position": 13,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["traffic-lights"],
+      "revision": 1,
+      "hash": "69aeead2a227"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "test-sum",
+      "position": 14,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stopping-distance"],
+      "revision": 1,
+      "hash": "8c8b37ae0e9c"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "read-4",
+      "position": 15,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "0117a11fe71c"
+    }
+  ],
+  "skills": [
+    {
+      "id": "stop-sign",
+      "title": "What STOP asks of you",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "give-way-sign",
+      "title": "What GIVE WAY asks of you",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "look-right-left-right",
+      "title": "Looking right, left, right",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "safe-gap",
+      "title": "Pulling out into a safe gap",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "traffic-lights",
+      "title": "What each traffic light means",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "stopping-distance",
+      "title": "Stopping distance is thinking plus braking",
+      "unit": "speed-and-space"
+    },
+    {
+      "id": "thinking-distance",
+      "title": "What makes thinking distance longer",
+      "unit": "speed-and-space"
+    },
+    {
+      "id": "braking-distance",
+      "title": "What makes braking distance longer",
+      "unit": "speed-and-space"
+    },
+    {
+      "id": "speed-and-pedestrians",
+      "title": "Speed and people on foot",
+      "unit": "speed-and-space"
     }
   ]
 }

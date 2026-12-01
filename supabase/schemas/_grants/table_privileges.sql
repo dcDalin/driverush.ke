@@ -52,10 +52,11 @@ grant select on public.learner_subscriptions to authenticated;
 grant select on public.learner_tracks to authenticated;
 grant select on public.catalog_courses, public.catalog_units, public.catalog_challenges,
   public.catalog_levels, public.catalog_level_aliases, public.catalog_signs,
-  public.catalog_meta to authenticated;
+  public.catalog_blocks, public.catalog_skills, public.catalog_meta to authenticated;
 grant select on public.learner_events, public.learner_level_progress, public.learner_task_progress,
   public.learner_rule_faults, public.learner_sign_progress, public.learner_mock_results,
-  public.learner_daily_activity, public.learner_track_summary to authenticated;
+  public.learner_daily_activity, public.learner_track_summary, public.learner_block_progress,
+  public.learner_skill_progress to authenticated;
 grant select on public.platform_daily_stats to authenticated;
 -- Payments: every column but the raw Paystack bodies, the checkout page and
 -- the payer's account id (an owner reads the school's payments; the payer's

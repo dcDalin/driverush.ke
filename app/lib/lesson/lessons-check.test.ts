@@ -33,7 +33,8 @@ sources:
 `;
   const actions = Array.from(
     { length: 8 },
-    (_, i) => `<TrueFalse id="t${i}" answer="true" why="w">s</TrueFalse>`,
+    (_, i) =>
+      `<TrueFalse id="t${i}" answer="true" why="w" skills="stop-sign">s</TrueFalse>`,
   ).join("\n\n");
 
   it("passes a lesson that keeps them", () => {
@@ -60,6 +61,15 @@ sources:
     expect(problems).toMatch(/keep a reading block to 60/);
     expect(problems).toMatch(/needs 8/);
     expect(problems).toMatch(/em dash/);
+  });
+
+  it("wants every scored block to name real skills", () => {
+    const problems = checkLessonSource(
+      `${front}\n${actions}\n\n<TrueFalse id="a" answer="true" why="w">s</TrueFalse>\n\n<TrueFalse id="b" answer="true" why="w" skills="no-such-skill">s</TrueFalse>\n`,
+      "x",
+    ).join("\n");
+    expect(problems).toMatch(/a: a scored block names its skills/);
+    expect(problems).toMatch(/no skill "no-such-skill"/);
   });
 
   it("checks the frontmatter and the signs named", () => {

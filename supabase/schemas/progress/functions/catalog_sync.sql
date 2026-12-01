@@ -3,7 +3,7 @@
 -- ===================================================
 
 -- Loads a catalog (supabase/catalog/catalog.json): upserts every course,
--- unit, task, level and sign, sets or clears retired_at from the file, and
+-- unit, task, level, sign, theory block and skill, sets or clears retired_at from the file, and
 -- replaces the aliases. Nothing is ever deleted: a level that left the course
 -- arrives marked retired. Returns what changed:
 --   {"levels": n, "changed_levels": [ids new or with a new revision or
@@ -31,6 +31,7 @@ begin
 
   select coalesce(array_agg(id order by id), '{}') into v_counted_before
     from public.catalog_levels where retired_at is null and kind <> 'mock';
+  -- (Theory lessons count too: a lesson added changes theory_total.)
 
   insert into public.catalog_courses (id, title, position, retired_at)
   select c ->> 'id', c ->> 'title', (c ->> 'position')::smallint, (c ->> 'retired')::timestamptz
@@ -122,6 +123,35 @@ begin
         is distinct from (excluded.name, excluded.category, excluded.pelican_id,
          excluded.signs3d_id, excluded.retired_at);
 
+  -- Theory: each lesson's blocks, and the skills they test. A block's
+  -- revision never goes back.
+  insert into public.catalog_blocks (level_id, id, position, type, scored, weight, skills,
+                                     revision, content_hash, retired_at)
+  select b ->> 'level', b ->> 'id', (b ->> 'position')::smallint, b ->> 'type',
+         (b ->> 'scored')::boolean, (b ->> 'weight')::smallint,
+         coalesce(array(select jsonb_array_elements_text(b -> 'skills')), '{}'),
+         (b ->> 'revision')::smallint, b ->> 'hash', (b ->> 'retired')::timestamptz
+    from jsonb_array_elements(coalesce(p_catalog -> 'blocks', '[]')) as b
+  on conflict (level_id, id) do update
+    set position = excluded.position, type = excluded.type, scored = excluded.scored,
+        weight = excluded.weight, skills = excluded.skills,
+        revision = greatest(catalog_blocks.revision, excluded.revision),
+        content_hash = excluded.content_hash, retired_at = excluded.retired_at, updated_at = now()
+  where (catalog_blocks.position, catalog_blocks.type, catalog_blocks.scored, catalog_blocks.weight,
+         catalog_blocks.skills, catalog_blocks.revision, catalog_blocks.content_hash,
+         catalog_blocks.retired_at)
+        is distinct from (excluded.position, excluded.type, excluded.scored, excluded.weight,
+         excluded.skills, excluded.revision, excluded.content_hash, excluded.retired_at);
+
+  insert into public.catalog_skills (id, title, unit_id, retired_at)
+  select k ->> 'id', k ->> 'title', k ->> 'unit', (k ->> 'retired')::timestamptz
+    from jsonb_array_elements(coalesce(p_catalog -> 'skills', '[]')) as k
+  on conflict (id) do update
+    set title = excluded.title, unit_id = excluded.unit_id, retired_at = excluded.retired_at,
+        updated_at = now()
+  where (catalog_skills.title, catalog_skills.unit_id, catalog_skills.retired_at)
+        is distinct from (excluded.title, excluded.unit_id, excluded.retired_at);
+
   insert into public.catalog_meta (id, hash, synced_at) values (true, p_catalog ->> 'hash', now())
   on conflict (id) do update set hash = excluded.hash, synced_at = excluded.synced_at;
 
@@ -140,12 +170,16 @@ begin
     where not e.derived
       and ((e.kind in ('level_started', 'level_completed') and cardinality(private.resolve_levels(e.level_id)) > 0)
            or (e.kind = 'task_attempt' and exists (select 1 from public.catalog_challenges where id = e.challenge_id))
-           or (e.kind = 'sign_graded' and exists (select 1 from public.catalog_signs where code = e.sign_code)));
+           or (e.kind = 'sign_graded' and exists (select 1 from public.catalog_signs where code = e.sign_code))
+           or (e.kind = 'block_answered' and exists (select 1 from public.catalog_blocks as b
+                                                     where b.level_id = e.level_id and b.id = e.payload ->> 'block')));
   update public.learner_events as e set derived = true
    where not e.derived
      and ((e.kind in ('level_started', 'level_completed') and cardinality(private.resolve_levels(e.level_id)) > 0)
           or (e.kind = 'task_attempt' and exists (select 1 from public.catalog_challenges where id = e.challenge_id))
-          or (e.kind = 'sign_graded' and exists (select 1 from public.catalog_signs where code = e.sign_code)));
+          or (e.kind = 'sign_graded' and exists (select 1 from public.catalog_signs where code = e.sign_code))
+          or (e.kind = 'block_answered' and exists (select 1 from public.catalog_blocks as b
+                                                    where b.level_id = e.level_id and b.id = e.payload ->> 'block')));
 
   return jsonb_build_object(
     'levels', jsonb_array_length(p_catalog -> 'levels'),
@@ -173,6 +207,6 @@ grant execute on function private.catalog_sync(jsonb) to service_role;
 grant execute on function public.sync_course_catalog(jsonb) to service_role;
 
 comment on function private.catalog_sync(jsonb) is
-  'Loads the course catalog: upserts courses, units, tasks, levels, aliases and signs; never deletes. Idempotent.';
+  'Loads the course catalog: upserts courses, units, tasks, levels, aliases, signs, theory blocks and skills; never deletes. Idempotent.';
 comment on function public.sync_course_catalog(jsonb) is
   'Deploy: loads the course catalog (service role only).';
