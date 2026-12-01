@@ -19,6 +19,13 @@
  * - shapes only: no blur, glow, expressions or effects, particles baked to
  *   keyframes, transparent background.
  *
+ * Checked in the skill's own player (Skia Skottie) on 2026-12-01, pinned
+ * frame by frame, and revised to its review: one accent per beat (a star
+ * throws sparks, and only a full three sets off confetti), confetti that
+ * is over inside 42 frames, three colours, a first frame that already
+ * shows the empty places, and nothing that reaches the edge of the
+ * picture.
+ *
  * Usage: npm run build:celebrations
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -37,10 +44,10 @@ const GOLD = hex("#f2b417");
 const GOLD_DEEP = hex("#c98a06");
 const GREEN = hex("#1e8449");
 const RUSH = hex("#e5243b");
-const BLUE = hex("#2b6fe0");
 const WHITE = hex("#ffffff");
 const GREY = hex("#9aa0a8");
-const CONFETTI = [GOLD, RUSH, GREEN, BLUE, hex("#f4f4ee")];
+/** Confetti is the brand's three, no more. */
+const CONFETTI = [GOLD, RUSH, GREEN];
 
 // ---- easing (the skill's anchors, as cubic-bezier) -----------------------------
 
@@ -188,7 +195,7 @@ function ring(nm, x, y, at, c, from, to, op) {
           ]),
           anim([
             [at, 0, EASE.linear],
-            [at + 3, 85, EASE.settle],
+            [at + 3, 85, EASE.linear],
             [at + 26, 0],
           ]),
         ),
@@ -241,23 +248,24 @@ function sparks(nm, x, y, at, c, count, from, to, op, seed) {
 
 /**
  * Confetti from one point: each piece goes up and out, slows, and falls,
- * turning as it goes. Sideways and up-and-down are eased apart, so a piece
- * keeps drifting while gravity takes it.
+ * turning as it goes, and is gone inside 42 frames (a burst, not a
+ * shower). Sideways and up-and-down are eased apart, so a piece keeps
+ * drifting while gravity takes it.
  */
 function confetti(x, y, at, count, spread, lift, op, seed) {
   return Array.from({ length: count }, (_, n) => {
     const a = rand(seed + n);
     const b = rand(seed + n + 100);
     const c = rand(seed + n + 200);
-    const start = at + Math.floor(a * 9);
+    const start = at + Math.floor(a * 6);
     const dx = (a - 0.5) * 2 * spread * (0.45 + b * 0.55);
-    const up = lift * (0.45 + c * 0.55);
-    const apex = start + 20 + Math.floor(b * 8);
-    const end = apex + 44 + Math.floor(c * 14);
+    const up = lift * (0.5 + c * 0.5);
+    const apex = start + 11 + Math.floor(b * 4);
+    const end = apex + 18 + Math.floor(c * 5);
     const colour = CONFETTI[n % CONFETTI.length];
     const round = n % 3 === 2;
-    const w = 7 + Math.floor(b * 6);
-    const turns = (a > 0.5 ? 1 : -1) * (220 + c * 320);
+    const w = 7 + Math.floor(b * 5);
+    const turns = (a > 0.5 ? 1 : -1) * (160 + c * 200);
     return layer(
       `confetti ${n + 1}`,
       [
@@ -284,7 +292,7 @@ function confetti(x, y, at, count, spread, lift, op, seed) {
           y: anim([
             [start, y, EASE.entrance],
             [apex, r2(y - up), EASE.fall],
-            [end, r2(y - up + lift * 1.25)],
+            [end, r2(y - up + lift * 0.62)],
           ]),
         },
         r: anim([
@@ -293,12 +301,12 @@ function confetti(x, y, at, count, spread, lift, op, seed) {
         ]),
         s: anim([
           [start, [0, 0, 100], EASE.pop],
-          [start + 7, [100, 100, 100]],
+          [start + 6, [100, 100, 100]],
         ]),
         o: anim([
           [start, 0, EASE.linear],
           [start + 2, 100, EASE.linear],
-          [end - 16, 100, EASE.settle],
+          [end - 10, 100, EASE.settle],
           [end, 0],
         ]),
       },
@@ -311,38 +319,30 @@ function confetti(x, y, at, count, spread, lift, op, seed) {
 
 /**
  * Three places; `earned` of them fill with a gold star, one after another.
- * Each star lands (a pop, a small overshoot, a settle), throws a ring and
- * sparks as it lands, and the last one sets the confetti off. The final
- * pose is the stars themselves, so it can stay on the end card.
+ * Each star lands (a pop, a small overshoot, a settle) and throws sparks
+ * as it lands: one accent to a beat. Only a full three sets off confetti,
+ * a beat after the third lands and from behind the stars, so the perfect lesson is the one that looks it.
+ * The first frame already shows the empty places and the last is the
+ * stars themselves, so it can stand on the end card before and after.
  */
 function stars(earned) {
   ind = 0;
   const W = 360;
   const H = 220;
-  const OP = earned === 0 ? 40 : 96 + earned * 16;
   const xs = [84, 180, 276];
   const y = 124;
   const size = 38;
-  const first = 8;
-  const gap = 16;
+  const first = 6;
+  const gap = 10;
+  const landings = xs.slice(0, earned).map((_, n) => first + n * gap + 12);
+  const last = landings.at(-1) ?? 0;
+  const OP = earned === 0 ? 20 : last + (earned === 3 ? 54 : 34);
   const layers = [];
 
-  // Top first: confetti, sparks, rings, the stars, the empty places.
-  const landings = xs.slice(0, earned).map((_, n) => first + n * gap + 14);
-  if (earned > 0) {
-    const last = landings.at(-1);
-    layers.push(
-      ...confetti(W / 2, y + 6, last, 10 + earned * 8, 190, 120, OP, 7),
-    );
-  }
+  // Top first: sparks, the stars, the confetti behind them, the places.
   xs.slice(0, earned).forEach((x, n) => {
     layers.push(
-      sparks(`sparks ${n + 1}`, x, y, landings[n], GOLD, 9, 30, 70, OP, n * 31),
-    );
-  });
-  xs.slice(0, earned).forEach((x, n) => {
-    layers.push(
-      ring(`ring ${n + 1}`, x, y, landings[n] - 2, GOLD, 34, 132, OP),
+      sparks(`sparks ${n + 1}`, x, y, landings[n], GOLD, 8, 32, 58, OP, n * 31),
     );
   });
   xs.slice(0, earned).forEach((x, n) => {
@@ -367,39 +367,32 @@ function stars(earned) {
           p: still([x, y, 0]),
           s: anim([
             [t, [0, 0, 100], EASE.entrance],
-            [t + 14, [118, 118, 100], EASE.settle],
-            [t + 26, [100, 100, 100]],
+            [t + 12, [112, 112, 100], EASE.settle],
+            [t + 22, [100, 100, 100]],
           ]),
           r: anim([
-            [t, -32, EASE.entrance],
-            [t + 22, 0],
+            [t, -28, EASE.entrance],
+            [t + 18, 0],
           ]),
           o: anim([
             [t + 1, 0, EASE.linear],
-            [t + 7, 100],
+            [t + 6, 100],
           ]),
         },
         OP,
       ),
     );
   });
+  if (earned === 3) {
+    layers.push(...confetti(W / 2, y - 4, last + 8, 22, 150, 84, OP, 7));
+  }
   xs.forEach((x, n) => {
-    // An empty place: a quiet outline that the earned star lands on.
+    // An empty place: a quiet shape the earned star lands on.
     layers.push(
       layer(
         `place ${n + 1}`,
         [group("place", [...star(GREY, size).slice(0, 2), fill(GREY, 32)])],
-        {
-          p: still([x, y, 0]),
-          s: anim([
-            [n * 3, [80, 80, 100], EASE.settle],
-            [n * 3 + 12, [100, 100, 100]],
-          ]),
-          o: anim([
-            [n * 3, 0, EASE.linear],
-            [n * 3 + 8, 100],
-          ]),
-        },
+        { p: still([x, y, 0]) },
         OP,
       ),
     );
@@ -410,21 +403,20 @@ function stars(earned) {
 // ---- medal: a road test passed --------------------------------------------------
 
 /**
- * A green medal lands, its tick draws itself, a ring and rays go out as it
- * lands, and confetti follows. It settles on the medal with its tick.
+ * A green medal lands, a ring goes out from the landing, its tick draws
+ * itself, and confetti comes from behind it as the tick completes. It
+ * settles on the medal with its tick.
  */
 function medal() {
   ind = 0;
   const W = 280;
   const H = 280;
-  const OP = 132;
+  const OP = 74;
   const cx = W / 2;
-  const cy = 136;
-  const land = 18;
+  const cy = 140;
+  const land = 16;
   const layers = [];
-  layers.push(...confetti(cx, cy, land + 6, 30, 170, 128, OP, 11));
-  layers.push(sparks("rays", cx, cy, land, GOLD, 12, 62, 112, OP, 5));
-  layers.push(ring("ring", cx, cy, land - 2, GREEN, 96, 232, OP));
+  layers.push(ring("ring", cx, cy, land - 2, GREEN, 96, 210, OP));
   layers.push(
     layer(
       "tick",
@@ -457,7 +449,7 @@ function medal() {
             s: still(0),
             e: anim([
               [land + 4, 0, EASE.entrance],
-              [land + 26, 100],
+              [land + 22, 100],
             ]),
             o: still(0),
             m: 1,
@@ -468,9 +460,9 @@ function medal() {
       {
         p: still([cx, cy, 0]),
         s: anim([
-          [land + 22, [100, 100, 100], EASE.entrance],
-          [land + 30, [110, 110, 100], EASE.settle],
-          [land + 40, [100, 100, 100]],
+          [land + 20, [100, 100, 100], EASE.entrance],
+          [land + 27, [108, 108, 100], EASE.settle],
+          [land + 36, [100, 100, 100]],
         ]),
       },
       OP,
@@ -497,8 +489,8 @@ function medal() {
         p: still([cx, cy, 0]),
         s: anim([
           [2, [0, 0, 100], EASE.entrance],
-          [land, [112, 112, 100], EASE.settle],
-          [land + 14, [100, 100, 100]],
+          [land, [110, 110, 100], EASE.settle],
+          [land + 12, [100, 100, 100]],
         ]),
         r: anim([
           [2, -20, EASE.entrance],
@@ -512,6 +504,8 @@ function medal() {
       OP,
     ),
   );
+  // Behind the medal: it comes out from it, and never covers the tick.
+  layers.push(...confetti(cx, cy - 6, land + 12, 22, 112, 92, OP, 11));
   return file("Road test passed", W, H, OP, layers);
 }
 
@@ -522,10 +516,10 @@ function chapter() {
   ind = 0;
   const W = 400;
   const H = 400;
-  const OP = 140;
+  const OP = 60;
   return file("Chapter finished", W, H, OP, [
-    ...confetti(W * 0.3, H * 0.62, 2, 26, 210, 190, OP, 3),
-    ...confetti(W * 0.7, H * 0.62, 14, 26, 210, 190, OP, 61),
+    ...confetti(W * 0.32, H * 0.6, 2, 24, 150, 170, OP, 3),
+    ...confetti(W * 0.68, H * 0.6, 12, 24, 150, 170, OP, 61),
   ]);
 }
 

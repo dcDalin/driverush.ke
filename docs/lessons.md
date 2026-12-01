@@ -93,17 +93,27 @@ control (`buzz` in `app/lib/sounds.ts`).
 ### Celebrations
 
 Three moments are Lottie animations, played once (`lottie-moment.tsx`):
-the stars a lesson earns on its end card (they land one by one, each with
-a ring and sparks, and the last sets off confetti), the medal of a road
-test passed, and the confetti of a chapter finished on the road. They are
-written in code by `npm run build:celebrations` into
-`app/components/lesson/lottie/` (0.5 to 5 KB each, compressed), to the
-rules of Diffusion Studio's text-to-lottie skill
+the stars a lesson earns on its end card (they land one by one, each
+throwing sparks, and only a full three sets off confetti, a beat after
+the third lands), the medal of a road test passed (a ring as it lands,
+confetti as its tick completes), and the confetti of a chapter finished
+on the road. They are written in code by `npm run build:celebrations`
+into `app/components/lesson/lottie/` (0.4 to 3.5 KB each, compressed, 20
+to 92 frames), to the rules of Diffusion Studio's text-to-lottie skill
 (github.com/diffusionstudio/lottie): 60 frames a second, play once and
-settle on a pose that can stay, a burst tied to the beat it celebrates,
-pieces offset from each other, shapes only. `/tools/celebrations` plays
-them and holds them at a frame (`?frame=60`); check the first, a middle
-and the last frame after changing one.
+settle on a pose that can stay, one accent to a beat, a burst that is
+over inside 45 frames, pieces offset from each other, shapes only.
+
+Check a change in two players, because they are two renderers. The app's
+is `/tools/celebrations`, which plays them and holds them at a frame
+(`?frame=40`). The skill's own is Skia's Skottie: clone the skill's repo,
+copy each file to `public/projects/<name>/scene-N/lottie.json`, run its
+Vite server and open `/<name>/scene-N?frame=40` (a headless Chrome needs
+`--use-angle=swiftshader --enable-unsafe-swiftshader`, or its stage stays
+empty). Look at the first frame, each beat, the middle and the last. One
+thing to know when writing easing: lottie-web reads both handles of a
+curve (`o` and `i`) from the keyframe a move starts on, so the generator
+writes them there, and Skottie reads that form the same way.
 
 The player is lottie-web's light build (SVG, about 45 KB compressed).
 Neither it nor a file is part of a lesson's download: both come as the

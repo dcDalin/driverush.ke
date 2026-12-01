@@ -84,8 +84,10 @@ export function LottieMoment({
           animationData: structuredClone(file.default),
           rendererSettings: { preserveAspectRatio: "xMidYMid meet" },
         });
-        if (frame !== undefined) item.goToAndStop(frame, true);
-        else if (calm) item.goToAndStop(item.totalFrames - 1, true);
+        const last = item.totalFrames - 1;
+        if (frame !== undefined) {
+          item.goToAndStop(Math.min(Math.max(frame, 0), last), true);
+        } else if (calm) item.goToAndStop(last, true);
         else item.play();
         setReady(true);
       })
