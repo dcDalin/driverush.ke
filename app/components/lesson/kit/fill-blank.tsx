@@ -16,7 +16,7 @@ import { pickScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
 import { useBlock } from "../lesson-runtime";
-import { partsOf, Prompt, promptOf } from "./parts";
+import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { useQuestion } from "./use-question";
 
 type ChipProps = {
@@ -67,6 +67,16 @@ export function FillBlank({
   const chips = partsOf(children, Chip);
   const sentence = promptOf(children, [Chip]);
   const rightAt = chips.findIndex((c) => c.props.correct);
+  // Chips in a mixed order (the same on every phone); the answer is saved
+  // by the chip's place in the lesson.
+  const order = React.useMemo(
+    () =>
+      seededShuffle(
+        Array.from({ length: chips.length }, (_, i) => i),
+        block.id,
+      ),
+    [chips.length, block.id],
+  );
 
   const q = useQuestion<number>({
     block,
@@ -100,7 +110,7 @@ export function FillBlank({
         <Prompt>{sentence}</Prompt>
       </BlankContext>
       <div role="group" className="flex flex-wrap gap-2.5">
-        {chips.map((c, i) => (
+        {order.map((i) => (
           <Button
             key={i}
             type="button"
@@ -113,7 +123,7 @@ export function FillBlank({
               q.answer === i && "border-state-now bg-state-now-soft",
             )}
           >
-            {c.props.children}
+            {chips[i]?.props.children}
           </Button>
         ))}
       </div>
