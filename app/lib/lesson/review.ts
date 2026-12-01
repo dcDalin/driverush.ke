@@ -153,3 +153,55 @@ export function reviewCounts(
     mistakes: pickMistakes(index, state, Number.POSITIVE_INFINITY).length,
   };
 }
+
+/** A chapter's road test (the checkpoint): its share right first time to pass. */
+export const ROAD_TEST_PASS = 0.8;
+export const ROAD_TEST_SIZE = 10;
+
+/**
+ * The questions of a chapter's road test: the chapter's scored questions
+ * (met or not: it is the chapter's exam), up to 10, as many lessons as
+ * possible in turn, in an order that changes each try (`seed`) but is the
+ * same for one try.
+ */
+export function pickRoadTest(
+  index: readonly ReviewBlock[],
+  lessonIds: readonly string[],
+  seed: number,
+  size = ROAD_TEST_SIZE,
+): ReviewBlock[] {
+  const byLesson = lessonIds.map((id) =>
+    shuffled(
+      index.filter((b) => b.lesson === id),
+      `${seed}:${id}`,
+    ),
+  );
+  const picked: ReviewBlock[] = [];
+  for (let round = 0; picked.length < size; round += 1) {
+    const before = picked.length;
+    for (const questions of byLesson) {
+      const q = questions[round];
+      if (q && picked.length < size) picked.push(q);
+    }
+    if (picked.length === before) break;
+  }
+  return interleave(shuffled(picked, `${seed}:order`));
+}
+
+/** How many right first time a pass needs, of `total`. */
+export const roadTestNeeds = (total: number) =>
+  Math.ceil(total * ROAD_TEST_PASS);
+
+/** A stable shuffle by a text seed. */
+function shuffled<T>(items: readonly T[], seed: string): T[] {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    const j = ((h ^= h >>> 16) >>> 0) % (i + 1);
+    [out[i], out[j]] = [out[j] as T, out[i] as T];
+  }
+  return out;
+}

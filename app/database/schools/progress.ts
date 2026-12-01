@@ -142,6 +142,8 @@ export type TheoryDetail = {
       done_at: string | null;
       score: number | null;
     }[];
+    /** The chapter's road test, if it has one. */
+    road_test?: { passed: boolean; passed_at: string | null } | null;
   }[];
   weak_skills: {
     id: string;
@@ -178,6 +180,8 @@ export type ProgressFigures = {
   theory_score?: number | null;
   skills_strong?: number;
   skills_total?: number;
+  road_tests_passed?: number;
+  road_tests_total?: number;
 };
 
 export type StudentDetail = TrackDetail & {

@@ -13,11 +13,19 @@
 import * as React from "react";
 import { Link } from "react-router";
 
+import { CelebrationConfetti } from "~/components/brand/celebration-confetti";
 import { Icon } from "~/components/brand/icon";
 import { RefreshIcon } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
-import { lessonById, THEORY_PATH } from "~/content/theory/course";
+import {
+  chapterById,
+  lessonById,
+  MISTAKES_PATH,
+  roadTestId,
+  THEORY_PATH,
+  type TheoryChapter,
+} from "~/content/theory/course";
 import { skillById } from "~/content/theory/skills";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
@@ -25,11 +33,13 @@ import type { LessonModule } from "~/lib/lesson/lesson-types";
 import {
   pickMistakes,
   pickReview,
+  pickRoadTest,
   type ReviewBlock,
   reviewKey,
+  roadTestNeeds,
 } from "~/lib/lesson/review";
 import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
-import { blockAnswered } from "~/lib/lesson/theory-events";
+import { blockAnswered, roadTestPassed } from "~/lib/lesson/theory-events";
 import {
   type BlockResult,
   gradeOf,
@@ -41,10 +51,11 @@ import { useActiveTime } from "~/lib/progress/events/active-time";
 import { playSfx } from "~/lib/sounds";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
+import { ChapterPlate } from "./chapter-plate";
 import { LESSON_COMPONENTS } from "./lesson-components";
 import { LessonScopeContext } from "./lesson-runtime";
 
-export type SessionKind = "review" | "mistakes";
+export type SessionKind = "review" | "mistakes" | "road_test";
 
 const COPY = {
   review: {
@@ -54,6 +65,13 @@ const COPY = {
     done: "Review done",
     empty:
       "A review asks questions you have already met. Finish a lesson or two first.",
+  },
+  road_test: {
+    eyebrow: "Road test",
+    title: "",
+    close: "Close the road test",
+    done: "Road test",
+    empty: "This chapter has no questions for a road test yet.",
   },
   mistakes: {
     eyebrow: "Mistakes",
@@ -65,29 +83,50 @@ const COPY = {
   },
 } as const;
 
-export function SessionPlayer({ kind }: { kind: SessionKind }) {
+export function SessionPlayer({
+  kind,
+  chapterId,
+}: {
+  kind: SessionKind;
+  /** A road test's chapter. */
+  chapterId?: string;
+}) {
   // Picked from this phone's progress: render after mount.
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
   const [round, setRound] = React.useState(0);
   if (!mounted) return <LoadingPanel label="Picking your questions" />;
   return (
-    <Session key={round} kind={kind} onAgain={() => setRound((r) => r + 1)} />
+    <Session
+      key={round}
+      kind={kind}
+      chapterId={chapterId}
+      onAgain={() => setRound((r) => r + 1)}
+    />
   );
 }
 
 function Session({
   kind,
+  chapterId,
   onAgain,
 }: {
   kind: SessionKind;
+  chapterId?: string;
   onAgain: () => void;
 }) {
   const store = useTheoryStore.getState;
+  const chapter = chapterById(chapterId);
   const [items] = React.useState<ReviewBlock[]>(() =>
-    kind === "review"
-      ? pickReview(REVIEW_BLOCKS, store(), Date.now())
-      : pickMistakes(REVIEW_BLOCKS, store()),
+    kind === "road_test"
+      ? pickRoadTest(
+          REVIEW_BLOCKS,
+          chapter?.lessons.map((l) => l.id) ?? [],
+          Date.now(),
+        )
+      : kind === "review"
+        ? pickReview(REVIEW_BLOCKS, store(), Date.now())
+        : pickMistakes(REVIEW_BLOCKS, store()),
   );
   const [modules, setModules] = React.useState<Map<
     string,
@@ -120,6 +159,7 @@ function Session({
   return (
     <SessionRun
       kind={kind}
+      chapter={chapter}
       items={playable}
       modules={modules}
       onAgain={onAgain}
@@ -132,15 +172,20 @@ type Summary = {
   total: number;
   stronger: string[];
   streak: number | null;
+  /** A road test's outcome. */
+  passed?: boolean;
+  firstPass?: boolean;
 };
 
 function SessionRun({
   kind,
+  chapter,
   items,
   modules,
   onAgain,
 }: {
   kind: SessionKind;
+  chapter: TheoryChapter | null;
   items: ReviewBlock[];
   modules: Map<string, LessonModule>;
   onAgain: () => void;
@@ -199,29 +244,50 @@ function SessionRun({
       const stronger = [...new Set(items.flatMap((b) => b.skills))].filter(
         (id) => (after[id]?.box ?? 0) > (before.current[id]?.box ?? 0),
       );
+      let road: Pick<Summary, "passed" | "firstPass"> = {};
+      if (kind === "road_test" && chapter) {
+        const passed = right.current >= roadTestNeeds(items.length);
+        const before = store().roadTests[chapter.id]?.passedAt;
+        store().finishRoadTest(chapter.id, right.current, items.length, passed);
+        if (passed) {
+          roadTestPassed(roadTestId(chapter), right.current, items.length);
+        }
+        road = { passed, firstPass: passed && !before };
+      }
       setSummary({
         right: right.current,
         total: items.length,
         stronger: stronger.map((id) => skillById(id)?.title ?? id),
         streak: bumpPracticeStreak()?.days ?? null,
+        ...road,
       });
       window.scrollTo({ top: 0 });
     },
   });
 
   if (summary) {
-    return <SessionDone kind={kind} summary={summary} onAgain={onAgain} />;
+    return kind === "road_test" && chapter ? (
+      <RoadTestDone chapter={chapter} summary={summary} onAgain={onAgain} />
+    ) : (
+      <SessionDone kind={kind} summary={summary} onAgain={onAgain} />
+    );
   }
 
   return (
     <PlayerFrame
       runner={runner}
       blocks={blocks}
-      eyebrow={copy.eyebrow}
-      title={copy.title}
+      eyebrow={
+        kind === "road_test" && chapter
+          ? `Chapter ${chapter.n}: road test`
+          : copy.eyebrow
+      }
+      title={kind === "road_test" && chapter ? chapter.title : copy.title}
       note={
         <p className="m-0 mt-2 text-[15px] text-ink-2">
-          {items.length} questions from the lessons you have done.
+          {kind === "road_test"
+            ? `${items.length} questions from this chapter. ${roadTestNeeds(items.length)} right first time passes.`
+            : `${items.length} questions from the lessons you have done.`}
         </p>
       }
       exitTo={THEORY_PATH}
@@ -283,6 +349,81 @@ function SessionDone({
             {kind === "review" ? "Another review" : "Check again"}
           </Button>
           <Button asChild size="lg" variant="paper">
+            <Link to={THEORY_PATH}>Back to the course</Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RoadTestDone({
+  chapter,
+  summary,
+  onAgain,
+}: {
+  chapter: TheoryChapter;
+  summary: Summary;
+  onAgain: () => void;
+}) {
+  const needs = roadTestNeeds(summary.total);
+  const misses = summary.total - summary.right;
+  return (
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
+      {summary.firstPass ? (
+        <CelebrationConfetti
+          className="pointer-events-none absolute inset-x-0 top-1/4"
+          bursts={3}
+        />
+      ) : null}
+      <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
+        <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+          Chapter {chapter.n}: road test
+        </p>
+        {summary.passed ? (
+          <>
+            <ChapterPlate n={chapter.n} size="lg" className="dr-pop" />
+            <h1 className="m-0 font-display text-[32px] leading-tight font-semibold text-ink">
+              Passed: {summary.right} of {summary.total}
+            </h1>
+            <p className="m-0 text-[16px] text-ink-2">
+              {summary.firstPass
+                ? `That's your ${chapter.title} plate.`
+                : `${chapter.title}, passed again.`}
+            </p>
+          </>
+        ) : (
+          <>
+            <ChapterPlate n={chapter.n} size="lg" dim />
+            <h1 className="m-0 font-display text-[32px] leading-tight font-semibold text-ink">
+              {summary.right} of {summary.total}: not yet
+            </h1>
+            <p className="m-0 text-[16px] text-ink-2">
+              You need {needs} right first time.{" "}
+              {misses === 1
+                ? "Your miss is in Mistakes."
+                : `Your ${misses} misses are in Mistakes.`}{" "}
+              Try again any time.
+            </p>
+          </>
+        )}
+        <div className="flex w-full flex-col gap-3">
+          {!summary.passed && misses > 0 ? (
+            <Button asChild size="lg" variant="ink">
+              <Link to={MISTAKES_PATH}>Fix your mistakes first</Link>
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="lg"
+            // One main action: with misses, putting them right comes first.
+            variant={summary.passed || misses > 0 ? "paper" : "ink"}
+            onClick={onAgain}
+          >
+            <Icon icon={RefreshIcon} size={18} />
+            {summary.passed ? "Take it again" : "Try again"}
+          </Button>
+          <Button asChild size="lg" variant={summary.passed ? "ink" : "paper"}>
             <Link to={THEORY_PATH}>Back to the course</Link>
           </Button>
         </div>

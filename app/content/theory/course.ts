@@ -99,6 +99,24 @@ export function lessonById(
   return ORDER.find((p) => p.lesson.id === lessonId) ?? null;
 }
 
+/**
+ * Each chapter ends in a road test (its checkpoint): its id in the catalog
+ * and progress, and its page. Never change the form of the id.
+ */
+export const roadTestId = (chapter: { id: string }) =>
+  `road-test-${chapter.id}`;
+export const roadTestPath = (chapter: { id: string }) =>
+  `/theory/${chapter.id}/road-test`;
+
+export function chapterById(
+  chapterId: string | undefined,
+): TheoryChapter | null {
+  return (
+    THEORY_COURSE.chapters.find((c: TheoryChapter) => c.id === chapterId) ??
+    null
+  );
+}
+
 export const REVIEW_PATH = "/theory/review";
 export const MISTAKES_PATH = "/theory/mistakes";
 

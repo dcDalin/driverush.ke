@@ -62,7 +62,9 @@ returns table (
   theory_total integer,
   theory_score integer,
   skills_strong integer,
-  skills_total integer
+  skills_total integer,
+  road_tests_passed integer,
+  road_tests_total integer
 )
 language sql
 stable
@@ -100,7 +102,10 @@ as $$
                                      where kind = 'lesson' and retired_at is null)),
          os.theory_score::integer,
          coalesce(os.skills_strong, 0),
-         coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null))
+         coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null)),
+         coalesce(os.road_tests_passed, 0),
+         coalesce(os.road_tests_total, (select count(*)::integer from public.catalog_levels
+                                         where kind = 'road_test' and retired_at is null))
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -163,7 +168,15 @@ as $$
   select jsonb_build_object(
     'chapters', coalesce((
       select jsonb_agg(jsonb_build_object('id', u.id, 'title', u.title,
-               'lessons', (select jsonb_agg(x.lesson order by x.position) from lessons as x where x.unit_id = u.id))
+               'lessons', (select jsonb_agg(x.lesson order by x.position) from lessons as x where x.unit_id = u.id),
+               -- The chapter's road test: passed (and when), or not yet.
+               'road_test', (select jsonb_build_object(
+                                'passed', lp.status = 'completed', 'passed_at', lp.first_completed_at)
+                               from public.catalog_levels as rt
+                               left join public.learner_level_progress as lp
+                                 on lp.track_id = p_own_track_id and lp.level_id = rt.id
+                              where rt.unit_id = u.id and rt.kind = 'road_test' and rt.retired_at is null
+                              limit 1))
              order by u.position)
         from public.catalog_units as u
        where u.course_id = 'theory' and u.retired_at is null
@@ -474,7 +487,8 @@ begin
       'test_date', v_row.test_date, 'test_result', v_row.test_result,
       'theory_done', v_row.theory_done, 'theory_total', v_row.theory_total,
       'theory_score', v_row.theory_score, 'skills_strong', v_row.skills_strong,
-      'skills_total', v_row.skills_total)
+      'skills_total', v_row.skills_total, 'road_tests_passed', v_row.road_tests_passed,
+      'road_tests_total', v_row.road_tests_total)
   ) || case when v_row.track_id is null
             then jsonb_build_object('units', '[]'::jsonb, 'weakest', '[]'::jsonb, 'faults', '[]'::jsonb,
                                     'mocks', '[]'::jsonb, 'signs', '[]'::jsonb, 'days', '[]'::jsonb,

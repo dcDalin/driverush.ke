@@ -1413,11 +1413,11 @@ comment on table public.notification_scopes is
 -- The kinds of level in a course: on the board (`app/lib/board/curriculum.ts`)
 -- the first drive, cards to read, a road's lanes, a route to watch, a task to
 -- drive and the mixed mock test; in theory (`app/content/theory/`) a lesson
--- played block by block.
-create type public.level_kind as enum ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson');
+-- played block by block, and the road test that ends each chapter.
+create type public.level_kind as enum ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson', 'road_test');
 
 comment on type public.level_kind is
-  'A course level''s kind: warmup, slides, lanes, watch, drive, mock, or a theory lesson.';
+  'A course level''s kind: warmup, slides, lanes, watch, drive, mock, a theory lesson or a chapter''s road test.';
 
 -- What a learner did, as the phone records it (owner, 2026-11-30): opened or
 -- finished a level, tried a driving task (with its faults), finished a mock
@@ -1869,6 +1869,9 @@ create table public.learner_track_summary (
   theory_score smallint check (theory_score is null or theory_score between 0 and 100),
   skills_strong integer,
   skills_total integer,
+  -- Chapters' road tests passed, of how many (own track, as theory).
+  road_tests_passed integer,
+  road_tests_total integer,
   resets integer not null default 0,
   ready_at timestamptz,
   -- From the saved stores (the phone's own copy): kept by the refresh.
@@ -9949,7 +9952,8 @@ $$;
 -- Guard:   none (the grant is the gate)
 -- Callers: private.refresh_track_summary
 create or replace function private.track_theory_state(p_track_id uuid)
-returns table (done integer, total integer, score integer, skills_strong integer, skills_total integer)
+returns table (done integer, total integer, score integer, skills_strong integer, skills_total integer,
+               road_tests_passed integer, road_tests_total integer)
 language sql
 stable
 security definer
@@ -9979,7 +9983,11 @@ as $$
             join public.catalog_skills as c on c.id = k.skill_id and c.retired_at is null
            where k.user_id = (select user_id from public.learner_tracks where id = p_track_id)
              and k.strong),
-         (select count(*)::integer from public.catalog_skills where retired_at is null);
+         (select count(*)::integer from public.catalog_skills where retired_at is null),
+         (select count(*)::integer from public.catalog_levels as l
+            join public.learner_level_progress as lp on lp.track_id = p_track_id and lp.level_id = l.id
+           where l.kind = 'road_test' and l.retired_at is null and lp.status = 'completed'),
+         (select count(*)::integer from public.catalog_levels where kind = 'road_test' and retired_at is null);
 $$;
 
 -- Recomputes one track's summary row from the progress tables. Keeps what the
@@ -10084,7 +10092,8 @@ begin
 
   -- Theory, like signs, is counted on the own track only.
   select null::integer as done, null::integer as total, null::integer as score,
-         null::integer as skills_strong, null::integer as skills_total
+         null::integer as skills_strong, null::integer as skills_total,
+         null::integer as road_tests_passed, null::integer as road_tests_total
     into v_theory;
   if v_track.school_id is null then
     select count(*)::integer into v_signs from public.learner_sign_progress
@@ -10098,7 +10107,7 @@ begin
     practice_days, streak_days, streak_last_day, best_streak, first_active_at, last_active_at,
     mock_count, mock_passes, mock_best_clean, mock_best_total, last_mock_at, signs_mastered,
     theory_seconds, theory_done, theory_total, theory_score, skills_strong, skills_total,
-    ready_at, refreshed_at)
+    road_tests_passed, road_tests_total, ready_at, refreshed_at)
   values (
     p_track_id, v_track.user_id, v_track.school_id, v_state.levels_done, v_state.levels_total,
     v_state.readiness, v_state.next_level_id, v_next_since, v_stuck_level, v_stuck_since,
@@ -10109,7 +10118,7 @@ begin
     v_days.last_at,
     v_mock.n, v_mock.passes, v_mock.best_clean, v_mock.best_total, v_mock.last_at, v_signs,
     v_attempts.theory, v_theory.done, v_theory.total, v_theory.score, v_theory.skills_strong,
-    v_theory.skills_total,
+    v_theory.skills_total, v_theory.road_tests_passed, v_theory.road_tests_total,
     case when v_state.readiness >= v_lim.ready_readiness then p_now end,
     p_now)
   on conflict (track_id) do update set
@@ -10142,6 +10151,7 @@ begin
     theory_seconds = excluded.theory_seconds, theory_done = excluded.theory_done,
     theory_total = excluded.theory_total, theory_score = excluded.theory_score,
     skills_strong = excluded.skills_strong, skills_total = excluded.skills_total,
+    road_tests_passed = excluded.road_tests_passed, road_tests_total = excluded.road_tests_total,
     ready_at = coalesce(ts.ready_at, excluded.ready_at),
     refreshed_at = excluded.refreshed_at;
 
@@ -10189,7 +10199,7 @@ comment on function private.resolve_levels(text) is 'The catalog levels an id na
 comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
 comment on function private.apply_learner_event(public.learner_events) is 'Applies one event to the progress tables: raises bests, adds counts, keeps firsts.';
 comment on function private.track_course_state(uuid, text) is 'Levels done, total, readiness and next level of a track, as the app counts them.';
-comment on function private.track_theory_state(uuid) is 'Theory lessons finished, of how many, the weighted best score in them, and skills strong, of how many.';
+comment on function private.track_theory_state(uuid) is 'Theory lessons finished, of how many, the weighted best score in them, skills strong and road tests passed, of how many.';
 comment on function private.refresh_track_summary(uuid, timestamptz) is 'Recomputes one track''s summary row from the progress tables.';
 
 -- ── supabase/schemas/progress/functions/record_learner_events.sql
@@ -10252,7 +10262,13 @@ begin
   when 'level_started', 'paywall_seen' then
     return true;
   when 'level_completed' then
-    return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson'), true);
+    if p ? 'right' and not private.json_num_in(p, 'right', 0, 100) then
+      return false;
+    end if;
+    if p ? 'total' and not private.json_num_in(p, 'total', 1, 100) then
+      return false;
+    end if;
+    return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson', 'road_test'), true);
   when 'block_answered' then
     -- A block of a theory lesson: {block, hash, score, tries, revealed,
     -- seconds, skills: [{id, box}]} (`app/lib/lesson/theory-events.ts`).
@@ -10475,7 +10491,7 @@ begin
     if v_kind in ('sign_graded', 'paywall_seen', 'block_answered')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
-                        where id = v_event ->> 'level' and kind = 'lesson'))
+                        where id = v_event ->> 'level' and kind in ('lesson', 'road_test')))
        or (v_kind = 'practice_time' and v_payload ->> 'surface' <> 'board')
        or (v_kind = 'progress_reset' and v_payload ->> 'store' <> 'board')
        or coalesce((v_event ->> 'guest')::boolean, false)
@@ -10825,6 +10841,22 @@ begin
       v_changed := true;
     end loop;
 
+    -- Each chapter's road test passed (by the chapter's id).
+    for v_key, v_value in
+      select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'roadTests') = 'object' then v_new -> 'roadTests' else '{}' end)
+    loop
+      if jsonb_typeof(v_value) <> 'object' or jsonb_typeof(v_value -> 'passedAt') <> 'number'
+         or v_value is not distinct from (v_old -> 'roadTests' -> v_key)
+         or not exists (select 1 from public.catalog_levels where id = 'road-test-' || v_key and kind = 'road_test') then
+        continue;
+      end if;
+      insert into public.learner_level_progress as lp (track_id, user_id, level_id, status, source)
+      values (new.track_id, new.user_id, 'road-test-' || v_key, 'completed', 'blob')
+      on conflict (track_id, level_id) do update set status = 'completed'
+      where lp.status <> 'completed';
+      v_changed := true;
+    end loop;
+
     for v_key, v_value in
       select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'skills') = 'object' then v_new -> 'skills' else '{}' end)
     loop
@@ -10996,7 +11028,9 @@ returns table (
   theory_total integer,
   theory_score integer,
   skills_strong integer,
-  skills_total integer
+  skills_total integer,
+  road_tests_passed integer,
+  road_tests_total integer
 )
 language sql
 stable
@@ -11034,7 +11068,10 @@ as $$
                                      where kind = 'lesson' and retired_at is null)),
          os.theory_score::integer,
          coalesce(os.skills_strong, 0),
-         coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null))
+         coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null)),
+         coalesce(os.road_tests_passed, 0),
+         coalesce(os.road_tests_total, (select count(*)::integer from public.catalog_levels
+                                         where kind = 'road_test' and retired_at is null))
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -11097,7 +11134,15 @@ as $$
   select jsonb_build_object(
     'chapters', coalesce((
       select jsonb_agg(jsonb_build_object('id', u.id, 'title', u.title,
-               'lessons', (select jsonb_agg(x.lesson order by x.position) from lessons as x where x.unit_id = u.id))
+               'lessons', (select jsonb_agg(x.lesson order by x.position) from lessons as x where x.unit_id = u.id),
+               -- The chapter's road test: passed (and when), or not yet.
+               'road_test', (select jsonb_build_object(
+                                'passed', lp.status = 'completed', 'passed_at', lp.first_completed_at)
+                               from public.catalog_levels as rt
+                               left join public.learner_level_progress as lp
+                                 on lp.track_id = p_own_track_id and lp.level_id = rt.id
+                              where rt.unit_id = u.id and rt.kind = 'road_test' and rt.retired_at is null
+                              limit 1))
              order by u.position)
         from public.catalog_units as u
        where u.course_id = 'theory' and u.retired_at is null
@@ -11408,7 +11453,8 @@ begin
       'test_date', v_row.test_date, 'test_result', v_row.test_result,
       'theory_done', v_row.theory_done, 'theory_total', v_row.theory_total,
       'theory_score', v_row.theory_score, 'skills_strong', v_row.skills_strong,
-      'skills_total', v_row.skills_total)
+      'skills_total', v_row.skills_total, 'road_tests_passed', v_row.road_tests_passed,
+      'road_tests_total', v_row.road_tests_total)
   ) || case when v_row.track_id is null
             then jsonb_build_object('units', '[]'::jsonb, 'weakest', '[]'::jsonb, 'faults', '[]'::jsonb,
                                     'mocks', '[]'::jsonb, 'signs', '[]'::jsonb, 'days', '[]'::jsonb,
@@ -11709,7 +11755,10 @@ as $$
                                                 where kind = 'lesson' and retired_at is null)),
     'theory_score', os.theory_score,
     'skills_strong', coalesce(os.skills_strong, 0),
-    'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null))
+    'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null)),
+    'road_tests_passed', coalesce(os.road_tests_passed, 0),
+    'road_tests_total', coalesce(os.road_tests_total, (select count(*) from public.catalog_levels
+                                                        where kind = 'road_test' and retired_at is null))
   )
   from (select 1) as one
   left join public.learner_track_summary as s on s.track_id = p_track_id

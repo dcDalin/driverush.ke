@@ -458,7 +458,8 @@ $$;
 -- Guard:   none (the grant is the gate)
 -- Callers: private.refresh_track_summary
 create or replace function private.track_theory_state(p_track_id uuid)
-returns table (done integer, total integer, score integer, skills_strong integer, skills_total integer)
+returns table (done integer, total integer, score integer, skills_strong integer, skills_total integer,
+               road_tests_passed integer, road_tests_total integer)
 language sql
 stable
 security definer
@@ -488,7 +489,11 @@ as $$
             join public.catalog_skills as c on c.id = k.skill_id and c.retired_at is null
            where k.user_id = (select user_id from public.learner_tracks where id = p_track_id)
              and k.strong),
-         (select count(*)::integer from public.catalog_skills where retired_at is null);
+         (select count(*)::integer from public.catalog_skills where retired_at is null),
+         (select count(*)::integer from public.catalog_levels as l
+            join public.learner_level_progress as lp on lp.track_id = p_track_id and lp.level_id = l.id
+           where l.kind = 'road_test' and l.retired_at is null and lp.status = 'completed'),
+         (select count(*)::integer from public.catalog_levels where kind = 'road_test' and retired_at is null);
 $$;
 
 -- Recomputes one track's summary row from the progress tables. Keeps what the
@@ -593,7 +598,8 @@ begin
 
   -- Theory, like signs, is counted on the own track only.
   select null::integer as done, null::integer as total, null::integer as score,
-         null::integer as skills_strong, null::integer as skills_total
+         null::integer as skills_strong, null::integer as skills_total,
+         null::integer as road_tests_passed, null::integer as road_tests_total
     into v_theory;
   if v_track.school_id is null then
     select count(*)::integer into v_signs from public.learner_sign_progress
@@ -607,7 +613,7 @@ begin
     practice_days, streak_days, streak_last_day, best_streak, first_active_at, last_active_at,
     mock_count, mock_passes, mock_best_clean, mock_best_total, last_mock_at, signs_mastered,
     theory_seconds, theory_done, theory_total, theory_score, skills_strong, skills_total,
-    ready_at, refreshed_at)
+    road_tests_passed, road_tests_total, ready_at, refreshed_at)
   values (
     p_track_id, v_track.user_id, v_track.school_id, v_state.levels_done, v_state.levels_total,
     v_state.readiness, v_state.next_level_id, v_next_since, v_stuck_level, v_stuck_since,
@@ -618,7 +624,7 @@ begin
     v_days.last_at,
     v_mock.n, v_mock.passes, v_mock.best_clean, v_mock.best_total, v_mock.last_at, v_signs,
     v_attempts.theory, v_theory.done, v_theory.total, v_theory.score, v_theory.skills_strong,
-    v_theory.skills_total,
+    v_theory.skills_total, v_theory.road_tests_passed, v_theory.road_tests_total,
     case when v_state.readiness >= v_lim.ready_readiness then p_now end,
     p_now)
   on conflict (track_id) do update set
@@ -651,6 +657,7 @@ begin
     theory_seconds = excluded.theory_seconds, theory_done = excluded.theory_done,
     theory_total = excluded.theory_total, theory_score = excluded.theory_score,
     skills_strong = excluded.skills_strong, skills_total = excluded.skills_total,
+    road_tests_passed = excluded.road_tests_passed, road_tests_total = excluded.road_tests_total,
     ready_at = coalesce(ts.ready_at, excluded.ready_at),
     refreshed_at = excluded.refreshed_at;
 
@@ -698,5 +705,5 @@ comment on function private.resolve_levels(text) is 'The catalog levels an id na
 comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
 comment on function private.apply_learner_event(public.learner_events) is 'Applies one event to the progress tables: raises bests, adds counts, keeps firsts.';
 comment on function private.track_course_state(uuid, text) is 'Levels done, total, readiness and next level of a track, as the app counts them.';
-comment on function private.track_theory_state(uuid) is 'Theory lessons finished, of how many, the weighted best score in them, and skills strong, of how many.';
+comment on function private.track_theory_state(uuid) is 'Theory lessons finished, of how many, the weighted best score in them, skills strong and road tests passed, of how many.';
 comment on function private.refresh_track_summary(uuid, timestamptz) is 'Recomputes one track''s summary row from the progress tables.';

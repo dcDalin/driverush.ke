@@ -57,7 +57,13 @@ begin
   when 'level_started', 'paywall_seen' then
     return true;
   when 'level_completed' then
-    return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson'), true);
+    if p ? 'right' and not private.json_num_in(p, 'right', 0, 100) then
+      return false;
+    end if;
+    if p ? 'total' and not private.json_num_in(p, 'total', 1, 100) then
+      return false;
+    end if;
+    return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson', 'road_test'), true);
   when 'block_answered' then
     -- A block of a theory lesson: {block, hash, score, tries, revealed,
     -- seconds, skills: [{id, box}]} (`app/lib/lesson/theory-events.ts`).
@@ -280,7 +286,7 @@ begin
     if v_kind in ('sign_graded', 'paywall_seen', 'block_answered')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
-                        where id = v_event ->> 'level' and kind = 'lesson'))
+                        where id = v_event ->> 'level' and kind in ('lesson', 'road_test')))
        or (v_kind = 'practice_time' and v_payload ->> 'surface' <> 'board')
        or (v_kind = 'progress_reset' and v_payload ->> 'store' <> 'board')
        or coalesce((v_event ->> 'guest')::boolean, false)

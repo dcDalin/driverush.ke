@@ -44,7 +44,10 @@ as $$
                                                 where kind = 'lesson' and retired_at is null)),
     'theory_score', os.theory_score,
     'skills_strong', coalesce(os.skills_strong, 0),
-    'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null))
+    'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null)),
+    'road_tests_passed', coalesce(os.road_tests_passed, 0),
+    'road_tests_total', coalesce(os.road_tests_total, (select count(*) from public.catalog_levels
+                                                        where kind = 'road_test' and retired_at is null))
   )
   from (select 1) as one
   left join public.learner_track_summary as s on s.track_id = p_track_id

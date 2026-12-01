@@ -239,7 +239,9 @@ catalog and the same tables (owner, 2026-12-01).
 - **Catalog.** Chapters are units of the course `theory`, lessons are levels
   of kind `lesson`, and each lesson's blocks are `catalog_blocks` (with a
   revision and a content hash each) and the skills they test
-  `catalog_skills` (`app/content/theory/skills.ts`). `npm run catalog:build`
+  `catalog_skills` (`app/content/theory/skills.ts`). Each chapter's road
+  test is a level of kind `road_test` (`road-test-<chapter>`), after its
+  lessons. `npm run catalog:build`
   reads the lesson files. Editing one block bumps its revision and its
   lesson's, and no other.
 - **The store.** `theory` (`app/lib/lesson/theory-store.ts`), on the own
@@ -257,7 +259,8 @@ catalog and the same tables (owner, 2026-12-01).
 - **The summary** (own track, as signs): `theory_done` of `theory_total`
   lessons, `theory_score` (the weighted mean of the best block scores in
   finished lessons; a block answered on older words counts 0), `skills_strong`
-  of `skills_total` (box 2 or more). Readiness is still the board's alone.
+  of `skills_total` (box 2 or more), `road_tests_passed` of
+  `road_tests_total`. Readiness is still the board's alone.
 - **Who reads it.** A school's student page and the console's learner page
   (`private.theory_detail`: each chapter's lessons, the weakest skills);
   Insights' `theory_funnel` and `theory_hardest` (the blocks most missed

@@ -219,6 +219,22 @@ begin
       v_changed := true;
     end loop;
 
+    -- Each chapter's road test passed (by the chapter's id).
+    for v_key, v_value in
+      select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'roadTests') = 'object' then v_new -> 'roadTests' else '{}' end)
+    loop
+      if jsonb_typeof(v_value) <> 'object' or jsonb_typeof(v_value -> 'passedAt') <> 'number'
+         or v_value is not distinct from (v_old -> 'roadTests' -> v_key)
+         or not exists (select 1 from public.catalog_levels where id = 'road-test-' || v_key and kind = 'road_test') then
+        continue;
+      end if;
+      insert into public.learner_level_progress as lp (track_id, user_id, level_id, status, source)
+      values (new.track_id, new.user_id, 'road-test-' || v_key, 'completed', 'blob')
+      on conflict (track_id, level_id) do update set status = 'completed'
+      where lp.status <> 'completed';
+      v_changed := true;
+    end loop;
+
     for v_key, v_value in
       select key, value from jsonb_each(case when jsonb_typeof(v_new -> 'skills') = 'object' then v_new -> 'skills' else '{}' end)
     loop

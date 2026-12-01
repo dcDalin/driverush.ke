@@ -77,6 +77,17 @@ export type Mistake = {
 };
 export type Mistakes = Record<string, Mistake>;
 
+/**
+ * A chapter's road test, by the chapter's id: the best share right first
+ * time (0 to 100), how many tries, when first passed, when last taken.
+ */
+export type RoadTest = {
+  best: number;
+  tries: number;
+  passedAt?: number;
+  lastAt: number;
+};
+
 /** Right first time on this many different days takes a mistake away. */
 export const MISTAKE_CLEAR_DAYS = 2;
 
@@ -119,6 +130,7 @@ type TheoryState = {
   play: Record<string, SavedLesson>;
   skills: SkillBoxes;
   mistakes: Mistakes;
+  roadTests: Record<string, RoadTest>;
   sound: boolean;
   /** Opens an attempt (a new one if none is in progress). */
   start: (lessonId: string, now?: number) => void;
@@ -145,6 +157,14 @@ type TheoryState = {
   ) => { stars: number; seconds: number; score: number };
   /** Drops the attempt in progress, to play from the top. */
   restart: (lessonId: string, now?: number) => void;
+  /** A road test taken: keeps the best, the first pass, the tries. */
+  finishRoadTest: (
+    chapterId: string,
+    right: number,
+    total: number,
+    passed: boolean,
+    now?: number,
+  ) => RoadTest;
   setSound: (on: boolean) => void;
 };
 
@@ -199,6 +219,7 @@ export const useTheoryStore = create<TheoryState>()(
       play: {},
       skills: {},
       mistakes: {},
+      roadTests: {},
       sound: true,
       start: (lessonId, now = Date.now()) => {
         if (activeAttempt(get(), lessonId)) return;
@@ -275,6 +296,20 @@ export const useTheoryStore = create<TheoryState>()(
         set((s) => ({
           play: { ...s.play, [lessonId]: { blocks: {}, startedAt: now } },
         })),
+      finishRoadTest: (chapterId, right, total, passed, now = Date.now()) => {
+        const before = get().roadTests[chapterId];
+        const share = total > 0 ? Math.round((right / total) * 100) : 0;
+        const after: RoadTest = {
+          best: Math.max(share, before?.best ?? 0),
+          tries: (before?.tries ?? 0) + 1,
+          lastAt: now,
+          ...(before?.passedAt || passed
+            ? { passedAt: before?.passedAt ?? now }
+            : {}),
+        };
+        set((s) => ({ roadTests: { ...s.roadTests, [chapterId]: after } }));
+        return after;
+      },
       setSound: (on) => set({ sound: on }),
     }),
     {
@@ -286,13 +321,21 @@ export const useTheoryStore = create<TheoryState>()(
         play: s.play,
         skills: s.skills,
         mistakes: s.mistakes,
+        roadTests: s.roadTests,
         sound: s.sound,
       }),
       // Version 1 (built behind the switch, never released) kept the attempt
       // as the lesson: start clean.
       migrate: (persisted, version) =>
         version < 2
-          ? { lessons: {}, play: {}, skills: {}, mistakes: {}, sound: true }
+          ? {
+              lessons: {},
+              play: {},
+              skills: {},
+              mistakes: {},
+              roadTests: {},
+              sound: true,
+            }
           : (persisted as Partial<TheoryState>),
     },
   ),

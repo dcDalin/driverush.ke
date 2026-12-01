@@ -19,6 +19,7 @@
  *            finish, the best stars; the attempt in progress started last,
  *            unless it started before the lesson's last finish (ended);
  *            each skill's box the latest; each mistake as last changed;
+ *            each road test its best, most tries, first pass, last try;
  *            sound: this phone's.
  *
  * A reset (`resetAt`) is a floor: what the newer reset cleared is not brought
@@ -228,6 +229,20 @@ function mergeTheory(local: Obj, cloud: Obj): Obj {
   }
   if ("skills" in local || "skills" in cloud) {
     out.skills = boxes(local.skills, cloud.skills, 0);
+  }
+  // Each road test: the best, the most tries, the first pass, the last try.
+  if ("roadTests" in local || "roadTests" in cloud) {
+    out.roadTests = byKey(local.roadTests, cloud.roadTests, (x, y) => {
+      const a = isObj(x) ? x : {};
+      const b = isObj(y) ? y : {};
+      const passed = [num(a.passedAt), num(b.passedAt)].filter((v) => v > 0);
+      return {
+        best: Math.max(num(a.best), num(b.best)),
+        tries: Math.max(num(a.tries), num(b.tries)),
+        lastAt: Math.max(num(a.lastAt), num(b.lastAt)),
+        ...(passed.length ? { passedAt: Math.min(...passed) } : {}),
+      };
+    });
   }
   // Each mistake as last changed (a clear keeps its time, so it holds).
   if ("mistakes" in local || "mistakes" in cloud) {

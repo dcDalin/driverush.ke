@@ -118,8 +118,19 @@ function theory(r: () => number) {
       },
     ]),
   );
+  const roadTests = Object.fromEntries(
+    pick(LESSONS).map((chapter) => [
+      chapter,
+      {
+        best: Math.floor(r() * 101),
+        tries: 1 + Math.floor(r() * 4),
+        lastAt: 1000 + Math.floor(r() * 100),
+        ...(r() < 0.5 ? { passedAt: 1000 + Math.floor(r() * 100) } : {}),
+      },
+    ]),
+  );
   return JSON.stringify({
-    state: { lessons, play, skills, mistakes, sound: r() < 0.5 },
+    state: { lessons, play, skills, mistakes, roadTests, sound: r() < 0.5 },
     version: 2,
   });
 }

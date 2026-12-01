@@ -76,6 +76,8 @@ export type SeedEvent = {
 /** A theory lesson as the seed plays it (from the catalog). */
 export type SeedLesson = {
   id: string;
+  /** The chapter's road test, when this is the chapter's last lesson. */
+  roadTest?: string;
   blocks: { id: string; hash: string; scored: boolean; skills: string[] }[];
 };
 
@@ -462,6 +464,23 @@ export function practicePlan(
         },
         session,
       );
+      // The chapter's road test, passed by most who finish its lessons.
+      if (
+        lesson.roadTest &&
+        hashFraction01(ordinal * 1000 + d, "road-test") < 0.7
+      ) {
+        t += 4 * MINUTE;
+        add(
+          {
+            kind: "level_completed",
+            at: t,
+            level: lesson.roadTest,
+            rev: LEVEL_REVISIONS[lesson.roadTest],
+            payload: { kind: "road_test", right: 7, total: 8 },
+          },
+          session,
+        );
+      }
       add(
         {
           kind: "practice_time",

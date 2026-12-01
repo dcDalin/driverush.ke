@@ -1,5 +1,5 @@
 {
-  "hash": "bbce48b922877098",
+  "hash": "55551f37ab627b06",
   "courses": [
     {
       "id": "board",
@@ -1076,11 +1076,25 @@
       "hash": "6aed3161a5d101bb"
     },
     {
+      "id": "road-test-reading-the-road",
+      "course": "theory",
+      "unit": "reading-the-road",
+      "n": 2,
+      "position": 2,
+      "kind": "road_test",
+      "title": "Road test: Reading the road",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "a4ebbc859f5e9403"
+    },
+    {
       "id": "stopping-distance",
       "course": "theory",
       "unit": "speed-and-space",
-      "n": 2,
-      "position": 2,
+      "n": 3,
+      "position": 3,
       "kind": "lesson",
       "title": "Stopping distance",
       "difficulty": "",
@@ -1088,6 +1102,20 @@
       "lesson": null,
       "revision": 1,
       "hash": "7c4c82733db9c00b"
+    },
+    {
+      "id": "road-test-speed-and-space",
+      "course": "theory",
+      "unit": "speed-and-space",
+      "n": 4,
+      "position": 4,
+      "kind": "road_test",
+      "title": "Road test: Speed and space",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "9d983ffc6856fdd5"
     }
   ],
   "aliases": [

@@ -49,11 +49,18 @@ function theoryLessons(root: string): SeedLesson[] {
       retired?: string;
     }[];
   };
-  return catalog.levels
-    .filter((l) => l.kind === "lesson" && !l.retired)
-    .sort((a, b) => a.position - b.position)
+  const theory = catalog.levels
+    .filter(
+      (l) => (l.kind === "lesson" || l.kind === "road_test") && !l.retired,
+    )
+    .sort((a, b) => a.position - b.position);
+  return theory
+    .filter((l) => l.kind === "lesson")
     .map((l) => ({
       id: l.id,
+      roadTest: ((next) => (next?.kind === "road_test" ? next.id : undefined))(
+        theory[theory.indexOf(l) + 1],
+      ),
       blocks: (catalog.blocks ?? [])
         .filter((b) => b.level === l.id && !b.retired)
         .sort((a, b) => a.position - b.position)

@@ -57,6 +57,7 @@ export default [
   route("theory/mistakes", "routes/theory-session.tsx", {
     id: "theory-mistakes",
   }),
+  route("theory/:chapter/road-test", "routes/theory-road-test.tsx"),
   route("theory/:chapter/:lesson", "routes/theory-lesson.tsx"),
   route("guides", "routes/guides.tsx"),
   route("ntsa-test", "routes/ntsa-test.tsx"),

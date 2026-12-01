@@ -139,11 +139,16 @@ function Figures({ summary }: { summary: ProgressFigures }) {
         <StatTile
           label="Theory lessons"
           value={`${summary.theory_done ?? 0} of ${summary.theory_total}`}
-          note={
+          note={[
             summary.theory_score != null
               ? `scoring ${summary.theory_score}%`
-              : "none finished yet"
-          }
+              : "none finished yet",
+            summary.road_tests_total
+              ? `${summary.road_tests_passed ?? 0} of ${summary.road_tests_total} road tests`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(", ")}
         />
       ) : null}
     </div>
@@ -480,9 +485,20 @@ function Theory({ theory }: { theory: TheoryDetail }) {
               key={chapter.id}
               className="rounded-lg border border-line bg-surface p-3"
             >
-              <p className="m-0 mb-2 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
-                {chapter.title}
-              </p>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+                  {chapter.title}
+                </p>
+                {chapter.road_test ? (
+                  <Badge
+                    variant={chapter.road_test.passed ? "green" : "outline"}
+                  >
+                    {chapter.road_test.passed
+                      ? "Road test passed"
+                      : "Road test not yet"}
+                  </Badge>
+                ) : null}
+              </div>
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                 {chapter.lessons.map((lesson) => {
                   const badge = LESSON_BADGE[lesson.status];

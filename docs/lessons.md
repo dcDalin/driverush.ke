@@ -158,7 +158,18 @@ questions a review may ask are listed from the catalog in
 `app/lib/lesson/review-blocks.gen.ts` (`npm run catalog:build`), so picking
 one never loads every lesson.
 
+## Road tests
+
+Each chapter ends in its road test (`/theory/:chapter/road-test`), its
+checkpoint: the chapter's scored questions together (up to 10, every lesson
+in turn, a new order each try), 80% right first time to pass. A pass earns
+the chapter's plate (`chapter-plate.tsx`) and is a level of kind
+`road_test` in the catalog (`road-test-<chapter>`), sent as
+`level_completed`; misses go to Mistakes, and it can be taken again any
+time. Free with the chapter. The store keeps each chapter's best, tries and
+first pass.
+
 ## What is not built yet
 
-Road tests, the Rive and Lottie block, and the course path on home. The plan
+The Rive and Lottie block, and the course path on home. The plan
 is in the reports named above.

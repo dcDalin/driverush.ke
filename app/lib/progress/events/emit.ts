@@ -145,7 +145,9 @@ export function emitEvent(kind: EventKind, fields: EventFields = {}) {
       // Board practice (time on the board included) is the board's track's;
       // a theory lesson's opening and finishing are the own track's.
       track:
-        (BOARD_KINDS.has(kind) && fields.payload?.kind !== "lesson") ||
+        (BOARD_KINDS.has(kind) &&
+          fields.payload?.kind !== "lesson" &&
+          fields.payload?.kind !== "road_test") ||
         (kind === "practice_time" && fields.payload?.surface === "board")
           ? window.localStorage.getItem(ACTIVE_TRACK_KEY)
           : null,

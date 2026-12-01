@@ -3,7 +3,11 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { theoryLessons } from "~/content/theory/course";
+import {
+  roadTestId,
+  THEORY_COURSE,
+  theoryLessons,
+} from "~/content/theory/course";
 import { ALL_LEVELS } from "~/lib/board/curriculum";
 import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
 
@@ -55,8 +59,17 @@ describe("the course catalog", () => {
     const live = committed.levels.filter(
       (l) => !l.retired && l.course === "theory",
     );
-    expect(live.map((l) => l.id)).toEqual(lessons);
-    expect(live.every((l) => l.kind === "lesson")).toBe(true);
+    expect(live.filter((l) => l.kind === "lesson").map((l) => l.id)).toEqual(
+      lessons,
+    );
+    // Every chapter ends in its road test, after its lessons.
+    for (const chapter of THEORY_COURSE.chapters) {
+      const inChapter = live.filter((l) => l.unit === chapter.id);
+      expect(inChapter.at(-1)).toMatchObject({
+        id: roadTestId(chapter),
+        kind: "road_test",
+      });
+    }
     const blocks = committed.blocks ?? [];
     for (const id of lessons) {
       expect(

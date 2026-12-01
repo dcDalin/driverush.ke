@@ -225,6 +225,9 @@ create table public.learner_track_summary (
   theory_score smallint check (theory_score is null or theory_score between 0 and 100),
   skills_strong integer,
   skills_total integer,
+  -- Chapters' road tests passed, of how many (own track, as theory).
+  road_tests_passed integer,
+  road_tests_total integer,
   resets integer not null default 0,
   ready_at timestamptz,
   -- From the saved stores (the phone's own copy): kept by the refresh.

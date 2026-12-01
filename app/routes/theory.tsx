@@ -15,6 +15,7 @@ import {
   WarningIcon,
 } from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
+import { ChapterPlate } from "~/components/lesson/chapter-plate";
 import {
   Item,
   ItemContent,
@@ -25,13 +26,19 @@ import {
   lessonPath,
   MISTAKES_PATH,
   REVIEW_PATH,
+  roadTestPath,
   THEORY_COURSE,
+  type TheoryChapter,
 } from "~/content/theory/course";
-import { REVIEW_MIN, reviewCounts } from "~/lib/lesson/review";
+import { REVIEW_MIN, reviewCounts, ROAD_TEST_PASS } from "~/lib/lesson/review";
 import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
 import { theoryOn } from "~/lib/lesson/theory-flag";
-import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
-import { useTheoryStore } from "~/lib/lesson/theory-store";
+import {
+  FREE_CHAPTERS,
+  lessonFree,
+  useLessonWall,
+} from "~/lib/lesson/theory-paywall";
+import { type RoadTest, useTheoryStore } from "~/lib/lesson/theory-store";
 import { cn } from "~/lib/utils";
 
 import type { Route } from "./+types/theory";
@@ -50,6 +57,7 @@ export function meta(_: Route.MetaArgs) {
 
 export default function TheoryPage() {
   const lessons = useTheoryStore((s) => s.lessons);
+  const roadTests = useTheoryStore((s) => s.roadTests);
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
 
@@ -123,6 +131,10 @@ export default function TheoryPage() {
                     </Item>
                   );
                 })}
+                <RoadTestRow
+                  chapter={chapter}
+                  record={mounted ? roadTests[chapter.id] : undefined}
+                />
               </div>
             </section>
           ))}
@@ -193,5 +205,35 @@ function PracticeCards() {
         </Item>
       ) : null}
     </div>
+  );
+}
+
+/** The chapter's road test: its plate once passed, else its best so far. */
+function RoadTestRow({
+  chapter,
+  record,
+}: {
+  chapter: TheoryChapter;
+  record: RoadTest | undefined;
+}) {
+  const passed = Boolean(record?.passedAt);
+  return (
+    <Item asChild variant="outline" className="border-dashed">
+      <Link to={roadTestPath(chapter)}>
+        <ChapterPlate n={chapter.n} size="sm" dim={!passed} />
+        <ItemContent>
+          <ItemTitle className="text-[17px]">Road test</ItemTitle>
+          <ItemDescription>
+            {passed
+              ? `Passed, best ${record?.best ?? 0}%`
+              : record
+                ? `Best ${record.best}% so far: ${Math.round(ROAD_TEST_PASS * 100)}% passes`
+                : `The chapter's questions together: ${Math.round(ROAD_TEST_PASS * 100)}% right first time passes`}
+          </ItemDescription>
+        </ItemContent>
+        <LessonLock free={chapter.n <= FREE_CHAPTERS} />
+        <Icon icon={ChevronRightIcon} size={18} />
+      </Link>
+    </Item>
   );
 }

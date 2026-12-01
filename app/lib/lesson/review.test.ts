@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   pickMistakes,
   pickReview,
+  pickRoadTest,
   REVIEW_MIN,
   type ReviewBlock,
   reviewCounts,
   type ReviewState,
+  roadTestNeeds,
 } from "./review";
 import { noteMistake } from "./theory-store";
 
@@ -168,5 +170,52 @@ describe("the course page's counts", () => {
     expect(counts.mistakes).toBe(1);
     // s1 due; the skills never graded are due too (a box never seen is due).
     expect(counts.due).toBe(INDEX.length);
+  });
+});
+
+describe("a road test", () => {
+  it("asks every question of a small chapter, whether met or not", () => {
+    const picked = pickRoadTest(INDEX, ["a", "b"], 1);
+    expect(picked.map((b) => `${b.lesson}/${b.block}`).sort()).toEqual([
+      "a/1",
+      "a/2",
+      "a/3",
+      "a/4",
+      "b/1",
+      "b/2",
+    ]);
+  });
+
+  it("takes ten from a big chapter, lessons in turn", () => {
+    const big: ReviewBlock[] = Array.from({ length: 4 }, (_, l) =>
+      Array.from({ length: 6 }, (_, n) => q(`l${l}`, `${n}`, ["s"])),
+    ).flat();
+    const picked = pickRoadTest(big, ["l0", "l1", "l2", "l3"], 7);
+    expect(picked).toHaveLength(10);
+    for (let l = 0; l < 4; l += 1) {
+      expect(
+        picked.filter((b) => b.lesson === `l${l}`).length,
+      ).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("is the same within a try and changes between tries", () => {
+    const one = pickRoadTest(INDEX, ["a", "b", "c"], 42).map(
+      (b) => b.block + b.lesson,
+    );
+    const again = pickRoadTest(INDEX, ["a", "b", "c"], 42).map(
+      (b) => b.block + b.lesson,
+    );
+    const next = pickRoadTest(INDEX, ["a", "b", "c"], 43).map(
+      (b) => b.block + b.lesson,
+    );
+    expect(again).toEqual(one);
+    expect(next.slice().sort()).toEqual(one.slice().sort());
+  });
+
+  it("passes at 80% right first time, rounded up", () => {
+    expect(roadTestNeeds(10)).toBe(8);
+    expect(roadTestNeeds(7)).toBe(6);
+    expect(roadTestNeeds(8)).toBe(7);
   });
 });

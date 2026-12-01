@@ -13,7 +13,7 @@
 -- ===================================================
 begin;
 
-select plan(24);
+select plan(31);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -145,6 +145,32 @@ select is((select box::int from public.learner_skill_progress
             where user_id = pg_temp.w('learner_free')::uuid and skill_id = 'stopping-distance'), 3,
   'and each skill''s box');
 
+-- ── Road tests ──────────────────────────────────────────────────────────
+select is((select count(*)::int from public.catalog_levels where kind = 'road_test'), 2,
+  'each chapter ends in its road test');
+select pg_temp.send(pg_temp.w('learner_a1'), jsonb_build_array(
+  pg_temp.ev('level_completed', now() - interval '2 minutes',
+             jsonb_build_object('level', 'road-test-reading-the-road', 'track', (select id from school_track),
+                                'payload', jsonb_build_object('kind', 'road_test', 'right', 6, 'total', 7)))));
+select is((select track_id from public.learner_level_progress
+            where user_id = pg_temp.w('learner_a1')::uuid and level_id = 'road-test-reading-the-road'),
+  pg_temp.own(pg_temp.w('learner_a1')),
+  'a road test passed lands on the own track, even where the phone named a school track');
+select is((select road_tests_passed from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))), 1,
+  'it counts as passed on the summary');
+select is((select road_tests_total from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))), 2,
+  'out of the course''s road tests');
+create temp table bad_rt as select pg_temp.send(pg_temp.w('learner_free'), jsonb_build_array(
+  pg_temp.ev('level_completed', now(), '{"level": "road-test-speed-and-space", "payload": {"kind": "road_test", "right": 500, "total": 7}}'))) as r;
+select is((select r -> 'rejected' -> 0 ->> 'reason' from bad_rt), 'bad_event',
+  'a road test with an impossible score is refused');
+update public.learner_progress set data = jsonb_set(data, '{json,state,roadTests}',
+  '{"speed-and-space": {"best": 88, "tries": 1, "passedAt": 1764500000000, "lastAt": 1764500000000}}')
+ where user_id = pg_temp.w('learner_free')::uuid and store = 'theory';
+select is((select status from public.learner_level_progress
+            where track_id = pg_temp.own(pg_temp.w('learner_free')) and level_id = 'road-test-speed-and-space'), 'completed',
+  'a road test passed on the phone counts from the saved store');
+
 -- ── Who sees it ─────────────────────────────────────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format(
   $$select public.school_student_detail(%L, %L) -> 'summary' ->> 'theory_done'$$, pg_temp.w('school_a'), pg_temp.w('link_a1'))), '1',
@@ -153,6 +179,10 @@ select is(tests.value_as(pg_temp.w('owner_a'), format(
   $$select jsonb_array_length(public.school_student_detail(%L, %L) -> 'theory' -> 'chapters')::text$$,
   pg_temp.w('school_a'), pg_temp.w('link_a1'))), '2',
   'and each chapter''s lessons on the student''s page');
+select is(tests.value_as(pg_temp.w('owner_a'), format(
+  $$select public.school_student_detail(%L, %L) -> 'theory' -> 'chapters' -> 0 -> 'road_test' ->> 'passed'$$,
+  pg_temp.w('school_a'), pg_temp.w('link_a1'))), 'true',
+  'with each chapter''s road test, passed or not');
 
 select * from finish();
 rollback;

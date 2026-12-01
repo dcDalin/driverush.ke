@@ -44,3 +44,15 @@ export function lessonFinished(lessonId: string) {
     payload: { kind: "lesson" },
   });
 }
+
+/** A chapter's road test passed (each try's answers go as block events). */
+export function roadTestPassed(
+  roadTestLevel: string,
+  right: number,
+  total: number,
+) {
+  emitEvent("level_completed", {
+    level: roadTestLevel,
+    payload: { kind: "road_test", right, total },
+  });
+}

@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
-import { THEORY_COURSE } from "~/content/theory/course";
+import { roadTestId, THEORY_COURSE } from "~/content/theory/course";
 import { THEORY_SKILLS } from "~/content/theory/skills";
 import signs3d from "~/data/road-signs-3d.json";
 import pelican from "~/data/road-signs-pelican.json";
@@ -51,7 +51,7 @@ export type CatalogLevel = {
   unit: string;
   n: number;
   position: number;
-  kind: Level["kind"] | "lesson";
+  kind: Level["kind"] | "lesson" | "road_test";
   title: string;
   difficulty: string;
   challenge: string | null;
@@ -202,40 +202,70 @@ function theoryCatalog(previous: Catalog | null) {
   }));
   const levels: CatalogLevel[] = [];
   const blocks: CatalogBlock[] = [];
-  lessonManifests(APP_DIR).forEach(
-    ({ chapter, lesson, blocks: manifest }, i) => {
-      const hash = hashOf(
-        manifest.map((b) => [b.id, b.hash, b.weight, b.skills]),
+  const manifests = lessonManifests(APP_DIR);
+  let n = 0;
+  manifests.forEach(({ chapter, lesson, blocks: manifest }, i) => {
+    const hash = hashOf(
+      manifest.map((b) => [b.id, b.hash, b.weight, b.skills]),
+    );
+    n += 1;
+    levels.push({
+      id: lesson.id,
+      course: THEORY_COURSE.id,
+      unit: chapter.id,
+      n,
+      position: n,
+      kind: "lesson",
+      title: lesson.title,
+      difficulty: "",
+      challenge: null,
+      lesson: null,
+      revision: nextRevision(prevLevel.get(lesson.id), hash),
+      hash,
+    });
+    manifest.forEach((b, position) => {
+      blocks.push({
+        level: lesson.id,
+        id: b.id,
+        position: position + 1,
+        type: b.type,
+        scored: b.scored,
+        weight: b.weight,
+        skills: b.skills,
+        revision: nextRevision(prevBlock.get(`${lesson.id}/${b.id}`), b.hash),
+        hash: b.hash,
+      });
+    });
+    // After a chapter's last lesson, its road test: the chapter's scored
+    // questions, asked together (`app/lib/lesson/review.ts`).
+    if (manifests[i + 1]?.chapter.id !== chapter.id) {
+      const id = roadTestId(chapter);
+      const testHash = hashOf(
+        manifests
+          .filter((m) => m.chapter.id === chapter.id)
+          .flatMap((m) =>
+            m.blocks
+              .filter((b) => b.scored)
+              .map((b) => [m.lesson.id, b.id, b.hash]),
+          ),
       );
+      n += 1;
       levels.push({
-        id: lesson.id,
+        id,
         course: THEORY_COURSE.id,
         unit: chapter.id,
-        n: i + 1,
-        position: i + 1,
-        kind: "lesson",
-        title: lesson.title,
+        n,
+        position: n,
+        kind: "road_test",
+        title: `Road test: ${chapter.title}`,
         difficulty: "",
         challenge: null,
         lesson: null,
-        revision: nextRevision(prevLevel.get(lesson.id), hash),
-        hash,
+        revision: nextRevision(prevLevel.get(id), testHash),
+        hash: testHash,
       });
-      manifest.forEach((b, position) => {
-        blocks.push({
-          level: lesson.id,
-          id: b.id,
-          position: position + 1,
-          type: b.type,
-          scored: b.scored,
-          weight: b.weight,
-          skills: b.skills,
-          revision: nextRevision(prevBlock.get(`${lesson.id}/${b.id}`), b.hash),
-          hash: b.hash,
-        });
-      });
-    },
-  );
+    }
+  });
   const skills: CatalogSkill[] = THEORY_SKILLS.map((skill) => ({
     id: skill.id,
     title: skill.title,

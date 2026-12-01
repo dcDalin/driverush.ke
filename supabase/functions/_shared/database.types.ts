@@ -1137,6 +1137,8 @@ export type Database = {
           ready_at: string | null;
           refreshed_at: string | null;
           resets: number;
+          road_tests_passed: number | null;
+          road_tests_total: number | null;
           school_id: string | null;
           sign_seconds: number;
           signs_mastered: number | null;
@@ -1185,6 +1187,8 @@ export type Database = {
           ready_at?: string | null;
           refreshed_at?: string | null;
           resets?: number;
+          road_tests_passed?: number | null;
+          road_tests_total?: number | null;
           school_id?: string | null;
           sign_seconds?: number;
           signs_mastered?: number | null;
@@ -1232,6 +1236,8 @@ export type Database = {
           ready_at?: string | null;
           refreshed_at?: string | null;
           resets?: number;
+          road_tests_passed?: number | null;
+          road_tests_total?: number | null;
           school_id?: string | null;
           sign_seconds?: number;
           signs_mastered?: number | null;
@@ -3416,7 +3422,14 @@ export type Database = {
         "asset" | "liability" | "equity" | "revenue" | "expense";
       ledger_side: "debit" | "credit";
       level_kind:
-        "warmup" | "slides" | "lanes" | "watch" | "drive" | "mock" | "lesson";
+        | "warmup"
+        | "slides"
+        | "lanes"
+        | "watch"
+        | "drive"
+        | "mock"
+        | "lesson"
+        | "road_test";
       link_end_reason: "released" | "left";
       livery_status: "draft" | "live" | "retired";
       payment_status: "pending" | "succeeded" | "failed" | "refunded";
@@ -3619,6 +3632,7 @@ export const Constants = {
         "drive",
         "mock",
         "lesson",
+        "road_test",
       ],
       link_end_reason: ["released", "left"],
       livery_status: ["draft", "live", "retired"],
