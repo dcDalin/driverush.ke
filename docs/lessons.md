@@ -169,7 +169,27 @@ the chapter's plate (`chapter-plate.tsx`) and is a level of kind
 time. Free with the chapter. The store keeps each chapter's best, tries and
 first pass.
 
+## The course on home
+
+With theory on (owner, 2026-12-01):
+
+- **A first visit** shows the three courses as equals, each with its Start:
+  theory, the Model Town Board and the road signs
+  (`app/components/home/home-courses.tsx`).
+- **A learner who has begun theory** gets their theory first: Continue (the
+  next stop), lessons done, the chapter they are in drawn as its road, and
+  Review and Mistakes (`home-theory.tsx`); the board's card and the signs
+  follow. A learner who has only played the board keeps it first, with
+  theory offered under it.
+- **The path** (`app/components/lesson/theory-path.tsx`) is the course as a
+  road: each chapter a stretch with its sign, lessons as stops, the road
+  test and its plate at the end, the next stop raised. Home shows the
+  current chapter; `/theory` shows them all. Where a learner is comes from
+  `app/lib/lesson/course-progress.ts`.
+- **The tab bar** is Home, Theory, Board, Signs; reading pages light Theory,
+  and Guides stay in the footer (`siteTabs`, `activeTab` in `app/lib/nav.ts`).
+
 ## What is not built yet
 
-The Rive and Lottie block, and the course path on home. The plan
+The Rive and Lottie block. The plan
 is in the reports named above.

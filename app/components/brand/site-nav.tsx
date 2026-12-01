@@ -17,7 +17,7 @@ import { Logo } from "~/components/brand/logo";
 import { useActiveTab } from "~/components/brand/use-active-tab";
 import { NotificationBell } from "~/components/notifications/notification-bell";
 import { Button } from "~/components/ui/button";
-import { SITE_TABS } from "~/lib/nav";
+import { siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 export function SiteNav() {
@@ -37,13 +37,15 @@ export function SiteNav() {
       }
       nav={
         <>
-          {SITE_TABS.filter((tab) => tab.id !== "home").map((tab) => (
-            <AppBarLink key={tab.id} asChild active={tab.id === current}>
-              <Link prefetch={linkPrefetch()} to={tab.href}>
-                {tab.label}
-              </Link>
-            </AppBarLink>
-          ))}
+          {siteTabs()
+            .filter((tab) => tab.id !== "home")
+            .map((tab) => (
+              <AppBarLink key={tab.id} asChild active={tab.id === current}>
+                <Link prefetch={linkPrefetch()} to={tab.href}>
+                  {tab.label}
+                </Link>
+              </AppBarLink>
+            ))}
         </>
       }
       trailing={

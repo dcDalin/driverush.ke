@@ -16,12 +16,13 @@ import {
 } from "~/components/brand/icons";
 import { useActiveTab } from "~/components/brand/use-active-tab";
 import { analytics } from "~/lib/analytics";
-import { SITE_TABS, tabBarHidden } from "~/lib/nav";
+import { type SiteTabId, siteTabs, tabBarHidden } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
-const ICONS: Record<(typeof SITE_TABS)[number]["id"], IconDef> = {
+const ICONS: Record<SiteTabId, IconDef> = {
   home: HomeIcon,
+  theory: BookIcon,
   board: RoadIcon,
   signs: WarningIcon,
   guides: BookIcon,
@@ -43,7 +44,7 @@ export function TabBar() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="m-0 grid list-none grid-cols-4 p-0">
-          {SITE_TABS.map((tab) => {
+          {siteTabs().map((tab) => {
             const on = tab.id === current;
             return (
               <li key={tab.id}>
