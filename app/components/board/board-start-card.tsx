@@ -1,14 +1,14 @@
 /**
- * The way into the trainer from a board guide: a still of the board and one
- * button, which opens the learner's next level of the course.
+ * The way into the trainer from a board guide: the board course's picture
+ * and one button, which opens the learner's next level of the course.
  */
 import { Link } from "react-router";
 
-import { BoardThumb } from "~/components/board/board-thumb";
 import { CourseLabel } from "~/components/board/course-label";
 import { useCourseStart } from "~/components/board/use-course-start";
 import { Icon } from "~/components/brand/icon";
 import { PlayIcon } from "~/components/brand/icons";
+import { CoursePicture } from "~/components/course/course-start";
 import { freeLabel } from "~/lib/board/free-copy";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
@@ -37,9 +37,9 @@ export function BoardStartCard() {
           />
         </span>
       </span>
-      <BoardThumb
-        line={null}
-        className="order-first aspect-[5/2] border-b-2 border-ink sm:order-none sm:aspect-auto sm:border-b-0 sm:border-l-2"
+      <CoursePicture
+        course="board"
+        className="order-first border-b-2 border-ink sm:order-none sm:border-b-0 sm:border-l-2"
       />
     </Link>
   );

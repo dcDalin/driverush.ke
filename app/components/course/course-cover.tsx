@@ -7,8 +7,13 @@
  * thing and each shows what you do in it:
  *
  * - `theory`: a decision on a real road (a crossing, someone on it);
- * - `board`: the board's roundabout, with cars going round it;
+ * - `board`: the board's roundabout, with cars going round it. The car
+ *   coming up to it is the learner's, in the paint of the driving school
+ *   on the board today, as the board's own cars are;
  * - `signs`: the signs themselves.
+ *
+ * `view` is how it is framed: `tile` for a card's picture, `banner` for a
+ * wide strip across the top of one (`course-start.tsx`).
  *
  * They are drawings, not files: nothing to keep in step with a script, and
  * sharp at any size.
@@ -24,6 +29,8 @@ import {
   YELLOW,
   Zebra,
 } from "~/components/lesson/custom/street-art";
+import { CAR, LiveryCar } from "~/components/lesson/road/livery-car";
+import { posterSchool } from "~/lib/board/poster";
 import { cn } from "~/lib/utils";
 
 export type CourseId = "theory" | "board" | "signs";
@@ -32,14 +39,24 @@ export type CourseId = "theory" | "board" | "signs";
 const W = 360;
 const H = 225;
 
+export type CoverView = "tile" | "banner";
+
 /**
- * The part of the drawing each cover shows: the crossing is framed close,
- * so the people on it read at a tile's size.
+ * The part of the drawing each cover shows. A tile is 16 by 10 and a
+ * banner 2 by 1; the crossing is framed close, so the people on it read at
+ * a tile's size.
  */
-const VIEW: Record<CourseId, string> = {
-  theory: "66 34 240 150",
-  board: "24 15 312 195",
-  signs: `0 0 ${W} ${H}`,
+const VIEW: Record<CoverView, Record<CourseId, string>> = {
+  tile: {
+    theory: "66 34 240 150",
+    board: "24 15 312 195",
+    signs: `0 0 ${W} ${H}`,
+  },
+  banner: {
+    theory: "50 49 252 126",
+    board: "0 22 360 180",
+    signs: "0 12 360 180",
+  },
 };
 
 const LABEL: Record<CourseId, string> = {
@@ -52,14 +69,16 @@ const LABEL: Record<CourseId, string> = {
 
 export function CourseCover({
   course,
+  view = "tile",
   className,
 }: {
   course: CourseId;
+  view?: CoverView;
   className?: string;
 }) {
   return (
     <svg
-      viewBox={VIEW[course]}
+      viewBox={VIEW[view][course]}
       preserveAspectRatio="xMidYMid slice"
       role="img"
       aria-label={LABEL[course]}
@@ -172,6 +191,9 @@ function Crossing() {
   );
 }
 
+/** The road's car is drawn bigger than a scene's: bring it to scale. */
+const LEARNER = (34 * 1.15) / CAR.length;
+
 // ---- board: the roundabout ---------------------------------------------------
 
 function Roundabout() {
@@ -219,9 +241,14 @@ function Roundabout() {
       <At {...onRing(38, lane + 12)}>
         <Vehicle kind="car" look="silver" />
       </At>
-      {/* you, coming up to it on the left of your road */}
-      <At x={cx - arm / 4} y={H - 12} turn={-90}>
-        <Vehicle kind="you" />
+      {/* You, coming up to it on the left of your road, in the paint of
+          the school on the board today (the same school on the server and
+          in the browser: it goes by the day). On the side road, so a
+          banner's crop never cuts it. */}
+      <At x={56} y={cy - arm / 4} turn={-90}>
+        <g transform={`scale(${LEARNER})`}>
+          <LiveryCar sponsor={posterSchool()} paintId="cover-car-paint" />
+        </g>
       </At>
       <At x={W - 34} y={cy + arm / 4} turn={180}>
         <Vehicle kind="matatu" />

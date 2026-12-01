@@ -1,0 +1,68 @@
+/**
+ * The three courses' own pages open the same way: what the course is, then
+ * one card with the course's picture and one main button, and how far the
+ * learner is. Everything else on the page is under that.
+ *
+ * The theory page needs a build with theory on (`VITE_THEORY`): on any
+ * other it is not found, and its journey skips itself.
+ */
+import { expect, say, test } from "../support/teach";
+
+test("the board's page opens on its picture and one Start button", async ({
+  page,
+}) => {
+  await page.goto("/model-town-board");
+  await say(page, "Guest", "Opens the board's page: one picture, one button");
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Model Town Board/ }),
+  ).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Start level 1" })).toHaveCount(
+    1,
+  );
+  // The picture is another way in for a tap, kept out of what is read
+  // aloud (the button is the link that is read), so it is found as drawn.
+  await expect(
+    main.locator('svg[aria-label*="roundabout"]:visible').first(),
+  ).toBeVisible();
+  await expect(main.getByText("0 of 59")).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Units" })).toBeVisible();
+});
+
+test("the signs' page opens on one Start button, with the two trainers under it", async ({
+  page,
+}) => {
+  await page.goto("/road-signs");
+  await say(page, "Guest", "Opens the signs' page: one button into the chart");
+  const trainers = page.getByRole("region", { name: "Road-sign trainers" });
+  const start = trainers.getByRole("link", {
+    name: "Start 10 signs",
+    exact: true,
+  });
+  await expect(start).toHaveCount(1);
+  await expect(start).toHaveAttribute("href", /\/road-signs\/pelican/);
+  await expect(
+    trainers.getByRole("heading", { name: "Two ways to practise" }),
+  ).toBeVisible();
+  await expect(
+    trainers.getByRole("link", { name: /^Pelican chart:/ }),
+  ).toBeVisible();
+  await expect(
+    trainers.getByRole("link", { name: /^3D signs:/ }),
+  ).toBeVisible();
+});
+
+test("the theory page opens on one Start button beside its road", async ({
+  page,
+}) => {
+  const response = await page.goto("/theory");
+  test.skip(response?.status() === 404, "theory is off in this build");
+  await say(page, "Guest", "Opens the theory page: one button, then the road");
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Driving theory/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Start: Stop or give way?" }),
+  ).toBeVisible();
+  await expect(page.getByText("0 of 7 lessons")).toBeVisible();
+});

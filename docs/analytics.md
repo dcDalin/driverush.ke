@@ -175,7 +175,11 @@ down by `$pathname`, not `$current_url`.
 | `sponsor_link_clicked` | A learner taps through to a school's site                                                                | `school`, `place` |
 
 `place` is one of `car`, `room`, `plate`, `board`, `loader`, `ready_card`,
-`credit`, `showcase` (the opening turn round the car). While a school is
+`credit`, `showcase` (the opening turn round the car), and on the site's pages
+`footer`, `about`, `guide`, `board_page`, `home`, `path` (the theory course's
+road) and `course` (the board course's start card: the school's car in its
+picture, named under the button, on the Board page, the board guides and a
+returning learner's home). While a school is
 shown, every event also carries the super property `sponsor` (the school's
 id), so drives, mistakes and passes can be counted per school. Events from
 before 21 Nov 2026 13:20 UTC have no `sponsor`.

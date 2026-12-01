@@ -17,7 +17,17 @@ export const CAR = { length: 46, width: 24 } as const;
 
 const PAINT = "road-car-paint";
 
-export function LiveryCar({ sponsor }: { sponsor: Sponsor | null }) {
+export function LiveryCar({
+  sponsor,
+  paintId = PAINT,
+}: {
+  sponsor: Sponsor | null;
+  /**
+   * The paint's name in the page. Two cars in different schools' paint on
+   * one page (the road's, a course picture's) need a name each.
+   */
+  paintId?: string;
+}) {
   const board = sponsor?.topBoard;
   const base = sponsor?.livery?.base;
   // A school's colour is laid over the white car; with no school it is the
@@ -31,7 +41,7 @@ export function LiveryCar({ sponsor }: { sponsor: Sponsor | null }) {
           {/* The white car times the school's colour: the paint takes the
               colour and keeps the model's own light and shade. */}
           <filter
-            id={PAINT}
+            id={paintId}
             x="0"
             y="0"
             width="1"
@@ -53,7 +63,7 @@ export function LiveryCar({ sponsor }: { sponsor: Sponsor | null }) {
           width={sprite.w}
           height={sprite.h}
           preserveAspectRatio="none"
-          filter={base ? `url(#${PAINT})` : undefined}
+          filter={base ? `url(#${paintId})` : undefined}
         />
         {/* The school's own colour along each side, as its cars carry it. */}
         {sponsor

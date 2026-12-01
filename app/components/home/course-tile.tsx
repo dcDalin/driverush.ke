@@ -18,7 +18,7 @@ import { analytics } from "~/lib/analytics";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
-import { CourseCover, type CourseId } from "./course-cover";
+import { CourseCover, type CourseId } from "../course/course-cover";
 
 export function CourseTile({
   course,

@@ -7,23 +7,20 @@
  * beside them, and they stay in view. Behind `VITE_THEORY`.
  */
 import * as React from "react";
-import { data, Link } from "react-router";
+import { data } from "react-router";
 
-import { Icon } from "~/components/brand/icon";
-import { PlayIcon } from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
+import { CourseStart } from "~/components/course/course-start";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { OfflineNote } from "~/components/lesson/offline-note";
 import { PracticeCards } from "~/components/lesson/practice-cards";
 import { ProgressRing } from "~/components/lesson/road/progress-ring";
 import { SchoolCarCard } from "~/components/lesson/road/school-car-card";
 import { TheoryRoad } from "~/components/lesson/road/theory-road";
-import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
-import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 import type { Route } from "./+types/theory";
 
@@ -67,47 +64,58 @@ export default function TheoryPage() {
       <SiteNav />
       <main className="mx-auto grid w-full max-w-5xl gap-x-12 px-4 pt-8 pb-24 text-ink lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:px-9">
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
-            Course
+          {/* The same opening as the board's and the signs' pages: what it
+              is, then one card with the one button. */}
+          <p className="m-0 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
+            Driving theory course
           </p>
-          <h1 className="m-0 mt-1 font-display text-[clamp(32px,6vw,44px)] leading-tight font-semibold">
-            {THEORY_COURSE.title}
+          <h1 className="m-0 mt-3 font-display text-[clamp(34px,6.4vw,52px)] leading-[0.94] font-semibold tracking-tighter [&_em]:font-serif [&_em]:font-normal [&_em]:text-rush">
+            {THEORY_COURSE.title} <em>you play.</em>
           </h1>
           {/* Said once: a learner who has begun came for the road. */}
           {done === 0 ? (
-            <p className="m-0 mt-3 max-w-xl text-[17px] text-ink-2">
-              Short lessons, one step at a time, on what the NTSA test asks.
-              Based on the NTSA Learner Driver Handbook.
+            <p className="m-0 mt-4 max-w-xl font-serif text-[clamp(17px,2.2vw,20px)] leading-snug text-ink-2">
+              Short lessons on what the NTSA test asks, one decision at a time.
+              Built on the NTSA Learner Driver Handbook.
             </p>
           ) : null}
-          <div className="mt-5">
-            <ProgressRing
-              done={done}
-              total={total}
-              plates={
-                stops.filter(
-                  (s) => s.kind === "road_test" && s.state === "done",
-                ).length
-              }
-              chapters={THEORY_COURSE.chapters.length}
-            />
-          </div>
-          <OfflineNote className="mt-3" />
           {next ? (
-            <Button
-              asChild
-              variant="rush"
-              size="lg"
-              className="mt-5 w-full sm:w-auto"
-            >
-              <Link prefetch={linkPrefetch()} to={next.href}>
-                <Icon icon={PlayIcon} size={18} />
-                {next.kind === "road_test"
+            <CourseStart
+              course={null}
+              href={next.href}
+              label={
+                next.kind === "road_test"
                   ? `Road test: ${next.chapter.title}`
-                  : `${next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`}
-              </Link>
-            </Button>
-          ) : null}
+                  : `${next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`
+              }
+              className="mt-5"
+            >
+              <ProgressRing
+                done={done}
+                total={total}
+                plates={
+                  stops.filter(
+                    (s) => s.kind === "road_test" && s.state === "done",
+                  ).length
+                }
+                chapters={THEORY_COURSE.chapters.length}
+              />
+            </CourseStart>
+          ) : (
+            <div className="mt-5 rounded-soft border border-ink/25 bg-surface p-4 sm:p-5">
+              <ProgressRing
+                done={done}
+                total={total}
+                plates={
+                  stops.filter(
+                    (s) => s.kind === "road_test" && s.state === "done",
+                  ).length
+                }
+                chapters={THEORY_COURSE.chapters.length}
+              />
+            </div>
+          )}
+          <OfflineNote className="mt-3" />
           <PracticeCards className="mt-6 lg:grid-cols-1" />
           <SchoolCarCard sponsor={sponsor} className="mt-6 hidden lg:block" />
         </div>

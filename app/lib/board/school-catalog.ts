@@ -94,7 +94,9 @@ export type SponsorPlace =
   /** The home page's row of schools. */
   | "home"
   /** The theory course's road: the car that drives it wears the school. */
-  | "path";
+  | "path"
+  /** The board course's start card: the car in its picture, named under it. */
+  | "course";
 
 /** The public URL of a school-media path (`<supabase>/storage/v1/object/public/school-media/<path>`). */
 export function mediaUrl(base: string, path: string): string {

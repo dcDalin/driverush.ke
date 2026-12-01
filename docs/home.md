@@ -39,18 +39,40 @@ learner's own once their saved progress is read on the phone.
 
 ## Where it is
 
-| What                                                          | Where                                                                                  |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| The route, and which page a learner gets                      | `app/routes/home.tsx` (`HomeWithTheory`)                                               |
-| The landing page                                              | `app/components/home/home-landing.tsx`                                                 |
-| The opening question's words, and the hand-over to the lesson | `app/lib/lesson/home-demo.ts`                                                          |
-| The road the question is asked on                             | `app/components/lesson/custom/junction-road.tsx`                                       |
-| The three courses' pictures                                   | `app/components/home/course-cover.tsx`                                                 |
-| A course's tile                                               | `app/components/home/course-tile.tsx`                                                  |
-| A returning learner's other courses                           | `app/components/home/home-your-courses.tsx`                                            |
-| The top bar's button                                          | `app/components/brand/site-nav.tsx`, `app/components/lesson/use-theory-start.ts`       |
-| Its events                                                    | `home_demo_answered`, `home_cta_clicked`, `home_course_clicked` in `docs/analytics.md` |
-| Its tests                                                     | `app/lib/lesson/home-demo.test.ts`, `e2e/specs/landing.spec.ts`                        |
+| What                                                          | Where                                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| The route, and which page a learner gets                      | `app/routes/home.tsx` (`HomeWithTheory`)                                                          |
+| The landing page                                              | `app/components/home/home-landing.tsx`                                                            |
+| The opening question's words, and the hand-over to the lesson | `app/lib/lesson/home-demo.ts`                                                                     |
+| The road the question is asked on                             | `app/components/lesson/custom/junction-road.tsx`                                                  |
+| The three courses' pictures                                   | `app/components/course/course-cover.tsx`                                                          |
+| A course page's opening card                                  | `app/components/course/course-start.tsx`                                                          |
+| A course's tile                                               | `app/components/home/course-tile.tsx`                                                             |
+| A returning learner's other courses                           | `app/components/home/home-your-courses.tsx`                                                       |
+| The top bar's button                                          | `app/components/brand/site-nav.tsx`, `app/components/lesson/use-theory-start.ts`                  |
+| Its events                                                    | `home_demo_answered`, `home_cta_clicked`, `home_course_clicked` in `docs/analytics.md`            |
+| Its tests                                                     | `app/lib/lesson/home-demo.test.ts`, `e2e/specs/landing.spec.ts`, `e2e/specs/course-pages.spec.ts` |
+
+## The courses' own pages
+
+`/theory`, `/model-town-board` and `/road-signs` open the same way: what
+the course is (a small line over it, the name with one phrase in red, one
+or two sentences), then one card with the course's picture, the one main
+button and how far the learner is (`app/components/course/course-start.tsx`).
+Everything else on the page sits under that card.
+
+- **The board**: the roundabout, "Start level 1" or "Continue: level N",
+  levels done; a learner's numbers and the test date sit in the same card
+  on their home. The car coming up to the roundabout wears the paint of
+  the school on the board today, and the school is named under the button
+  (`sponsor_shown`, place `course`). Then the units.
+- **The signs**: the signs, "Start 10 signs" into the chart, signs known.
+  The two trainers are rows under it ("Two ways to practise"), not two
+  more buttons.
+- **Theory**: no picture in the card, because the road beside it is the
+  picture. The button, the ring of lessons and plates, then the road.
+
+The board guides' "Practise it on the board" card carries the same picture.
 
 ## Rules to keep
 
@@ -142,8 +164,8 @@ Duolingo case study.
 
 - The social cards (`/og/*.png`, `npm run build:og`) and the default card's
   words still say "Model Town Board. Drive it.".
-- The board's and the signs' own pages still open with their older
-  pictures; only home has the new covers.
+- With theory off, the home page's first visit still opens on the old
+  still of the board (`board-thumb.tsx`); everything else has the covers.
 - No ask to save progress on a lesson's end card: a guest gets the toast,
   and "Keep your progress" on home.
 - `/theory` is still kept out of search (`noindex`), so the home page is
