@@ -29,16 +29,14 @@
  *
  * Requires Google Chrome, as `build-og-images.mjs` does.
  */
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 
 import sharp from "sharp";
 
-const execFileAsync = promisify(execFile);
+import { runChrome } from "./lib/headless-chrome.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = path.join(ROOT, "public", "assets", "board", "cars", "thumbs");
@@ -100,7 +98,7 @@ async function liveSchools() {
 /** One vehicle, cut to its own edges. Null if the shot came back empty. */
 async function shoot(chrome, id, school, tmp, attempt) {
   const png = path.join(tmp, `${school ?? "plain"}-${id}.png`);
-  await execFileAsync(
+  await runChrome(
     chrome,
     [
       "--headless=new",

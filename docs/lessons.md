@@ -128,7 +128,9 @@ each beat, the middle and the last. A headless Chrome needs
 sometimes still photographs an empty stage (try again), and it must be
 given `--user-data-dir=<a folder you delete after>`: without one, every
 run leaves a profile in `~/Library/Caches/Google/Chrome-headless`, which
-filled the disk on 2026-12-01.
+filled the disk on 2026-12-01. The repo's own picture and PDF scripts
+get theirs from `runChrome` in `scripts/lib/headless-chrome.mjs`; a new
+script that starts Chrome should use it too.
 
 One thing to know when writing easing: both handles of a curve (`o` and
 `i`) go on the keyframe a move starts on. lottie-web and Skottie both

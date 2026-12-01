@@ -13,12 +13,11 @@
  * Re-run when a sign is confirmed (it joins the sitemap) or the chart is
  * redrawn.
  */
-import { execFile } from "node:child_process";
 import { mkdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 
-const execFileAsync = promisify(execFile);
+import { runChrome } from "./lib/headless-chrome.mjs";
+
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
 const SIZE = 512;
 const OUT_DIR = path.join(process.cwd(), "public/assets/road-signs/signs");
@@ -66,7 +65,7 @@ async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   for (const slug of slugs) {
     const out = path.join(OUT_DIR, `${slug}.png`);
-    await execFileAsync(chrome, [
+    await runChrome(chrome, [
       "--headless=new",
       "--hide-scrollbars",
       "--blink-settings=preferredColorScheme=1",
@@ -85,7 +84,7 @@ async function main() {
   const pdfDir = path.join(process.cwd(), "public/downloads");
   await mkdir(pdfDir, { recursive: true });
   const pdf = path.join(pdfDir, "kenya-road-signs-chart.pdf");
-  await execFileAsync(chrome, [
+  await runChrome(chrome, [
     "--headless=new",
     "--no-pdf-header-footer",
     "--virtual-time-budget=6000",

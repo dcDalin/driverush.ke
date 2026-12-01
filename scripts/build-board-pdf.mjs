@@ -11,12 +11,11 @@
  *
  * Re-run whenever `app/data/board-questions.ts` changes.
  */
-import { execFile } from "node:child_process";
 import { mkdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 
-const execFileAsync = promisify(execFile);
+import { runChrome } from "./lib/headless-chrome.mjs";
+
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
 
 const CHROME_CANDIDATES = [
@@ -44,7 +43,7 @@ async function main() {
   const dir = path.join(process.cwd(), "public/downloads");
   await mkdir(dir, { recursive: true });
   const pdf = path.join(dir, "model-town-board-questions.pdf");
-  await execFileAsync(chrome, [
+  await runChrome(chrome, [
     "--headless=new",
     "--no-pdf-header-footer",
     "--virtual-time-budget=6000",

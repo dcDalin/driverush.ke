@@ -18,17 +18,15 @@
  *
  * Requires Google Chrome, as `build-car-thumbs.mjs` does.
  */
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 
 import sharp from "sharp";
 
-const execFileAsync = promisify(execFile);
+import { runChrome } from "./lib/headless-chrome.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = path.join(ROOT, "public", "assets", "lesson", "vehicles");
@@ -101,7 +99,7 @@ async function findChrome() {
 async function shoot(chrome, sprite, tmp, attempt) {
   const png = path.join(tmp, `${sprite.name}.png`);
   const url = `${DEV_URL}/tools/car-thumb?car=${sprite.car}&base=${sprite.base}&tilt=90&heading=90&dist=14`;
-  await execFileAsync(
+  await runChrome(
     chrome,
     [
       "--headless=new",
