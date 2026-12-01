@@ -21,7 +21,6 @@ export type Footer = {
 };
 
 export type LessonRuntime = {
-  lessonId: string;
   blocks: readonly BlockInfo[];
   active: number;
   saved: SavedLesson | undefined;
@@ -34,6 +33,12 @@ export type LessonRuntime = {
 };
 
 export const LessonContext = React.createContext<LessonRuntime | null>(null);
+
+/**
+ * In a review session, the lesson a body belongs to: its blocks are found as
+ * `lesson/block`, since block ids are unique only within a lesson.
+ */
+export const LessonScopeContext = React.createContext<string | null>(null);
 
 export type BlockStatus = "active" | "done" | "ahead";
 

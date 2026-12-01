@@ -5,8 +5,14 @@ import { describe, expect, it } from "vitest";
 
 import { theoryLessons } from "~/content/theory/course";
 import { ALL_LEVELS } from "~/lib/board/curriculum";
+import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
 
-import { buildCatalog, type Catalog, stableJson } from "./catalog-build.server";
+import {
+  buildCatalog,
+  type Catalog,
+  reviewBlocks,
+  stableJson,
+} from "./catalog-build.server";
 import { CATALOG_HASH, LEVEL_REVISIONS } from "./catalog-revisions.gen";
 
 const committed = JSON.parse(
@@ -38,6 +44,10 @@ describe("the course catalog", () => {
     expect(live.map((l) => [l.id, l.n])).toEqual(
       ALL_LEVELS.map((l) => [l.id, l.n]),
     );
+  });
+
+  it("lists every scored theory question for review, as the catalog has them", () => {
+    expect(REVIEW_BLOCKS).toEqual(reviewBlocks(committed));
   });
 
   it("lists every theory lesson, with its blocks and the skills they test", () => {

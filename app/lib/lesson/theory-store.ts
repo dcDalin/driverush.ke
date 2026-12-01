@@ -25,6 +25,7 @@ import {
   type GradeResult,
   type SignProgress,
 } from "~/lib/pelican-progress";
+import { dayKey } from "~/lib/practice-streak";
 import { PROGRESS_KEYS } from "~/lib/progress/keys";
 
 import type { BlockInfo } from "./block-types";
@@ -62,10 +63,62 @@ export type LessonRecord = {
 /** A skill's review box, as a sign's (`pelican-progress.ts`). */
 export type SkillBoxes = SignProgress;
 
+/**
+ * A question got wrong (`lesson/block`): when, and the days it has been
+ * right first time since. Right on two different days clears it; a clear
+ * is kept (with its time), so a copy from another phone saved before it
+ * does not bring it back.
+ */
+export type Mistake = {
+  since: number;
+  at: number;
+  right: string[];
+  cleared?: boolean;
+};
+export type Mistakes = Record<string, Mistake>;
+
+/** Right first time on this many different days takes a mistake away. */
+export const MISTAKE_CLEAR_DAYS = 2;
+
+/** A question's answer applied to the mistakes list (pure). */
+export function noteMistake(
+  mistakes: Mistakes,
+  key: string,
+  grade: GradeResult,
+  now: number,
+): Mistakes {
+  const before = mistakes[key];
+  if (grade === "missed") {
+    return {
+      ...mistakes,
+      [key]: {
+        since: before && !before.cleared ? before.since : now,
+        at: now,
+        right: [],
+      },
+    };
+  }
+  if (!before || before.cleared) return mistakes;
+  const day = dayKey(now);
+  const right = before.right.includes(day)
+    ? before.right
+    : [...before.right, day];
+  return {
+    ...mistakes,
+    [key]: {
+      ...before,
+      at: now,
+      right,
+      ...(right.length >= MISTAKE_CLEAR_DAYS ? { cleared: true } : {}),
+    },
+  };
+}
+
 type TheoryState = {
   lessons: Record<string, LessonRecord>;
   play: Record<string, SavedLesson>;
   skills: SkillBoxes;
+  mistakes: Mistakes;
   sound: boolean;
   /** Opens an attempt (a new one if none is in progress). */
   start: (lessonId: string, now?: number) => void;
@@ -74,6 +127,13 @@ type TheoryState = {
     lessonId: string,
     block: Pick<BlockInfo, "id" | "hash" | "skills" | "scored">,
     saved: SavedBlock,
+    now?: number,
+  ) => void;
+  /** A question answered in a Review or Mistakes session (no attempt). */
+  saveReview: (
+    lessonId: string,
+    block: Pick<BlockInfo, "id" | "hash" | "skills">,
+    result: BlockResult,
     now?: number,
   ) => void;
   saveDraft: (lessonId: string, blockId: string, state: unknown) => void;
@@ -95,12 +155,50 @@ export function gradeOf(result: BlockResult): GradeResult {
     : "missed";
 }
 
+/**
+ * What an answer changes outside the attempt: the lesson's record (the
+ * block's best for its words), the skills' boxes and the mistakes list.
+ */
+function answered(
+  s: Pick<TheoryState, "lessons" | "skills" | "mistakes">,
+  lessonId: string,
+  block: Pick<BlockInfo, "id" | "hash" | "skills" | "scored">,
+  saved: SavedBlock,
+  now: number,
+): Pick<TheoryState, "lessons" | "skills" | "mistakes"> {
+  const record = s.lessons[lessonId] ?? { blocks: {} };
+  const before = record.blocks[block.id];
+  const best =
+    before && before.hash === saved.hash && before.score >= saved.score
+      ? before
+      : { score: saved.score, hash: saved.hash };
+  let skills = s.skills;
+  let mistakes = s.mistakes;
+  if (block.scored) {
+    const grade = gradeOf(saved);
+    // An older lesson chunk (a cached build) may not name its skills.
+    for (const skill of block.skills ?? []) {
+      skills = applyGrade(skills, skill, grade, now);
+    }
+    mistakes = noteMistake(mistakes, `${lessonId}/${block.id}`, grade, now);
+  }
+  return {
+    lessons: {
+      ...s.lessons,
+      [lessonId]: { ...record, blocks: { ...record.blocks, [block.id]: best } },
+    },
+    skills,
+    mistakes,
+  };
+}
+
 export const useTheoryStore = create<TheoryState>()(
   persist(
     (set, get) => ({
       lessons: {},
       play: {},
       skills: {},
+      mistakes: {},
       sound: true,
       start: (lessonId, now = Date.now()) => {
         if (activeAttempt(get(), lessonId)) return;
@@ -112,19 +210,6 @@ export const useTheoryStore = create<TheoryState>()(
         set((s) => {
           const attempt = s.play[lessonId] ?? { blocks: {}, startedAt: now };
           const { [block.id]: _done, ...drafts } = attempt.drafts ?? {};
-          const record = s.lessons[lessonId] ?? { blocks: {} };
-          const before = record.blocks[block.id];
-          const best =
-            before && before.hash === saved.hash && before.score >= saved.score
-              ? before
-              : { score: saved.score, hash: saved.hash };
-          let skills = s.skills;
-          if (block.scored) {
-            const grade = gradeOf(saved);
-            for (const skill of block.skills) {
-              skills = applyGrade(skills, skill, grade, now);
-            }
-          }
           return {
             play: {
               ...s.play,
@@ -134,16 +219,19 @@ export const useTheoryStore = create<TheoryState>()(
                 drafts,
               },
             },
-            lessons: {
-              ...s.lessons,
-              [lessonId]: {
-                ...record,
-                blocks: { ...record.blocks, [block.id]: best },
-              },
-            },
-            skills,
+            ...answered(s, lessonId, block, saved, now),
           };
         }),
+      saveReview: (lessonId, block, result, now = Date.now()) =>
+        set((s) =>
+          answered(
+            s,
+            lessonId,
+            { ...block, scored: true },
+            { ...result, hash: block.hash },
+            now,
+          ),
+        ),
       saveDraft: (lessonId, blockId, state) =>
         set((s) => {
           const attempt = s.play[lessonId];
@@ -197,13 +285,14 @@ export const useTheoryStore = create<TheoryState>()(
         lessons: s.lessons,
         play: s.play,
         skills: s.skills,
+        mistakes: s.mistakes,
         sound: s.sound,
       }),
       // Version 1 (built behind the switch, never released) kept the attempt
       // as the lesson: start clean.
       migrate: (persisted, version) =>
         version < 2
-          ? { lessons: {}, play: {}, skills: {}, sound: true }
+          ? { lessons: {}, play: {}, skills: {}, mistakes: {}, sound: true }
           : (persisted as Partial<TheoryState>),
     },
   ),

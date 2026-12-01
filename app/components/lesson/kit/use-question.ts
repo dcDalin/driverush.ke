@@ -140,6 +140,30 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
   const { active, setFooter } = block;
   const canCheck = options.ready(state.answer);
 
+  // Answered but not recorded (the page closed between the two): record it
+  // now, so the learner is never left with no way on.
+  React.useEffect(() => {
+    if (!active || block.result) return;
+    const { options: o, state: s } = latest.current;
+    if (s.phase === "right") {
+      o.block.complete(
+        {
+          score: o.predict ? 100 : o.score(s.misses),
+          tries: s.misses + 1,
+          revealed: false,
+        },
+        { tone: o.predict ? "neutral" : "right", why: o.why },
+      );
+    } else if (s.phase === "revealed") {
+      o.block.complete(
+        { score: 0, tries: s.misses, revealed: true },
+        { tone: "neutral", why: o.why },
+      );
+    }
+    // Once, on the block becoming active with a finished draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
   // The bar while answering: one main button, Check.
   React.useEffect(() => {
     if (!active || state.phase !== "answering") return;

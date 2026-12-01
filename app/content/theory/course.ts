@@ -92,6 +92,16 @@ export function findLesson(
   return { ...here, next: ORDER[at + 1] ?? null };
 }
 
+/** A lesson and its chapter, by the lesson's id. */
+export function lessonById(
+  lessonId: string,
+): { chapter: TheoryChapter; lesson: TheoryLesson } | null {
+  return ORDER.find((p) => p.lesson.id === lessonId) ?? null;
+}
+
+export const REVIEW_PATH = "/theory/review";
+export const MISTAKES_PATH = "/theory/mistakes";
+
 export const lessonPath = (chapter: { id: string }, lesson: { id: string }) =>
   `/theory/${chapter.id}/${lesson.id}`;
 

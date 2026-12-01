@@ -30,7 +30,8 @@ export function blockAnswered(
       tries: Math.max(0, Math.min(50, result.tries)),
       revealed: result.revealed,
       seconds: Math.max(0, Math.min(3600, Math.round(seconds))),
-      skills: block.skills
+      // An older lesson chunk (a cached build) may not name its skills.
+      skills: (block.skills ?? [])
         .slice(0, 10)
         .map((id) => ({ id, box: skills[id]?.box ?? 0 })),
     },

@@ -18,7 +18,8 @@
  *   theory   each lesson's record: each block's best, the first and last
  *            finish, the best stars; the attempt in progress started last,
  *            unless it started before the lesson's last finish (ended);
- *            each skill's box the latest; sound: this phone's.
+ *            each skill's box the latest; each mistake as last changed;
+ *            sound: this phone's.
  *
  * A reset (`resetAt`) is a floor: what the newer reset cleared is not brought
  * back from the other copy. Untimed things (levels read, best stars) then
@@ -227,6 +228,12 @@ function mergeTheory(local: Obj, cloud: Obj): Obj {
   }
   if ("skills" in local || "skills" in cloud) {
     out.skills = boxes(local.skills, cloud.skills, 0);
+  }
+  // Each mistake as last changed (a clear keeps its time, so it holds).
+  if ("mistakes" in local || "mistakes" in cloud) {
+    out.mistakes = byKey(local.mistakes, cloud.mistakes, (x, y) =>
+      best(x, y, (v) => [num(isObj(v) ? v.at : 0)]),
+    );
   }
   return out;
 }

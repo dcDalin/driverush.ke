@@ -245,9 +245,11 @@ catalog and the same tables (owner, 2026-12-01).
 - **The store.** `theory` (`app/lib/lesson/theory-store.ts`), on the own
   track: each lesson's record (each block's best for the words it had, first
   and last finish, best stars), the attempt in progress, and each skill's
-  review box (the sign trainers' rule). Merged across phones: records only
-  get better, the attempt started last wins unless the lesson has finished
-  since, boxes the latest. Folded into the tables as a floor.
+  review box (the sign trainers' rule), and the mistakes still to put right
+  (for the Mistakes session; on the phone only, not in the tables). Merged
+  across phones: records only get better, the attempt started last wins
+  unless the lesson has finished since, boxes the latest, each mistake as
+  last changed. Folded into the tables as a floor.
 - **The tables.** `learner_block_progress` keeps a block's best for its words
   as they are now: a best scored on older words stops counting, whatever
   order answers arrive in. `learner_skill_progress` keeps the latest box.

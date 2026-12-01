@@ -140,8 +140,25 @@ is stored and counted: `docs/progress.md`, section 11.
 - With `VITE_PASSES=on`, chapters 1 to 3 and the first lesson of every other
   chapter are free; the rest need a pass (`app/lib/lesson/theory-paywall.ts`).
 
+## Review and Mistakes
+
+Two sessions on the course page (`/theory/review`, `/theory/mistakes`),
+played on the lesson player's engine (`app/components/lesson/block-runner.tsx`,
+`session-player.tsx`). Which questions they ask is `app/lib/lesson/review.ts`:
+
+- **Review**: up to 10 questions the learner has met, weakest skills first
+  (a skill due again by its review box, then the lowest boxes), mixed across
+  lessons (each lesson its share, 3 once many are done).
+- **Mistakes**: every question not right first time (or shown), until it is
+  right first time on two different days.
+
+A session's answers move the skills' boxes and the mistakes list and send
+`block_answered` events, but never touch a lesson's attempt in progress. The
+questions a review may ask are listed from the catalog in
+`app/lib/lesson/review-blocks.gen.ts` (`npm run catalog:build`), so picking
+one never loads every lesson.
+
 ## What is not built yet
 
-The review and mistakes sessions (the skills' boxes are kept, nothing plays
-them yet), road tests, the Rive and Lottie block, and the course path on
-home. The plan is in the reports named above.
+Road tests, the Rive and Lottie block, and the course path on home. The plan
+is in the reports named above.

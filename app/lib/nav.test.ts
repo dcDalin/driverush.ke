@@ -31,6 +31,8 @@ describe("which tab a page belongs to", () => {
     expect(tabBarHidden("/theory/speed-and-space/stopping-distance")).toBe(
       true,
     );
+    expect(tabBarHidden("/theory/review")).toBe(true);
+    expect(tabBarHidden("/theory/mistakes")).toBe(true);
     expect(tabBarHidden("/theory")).toBe(false);
     expect(tabBarHidden("/model-town-board")).toBe(false);
     expect(tabBarHidden("/road-signs/pelican")).toBe(false);

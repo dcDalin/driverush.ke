@@ -372,3 +372,26 @@ export function buildCatalog(
   };
   return { hash: hashOf(body), ...body };
 }
+
+/**
+ * Every theory question a review may ask (`app/lib/lesson/review.ts`): the
+ * scored blocks of live lessons, in course order, with their skills.
+ */
+export function reviewBlocks(catalog: Pick<Catalog, "levels" | "blocks">) {
+  const live = catalog.levels
+    .filter((l) => l.kind === "lesson" && !l.retired)
+    .sort((a, b) => a.position - b.position);
+  return live.flatMap((level) =>
+    (catalog.blocks ?? [])
+      .filter((b) => b.level === level.id && b.scored && !b.retired)
+      .sort((a, b) => a.position - b.position)
+      .map((b) => ({
+        lesson: level.id,
+        block: b.id,
+        type: b.type,
+        weight: b.weight,
+        hash: b.hash,
+        skills: b.skills,
+      })),
+  );
+}

@@ -7,10 +7,28 @@ import * as React from "react";
 import { data, Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { ChevronRightIcon, LockIcon, StarIcon } from "~/components/brand/icons";
+import {
+  ChevronRightIcon,
+  LockIcon,
+  RefreshIcon,
+  StarIcon,
+  WarningIcon,
+} from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
-import { Item, ItemContent, ItemTitle } from "~/components/ui/item";
-import { lessonPath, THEORY_COURSE } from "~/content/theory/course";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "~/components/ui/item";
+import {
+  lessonPath,
+  MISTAKES_PATH,
+  REVIEW_PATH,
+  THEORY_COURSE,
+} from "~/content/theory/course";
+import { REVIEW_MIN, reviewCounts } from "~/lib/lesson/review";
+import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 import { useTheoryStore } from "~/lib/lesson/theory-store";
@@ -49,6 +67,8 @@ export default function TheoryPage() {
           Short lessons, one step at a time, on what the NTSA test asks. Based
           on the NTSA Learner Driver Handbook.
         </p>
+
+        {mounted ? <PracticeCards /> : null}
 
         <div className="mt-10 flex flex-col gap-10">
           {THEORY_COURSE.chapters.map((chapter) => (
@@ -120,5 +140,58 @@ function LessonLock({ free }: { free: boolean }) {
     <span className="text-ink-2" aria-label="Needs a pass">
       <Icon icon={LockIcon} size={16} />
     </span>
+  );
+}
+
+/**
+ * Review and Mistakes, one tap away (`review.ts`): how many questions are
+ * due again, how many still to put right. Review waits until there are
+ * enough questions met to make one.
+ */
+function PracticeCards() {
+  const lessons = useTheoryStore((s) => s.lessons);
+  const skills = useTheoryStore((s) => s.skills);
+  const mistakes = useTheoryStore((s) => s.mistakes);
+  const counts = React.useMemo(
+    () =>
+      reviewCounts(REVIEW_BLOCKS, { lessons, skills, mistakes }, Date.now()),
+    [lessons, skills, mistakes],
+  );
+  if (counts.met < REVIEW_MIN && counts.mistakes === 0) return null;
+  return (
+    <div className="mt-8 grid gap-3 sm:grid-cols-2">
+      {counts.met >= REVIEW_MIN ? (
+        <Item asChild variant="outline">
+          <Link to={REVIEW_PATH}>
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-state-now-soft text-state-now">
+              <Icon icon={RefreshIcon} size={18} />
+            </span>
+            <ItemContent>
+              <ItemTitle className="text-[17px]">Review</ItemTitle>
+              <ItemDescription>
+                {counts.due > 0
+                  ? `${counts.due} ${counts.due === 1 ? "question is" : "questions are"} due again`
+                  : "Three minutes on your weakest skills"}
+              </ItemDescription>
+            </ItemContent>
+            <Icon icon={ChevronRightIcon} size={18} />
+          </Link>
+        </Item>
+      ) : null}
+      {counts.mistakes > 0 ? (
+        <Item asChild variant="outline">
+          <Link to={MISTAKES_PATH}>
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger-strong">
+              <Icon icon={WarningIcon} size={18} />
+            </span>
+            <ItemContent>
+              <ItemTitle className="text-[17px]">Mistakes</ItemTitle>
+              <ItemDescription>{counts.mistakes} to put right</ItemDescription>
+            </ItemContent>
+            <Icon icon={ChevronRightIcon} size={18} />
+          </Link>
+        </Item>
+      ) : null}
+    </div>
   );
 }

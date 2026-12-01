@@ -107,8 +107,19 @@ function theory(r: () => number) {
       },
     ]),
   );
+  const mistakes = Object.fromEntries(
+    pick(BLOCKS).map((b) => [
+      `stop-or-give-way/${b}`,
+      {
+        since: 1000 + Math.floor(r() * 50),
+        at: 1050 + Math.floor(r() * 100),
+        right: r() < 0.5 ? [] : ["2026-12-01"],
+        ...(r() < 0.3 ? { cleared: true } : {}),
+      },
+    ]),
+  );
   return JSON.stringify({
-    state: { lessons, play, skills, sound: r() < 0.5 },
+    state: { lessons, play, skills, mistakes, sound: r() < 0.5 },
     version: 2,
   });
 }
@@ -355,6 +366,25 @@ describe("mergeStore", () => {
     expect(
       JSON.parse(mergeStore("theory", finished, again)).state.play.a.startedAt,
     ).toBe(6000);
+  });
+
+  it("theory: a mistake put right on one phone stays right", () => {
+    const cleared = JSON.stringify({
+      state: {
+        mistakes: {
+          "a/1": { since: 1000, at: 3000, right: ["d1", "d2"], cleared: true },
+        },
+      },
+      version: 2,
+    });
+    const older = JSON.stringify({
+      state: { mistakes: { "a/1": { since: 1000, at: 1000, right: [] } } },
+      version: 2,
+    });
+    expect(
+      JSON.parse(mergeStore("theory", older, cleared)).state.mistakes["a/1"]
+        .cleared,
+    ).toBe(true);
   });
 
   it("keeps this phone's copy when the other is not readable", () => {
