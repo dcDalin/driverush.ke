@@ -17,8 +17,9 @@ and the house rules for code.
 | Deploying, or adding a setting          | [deploying.md](deploying.md), then [schools/operations.md](schools/operations.md#3-going-live-the-hosted-cutover)                             |
 | Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                  |
 | Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                    |
-| [testing.md](testing.md)                | Guide                                                                                                                                         | Who is tested end to end, the matrix, and watching a test live (teaching mode) |
 | Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                      |
+| Who did what in a school                | [audit.md](audit.md)                                                                                                                          |
+| The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
 | Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
 
 ## What is documented
@@ -33,6 +34,9 @@ and the house rules for code.
 | [deploying.md](deploying.md)             | Setup     | Staging and production from GitHub: every account, key and setting, and where        |
 | [analytics.md](analytics.md)             | Reference | PostHog and Google Analytics: events, properties, dashboards                         |
 | [progress.md](progress.md)               | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read |
+| [audit.md](audit.md)                     | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action         |
+| [notifications.md](notifications.md)     | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link  |
+| [testing.md](testing.md)                 | Guide     | Who is tested end to end, the matrix, and watching a test live (teaching mode)       |
 | [asset-rights.md](asset-rights.md)       | Record    | Where every picture, model, sound and school's art comes from, and on what terms     |
 
 The database's own rules (how a schema file is laid out, grants, tests) are in
@@ -72,16 +76,17 @@ root.
 
 ### Checking and tests
 
-| Command                                                       | What it does                                                                          |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run check`                                               | Everything quick, as CI runs it: types, lint, formatting, docs, unit tests            |
-| `npm run typecheck` / `npm run lint` / `npm run format:check` | Each of those on its own (`npm run lint:fix`, `npm run format` to fix)                |
-| `npm test`                                                    | The unit tests                                                                        |
-| `npm run docs:check`                                          | Checks the docs (below)                                                               |
-| `npm run test:db`                                             | The database tests (pgTAP) and the data-layer and route tests against the local stack |
-| `npm run test:pgtap` / `npm run test:routes`                  | One half of `test:db`                                                                 |
-| `npm run test:security`                                       | The pen test: attacks on the routes, the API and the database                         |
-| `npm run test:e2e`                                            | Every journey in a real browser, desktop and phone ([testing.md](testing.md))         |
+| Command                                                       | What it does                                                                                              |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run check`                                               | Everything quick, as CI runs it: types, lint, formatting, docs, unit tests                                |
+| `npm run typecheck` / `npm run lint` / `npm run format:check` | Each of those on its own (`npm run lint:fix`, `npm run format` to fix)                                    |
+| `npm test`                                                    | The unit tests                                                                                            |
+| `npm run docs:check`                                          | Checks the docs (below)                                                                                   |
+| `npm run test:db`                                             | The database tests (pgTAP) and the data-layer and route tests against the local stack                     |
+| `npm run test:pgtap` / `npm run test:routes`                  | One half of `test:db`                                                                                     |
+| `npm run test:security`                                       | The pen test: attacks on the routes, the API and the database                                             |
+| `npm run test:e2e`                                            | Every journey in a real browser, desktop and phone ([testing.md](testing.md))                             |
+| `npm run fn:check` / `npm run fn:lint` / `npm run fn:test`    | The Edge Functions (`supabase/functions/`) type-checked, linted and tested with Deno (in `npm run check`) |
 
 ### Watching a journey (the tests teach)
 
@@ -100,11 +105,12 @@ matrix of who is covered is in [testing.md](testing.md).
 
 ### Course content and emails
 
-| Command                  | What it does                                                                                                |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `npm run catalog:build`  | Rebuilds the course catalog from the code, after a level, task or sign changes ([progress.md](progress.md)) |
-| `npm run emails:build`   | Rebuilds Supabase Auth's code emails (`supabase/templates/`) from the React Email components                |
-| `npm run emails:preview` | Writes every email with sample words to `.email-preview/` to open in a browser                              |
+| Command                       | What it does                                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run catalog:build`       | Rebuilds the course catalog from the code, after a level, task or sign changes ([progress.md](progress.md))                                   |
+| `npm run emails:build`        | Rebuilds Supabase Auth's code emails (`supabase/templates/`) from the React Email components                                                  |
+| `npm run notifications:build` | Writes the notification kinds from the code to `supabase/catalog/notification-kinds.json` and its seed ([notifications.md](notifications.md)) |
+| `npm run emails:preview`      | Writes every email with sample words to `.email-preview/` to open in a browser                                                                |
 
 ### Pictures, cars and files
 

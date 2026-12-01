@@ -6,14 +6,14 @@ pgTAP checks against the live grants and policies; this page explains it.
 
 ## The people
 
-| Who                      | How they get it                                                               | Notes                                                                                                                                                                             |
-| ------------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guest                    | not signed in                                                                 | Reads active plans only. Progress is not saved.                                                                                                                                   |
-| Learner                  | any account (`user`)                                                          | Own profile, own tracks and progress, own school links and declines, `my_entitlement()`, `my_tracks()`.                                                                           |
-| School owner (school su) | set by DriveRush staff (`admin_create_school`, `admin_transfer_school_owner`) | One per school. Runs branches and admins; sees every branch's students and progress.                                                                                              |
-| School admin             | added by the owner (`school_add_admin`)                                       | At most 50 per school (pending invites count). Tied to one or more branches; adds, moves and releases students and reads progress only there. Can be an admin of several schools. |
-| DriveRush admin          | `driverush_admin` in `user_roles`                                             | Creates, suspends and re-owns schools; reads everything. Password session only.                                                                                                   |
-| DriveRush su             | `driverush_su` in `user_roles`                                                | Everything an admin can, plus granting and revoking platform roles. Password session only.                                                                                        |
+| Who                      | How they get it                                                                       | Notes                                                                                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest                    | not signed in                                                                         | Reads active plans only. Progress is not saved.                                                                                                                                                                                                               |
+| Learner                  | any account (`user`)                                                                  | Own profile, own tracks and progress, own school links and declines, `my_entitlement()`, `my_tracks()`.                                                                                                                                                       |
+| School owner (school su) | invited by DriveRush staff (`admin_create_school`, `admin_hand_over_school`); accepts | One per school. Runs branches and admins; sees every branch's students and progress.                                                                                                                                                                          |
+| School admin             | invited by the owner (`school_add_admin`); accepts                                    | At most 50 per school (pending invites count). Adds, moves and releases students and reads progress in every branch (owner, 2026-11-30); their assigned branch is only the default in forms. Reads the team and branches. Can be an admin of several schools. |
+| DriveRush admin          | `driverush_admin` in `user_roles`                                                     | Creates, suspends and re-owns schools; reads everything. Password session only.                                                                                                                                                                               |
+| DriveRush su             | `driverush_su` in `user_roles`                                                        | Everything an admin can, plus granting and revoking platform roles. Password session only.                                                                                                                                                                    |
 
 ## A learner's tier and pass (`my_entitlement()`)
 
@@ -84,7 +84,12 @@ already joined is refused (`already_linked`).
 - `learner_accept_school_link` only rejoins a school whose pass still runs
   on the learner's track for it; otherwise `payment_required`.
 - A school can release a student (`released`; the learner keeps the pass),
-  withdraw a pending invite, or move a student between branches it works in.
+  withdraw a pending invite, or move a student between its branches.
+- Each link says how the learner came (`source`: `invite`, `bulk`, or
+  `school_code` when they paid with the code on their own) and who invited
+  them (`added_by`). `pass_ends_at` copies the end of their pass with the
+  school, so the dashboard reads current students only
+  (`private.link_is_current`).
   The learner can leave (`left`). A pass that ends leaves the link `active`.
 - The school sees, through `school_student_progress`, `school_roster`,
   `school_student_detail` and `school_class_overview`, only its own track of
@@ -92,48 +97,80 @@ already joined is refused (`already_linked`).
   track), and only its own pass, running or ended. Never another school's,
   or which track is chosen.
 
+## Team invites (`school_member_invites`)
+
+No one joins a school's team without saying yes (owner, 2026-11-30;
+`schools/functions/member_invites.sql`):
+
+- `school_add_admin` and a hand-over (`admin_hand_over_school`) always make
+  a `pending` invite, account or not, so the school is never told whether
+  the email has an account. Signing up joins nothing.
+- The person reads their invites with `my_member_invites()` and answers
+  with `school_accept_member_invite` or `school_decline_member_invite`. Both
+  match the invite's email against the caller's confirmed address in
+  `auth.users`, never a value from the client. A declined invite is
+  `declined`, and the school sees it.
+- `my_schools()` lists the schools the caller runs, for `/school`, the
+  switcher and the account menu.
+
+## Who did what, and who is told
+
+Every change in a school writes one row in `school_audit_events`
+(`private.audit`, append-only), and that row makes the notifications
+(`private.route_audit_event`, `private.notify`). Each person reads only
+their own notifications. The guides: [audit.md](audit.md),
+[notifications.md](notifications.md).
+
 ## Functions a client can call
 
-| Function                                                                                                                                                                                                   | Who                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `my_entitlement()`, `my_tracks()`, `choose_track`                                                                                                                                                          | the learner                             |
-| `learner_accept_school_link`, `learner_decline_school_link`, `learner_leave_school`                                                                                                                        | the learner the link is for             |
-| `school_add_student`, `school_release_student`, `school_cancel_student_invite`, `school_move_student_branch`, `school_student_progress`, `school_roster`, `school_student_detail`, `school_class_overview` | owner, admin of the branch, staff       |
-| `school_members_list`                                                                                                                                                                                      | owner, admins, staff                    |
-| `school_create_branch`, `school_update_branch`, `school_add_admin`, `school_set_admin_branches`, `school_remove_admin`, `school_cancel_member_invite`                                                      | owner, staff                            |
-| `admin_create_school`, `admin_set_school_status`, `admin_transfer_school_owner`                                                                                                                            | DriveRush su or admin                   |
-| `school_update_profile`, `school_update_branch_details`                                                                                                                                                    | owner, staff                            |
-| `admin_publish_livery`, `admin_retire_livery`, `admin_livery_draft_get`, `admin_set_sponsorship`, `admin_end_sponsorship`                                                                                  | DriveRush su or admin                   |
-| `admin_list_schools` (one page, searched and filtered), `admin_hand_over_school` (owner by email, optionally keeping the old owner as an admin; a school in `setup` goes live)                             | DriveRush su or admin                   |
-| `school_pass_info`, `school_earnings`                                                                                                                                                                      | owner, admins (their branches), staff   |
-| `school_set_pass_price`                                                                                                                                                                                    | owner only                              |
-| `school_request_bank`                                                                                                                                                                                      | the server only (after its owner check) |
-| `admin_set_school_payments`, `admin_review_bank`, `admin_list_bank_requests`, `admin_list_payments`, `admin_payment_totals`                                                                                | DriveRush su or admin                   |
-| `board_schools()`                                                                                                                                                                                          | anyone, guests included                 |
-| `grant_platform_role`, `revoke_platform_role`                                                                                                                                                              | DriveRush su                            |
+| Function                                                                                                                                                                                   | Who                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `my_entitlement()`, `my_tracks()`, `choose_track`                                                                                                                                          | the learner                                                                   |
+| `learner_accept_school_link`, `learner_decline_school_link`, `learner_leave_school`                                                                                                        | the learner the link is for                                                   |
+| `school_add_student`, `school_release_student`, `school_cancel_student_invite`, `school_move_student_branch`                                                                               | owner, any admin of the school (never staff)                                  |
+| `school_student_progress`, `school_roster`, `school_student_detail`, `school_class_overview`, `school_student_history`                                                                     | owner, any admin of the school, staff                                         |
+| `school_activity`                                                                                                                                                                          | owner and staff (everything), an admin (their own actions)                    |
+| `my_schools()`, `my_member_invites()`, `school_accept_member_invite`, `school_decline_member_invite`                                                                                       | the caller (invites for their confirmed email)                                |
+| `my_notifications`, `my_unread_counts`, `mark_notifications_read`, `my_notification_settings`, `set_notification_preference`, `set_notification_scope`                                     | the caller, their own rows                                                    |
+| `school_members_list`                                                                                                                                                                      | owner, admins, staff                                                          |
+| `school_create_branch`, `school_update_branch`, `school_add_admin`, `school_set_admin_branches`, `school_remove_admin`, `school_cancel_member_invite`                                      | owner, staff                                                                  |
+| `admin_create_school`, `admin_set_school_status`                                                                                                                                           | DriveRush su or admin                                                         |
+| `school_update_profile`, `school_update_branch_details`                                                                                                                                    | owner, staff                                                                  |
+| `admin_publish_livery`, `admin_retire_livery`, `admin_livery_draft_get`, `admin_set_sponsorship`, `admin_end_sponsorship`                                                                  | DriveRush su or admin                                                         |
+| `admin_list_schools` (one page, searched and filtered), `admin_hand_over_school` (invites the owner by email, optionally keeping the old owner as an admin; a school in `setup` goes live) | DriveRush su or admin                                                         |
+| `school_pass_info`, `school_earnings`                                                                                                                                                      | owner, admins (every branch), staff                                           |
+| `school_set_pass_price`                                                                                                                                                                    | owner only                                                                    |
+| `school_request_bank`                                                                                                                                                                      | the server only (after its owner check)                                       |
+| `admin_set_school_payments`, `admin_review_bank`, `admin_list_bank_requests`, `admin_list_payments`, `admin_payment_totals`                                                                | DriveRush su or admin                                                         |
+| `board_schools()`                                                                                                                                                                          | anyone, guests included                                                       |
+| `grant_platform_role`, `revoke_platform_role`                                                                                                                                              | DriveRush su                                                                  |
+| `claim_notification_emails`, `ack_notification_email`, `stop_notification_email`, `sync_notification_kinds`, `set_job_secret`, `setup_jobs`                                                | the service role only (the Edge Function, the stop page's server, the deploy) |
 
 ## Tables a client can read
 
-| Table                                      | Rows a client sees                                              | Client writes                                                        |
-| ------------------------------------------ | --------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `profiles`                                 | own; staff all                                                  | own `full_name`, `avatar_url`                                        |
-| `user_roles`                               | own; su all                                                     | none                                                                 |
-| `schools`, `school_branches`               | staff; the school's members; learners it has added              | none                                                                 |
-| `school_members`, `school_member_branches` | staff; the school's members                                     | none                                                                 |
-| `school_member_invites`                    | staff; the school owner                                         | none                                                                 |
-| `school_student_links`                     | own; the owner (whole school); an admin (their branches); staff | none                                                                 |
-| `learner_progress`                         | own                                                             | own rows, where `private.can_write_progress` allows                  |
-| `learner_tracks`                           | own; staff                                                      | none                                                                 |
-| `school_invite_declines`                   | own; staff (never the school)                                   | none (`learner_decline_school_link`)                                 |
-| `plans`                                    | anyone (active); staff all                                      | none                                                                 |
-| `learner_subscriptions`                    | own; staff                                                      | none                                                                 |
-| `school_subscriptions`                     | the school owner; staff                                         | none                                                                 |
-| `payments`                                 | the payer; the school owner; staff                              | none                                                                 |
-| `school_payment_settings`                  | the school owner; staff                                         | none                                                                 |
-| `school_profiles`                          | anyone: active schools; members and staff: their own always     | none (`school_update_profile`)                                       |
-| `school_liveries`                          | anyone: live liveries of active schools; staff: all             | staff only: insert drafts, edit content, delete all but the live one |
-| `school_sponsorships`                      | staff                                                           | none (`admin_*` functions)                                           |
-| storage `school-media`                     | anyone by public URL; listing: staff                            | staff only (and the server)                                          |
+| Table                                                              | Rows a client sees                                                         | Client writes                                                        |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `profiles`                                                         | own; staff all                                                             | own `full_name`, `avatar_url`                                        |
+| `user_roles`                                                       | own; su all                                                                | none                                                                 |
+| `schools`, `school_branches`                                       | staff; the school's members; learners it has added                         | none                                                                 |
+| `school_members`, `school_member_branches`                         | staff; the school's members                                                | none                                                                 |
+| `school_member_invites`                                            | staff; the school owner                                                    | none                                                                 |
+| `school_student_links`                                             | own; the school's owner and every admin (`private.my_school_ids()`); staff | none                                                                 |
+| `school_audit_events`                                              | the school's owner (all of it); anyone their own actions; staff            | none, ever (append-only; `private.audit`)                            |
+| `notification_kinds`                                               | anyone signed in                                                           | none                                                                 |
+| `notifications`, `notification_preferences`, `notification_scopes` | own                                                                        | none (the functions above)                                           |
+| `learner_progress`                                                 | own                                                                        | own rows, where `private.can_write_progress` allows                  |
+| `learner_tracks`                                                   | own; staff                                                                 | none                                                                 |
+| `school_invite_declines`                                           | own; staff (never the school)                                              | none (`learner_decline_school_link`)                                 |
+| `plans`                                                            | anyone (active); staff all                                                 | none                                                                 |
+| `learner_subscriptions`                                            | own; staff                                                                 | none                                                                 |
+| `school_subscriptions`                                             | the school owner; staff                                                    | none                                                                 |
+| `payments`                                                         | the payer; the school owner; staff                                         | none                                                                 |
+| `school_payment_settings`                                          | the school owner; staff                                                    | none                                                                 |
+| `school_profiles`                                                  | anyone: active schools; members and staff: their own always                | none (`school_update_profile`)                                       |
+| `school_liveries`                                                  | anyone: live liveries of active schools; staff: all                        | staff only: insert drafts, edit content, delete all but the live one |
+| `school_sponsorships`                                              | staff                                                                      | none (`admin_*` functions)                                           |
+| storage `school-media`                                             | anyone by public URL; listing: staff                                       | staff only (and the server)                                          |
 
 Who made or edited a profile or livery (`updated_by`, `created_by`) is
 granted to nobody. Going live or retiring a livery is
@@ -149,7 +186,8 @@ Errors: `42501` refused (wrong caller), `P0001` a business rule (`admin_limit`,
 | Page                           | Who                                                 | What                                                                                                                                |
 | ------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Account menu (top bar)         | any signed-in learner                               | their passes and which one to play; their schools; schools waiting for them (Join opens the school's checkout, No thanks); sign out |
-| `/school`, `/school/:schoolId` | school owner, school admins, staff                  | students by branch with progress; team and branches (owner, staff)                                                                  |
+| `/school`, `/school/:schoolId` | school owner, school admins, staff                  | invitations to accept; students by branch with progress; activity; team and branches (owner and staff change them, admins read)     |
+| `/account/notifications`       | anyone signed in                                    | their notifications and their switches ([notifications.md](notifications.md))                                                       |
 | `/console`                     | DriveRush su and admin (password or Google session) | schools, owners, status; staff roles (su)                                                                                           |
 
 Progress rows (`learner_progress.data`) hold `{ "json": <the store's saved

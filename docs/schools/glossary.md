@@ -5,21 +5,34 @@ code and these docs use, in alphabetical order. Values (how many, how long,
 how much) are left out on purpose: they live in
 [reference.md](reference.md#4-limits) and [payments.md](payments.md).
 
+- **Accept (team invite):** How someone joins a school's team (owner,
+  2026-11-30): every owner and admin invite waits for the person's yes on
+  `/school` or the school switcher (`school_accept_member_invite`), whether or
+  not they have an account. Signing up joins nothing.
 - **Active (school):** The status of a school that invites learners and whose
   owner and admins can work. It is public only once it is also ready (see
   _Readiness_). [Reference](reference.md#31-school-status).
 - **Add many:** The dashboard's way to invite a whole class to one branch at
   once, by pasting emails or picking a CSV (`school_add_students`). Each email
   gets its own answer: invited, or why not.
+- **Activity:** The school's audit trail on its dashboard
+  (`/school/:schoolId/activity`) and the console's school Activity tab. The
+  owner reads all of it, an admin what they did. See _Audit trail_.
 - **Adjusting entry:** A journal entry a su posts by hand in the console's
   Finance, Journal tab, with a reason. It must balance and is never dated in a
   closed month (`admin_post_adjustment`).
-- **Admin (school admin, branch admin):** Someone the owner adds to run
-  students in one or more branches. They see only their branches, can be an
-  admin of several schools, and can leave. A school has a capped number,
+- **Admin (school admin, branch admin):** Someone the owner invites to run
+  the school's students. They work in every branch of the school (owner,
+  2026-11-30): their assigned branch is only where forms start (see _Default
+  branch_). They read the team and the branches, never change them, and
+  never see the bank, the price, the profile or the Money page. They can be
+  an admin of several schools, and can leave. A school has a capped number,
   waiting invites included. [Reference](reference.md#23-school-roles-and-learners).
 - **Archived:** A school put away: off the site and the board, listed under
   Archived in the console. It cannot be handed over.
+- **Audit trail:** One row per change in a school, by whom, as they were
+  then (`school_audit_events`, written by `private.audit`). Append-only for
+  everyone. [Audit trail](../audit.md).
 - **Bank request:** The bank an owner sends from the Passes page. The server
   makes a Paystack subaccount and stores it as waiting
   (`school_request_bank`); staff approve or turn it down
@@ -54,11 +67,18 @@ how much) are left out on purpose: they live in
   levels (`choose_track`, `/api/me/tracks`). Owner, 2026-11-30.
 - **Closed month:** An accounting month a su has closed: no entry may be dated
   inside it, and a late event goes in the open month. See _Period close_.
+- **Current student:** A student the dashboard still shows: an invite until
+  30 days after it lapsed, an enrolment until 30 days after its pass ended
+  (`private.link_is_current`). The rest are _Past students_.
 - **Console:** DriveRush staff's dashboard at `/console`: schools, payments,
   finance and staff. [Console guide](console.md).
-- **Declined:** An invite the learner said no to. The "no thanks" is theirs
+- **Declined:** A learner's invite they said no to. The "no thanks" is theirs
   alone (`school_invite_declines`): to the school the invite stays pending
-  until it lapses, and "Email again" sends nothing.
+  until it lapses, and "Email again" sends nothing. A team invite declined is
+  different: the school sees it, as "Declined" on the Team page for 30 days.
+- **Default branch:** The branch an admin was assigned. Forms that add or
+  move a student start there (`defaultBranchId` in
+  `app/lib/school/branches.ts`); it limits nothing.
 - **Draft (livery):** A livery staff have uploaded but not published. Only
   staff see it, by preview (`?livery=` on the board).
 - **DriveRush pass:** The pass a learner buys on their own (`learner_pass`).
@@ -71,6 +91,10 @@ how much) are left out on purpose: they live in
   reason says which. A pass running out ends no link: see _Read-only track_.
 - **Enrolled:** A learner who paid a school's pass: their link is `active`.
   It stays so after the pass ends, so the school keeps a view.
+- **Enrolment source:** How a learner came to a school
+  (`school_student_links.source`): `invite`, `bulk` (with a class) or
+  `school_code` (they found the school and paid on their own; the roster
+  says "Joined by themselves"). `added_by` is who invited them.
 - **Entitlement:** What a learner gets now, from `my_entitlement()`, for the
   track they chose: their tier, whether its pass runs, and whether its
   progress may be saved (`writable`). [Database access](../database-access.md).
@@ -94,8 +118,9 @@ how much) are left out on purpose: they live in
   (`forbidden`), as opposed to the grant that decides who may call it at all.
   The rules are in `supabase/schemas/README.md`.
 - **Hand-over:** Staff give a school to its owner by email
-  (`admin_hand_over_school`). A school in set-up goes live and its held admin
-  invites are emailed; for a live school it is a change of owner.
+  (`admin_hand_over_school`). The owner is invited and takes the school when
+  they accept. A school in set-up goes live and its held admin invites are
+  emailed; for a live school it is a change of owner.
   [How it works](how-it-works.md).
 - **Held invite:** An admin invite staff added while the school is in set-up.
   Nobody is emailed until the hand-over (`emailHeldInvites`).
@@ -106,7 +131,7 @@ how much) are left out on purpose: they live in
   posts once, however many times it is reported.
 - **Invite:** A school's add of an email: a student link that waits as
   `pending` until the learner pays the school's pass, or a member invite that
-  waits until the person signs up. It lapses if not sent again. [Database access](../database-access.md#school-links-school_student_links).
+  waits until the person accepts or declines it. It lapses if not sent again. [Database access](../database-access.md#school-links-school_student_links).
 - **Journal entry:** One event in a book (a sale, a day's earnings, a payout,
   a refund, a chargeback, an adjustment, a reversal), with two or more lines
   that balance (`journal_entries`, `journal_lines`).
@@ -143,7 +168,14 @@ how much) are left out on purpose: they live in
   read from the school's book. Owner only.
 - **Nightly job:** `/api/cron/nightly`: Paystack payouts and the day's
   revenue. [Reference](reference.md#12-the-nightly-job).
-- **Owner:** The school's one su, set by DriveRush staff at creation or
+- **Notification:** A message to one person, in the app (the bell) and by
+  email if they want it, made by the database when something happens
+  (`notifications`). Each kind is switched on or off per person.
+  [Notifications](../notifications.md).
+- **Notification scope:** How much of a school a person hears: `all`,
+  `mine` (their branches and the students they added) or `none`. Owners
+  start on all, admins on mine (`notification_scopes`).
+- **Owner:** The school's one su, invited by DriveRush staff at creation or
   hand-over. Runs branches, team, profile, price and bank; sees every branch.
 - **Paid tier:** A learner on their own track with its pass running.
 - **Pass:** A fixed run of days of the full course, bought through Paystack
@@ -158,11 +190,14 @@ how much) are left out on purpose: they live in
   opens the school's checkout (`/pass?invite=`), and `settle_payment` enrols
   them. A school sees a learner's progress only after it. Signing up joins
   nothing by itself.
+- **Past student:** A student no longer current (see _Current student_):
+  on the roster's "Past students" (`when=past`) and nowhere else on the
+  dashboard.
 - **Payout:** Paystack sending money to a bank: DriveRush's, or a school's
   through its subaccount. Imported each night (`paystack_settlements`) and
   posted as a journal entry. [Payments](payments.md#payouts).
-- **Pending:** A student link not paid yet, or a member invite still waiting;
-  a payment started and not paid.
+- **Pending:** A student link not paid yet, or a member invite still waiting
+  for a yes; a payment started and not paid.
 - **Period close:** A su closing an accounting month that is over
   (`admin_close_period`). It can be reopened with a reason
   (`admin_reopen_period`).
@@ -211,6 +246,10 @@ how much) are left out on purpose: they live in
 - **School tier:** A learner whose chosen track is a school's, with its pass
   running and the school active. Their board shows that school's live
   livery.
+- **School switcher:** The menu in the dashboard's top bar that lists the
+  schools a person runs, each with its unread notifications, and how many
+  invitations wait for their answer
+  (`app/components/school/school-switcher.tsx`).
 - **School-media bucket:** The public Supabase Storage bucket for logos and
   livery files, named by content and cached a year. Only staff write livery
   files; logos go through the server. [Media](media.md#the-bucket).

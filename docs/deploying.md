@@ -22,11 +22,25 @@ account, key and setting each environment needs, and where each one goes.
    `supabase/remotes.toml` (site URL, redirect URLs, Resend as the email
    sender, Google). The three email templates, the 6-digit codes, password
    rules and the access-token hook all come from `config.toml`.
-3. The course catalog (`scripts/catalog-push.ts`): every level, driving task
-   and sign from `supabase/catalog/catalog.json`. Content is data, so a
-   changed level never needs a migration (`npm run catalog:build` writes the
-   file; [schools/changing-things.md](schools/changing-things.md)).
-4. The site: `vercel pull`, `vercel build`, `vercel deploy --prebuilt`, with
+3. The notification emails' Edge Function: `supabase secrets set` gives it
+   `NOTIFICATION_EMAILS_SECRET`, `EMAIL_TOKEN_SECRET`, `RESEND_API_KEY`,
+   `EMAIL_FROM` (a default sender if the variable is empty) and `SITE_URL`
+   (the environment's site), then
+   `supabase functions deploy notification-emails --use-api` deploys
+   `supabase/functions/notification-emails/` ([notifications.md](notifications.md)).
+4. Data (`scripts/catalog-push.ts`):
+   - the course catalog: every level, driving task and sign from
+     `supabase/catalog/catalog.json`. Content is data, so a changed level
+     never needs a migration (`npm run catalog:build` writes the file;
+     [schools/changing-things.md](schools/changing-things.md));
+   - the notification kinds from `supabase/catalog/notification-kinds.json`
+     (`npm run notifications:build` writes it): new and changed kinds are
+     upserted, kinds taken out are retired, never deleted;
+   - the database jobs: the Vault secrets `functions_url` (the project's
+     `/functions/v1`) and `notification_emails_secret`, then
+     `setup_jobs()` (the pgmq queue and the pg_cron jobs). Safe to run
+     twice.
+5. The site: `vercel pull`, `vercel build`, `vercel deploy --prebuilt`, with
    that environment's Vercel settings. Staging is aliased to
    staging.driverush.ke. Vercel's own Git deploys are off for `staging` and
    `main` (`vercel.json`), so the site never runs ahead of its database.
@@ -118,15 +132,28 @@ One Paystack account. Test mode serves staging, live mode serves production.
 
 ### 4. Resend (driverush.ke is verified)
 
-| What         | Staging                          | Production          | Where it goes                                                                                    |
-| ------------ | -------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------ |
-| API key      | a sending key for driverush.ke   | another sending key | Vercel `RESEND_API_KEY`; the same key is the SMTP password, GitHub secret `RESEND_SMTP_PASSWORD` |
-| Sender       | `DriveRush <hello@driverush.ke>` | the same            | Vercel `EMAIL_FROM`                                                                              |
-| Auth sender  | `hello@driverush.ke`             | the same            | GitHub variable `AUTH_EMAIL_FROM` (sign-up and password codes)                                   |
-| Staff alerts | your inbox                       | the team's inbox    | Vercel `STAFF_ALERT_EMAIL` (banks waiting for a check)                                           |
+| What                | Staging                          | Production          | Where it goes                                                                                      |
+| ------------------- | -------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
+| API key             | a sending key for driverush.ke   | another sending key | Vercel `RESEND_API_KEY`; the same key is the SMTP password, GitHub secret `RESEND_SMTP_PASSWORD`   |
+| Sender              | `DriveRush <hello@driverush.ke>` | the same            | Vercel `EMAIL_FROM`                                                                                |
+| Auth sender         | `hello@driverush.ke`             | the same            | GitHub variable `AUTH_EMAIL_FROM` (sign-up and password codes)                                     |
+| Notification emails | the same key and sender          | the same            | GitHub secret `RESEND_API_KEY` and variable `EMAIL_FROM` (each environment), for the Edge Function |
 
 Supabase sends its sign-up and password codes through Resend's SMTP
 (`smtp.resend.com`, port 465, user `resend`): `supabase/remotes.toml` sets it.
+
+Staff hear about banks to check through the `bank_to_check` notification
+(the bell and email), so there is no staff alert address to set.
+
+### 4b. Notification secrets (one pair per environment)
+
+| What                         | Value                 | Where it goes                                                                                                   |
+| ---------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `NOTIFICATION_EMAILS_SECRET` | 16+ random characters | GitHub secret (each environment). The deploy gives it to the Edge Function and to Vault, where pg_cron reads it |
+| `EMAIL_TOKEN_SECRET`         | 32+ random characters | GitHub secret (each environment) and Vercel (the same value): it signs and checks "Stop these emails" links     |
+
+Change `EMAIL_TOKEN_SECRET` and every stop link already sent stops working,
+so set it once.
 
 ### 5. Vercel (project `driverush-ke`)
 
@@ -143,7 +170,8 @@ branch `staging`, so feature previews never reach the staging database.
 | `APP_ORIGIN`                                                                                     | `https://staging.driverush.ke`         | `https://driverush.ke`            |
 | `CRON_SECRET`                                                                                    | 16+ random characters                  | 16+ random characters             |
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`                                                 | test keys                              | live keys                         |
-| `RESEND_API_KEY`, `EMAIL_FROM`, `STAFF_ALERT_EMAIL`                                              | as above                               | as above                          |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                                                   | as above                               | as above                          |
+| `EMAIL_TOKEN_SECRET`                                                                             | the staging GitHub secret's value      | the production one's value        |
 | `VITE_AUTH_GOOGLE`                                                                               | `on`                                   | `on`                              |
 | `VITE_PASSES`                                                                                    | `on`                                   | empty until launch day, then `on` |
 | `VITE_APP_ENV`                                                                                   | `staging`                              | (not set)                         |
@@ -165,7 +193,7 @@ Project settings:
 - Functions: the region next to the Supabase projects' region (Frankfurt,
   `fra1`, for `eu-central-1`). Every page reads the database, so this
   matters more than any other speed setting.
-- Node.js follows `package.json` (`engines`: 22, as CI).
+- Node.js follows `package.json` (`engines`: 24, as CI).
 - An access token (Account Settings, Tokens) for the deploy job: GitHub
   secret `VERCEL_TOKEN` (repository). The team and project ids from
   `.vercel/project.json` after `vercel link`: GitHub variables
@@ -199,14 +227,20 @@ the `staging` branch.
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                  | variable | repository  | deploy                                      |
 | `SUPABASE_PROJECT_REF`                                                | variable | environment | deploy, staging seed                        |
 | `SUPABASE_DB_PASSWORD`                                                | secret   | environment | deploy, staging seed                        |
-| `SUPABASE_URL`                                                        | variable | environment | deploy (the course catalog)                 |
-| `SUPABASE_SERVICE_ROLE_KEY`                                           | secret   | environment | deploy (the course catalog)                 |
+| `SUPABASE_URL`                                                        | variable | environment | deploy (the catalog, kinds and jobs)        |
+| `SUPABASE_SERVICE_ROLE_KEY`                                           | secret   | environment | deploy (the catalog, kinds and jobs)        |
+| `NOTIFICATION_EMAILS_SECRET`, `EMAIL_TOKEN_SECRET`, `RESEND_API_KEY`  | secret   | environment | deploy (the Edge Function, Vault)           |
+| `EMAIL_FROM`                                                          | variable | environment | deploy (the Edge Function's sender)         |
 | `RESEND_SMTP_PASSWORD`                                                | secret   | environment | deploy (Auth emails)                        |
 | `AUTH_EMAIL_FROM`                                                     | variable | environment | deploy (Auth emails)                        |
 | `GOOGLE_OAUTH_CLIENT_ID`                                              | variable | environment | deploy (Google sign-in)                     |
 | `GOOGLE_OAUTH_SECRET`                                                 | secret   | environment | deploy (Google sign-in)                     |
 | `STAGING_SUPABASE_URL`, `STAGING_PUBLISHABLE_KEY`, `STAGING_EMAIL`    | variable | staging     | staging seed                                |
 | `STAGING_SERVICE_ROLE_KEY`, `STAGING_DB_URL`, `STAGING_SEED_PASSWORD` | secret   | staging     | staging seed                                |
+
+The deploy's first step ("Settings are all here") stops the run when any
+secret or variable it needs is empty, the three notification secrets
+included.
 
 `STAGING_SEED_PASSWORD` is every staging persona's password (12+
 characters, not the local demo one). `STAGING_EMAIL` (optional) is your
@@ -218,8 +252,10 @@ address: personas become `you+staging-owner@…`, so their emails reach you.
 2. Vercel variables, the staging domain, protection off, the region
    (section 5); Cloudflare's CNAME (section 6).
 3. Google origins and redirect URIs (section 2), Paystack webhooks and keys
-   (section 3), Resend keys (section 4).
-4. Merge to `staging`: CI, then Deploy. Check the run's three parts.
+   (section 3), Resend keys (section 4), the notification secrets
+   (section 4b).
+4. Merge to `staging`: CI, then Deploy. Check each part of the run: the
+   database, Auth, the Edge Function, the data and jobs, the site.
 5. The Supabase dashboard switches (section 1).
 6. Actions, Staging seed, "seed".
 7. Make yourself su on staging, then rehearse end to end: staff set up and

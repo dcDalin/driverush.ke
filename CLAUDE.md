@@ -137,7 +137,7 @@ missing backticked path, a broken link or an em dash in the docs.
   a private invite with no account on it. The learner joins only by paying
   the school's pass: Join (account menu, `/account/schools`) and the invite
   email open `/pass?invite=<linkId>`, and `settle_payment` enrols them
-  (link `pending` to `active`). Sign-up takes up no student invite.
+  (link `pending` to `active`). Sign-up takes up no invite of any kind.
   `learner_accept_school_link` only rejoins a school whose pass still runs
   on the learner's track for it. "No thanks" is private
   (`school_invite_declines`): to the school it stays pending until it
@@ -146,7 +146,15 @@ missing backticked path, a broken link or an em dash in the docs.
   "Pass ended (view only)". A school sees only its own track and pass
   (`school_student_progress`); a release stops that, and the learner keeps
   the pass and its livery until it ends. The nightly job only does the
-  books.
+  books. A link records how they came (`source`: `invite`, `bulk`,
+  `school_code` = "Joined by themselves") and `added_by`.
+- Current and past students (owner, 2026-11-30): a link is current
+  (`private.link_is_current`, `students/functions/current_students.sql`)
+  while pending until 30 days after its invite lapsed, or active until 30
+  days after `school_student_links.pass_ends_at` (kept by triggers). The
+  dashboard reads current links only (partial indexes); the roster and CSV
+  take `when=past`. `linkIsCurrent` in `app/lib/school/student-filters.ts`
+  mirrors it (parity test `test/db/current-students.test.ts`).
 - Who does what with a school (owner, 2026-11-28): most schools are not
   tech savvy, so DriveRush staff set them up from the console: profile and
   logo, branches, admins, livery, then hand-over (a guided list on the
@@ -154,7 +162,7 @@ missing backticked path, a broken link or an em dash in the docs.
   refuses staff on students (`private.can_manage_branch`) and
   `schoolAction` allows staff only its `STAFF_INTENTS`. The console reuses
   the owner's own pages and modals through `SchoolScopeProvider`
-  (`lib/school/use-school.tsx`). Admins staff add while a school is in
+  (`lib/school/use-school.tsx`). Admins staff invite while a school is in
   set-up are emailed at hand-over (`emailHeldInvites`), and the owner's
   email says what is done and left. Staff never enter `/school/:schoolId`:
   its loader answers staff with `staff`. The owner does the
@@ -162,10 +170,30 @@ missing backticked path, a broken link or an em dash in the docs.
   (site, board) only when active with a logo, profile text and an open
   branch: `private.is_active_school`, mirrored by
   `database/schools/readiness.ts`.
+- Joining a team is a yes (owner, 2026-11-30): `school_add_admin` and the
+  hand-over always make a pending invite (never "added"; the school never
+  learns if the email has an account); the person accepts or declines
+  (`school_accept_member_invite` / `school_decline_member_invite`, matched to
+  their confirmed email). `/school` lists invitations first, then
+  `my_schools()`, and opens the last school used (cookie `dr_school`,
+  `lib/school/last-school.server.ts`). People run several schools: the
+  school switcher (`components/school/school-switcher.tsx`, `DashShell`'s
+  `switcher`) and the account menu list them. Declined invites show on the
+  Team page for 30 days.
+- Admins work across every branch (owner, 2026-11-30):
+  `private.can_see_branch` is any owner or admin of the branch's school,
+  `can_manage_branch` that plus the school active (never staff). An
+  admin's `school_member_branches` is only the forms' default
+  (`defaultBranchId`, `lib/school/branches.ts`). Admins read Team and
+  Branches; bank, price, profile, team and branch changes, Money and
+  invites stay the owner's. Policies use
+  `school_id in (select private.my_school_ids())` (and
+  `my_owned_school_ids()`).
 - `/school/:schoolId` (owners, branch admins) is a dashboard on the same
   frame as the console (`DashShell`): `layouts/school-layout.tsx` reads
   everything once (`lib/school/load.server.ts`), the pages under it
-  (`routes/school/`: overview, students, passes, team, branches, profile)
+  (`routes/school/`: overview, students, activity, passes, team, branches,
+  profile)
   have no loader and read it through `useSchool()`, every action hands to
   `lib/school/action.server.ts`. Pages show and link; every change is a
   modal route over its page (adds, a student's move/release/withdraw, an
@@ -210,13 +238,33 @@ missing backticked path, a broken link or an em dash in the docs.
   console's Payments page (every payment, month totals, banks to check). Env:
   `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `VITE_PASSES`.
   `.claude/launch.json` `dev-passes` runs it locally with passes on.
-- Emails DriveRush sends itself (invites, hand-overs, "you've been added",
-  bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
-  `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`). `STAFF_ALERT_EMAIL`
-  hears about banks to check. Every email is a React Email
+- Emails DriveRush sends itself (student and team invites, hand-overs,
+  removals, bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and
+  `EMAIL_FROM`, else the local Mailpit (`MAILPIT_URL`), through the shared
+  sender `supabase/functions/_shared/send-email.ts`. Every email is a React Email
   component (`supabase/functions/_shared/emails/`, shared with the Edge Functions); the Auth code emails in `supabase/templates/`
   are built from them (`npm run emails:build`; a test catches drift,
   `npm run emails:preview` to look).
+- Audit trail (owner, 2026-11-30; `docs/audit.md`): every change in a
+  school calls `private.audit` in its own transaction, one append-only row
+  in `school_audit_events` (who, `actor_role`, ids and from/to only). The
+  owner reads all of it (`/school/:schoolId/activity`), an admin their own,
+  staff everything (console school Activity tab); `school_student_history`
+  for any member.
+- Notifications (owner, 2026-11-30; `docs/notifications.md`): kinds are
+  data from `supabase/functions/_shared/notification-kinds.ts`
+  (`npm run notifications:build`, synced by `private.notification_kinds_sync`:
+  retired, never deleted). An AFTER INSERT trigger on audit events
+  (`private.route_audit_event`) and the daily job call `private.notify`:
+  switches (school, else global, else default), scopes (all/mine/none),
+  the actor never told, dedupe, live on `user:<id>` (the bell in the site,
+  dashboard and console; `/account/notifications`, `/settings`). Email:
+  pgmq `notification_emails`, pg_cron (`private.setup_jobs`) kicks the Edge
+  Function `supabase/functions/notification-emails/` (Deno, bearer secret
+  from Vault) which sends and acks; signed "Stop these emails" link
+  (`/account/notifications/stop`, `EMAIL_TOKEN_SECRET`). Staff hear of banks
+  through `bank_to_check`. `npm run fn:check|fn:lint|fn:test` for the
+  Deno code.
 - Dashboards: tabs and lists keep their state in the address
   (`useTabParam`, `useListParams` and `app/components/list/`, as thinkrush's
   admin); the school dashboard and console update live through private
@@ -233,5 +281,7 @@ missing backticked path, a broken link or an em dash in the docs.
   (`app/lib/board/school-catalog.ts`); files live in the public
   `school-media` bucket, named by content, cached a year. Never put a
   school's art back in `public/`.
-- Env: `SESSION_SECRET` (flash toasts) and `HONEYPOT_SECRET` (form trap) are
-  needed in Vercel once accounts are on.
+- Env: `SESSION_SECRET` (flash toasts), `HONEYPOT_SECRET` (form trap) and
+  `EMAIL_TOKEN_SECRET` (stop links, the same value as the Edge Function's)
+  are needed in Vercel once accounts are on. Deploy secrets per GitHub
+  environment: `docs/deploying.md`.

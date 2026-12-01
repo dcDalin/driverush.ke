@@ -89,12 +89,13 @@ and its owner (or "Invited ..." or "No owner yet"), with two buttons:
   `app/routes/console/school-hand-over.tsx`. Type the owner's email.
   - A school in set-up goes live ("Hand over and go live"). The owner is
     emailed what DriveRush did and what is left for them; every admin you
-    added during set-up is emailed now, with their branches.
+    invited during set-up is emailed now, with their branches.
   - A live school changes hands. You may keep the old owner on as an admin
     of every branch.
-  - If the email has no account yet, they own the school once they sign up
-    with it. An owner invite that ran out shows on the Set-up tab: hand over
-    again.
+  - The owner is always invited (owner, 2026-11-30): account or not, they
+    own the school once they accept on `/school`. You are never told
+    whether the email has an account. An owner invite that ran out shows on
+    the Set-up tab: hand over again.
 - **Change status:** `app/routes/console/school-status.tsx`. Active,
   suspended or archived. A suspended or archived school is off the site and
   the board, its learners lose its cars, and its owner and admins can read
@@ -111,6 +112,7 @@ The tabs:
 | Branches    | each branch with its admins and students         | add branch, edit (rename, move, close, reopen)              |
 | Team        | the owner, admins and waiting invites            | add admin, change branches, remove, withdraw, email again   |
 | Students    | the school's learners, read only                 | none                                                        |
+| Activity    | the school's whole audit trail                   | none                                                        |
 | Livery      | the school's liveries                            | upload, preview, publish, retire, delete                    |
 | Payments    | code, price, bank, a bank waiting, earnings      | approve or turn down a bank, change code, set the bank (su) |
 | Sponsorship | when its cars take turns on the board            | new period, end one                                         |
@@ -158,6 +160,14 @@ with the same states the owner sees (paid until a date, pass ended, waiting
 to join, invite expired): search by name or email, filter by branch and by
 which students, a page at a time. **Read only.** A learner's "no thanks" is
 not shown here either: to the school and the console it is still waiting.
+
+#### Activity
+
+`app/routes/console/school-activity.tsx`. Who did what in the school,
+newest first: students added, moved, released; learners who paid, renewed
+or left; team, branch, profile, price and bank changes; status changes.
+Filter by what, branch and who, in the address. Staff read every row; the
+owner reads the same on their dashboard. More: [the audit trail](../audit.md).
 
 #### Livery
 
@@ -216,7 +226,7 @@ and its bank are its own:
 
 - **Students:** you cannot add, move, release or withdraw a student.
   The console shows them read only. The database refuses staff too: only the
-  owner or an admin of the branch passes `private.can_manage_branch`.
+  school's owner or one of its admins passes `private.can_manage_branch`.
 - **The price:** only the owner (`school_set_pass_price`).
 - **Sending the bank:** only the owner. You review it, or su sets one already
   checked.
@@ -231,7 +241,8 @@ their branches, invites, the profile and the logo.
 
 `app/routes/console/payments.tsx`, `app/components/console/payments-panel.tsx`.
 
-- **Banks waiting for a check**, across every school.
+- **Banks waiting for a check**, across every school. Staff also hear of
+  each one on the bell and by email (the `bank_to_check` notification).
 - **Totals** for this month and last: learners paid, DriveRush kept, schools
   earned, Paystack fees.
 - **Every payment:** search by email, school or reference, filter by status,
@@ -283,10 +294,21 @@ someone who already has a DriveRush account, and the role (admin or su).
 
 ### Getting in
 
-The owner and admins start at `/school` (`app/routes/school-home.tsx`): one
-school goes straight to its dashboard, several are listed (an admin can work
-for more than one). The emails DriveRush sends link there. Sign in, or sign
-up, with the email the school (or DriveRush) used.
+The owner and admins start at `/school` (`app/routes/school-home.tsx`).
+Invitations come first, each with **Accept** and **Decline**: no one joins a
+school's team without saying yes (owner, 2026-11-30), and signing up joins
+nothing. Then the schools the person runs. With nothing to answer, `/school`
+opens the school they used last (the `dr_school` cookie,
+`app/lib/school/last-school.server.ts`, which only remembers: the dashboard
+still checks membership); "All your schools" (`/school?all`) lists them.
+The emails DriveRush sends link there. Sign in, or sign up, with the email
+the school (or DriveRush) used.
+
+Someone may run several schools. The **school switcher** in the top bar
+(`app/components/school/school-switcher.tsx`) lists them with their unread
+notifications, and the invitations waiting; the account menu lists them
+too. The **bell** beside it is the person's notifications
+([notifications](../notifications.md)).
 
 - Someone with no place in the school sees **"Not your school"**.
 - An admin of a school DriveRush is still setting up sees **"DriveRush is
@@ -300,19 +322,24 @@ The frame is `app/routes/layouts/school-layout.tsx`; the menu is
 
 ### Owner and branch admin
 
-| Page     | Owner                             | Branch admin                               |
-| -------- | --------------------------------- | ------------------------------------------ |
-| Overview | yes, with "Get your school ready" | yes, with "Leave this school"              |
-| Students | every branch                      | only their branches                        |
-| Passes   | code, price, bank, earnings       | code and link, earnings for their branches |
-| Money    | yes                               | no                                         |
-| Team     | yes                               | no                                         |
-| Branches | yes                               | no                                         |
-| Profile  | yes                               | no                                         |
+| Page     | Owner                             | Branch admin                             |
+| -------- | --------------------------------- | ---------------------------------------- |
+| Overview | yes, with "Get your school ready" | yes, with "Leave this school"            |
+| Students | every branch                      | every branch                             |
+| Activity | everything                        | what they did                            |
+| Passes   | code, price, bank, earnings       | code and link, earnings for every branch |
+| Money    | yes                               | no                                       |
+| Team     | yes                               | read only                                |
+| Branches | yes                               | read only                                |
+| Profile  | yes                               | no                                       |
 
-An admin who opens an owner's page by its address is told it is for the
-owner. The database holds the same lines: an admin reads and changes only
-students in their branches.
+An admin works in every branch of their school (owner, 2026-11-30). The
+branch the owner assigned them is only their default: the add and move
+forms start there (`defaultBranchId` in `app/lib/school/branches.ts`), and
+the branch filters list it first as "(your branch)". An admin who opens an
+owner's page by its address is told it is for the owner. The database holds
+the same lines: an admin reads and changes the students of their own school,
+never another's, and only while it is active.
 
 ### Overview: `/school/:schoolId`
 
@@ -329,8 +356,8 @@ students in their branches.
   The school is on DriveRush's site and board once the first three are
   done. A step DriveRush did during set-up says so and offers "Check it".
 
-- **Needs you:** invites that ran out (with "Send them again"), and for an
-  admin with no branch, "Ask the school's owner to give you one".
+- **Needs you:** invites that ran out (with "Send them again"), and when
+  the school has no open branch, "Ask the school's owner to open one".
 - **At a glance:** students enrolled with a pass running, with a pass,
   waiting to join, earned this month. Each opens the matching list.
 - **Newest students.**
@@ -340,22 +367,34 @@ students in their branches.
 
 ### Students: `/school/:schoolId/students`
 
-`app/routes/school/students.tsx`, `app/components/school/students-panel.tsx`.
-Everyone added, in the branches you work in. A learner shows as **Waiting
-for them** or **Invite expired** until they pay, then **Paid until** a date
-with their board progress, and **Pass ended (view only)** once the pass runs
-out (their progress stays, as it was). Search by name or email; filter by
-branch and by: everyone, paid now, pass ended, waiting to join, invite
-expired.
+`app/routes/school/students.tsx`, `app/components/school/students-panel.tsx`,
+`app/components/school/roster.tsx`. The school's current students, in every
+branch, in two tabs: Progress (the roster) and Manage. A learner shows as
+**Waiting for them** or **Invite expired** until they pay, then **Paid
+until** a date with their board progress, and **Pass ended (view only)**
+once the pass runs out (their progress stays, as it was). Search by name or
+email; filter by branch and by: everyone, paid now, pass ended, waiting to
+join, invite expired. The roster also filters by how they came: **Joined by
+themselves** (paid with the school's code, no invite) or **Invited by the
+school**, and says who added each one. Its CSV has both.
 
-| Button          | Window                                        | Does                                                                                                |
-| --------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Add student** | `app/routes/school/student-add.tsx`           | an email and a branch; they are emailed a link to your pass and join by paying it                   |
-| **Add many**    | `app/routes/school/students-add-many.tsx`     | paste emails or pick a CSV, up to 200 to one branch; the window lists each one: invited, or why not |
-| **Move**        | `app/routes/school/student-change.tsx` (move) | to another open branch you work in                                                                  |
-| **Release**     | same (release)                                | you stop seeing them now; they are emailed and keep their pass until it ends                        |
-| **Withdraw**    | same (withdraw)                               | takes back an invite they have not taken up; they are emailed                                       |
-| **Email again** | none (one tap)                                | sends a waiting invite again and makes it last 30 more days                                         |
+**Current and past students** (owner, 2026-11-30). A student stays on these
+lists until 30 days after their pass ended, or 30 days after their invite
+lapsed. After that they are **Past students**: the roster's "Students"
+filter (`when=past`), linked from the foot of the Manage tab. The rule is
+`private.link_is_current`; see [reference](reference.md#32-student-link-status-and-end-reason).
+
+A student's page (`app/routes/school/student.tsx`) shows their practice and
+their history: everything done about them, by whom.
+
+| Button          | Window                                        | Does                                                                                                     |
+| --------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Add student** | `app/routes/school/student-add.tsx`           | an email and a branch (an admin's own first); they are emailed a link to your pass and join by paying it |
+| **Add many**    | `app/routes/school/students-add-many.tsx`     | paste emails or pick a CSV, up to 200 to one branch; the window lists each one: invited, or why not      |
+| **Move**        | `app/routes/school/student-change.tsx` (move) | to another open branch of the school                                                                     |
+| **Release**     | same (release)                                | you stop seeing them now; they are emailed and keep their pass until it ends                             |
+| **Withdraw**    | same (withdraw)                               | takes back an invite they have not taken up; they are emailed                                            |
+| **Email again** | none (one tap)                                | sends a waiting invite again and makes it last 30 more days                                              |
 
 Rules worth knowing:
 
@@ -376,6 +415,14 @@ Rules worth knowing:
 - Adding someone who has already joined is refused. A school can invite up
   to 500 new students a day.
 
+### Activity: `/school/:schoolId/activity`
+
+`app/routes/school/activity.tsx`, `app/components/school/activity-list.tsx`.
+Who did what in the school, newest first, filtered by what, branch and who.
+The owner reads everything; an admin reads what they did themselves (a
+student's whole history is on the student's page). Nothing here can be
+changed or removed, by anyone. More: [the audit trail](../audit.md).
+
 ### Passes: `/school/:schoolId/passes`
 
 `app/routes/school/passes.tsx`, `app/components/school/pass-panel.tsx`.
@@ -392,8 +439,8 @@ Rules worth knowing:
   ("DriveRush is checking"), then approves it or tells you why not. While a
   change waits, the bank already being paid keeps being paid. One bank waits
   at a time.
-- **Earnings:** every pass paid through the school (an admin sees their
-  branches). Paystack pays the school's share to its bank itself, about two
+- **Earnings:** every pass paid through the school, every branch (admins
+  too). Paystack pays the school's share to its bank itself, about two
   working days after each payment; there is no balance to withdraw.
 
 Until DriveRush opens passes, the page says so and the code starts working
@@ -407,25 +454,29 @@ began; each pass sold (what the learner paid, DriveRush's fee, Paystack's
 fee, what is the school's); each payout to the school's bank; any pass
 reversed; what Paystack owes at the month's end; totals per branch; a CSV.
 
-### Team: `/school/:schoolId/team` (owner)
+### Team: `/school/:schoolId/team` (owner; admins read)
 
 `app/routes/school/team.tsx`, `app/components/school/team-list.tsx`. The
-owner, the admins with their branches, and invites not yet taken up. Search,
-and filter by branch and role. At most 50 admins, waiting invites included.
+owner, the admins with their default branches, invites waiting for an
+answer, and invites **Declined** in the last 30 days. Search, and filter by
+branch and role. At most 50 admins, waiting invites included. Admins see
+the owner and the admins, with no buttons and no invites.
 
-| Button              | Window                                          | Does                                                                                                    |
-| ------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Add admin**       | `app/routes/school/admin-add.tsx`               | an email and their branches; they are emailed a link                                                    |
-| **Change branches** | `app/routes/school/admin-change.tsx` (branches) | which branches they work in                                                                             |
-| **Remove**          | same (remove)                                   | they stop working for the school; they are emailed                                                      |
-| **Withdraw**        | `app/routes/school/invite-withdraw.tsx`         | takes back an invite; they are told if it was ever sent                                                 |
-| **Email again**     | none (one tap)                                  | sends a waiting invite again (same limits as students); if they have signed up since, they join at once |
+| Button              | Window                                          | Does                                                                                          |
+| ------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Add admin**       | `app/routes/school/admin-add.tsx`               | an email and their default branch; they are emailed an invitation to accept                   |
+| **Change branches** | `app/routes/school/admin-change.tsx` (branches) | their default branches                                                                        |
+| **Remove**          | same (remove)                                   | they stop working for the school; they are emailed                                            |
+| **Withdraw**        | `app/routes/school/invite-withdraw.tsx`         | takes back an invite; they are told if it was ever sent                                       |
+| **Email again**     | none (one tap)                                  | sends a waiting invite again (same limits as students); they still join only when they accept |
 
-### Branches: `/school/:schoolId/branches` (owner)
+### Branches: `/school/:schoolId/branches` (owner; admins read)
 
 `app/routes/school/branches.tsx`, `app/components/school/branch-list.tsx`.
 Every branch with its admins and students, searched and filtered open or
 closed.
+
+Admins see the list with no buttons.
 
 - **Add branch** (`app/routes/school/branch-add.tsx`): a name and a town.
 - **Edit** (`app/routes/school/branch-edit.tsx`): rename it, change its town,
@@ -499,17 +550,20 @@ not go through. The new pass is the one you play. How the money is split:
 
 ## For developers: where each page lives
 
-| Page                      | Route file                              | Data                                                                                 |
-| ------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
-| Console frame             | `app/routes/layouts/console-layout.tsx` | `consoleGate`, the banks badge                                                       |
-| One school in the console | `app/routes/console/school.tsx`         | `getConsoleSchool`, `loadSchool` (as staff), `useConsoleSchool()`                    |
-| Console changes           | every console route's action            | `consoleAction` (`app/lib/console/action.server.ts`)                                 |
-| School dashboard frame    | `app/routes/layouts/school-layout.tsx`  | `loadSchool` (`app/lib/school/load.server.ts`), `useSchool()`                        |
-| School dashboard changes  | every school route's action             | `schoolAction` (`app/lib/school/action.server.ts`)                                   |
-| Windows                   | the child routes in `app/routes.ts`     | `ModalForm`, `ConfirmModal`, `RouteModal` (`app/components/console/route-modal.tsx`) |
-| Live updates              | both frames                             | `useLiveRevalidate` (`app/lib/realtime/use-live-revalidate.ts`)                      |
-| A learner's schools       | `app/routes/account-schools.tsx`        | `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`)                     |
-| A learner's passes        | `app/components/account/my-passes.tsx`  | `my_tracks()`; choosing posts to `/api/me/tracks` (`app/routes/api/me.tracks.ts`)    |
+| Page                       | Route file                                                                 | Data                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Console frame              | `app/routes/layouts/console-layout.tsx`                                    | `consoleGate`, the banks badge                                                       |
+| One school in the console  | `app/routes/console/school.tsx`                                            | `getConsoleSchool`, `loadSchool` (as staff), `useConsoleSchool()`                    |
+| Console changes            | every console route's action                                               | `consoleAction` (`app/lib/console/action.server.ts`)                                 |
+| School dashboard frame     | `app/routes/layouts/school-layout.tsx`                                     | `loadSchool` (`app/lib/school/load.server.ts`), `useSchool()`                        |
+| School dashboard changes   | every school route's action                                                | `schoolAction` (`app/lib/school/action.server.ts`)                                   |
+| Windows                    | the child routes in `app/routes.ts`                                        | `ModalForm`, `ConfirmModal`, `RouteModal` (`app/components/console/route-modal.tsx`) |
+| Live updates               | both frames                                                                | `useLiveRevalidate` (`app/lib/realtime/use-live-revalidate.ts`)                      |
+| `/school` and the switcher | `app/routes/school-home.tsx`, `app/components/school/school-switcher.tsx`  | `my_schools()`, `my_member_invites()`; `/api/me/places`                              |
+| Activity                   | `app/routes/school/activity.tsx`, `app/routes/console/school-activity.tsx` | `school_activity` (`app/database/schools/activity.ts`)                               |
+| The bell                   | `app/components/notifications/notification-bell.tsx`                       | `/api/me/notifications` (`app/routes/api/me.notifications.ts`)                       |
+| A learner's schools        | `app/routes/account-schools.tsx`                                           | `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`)                     |
+| A learner's passes         | `app/components/account/my-passes.tsx`                                     | `my_tracks()`; choosing posts to `/api/me/tracks` (`app/routes/api/me.tracks.ts`)    |
 
 The rules of who may do what are in
 [../database-access.md](../database-access.md); the form and modal patterns

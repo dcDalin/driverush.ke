@@ -147,8 +147,10 @@ amount. **Check the first live payout against the bank statement.**
      as **waiting** (`school_request_bank`, service role only).
    - Only "Equity ••4321" and the account name are stored here; the details
      stay with Paystack.
-   - DriveRush is emailed (`STAFF_ALERT_EMAIL`), and the console shows
-     "1 bank waiting for a check".
+   - Every staff member hears on the bell and by email (the `bank_to_check`
+     notification, made from the `bank_sent` audit row:
+     [notifications](../notifications.md)), and the console shows "1 bank
+     waiting for a check".
 2. **Staff check it.** Paystack cannot check a Kenyan account number, so call
    the school and compare it with their bank letter. Then, on the school's
    console page, Payments tab:
@@ -167,13 +169,20 @@ checklist in the console says so.
 
 ## Emails (`app/lib/email/`)
 
-| Who gets it                     | When                                                               |
-| ------------------------------- | ------------------------------------------------------------------ |
-| the owner                       | handed a school, or made its new owner                             |
-| an admin                        | added (or invited) to branches                                     |
-| a student                       | invited by a school, with Join to its checkout (and "Email again") |
-| the owner                       | their bank approved or turned down                                 |
-| DriveRush (`STAFF_ALERT_EMAIL`) | an owner sent a bank                                               |
+| Who gets it | When                                                               |
+| ----------- | ------------------------------------------------------------------ |
+| the owner   | invited to run a school (a hand-over, or a new owner): to accept   |
+| an admin    | invited to a school's team: to accept                              |
+| a student   | invited by a school, with Join to its checkout (and "Email again") |
+| the owner   | their bank approved or turned down                                 |
+
+Everything else that touches money reaches people as a notification, in the
+app and by email when their switch is on: staff hear of a bank to check
+(`bank_to_check`), owners and admins of a learner who paid
+(`learner_joined`, `learner_self_joined`, `pass_renewed`), a learner of a
+pass ending (`pass_ending_soon`). The bank decision's own kinds
+(`bank_approved`, `bank_refused`) have their email off by default, since
+the email above says more. See [notifications](../notifications.md).
 
 How they are sent:
 
@@ -197,7 +206,8 @@ The school dashboard and the console update themselves
 - **No data in the message.** It says only which table changed. The page
   re-runs its loaders, so row level security decides what it sees.
 - **Who may listen.** The policy on `realtime.messages`: a school's owner and
-  admins on their school, staff on everything.
+  admins on their school, staff on everything, each person on their own
+  `user:<id>` (progress and the notification bell).
 - **Fallback.** A slow poll while the tab is visible.
 - **Hosted:** Realtime settings, "Allow public access" off (private channels
   only).
@@ -212,7 +222,9 @@ The school dashboard and the console update themselves
    - Channels: M-PESA and card.
 2. **Resend.**
    - Verify the sending domain (driverush.ke).
-   - Set `RESEND_API_KEY`, `EMAIL_FROM` and `STAFF_ALERT_EMAIL` in Vercel.
+   - Set `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and `EMAIL_TOKEN_SECRET`
+     (the same value the notification emails' Edge Function signs with). The
+     deploy gives the Edge Function its own copies ([../deploying.md](../deploying.md)).
 3. **The site and the nightly job.**
    - `APP_ORIGIN=https://driverush.ke` in Vercel Production: every link in
      an email and Paystack's return address use it, never the request's

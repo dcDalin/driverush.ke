@@ -28,7 +28,7 @@ each with its own board progress, and chooses which one to play.
 | --------------- | ------------------------------------------------------------------------------------------------- | --------------- |
 | Learner         | Practises the board and signs; buys passes; joins schools by paying them                          | Yes, for a pass |
 | School owner    | Runs a school's dashboard: profile, branches, admins, the price, the bank, students; earns        | Never           |
-| Branch admin    | Invites and looks after the students of their branches                                            | Never           |
+| Branch admin    | Invites and looks after the school's students, in every branch; reads the team and branches       | Never           |
 | DriveRush staff | Set schools up, hand them over, check banks, look after the books, never touch students or prices | Not applicable  |
 | Paystack        | Takes M-PESA and card payments, splits each school pass, pays each bank out                       | Takes its fee   |
 

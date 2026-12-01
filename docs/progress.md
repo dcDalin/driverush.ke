@@ -159,8 +159,11 @@ Definitions, kept in `private.progress_limits()` and mirrored in
 Schools (`supabase/schemas/progress/functions/school_progress_reads.sql`):
 the roster, one student, the class overview. Board figures from the school's
 own track; signs, time and the test from the learner's own. Never another
-school's track or which pass the learner uses. An admin sees their branches
-only; a student outside them is not found. Practice tells the school's
+school's track or which pass the learner uses. The owner and every admin
+see every branch (owner, 2026-11-30); a student of another school is not
+found. The lists read current students only (`private.link_is_current`:
+until 30 days after a pass ended or an invite lapsed); the roster's
+`when=past` reads the rest. Practice tells the school's
 dashboard live (a data-free `progress` message on `school:<id>`, re-read at
 most every 30 seconds).
 

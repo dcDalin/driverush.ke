@@ -118,6 +118,7 @@ runs on a phone's screen.
 | A school pass ends: view only, renew or go back to their own progress                   | `e2e/specs/personas/pass-ends.spec.ts`               |       |
 | Renews an ended school pass and plays on with the same progress                         | `e2e/specs/personas/learner-buys-a-pass.spec.ts`     | yes   |
 | Practises signs; their school sees it                                                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
+| Hears on the bell that a school invites them                                            | `e2e/specs/personas/notifications.spec.ts`           |       |
 
 ### School owner
 
@@ -131,14 +132,21 @@ runs on a phone's screen.
 | Reads the statement: what learners paid, DriveRush's share, Paystack's fee                          | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
 | Offline: the dashboard keeps its screen and refuses a change                                        | `e2e/specs/offline.spec.ts`                          |       |
 | Meets only their own school                                                                         | `e2e/specs/personas/attacks-in-the-browser.spec.ts`  |       |
+| Hears live on the bell when an admin adds a student, with no reload                                 | `e2e/specs/personas/notifications.spec.ts`           |       |
+| Turns "Students added" off in the app; the next one tells them nothing                              | `e2e/specs/personas/notifications.spec.ts`           |       |
+| A learner pays and joins: the owner and the admin who added them hear; the owner gets the email     | `e2e/specs/personas/notifications.spec.ts`           |       |
+| "Stop these emails" in the email turns that kind's email off                                        | `e2e/specs/personas/notifications.spec.ts`           |       |
+| Invites an admin who says no: the Team page says "Declined", and nobody joined                      | `e2e/specs/personas/admin-of-two-schools.spec.ts`    |       |
 
 ### Branch admin
 
-| Journey                                                                   | Spec                                                    | Phone |
-| ------------------------------------------------------------------------- | ------------------------------------------------------- | ----- |
-| Joins by invite; sees only their branch                                   | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
-| Adds one student, then a class at once; emails again, withdraws, releases | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
-| Cannot reach the team, the bank or another school; leaves the school      | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
+| Journey                                                                                            | Spec                                                    | Phone |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----- |
+| Accepts the invite; works in every branch, their own branch the default                            | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
+| Adds a student to their branch and one to another, then a class; emails again, withdraws, releases | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
+| Reads the team but changes nothing; cannot reach the bank or another school; leaves                | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
+| Invited by two schools: accepts both on `/school`, the bell tells of the second                    | `e2e/specs/personas/admin-of-two-schools.spec.ts`       |       |
+| Moves between the two with the school switcher; each school's students stay its own                | `e2e/specs/personas/admin-of-two-schools.spec.ts`       |       |
 
 ### DriveRush staff (admin)
 
@@ -175,6 +183,10 @@ runs on a phone's screen.
 | Sign in with Google                                       | Google's own page cannot be automated                | By hand before a release (`docs/deploying.md`)                                                                                                                        |
 | Paystack's real checkout                                  | A test never pays real money                         | The fake in `e2e/support/fake-paystack.ts`, signed like Paystack's webhooks                                                                                           |
 | Emails' look                                              | Content is checked, not pixels                       | `npm run emails:preview`, and `app/lib/email/messages.test.ts`                                                                                                        |
+| Daily notifications (a pass ending, quiet, ready)         | They wait on the calendar                            | `supabase/tests/database/notification_jobs.test.sql`, `supabase/tests/database/lifecycle.test.sql`                                                                    |
+| Who hears what, for every kind and scope                  | Too many people to walk one by one                   | `supabase/tests/database/notifications.test.sql`, `supabase/tests/database/audit.test.sql`                                                                            |
+| Every branch, every role, every student action            | A table of cases, not a journey                      | `supabase/tests/database/school_scope.test.sql`                                                                                                                       |
+| The email sender on its own                               | It runs in Deno, not the browser                     | `supabase/functions/notification-emails/handler.test.ts` (`npm run fn:test`)                                                                                          |
 
 ## Adding a journey
 

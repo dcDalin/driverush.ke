@@ -16,8 +16,8 @@ split, passes and every edge case on one page.
 | Who                 | What they do                                                                                                                                                                    |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Learner**         | Practises on the board and the signs. Joins a driving school by paying its pass, may hold several passes at once (their own, and one per school) and chooses which one to play. |
-| **School owner**    | Runs one school on DriveRush: its profile, branches, admins, students, price and bank. Sees the school's money.                                                                 |
-| **Branch admin**    | Works at one or more of a school's branches and adds and looks after the learners there. Sees nothing outside those branches.                                                   |
+| **School owner**    | Runs a school on DriveRush: its profile, branches, admins, students, price and bank. Sees the school's money.                                                                   |
+| **Branch admin**    | Adds and looks after the school's learners, in every branch. Assigned to a branch, which is only where their forms start. Reads the team and the branches; changes neither.     |
 | **DriveRush staff** | Set schools up, make and publish their liveries, check their banks and run DriveRush's books, from the console. Never add students, set a price or send a bank for a school.    |
 | **su**              | A staff member who can also make other staff.                                                                                                                                   |
 
@@ -35,7 +35,7 @@ for them in the console:
 - create the school, with or without its owner's email;
 - fill in its profile (tagline, about, contacts, socials, colours) and logos;
 - add its branches, with address, map pin, phone and hours;
-- add its first admins, tied to their branches;
+- invite its first admins, each with a default branch;
 - make its **livery**, the school's own car paint, roof board, banner and
   posters on the board, and publish it;
 - start its sponsorship, so its cars take turns on the board.
@@ -46,7 +46,10 @@ the board and the public pages, and it takes no students.
 ### 2. The owner takes over
 
 Staff hand the school over to the owner's email. The owner gets an email
-saying what is done and what is left; admins staff added are emailed too.
+saying what is done and what is left, and takes the school when they accept
+the invitation; admins staff invited are emailed too. No one joins a
+school's team without saying yes (owner, 2026-11-30), and someone may run
+several schools: a switcher in the dashboard's top bar moves between them.
 On the school's dashboard, "Get your school ready" leads the owner through
 the rest: their bank first (a school can set its price once its payments are
 set up), then their price.
@@ -56,8 +59,8 @@ has a logo, some words about itself and at least one open branch.
 
 ### 3. Branch admins add learners
 
-An admin adds a learner by email at their branch. That is an invitation, not
-a sign-up. The learner joins by paying the school's pass on DriveRush: the
+An admin or the owner adds a learner by email at one of the school's
+branches. That is an invitation, not a sign-up. The learner joins by paying the school's pass on DriveRush: the
 email's button and the invite in their account both open the school's
 checkout (owner, 2026-11-30). Signing up alone joins nothing, and the school
 sees no progress until the learner pays. A "no thanks" stays private: to the
@@ -65,7 +68,22 @@ school the invitation just goes unanswered. Invitations lapse after 30 days
 and can be sent again a few times; the school can withdraw one, move a
 learner to another branch, or release them.
 
-A learner may join several schools, each with its own pass.
+A learner may join several schools, each with its own pass. A learner can
+also find a school and pay its pass with the school's code, with no
+invitation: the roster says "Joined by themselves".
+
+The dashboard shows the school's current students. Thirty days after a
+learner's pass ends (or an invitation lapses) they move to "Past students",
+so a school's everyday lists stay short as years go by.
+
+### What everyone hears
+
+Everything done in a school is recorded: who did it, as they were then
+([audit trail](../audit.md)). The owner reads all of it on the Activity
+page, an admin what they did. The same record tells the people it concerns:
+a bell in the app, live, and an email for what matters most. Each person
+chooses what they hear, per kind and per school
+([notifications](../notifications.md)).
 
 ### 4. What a learner gets
 
@@ -120,7 +138,7 @@ replace the researched ones.
   keeps working offline.
 - **The database guards itself.** Who may do what is enforced by the
   database (row level security and checked functions), not only by the pages,
-  so a mistake in a page cannot let an admin see another branch.
+  so a mistake in a page cannot let an admin see another school.
 - **Free stays free.** No ads; schools' sponsorship and passes pay for
   DriveRush.
 - **Live dashboards.** When an admin adds a learner or a payment lands, the
