@@ -53,6 +53,7 @@ import {
 import { GRASS, GroundDefs, TAR } from "~/components/lesson/custom/street-art";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { LottieMoment } from "~/components/lesson/lottie-moment";
+import type { RoadMark } from "~/components/lesson/scene3d/road-3d";
 import { Button } from "~/components/ui/button";
 import {
   Popover,
@@ -64,6 +65,7 @@ import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import type { Stop } from "~/lib/lesson/course-progress";
 import { camera } from "~/lib/lesson/iso";
 import { layoutRoad, poseAtStop, ROAD } from "~/lib/lesson/road";
+import { roadScenery } from "~/lib/lesson/road-scenery";
 import {
   FREE_CHAPTERS,
   lessonFree,
@@ -79,9 +81,7 @@ import { CAR, LiveryCar } from "./livery-car";
 import { SchoolBillboard } from "./school-billboard";
 import { useCarDrive } from "./use-car-drive";
 
-const RoadCar3D = React.lazy(
-  () => import("~/components/lesson/scene3d/road-car-3d"),
-);
+const Road3D = React.lazy(() => import("~/components/lesson/scene3d/road-3d"));
 
 const stopId = (stop: Stop) =>
   stop.kind === "lesson" ? stop.lesson.id : roadTestId(stop.chapter);
@@ -135,6 +135,38 @@ export function TheoryRoad({
   React.useEffect(() => setWant3d(canDraw3d()), []);
   const frameRef = React.useRef<HTMLDivElement>(null);
   const [party, setParty] = React.useState(0);
+  const scenery = React.useMemo(
+    () => roadScenery(road, compact),
+    [road, compact],
+  );
+  // What is painted on the road at each stop, and each chapter's gantry,
+  // for the road's 3D picture (the drawing paints the same).
+  const marks = React.useMemo<RoadMark[]>(
+    () =>
+      road.stops.map((stop, i) =>
+        drawn[i]?.kind === "road_test"
+          ? {
+              kind: "chequers",
+              x: stop.x - ROAD.roadWidth / 2 + 2.5,
+              y: stop.y + CAR.length / 2 + 6,
+              w: ROAD.roadWidth - 5,
+            }
+          : {
+              kind: "stop-line",
+              x: stop.x + 1.5,
+              y: stop.y + CAR.length / 2 + 6,
+              w: ROAD.roadWidth / 2 - 5,
+            },
+      ),
+    [road, drawn],
+  );
+  const gates = React.useMemo(
+    () =>
+      road.stops.flatMap((stop) =>
+        stop.gateY === undefined ? [] : [{ x: stop.x, y: stop.gateY }],
+      ),
+    [road],
+  );
   const drive = useCarDrive({
     road,
     ids,
@@ -260,8 +292,9 @@ export function TheoryRoad({
         aria-hidden
         viewBox={`0 0 ${ROAD.width} ${(road.height * CAM.d).toFixed(2)}`}
         className={cn(
-          "absolute inset-0 h-full w-full overflow-visible",
+          "absolute inset-0 h-full w-full overflow-visible transition-opacity duration-500",
           compact && "theory-road-art",
+          car3d && "opacity-0",
         )}
       >
         <GroundDefs />
@@ -334,36 +367,23 @@ export function TheoryRoad({
               ),
             )}
 
-            {/* What stands on the board, far to near: trees by the road,
-                each chapter's gantry, the road works at the end. */}
-            {road.stops.map((stop, i) => (
-              <React.Fragment key={i}>
-                <Trees
-                  x={stop.side === "left" ? 34 : 326}
-                  y={stop.y - 120}
-                  seed={i}
-                />
-                {/* a street lamp at the stop, and a house past it */}
-                <Thing
-                  name="lamp"
-                  x={stop.x - ROAD.roadWidth / 2 - 12}
-                  y={stop.y - 18}
-                  heading={0}
-                />
-                <Thing
-                  name={HOUSES[i % HOUSES.length] ?? "house-a"}
-                  x={stop.side === "left" ? 306 : 54}
-                  y={stop.y + 104}
-                  heading={stop.side === "left" ? 180 : 0}
-                  size={0.7}
-                />
-                {stop.gateY === undefined ? null : (
-                  <Gantry x={stop.x} y={stop.gateY} />
-                )}
-              </React.Fragment>
+            {/* What stands on the board, far to near: trees, bushes, a
+                lamp and a house at each stop, each chapter's gantry, the
+                road works at the end (`road-scenery.ts`). */}
+            {scenery.map((thing, i) => (
+              <Thing
+                key={i}
+                name={thing.name as IsoName}
+                x={thing.x}
+                y={thing.y}
+                heading={thing.heading}
+                size={thing.size}
+              />
             ))}
-            {compact ? null : (
-              <RoadWorks x={road.stops.at(-1)!.x} y={road.height - 96} />
+            {road.stops.map((stop, i) =>
+              stop.gateY === undefined ? null : (
+                <Gantry key={i} x={stop.x} y={stop.gateY} />
+              ),
             )}
 
             {/* The car: this picture of it until its 3D one is up. */}
@@ -378,15 +398,19 @@ export function TheoryRoad({
         </CameraProvider>
       </svg>
 
-      {/* The car in 3D, riding over the drawing with it. */}
+      {/* The road in 3D, laid over its drawing (`scene3d/road-3d.tsx`). */}
       {want3d ? (
         <Fallback2d onFail={() => setCar3d(false)}>
           <React.Suspense fallback={null}>
-            <RoadCar3D
-              carRef={carRef}
+            <Road3D
               frameRef={frameRef}
+              carRef={carRef}
+              road={road}
+              scenery={scenery}
+              marks={marks}
+              gates={gates}
               sponsor={sponsor}
-              roadHeight={road.height}
+              compact={compact}
               onLive={setCar3d}
             />
           </React.Suspense>
@@ -716,20 +740,6 @@ function StopNode({
   );
 }
 
-/** Barriers and cones across the road: it is still being built. */
-function RoadWorks({ x, y }: { x: number; y: number }) {
-  const half = ROAD.roadWidth / 2;
-  return (
-    <g>
-      <Thing name="cone" x={x - half + 4} y={y - 14} />
-      <Thing name="cone" x={x + half - 4} y={y - 16} />
-      <Thing name="barrier" x={x - 15} y={y} heading={90} />
-      <Thing name="barrier" x={x + 15} y={y} heading={90} />
-      <Thing name="cone" x={x} y={y + 18} />
-    </g>
-  );
-}
-
 /** A chapter's gantry: two posts and a beam over the road, standing up. */
 function Gantry({ x, y }: { x: number; y: number }) {
   const cam = useCamera();
@@ -806,7 +816,6 @@ function Chequers({ x, y, width }: { x: number; y: number; width: number }) {
  * A tree or two beside the road, the same every time for a place: little
  * models (Kenney's, CC0), as on a model town's table.
  */
-const HOUSES: readonly IsoName[] = ["house-a", "house-c", "house-b", "shop"];
 
 /** Every picture the road stands up, for saving offline with the course. */
 export const ROAD_PICTURES = (() => {
@@ -817,6 +826,8 @@ export const ROAD_PICTURES = (() => {
     lamp: [0],
     cone: undefined,
     barrier: [90],
+    bush: undefined,
+    planter: undefined,
     "house-a": [0, 180],
     "house-b": [0, 180],
     "house-c": [0, 180],
@@ -828,40 +839,3 @@ export const ROAD_PICTURES = (() => {
     "tree-small": undefined,
   });
 })();
-
-const TREES: readonly IsoName[] = [
-  "tree-oak",
-  "tree-round",
-  "tree-palm",
-  "tree-large",
-  "tree-small",
-];
-
-function Trees({ x, y, seed }: { x: number; y: number; seed: number }) {
-  // Whole-number hashing, so the server and the phone place them alike.
-  const r = (k: number) => {
-    let h = Math.imul(seed * 31 + k + 1, 2654435761) >>> 0;
-    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
-    return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
-  };
-  return (
-    <g>
-      {[0, 1].map((k) => {
-        const cx = Math.round(x + (r(k) - 0.5) * 22);
-        const cy = Math.round(y + k * 120 + (r(k + 5) - 0.5) * 40);
-        const name =
-          TREES[Math.floor(r(k + 9) * TREES.length) % TREES.length] ??
-          "tree-oak";
-        return (
-          <Thing
-            key={k}
-            name={name}
-            x={cx}
-            y={cy}
-            size={Math.round((0.85 + r(k + 3) * 0.25) * 100) / 100}
-          />
-        );
-      })}
-    </g>
-  );
-}

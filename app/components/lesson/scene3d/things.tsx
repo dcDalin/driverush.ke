@@ -34,6 +34,7 @@ import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
 import { flatMatrix } from "./ground";
 import { MODELS } from "./models.gen";
+import { seatRider } from "./rider-pose";
 
 /** Scene units in a metre (a 3.94 m saloon is 39 units). */
 const METRE = 9.9;
@@ -512,28 +513,32 @@ export function Boda3D({
     const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.04), lamp);
     tail.position.set(0, 0.78, 1.0);
     body.add(tank, seat, engine, fork, bars, carrier, tail);
-    // The rider, seated as Kenney's people sit to drive.
+    // The rider: one of the scenes' people (Quaternius), stood at their
+    // relaxed stand, then sat astride (`rider-pose.ts`), hips on the seat.
     const rider = cloneSkinned(gltf.scene);
+    const idle = gltf.animations.find((a) => a.name === "idle");
+    if (idle) {
+      const stand = new THREE.AnimationMixer(rider);
+      stand.clipAction(idle).play();
+      stand.update(0);
+    }
     rider.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(rider);
-    rider.scale.setScalar(
-      1.72 / Math.max(box.getSize(new THREE.Vector3()).y, 0.001),
-    );
+    const scale = 1.72 / Math.max(box.getSize(new THREE.Vector3()).y, 0.001);
+    rider.scale.setScalar(scale);
+    // It faces +z; the bike's nose is −z.
     rider.rotation.y = Math.PI;
-    rider.position.set(0, 0.45, 0.25);
-    const clip =
-      gltf.animations.find((a) => a.name === "drive") ??
-      gltf.animations.find((a) => a.name === "sit");
-    let mixer: THREE.AnimationMixer | null = null;
-    if (clip) {
-      mixer = new THREE.AnimationMixer(rider);
-      mixer.clipAction(clip).play();
-      mixer.update(0.01);
-    }
+    const hips = seatRider(rider);
+    const SEAT_TOP = 0.86;
+    rider.position.set(
+      0,
+      SEAT_TOP + 0.06 - (hips ? hips.y * scale : 0.5),
+      0.3 + (hips ? hips.z * scale : 0),
+    );
     body.add(rider);
     group.scale.setScalar(METRE);
     shadows(group, tier === "high");
-    return { group, body, wheels, lamp, mixer };
+    return { group, body, wheels, lamp };
   }, [gltf, tier]);
   const motion = React.useRef(startMotion());
 
@@ -550,7 +555,6 @@ export function Boda3D({
     made.body.rotation.x = m.pitch;
     const braking = item.braking || (m.accel < -1.6 && m.speed > 0.3);
     made.lamp.emissiveIntensity = braking ? 2.6 : 0.4;
-    made.mixer?.update(dt);
   });
 
   return <primitive object={made.group} />;
@@ -826,4 +830,78 @@ export function Billboard3D({
   });
 
   return <primitive object={sprite} />;
+}
+
+/**
+ * One of the models standing still at a spot on the flat, with nothing in
+ * a drawing to follow: the course road's trees, lamps and houses.
+ */
+export function PlacedModel({
+  name,
+  x,
+  y,
+  heading = 90,
+  size = 1,
+  tier,
+}: {
+  name: string;
+  x: number;
+  y: number;
+  heading?: number;
+  size?: number;
+  tier: BoardTier;
+}) {
+  const spec = MODELS[name as keyof typeof MODELS] as
+    { src?: string; tall: number; recolor?: Recolor } | undefined;
+  if (!spec?.src) return null;
+  return (
+    <PlacedKitModel
+      src={spec.src}
+      tall={spec.tall * size}
+      recolor={spec.recolor}
+      x={x}
+      y={y}
+      heading={heading}
+      tier={tier}
+    />
+  );
+}
+
+function PlacedKitModel({
+  src,
+  tall,
+  recolor: rule,
+  x,
+  y,
+  heading,
+  tier,
+}: {
+  src: string;
+  tall: number;
+  recolor?: Recolor;
+  x: number;
+  y: number;
+  heading: number;
+  tier: BoardTier;
+}) {
+  const gltf = useGltf(src);
+  const group = React.useMemo(() => {
+    const model = cloneSkinned(gltf.scene);
+    recolour(model, rule);
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const centre = box.getCenter(new THREE.Vector3());
+    const height = Math.max(box.getSize(new THREE.Vector3()).y, 0.001);
+    model.position.set(-centre.x, -box.min.y, -centre.z);
+    const inner = new THREE.Group();
+    inner.add(model);
+    inner.scale.setScalar(tall / height);
+    const outer = new THREE.Group();
+    outer.add(inner);
+    outer.position.set(x, 0, y);
+    outer.rotation.y = Math.PI / 2 - heading * DEG;
+    shadows(outer, tier === "high");
+    return outer;
+  }, [gltf, rule, tall, x, y, heading, tier]);
+  return <primitive object={group} />;
 }

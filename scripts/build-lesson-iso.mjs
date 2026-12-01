@@ -242,17 +242,26 @@ async function main() {
   await writeList(listed);
 }
 
+/**
+ * The list as it stands, so a run that takes only some things keeps the
+ * rest. The file is Prettier's (unquoted names, trailing commas), not
+ * JSON: it is read as the object literal it is. A list that cannot be
+ * read stops the run, rather than one being written with only this run's
+ * things in it.
+ */
 async function previousList() {
+  let text;
   try {
-    const text = await readFile(LIST, "utf8");
-    const json = text.slice(
-      text.indexOf("= ") + 2,
-      text.lastIndexOf(" as const"),
-    );
-    return JSON.parse(json);
+    text = await readFile(LIST, "utf8");
   } catch {
     return {};
   }
+  const literal = text.slice(
+    text.indexOf("= ") + 2,
+    text.lastIndexOf(" as const"),
+  );
+  // Our own generated file: a plain object literal, nothing to run.
+  return new Function(`return (${literal});`)();
 }
 
 async function writeList(listed) {

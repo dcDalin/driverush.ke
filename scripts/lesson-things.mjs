@@ -13,6 +13,8 @@ export const KITS = {
   commercial: "city-kit-commercial/src/Models/GLB format",
   suburban: "city-kit-suburban/src/Models/GLB format",
   roads: "city-kit-roads/src/Models/GLB format",
+  // Quaternius' realistic people, slimmed by `build-lesson-people.mjs`.
+  quaternius: "quaternius-people/built",
 };
 
 const car = (name, model, paint) => ({
@@ -53,13 +55,16 @@ export const THINGS = [
   car("matatu", "van", "f4f4f1"),
   car("lorry", "lorry", "e9e9e4"),
   car("pickup", "pickup", "f1f1ec"),
-  // People, a little larger than life so they read on a phone.
-  kit("woman-walk", "people", "character-female-d.glb", 24, walking),
-  kit("woman-stand", "people", "character-female-d.glb", 24, standing),
-  kit("man-walk", "people", "character-male-c.glb", 24, walking),
-  kit("man-stand", "people", "character-male-c.glb", 24, standing),
-  kit("child-walk", "people", "character-male-a.glb", 18, walking),
-  kit("child-stand", "people", "character-male-a.glb", 18, standing),
+  // People (Quaternius, CC0), a little larger than life in the pictures so
+  // they read on a phone; the 3D scenes stand them at a real height.
+  kit("woman-walk", "quaternius", "woman.glb", 24, walking),
+  kit("woman-stand", "quaternius", "woman.glb", 24, standing),
+  kit("woman2-walk", "quaternius", "woman-dress.glb", 24, walking),
+  kit("woman2-stand", "quaternius", "woman-dress.glb", 24, standing),
+  kit("man-walk", "quaternius", "man.glb", 24, walking),
+  kit("man-stand", "quaternius", "man.glb", 24, standing),
+  kit("child-walk", "quaternius", "teen.glb", 18, walking),
+  kit("child-stand", "quaternius", "teen.glb", 18, standing),
   // Trees and the verge.
   kit("tree-oak", "nature", "tree_oak.glb", 52, { recolor: LEAVES }),
   kit("tree-round", "nature", "tree_detailed.glb", 46, { recolor: LEAVES }),

@@ -21,6 +21,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import { carFromGltf } from "~/components/board/car-glb";
+import { seatRider } from "~/components/lesson/scene3d/rider-pose";
 import { PITCH } from "~/lib/lesson/iso";
 
 import type { Route } from "./+types/iso-shot";
@@ -50,6 +51,8 @@ export type IsoShotSpec = {
   pxPerUnit: number;
   clip?: string;
   at?: number;
+  /** Seat a person as a boda boda's rider (`rider-pose.ts`), to look at it. */
+  seat?: boolean;
   /** How dark its shadow is, 0 to 1. */
   shadow?: number;
 };
@@ -182,6 +185,7 @@ export default function IsoShot() {
           mixer.setTime(spec.at ?? 0);
         }
       }
+      if (spec.seat) seatRider(model);
       model.traverse((node) => {
         const mesh = node as THREE.Mesh;
         if (mesh.isMesh) {

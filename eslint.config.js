@@ -103,12 +103,15 @@ export default tseslint.config(
         "error",
         {
           ignore: [
+            "alphaMap",
             "alphaTest",
             "args",
             "attach",
             "castShadow",
             "color",
             "depthWrite",
+            "emissiveIntensity",
+            "emissive",
             "dispose",
             "fragmentShader",
             "geometry",

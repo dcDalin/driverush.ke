@@ -331,8 +331,9 @@ once, as the drawing:
   distance it travels, the front pair steers by how fast it turns for its
   speed, the nose dips under braking, the body leans in a corner, the tail
   lamps light as it slows; its heading is the physics' track. People are
-  Kenney's models playing their own walk; the boda is built from parts with
-  a seated rider; signs are posts and faces; kerbs are raised blocks; any
+  Quaternius' realistic characters (`npm run build:lesson-people`: walk and
+  stand kept, Kenyan skin tones) playing their own walk; the boda is built
+  from parts with the man seated on it (`scene3d/rider-pose.ts`); signs are posts and faces; kerbs are raised blocks; any
   other upright drawing (a signal head, a label) stands as itself.
 - The camera is the drawing's turn and tilt with a gentle perspective,
   framed to the same box; `exact` stages (`<Hotspot>`) have none, so the
@@ -345,9 +346,15 @@ load offline) leaves the drawing showing, which is also what shows while
 the 3D loads. `?scene=2d` turns it off, to compare. The models are copied
 from the kits by `npm run build:lesson-models` into
 `public/assets/lesson/models/` (listed in `scene3d/models.gen.ts`). The
-course road's car is the board's saloon in 3D too, in the visiting
-school's livery and roof board, riding over the road with its drawing
-(`scene3d/road-car-3d.tsx`).
+course road is 3D as well (`scene3d/road-3d.tsx`): one canvas the height
+of the screen rides down the road as the page scrolls, its camera the road
+drawing's own, so the stops, labels and signs in HTML stay where they are.
+Its tar, red murram shoulders and grass are photographed surfaces with
+their bumps and shine (`npm run build:road-textures`), its lines are
+painted along the road's own curve, its gantries stand over it, the trees,
+lamps and houses come from one list shared with the drawing
+(`app/lib/lesson/road-scenery.ts`), and the car is the board's saloon in
+the visiting school's livery and roof board.
 
 ### How the traffic moves: physics
 
