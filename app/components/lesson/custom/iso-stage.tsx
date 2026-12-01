@@ -22,6 +22,10 @@ import "./scenes.css";
 import * as React from "react";
 
 import {
+  TrafficLoader,
+  TrafficLoaderStatus,
+} from "~/components/brand/traffic-loader";
+import {
   boundsOf,
   type Camera,
   camera,
@@ -121,6 +125,7 @@ export function IsoStage({
   const svgRef = React.useRef<SVGSVGElement>(null);
   const groundRef = React.useRef<SVGGElement>(null);
   const [live, setLive] = React.useState(false);
+  const [waiting, setWaiting] = React.useState(false);
 
   const svg = (
     <svg
@@ -133,7 +138,12 @@ export function IsoStage({
         slice && className,
       )}
       // The 3D picture is on top: the drawing stays, still moving, under it.
-      style={{ ...(slice ? cut?.style : null), opacity: live ? 0 : 1 }}
+      style={{
+        ...(slice ? cut?.style : null),
+        opacity: live ? 0 : 1,
+        filter: waiting ? "saturate(0.75) brightness(0.88)" : undefined,
+        transition: "opacity 300ms ease, filter 300ms ease",
+      }}
       role="img"
       aria-label={label}
       data-yaw={yaw}
@@ -197,6 +207,8 @@ export function IsoStage({
         slab={slab}
         exact={exact}
         onLive={setLive}
+        live={live}
+        onWaiting={setWaiting}
       />
     </div>
   );
@@ -266,9 +278,19 @@ export function canDraw3d(): boolean {
  * screen: made when it comes near, thrown away when it is far, so a lesson
  * with many scenes holds only a couple of 3D pictures at once.
  */
-function Stage3DGate(props: Stage3DProps) {
+function Stage3DGate({
+  live,
+  onWaiting,
+  ...props
+}: Stage3DProps & {
+  /** The 3D picture is up. */
+  live: boolean;
+  /** The 3D picture is on its way (the drawing is dimmed under the loader). */
+  onWaiting: (waiting: boolean) => void;
+}) {
   const host = React.useRef<HTMLDivElement>(null);
   const [near, setNear] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
   const { onLive } = props;
   React.useEffect(() => {
     can3d ??= wants3d();
@@ -285,15 +307,53 @@ function Stage3DGate(props: Stage3DProps) {
   React.useEffect(() => {
     if (!near) onLive(false);
   }, [near, onLive]);
+  // The loader shows only for a wait long enough to notice: a scene whose
+  // 3D is already here goes straight to it, with no flash.
+  const loading = near && !live && !failed;
+  const [showLoader, setShowLoader] = React.useState(false);
+  React.useEffect(() => {
+    if (!loading) {
+      setShowLoader(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowLoader(true), 250);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+  React.useEffect(() => onWaiting(showLoader), [showLoader, onWaiting]);
   return (
     <div ref={host} className="pointer-events-none absolute inset-0">
-      {near ? (
-        <Fallback2d onFail={() => onLive(false)}>
+      {near && !failed ? (
+        <Fallback2d
+          onFail={() => {
+            setFailed(true);
+            onLive(false);
+          }}
+        >
           <React.Suspense fallback={null}>
             <Stage3D {...props} />
           </React.Suspense>
         </Fallback2d>
       ) : null}
+      <div
+        aria-hidden={!showLoader}
+        className={cn(
+          "absolute inset-0 grid place-items-center transition-opacity duration-300",
+          showLoader ? "opacity-100" : "opacity-0",
+        )}
+      >
+        {showLoader ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2.5 rounded-soft border border-line bg-surface/90 py-2 pr-3.5 pl-2.5 shadow-md backdrop-blur-sm"
+          >
+            <TrafficLoader size="sm" aria-hidden className="h-9 w-auto" />
+            <TrafficLoaderStatus className="text-[13px] font-semibold">
+              Loading 3D
+            </TrafficLoaderStatus>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
