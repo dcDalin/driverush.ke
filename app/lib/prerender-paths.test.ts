@@ -70,6 +70,9 @@ describe("prerenderPaths", () => {
       "/driving-schools-kenya/petanns",
       "/practice",
       "/blogs/ntsa-test-prep-kenya",
+      // Behind VITE_THEORY: a build with it off must not stop on a 404.
+      "/theory",
+      "/theory/reading-the-road/stop-or-give-way",
     ]) {
       expect(isPrerendered(path)).toBe(false);
       expect(paths).not.toContain(path);
@@ -79,5 +82,6 @@ describe("prerenderPaths", () => {
   it("does not catch pages that only start with a private word", () => {
     expect(isPrerendered("/schools-guide")).toBe(true);
     expect(isPrerendered("/passing-tips")).toBe(true);
+    expect(isPrerendered("/theory-of-driving")).toBe(true);
   });
 });

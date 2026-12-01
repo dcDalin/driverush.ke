@@ -10,7 +10,8 @@
  *
  * Never prerendered: pages about one person, pages drawn from data that
  * changes (a school's own page), the share landing (its query is the page),
- * the authoring tools, the API, and retired addresses that only redirect.
+ * the authoring tools, the API, the theory course while it is switched off,
+ * and retired addresses that only redirect.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,6 +21,9 @@ import { signSlug } from "./sign-slug";
 /** Matched against a path; a match is rendered on request instead. */
 export const NEVER_PRERENDERED: readonly RegExp[] = [
   /^\/(s|pass|school|console|auth|tools|api|account)(\/|$)/,
+  // Theory is behind VITE_THEORY: off, /theory is not found, and a build
+  // must not fail on it. Its pages read the phone's progress anyway.
+  /^\/theory(\/|$)/,
   /^\/driving-schools-kenya(\/|$)/,
   // Retired addresses (`legacy-redirects.ts`); Vercel redirects them first.
   /^\/(practice|ntsa|design)$/,
