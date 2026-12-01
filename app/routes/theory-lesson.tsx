@@ -10,13 +10,41 @@ import { data } from "react-router";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { LessonPlayer } from "~/components/lesson/lesson-player";
 import { LessonWall } from "~/components/lesson/lesson-wall";
-import { findLesson, lessonPath, THEORY_PATH } from "~/content/theory/course";
+import {
+  findLesson,
+  lessonPath,
+  roadTestPath,
+  THEORY_PATH,
+} from "~/content/theory/course";
 import { lessonPromise, loadLesson } from "~/lib/lesson/lesson-modules";
 import { lessonFrontmatterSchema } from "~/lib/lesson/lesson-types";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 
 import type { Route } from "./+types/theory-lesson";
+
+/**
+ * What comes next on the road after this lesson: the next lesson of the
+ * chapter, or the chapter's road test after its last one. A preview goes
+ * from lesson to lesson.
+ */
+function nextOnRoad(
+  place: NonNullable<ReturnType<typeof findLesson>>,
+  preview: boolean,
+): { title: string; href: string } | null {
+  const { next, chapter } = place;
+  if (next && (preview || next.chapter.id === chapter.id)) {
+    return {
+      title: next.lesson.title,
+      href: `${lessonPath(next.chapter, next.lesson)}${preview ? "?preview=1" : ""}`,
+    };
+  }
+  if (preview) return null;
+  return {
+    title: `Road test: ${chapter.title}`,
+    href: roadTestPath(chapter),
+  };
+}
 
 export async function loader({ params, url }: Route.LoaderArgs) {
   const preview = url.searchParams.get("preview") === "1";
@@ -35,12 +63,7 @@ export async function loader({ params, url }: Route.LoaderArgs) {
     objective: frontmatter.objective,
     blocks: lesson.blocks,
     free: lessonFree(place.chapter, place.lesson),
-    next: place.next
-      ? {
-          title: place.next.lesson.title,
-          href: `${lessonPath(place.next.chapter, place.next.lesson)}${preview ? "?preview=1" : ""}`,
-        }
-      : null,
+    next: nextOnRoad(place, preview),
   };
 }
 

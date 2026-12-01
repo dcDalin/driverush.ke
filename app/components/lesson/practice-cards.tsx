@@ -22,8 +22,9 @@ import { MISTAKES_PATH, REVIEW_PATH } from "~/content/theory/course";
 import { REVIEW_MIN, reviewCounts } from "~/lib/lesson/review";
 import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
 import { useTheoryStore } from "~/lib/lesson/theory-store";
+import { cn } from "~/lib/utils";
 
-export function PracticeCards() {
+export function PracticeCards({ className }: { className?: string } = {}) {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
   const lessons = useTheoryStore((s) => s.lessons);
@@ -38,7 +39,7 @@ export function PracticeCards() {
     return null;
   }
   return (
-    <div className="mt-8 grid gap-3 sm:grid-cols-2">
+    <div className={cn("mt-8 grid gap-3 sm:grid-cols-2", className)}>
       {counts.met >= REVIEW_MIN ? (
         <Item asChild variant="outline">
           <Link to={REVIEW_PATH}>

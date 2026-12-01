@@ -181,11 +181,19 @@ With theory on (owner, 2026-12-01):
   Review and Mistakes (`home-theory.tsx`); the board's card and the signs
   follow. A learner who has only played the board keeps it first, with
   theory offered under it.
-- **The path** (`app/components/lesson/theory-path.tsx`) is the course as a
-  road: each chapter a stretch with its sign, lessons as stops, the road
-  test and its plate at the end, the next stop raised. Home shows the
-  current chapter; `/theory` shows them all. Where a learner is comes from
-  `app/lib/lesson/course-progress.ts`.
+- **The road** (`app/components/lesson/road/theory-road.tsx`) is the course
+  seen from above, like the board: asphalt with yellow edge lines and a
+  broken white centre line, each chapter under a green gantry, lessons as
+  stops beside the road, the road test on a chequered band at the end. Its
+  geometry is pure and tested (`app/lib/lesson/road.ts`). Home shows the
+  current chapter; `/theory` shows them all (beside Continue on a wide
+  screen). Where a learner is comes from `app/lib/lesson/course-progress.ts`.
+- **The car** (`road/livery-car.tsx`) wears the livery of the school on the
+  board this visit (its body colour, brand stripes, its name board on the
+  roof, L plates). It is parked at the learner's stop; after a lesson's
+  Continue it drives to the next one (`road/use-car-drive.ts`), the page
+  following, and that stop opens. Crossing into a new chapter throws
+  confetti. Where the car was last seen is kept on the phone only.
 - **The tab bar** is Home, Theory, Board, Signs; reading pages light Theory,
   and Guides stay in the footer (`siteTabs`, `activeTab` in `app/lib/nav.ts`).
 

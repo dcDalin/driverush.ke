@@ -21,6 +21,7 @@ import {
 } from "~/components/ui/sheet";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { BlockResult, SavedLesson } from "~/lib/lesson/theory-store";
+import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
 import {
@@ -154,8 +155,10 @@ export function useBlockRunner({
       latest.current.onFinish();
       return;
     }
+    // The next block slides up with a soft whoosh (Gonasi's reveal).
+    if (sound) playSfx("whoosh");
     setCursor((c) => c + 1);
-  }, [cursor, blocks.length]);
+  }, [cursor, blocks.length, sound]);
 
   /** Back to the first block, nothing answered (play it again). */
   const reset = React.useCallback(() => {

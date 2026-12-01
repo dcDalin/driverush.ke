@@ -1,0 +1,115 @@
+/*
+ * The theory road (`theory-road.tsx`). The drawing is an SVG in its own
+ * units (360 wide); the stops, gantries and labels are HTML laid over it.
+ * `--u` is one road unit in CSS pixels, from the container's width, so
+ * everything keeps its place at any size, phone or desktop.
+ */
+.theory-road {
+  container-type: inline-size;
+  --u: 1px;
+}
+@supports (width: 1cqw) {
+  .theory-road {
+    --u: calc(100cqw / 360);
+  }
+}
+
+/* The road fades in at the top and out at the bottom: it goes on. */
+.theory-road-art {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 72px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 72px),
+    transparent 100%
+  );
+}
+
+/* A stop: anchored on the road's centre line, its button and label beside
+   the road, on the side with room. */
+.road-stop {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: calc(var(--u) * 186);
+}
+.road-stop[data-side="left"] {
+  /* The road is on the left: the stop sits to its right. */
+  margin-left: calc(var(--u) * 48);
+  flex-direction: row;
+  text-align: left;
+}
+.road-stop[data-side="right"] {
+  /* The road is on the right: the stop sits to its left. */
+  transform: translate(-100%, -50%);
+  margin-left: calc(var(--u) * -48);
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+/* A chapter's gantry: a green sign over the road. */
+.road-gantry {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(var(--u) * 230);
+}
+
+/* The next stop breathes, so the eye lands on it. */
+.road-next {
+  animation: road-next 2.4s ease-in-out infinite;
+}
+@keyframes road-next {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--rush) 38%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--rush) 0%, transparent);
+  }
+}
+
+/* A stop the car has just reached. */
+.road-arrived {
+  animation: dr-pop 420ms var(--ease-snap, ease-out) both;
+}
+
+/* The car's exhaust of motion: none. Its lights blink once on arrival. */
+.road-car-lights {
+  opacity: 0;
+}
+.road-car-parked .road-car-lights {
+  animation: road-lights 900ms ease-out 1;
+}
+@keyframes road-lights {
+  0%,
+  40%,
+  80% {
+    opacity: 0;
+  }
+  20%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road-next,
+  .road-arrived,
+  .road-car-parked .road-car-lights {
+    animation: none;
+  }
+}

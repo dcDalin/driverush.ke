@@ -19,7 +19,7 @@ import { Link } from "react-router";
 
 import { CelebrationConfetti } from "~/components/brand/celebration-confetti";
 import { Icon } from "~/components/brand/icon";
-import { StarIcon } from "~/components/brand/icons";
+import { ArrowRightIcon, StarIcon } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import type { BlockInfo } from "~/lib/lesson/block-types";
@@ -251,16 +251,19 @@ function LessonDone({
           <Stat label="Days in a row" value={streak ? String(streak) : "1"} />
         </dl>
         <div className="flex w-full flex-col gap-3">
-          {next ? (
-            <Button asChild size="lg" variant="ink">
-              <Link to={next.href} replace>
-                Next: {next.title}
-              </Link>
-            </Button>
-          ) : null}
-          <Button asChild size="lg" variant={next ? "paper" : "ink"}>
-            <Link to={exitTo}>Back to the course</Link>
+          {/* Back to the road: the car drives on to the next stop, which
+              opens there (the one thing to do next). */}
+          <Button asChild size="lg" variant="ink">
+            <Link to={exitTo} replace>
+              Continue
+              <Icon icon={ArrowRightIcon} size={18} />
+            </Link>
           </Button>
+          {next ? (
+            <p className="m-0 -mt-1 text-[13.5px] text-ink-2">
+              Next on the road: {next.title}
+            </p>
+          ) : null}
           {mistakes > 0 ? (
             <Button asChild size="lg" variant="paper">
               <Link to="/theory/mistakes">Fix your mistakes ({mistakes})</Link>

@@ -1,18 +1,23 @@
 /**
- * `/theory`: the driving theory course as a road (`theory-path.tsx`): each
- * chapter a stretch with its lessons as stops and its road test at the end,
- * the next stop raised. Review and Mistakes sit above it. Behind
- * `VITE_THEORY` while the course is built.
+ * `/theory`: the driving theory course as a road (`theory-road.tsx`): each
+ * chapter a stretch under its gantry, lessons as stops, the road test at
+ * its end, and a car in a driving school's livery that drives to the next
+ * stop when the learner comes back from finishing one. On a phone the road
+ * runs under Continue and the practice cards; on a wide screen it runs
+ * beside them, and they stay in view. Behind `VITE_THEORY`.
  */
 import { data, Link } from "react-router";
 
+import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { Icon } from "~/components/brand/icon";
 import { PlayIcon } from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
 import { PracticeCards } from "~/components/lesson/practice-cards";
-import { TheoryPath } from "~/components/lesson/theory-path";
+import { TheoryRoad } from "~/components/lesson/road/theory-road";
 import { Button } from "~/components/ui/button";
+import { Progress } from "~/components/ui/progress";
 import { THEORY_COURSE } from "~/content/theory/course";
+import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -32,37 +37,69 @@ export function meta(_: Route.MetaArgs) {
 }
 
 export default function TheoryPage() {
-  const { stops, next, done, total } = useTheoryProgress();
+  const { ready, stops, next, done, total } = useTheoryProgress();
+  const sponsor = useVisitSponsor();
 
   return (
     <>
       <SiteNav />
-      <main className="mx-auto w-full max-w-2xl px-4 pt-8 pb-24 text-ink">
-        <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
-          Course · {done} of {total} lessons done
-        </p>
-        <h1 className="m-0 mt-1 font-display text-[clamp(32px,6vw,44px)] leading-tight font-semibold">
-          {THEORY_COURSE.title}
-        </h1>
-        <p className="m-0 mt-3 max-w-xl text-[17px] text-ink-2">
-          Short lessons, one step at a time, on what the NTSA test asks. Based
-          on the NTSA Learner Driver Handbook.
-        </p>
-        {next ? (
-          <Button asChild variant="rush" size="lg" className="mt-5">
-            <Link prefetch={linkPrefetch()} to={next.href}>
-              <Icon icon={PlayIcon} size={18} />
-              {next.kind === "road_test"
-                ? `Road test: ${next.chapter.title}`
-                : `${next.kind === "lesson" && next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`}
-            </Link>
-          </Button>
-        ) : null}
+      <main className="mx-auto grid w-full max-w-5xl gap-x-12 px-4 pt-8 pb-24 text-ink lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:px-9">
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+            Course
+          </p>
+          <h1 className="m-0 mt-1 font-display text-[clamp(32px,6vw,44px)] leading-tight font-semibold">
+            {THEORY_COURSE.title}
+          </h1>
+          <p className="m-0 mt-3 max-w-xl text-[17px] text-ink-2">
+            Short lessons, one step at a time, on what the NTSA test asks. Based
+            on the NTSA Learner Driver Handbook.
+          </p>
+          <div className="mt-5">
+            <p className="m-0 mb-1.5 text-[13px] font-semibold text-ink-2">
+              {done} of {total} lessons done
+            </p>
+            <Progress
+              value={(done / Math.max(1, total)) * 100}
+              tone="green"
+              showTicks={false}
+              className="h-2 max-w-xs"
+            />
+          </div>
+          {next ? (
+            <Button
+              asChild
+              variant="rush"
+              size="lg"
+              className="mt-5 w-full sm:w-auto"
+            >
+              <Link prefetch={linkPrefetch()} to={next.href}>
+                <Icon icon={PlayIcon} size={18} />
+                {next.kind === "road_test"
+                  ? `Road test: ${next.chapter.title}`
+                  : `${next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`}
+              </Link>
+            </Button>
+          ) : null}
+          <PracticeCards className="mt-6 lg:grid-cols-1" />
+          <SponsorCredit
+            sponsor={sponsor}
+            lead="Car by"
+            place="path"
+            className="mt-6 text-ink-2"
+          />
+        </div>
 
-        <PracticeCards />
-
-        <div className="mt-10">
-          <TheoryPath chapters={THEORY_COURSE.chapters} stops={stops} />
+        <div className="mt-8 lg:mt-0">
+          <TheoryRoad
+            chapters={THEORY_COURSE.chapters}
+            stops={stops}
+            ready={ready}
+            follow
+          />
+          <p className="m-0 mt-2 text-center text-[13px] text-ink-3">
+            More chapters are on the way.
+          </p>
         </div>
       </main>
     </>

@@ -8,7 +8,7 @@ import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, PlayIcon } from "~/components/brand/icons";
-import { TheoryPath } from "~/components/lesson/theory-path";
+import { TheoryRoad } from "~/components/lesson/road/theory-road";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { THEORY_COURSE, THEORY_PATH } from "~/content/theory/course";
@@ -20,7 +20,7 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { PracticeCards } from "../lesson/practice-cards";
 
 export function HomeTheory() {
-  const { stops, next, done, total } = useTheoryProgress();
+  const { ready, stops, next, done, total } = useTheoryProgress();
   const session = useSession();
   const name =
     session.status === "signed-in" ? whoIs(session.user).firstName : null;
@@ -75,7 +75,12 @@ export function HomeTheory() {
             />
           </div>
         </div>
-        <TheoryPath chapters={THEORY_COURSE.chapters} stops={stops} compact />
+        <TheoryRoad
+          chapters={THEORY_COURSE.chapters}
+          stops={stops}
+          ready={ready}
+          compact
+        />
         <Button asChild variant="quiet-rush" className="justify-self-center">
           <Link prefetch={linkPrefetch()} to={THEORY_PATH}>
             The whole course
