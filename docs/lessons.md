@@ -331,23 +331,33 @@ With theory on (owner, 2026-12-01):
   follow. A learner who has only played the board keeps it first, with
   theory offered under it.
 - **The road** (`app/components/lesson/road/theory-road.tsx`) is the course
-  seen from above, like the board: asphalt with yellow edge lines and a
-  broken white centre line, each chapter under a green gantry, lessons as
-  stops beside the road, the road test on a chequered band at the end. Its
-  geometry is pure and tested (`app/lib/lesson/road.ts`). Home shows the
-  current chapter; `/theory` shows them all (beside Continue on a wide
-  screen). Where a learner is comes from `app/lib/lesson/course-progress.ts`.
-- **The car** (`road/livery-car.tsx`) wears the livery of the school on the
-  board this visit (its body colour, brand stripes, its name board on the
-  roof, L plates). It is parked at the learner's stop; after a lesson's
-  Continue it drives to the next one (`road/use-car-drive.ts`), the page
-  following, and that stop opens. Crossing into a new chapter throws
-  confetti. Where the car was last seen is kept on the phone only.
-- **The scene** on `/theory`: the road starts under a skyline
-  (`road/horizon.tsx`, day and night with the theme) and runs over green
-  ground; a stop is a raised pad with its name on a card; the road ends at
-  road works where the written chapters stop. Home's small road has none of
-  it. All of it is SVG and CSS: no picture is downloaded for the scene.
+  seen from above, in the Model Town Board's own paint: black tar with
+  yellow edges and a broken white centre line on the board's green, each
+  chapter under a green gantry, lessons as stops beside the road, the road
+  test on a chequered band at the end, road works where the written
+  chapters stop. Its geometry is pure and tested (`app/lib/lesson/road.ts`).
+  Home shows the current chapter; `/theory` shows them all (beside Continue
+  on a wide screen). Where a learner is comes from
+  `app/lib/lesson/course-progress.ts`. All of it is SVG, CSS and one small
+  picture of the car.
+- **How it is used** follows level maps in games, read up on 2026-12-01
+  (Duolingo's own posts on its path, at
+  blog.duolingo.com/new-duolingo-home-screen-design, and Mimo's on its
+  path): tapping a stop opens a small card with its name and one button,
+  rather than starting it at once; the page opens at the learner's car; a
+  "My car" button brings them back when they scroll away; a chip says which
+  chapter is on screen; only the stop to play and the car move; a done stop
+  turns green, keeps its stars and can be played again. Stops are 56px and
+  more (Android asks 48, Apple 44).
+- **The car** (`road/livery-car.tsx`) is the board's own saloon, a picture of
+  the real model from straight above (`npm run build:lesson-sprites`), in
+  the body colour of the school on the board this visit, with the school's
+  colour along its sides, its name board on the roof and L plates. It is
+  parked at the learner's stop; after a lesson's Continue it drives to the
+  next one (`road/use-car-drive.ts`), the page following, and that stop's
+  card opens. Crossing into a new chapter throws confetti. Where the car was
+  last seen is kept on the phone only. (A school's wrap is not on it yet:
+  that needs a picture from above made with each livery.)
 - **The school on the road**: the school whose car it is has a billboard
   beside every chapter's sign (`road/school-billboard.tsx`: its logo, its
   colour, "Book lessons" to its site) and a card with its real car

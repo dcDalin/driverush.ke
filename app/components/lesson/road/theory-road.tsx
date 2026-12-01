@@ -1,18 +1,29 @@
 /**
- * The theory course as a road, seen from above like the Model Town Board:
- * asphalt with Kenya's yellow edge lines and a broken white centre line,
- * winding down the page from stop to stop. Each chapter starts under a
- * green gantry sign; each lesson is a stop beside the road; each chapter
- * ends at its road test, on a chequered band, where its plate is earned.
+ * The theory course as a road, in the Model Town Board's own paint: black
+ * tar with yellow edges and a broken white centre line, on the board's
+ * green, winding down the page from stop to stop. Each chapter starts
+ * under a green gantry sign; each lesson is a stop beside the road; each
+ * chapter ends at its road test, on a chequered band, where its plate is
+ * earned.
  *
- * A car in a driving school's livery (the school on the board this visit)
- * is parked at the learner's stop. When they come back having finished
- * something, it drives to the next stop (`use-car-drive.ts`), the page
- * following it, and the stop it reaches opens. Crossing into a new chapter
- * throws confetti.
+ * The car is the board's own saloon in the colour of the driving school on
+ * the board this visit (`livery-car.tsx`). It is parked at the learner's
+ * stop. When they come back having finished something, it drives to the
+ * next stop (`use-car-drive.ts`), the page following it, and the stop it
+ * reaches opens. Crossing into a new chapter throws confetti.
+ *
+ * How it is used follows what level maps in games do (Duolingo's path
+ * above all; sources in `docs/lessons.md`):
+ * - tapping a stop opens a small card with its name and one button, rather
+ *   than starting it at once;
+ * - the page opens at the learner's car, and a "My car" button brings them
+ *   back when they scroll away;
+ * - one chip says which chapter is on screen;
+ * - only the stop to play and the car move; a done stop is green, with its
+ *   stars, and can be played again.
  *
  * The drawing is SVG; the stops, signs and labels are HTML over it (real
- * links, real text), placed in the road's units (`theory-road.css`).
+ * buttons, real text), placed in the road's units (`theory-road.css`).
  * `compact` draws only the learner's chapter (home).
  */
 import "./theory-road.css";
@@ -24,11 +35,19 @@ import { CelebrationConfetti } from "~/components/brand/celebration-confetti";
 import { Icon } from "~/components/brand/icon";
 import {
   CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
   LockIcon,
   PlayIcon,
   StarIcon,
 } from "~/components/brand/icons";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
+import { Button } from "~/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "~/components/ui/popover";
 import { roadTestId, type TheoryChapter } from "~/content/theory/course";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import type { Stop } from "~/lib/lesson/course-progress";
@@ -44,7 +63,6 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
 import { ChapterPlate } from "../chapter-plate";
-import { HORIZON, Horizon, NearHill } from "./horizon";
 import { CAR, LiveryCar } from "./livery-car";
 import { SchoolBillboard } from "./school-billboard";
 import { useCarDrive } from "./use-car-drive";
@@ -80,9 +98,8 @@ export function TheoryRoad({
     const starts = drawn.flatMap((s, i) =>
       i === 0 || drawn[i - 1]!.chapter.id !== s.chapter.id ? [i] : [],
     );
-    // The whole course has its horizon; a single chapter (home) does not.
-    return layoutRoad(drawn.length, starts, compact ? 0 : HORIZON);
-  }, [drawn, compact]);
+    return layoutRoad(drawn.length, starts);
+  }, [drawn]);
   const ids = drawn.map(stopId);
   const nextAt = drawn.findIndex((s) => s.state === "next");
   const target = nextAt === -1 ? drawn.length - 1 : nextAt;
@@ -116,8 +133,81 @@ export function TheoryRoad({
     return () => window.clearTimeout(timer);
   }, [party]);
 
+  // The page opens at the learner's car (unless the car is about to drive
+  // there, which the page follows by itself).
+  const stopRefs = React.useRef<(HTMLLIElement | null)[]>([]);
+  const driving = React.useRef(false);
+  React.useEffect(() => {
+    driving.current = drive.driving;
+  }, [drive.driving]);
+  const opened = React.useRef(false);
+  React.useEffect(() => {
+    if (!follow || !ready || opened.current) return;
+    opened.current = true;
+    const timer = window.setTimeout(() => {
+      const el = stopRefs.current[target];
+      if (!el || driving.current) return;
+      const box = el.getBoundingClientRect();
+      if (box.top < 96 || box.bottom > window.innerHeight - 96) {
+        el.scrollIntoView({ block: "center", behavior: "auto" });
+      }
+    }, 140);
+    return () => window.clearTimeout(timer);
+  }, [follow, ready, target]);
+
+  // Scrolled away from the car: which way it is, for the button back; and
+  // the chapter on screen, for the chip.
+  const [away, setAway] = React.useState<"above" | "below" | null>(null);
+  const [onScreen, setOnScreen] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    if (!follow) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const el = stopRefs.current[target];
+      const box = el?.getBoundingClientRect();
+      setAway(
+        !box
+          ? null
+          : box.bottom < 90
+            ? "above"
+            : box.top > window.innerHeight - 90
+              ? "below"
+              : null,
+      );
+      const area = frameRef.current?.getBoundingClientRect();
+      if (!area || area.height === 0) return;
+      // The road unit under a third of the way down the screen.
+      const y =
+        ((window.innerHeight * 0.33 - area.top) / area.height) * road.height;
+      let chapter: number | null = null;
+      road.stops.forEach((stop, i) => {
+        if (stop.gateY !== undefined && stop.gateY + 40 < y) chapter = i;
+      });
+      setOnScreen(y > road.height ? null : chapter);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [follow, target, road]);
+
   if (drawn.length === 0) return null;
   const parked = poseAtStop(road, target);
+  const chip = onScreen === null ? undefined : drawn[onScreen]?.chapter;
+  const chipDone = chip
+    ? drawn.filter(
+        (s) =>
+          s.chapter.id === chip.id && s.kind === "lesson" && s.state === "done",
+      ).length
+    : 0;
   const half = ROAD.roadWidth / 2;
 
   return (
@@ -126,7 +216,7 @@ export function TheoryRoad({
       className={cn(
         "theory-road relative mx-auto w-full max-w-[30rem]",
         !compact &&
-          "road-scene overflow-hidden rounded-[22px] border border-line",
+          "road-scene overflow-clip rounded-[22px] border border-line",
       )}
       style={{ aspectRatio: `${ROAD.width} / ${road.height}` }}
     >
@@ -146,7 +236,6 @@ export function TheoryRoad({
           compact && "theory-road-art",
         )}
       >
-        {compact ? null : <Horizon />}
         {/* Trees by the road, from above: where there is room. */}
         {road.stops.map((stop, i) => (
           <Trees
@@ -157,30 +246,25 @@ export function TheoryRoad({
           />
         ))}
 
-        {/* Verge, shoulder, asphalt, yellow edge lines, white centre line. */}
+        {/* The board's road: a darker verge, the yellow edges, the tar and
+            its broken white centre line. */}
         <g fill="none" strokeLinecap="butt" strokeLinejoin="round">
           <path
             d={road.path}
-            strokeWidth={ROAD.roadWidth + 46}
-            className="stroke-kenya-green/10"
+            strokeWidth={ROAD.roadWidth + 22}
+            stroke="#126b27"
           />
-          <path
-            d={road.path}
-            strokeWidth={ROAD.roadWidth + 9}
-            className="stroke-[#c8ccd2] dark:stroke-[#1c1f25]"
-          />
-          <path d={road.path} strokeWidth={ROAD.roadWidth} stroke="#f4c20d" />
+          <path d={road.path} strokeWidth={ROAD.roadWidth} stroke="#e6b01c" />
           <path
             d={road.path}
             strokeWidth={ROAD.roadWidth - 5}
-            className="stroke-[#3a3d45] dark:stroke-[#2b2e36]"
+            stroke="#17181a"
           />
           <path
             d={road.path}
-            strokeWidth={2}
+            strokeWidth={2.2}
             strokeDasharray="13 13"
-            stroke="#f4f4f4"
-            opacity={0.92}
+            stroke="#f4f4ee"
           />
         </g>
 
@@ -201,8 +285,7 @@ export function TheoryRoad({
               y={stop.y + CAR.length / 2 + 6}
               width={half - 5}
               height={3.5}
-              fill="#f4f4f4"
-              opacity={0.92}
+              fill="#f4f4ee"
             />
           ),
         )}
@@ -239,10 +322,7 @@ export function TheoryRoad({
         {/* The road comes over the near hill, and ends at a barrier while
             the chapters after it are written. */}
         {compact ? null : (
-          <>
-            <NearHill />
-            <RoadWorks x={road.stops.at(-1)!.x} y={road.height - 62} />
-          </>
+          <RoadWorks x={road.stops.at(-1)!.x} y={road.height - 62} />
         )}
 
         {/* The car. */}
@@ -341,12 +421,52 @@ export function TheoryRoad({
         </p>
       )}
 
+      {/* Which chapter is on screen, once its own sign has gone by. */}
+      {follow && chip ? (
+        <p
+          key={chip.id}
+          className="road-chip dr-rise m-0 flex items-center gap-2 rounded-full bg-ink/90 py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold text-paper shadow-md backdrop-blur"
+        >
+          <span className="grid size-6 place-items-center rounded-full bg-kenya-green text-[12px] font-bold text-kenya-green-foreground">
+            {chip.n}
+          </span>
+          {chip.title}
+          <span className="text-paper/65">
+            {chipDone}/{chip.lessons.length}
+          </span>
+        </p>
+      ) : null}
+
+      {/* Scrolled away from the car: one tap back to it. */}
+      {follow && away ? (
+        <Button
+          type="button"
+          variant="ink"
+          onClick={() =>
+            stopRefs.current[target]?.scrollIntoView({
+              block: "center",
+              behavior: "smooth",
+            })
+          }
+          className="road-back dr-pop fixed right-4 z-30 h-12 rounded-full pr-5 pl-4 shadow-lg"
+        >
+          <Icon
+            icon={away === "above" ? ChevronUpIcon : ChevronDownIcon}
+            size={20}
+          />
+          My car
+        </Button>
+      ) : null}
+
       <ol className="m-0 list-none p-0">
         {drawn.map((stop, i) => {
           const at = road.stops[i]!;
           return (
             <li
               key={ids[i]}
+              ref={(el) => {
+                stopRefs.current[i] = el;
+              }}
               className="road-stop"
               data-side={at.side}
               data-kind={stop.kind}
@@ -404,50 +524,131 @@ function StopNode({
       ? () => warmLessonWhole(stop.lesson.file)
       : undefined;
 
+  // A stop opens a small card, with its one button; the stop the car has
+  // just pulled up at opens by itself.
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (arrived) setOpen(true);
+  }, [arrived]);
+  const playing = stop.kind === "lesson" && stop.inProgress;
+  const cta =
+    stop.kind === "road_test"
+      ? done
+        ? "Take it again"
+        : "Take the road test"
+      : done
+        ? "Play it again"
+        : playing
+          ? "Continue"
+          : "Start";
+  const status =
+    stop.kind === "road_test"
+      ? done
+        ? `Passed${stop.best !== null ? `, best ${stop.best}%` : ""}. The plate is yours.`
+        : `10 questions from the chapter. 8 right first time earns the plate${stop.best !== null ? ` (best so far ${stop.best}%)` : ""}.`
+      : walled
+        ? "This lesson needs a pass."
+        : done
+          ? "Done. Play it again to earn more stars."
+          : playing
+            ? "You are part of the way through."
+            : next
+              ? "Up next: about 5 minutes."
+              : "About 5 minutes. You can take it early.";
+
   return (
     <>
-      <Link
-        prefetch={linkPrefetch()}
-        to={stop.href}
-        // The route's code comes with `prefetch`; the lesson's own chunk
-        // is asked for here, as the finger lands.
-        onPointerEnter={warm}
-        onFocus={warm}
-        onTouchStart={warm}
-        aria-label={`${title}${done ? ", done" : ""}${walled ? ", needs a pass" : ""}`}
-        aria-current={next ? "step" : undefined}
-        data-state={done ? "done" : next ? "next" : "todo"}
-        className={cn(
-          "relative grid shrink-0 place-items-center outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rush",
-          arrived && "road-arrived",
-          stop.kind === "road_test"
-            ? "rounded-[10px]"
-            : cn(
-                "road-pad size-14 rounded-full text-[17px] font-bold",
-                done && "bg-kenya-green text-kenya-green-foreground",
-                next && "size-16 bg-rush text-primary-foreground",
-                !done && !next && "bg-surface text-ink-3",
-              ),
-        )}
-      >
-        {stop.kind === "road_test" ? (
-          <ChapterPlate
-            n={stop.chapter.n}
-            dim={!done}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            // The lesson's own chunk is asked for as the finger lands.
+            onPointerEnter={warm}
+            onFocus={warm}
+            onTouchStart={warm}
+            aria-label={`${title}${done ? ", done" : ""}${walled ? ", needs a pass" : ""}`}
+            aria-current={next ? "step" : undefined}
+            data-state={done ? "done" : next ? "next" : "todo"}
             className={cn(
-              next && "road-next border-solid border-rush text-ink",
+              "relative grid h-auto shrink-0 place-items-center p-0 outline-none hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white",
+              arrived && "road-arrived",
+              stop.kind === "road_test"
+                ? "rounded-[10px]!"
+                : cn(
+                    "road-pad size-14 rounded-full! text-[18px] font-bold",
+                    done &&
+                      "bg-kenya-green text-kenya-green-foreground hover:bg-kenya-green",
+                    next &&
+                      "size-16 bg-rush text-primary-foreground hover:bg-rush",
+                    !done && !next && "bg-surface text-ink-2 hover:bg-surface",
+                  ),
             )}
-          />
-        ) : walled ? (
-          <Icon icon={LockIcon} size={20} />
-        ) : done ? (
-          <Icon icon={CheckIcon} size={24} />
-        ) : next ? (
-          <Icon icon={PlayIcon} size={24} />
-        ) : (
-          n
-        )}
-      </Link>
+          >
+            {stop.kind === "road_test" ? (
+              <ChapterPlate
+                n={stop.chapter.n}
+                dim={!done}
+                className={cn(
+                  "bg-surface",
+                  next && "road-next border-solid border-rush text-ink",
+                )}
+              />
+            ) : walled ? (
+              <Icon icon={LockIcon} size={22} />
+            ) : done ? (
+              <Icon icon={CheckIcon} size={26} />
+            ) : next ? (
+              <Icon icon={PlayIcon} size={26} />
+            ) : (
+              n
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="bottom"
+          sideOffset={10}
+          collisionPadding={12}
+          className="flex w-[min(19rem,calc(100vw-2rem))] flex-col gap-2.5 rounded-soft p-4"
+        >
+          <p className="m-0 text-[12px] font-bold tracking-wide text-ink-2 uppercase">
+            Chapter {stop.chapter.n}
+            {stop.kind === "lesson" ? ` · Lesson ${n}` : " · Road test"}
+          </p>
+          <p className="m-0 font-display text-[21px] leading-tight font-semibold text-ink">
+            {stop.kind === "lesson"
+              ? title
+              : `Road test: ${stop.chapter.title}`}
+          </p>
+          {stop.kind === "lesson" && stop.stars > 0 ? (
+            <span
+              className="flex gap-1 text-kenya-gold"
+              aria-label={`${stop.stars} of 3 stars`}
+            >
+              {[1, 2, 3].map((k) => (
+                <Icon
+                  key={k}
+                  icon={StarIcon}
+                  size={18}
+                  className={k <= stop.stars ? "" : "opacity-25"}
+                />
+              ))}
+            </span>
+          ) : null}
+          <p className="m-0 text-[14.5px] leading-snug text-ink-2">{status}</p>
+          <Button
+            asChild
+            size="lg"
+            variant={done ? "paper" : "rush"}
+            className="mt-1 w-full"
+          >
+            <Link prefetch={linkPrefetch()} to={stop.href}>
+              {done ? null : <Icon icon={PlayIcon} size={18} />}
+              {cta}
+            </Link>
+          </Button>
+        </PopoverContent>
+      </Popover>
       <span className="road-label flex min-w-0 flex-col gap-1 rounded-[10px] border border-line bg-surface/95 px-2.5 py-1.5 shadow-xs">
         {next ? (
           <span className="dr-pop w-fit rounded-[5px] bg-ink px-2 py-0.5 text-[10.5px] font-bold tracking-[0.12em] text-paper uppercase [[data-side=right]_&]:self-end">
@@ -560,13 +761,19 @@ function Trees({ x, y, seed }: { x: number; y: number; seed: number }) {
         const size = Math.round(9 + r(k + 9) * 8);
         return (
           <g key={k}>
-            <circle cx={cx + 2} cy={cy + 3} r={size} className="fill-ink/8" />
-            <circle cx={cx} cy={cy} r={size} className="fill-kenya-green/35" />
+            <circle cx={cx + 2} cy={cy + 3} r={size} fill="#0a3f17" />
+            <circle cx={cx} cy={cy} r={size} fill="#0f5a21" />
             <circle
-              cx={cx - size * 0.25}
-              cy={cy - size * 0.25}
-              r={size * 0.55}
-              className="fill-kenya-green/30"
+              cx={cx - size * 0.22}
+              cy={cy - size * 0.22}
+              r={size * 0.62}
+              fill="#14702a"
+            />
+            <circle
+              cx={cx - size * 0.36}
+              cy={cy - size * 0.36}
+              r={size * 0.28}
+              fill="#1c8a37"
             />
           </g>
         );

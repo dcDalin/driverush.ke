@@ -73,10 +73,13 @@ export default function TheoryPage() {
           <h1 className="m-0 mt-1 font-display text-[clamp(32px,6vw,44px)] leading-tight font-semibold">
             {THEORY_COURSE.title}
           </h1>
-          <p className="m-0 mt-3 max-w-xl text-[17px] text-ink-2">
-            Short lessons, one step at a time, on what the NTSA test asks. Based
-            on the NTSA Learner Driver Handbook.
-          </p>
+          {/* Said once: a learner who has begun came for the road. */}
+          {done === 0 ? (
+            <p className="m-0 mt-3 max-w-xl text-[17px] text-ink-2">
+              Short lessons, one step at a time, on what the NTSA test asks.
+              Based on the NTSA Learner Driver Handbook.
+            </p>
+          ) : null}
           <div className="mt-5">
             <ProgressRing
               done={done}

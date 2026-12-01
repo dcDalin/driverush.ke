@@ -127,12 +127,30 @@
   }
 }
 
-/* The whole course's road sits in a scene: grass by day, dusk at night. */
+/* The whole course's road lies on the Model Town Board's green, by day
+   and by night: the board is paint, and paint does not change. */
 .road-scene {
-  background: #dfecd0;
+  background: #177a2e;
 }
-:where(.dark) .road-scene {
-  background: #0e1a13;
+
+/* Which chapter is on screen: it rides down the page with the reader. */
+.road-chip {
+  position: sticky;
+  top: 88px;
+  z-index: 20;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 12px 0 0 12px;
+}
+
+/* The button back to the car sits clear of the tab bar. */
+.road-back {
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .road-back {
+    bottom: 2rem;
+  }
 }
 
 /* A lesson's pad: raised off the ground, pressed when tapped. */

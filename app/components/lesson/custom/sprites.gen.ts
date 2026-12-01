@@ -12,6 +12,13 @@ export const SPRITES = {
     w: 44,
     h: 26.4,
   },
+  "saloon-white": {
+    src: "/assets/lesson/vehicles/saloon-white.webp?v=51e3785c",
+    length: 34,
+    breadth: 16.4,
+    w: 44,
+    h: 26.4,
+  },
   "car-silver": {
     src: "/assets/lesson/vehicles/car-silver.webp?v=1b686664",
     length: 34.4,

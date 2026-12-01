@@ -54,6 +54,8 @@ const MAX_ATTEMPTS = 4;
  */
 const SPRITES = [
   { name: "you", car: "saloon", base: "e89a00" },
+  // White, for the course road: it is tinted there to a school's own colour.
+  { name: "saloon-white", car: "saloon", base: "f7f7f4" },
   { name: "car-silver", car: "hatchback", base: "c3c8cf" },
   { name: "car-white", car: "wagon", base: "f1f1ec" },
   { name: "car-blue", car: "crossover", base: "23508f" },
