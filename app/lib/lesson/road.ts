@@ -78,11 +78,14 @@ function curvePoint(p: Extract<Piece, { kind: "curve" }>, t: number): Point {
 
 /**
  * Lays out a road through `count` stops. `chapterStarts` are the indexes of
- * each chapter's first stop (0 is always one).
+ * each chapter's first stop (0 is always one). With a `horizon`, the road
+ * starts that much further down (the first gantry and stop with it).
  */
 export function layoutRoad(
   count: number,
   chapterStarts: readonly number[],
+  /** Extra room above the road, for a horizon drawn there. */
+  horizon = 0,
 ): Road {
   const starts = new Set([0, ...chapterStarts]);
   const stops: RoadStop[] = [];
@@ -91,7 +94,7 @@ export function layoutRoad(
     const side = i % 2 === 0 ? "left" : "right";
     if (starts.has(i)) {
       // Room for the gantry: the first stop's is the top margin.
-      y += i === 0 ? ROAD.top : ROAD.step + ROAD.gate;
+      y += i === 0 ? ROAD.top + horizon : ROAD.step + ROAD.gate;
       stops.push({
         x: ROAD[side],
         y,
@@ -110,7 +113,7 @@ export function layoutRoad(
   const pieces: Piece[] = [];
   const first = stops[0];
   if (first) {
-    pieces.push({ kind: "line", from: { x: first.x, y: 0 }, to: first });
+    pieces.push({ kind: "line", from: { x: first.x, y: horizon }, to: first });
   }
   for (let i = 1; i < stops.length; i += 1) {
     const from = stops[i - 1]!;

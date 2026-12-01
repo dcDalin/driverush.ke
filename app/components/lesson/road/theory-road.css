@@ -57,6 +57,19 @@
   text-align: right;
 }
 
+/* On a phone a road test's plate and its label do not fit side by side:
+   the label goes under the plate. */
+@container (max-width: 440px) {
+  .road-stop[data-kind="road_test"] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .road-stop[data-kind="road_test"][data-side="right"] {
+    align-items: flex-end;
+  }
+}
+
 /* A chapter's gantry: a green sign over the road. */
 .road-gantry {
   position: absolute;
@@ -110,6 +123,91 @@
   .road-next,
   .road-arrived,
   .road-car-parked .road-car-lights {
+    animation: none;
+  }
+}
+
+/* The whole course's road sits in a scene: grass by day, dusk at night. */
+.road-scene {
+  background: #dfecd0;
+}
+:where(.dark) .road-scene {
+  background: #0e1a13;
+}
+
+/* A lesson's pad: raised off the ground, pressed when tapped. */
+.road-pad {
+  --pad-edge: color-mix(in srgb, var(--color-line, #cfd3d8) 70%, #6b7078);
+  box-shadow:
+    0 5px 0 var(--pad-edge),
+    0 12px 14px -6px rgb(0 0 0 / 0.35);
+  transition:
+    transform 120ms var(--ease-snap, ease-out),
+    box-shadow 120ms var(--ease-snap, ease-out);
+}
+.road-pad[data-state="done"] {
+  --pad-edge: color-mix(in srgb, var(--kenya-green) 62%, #000);
+}
+.road-pad[data-state="next"] {
+  --pad-edge: color-mix(in srgb, var(--rush) 62%, #000);
+  animation: road-pad-next 2.4s ease-in-out infinite;
+}
+.road-pad:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 var(--pad-edge),
+    0 4px 6px -4px rgb(0 0 0 / 0.35);
+}
+@keyframes road-pad-next {
+  0%,
+  100% {
+    box-shadow:
+      0 5px 0 var(--pad-edge),
+      0 12px 14px -6px rgb(0 0 0 / 0.35),
+      0 0 0 0 color-mix(in srgb, var(--rush) 40%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 5px 0 var(--pad-edge),
+      0 12px 14px -6px rgb(0 0 0 / 0.35),
+      0 0 0 11px color-mix(in srgb, var(--rush) 0%, transparent);
+  }
+}
+
+/* A school's billboard, on its two posts. */
+.road-billboard {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: calc(var(--u) * 100);
+  min-width: 96px;
+  overflow: visible;
+}
+.road-billboard::before,
+.road-billboard::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  width: 4px;
+  height: 12px;
+  background: #7b8088;
+  border-radius: 0 0 2px 2px;
+}
+.road-billboard::before {
+  left: 18%;
+}
+.road-billboard::after {
+  right: 18%;
+}
+
+/* The note where the road stops for now. */
+.road-end {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road-pad[data-state="next"] {
     animation: none;
   }
 }

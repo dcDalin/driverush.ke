@@ -47,6 +47,21 @@ describe("the road's layout", () => {
   });
 });
 
+describe("a road under a horizon", () => {
+  it("starts at the horizon, with everything else as far down", () => {
+    const plain = layoutRoad(3, [0]);
+    const scenic = layoutRoad(3, [0], 100);
+    expect(scenic.path.startsWith("M 112 100")).toBe(true);
+    expect(scenic.stops[0]!.y).toBe(plain.stops[0]!.y + 100);
+    expect(scenic.stops[0]!.gateY).toBe(plain.stops[0]!.gateY! + 100);
+    expect(scenic.height).toBe(plain.height + 100);
+    // The drive from stop to stop is the same length.
+    expect(scenic.stopAt[1]! - scenic.stopAt[0]!).toBeCloseTo(
+      plain.stopAt[1]! - plain.stopAt[0]!,
+    );
+  });
+});
+
 describe("a car on the road", () => {
   const road = layoutRoad(4, [0]);
 

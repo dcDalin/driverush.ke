@@ -43,7 +43,9 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
 import { ChapterPlate } from "../chapter-plate";
+import { HORIZON, Horizon, NearHill } from "./horizon";
 import { CAR, LiveryCar } from "./livery-car";
+import { SchoolBillboard } from "./school-billboard";
 import { useCarDrive } from "./use-car-drive";
 
 const stopId = (stop: Stop) =>
@@ -77,8 +79,9 @@ export function TheoryRoad({
     const starts = drawn.flatMap((s, i) =>
       i === 0 || drawn[i - 1]!.chapter.id !== s.chapter.id ? [i] : [],
     );
-    return layoutRoad(drawn.length, starts);
-  }, [drawn]);
+    // The whole course has its horizon; a single chapter (home) does not.
+    return layoutRoad(drawn.length, starts, compact ? 0 : HORIZON);
+  }, [drawn, compact]);
   const ids = drawn.map(stopId);
   const nextAt = drawn.findIndex((s) => s.state === "next");
   const target = nextAt === -1 ? drawn.length - 1 : nextAt;
@@ -119,7 +122,11 @@ export function TheoryRoad({
   return (
     <div
       ref={frameRef}
-      className="theory-road relative mx-auto w-full max-w-[30rem]"
+      className={cn(
+        "theory-road relative mx-auto w-full max-w-[30rem]",
+        !compact &&
+          "road-scene overflow-hidden rounded-[22px] border border-line",
+      )}
       style={{ aspectRatio: `${ROAD.width} / ${road.height}` }}
     >
       {party ? (
@@ -133,8 +140,12 @@ export function TheoryRoad({
       <svg
         aria-hidden
         viewBox={`0 0 ${ROAD.width} ${road.height}`}
-        className="theory-road-art absolute inset-0 h-full w-full"
+        className={cn(
+          "absolute inset-0 h-full w-full",
+          compact && "theory-road-art",
+        )}
       >
+        {compact ? null : <Horizon />}
         {/* Trees by the road, from above: where there is room. */}
         {road.stops.map((stop, i) => (
           <Trees
@@ -224,6 +235,15 @@ export function TheoryRoad({
           ),
         )}
 
+        {/* The road comes over the near hill, and ends at a barrier while
+            the chapters after it are written. */}
+        {compact ? null : (
+          <>
+            <NearHill />
+            <RoadWorks x={road.stops.at(-1)!.x} y={road.height - 62} />
+          </>
+        )}
+
         {/* The car. */}
         <g
           ref={carRef}
@@ -291,6 +311,35 @@ export function TheoryRoad({
         );
       })}
 
+      {/* The school's billboard, once a chapter: beside the chapter's sign,
+          on the side the road leaves empty (stops and labels are below). */}
+      {sponsor
+        ? road.stops.map((stop, i) =>
+            stop.gateY === undefined ? null : (
+              <SchoolBillboard
+                key={i}
+                sponsor={sponsor}
+                style={{
+                  left: pct(stop.side === "left" ? 290 : 70, ROAD.width),
+                  top: pct(stop.gateY - 20, road.height),
+                }}
+              />
+            ),
+          )
+        : null}
+
+      {compact ? null : (
+        <p
+          className="road-end m-0 rounded-[6px] bg-surface/95 px-2.5 py-1 text-center text-[12px] font-semibold text-ink-2 shadow-xs"
+          style={{
+            left: pct(road.stops.at(-1)!.x, ROAD.width),
+            top: pct(road.height - 30, road.height),
+          }}
+        >
+          More chapters are on the way
+        </p>
+      )}
+
       <ol className="m-0 list-none p-0">
         {drawn.map((stop, i) => {
           const at = road.stops[i]!;
@@ -299,6 +348,7 @@ export function TheoryRoad({
               key={ids[i]}
               className="road-stop"
               data-side={at.side}
+              data-kind={stop.kind}
               style={{
                 left: pct(at.x, ROAD.width),
                 top: pct(at.y, road.height),
@@ -355,18 +405,17 @@ function StopNode({
         to={stop.href}
         aria-label={`${title}${done ? ", done" : ""}${walled ? ", needs a pass" : ""}`}
         aria-current={next ? "step" : undefined}
+        data-state={done ? "done" : next ? "next" : "todo"}
         className={cn(
-          "relative grid shrink-0 place-items-center transition-transform duration-150 ease-snap outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rush active:scale-95",
+          "relative grid shrink-0 place-items-center outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rush",
           arrived && "road-arrived",
           stop.kind === "road_test"
             ? "rounded-[10px]"
             : cn(
-                "size-14 rounded-full border-[3px] text-[17px] font-bold shadow-sm",
-                done &&
-                  "border-kenya-green bg-kenya-green text-kenya-green-foreground",
-                next &&
-                  "road-next size-16 border-rush bg-rush text-primary-foreground",
-                !done && !next && "border-line bg-surface text-ink-3",
+                "road-pad size-14 rounded-full text-[17px] font-bold",
+                done && "bg-kenya-green text-kenya-green-foreground",
+                next && "size-16 bg-rush text-primary-foreground",
+                !done && !next && "bg-surface text-ink-3",
               ),
         )}
       >
@@ -388,9 +437,9 @@ function StopNode({
           n
         )}
       </Link>
-      <span className="flex min-w-0 flex-col gap-1">
+      <span className="road-label flex min-w-0 flex-col gap-1 rounded-[10px] border border-line bg-surface/95 px-2.5 py-1.5 shadow-xs">
         {next ? (
-          <span className="dr-pop self-[inherit] w-fit rounded-[5px] bg-ink px-2 py-0.5 text-[10.5px] font-bold tracking-[0.12em] text-paper uppercase [[data-side=right]_&]:self-end">
+          <span className="dr-pop w-fit rounded-[5px] bg-ink px-2 py-0.5 text-[10.5px] font-bold tracking-[0.12em] text-paper uppercase [[data-side=right]_&]:self-end">
             {stop.kind === "lesson" && stop.inProgress ? "Continue" : "Start"}
           </span>
         ) : null}
@@ -427,6 +476,27 @@ function StopNode({
         ) : null}
       </span>
     </>
+  );
+}
+
+/** A red and white barrier across the road: it is still being built. */
+function RoadWorks({ x, y }: { x: number; y: number }) {
+  const w = ROAD.roadWidth + 10;
+  const stripes = 7;
+  return (
+    <g transform={`translate(${x - w / 2} ${y})`}>
+      <rect x={3} y={6} width={3} height={12} rx={1} fill="#6b7078" />
+      <rect x={w - 6} y={6} width={3} height={12} rx={1} fill="#6b7078" />
+      <rect width={w} height={9} rx={2} fill="#fff" />
+      {Array.from({ length: stripes }, (_, k) => (
+        <path
+          key={k}
+          d={`M ${(k * w) / stripes + 2} 9 l 5 -9 h ${w / stripes / 2} l -5 9 z`}
+          fill="#e5243b"
+        />
+      ))}
+      <rect width={w} height={9} rx={2} fill="none" stroke="#00000022" />
+    </g>
   );
 }
 

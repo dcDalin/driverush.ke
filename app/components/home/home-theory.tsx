@@ -6,6 +6,7 @@
  */
 import { Link } from "react-router";
 
+import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, PlayIcon } from "~/components/brand/icons";
 import { TheoryRoad } from "~/components/lesson/road/theory-road";
@@ -14,6 +15,7 @@ import { Progress } from "~/components/ui/progress";
 import { THEORY_COURSE, THEORY_PATH } from "~/content/theory/course";
 import { useSession } from "~/lib/auth/session";
 import { whoIs } from "~/lib/auth/who-is";
+import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
@@ -22,6 +24,7 @@ import { PracticeCards } from "../lesson/practice-cards";
 export function HomeTheory() {
   const { ready, stops, next, done, total } = useTheoryProgress();
   const session = useSession();
+  const sponsor = useVisitSponsor();
   const name =
     session.status === "signed-in" ? whoIs(session.user).firstName : null;
   const label = !next
@@ -80,6 +83,12 @@ export function HomeTheory() {
           stops={stops}
           ready={ready}
           compact
+        />
+        <SponsorCredit
+          sponsor={sponsor}
+          lead="Car by"
+          place="path"
+          className="justify-self-center text-ink-2"
         />
         <Button asChild variant="quiet-rush" className="justify-self-center">
           <Link prefetch={linkPrefetch()} to={THEORY_PATH}>

@@ -194,6 +194,20 @@ With theory on (owner, 2026-12-01):
   Continue it drives to the next one (`road/use-car-drive.ts`), the page
   following, and that stop opens. Crossing into a new chapter throws
   confetti. Where the car was last seen is kept on the phone only.
+- **The scene** on `/theory`: the road starts under a skyline
+  (`road/horizon.tsx`, day and night with the theme) and runs over green
+  ground; a stop is a raised pad with its name on a card; the road ends at
+  road works where the written chapters stop. Home's small road has none of
+  it. All of it is SVG and CSS: no picture is downloaded for the scene.
+- **The school on the road**: the school whose car it is has a billboard
+  beside every chapter's sign (`road/school-billboard.tsx`: its logo, its
+  colour, "Book lessons" to its site) and a card with its real car
+  (`road/school-car-card.tsx`: "Your car today", or "Your school" on a
+  school's pass). They are counted as the `path` place (`sponsorShown`,
+  `sponsorLinkClicked`), so a school can be shown what the course sent it.
+  Only schools go on billboards: never NTSA's name or mark.
+- **Progress** on `/theory` is a ring (`road/progress-ring.tsx`): lessons
+  done and plates earned. No points, leagues or shop.
 - **The tab bar** is Home, Theory, Board, Signs; reading pages light Theory,
   and Guides stay in the footer (`siteTabs`, `activeTab` in `app/lib/nav.ts`).
 

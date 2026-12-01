@@ -8,14 +8,14 @@
  */
 import { data, Link } from "react-router";
 
-import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { Icon } from "~/components/brand/icon";
 import { PlayIcon } from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
 import { PracticeCards } from "~/components/lesson/practice-cards";
+import { ProgressRing } from "~/components/lesson/road/progress-ring";
+import { SchoolCarCard } from "~/components/lesson/road/school-car-card";
 import { TheoryRoad } from "~/components/lesson/road/theory-road";
 import { Button } from "~/components/ui/button";
-import { Progress } from "~/components/ui/progress";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { theoryOn } from "~/lib/lesson/theory-flag";
@@ -56,14 +56,15 @@ export default function TheoryPage() {
             on the NTSA Learner Driver Handbook.
           </p>
           <div className="mt-5">
-            <p className="m-0 mb-1.5 text-[13px] font-semibold text-ink-2">
-              {done} of {total} lessons done
-            </p>
-            <Progress
-              value={(done / Math.max(1, total)) * 100}
-              tone="green"
-              showTicks={false}
-              className="h-2 max-w-xs"
+            <ProgressRing
+              done={done}
+              total={total}
+              plates={
+                stops.filter(
+                  (s) => s.kind === "road_test" && s.state === "done",
+                ).length
+              }
+              chapters={THEORY_COURSE.chapters.length}
             />
           </div>
           {next ? (
@@ -82,12 +83,7 @@ export default function TheoryPage() {
             </Button>
           ) : null}
           <PracticeCards className="mt-6 lg:grid-cols-1" />
-          <SponsorCredit
-            sponsor={sponsor}
-            lead="Car by"
-            place="path"
-            className="mt-6 text-ink-2"
-          />
+          <SchoolCarCard sponsor={sponsor} className="mt-6 hidden lg:block" />
         </div>
 
         <div className="mt-8 lg:mt-0">
@@ -97,9 +93,11 @@ export default function TheoryPage() {
             ready={ready}
             follow
           />
-          <p className="m-0 mt-2 text-center text-[13px] text-ink-3">
-            More chapters are on the way.
-          </p>
+          {/* On a phone the school's card comes after the road. */}
+          <SchoolCarCard
+            sponsor={sponsor}
+            className="mx-auto mt-5 max-w-[30rem] lg:hidden"
+          />
         </div>
       </main>
     </>
