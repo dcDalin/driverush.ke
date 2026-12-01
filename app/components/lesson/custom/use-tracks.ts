@@ -49,7 +49,7 @@ function headingAt(track: Track, t: number): number {
 const SAMPLE = 1 / 30;
 
 /** Every heading a track takes, for the pictures its vehicle needs. */
-function headingsOf(track: Track): number[] {
+export function headingsOf(track: Track): number[] {
   const seen: number[] = [];
   const end = track.at(-1)?.t ?? 0;
   for (let t = 0; t <= end + SAMPLE; t += SAMPLE) {

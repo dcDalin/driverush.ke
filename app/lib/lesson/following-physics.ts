@@ -1,0 +1,137 @@
+/**
+ * The following-gap challenge (lesson 6.3), played by the physics
+ * (`sim/drive.ts`): you are a gap behind a lorry at 80 km/h when a crate
+ * falls off its back and stays where it lands. You react, then brake as
+ * hard as the road allows; the lorry drives on. Stop short, or hit the
+ * crate: the physics plays the collision (the crate is shoved on, your
+ * car slides to rest).
+ *
+ * The braking is the lesson's own model (`stopping.ts`: 0.75 s to react,
+ * then a steady 7 m/s² dry or 4.5 wet), as an emergency stop the run
+ * holds to, so where the car stops is the number the lesson states
+ * (`following-physics.test.ts` holds it to that).
+ *
+ * The scene is drawn to its own scale (`PER_METRE` units a metre, the
+ * vehicles 1.35 times their scene size) and the run uses it.
+ */
+import type { Track } from "~/components/lesson/custom/use-tracks";
+
+import { FOLLOW_KMH, gapMetres, stopsInGap } from "./following";
+import { type Actor, simulate } from "./sim/drive";
+import { brakingDistance, REACTION_SECONDS, type Surface } from "./stopping";
+
+/** Road units a metre, and where your car's front starts. */
+export const PER_METRE = 2.6;
+export const START = 44;
+/** The middle of the lane (the upper one: keep left). */
+export const LANE = 45;
+
+/** As the lab draws them: a saloon and a lorry, 1.35 times scene size. */
+const SCALE = 1.35;
+const CAR_LENGTH = 39.1 * SCALE;
+const LORRY_LENGTH = 66.1 * SCALE;
+/** The vehicles are drawn this much bigger than life (a 3.94 m saloon). */
+const SIZE = CAR_LENGTH / PER_METRE / 3.94;
+/** The crate as drawn: 12 units, its back edge where it lands. */
+const CRATE = 12;
+
+const SPEED = FOLLOW_KMH / 3.6;
+const ROAD_FROM = -1000;
+const ROAD = [
+  { x: ROAD_FROM, y: LANE },
+  { x: 4000, y: LANE },
+];
+const along = (x: number) => x - ROAD_FROM;
+
+/** How hard the lesson's model brakes on this road (m/s²). */
+const decelOf = (surface: Surface) =>
+  (SPEED * SPEED) / (2 * brakingDistance(FOLLOW_KMH, surface));
+
+/** Where the crate lands: the gap ahead of your front. */
+export const crateAt = (seconds: number) =>
+  START + gapMetres(seconds) * PER_METRE;
+
+export type GapRun = {
+  seconds: number;
+  tracks: { you: Track; lorry: Track; crate: Track };
+  /** When you hit the crate, if you do (seconds). */
+  hitAt: number | null;
+  /** How long you brake for, until you stop or hit it (seconds). */
+  braking: number;
+};
+
+const runs = new Map<string, GapRun>();
+
+export function gapRun(gap: number, surface: Surface): GapRun {
+  const key = `${gap}:${surface}`;
+  const known = runs.get(key);
+  if (known) return known;
+  const crate = crateAt(gap);
+  const decel = decelOf(surface);
+  const actors: Actor[] = [
+    {
+      id: "you",
+      kind: "car",
+      path: ROAD,
+      from: along(START - CAR_LENGTH / 2),
+      speed: SPEED,
+      cruise: SPEED,
+      // Eyes on the lorry, then the crate: the lesson's emergency stop.
+      looks: false,
+      grip: surface === "wet" ? 0.5 : 0.8,
+      brakeAt: { t: REACTION_SECONDS, decel },
+    },
+    {
+      id: "lorry",
+      kind: "lorry",
+      path: ROAD,
+      // Its back where the crate lands; the crate came off it, so the two
+      // do not collide (`group`).
+      from: along(crate + 3 + LORRY_LENGTH / 2),
+      speed: SPEED,
+      cruise: SPEED,
+      looks: false,
+      group: 1,
+    },
+    {
+      id: "crate",
+      kind: "crate",
+      path: ROAD,
+      from: along(crate + CRATE / 2),
+      cruise: 0,
+      group: 1,
+    },
+  ];
+  const seconds = Math.ceil((REACTION_SECONDS + SPEED / decel + 0.6) * 10) / 10;
+  const sim = simulate({
+    actors,
+    seconds,
+    metre: PER_METRE,
+    size: SIZE,
+  });
+  const hit = sim.crashes.find(
+    (c) =>
+      (c.a === "you" && c.b === "crate") || (c.a === "crate" && c.b === "you"),
+  );
+  const run: GapRun = {
+    seconds,
+    tracks: {
+      you: sim.tracks.you!,
+      lorry: sim.tracks.lorry!,
+      crate: sim.tracks.crate!,
+    },
+    hitAt: hit?.t ?? null,
+    braking: hit ? Math.max(0, hit.t - REACTION_SECONDS) : SPEED / decel,
+  };
+  runs.set(key, run);
+  return run;
+}
+
+/** Your car's front at the end of a run. */
+export function frontAtEnd(run: GapRun): number {
+  return (run.tracks.you.at(-1)?.x ?? 0) + CAR_LENGTH / 2;
+}
+
+/** Whether the run's car stopped short, as the lesson's numbers say it should. */
+export const agrees = (gap: number, surface: Surface) =>
+  (gapRun(gap, surface).hitAt === null) === stopsInGap(gap, surface);

@@ -12,6 +12,7 @@
 import * as React from "react";
 
 import { gapIsSafe } from "~/lib/lesson/junction-gap";
+import { junctionRun } from "~/lib/lesson/junction-physics";
 import { pickScore, trueFalseScore } from "~/lib/lesson/score";
 
 import { Option } from "../kit/choice";
@@ -24,13 +25,40 @@ import {
 } from "../kit/parts";
 import { cue, useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { picturesOf } from "./iso-stage";
 import {
   type JunctionOutcome as Outcome,
   JunctionRoad as Road,
   type JunctionSign as Sign,
+  YAW,
 } from "./junction-road";
+import { headingsOf } from "./use-tracks";
 
-export { PICTURES } from "./junction-road";
+/** Everything the scene draws, to fetch before it shows. */
+export const PICTURES = picturesOf(YAW, {
+  // Every way the physics turns them, in every choice.
+  you: runHeadings("you"),
+  matatu: runHeadings("matatu"),
+  "car-blue": [0],
+  "car-silver": [180],
+  "tree-large": undefined,
+  "tree-small": undefined,
+  "tree-oak": undefined,
+  "tree-round": undefined,
+  bush: undefined,
+  "house-a": undefined,
+  "house-b": undefined,
+  shop: undefined,
+  lamp: [90, 180],
+});
+
+function runHeadings(id: "you" | "matatu"): number[] {
+  const plays = ["roll", "stop", "slow", "join", "wait", "still"] as const;
+  return plays.flatMap((play) => {
+    const track = junctionRun(play, { boda: true, traffic: true }).tracks[id];
+    return track ? headingsOf(track) : [];
+  });
+}
 
 export function JunctionScene({
   sign,

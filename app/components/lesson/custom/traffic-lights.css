@@ -1,7 +1,6 @@
 /*
- * Traffic lights (`traffic-lights.tsx`): the lamps, and the scene's moves.
- * Each move is one run of a transform, so a cheap phone plays it on the
- * compositor. Under reduced motion a move jumps to its end.
+ * Traffic lights (`traffic-lights.tsx`): the lamps and the "!". The cars
+ * move by the physics' tracks (`use-tracks.ts`), not here.
  */
 .tl-head {
   background: #16181c;
@@ -28,35 +27,6 @@
   background: #3dd68c;
   fill: #3dd68c;
   box-shadow: 0 0 10px 1px rgb(61 214 140 / 0.65);
-}
-
-/* Your car: parked at `--from`, or driven from `--from` to `--to`. */
-.tl-car {
-  transform: translateX(var(--from));
-}
-.tl-car-run {
-  animation: tl-drive var(--ms) var(--ease) both;
-}
-@keyframes tl-drive {
-  from {
-    transform: translateX(var(--from));
-  }
-  to {
-    transform: translateX(var(--to));
-  }
-}
-
-/* The matatu with green on the cross road. */
-.tl-cross {
-  animation: tl-cross 1.5s linear both;
-}
-@keyframes tl-cross {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(210px);
-  }
 }
 
 /* The "!" where it went wrong. */
@@ -117,14 +87,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tl-car-run {
-    animation: none;
-    transform: translateX(var(--to));
-  }
-  .tl-cross {
-    animation: none;
-    transform: translateY(96px);
-  }
   .tl-alert {
     animation-duration: 1ms;
   }

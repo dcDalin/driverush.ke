@@ -43,6 +43,7 @@ import {
 import type { IsoName } from "~/components/lesson/custom/iso-sprites.gen";
 import {
   CameraProvider,
+  picturesOf,
   Stand,
   Thing,
   useCamera,
@@ -781,6 +782,27 @@ function Chequers({ x, y, width }: { x: number; y: number; width: number }) {
  * models (Kenney's, CC0), as on a model town's table.
  */
 const HOUSES: readonly IsoName[] = ["house-a", "house-c", "house-b", "shop"];
+
+/** Every picture the road stands up, for saving offline with the course. */
+export const ROAD_PICTURES = (() => {
+  const all = Array.from({ length: 16 }, (_, i) => i * 22.5);
+  return picturesOf(0, {
+    you: all,
+    "saloon-white": all,
+    lamp: [0],
+    cone: undefined,
+    barrier: [90],
+    "house-a": [0, 180],
+    "house-b": [0, 180],
+    "house-c": [0, 180],
+    shop: [0, 180],
+    "tree-oak": undefined,
+    "tree-round": undefined,
+    "tree-palm": undefined,
+    "tree-large": undefined,
+    "tree-small": undefined,
+  });
+})();
 
 const TREES: readonly IsoName[] = [
   "tree-oak",

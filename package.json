@@ -10,8 +10,6 @@
     "build:car-finish": "node scripts/finish-cars.mjs",
     "build:car-wrap": "node scripts/build-car-wrap.mjs",
     "build:car-thumbs": "node scripts/build-car-thumbs.mjs",
-    "build:lesson-sprites": "node scripts/build-lesson-sprites.mjs",
-    "build:lesson-props": "node scripts/build-lesson-props.mjs",
     "build:lesson-ground": "node scripts/build-lesson-ground.mjs",
     "build:celebrations": "node scripts/build-celebrations.mjs",
     "build:sponsors": "node scripts/build-sponsor-art.mjs",
@@ -69,7 +67,8 @@
     "fn:serve": "supabase functions serve",
     "deps:check": "tsx scripts/check-deps.ts",
     "notifications:build": "tsx scripts/notifications-build.ts",
-    "build:lesson-iso": "node scripts/build-lesson-iso.mjs"
+    "build:lesson-iso": "node scripts/build-lesson-iso.mjs",
+    "build:lesson-offline": "UPDATE_PICTURES=1 vitest run --project unit app/components/lesson/pictures.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

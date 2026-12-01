@@ -279,32 +279,60 @@ vehicles and colours are `app/components/lesson/custom/street-art.tsx`.
 
 ### How scenes look
 
-A lesson's road is the Model Town Board's: the same tar, green, white and
-yellow paint (`TAR`, `GRASS`, `WHITE`, `YELLOW` in `street-art.tsx`, copied
-from `app/lib/board/full-board.ts`), carrying the board's own vehicles. The
-tar, the grass and the paving have the grain of the real thing: small
-tiles of photographed surfaces (Poly Haven, CC0), tinted to the board's
-colours by `npm run build:lesson-ground` and used as fills. A drawing that
-uses them puts `<GroundDefs />` first in its `<svg>`; without it the plain
-colour shows. The
-vehicles are pictures of the real models, taken from straight above with a
-soft shadow baked in: `npm run build:lesson-sprites` (the dev server must
-be running; it photographs `/tools/car-thumb`) writes them to
-`public/assets/lesson/vehicles/` and lists them, with their sizes in scene
-units, in `app/components/lesson/custom/sprites.gen.ts`. `<Vehicle kind>`
-draws one (`you`, `car` with a `look`, `matatu`, `lorry`).
+Every scene is a little piece of the Model Town Board standing on a slab,
+seen from above and to one side (2.5D): `<IsoStage>` in
+`app/components/lesson/custom/iso-stage.tsx`, with its camera in
+`app/lib/lesson/iso.ts` (35 degrees up, no perspective, turned by the
+scene's `yaw`: -22.5 for junctions and streets, 0 for the long straight
+strips, which keeps their cars big on a phone).
 
-People, trees and buildings are pictures too, of Kenney's free model kits
-(CC0; `docs/asset-rights.md`): `npm run build:lesson-props` photographs
-them through `/tools/model-top` and lists them in
-`app/components/lesson/custom/props.gen.ts`. They are taken from a lowered
-camera, not from straight above (from there a person is a dot and a tree a
-blob), so each is shot facing the way it is used: `<Vehicle kind="walker"
-who facing>` for a person, `<Prop name>` for a tree or a building, standing
-on the middle of its bottom edge. The kits are toy-town in style, not
-photographs: right for a model town, and a known step short of the cars'
-realism. The boda boda is still drawn by hand. All the pictures are fetched
-with a scene's code and saved with the course for offline play.
+- **The ground is still drawn on the flat**, in the scene's own units, as
+  the old top-down drawings were: the board's tar, green, white and yellow
+  (`TAR`, `GRASS`, `WHITE`, `YELLOW` in `street-art.tsx`, copied from
+  `app/lib/board/full-board.ts`), with the grain of photographed surfaces
+  (Poly Haven, CC0; `npm run build:lesson-ground`). The stage turns the
+  whole flat into the picture with one SVG `matrix()`, so lines and
+  markings stay exact. `<Block>` raises a pavement, a kerb or an island and
+  shows its sides; `<StageClip>` cuts traffic where the slab ends.
+- **Everything standing up is a picture of a 3D model taken by the same
+  camera**, from 16 headings for things that turn:
+  `npm run build:lesson-iso` (the dev server must be running; it drives
+  `/tools/iso-shot` in Playwright's Chromium) writes
+  `public/assets/lesson/iso/` and lists each picture with where it stands
+  in `app/components/lesson/custom/iso-sprites.gen.ts`. Cars are the
+  board's own models in their paints; people, trees, houses, shops, lamps,
+  cones and barriers are Kenney's free kits (CC0; `docs/asset-rights.md`),
+  with leaves recoloured to a Kenyan green and house roofs to mabati red.
+  `<Vehicle name heading>`, `<Thing name heading>` and `<Sign kind>` draw
+  them; `<Boda>` is still drawn by hand (no free model exists). Draw far to
+  near: what is drawn later is in front.
+- **A scene fetches only the pictures it shows** (`PICTURES`, made with
+  `picturesOf`, waited on by `lazy-blocks.tsx`). Every one the course can
+  show is saved for offline from `custom/iso-offline.gen.json`
+  (`npm run build:lesson-offline`; a test fails when it is stale).
+
+### How the traffic moves: physics
+
+Cars, matatus, lorries and bodas are driven by a physics engine, not drawn
+along keyframes: `app/lib/lesson/sim/drive.ts`, on planck.js (Box2D, MIT).
+Each vehicle is a body with its real size and mass on the flat. Each step:
+the driver steers along a path with pure pursuit (the wheelbase and
+steering lock give a real turning circle); chooses how hard to accelerate
+or brake with the Intelligent Driver Model, keeping a safe gap to whatever
+its rays find ahead (a car crossing its lane counts); stops at a line at a
+steady, comfortable rate; acts on what it saw a reaction time ago; and is
+held to its heading by its tyres only as far as grip allows. Collisions are
+the engine's (momentum, spin); a car that crashed slides to rest. It runs
+at a fixed step and writes each actor's track, so a scene plays it with
+`useTracks` on the compositor and the same inputs always give the same
+picture.
+
+A scene's runs live in a pure, tested module beside its rules (the
+junction's is `app/lib/lesson/junction-physics.ts`): one cached run per
+outcome, with what happened. "Crash" is a contact; "Near miss" is someone
+coming within a metre of you or having to brake harder than 4.5 m/s²
+because of you. What a task is judged on stays in the task's own numbers:
+the physics decides how it looks when it happens.
 
 ### A new picture for `<Hotspot>`
 
@@ -399,15 +427,17 @@ in `docs/home.md`; in short:
   a learner who has only played the board. The other courses are tiles
   under it, saying how far they are (`home-your-courses.tsx`).
 - **The road** (`app/components/lesson/road/theory-road.tsx`) is the course
-  seen from above, in the Model Town Board's own paint: black tar with
+  seen from in front and above, by the scenes' camera (yaw 0), in the Model
+  Town Board's own paint: black tar with
   yellow edges and a broken white centre line on the board's green, each
   chapter under a green gantry, lessons as stops beside the road, the road
   test on a chequered band at the end, road works where the written
   chapters stop. Its geometry is pure and tested (`app/lib/lesson/road.ts`).
   Home shows the current chapter; `/theory` shows them all (beside Continue
   on a wide screen). Where a learner is comes from
-  `app/lib/lesson/course-progress.ts`. All of it is SVG, CSS and one small
-  picture of the car.
+  `app/lib/lesson/course-progress.ts`. All of it is SVG, CSS and the
+  scenes' pictures: trees, lamps and houses stand beside it, gantries stand
+  over it, and the stops are plinths.
 - **How it is used** follows level maps in games, read up on 2026-12-01
   (Duolingo's own posts on its path, at
   blog.duolingo.com/new-duolingo-home-screen-design, and Mimo's on its
@@ -418,14 +448,15 @@ in `docs/home.md`; in short:
   turns green, keeps its stars and can be played again. Stops are 56px and
   more (Android asks 48, Apple 44).
 - **The car** (`road/livery-car.tsx`) is the board's own saloon, a picture of
-  the real model from straight above (`npm run build:lesson-sprites`), in
-  the body colour of the school on the board this visit, with the school's
-  colour along its sides, its name board on the roof and L plates. It is
+  the real model from each of 16 headings (`npm run build:lesson-iso`), in
+  the body colour of the school on the board this visit, with its name
+  board on the roof. As it drives, the picture for its heading is swapped
+  in (`placeCar`). It is
   parked at the learner's stop; after a lesson's Continue it drives to the
   next one (`road/use-car-drive.ts`), the page following, and that stop's
   card opens. Crossing into a new chapter throws confetti. Where the car was
   last seen is kept on the phone only. (A school's wrap is not on it yet:
-  that needs a picture from above made with each livery.)
+  that needs the pictures made with each livery.)
 - **The school on the road**: the school whose car it is has a billboard
   beside every chapter's sign (`road/school-billboard.tsx`: its logo, its
   colour, "Book lessons" to its site) and a card with its real car

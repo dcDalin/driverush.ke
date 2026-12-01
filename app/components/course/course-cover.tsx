@@ -21,6 +21,7 @@
 import {
   Block,
   IsoStage,
+  picturesOf,
   Thing,
   Vehicle,
 } from "~/components/lesson/custom/iso-stage";
@@ -121,6 +122,29 @@ export function CourseCover({
     </IsoStage>
   );
 }
+
+/** Every picture the covers stand up, for saving offline with the course. */
+export const COVER_PICTURES = picturesOf(YAW, {
+  you: [0],
+  "saloon-white": [-180],
+  "car-blue": [180],
+  "car-red": [32],
+  "car-white": [240],
+  "car-silver": [128],
+  matatu: [180],
+  "child-stand": [90],
+  "woman-walk": [90],
+  "tree-large": undefined,
+  "tree-palm": undefined,
+  "tree-oak": undefined,
+  "tree-round": undefined,
+  "tree-small": undefined,
+  bush: undefined,
+  shop: undefined,
+  lamp: undefined,
+  "house-a": undefined,
+  "house-b": undefined,
+});
 
 /** A vehicle at a spot on the flat, heading its way. */
 function At({

@@ -18,6 +18,7 @@ import "./scenes.css";
 import * as React from "react";
 
 import { Slider } from "~/components/ui/slider";
+import { camera } from "~/lib/lesson/iso";
 import {
   BROKEN,
   CAR,
@@ -31,6 +32,7 @@ import {
   PERIOD,
   VIEW,
 } from "~/lib/lesson/overtake";
+import { overtakeRun } from "~/lib/lesson/overtake-physics";
 import { ROAD_LINES, type RoadLine } from "~/lib/lesson/road-lines";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
@@ -51,7 +53,7 @@ import {
 } from "./iso-stage";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import { GRASS, LENGTH, SceneFlag, TAR, WHITE, YELLOW } from "./street-art";
-import { type Key, type Track, useTracks } from "./use-tracks";
+import { headingsOf, type Key, type Track, useTracks } from "./use-tracks";
 
 type Outcome = "overtake" | "wait";
 
@@ -96,14 +98,43 @@ const THEIRS = 103;
 const CAR_X = (CAR.rear + CAR.front) / 2;
 const LORRY_X = (LORRY.rear + LORRY.front) / 2;
 
-/** The camera's turn, as the junction's: the road runs away to the right. */
-const YAW = -22.5;
+/**
+ * The camera looks straight up the road's side (no turn), as the other
+ * long strips do (`traffic-lights.tsx`): the road then runs across the
+ * whole frame, and on a phone it fills the width instead of lying corner
+ * to corner with empty tips.
+ */
+const YAW = 0;
+
+/**
+ * The part of the picture shown: the road end to end, headroom for the
+ * far verge's trees, and the slab's front edge below the near verge.
+ */
+const CROP = (() => {
+  const cam = camera(YAW);
+  const [, far] = cam.project(0, 0);
+  const [, near] = cam.project(0, H);
+  const top = far - 64 * cam.rise;
+  return { x: -2, y: top, w: VIEW + 4, h: near + 14 - top };
+})();
+
+/** Every way the physics turns one of them, in every choice. */
+function runHeadings(id: "you" | "lorry" | "matatu"): number[] {
+  const plays = ["overtake", "wait", null] as const;
+  return plays.flatMap((outcome) =>
+    [true, false].flatMap((broken) =>
+      [true, false].flatMap((oncoming) =>
+        headingsOf(overtakeRun(outcome, { broken, oncoming }).tracks[id]),
+      ),
+    ),
+  );
+}
 
 /** Everything the scene draws, to fetch before it shows. */
 export const PICTURES = picturesOf(YAW, {
-  you: [0, 26, -26],
-  lorry: [0],
-  matatu: [180],
+  you: [...runHeadings("you"), 0, 26, -26, 22],
+  lorry: runHeadings("lorry"),
+  matatu: runHeadings("matatu"),
   "car-silver": [180],
   "tree-large": undefined,
   "tree-small": undefined,
@@ -169,7 +200,7 @@ function Frame({
   children: React.ReactNode;
 }) {
   return (
-    <IsoStage width={VIEW} height={H} yaw={YAW} top={50} label={label}>
+    <IsoStage width={VIEW} height={H} yaw={YAW} crop={CROP} label={label}>
       <rect width={VIEW} height={H} fill={GRASS} />
       <rect
         y={ROAD.top}
@@ -205,7 +236,12 @@ function Table({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Out round the lorry and back in, starting at `t0`. */
+/**
+ * The pass task's pass: out round the lorry and back in, starting at `t0`,
+ * in the judge's `PASS_SECONDS` (`overtake.ts`). Drawn, not driven: no car
+ * passes a lorry that fast from behind it, and the picture must show the
+ * pass the judge counted.
+ */
 function pass(t0: number): Key[] {
   return [
     { t: t0, x: CAR_X, y: MINE, r: 0, ease: "ease-in" },
@@ -228,72 +264,7 @@ const hold = (key: Key, t: number): Key => ({ ...key, t, ease: undefined });
 
 // ---- choose: do you pass? ------------------------------------------------------
 
-const PLAY_SECONDS = 4.6;
 const STRIP = 312;
-
-/** The matatu coming the other way, by where its middle is. */
-const coming = (x: number): Omit<Key, "t"> => ({ x, y: THEIRS, r: 180 });
-
-function chooseTracks(
-  outcome: Outcome | null,
-  broken: boolean,
-  oncoming: boolean,
-): { you: Track; matatu: Track; flag: { text: string; at: number } | null } {
-  const still: Track = [here, hold(here, PLAY_SECONDS)];
-  const gone: Track = [
-    { t: 0, ...coming(460) },
-    { t: PLAY_SECONDS, ...coming(460) },
-  ];
-  if (!outcome) return { you: still, matatu: gone, flag: null };
-
-  if (outcome === "overtake" && oncoming) {
-    // Out, a matatu right there, and back in behind the lorry.
-    return {
-      you: [
-        { ...here, ease: "ease-in" },
-        { t: 0.3, x: CAR_X + 18, y: ROAD.middle, r: 26 },
-        { t: 0.6, x: CAR_X + 40, y: THEIRS, r: 0 },
-        { t: 0.9, x: CAR_X + 52, y: THEIRS, r: 0 },
-        { t: 1.2, x: CAR_X + 34, y: ROAD.middle, r: -24 },
-        { t: 1.6, x: CAR_X, y: MINE, r: 0 },
-        { t: PLAY_SECONDS, x: CAR_X, y: MINE, r: 0 },
-      ],
-      matatu: [
-        { t: 0, ...coming(460), ease: "ease-out" },
-        { t: 0.9, ...coming(226) },
-        { t: 1.5, ...coming(214), ease: "ease-in" },
-        { t: 2.8, ...coming(-40) },
-        { t: PLAY_SECONDS, ...coming(-40) },
-      ],
-      flag: { text: "Near miss", at: 800 },
-    };
-  }
-  if (outcome === "overtake") {
-    const keys = pass(0);
-    const last = keys.at(-1) ?? here;
-    return {
-      you: [...keys, hold(last, PLAY_SECONDS)],
-      matatu: gone,
-      flag: broken ? null : { text: "Over a continuous line", at: 400 },
-    };
-  }
-  // Wait: whatever is coming goes by. Then, on a broken line, you pass.
-  const matatu: Track = oncoming
-    ? [
-        { t: 0, ...coming(460) },
-        { t: 0.3, ...coming(460) },
-        { t: 2, ...coming(-40) },
-        { t: PLAY_SECONDS, ...coming(-40) },
-      ]
-    : gone;
-  if (!broken || !oncoming) return { you: still, matatu, flag: null };
-  const keys = pass(2.2);
-  return {
-    you: [here, ...keys, hold(keys.at(-1) ?? here, PLAY_SECONDS)],
-    matatu,
-    flag: null,
-  };
-}
 
 function ChooseScene({
   play,
@@ -305,15 +276,17 @@ function ChooseScene({
   oncoming: boolean;
 }) {
   const broken = ROAD_LINES[line].broken;
-  const { you, matatu, flag } = chooseTracks(play.outcome, broken, oncoming);
-  const move = useTracks(
-    { you, matatu },
-    {
-      duration: PLAY_SECONDS,
-      run: `${play.outcome}-${play.run}`,
-      finished: play.finished || !play.outcome,
-    },
-  );
+  // Played by the physics (`overtake-physics.ts`): a real lane change, and
+  // a matatu that brakes for you; the flag says what happened.
+  const run = overtakeRun(play.outcome, { broken, oncoming });
+  const move = useTracks(run.tracks, {
+    duration: run.seconds,
+    run: `${play.outcome}-${play.run}`,
+    finished: play.finished || !play.outcome,
+  });
+  const flag = run.flag
+    ? { text: run.flag.text, at: Math.round(run.flag.at * 1000) }
+    : null;
   const scroll = {
     "--scene-strip": STRIP,
     "--scene-period": "3.9s",
@@ -354,11 +327,11 @@ function ChooseScene({
           </g>
         }
       >
-        <g transform={`translate(${LORRY_X} ${MINE})`}>
-          <Vehicle name="lorry" heading={0} />
+        <g ref={move.bind("lorry")} style={move.rest("lorry")}>
+          <Vehicle name="lorry" {...move.facing("lorry")} />
         </g>
         <g ref={move.bind("matatu")} style={move.rest("matatu")}>
-          <Vehicle name="matatu" heading={180} />
+          <Vehicle name="matatu" {...move.facing("matatu")} />
         </g>
         {/* Your car last: from where the camera stands it is the nearest. */}
         <g ref={move.bind("you")} style={move.rest("you")}>

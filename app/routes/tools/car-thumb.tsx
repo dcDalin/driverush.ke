@@ -13,8 +13,7 @@
  * swings the front pair, to check them (`&turned=` and `&lock=` hold them at
  * an angle in degrees, for a still picture); `&simple` draws it as the board's
  * lighter picture does. `&base=<hex>` paints the bodywork that colour (no
- * `#`): the lesson scenes' vehicles are photographed from straight above
- * this way (`scripts/build-lesson-sprites.mjs`).
+ * `#`).
  *
  * Internal: noindex, outside the tools layout so nothing else is in the shot.
  */

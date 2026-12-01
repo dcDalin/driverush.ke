@@ -39,19 +39,23 @@ to date when an asset or an agreement changes. No personal contact details here.
   - **Fallback:** if a model can't be fetched, the board draws the saloon modelled in our own code in `app/components/board/car-model.ts`.
 - **Retired on 2026-11-21:** the "LowPoly_Cars_01" pack's saloon, SUV and pickup (added on 2026-11-11, `scripts/build-board-cars.mjs`). The owner states the pack is free for commercial use; where it came from was never recorded.
 - The table, its wood and the floor are drawn in code in `app/components/board/board-table.tsx`.
-- **The theory lessons' vehicles** (since 2026-12-01) are these same models, photographed from straight above by `scripts/build-lesson-sprites.mjs` into `public/assets/lesson/vehicles/`. Nothing new was downloaded for them. They are pictures of CC BY models, so the credit above covers them too: the lessons need the same `ModelCredit` shown somewhere a learner can reach (_to do: it is only in the board's settings sheet today_).
+- **The theory lessons' vehicles** (since 2026-12-01) are these same models, photographed by the scenes' camera from 16 headings by `scripts/build-lesson-iso.mjs` into `public/assets/lesson/iso/`. Nothing new was downloaded for them. They are pictures of CC BY models, so the credit above covers them too: the lessons need the same `ModelCredit` shown somewhere a learner can reach (_to do: it is only in the board's settings sheet today_).
 - **Removed on 2026-11-11:** the cars and trees from Kenney's "Racing Pack" (CC0), used by the earlier 2D game. They are no longer in the repository.
 
 ## Theory lessons: people, trees and buildings
 
-- **What they are:** the little people, trees and buildings in the theory lessons' scenes and beside the course road. Pictures of 3D models, made by `scripts/build-lesson-props.mjs` into `public/assets/lesson/props/`.
-- **Where the models come from:** three of Kenney's free kits, downloaded from kenney.nl on 2026-12-01 with the owner's go-ahead. Each kit's own `License.txt` says Creative Commons Zero (CC0): free for commercial use, no credit required.
+- **What they are:** the little people, trees, buildings, lamps, cones and barriers in the theory lessons' scenes and beside the course road. Pictures of 3D models, made by `scripts/build-lesson-iso.mjs` into `public/assets/lesson/iso/` (leaves and house roofs recoloured).
+- **Where the models come from:** Kenney's free kits, downloaded from kenney.nl on 2026-12-01 with the owner's go-ahead. Each kit's own `License.txt` says Creative Commons Zero (CC0): free for commercial use, no credit required.
   - **Mini Characters** (2.0), https://kenney.nl/assets/mini-characters: the people.
-  - **Nature Kit** (2.1), https://kenney.nl/assets/nature-kit: the trees.
-  - **City Kit (Commercial)** (2.1), https://kenney.nl/assets/city-kit-commercial: the buildings.
+  - **Nature Kit** (2.1), https://kenney.nl/assets/nature-kit: trees and bushes.
+  - **City Kit (Commercial)** (2.1), https://kenney.nl/assets/city-kit-commercial: shops and blocks.
+  - **City Kit (Roads)**, https://kenney.nl/assets/city-kit-roads: street lamps, cones, barriers, poles.
+  - **City Kit (Suburban)**, https://kenney.nl/assets/city-kit-suburban: houses, garden trees, fences, planters.
+  - **Car Kit**, https://kenney.nl/assets/car-kit: downloaded, not used (the lessons use the board's own cars).
 - **In the repository:** only the pictures. The kits stay outside it, in `~/Downloads/lesson-assets/<kit>/` on the owner's machine (the script reads them from there, or from `LESSON_ASSETS`).
 - **Credit:** none is required. Kenney asks for none; a mention is a courtesy we can add with the car models' credit.
-- **Not covered yet:** a boda boda with its rider is still drawn by hand. No free model of one was found.
+- **Not covered yet:** a boda boda with its rider is still drawn by hand. No free model of one was found (searched again 2026-12-01: only .blend files and licences other than CC0).
+- **Physics:** the scenes' traffic runs on planck.js (https://github.com/piqnt/planck.js, MIT), installed from npm.
 - **The ground** (tar, grass, paving) is three photographed textures from Poly Haven, downloaded on 2026-12-01 with the owner's go-ahead, all CC0 (polyhaven.com/license: no credit required, commercial use allowed): "Aerial Asphalt 01" by Rob Tuytel (https://polyhaven.com/a/aerial_asphalt_01), "Leafy Grass" and "Concrete Pavement" by Charlotte Baglioni (https://polyhaven.com/a/leafy_grass, https://polyhaven.com/a/concrete_pavement). `scripts/build-lesson-ground.mjs` cuts them to small tiles tinted to the board's paint, in `public/assets/lesson/ground/`. The downloads stay outside the repository, in `~/Downloads/lesson-assets/textures/`.
 
 ## Driving schools' brands (Model Town Board sponsors)

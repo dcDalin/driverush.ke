@@ -93,7 +93,7 @@ const LEAVES = { from: 140, to: 200, hue: 96, sat: 0.95, light: 0.78 };
 const MABATI = { from: 140, to: 200, hue: 10, sat: 0.85, light: 0.8 };
 
 const THINGS = [
-  // The board's vehicles, as `build-lesson-sprites.mjs` paints them.
+  // The board's vehicles, in the paints the scenes use.
   car("you", "saloon", "e89a00"),
   car("saloon-white", "saloon", "f7f7f4"),
   car("car-silver", "hatchback", "c3c8cf"),

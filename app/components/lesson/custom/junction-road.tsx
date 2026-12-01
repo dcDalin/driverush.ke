@@ -12,17 +12,20 @@
  */
 import "./junction-scene.css";
 
-import type * as React from "react";
+import * as React from "react";
 
 import { CONVOY, ENTRY_X, PERIOD, STRIP } from "~/lib/lesson/junction-gap";
-import { junctionRun } from "~/lib/lesson/junction-physics";
+import type {
+  JunctionPlay,
+  JunctionRun,
+  junctionRun,
+} from "~/lib/lesson/junction-physics";
 import { cn } from "~/lib/utils";
 
 import {
   Block,
   Boda,
   IsoStage,
-  picturesOf,
   Sign,
   StageClip,
   Thing,
@@ -36,24 +39,80 @@ export type JunctionOutcome = "roll" | "stop" | "slow";
 export type JunctionSign = "stop" | "give-way";
 
 /** The camera's turn: the side road comes at you from the front left. */
-const YAW = -22.5;
+export const YAW = -22.5;
 
-/** Everything the scene draws, to fetch before it shows. */
-export const PICTURES = picturesOf(YAW, {
-  you: [-90, -112.5, -135, -157.5, 180, -202.5],
-  "car-blue": [0],
-  "car-silver": [180],
-  matatu: [180, 157.5, 202.5],
-  "tree-large": undefined,
-  "tree-small": undefined,
-  "tree-oak": undefined,
-  "tree-round": undefined,
-  bush: undefined,
-  "house-a": undefined,
-  "house-b": undefined,
-  shop: undefined,
-  lamp: [90, 180],
-});
+/**
+ * The physics (`junction-physics.ts`, with planck.js in it) is fetched only
+ * when a choice is played, never before the picture: the scene standing
+ * still needs none of it, and the home page's first screen draws this
+ * scene. It is asked for once the page is idle, so it is here by the time
+ * a learner taps.
+ */
+type Physics = { junctionRun: typeof junctionRun };
+let physics: Physics | null = null;
+let fetching: Promise<Physics> | null = null;
+function loadPhysics(): Promise<Physics> {
+  fetching ??= import("~/lib/lesson/junction-physics").then((m) => {
+    physics = m;
+    return m;
+  });
+  return fetching;
+}
+
+/** Where everything stands before anything moves (the physics' own starts). */
+const still = (play: "still" | "wait"): JunctionRun => {
+  const y = play === "wait" ? 175 : 215;
+  const hold = (x: number, yy: number, r: number) => [
+    { t: 0, x, y: yy, r },
+    { t: 0.5, x, y: yy, r },
+  ];
+  return {
+    seconds: 0.5,
+    tracks: {
+      you: hold(151, y, -90),
+      matatu: hold(327, 129, 180),
+      boda: hold(405, 127.7, 181.2),
+    },
+    flag: null,
+  };
+};
+
+function useJunctionRun(
+  outcome: JunctionPlay,
+  options: { boda: boolean; traffic: boolean },
+): JunctionRun & { ready: boolean } {
+  const [, arrived] = React.useState(0);
+  React.useEffect(() => {
+    if (physics) return;
+    let alive = true;
+    const go = () =>
+      void loadPhysics().then(() => {
+        if (alive) arrived((n) => n + 1);
+      });
+    if (outcome !== "still") go();
+    else if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(go, { timeout: 3000 });
+      return () => {
+        alive = false;
+        window.cancelIdleCallback(id);
+      };
+    } else {
+      const id = window.setTimeout(go, 1500);
+      return () => {
+        alive = false;
+        window.clearTimeout(id);
+      };
+    }
+    return () => {
+      alive = false;
+    };
+  }, [outcome]);
+  if (outcome === "still" || outcome === "wait") {
+    return { ...still(outcome), ready: true };
+  }
+  if (!physics) return { ...still("still"), ready: false };
+  return { ...physics.junctionRun(outcome, options), ready: true };
+}
 
 export function JunctionRoad({
   sign,
@@ -71,7 +130,7 @@ export function JunctionRoad({
   // The traffic is played by the physics (`junction-physics.ts`): the
   // matatu and the boda brake for you as people do, and what happens is
   // what the run says. The gap task's traffic is its own timed strip.
-  const play = junctionRun(outcome ?? "still", {
+  const play = useJunctionRun(outcome ?? "still", {
     boda,
     traffic: !convoy,
   });
@@ -87,7 +146,10 @@ export function JunctionRoad({
       matatu: physics.matatu ?? physics.you,
       boda: physics.boda ?? physics.you,
     },
-    { duration: play.seconds, run: `${outcome}-${runKey}-${boda}` },
+    {
+      duration: play.seconds,
+      run: `${outcome}-${runKey}-${boda}-${play.ready}`,
+    },
   );
 
   return (

@@ -19,19 +19,7 @@
   }
 }
 
-/* The challenge: the lorry drives on, the crate lands, you react, you brake. */
-.gap-lorry-off {
-  animation: gap-lorry-off 1.3s ease-in both;
-}
-@keyframes gap-lorry-off {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(440px);
-  }
-}
-
+/* The challenge: the crate lands (the cars move by the physics' tracks). */
 .gap-crate {
   transform-box: fill-box;
   transform-origin: center;
@@ -45,28 +33,6 @@
   to {
     opacity: 1;
     transform: scale(1);
-  }
-}
-
-.gap-car {
-  animation:
-    gap-think 750ms linear both,
-    gap-brake var(--brake-ms) var(--brake-ease) 750ms forwards;
-}
-@keyframes gap-think {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(var(--think));
-  }
-}
-@keyframes gap-brake {
-  from {
-    transform: translateX(var(--think));
-  }
-  to {
-    transform: translateX(var(--to));
   }
 }
 
@@ -91,14 +57,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gap-dashes,
-  .gap-lorry-off,
-  .gap-car,
   .gap-bar,
   .gap-crate,
   .gap-hit {
     animation: none;
-  }
-  .gap-lorry-off {
-    display: none;
   }
 }

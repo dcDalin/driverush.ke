@@ -29,6 +29,7 @@ import {
   smallestSafeGap,
   stopsInGap,
 } from "~/lib/lesson/following";
+import { gapRun, PER_METRE, START } from "~/lib/lesson/following-physics";
 import { camera, round } from "~/lib/lesson/iso";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { stoppingDistance, type Surface } from "~/lib/lesson/stopping";
@@ -47,6 +48,7 @@ import {
   Vehicle,
 } from "./iso-stage";
 import { GRASS, KERB, LENGTH, PAVEMENT, TAR, WHITE } from "./street-art";
+import { headingsOf, useTracks } from "./use-tracks";
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six"];
 const MIN = GAPS[0];
@@ -68,8 +70,9 @@ const VIEW = (() => {
 
 /** Everything the lab draws, to fetch before it shows. */
 export const PICTURES = picturesOf(YAW, {
-  you: [0],
-  lorry: [0],
+  // Every way the physics turns them (a car that hits the crate may slew).
+  you: runHeadings("you"),
+  lorry: runHeadings("lorry"),
   "house-a": [90],
   "house-b": [90],
   "tree-large": undefined,
@@ -77,6 +80,16 @@ export const PICTURES = picturesOf(YAW, {
   bush: undefined,
   lamp: [90],
 });
+
+function runHeadings(id: "you" | "lorry"): number[] {
+  const seen = new Set<number>([0]);
+  for (const surface of ["wet", "dry"] as const) {
+    for (const gap of GAPS) {
+      for (const r of headingsOf(gapRun(gap, surface).tracks[id])) seen.add(r);
+    }
+  }
+  return [...seen];
+}
 
 /** The lorry, with its back at `x`. */
 function Lorry({ x }: { x: number }) {
@@ -184,12 +197,12 @@ function Rain() {
 }
 
 /** The crate that falls off the lorry: a box standing on the road. */
-function Crate({ x }: { x: number }) {
+function Crate({ x, y = LANE }: { x: number; y?: number }) {
   const cam = useCamera();
   const tall = round(11 * cam.rise, 2);
   const deep = round(11 * cam.d, 2);
   return (
-    <Stand x={x + 6} y={LANE}>
+    <Stand x={x + 6} y={y}>
       <ellipse cx="2" cy="1" rx="8" ry="2.6" fill="#050608" opacity="0.32" />
       <polygon
         points={`-6,${-tall} 6,${-tall} 6,${-tall - deep} -6,${-tall - deep}`}
@@ -466,12 +479,6 @@ function Explore({ children }: { children?: React.ReactNode }) {
 
 // ---- challenge: something falls off the lorry --------------------------------
 
-/** Road units per metre, and where your car's front starts. */
-const PER_METRE = 2.6;
-const START = 44;
-/** How long the car runs on at full speed while you react, in the scene. */
-const THINK_MS = 750;
-
 type ChallengeState = {
   gap: number;
   misses: number;
@@ -581,20 +588,22 @@ function Challenge({
   const stopAt = START + stop.total * PER_METRE;
   const rest = Math.min(stopAt, crate);
   const hit = played && !inTime;
-  // The moves: at full speed while you react, then the brakes.
-  const think = Math.min(thinkEnd, rest) - START;
-  const brakeMs = inTime
-    ? 1500
-    : Math.max(
-        120,
-        Math.round((900 * Math.max(0, rest - thinkEnd)) / (stopAt - thinkEnd)),
-      );
+  // The moves are the physics' (`following-physics.ts`): you react, then
+  // brake as the lesson's model does; the lorry drives on; hit the crate
+  // and it is shoved along. The bars keep time with it.
+  const physics = gapRun(s.gap, surface);
+  const tracks = useTracks(physics.tracks, {
+    duration: physics.seconds,
+    run: `${run}-${s.gap}`,
+    finished: played && !moving,
+    paused: !played,
+  });
+  const brakeMs = Math.max(120, Math.round(physics.braking * 1000));
   const timing = {
-    "--think": `${think}px`,
-    "--to": `${rest - START}px`,
     "--brake-ms": `${brakeMs}ms`,
-    "--brake-ease": inTime ? "cubic-bezier(0.2, 0.7, 0.3, 1)" : "linear",
-    "--hit-at": `${THINK_MS + brakeMs}ms`,
+    // A steady stop covers ground as 2u - u²: this curve is that.
+    "--brake-ease": inTime ? "cubic-bezier(0.33, 0.67, 0.67, 1)" : "linear",
+    "--hit-at": `${Math.round((physics.hitAt ?? 0) * 1000)}ms`,
   } as React.CSSProperties;
 
   return (
@@ -648,22 +657,22 @@ function Challenge({
                 />
               </g>
             ) : null}
-            <g className={cn(played && (moving ? "gap-lorry-off" : "hidden"))}>
-              <Lorry x={crate + 3} />
+            <g ref={tracks.bind("lorry")} style={tracks.rest("lorry")}>
+              <g transform={`scale(${SCALE})`}>
+                <Vehicle name="lorry" {...tracks.facing("lorry")} />
+              </g>
             </g>
             {played ? (
-              <g className={cn(moving && "gap-crate")}>
-                <Crate x={crate} />
+              <g ref={tracks.bind("crate")} style={tracks.rest("crate")}>
+                <g className={cn(moving && "gap-crate")}>
+                  <Crate x={-6} y={0} />
+                </g>
               </g>
             ) : null}
-            <g
-              className={cn(moving && "gap-car")}
-              style={{
-                ...timing,
-                transform: played ? `translateX(${rest - START}px)` : undefined,
-              }}
-            >
-              <Car front={START} />
+            <g ref={tracks.bind("you")} style={tracks.rest("you")}>
+              <g transform={`scale(${SCALE})`}>
+                <Vehicle name="you" {...tracks.facing("you")} />
+              </g>
             </g>
             {surface === "wet" ? <Rain /> : null}
             {hit ? (

@@ -28,7 +28,7 @@ import { boundsOf, camera, round } from "~/lib/lesson/iso";
 import { pickScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
-import { IsoStage, picturesOf } from "../custom/iso-stage";
+import { IsoStage, phoneTrim, picturesOf } from "../custom/iso-stage";
 import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers } from "../why";
@@ -158,67 +158,83 @@ export function Hotspot({
     return spot ? [spot.props.children] : [];
   });
 
+  const trimmed = phoneTrim({
+    width: scene.width,
+    height: scene.height,
+    yaw: art.yaw,
+    top: art.top,
+    slab: SLAB,
+  });
+
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{prompt}</Prompt>
       <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
-        <IsoStage
-          width={scene.width}
-          height={scene.height}
-          yaw={art.yaw}
-          top={art.top}
-          slab={SLAB}
-          label={scene.label}
-        >
-          <Art />
-        </IsoStage>
+        {/* The picture and its tap layer are cut on a phone together, so
+            the places stay on what they mark. */}
         <div
-          role="group"
-          aria-label="Places you can tap"
-          style={planeStyle(scene.width, scene.height, art.yaw, art.top)}
+          className={cn("relative", trimmed?.className)}
+          style={trimmed?.style}
         >
-          {spots.map((spot, i) => {
-            const box = scene.spots[spot.props.at];
-            if (!box) return null;
-            const state = stateOf(i, Boolean(spot.props.correct));
-            return (
-              <Button
-                key={spot.props.at}
-                type="button"
-                variant="ghost"
-                aria-pressed={state !== "idle" && state !== "missed"}
-                aria-label={
-                  typeof spot.props.children === "string"
-                    ? spot.props.children
-                    : spot.props.at
-                }
-                disabled={q.locked || !block.active || state === "ruled"}
-                onClick={() => toggle(i)}
-                style={{
-                  left: pct(box.x, scene.width),
-                  top: pct(box.y, scene.height),
-                  width: pct(box.w, scene.width),
-                  height: pct(box.h, scene.height),
-                }}
-                className={cn(
-                  "hotspot-spot absolute h-auto min-h-0 rounded-[10px] border-2 border-dashed border-white/85 bg-white/15 p-0 hover:bg-white/30 disabled:opacity-100",
-                  state === "picked" &&
-                    "border-solid border-state-now bg-state-now/35 hover:bg-state-now/35",
-                  state === "right" &&
-                    "dr-confirm border-solid border-success-line bg-success/40",
-                  state === "wrong" &&
-                    "dr-shake border-solid border-danger-line bg-danger/45",
-                  state === "missed" && "border-success-line bg-success/25",
-                  state === "ruled" &&
-                    "border-danger-line/70 bg-danger/20 hover:bg-danger/20",
-                )}
-              >
-                {state === "idle" && !q.locked ? (
-                  <span className="hotspot-dot size-2.5 rounded-full bg-white" />
-                ) : null}
-              </Button>
-            );
-          })}
+          <IsoStage
+            width={scene.width}
+            height={scene.height}
+            yaw={art.yaw}
+            top={art.top}
+            slab={SLAB}
+            label={scene.label}
+            trim={0}
+          >
+            <Art />
+          </IsoStage>
+          <div
+            role="group"
+            aria-label="Places you can tap"
+            style={planeStyle(scene.width, scene.height, art.yaw, art.top)}
+          >
+            {spots.map((spot, i) => {
+              const box = scene.spots[spot.props.at];
+              if (!box) return null;
+              const state = stateOf(i, Boolean(spot.props.correct));
+              return (
+                <Button
+                  key={spot.props.at}
+                  type="button"
+                  variant="ghost"
+                  aria-pressed={state !== "idle" && state !== "missed"}
+                  aria-label={
+                    typeof spot.props.children === "string"
+                      ? spot.props.children
+                      : spot.props.at
+                  }
+                  disabled={q.locked || !block.active || state === "ruled"}
+                  onClick={() => toggle(i)}
+                  style={{
+                    left: pct(box.x, scene.width),
+                    top: pct(box.y, scene.height),
+                    width: pct(box.w, scene.width),
+                    height: pct(box.h, scene.height),
+                  }}
+                  className={cn(
+                    "hotspot-spot absolute h-auto min-h-0 rounded-[10px] border-2 border-dashed border-white/85 bg-white/15 p-0 hover:bg-white/30 disabled:opacity-100",
+                    state === "picked" &&
+                      "border-solid border-state-now bg-state-now/35 hover:bg-state-now/35",
+                    state === "right" &&
+                      "dr-confirm border-solid border-success-line bg-success/40",
+                    state === "wrong" &&
+                      "dr-shake border-solid border-danger-line bg-danger/45",
+                    state === "missed" && "border-success-line bg-success/25",
+                    state === "ruled" &&
+                      "border-danger-line/70 bg-danger/20 hover:bg-danger/20",
+                  )}
+                >
+                  {state === "idle" && !q.locked ? (
+                    <span className="hotspot-dot size-2.5 rounded-full bg-white" />
+                  ) : null}
+                </Button>
+              );
+            })}
+          </div>
         </div>
       </div>
       <p className="m-0 min-h-6 text-[15px] leading-snug text-ink-2">

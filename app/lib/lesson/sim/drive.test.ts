@@ -134,3 +134,167 @@ describe("the traffic physics", () => {
     );
   });
 });
+
+describe("the physics' extras for scenes drawn to their own scale", () => {
+  const road = (y: number) => [
+    { x: -500, y },
+    { x: 5000, y },
+  ];
+
+  it("holds an emergency stop to its stated rate (v²/2a after the reaction)", () => {
+    const v = 20;
+    const run = simulate({
+      seconds: 8,
+      metre: 2.6,
+      size: 5,
+      actors: [
+        {
+          id: "you",
+          kind: "car",
+          path: road(0),
+          from: 500,
+          speed: v,
+          cruise: v,
+          brakeAt: { t: 0.75, decel: 5 },
+        },
+      ],
+    });
+    const track = run.tracks.you!;
+    const metres = (track.at(-1)!.x - track[0]!.x) / 2.6;
+    expect(Math.abs(metres - (v * 0.75 + (v * v) / 10))).toBeLessThan(1);
+    expect(run.speeds.you).toBe(0);
+  });
+
+  it("brakes for a line only a reaction time after it appears", () => {
+    const run = simulate({
+      seconds: 1.2,
+      actors: [
+        {
+          id: "you",
+          kind: "car",
+          path: road(0),
+          from: 500,
+          speed: 10,
+          cruise: 10,
+          reaction: 0.75,
+          stops: [{ at: 680, hold: Infinity, after: 0.2, rate: 5 }],
+        },
+      ],
+    });
+    const k = run.tracks.you!;
+    // Still at speed just before 0.95 s, slowing after.
+    const speedAt = (i: number) => (k[i + 1]!.x - k[i]!.x) * 30;
+    expect(speedAt(27) / METRE).toBeGreaterThan(9.8);
+    expect(speedAt(34) / METRE).toBeLessThan(9.6);
+  });
+
+  it("lets a car shove a crate it hits", () => {
+    const run = simulate({
+      seconds: 3,
+      actors: [
+        {
+          id: "you",
+          kind: "car",
+          path: road(0),
+          from: 500,
+          speed: 12,
+          cruise: 12,
+          looks: false,
+        },
+        { id: "crate", kind: "crate", path: road(0), from: 700, cruise: 0 },
+      ],
+    });
+    expect(run.crashes.some((c) => c.a === "crate" || c.b === "crate")).toBe(
+      true,
+    );
+    const crate = run.tracks.crate!;
+    expect(crate.at(-1)!.x).toBeGreaterThan(crate[0]!.x + 20);
+  });
+});
+
+describe("timetabled traffic", () => {
+  const east = [
+    { x: 0, y: 100 },
+    { x: 3000, y: 100 },
+  ];
+
+  it("waits at its line until its time, however early it got there", () => {
+    const run = simulate({
+      seconds: 8,
+      actors: [
+        {
+          id: "you",
+          kind: "car",
+          path: east,
+          from: 100,
+          speed: 6,
+          cruise: 6,
+          stops: [{ at: 300, hold: 0, until: 5 }],
+        },
+      ],
+    });
+    const track = run.tracks.you!;
+    const at4 = track.find((k) => k.t >= 4)!;
+    const at45 = track.find((k) => k.t >= 4.5)!;
+    expect(at45.x).toBeCloseTo(at4.x, 1);
+    expect(track.at(-1)!.x).toBeGreaterThan(at4.x + 10);
+  });
+
+  it("is not on the road, for anything to hit, until it enters", () => {
+    const run = simulate({
+      seconds: 4,
+      actors: [
+        // Parked where the other passes, but only from 3 s.
+        {
+          id: "late",
+          kind: "car",
+          path: east,
+          from: 200,
+          cruise: 0,
+          enters: 3,
+        },
+        { id: "you", kind: "car", path: east, from: 0, speed: 12, cruise: 12 },
+      ],
+    });
+    expect(run.crashes).toEqual([]);
+    // It drove straight through the place, at speed.
+    expect(run.tracks.you!.find((k) => k.t >= 2)!.x).toBeGreaterThan(200);
+  });
+
+  it("taking a corner, minds the road it takes, not what is past its nose", () => {
+    const corner = [
+      { x: 160, y: 400 },
+      { x: 160, y: 170 },
+      { x: -600, y: 170 },
+    ];
+    // Parked straight ahead of the corner, off the way round it.
+    const parked = {
+      id: "parked",
+      kind: "car" as const,
+      path: [
+        { x: 160, y: 60 },
+        { x: 160, y: -600 },
+      ],
+      cruise: 0,
+    };
+    const drive = (sees?: "path") =>
+      simulate({
+        seconds: 6,
+        actors: [
+          parked,
+          {
+            id: "you",
+            kind: "car",
+            path: corner,
+            from: 60,
+            speed: 5,
+            cruise: 5,
+            sees,
+          },
+        ],
+      });
+    const along = drive("path");
+    expect(along.crashes).toEqual([]);
+    expect(along.tracks.you!.at(-1)!.x).toBeLessThan(40);
+  });
+});

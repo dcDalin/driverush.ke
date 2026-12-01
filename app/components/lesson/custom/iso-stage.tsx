@@ -69,6 +69,7 @@ export function IsoStage({
   label,
   className,
   slice = false,
+  trim,
   children,
 }: {
   /** The flat, in the scene's units. */
@@ -87,17 +88,27 @@ export function IsoStage({
   className?: string;
   /** Fill its box, cutting off what does not fit (a cover). */
   slice?: boolean;
+  /**
+   * On a phone, how far into the slab's empty left and right tips the
+   * picture is cut (0 keeps the whole slab; 1 cuts to the next corner).
+   * A cropped or sliced stage is never cut. A scene that lays its own HTML
+   * over the picture passes 0 and wraps both in `phoneTrim` instead.
+   */
+  trim?: number;
   children: React.ReactNode;
 }) {
   const cam = React.useMemo(() => camera(yaw), [yaw]);
   const box = crop ?? boundsOf(cam, width, height, { top, slab: slab + 6 });
+  const cut =
+    crop || slice ? null : phoneTrim({ width, height, yaw, top, slab, trim });
   const sides = slabSides(cam, width, height, slab);
   const view = [box.x, box.y, box.w, box.h].map((n) => round(n, 2)).join(" ");
   return (
     <svg
       viewBox={view}
       preserveAspectRatio={slice ? "xMidYMid slice" : undefined}
-      className={cn("block h-auto w-full", className)}
+      className={cn("block h-auto w-full", cut?.className, className)}
+      style={cut?.style}
       role="img"
       aria-label={label}
       data-yaw={yaw}
@@ -137,6 +148,47 @@ export function IsoStage({
       </CameraContext.Provider>
     </svg>
   );
+}
+
+/**
+ * The phone crop of a stage: the picture drawn wider than its frame, by as
+ * much as cuts `trim` of the way into the slab's empty left and right tips
+ * (the frame's `overflow: hidden` does the cutting; `scenes.css` applies it
+ * under 640px only). Returned as a class and a style, for the stage's own
+ * picture, or for a box holding the picture and a layer laid over it.
+ */
+export function phoneTrim({
+  width,
+  height,
+  yaw = 0,
+  top = 30,
+  slab = 9,
+  trim = 0.55,
+}: {
+  width: number;
+  height: number;
+  yaw?: number;
+  top?: number;
+  slab?: number;
+  trim?: number;
+}): { className: string; style: React.CSSProperties } | null {
+  if (trim <= 0) return null;
+  const cam = camera(yaw);
+  const box = boundsOf(cam, width, height, { top, slab: slab + 6 });
+  const xs = [
+    cam.project(0, 0)[0],
+    cam.project(width, 0)[0],
+    cam.project(0, height)[0],
+    cam.project(width, height)[0],
+  ].sort((p, q) => p - q);
+  // The emptier tip decides less: never cut past either one's share.
+  const tip = Math.min(xs[1]! - xs[0]!, xs[3]! - xs[2]!);
+  const fraction = Math.min(0.2, (tip * trim) / box.w);
+  if (fraction < 0.01) return null;
+  return {
+    className: "iso-phone-trim",
+    style: { "--iso-trim": round(fraction, 4) } as React.CSSProperties,
+  };
 }
 
 /** Stands its children up at a spot on the flat: drawn in the picture's units, y up negative. */

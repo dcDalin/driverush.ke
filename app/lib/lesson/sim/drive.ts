@@ -37,7 +37,30 @@ import { type Path, pathAt, pathOf, projectOnto } from "./path";
 export const METRE = 9.9;
 const G = 9.81;
 
-export type ActorKind = "car" | "matatu" | "lorry" | "boda" | "walker";
+/*
+ * A scene drawn to its own scale (`simulate`'s `metre` and `size`): scene
+ * units per metre, and how much bigger than life its vehicles are drawn.
+ * Set for one run (a run is synchronous), back to the defaults after.
+ */
+let M = METRE;
+
+/** Rolling drag (the bodies' linear damping, per second). */
+const ROLLING_DRAG = 0.05;
+let SIZE = 1;
+
+/** A kind's size as this run draws it (mass and handling stay real). */
+function dims(kind: ActorKind) {
+  const k = KIND[kind];
+  return {
+    ...k,
+    length: k.length * SIZE,
+    breadth: k.breadth * SIZE,
+    wheelbase: k.wheelbase * SIZE,
+  };
+}
+
+export type ActorKind =
+  "car" | "matatu" | "lorry" | "boda" | "walker" | "crate";
 
 /** Size (m), mass (kg) and how each kind drives. */
 const KIND: Record<
@@ -84,6 +107,15 @@ const KIND: Record<
     accel: 3,
     brake: 3.5,
   },
+  /** Something that fell on the road: it does not drive, but it can be hit. */
+  crate: {
+    length: 0.8,
+    breadth: 0.8,
+    mass: 40,
+    wheelbase: 0.5,
+    accel: 0,
+    brake: 0,
+  },
   walker: {
     length: 0.5,
     breadth: 0.5,
@@ -99,6 +131,23 @@ export type Stop = {
   at: number;
   /** Seconds to wait there once stopped (Infinity: stays). */
   hold: number;
+  /**
+   * How hard it brakes for this line (m/s²): left out, a comfortable rate.
+   * A driver who sees the line late leaves it late and brakes hard.
+   */
+  rate?: number;
+  /**
+   * Seconds into the run the line starts to ask for a stop (a light
+   * turning amber); the driver brakes for it a reaction time later.
+   * Left out: seen from the start, and planned for with no delay.
+   */
+  after?: number;
+  /**
+   * Seconds into the run it may go again, once stopped (a turn at a
+   * junction, as a scene's rules say), however long it has waited.
+   * Used instead of `hold`.
+   */
+  until?: number;
 };
 
 export type Actor = {
@@ -113,13 +162,40 @@ export type Actor = {
   cruise: number;
   /** Seconds before it sets off (it stands still till then). */
   waitFor?: number;
+  /** From `t` seconds on, it wants this speed instead (m/s): it puts its foot down. */
+  then?: { t: number; cruise: number };
   stops?: readonly Stop[];
   /** Brakes for what is in front of it. A driver who is not looking does not. */
   looks?: boolean;
+  /**
+   * Where it looks: straight past its nose (left out), or along the road it
+   * is about to take (`"path"`), as a driver taking a corner does: a car
+   * parked beside the corner is then not in the way.
+   */
+  sees?: "ahead" | "path";
+  /**
+   * Seconds into the run it comes onto the road (where `from` puts it, at
+   * `speed`); till then it is not there for anything to hit or see. For
+   * traffic that joins a scene from off the slab on a timetable.
+   */
+  enters?: number;
   /** Seconds between seeing and acting. */
   reaction?: number;
+  /** The time gap it keeps to the one in front (s); a driver tucked in close keeps less. */
+  headway?: number;
   /** Tyre grip (dry tar about 0.8, wet 0.5). */
   grip?: number;
+  /**
+   * An emergency stop: from `t` seconds the driver brakes at exactly
+   * `decel` m/s² (or the tyres' limit, if less) until stopped, whatever
+   * else is going on, as a stopping-distance model assumes.
+   */
+  brakeAt?: { t: number; decel: number };
+  /**
+   * Actors with the same group never touch each other (a crate and the
+   * lorry it just fell off); they still meet everyone else.
+   */
+  group?: number;
 };
 
 export type Crash = { t: number; a: string; b: string; speed: number };
@@ -151,6 +227,7 @@ type Driver = {
 
 const STEP = 1 / 60;
 const SAMPLE = 1 / 30;
+const SAMPLE_EVERY = Math.round(SAMPLE / STEP);
 
 const round2 = (n: number) => {
   const r = Math.round(n * 100) / 100;
@@ -158,6 +235,32 @@ const round2 = (n: number) => {
 };
 
 export function simulate({
+  actors,
+  seconds,
+  watch,
+  metre = METRE,
+  size = 1,
+}: {
+  actors: readonly Actor[];
+  seconds: number;
+  /** Pairs to measure how close they came. */
+  watch?: readonly [string, string][];
+  /** Scene units per metre, for a scene drawn to its own scale. */
+  metre?: number;
+  /** How much bigger than life the scene draws its vehicles. */
+  size?: number;
+}): SimResult {
+  M = metre;
+  SIZE = size;
+  try {
+    return run({ actors, seconds, watch });
+  } finally {
+    M = METRE;
+    SIZE = 1;
+  }
+}
+
+function run({
   actors,
   seconds,
   watch,
@@ -172,23 +275,28 @@ export function simulate({
   const byFixture = new Map<Fixture, Driver>();
 
   for (const spec of actors) {
-    const kind = KIND[spec.kind];
+    const kind = dims(spec.kind);
     const path = pathOf(spec.path);
     const s = spec.from ?? 0;
     const at = pathAt(path, s);
     const body = world.createBody({
       type: spec.kind === "walker" ? "kinematic" : "dynamic",
-      position: Vec2(at.x / METRE, at.y / METRE),
+      position: Vec2(at.x / M, at.y / M),
       angle: at.angle,
       bullet: true,
       angularDamping: 2,
-      linearDamping: 0.05,
+      // A crate tumbles to rest; a vehicle rolls.
+      linearDamping: spec.kind === "crate" ? 1.5 : ROLLING_DRAG,
+      active: !(spec.enters !== undefined && spec.enters > 0),
     });
     const fixture = body.createFixture({
       shape: new Box(kind.length / 2, kind.breadth / 2),
       density: kind.mass / (kind.length * kind.breadth),
       friction: 0.6,
       restitution: 0.15,
+      filterGroupIndex: spec.group ? -spec.group : 0,
+      // Someone on foot is felt (a crash) but cannot shove a car.
+      isSensor: spec.kind === "walker",
     });
     const v = spec.speed ?? 0;
     body.setLinearVelocity(
@@ -233,14 +341,14 @@ export function simulate({
   const tracks: Record<string, Key[]> = {};
   for (const d of drivers) tracks[d.spec.id] = [];
   let closest: SimResult["closest"] = null;
-  let nextSample = 0;
   const steps = Math.ceil(seconds / STEP);
 
   for (let i = 0; i <= steps; i += 1) {
     now = i * STEP;
-    if (now >= nextSample - 1e-9) {
+    // Every other step (SAMPLE is two STEPs), and the last: counted in
+    // whole steps, so no sample is lost to rounding.
+    if (i % SAMPLE_EVERY === 0 || i === steps) {
       record(drivers, tracks, now);
-      nextSample += SAMPLE;
       closest = measure(drivers, watch, now, closest);
     }
     if (i === steps) break;
@@ -269,8 +377,8 @@ function record(
     const deg = (d.body.getAngle() * 180) / Math.PI;
     list.push({
       t: round2(t),
-      x: round2(p.x * METRE),
-      y: round2(p.y * METRE),
+      x: round2(p.x * M),
+      y: round2(p.y * M),
       r: round2(deg),
     });
   }
@@ -278,7 +386,12 @@ function record(
 
 /** One driver's controls for one step. */
 function drive(d: Driver, all: readonly Driver[], world: World, t: number) {
-  const kind = KIND[d.spec.kind];
+  if (d.spec.kind === "crate") return;
+  if (!d.body.isActive()) {
+    if (t < (d.spec.enters ?? 0)) return;
+    d.body.setActive(true);
+  }
+  const kind = dims(d.spec.kind);
   const body = d.body;
   const pos = body.getPosition();
   const angle = body.getAngle();
@@ -288,8 +401,11 @@ function drive(d: Driver, all: readonly Driver[], world: World, t: number) {
   const grip = d.spec.grip ?? 0.8;
   const mass = body.getMass();
 
-  // Where it is along its path.
-  d.s = projectOnto(d.path, pos.x * METRE, pos.y * METRE, d.s);
+  // Where it is along its path (someone on foot keeps count of their steps:
+  // a path that doubles back would fool a projection).
+  if (d.spec.kind !== "walker") {
+    d.s = projectOnto(d.path, pos.x * M, pos.y * M, d.s);
+  }
 
   if (d.crashed) {
     // Wheels locked or wrecked: friction slides it to rest.
@@ -310,37 +426,52 @@ function drive(d: Driver, all: readonly Driver[], world: World, t: number) {
   if (d.spec.kind === "walker") {
     const waiting = t < (d.spec.waitFor ?? 0) || holding(d, t, 0);
     const pace = waiting ? 0 : d.spec.cruise;
-    const ahead = pathAt(d.path, d.s + 2);
-    const dx = ahead.x - pos.x * METRE;
-    const dy = ahead.y - pos.y * METRE;
-    const len = Math.hypot(dx, dy) || 1;
-    body.setLinearVelocity(Vec2((dx / len) * pace, (dy / len) * pace));
-    body.setAngle(Math.atan2(dy, dx));
+    const step = pace * M * STEP;
+    const next = pathAt(d.path, d.s + step);
+    body.setLinearVelocity(
+      Vec2((next.x / M - pos.x) / STEP, (next.y / M - pos.y) / STEP),
+    );
+    if (step > 0) body.setAngle(next.angle);
+    d.s += step;
     return;
   }
 
   // ---- how hard to go or stop: the Intelligent Driver Model ----
-  const v0 = t < (d.spec.waitFor ?? 0) ? 0 : d.spec.cruise;
+  const v0 =
+    t < (d.spec.waitFor ?? 0)
+      ? 0
+      : d.spec.then && t >= d.spec.then.t
+        ? d.spec.then.cruise
+        : d.spec.cruise;
   const a = kind.accel;
   const b = kind.brake;
   let want = v0 <= 0.01 ? -b * 2 : a * (1 - Math.pow(Math.max(0, v) / v0, 4));
   const gapTo = (gap: number, closing: number, s0: number) => {
     const sStar =
-      s0 + Math.max(0, v * 1.2 + (v * closing) / (2 * Math.sqrt(a * b)));
+      s0 +
+      Math.max(
+        0,
+        v * (d.spec.headway ?? 1.2) + (v * closing) / (2 * Math.sqrt(a * b)),
+      );
     return -a * Math.pow(sStar / Math.max(gap, 0.05), 2);
   };
   // A line to stop at: seen from far off, so no reaction time; brake so
   // as to come to rest on it at a steady, comfortable rate (as a driver
   // judges it), then hold the brakes. One overrun still stops.
-  const front = d.s + (kind.length / 2) * METRE;
+  const front = d.s + (kind.length / 2) * M;
   const stop = d.stops[0];
   let atLine = Infinity;
-  if (stop) {
+  // A line that asks only from a moment (a light changing) is acted on a
+  // reaction time after that moment.
+  const seenLine =
+    stop !== undefined &&
+    (stop.after === undefined || t >= stop.after + (d.spec.reaction ?? 0.7));
+  if (stop && seenLine) {
     if (holding(d, t, v)) {
       atLine = -b * 2;
     } else {
-      const gap = Math.max(0, (stop.at - front) / METRE - 0.1);
-      const allowed = Math.sqrt(2 * 0.8 * b * gap);
+      const gap = Math.max(0, (stop.at - front) / M - 0.1);
+      const allowed = Math.sqrt(2 * (stop.rate ?? 0.8 * b) * gap);
       atLine = Math.min(a, (allowed - v) * 4);
     }
   }
@@ -358,6 +489,10 @@ function drive(d: Driver, all: readonly Driver[], world: World, t: number) {
   );
   // The tyres limit both: an engine's pull, and the hardest stop.
   let accel = Math.max(-grip * G, Math.min(kind.accel, act));
+  const emergency = d.spec.brakeAt;
+  if (emergency && t >= emergency.t) {
+    accel = -Math.min(emergency.decel, grip * G);
+  }
   if (-accel > d.hardest.brake && v > 0.5) {
     d.hardest = { brake: round2(-accel), t: round2(t) };
   }
@@ -366,15 +501,26 @@ function drive(d: Driver, all: readonly Driver[], world: World, t: number) {
     body.setLinearVelocity(Vec2(0, 0));
     accel = 0;
   }
+  if (accel < 0 && v + accel * STEP < 0) {
+    // This step's braking would stop it: it stops.
+    body.setLinearVelocity(Vec2(0, 0));
+    accel = 0;
+  }
+  // While driving (not braking), the engine also holds the speed against
+  // the rolling drag (the body's damping), so a driver at their speed
+  // stays at it; in an emergency stop the drag is part of the stated rate.
+  if (v > 0.02 && (accel >= 0 || (emergency && t >= emergency.t))) {
+    accel += ROLLING_DRAG * v;
+  }
   if (accel !== 0) {
     body.applyForceToCenter(Vec2(fwd.x * accel * mass, fwd.y * accel * mass));
   }
 
   // ---- steering: pure pursuit to a point ahead on the path ----
-  const lookAhead = Math.max(3.2, Math.abs(v) * 1.1) * METRE;
+  const lookAhead = Math.max(3.2, Math.abs(v) * 1.1) * M;
   const target = pathAt(d.path, d.s + lookAhead);
-  const tx = target.x / METRE - pos.x;
-  const ty = target.y / METRE - pos.y;
+  const tx = target.x / M - pos.x;
+  const ty = target.y / M - pos.y;
   const alpha = Math.atan2(ty, tx) - angle;
   const sinA = Math.sin(Math.atan2(Math.sin(alpha), Math.cos(alpha)));
   const ld = Math.hypot(tx, ty) || 1;
@@ -400,10 +546,11 @@ function drive(d: Driver, all: readonly Driver[], world: World, t: number) {
 function holding(d: Driver, t: number, v: number): boolean {
   const stop = d.stops[0];
   if (!stop) return false;
-  const kind = KIND[d.spec.kind];
-  const front = d.s + (kind.length / 2) * METRE;
+  if (stop.after !== undefined && t < stop.after) return false;
+  const kind = dims(d.spec.kind);
+  const front = d.s + (kind.length / 2) * M;
   if (d.heldSince === null) {
-    if (Math.abs(v) < 0.35 && stop.at - front < 0.4 * METRE) {
+    if (Math.abs(v) < 0.35 && stop.at - front < 0.4 * M) {
       d.heldSince = t;
       // The last of the roll: the brakes take it.
       if (d.spec.kind !== "walker") d.body.setLinearVelocity(Vec2(0, 0));
@@ -411,7 +558,9 @@ function holding(d: Driver, t: number, v: number): boolean {
       return false;
     }
   }
-  if (t - d.heldSince < stop.hold) return true;
+  if (stop.until !== undefined ? t < stop.until : t - d.heldSince < stop.hold) {
+    return true;
+  }
   d.stops.shift();
   d.heldSince = null;
   return false;
@@ -423,11 +572,12 @@ function look(
   world: World,
   all: readonly Driver[],
   fwd: { x: number; y: number },
-  kind: (typeof KIND)[ActorKind],
+  kind: ReturnType<typeof dims>,
   v: number,
 ): { gap: number; speed: number } | null {
   const pos = d.body.getPosition();
   const reach = Math.max(14, v * 4);
+  if (d.spec.sees === "path") return lookAlong(d, world, all, fwd, kind, reach);
   const side = { x: -fwd.y, y: fwd.x };
   let best: { gap: number; speed: number } | null = null;
   for (const offset of [-kind.breadth * 0.45, 0, kind.breadth * 0.45]) {
@@ -446,6 +596,54 @@ function look(
       }
       return fraction;
     });
+  }
+  return best;
+}
+
+/**
+ * The nearest thing on the road it is about to take: rays laid along its
+ * path ahead, a step at a time, down its middle and both its sides.
+ */
+function lookAlong(
+  d: Driver,
+  world: World,
+  all: readonly Driver[],
+  fwd: { x: number; y: number },
+  kind: ReturnType<typeof dims>,
+  reach: number,
+): { gap: number; speed: number } | null {
+  const STEP_M = 1.5;
+  const nose = d.s + (kind.length / 2) * M;
+  let best: { gap: number; speed: number } | null = null;
+  for (const offset of [-kind.breadth * 0.45, 0, kind.breadth * 0.45]) {
+    let travelled = 0;
+    let prev = pathAt(d.path, nose);
+    // Each side walks on until it finds something nearer than found so far.
+    // (`best` is set in the ray's callback, which narrowing does not see.)
+    const found = () => best as { gap: number } | null;
+    while (travelled < Math.min(reach, found()?.gap ?? reach)) {
+      const next = pathAt(d.path, nose + (travelled + STEP_M) * M);
+      const side = (p: { x: number; y: number; angle: number }) =>
+        Vec2(
+          p.x / M - Math.sin(p.angle) * offset,
+          p.y / M + Math.cos(p.angle) * offset,
+        );
+      const from = side(prev);
+      const to = side(next);
+      const here = travelled;
+      world.rayCast(from, to, (fixture, _point, _normal, fraction) => {
+        const other = all.find((o) => o.body === fixture.getBody());
+        if (!other || other === d) return -1;
+        const gap = here + fraction * STEP_M;
+        if (!best || gap < best.gap) {
+          const ov = other.body.getLinearVelocity();
+          best = { gap, speed: ov.x * fwd.x + ov.y * fwd.y };
+        }
+        return fraction;
+      });
+      travelled += STEP_M;
+      prev = next;
+    }
   }
   return best;
 }
@@ -482,7 +680,7 @@ function edgeGap(a: Driver, b: Driver): number {
 }
 
 function corners(d: Driver) {
-  const k = KIND[d.spec.kind];
+  const k = dims(d.spec.kind);
   const p = d.body.getPosition();
   const ang = d.body.getAngle();
   const c = Math.cos(ang);
@@ -500,7 +698,7 @@ function corners(d: Driver) {
 }
 
 function pointToBox(p: { x: number; y: number }, d: Driver) {
-  const k = KIND[d.spec.kind];
+  const k = dims(d.spec.kind);
   const c = d.body.getPosition();
   const ang = d.body.getAngle();
   const dx = p.x - c.x;

@@ -21,12 +21,12 @@ import {
   ACTORS,
   goodMoment,
   JUNCTION,
-  LANES,
   PERIOD,
   stillMoving,
   YOU,
   YOUR_LINE,
 } from "~/lib/lesson/dead-lights";
+import { chooseRun, goLoop, yourMove } from "~/lib/lesson/dead-lights-physics";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
@@ -56,7 +56,7 @@ import {
   WHITE,
   YELLOW,
 } from "./street-art";
-import { type Track, useTracks } from "./use-tracks";
+import { headingsOf, type Track, useTracks } from "./use-tracks";
 
 type Outcome = "through" | "stop";
 
@@ -101,10 +101,11 @@ const YAW = -22.5;
 
 /** Everything the scene draws, to fetch before it shows. */
 export const PICTURES = picturesOf(YAW, {
-  you: [-90],
-  matatu: [180],
-  lorry: [180],
-  "car-silver": [90],
+  // Every way the physics turns them, in every run (a crash's spin too).
+  you: runHeadings("you"),
+  matatu: runHeadings("matatu"),
+  lorry: runHeadings("lorry"),
+  "car-silver": runHeadings("car-silver"),
   "woman-walk": [0],
   "man-stand": [90],
   "block-a": [90],
@@ -115,6 +116,31 @@ export const PICTURES = picturesOf(YAW, {
   "tree-small": undefined,
   lamp: [180],
 });
+
+/** Every heading one picture takes across the scene's runs. */
+function runHeadings(
+  name: "you" | "matatu" | "lorry" | "car-silver",
+): number[] {
+  const tracks: Track[] = [];
+  for (const set of ["busy", "quiet"] as const) {
+    for (const outcome of ["through", "stop", null] as const) {
+      const run = chooseRun(set, outcome).tracks;
+      if (name === "you") tracks.push(run.you);
+      if (name === "matatu") tracks.push(run.matatu);
+      if (name === "car-silver") tracks.push(run.facing);
+    }
+  }
+  const loop = goLoop();
+  if (name === "matatu") tracks.push(loop.matatu);
+  if (name === "lorry") tracks.push(loop.lorry);
+  if (name === "car-silver") tracks.push(loop.car);
+  if (name === "you") {
+    for (const move of ["waiting", "wrong", "done"] as const) {
+      tracks.push(yourMove(move).track);
+    }
+  }
+  return [...new Set(tracks.flatMap((t) => headingsOf(t)))];
+}
 
 /** Its frame: the table the stage stands on. */
 function Frame({ children }: { children: React.ReactNode }) {
@@ -243,135 +269,30 @@ function Crossroads({
   );
 }
 
-/** One of the others at the junction, as its kind is drawn. */
+/** One of the others at the junction, as its kind is drawn, heading as its track does. */
 function Actor({
   kind,
   heading,
+  turns,
 }: {
   kind: "matatu" | "boda" | "walker" | "lorry" | "car";
   heading: number;
+  turns?: readonly number[];
 }) {
   if (kind === "boda") return <Boda heading={heading} />;
   if (kind === "walker") return <Thing name="woman-walk" heading={heading} />;
   const name: IsoVehicle = kind === "car" ? "car-silver" : kind;
-  return <Vehicle name={name} heading={heading} />;
+  return <Vehicle name={name} heading={heading} turns={turns} />;
 }
 
 // ---- choose: what does everyone do? -------------------------------------------
 
-const NORTH = -90;
-const start = { x: YOU.x, y: YOU.start, r: NORTH };
-const waiting = { x: YOU.x, y: YOU.y, r: NORTH };
-const away = { x: YOU.x, y: -40, r: NORTH };
-const west = (x: number) => ({ x, y: LANES.west, r: 180 });
-const south = (y: number) => ({ x: LANES.south, y, r: 90 });
-
-const PLAY_SECONDS = 4.2;
-
-type Cast = "you" | "matatu" | "facing";
-
-/** Each outcome, as where everyone is at each second. */
-const PLAYS: Record<"busy" | "quiet", Record<Outcome, Record<Cast, Track>>> = {
-  busy: {
-    // Everyone drives in at once, and nobody gets through.
-    through: {
-      you: [
-        { t: 0, ...start, ease: "ease-out" },
-        { t: 0.9, x: YOU.x, y: 186, r: NORTH },
-        { t: PLAY_SECONDS, x: YOU.x, y: 186, r: NORTH },
-      ],
-      matatu: [
-        { t: 0, ...west(318), ease: "ease-out" },
-        { t: 0.9, ...west(212) },
-        { t: PLAY_SECONDS, ...west(212) },
-      ],
-      facing: [
-        { t: 0, ...south(26), ease: "ease-out" },
-        { t: 0.9, ...south(118) },
-        { t: PLAY_SECONDS, ...south(118) },
-      ],
-    },
-    // Everyone stops, sees who is there, and goes one at a time.
-    stop: {
-      you: [
-        { t: 0, ...start, ease: "ease-out" },
-        { t: 0.8, ...waiting },
-        { t: 1.6, ...waiting, ease: "ease-in" },
-        { t: 2.6, ...away },
-        { t: PLAY_SECONDS, ...away },
-      ],
-      matatu: [
-        { t: 0, ...west(318), ease: "ease-out" },
-        { t: 0.9, ...west(252) },
-        { t: 2.5, ...west(252), ease: "ease-in" },
-        { t: 3.4, ...west(-60) },
-        { t: PLAY_SECONDS, ...west(-60) },
-      ],
-      facing: [
-        { t: 0, ...south(26), ease: "ease-out" },
-        { t: 0.9, ...south(62) },
-        { t: 3.2, ...south(62), ease: "ease-in" },
-        { t: PLAY_SECONDS, ...south(350) },
-      ],
-    },
-  },
-  quiet: {
-    // The junction looked empty. The matatu was closer than it looked.
-    through: {
-      you: [
-        { t: 0, ...start },
-        { t: 1.5, ...away },
-        { t: PLAY_SECONDS, ...away },
-      ],
-      matatu: [
-        { t: 0, ...west(430), ease: "ease-out" },
-        { t: 0.5, ...west(238) },
-        { t: 1.5, ...west(232), ease: "ease-in" },
-        { t: 2.6, ...west(-60) },
-        { t: PLAY_SECONDS, ...west(-60) },
-      ],
-      facing: [
-        { t: 0, ...south(-40) },
-        { t: PLAY_SECONDS, ...south(-40) },
-      ],
-    },
-    stop: {
-      you: [
-        { t: 0, ...start, ease: "ease-out" },
-        { t: 0.8, ...waiting },
-        { t: 2.2, ...waiting, ease: "ease-in" },
-        { t: 3.2, ...away },
-        { t: PLAY_SECONDS, ...away },
-      ],
-      matatu: [
-        { t: 0, ...west(430) },
-        { t: 0.3, ...west(430), ease: "ease-out" },
-        { t: 1.4, ...west(252) },
-        { t: 3.3, ...west(252), ease: "ease-in" },
-        { t: PLAY_SECONDS, ...west(-60) },
-      ],
-      facing: [
-        { t: 0, ...south(-40) },
-        { t: PLAY_SECONDS, ...south(-40) },
-      ],
-    },
-  },
-};
-
-/** Before anyone has decided: everyone on their way in. */
-const ARRIVING: Record<"busy" | "quiet", Record<Cast, Track>> = {
-  busy: {
-    you: [start, start].map((p, t) => ({ t, ...p })),
-    matatu: [west(318), west(318)].map((p, t) => ({ t, ...p })),
-    facing: [south(26), south(26)].map((p, t) => ({ t, ...p })),
-  },
-  quiet: {
-    you: [start, start].map((p, t) => ({ t, ...p })),
-    matatu: [west(430), west(430)].map((p, t) => ({ t, ...p })),
-    facing: [south(-40), south(-40)].map((p, t) => ({ t, ...p })),
-  },
-};
-
+/*
+ * Each outcome is played by the physics (`dead-lights-physics.ts`): going
+ * at once ends with someone braking as hard as the tyres allow, or a
+ * crash; stopping first lets each pull away in turn, and anyone still
+ * crossing is waited for.
+ */
 function ChooseScene({
   play,
   quiet,
@@ -380,13 +301,12 @@ function ChooseScene({
   quiet: boolean;
 }) {
   const set = quiet ? "quiet" : "busy";
-  const tracks = play.outcome ? PLAYS[set][play.outcome] : ARRIVING[set];
-  const move = useTracks(tracks, {
-    duration: play.outcome ? PLAY_SECONDS : 1,
+  const run = chooseRun(set, play.outcome);
+  const move = useTracks(run.tracks, {
+    duration: run.seconds,
     run: `${play.outcome}-${play.run}`,
     finished: play.finished || !play.outcome,
   });
-  const wrong = play.outcome === "through";
   return (
     <Frame>
       <Crossroads
@@ -403,9 +323,12 @@ function ChooseScene({
           <Vehicle name="matatu" {...move.facing("matatu")} />
         </g>
       </Crossroads>
-      {wrong ? (
-        <SceneFlag key={play.run} delay={play.finished ? 0 : quiet ? 450 : 900}>
-          {quiet ? "Near miss" : "Nobody gets through"}
+      {run.flag ? (
+        <SceneFlag
+          key={play.run}
+          delay={play.finished ? 0 : Math.round(run.flag.at * 1000)}
+        >
+          {run.flag.text}
         </SceneFlag>
       ) : null}
     </Frame>
@@ -416,12 +339,8 @@ function ChooseScene({
 
 type GoState = { misses: number; phase: "waiting" | "wrong" | "done" };
 
-const LOOP = Object.fromEntries(
-  ACTORS.map((a) => [
-    a.id,
-    a.keys.map((k) => ({ ...k, r: a.kind === "walker" ? 0 : a.heading })),
-  ]),
-) as Record<string, Track>;
+/** The others' twelve seconds, played by the physics, to the rules' timetable. */
+const LOOP = goLoop() as Record<string, Track>;
 
 const GOOD = goodMoment();
 
@@ -430,23 +349,6 @@ const DRAW_ORDER = ["walker", "boda", "car", "matatu", "lorry"];
 const DRAWN = [...ACTORS].sort(
   (a, b) => DRAW_ORDER.indexOf(a.id) - DRAW_ORDER.indexOf(b.id),
 );
-
-const YOUR_MOVES: Record<GoState["phase"], Track> = {
-  waiting: [
-    { t: 0, ...waiting },
-    { t: 1.6, ...waiting },
-  ],
-  // A lurch over the line, and no further.
-  wrong: [
-    { t: 0, ...waiting, ease: "ease-out" },
-    { t: 0.3, x: YOU.x, y: YOU.y - 11, r: NORTH },
-    { t: 1.6, x: YOU.x, y: YOU.y - 11, r: NORTH },
-  ],
-  done: [
-    { t: 0, ...waiting, ease: "ease-in-out" },
-    { t: 1.6, x: YOU.x, y: 34, r: NORTH },
-  ],
-};
 
 function names(list: readonly { name: string }[]): string {
   const all = list.map((a, i) => (i === 0 ? a.name : a.name.toLowerCase()));
@@ -478,13 +380,13 @@ function GoMoments() {
         <Crossroads
           near={
             <g transform={`translate(${YOU.x} ${YOU.y})`}>
-              <Vehicle name="you" heading={NORTH} />
+              <Vehicle name="you" heading={-90} />
             </g>
           }
         >
           {DRAWN.map((a) => (
             <g key={a.id} ref={loop.bind(a.id)} style={loop.rest(a.id)}>
-              <Actor kind={a.kind} heading={a.heading} />
+              <Actor kind={a.kind} {...loop.facing(a.id)} />
             </g>
           ))}
         </Crossroads>
@@ -547,10 +449,11 @@ function GoTask({
     run: `${run}-${over}`,
     startAt: over ? GOOD : 0,
   });
+  const mine = yourMove(over ? "done" : s.phase);
   const you = useTracks(
-    { you: YOUR_MOVES[over ? "done" : s.phase] },
+    { you: mine.track },
     {
-      duration: 1.6,
+      duration: mine.seconds,
       run: `${run}-${s.phase}-${over}`,
       finished: s.phase === "waiting" || (over && !pressed),
     },
@@ -648,7 +551,7 @@ function GoTask({
         >
           {DRAWN.map((a) => (
             <g key={a.id} ref={loop.bind(a.id)} style={loop.rest(a.id)}>
-              <Actor kind={a.kind} heading={a.heading} />
+              <Actor kind={a.kind} {...loop.facing(a.id)} />
             </g>
           ))}
         </Crossroads>

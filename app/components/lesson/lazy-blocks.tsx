@@ -64,10 +64,16 @@ const loading = new Map<LazyTag, Promise<Piece>>();
 function load(tag: LazyTag): Promise<Piece> {
   let promise = loading.get(tag);
   if (!promise) {
-    promise = LOADERS[tag]().then((piece: Piece) => {
-      ready.set(tag, piece);
-      return piece;
-    });
+    const pending: Promise<Piece> & { status?: string; value?: Piece } =
+      LOADERS[tag]().then((piece: Piece) => {
+        ready.set(tag, piece);
+        // React reads these on a thenable: `use()` of a settled one
+        // returns at once instead of suspending again.
+        pending.status = "fulfilled";
+        pending.value = piece;
+        return piece;
+      });
+    promise = pending;
     // A fetch that fails is asked for again the next time it is needed.
     promise.catch(() => loading.delete(tag));
     loading.set(tag, promise);
@@ -115,7 +121,9 @@ export function warmLessonWhole(file: string): void {
 
 function lazyPiece(tag: LazyTag): Piece {
   function Lazy(props: Record<string, unknown>) {
-    const Ready = ready.get(tag) ?? React.use(load(tag));
+    // Always the same hook, ready or not (a render that suspended must
+    // call it again when it resumes).
+    const Ready = React.use(load(tag));
     return <Ready {...props} />;
   }
   Lazy.displayName = tag;

@@ -14,12 +14,17 @@ import "./scenes.css";
 
 import type * as React from "react";
 
+import { CROSSING, crossingRun } from "~/lib/lesson/crossing-physics";
+import { frameOf, FRAMES } from "~/lib/lesson/iso";
+
+import type { IsoName } from "./iso-sprites.gen";
 import {
   Block,
   IsoStage,
   picturesOf,
   StageClip,
   Thing,
+  useCamera,
   Vehicle,
 } from "./iso-stage";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
@@ -33,7 +38,7 @@ import {
   YELLOW,
   Zebra,
 } from "./street-art";
-import { type Track, useTracks } from "./use-tracks";
+import { headingsOf, useTracks } from "./use-tracks";
 
 type Outcome = "stop" | "through" | "on";
 
@@ -61,11 +66,18 @@ export function CrossingScene({
 /** The camera's turn, as the junction's: the road runs away to the right. */
 const YAW = -22.5;
 
+/** Every way the physics turns one of them, in every answer. */
+function runHeadings(id: "you" | "walker"): number[] {
+  return (["stop", "through", "on", null] as const).flatMap((outcome) =>
+    headingsOf(crossingRun(outcome).tracks[id]),
+  );
+}
+
 /** Everything the scene draws, to fetch before it shows. */
 export const PICTURES = picturesOf(YAW, {
-  you: [0],
-  "child-walk": [90],
-  "child-stand": [90],
+  you: runHeadings("you"),
+  "child-walk": runHeadings("walker"),
+  "child-stand": runHeadings("walker"),
   "woman-stand": [90],
   "man-walk": [180],
   "tree-large": undefined,
@@ -78,94 +90,31 @@ export const PICTURES = picturesOf(YAW, {
 const W = 400;
 const H = 170;
 const ROAD = { top: 40, bottom: 130, middle: 85 } as const;
-const MINE = 62;
-const ZEBRA = { x: 232, width: 40 } as const;
-/** Where you stop: the line before the stripes. */
-const LINE = ZEBRA.x - 8;
-const PATH = ZEBRA.x + ZEBRA.width / 2;
-const SECONDS = 4.8;
-
-const car = (x: number) => ({ x, y: MINE, r: 0 });
-const foot = (x: number, y: number) => ({ x, y, r: 0 });
-const KERBSIDE = foot(PATH, 31);
-const ACROSS = foot(PATH, 139);
-
-const PLAYS: Record<Outcome, { you: Track; walker: Track }> = {
-  stop: {
-    you: [
-      { t: 0, ...car(50), ease: "ease-out" },
-      { t: 1.2, ...car(LINE - 21) },
-      { t: 3.4, ...car(LINE - 21), ease: "ease-in" },
-      { t: SECONDS, ...car(460) },
-    ],
-    walker: [
-      { t: 0, ...KERBSIDE },
-      { t: 0.6, ...KERBSIDE },
-      { t: 3.2, ...ACROSS },
-      { t: SECONDS, ...ACROSS },
-    ],
-  },
-  through: {
-    you: [
-      { t: 0, ...car(50) },
-      { t: 1.5, ...car(460) },
-      { t: SECONDS, ...car(460) },
-    ],
-    walker: [
-      { t: 0, ...KERBSIDE },
-      { t: 0.2, ...KERBSIDE },
-      { t: 0.55, ...foot(PATH, 45), ease: "ease-out" },
-      { t: 0.8, ...KERBSIDE },
-      { t: SECONDS, ...KERBSIDE },
-    ],
-  },
-  on: {
-    you: [
-      { t: 0, ...car(50), ease: "ease-out" },
-      { t: 1.3, ...car(PATH - 2) },
-      { t: SECONDS, ...car(PATH - 2) },
-    ],
-    walker: [
-      { t: 0, ...KERBSIDE },
-      { t: 1.5, ...KERBSIDE },
-      { t: 2, ...foot(PATH + 26, 38) },
-      { t: 3, ...foot(PATH + 26, 86) },
-      { t: 3.5, ...foot(PATH, 106) },
-      { t: 4.2, ...ACROSS },
-      { t: SECONDS, ...ACROSS },
-    ],
-  },
-};
-
-const WAITING: { you: Track; walker: Track } = {
-  you: [
-    { t: 0, ...car(50) },
-    { t: 1, ...car(50) },
-  ],
-  walker: [
-    { t: 0, ...KERBSIDE },
-    { t: 1, ...KERBSIDE },
-  ],
-};
-
-const FLAGS: Partial<Record<Outcome, { text: string; at: number }>> = {
-  through: { text: "Near miss", at: 550 },
-  on: { text: "Stopped on the crossing", at: 1300 },
-};
+/** The crossing and your stop line: the physics' own numbers. */
+const ZEBRA = CROSSING.zebra;
+const LINE = CROSSING.line;
 
 function Scene({ play }: { play: ScenePlay<Outcome> }) {
-  const move = useTracks(play.outcome ? PLAYS[play.outcome] : WAITING, {
-    duration: play.outcome ? SECONDS : 1,
+  // Played by the physics (`crossing-physics.ts`): the car brakes as a car
+  // can, the child is someone it can hit, and the flag says what happened.
+  const run = crossingRun(play.outcome);
+  const move = useTracks(run.tracks, {
+    duration: run.seconds,
     run: `${play.outcome}-${play.run}`,
     finished: play.finished || !play.outcome,
   });
-  const flag = play.outcome ? FLAGS[play.outcome] : undefined;
+  const flag = run.flag
+    ? { text: run.flag.text, at: Math.round(run.flag.at * 1000) }
+    : undefined;
   // Who is in front: the child is behind your car while still on the far
   // pavement, in front of it once on the road (a car that drives through
   // has gone by before they step out).
   const walker = (
     <g ref={move.bind("walker")} style={move.rest("walker")}>
-      <Thing name={play.outcome ? "child-walk" : "child-stand"} heading={90} />
+      <Walker
+        name={play.outcome ? "child-walk" : "child-stand"}
+        {...move.facing("walker")}
+      />
     </g>
   );
   const behind = !play.outcome || play.outcome === "through";
@@ -188,7 +137,7 @@ function Scene({ play }: { play: ScenePlay<Outcome> }) {
         <StageClip width={W} height={H} tall={36}>
           {behind ? walker : null}
           <g ref={move.bind("you")} style={move.rest("you")}>
-            <Vehicle name="you" heading={0} />
+            <Vehicle name="you" {...move.facing("you")} />
           </g>
           {behind ? null : walker}
         </StageClip>
@@ -205,6 +154,42 @@ function Scene({ play }: { play: ScenePlay<Outcome> }) {
         </SceneFlag>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Someone walking: one picture for each way they turn on their track, all
+ * but one hidden (`useTracks` steps them as they turn, as it does a car's).
+ */
+function Walker({
+  name,
+  heading,
+  turns,
+}: {
+  name: IsoName;
+  heading: number;
+  turns: readonly number[];
+}) {
+  const cam = useCamera();
+  const first = frameOf(heading, cam.yaw);
+  const frames = [first];
+  for (const turn of turns) {
+    const f = frameOf(turn, cam.yaw);
+    if (!frames.includes(f)) frames.push(f);
+  }
+  if (frames.length === 1) return <Thing name={name} heading={heading} />;
+  return (
+    <>
+      {frames.map((frame) => (
+        <g
+          key={frame}
+          data-frame={frame}
+          style={{ opacity: frame === first ? 1 : 0 }}
+        >
+          <Thing name={name} heading={(frame * 360) / FRAMES - cam.yaw} />
+        </g>
+      ))}
+    </>
   );
 }
 

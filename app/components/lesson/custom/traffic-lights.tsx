@@ -36,6 +36,16 @@ import {
   SIGNALS,
 } from "~/lib/lesson/lights";
 import { trueFalseScore } from "~/lib/lesson/score";
+import {
+  amberRun,
+  arriveRun,
+  type LightsRun,
+  LINE,
+  standingRun,
+  triggerFront,
+  WAITING,
+  watchRun,
+} from "~/lib/lesson/traffic-lights-physics";
 import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
@@ -51,7 +61,8 @@ import {
   useCamera,
   Vehicle,
 } from "./iso-stage";
-import { GRASS, KERB, LENGTH, PAVEMENT, TAR, WHITE } from "./street-art";
+import { GRASS, KERB, PAVEMENT, SceneFlag, TAR, WHITE } from "./street-art";
+import { headingsOf, useTracks } from "./use-tracks";
 
 // ---- the signal head ------------------------------------------------------
 
@@ -115,31 +126,6 @@ export function LightArt({
 
 // ---- the road -------------------------------------------------------------
 
-/** Road units per metre, and where things are along the road. */
-const U = 3.7;
-const LINE = 268;
-const CAR = 30;
-const WAITING = LINE - 4;
-const OFF = 470;
-
-/** One move of the car: where its front starts and ends, and how. */
-type Drive = { from: number; to: number; ms: number; ease: string } | null;
-
-type Play = {
-  /** The car's front when nothing is moving. */
-  front: number;
-  drive: Drive;
-  signal: Signal;
-  /** The light changes to this after so long. */
-  then?: { signal: Signal; after: number };
-  /** A matatu comes through on the cross road, after so long (ms). */
-  cross?: number;
-  /** The "!" over the junction, after so long (ms). */
-  alert?: number;
-  /** The distance to the line, drawn while the learner decides. */
-  measure?: number;
-};
-
 /**
  * The scene is laid out on the flat as the drawing from above was (400 by
  * 150: your road left to right at y 45 to 105, the cross road at x 276 to
@@ -172,8 +158,9 @@ function viewOf(
 
 /** Everything the scene draws, to fetch before it shows. */
 export const PICTURES = picturesOf(YAW, {
-  you: [0],
-  matatu: [90],
+  // Every way the physics turns them, in every play.
+  you: runHeadings("you"),
+  matatu: runHeadings("matatu"),
   "house-a": [90],
   "house-b": [90],
   shop: [90],
@@ -185,6 +172,27 @@ export const PICTURES = picturesOf(YAW, {
   "woman-stand": [90],
   "man-walk": [180],
 });
+
+function allRuns(): LightsRun[] {
+  return [
+    arriveRun("far"),
+    arriveRun("close"),
+    watchRun("green"),
+    watchRun("amber"),
+    ...(["far", "close"] as const).flatMap((d) =>
+      (["brake", "go"] as const).map((c) => amberRun(d, c)),
+    ),
+  ];
+}
+
+function runHeadings(id: "you" | "matatu"): number[] {
+  const seen = new Set<number>([id === "you" ? 0 : 90]);
+  for (const run of allRuns()) {
+    const track = run.tracks[id];
+    if (track) for (const r of headingsOf(track)) seen.add(r);
+  }
+  return [...seen];
+}
 
 /** The light on its post, its lamps to you. */
 function Post({ lamps }: { lamps: readonly Lamp[] }) {
@@ -318,26 +326,39 @@ function Ground() {
 }
 
 function Road({
-  play,
+  run,
+  still,
+  measure,
   label,
   head = true,
 }: {
-  play: Play;
+  run: LightsRun;
+  /** Show how it ends, without the journey. */
+  still?: boolean;
+  /** The distance to the line, drawn while the learner decides (metres). */
+  measure?: number;
   label: string;
   /** The big signal head over the picture (not when one is shown beside). */
   head?: boolean;
 }) {
-  const [signal, setSignal] = React.useState(play.signal);
+  const end = run.then?.signal ?? run.signal;
+  const [signal, setSignal] = React.useState(still ? end : run.signal);
   // The one timed thing that is not a move: the light changing.
-  const to = play.then?.signal;
-  const after = play.then?.after;
+  const to = still ? undefined : run.then?.signal;
+  const at = run.then?.at;
   React.useEffect(() => {
-    if (to === undefined || after === undefined) return;
-    const timer = window.setTimeout(() => setSignal(to), after);
+    if (to === undefined || at === undefined) return;
+    const timer = window.setTimeout(() => setSignal(to), at * 1000);
     return () => window.clearTimeout(timer);
-  }, [to, after]);
+  }, [to, at]);
   const lamps = SIGNAL_LAMPS[signal];
-  const drive = play.drive;
+  // The traffic, as the physics drove it (`traffic-lights-physics.ts`).
+  const matatu = run.tracks.matatu;
+  const tracks = useTracks(
+    { you: run.tracks.you, matatu: matatu ?? run.tracks.you },
+    { duration: run.seconds, run: "once", finished: Boolean(still) },
+  );
+  const flagAt = still ? 0 : Math.round((run.flag?.at ?? 0) * 1000);
 
   return (
     <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
@@ -361,10 +382,10 @@ function Road({
           <Post lamps={lamps} />
 
           {/* how far the line is, while you decide */}
-          {play.measure && signal === "amber" ? (
+          {measure && signal === "amber" ? (
             <g className="tl-measure">
               <line
-                x1={play.front + 3}
+                x1={run.front + 3}
                 y1="50"
                 x2={LINE}
                 y2="50"
@@ -372,7 +393,7 @@ function Road({
                 strokeWidth="1.5"
                 strokeDasharray="3 3"
               />
-              <Stand x={(play.front + LINE) / 2} y={50}>
+              <Stand x={(run.front + LINE) / 2} y={50}>
                 <rect
                   x="-30"
                   y="-27"
@@ -390,41 +411,23 @@ function Road({
                   fontWeight="700"
                   fill="#fff"
                 >
-                  {play.measure} m to the line
+                  {measure} m to the line
                 </text>
               </Stand>
             </g>
           ) : null}
 
-          {/* your car: its front is at `front` */}
-          <g
-            className={cn("tl-car", drive && "tl-car-run")}
-            style={
-              {
-                "--from": `${(drive?.from ?? play.front) - CAR}px`,
-                "--to": `${(drive?.to ?? play.front) - CAR}px`,
-                "--ms": `${drive?.ms ?? 0}ms`,
-                "--ease": drive?.ease ?? "linear",
-              } as React.CSSProperties
-            }
-          >
-            {/* The group's left edge is the car's tail; its nose is at CAR. */}
-            <g transform={`translate(${CAR - LENGTH.you / 2} 60)`}>
-              <Vehicle name="you" heading={0} />
-            </g>
-          </g>
-
           {/* the matatu on the cross road, which has green when you have red */}
-          {play.cross !== undefined ? (
-            <g
-              className="tl-cross"
-              style={{ animationDelay: `${play.cross}ms` }}
-            >
-              <g transform="translate(321 -26)">
-                <Vehicle name="matatu" heading={90} />
-              </g>
+          {matatu ? (
+            <g ref={tracks.bind("matatu")} style={tracks.rest("matatu")}>
+              <Vehicle name="matatu" {...tracks.facing("matatu")} />
             </g>
           ) : null}
+
+          {/* your car */}
+          <g ref={tracks.bind("you")} style={tracks.rest("you")}>
+            <Vehicle name="you" {...tracks.facing("you")} />
+          </g>
 
           {/* the near side */}
           <Thing name="woman-stand" x={232} y={111} />
@@ -433,12 +436,9 @@ function Road({
           <Thing name="bush" x={180} y={134} />
           <Thing name="tree-large" x={380} y={140} />
 
-          {play.alert !== undefined ? (
+          {run.flag ? (
             <Stand x={306} y={75}>
-              <g
-                className="tl-alert"
-                style={{ animationDelay: `${play.alert}ms` }}
-              >
+              <g className="tl-alert" style={{ animationDelay: `${flagAt}ms` }}>
                 <circle cx="0" cy="-40" r="11" fill="#e5484d" />
                 <text
                   x="0"
@@ -455,6 +455,7 @@ function Road({
           ) : null}
         </g>
       </IsoStage>
+      {run.flag ? <SceneFlag delay={flagAt}>{run.flag.text}</SceneFlag> : null}
       {head ? (
         <SignalHead
           lamps={lamps}
@@ -471,27 +472,10 @@ function Road({
 
 type WatchState = { signal: Signal; seen: Signal[] };
 
-function watchPlay(signal: Signal, moving: boolean): Play {
-  // Green lets the car through; amber stops the next one at the line.
-  if (signal === "green") {
-    return {
-      front: OFF,
-      signal,
-      drive: moving
-        ? { from: WAITING, to: OFF, ms: 1500, ease: "ease-in" }
-        : null,
-    };
-  }
-  if (signal === "amber") {
-    return {
-      front: WAITING,
-      signal,
-      drive: moving
-        ? { from: -10, to: WAITING, ms: 1500, ease: "ease-out" }
-        : null,
-    };
-  }
-  return { front: WAITING, signal, drive: null };
+/** What the watched car does for a signal: green lets it go, amber stops the next one. */
+function watchScene(signal: Signal): LightsRun {
+  if (signal === "green" || signal === "amber") return watchRun(signal);
+  return standingRun(WAITING, signal);
 }
 
 function WatchTask({ children }: { children?: React.ReactNode }) {
@@ -507,19 +491,19 @@ function WatchTask({ children }: { children?: React.ReactNode }) {
   const { active, result, complete, setFooter, save, sound } = block;
   const all = s.seen.length >= SIGNAL_ORDER.length;
 
+  // The next signal is worked out here, not in a state updater: saving it
+  // updates the player, which must not happen while React renders.
   const change = React.useCallback(() => {
     if (sound) playSfx("whoosh");
     setMoved(true);
-    setS((prev) => {
-      const signal = nextSignal(prev.signal);
-      const next = {
-        signal,
-        seen: prev.seen.includes(signal) ? prev.seen : [...prev.seen, signal],
-      };
-      save(next);
-      return next;
-    });
-  }, [sound, save]);
+    const signal = nextSignal(s.signal);
+    const next = {
+      signal,
+      seen: s.seen.includes(signal) ? s.seen : [...s.seen, signal],
+    };
+    setS(next);
+    save(next);
+  }, [sound, save, s]);
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -549,7 +533,8 @@ function WatchTask({ children }: { children?: React.ReactNode }) {
       <Road
         key={s.signal}
         head={false}
-        play={watchPlay(s.signal, moved)}
+        run={watchScene(s.signal)}
+        still={!moved}
         label={`A car at a junction with traffic lights. The light is ${now.name.toLowerCase()}.`}
       />
       <div className="flex items-center gap-4" aria-live="polite">
@@ -607,55 +592,17 @@ const SAID: Record<AmberDistance, Record<AmberCall, string>> = {
 };
 
 /** The scene for a call (or for the moment of deciding, `null`). */
-function amberPlay(
+function amberScene(
   distance: AmberDistance,
   call: AmberCall | null,
   how: "arrive" | "still" | "play",
-): Play {
-  const metres = AMBER_AT[distance];
-  const trigger = LINE - metres * U;
+): { run: LightsRun; still: boolean } {
   if (call === null) {
-    const ms = Math.round(((trigger + 10) / (U * 28)) * 1000);
     return how === "arrive"
-      ? {
-          front: trigger,
-          drive: { from: -10, to: trigger, ms, ease: "linear" },
-          signal: "green",
-          then: { signal: "amber", after: ms },
-          measure: metres,
-        }
-      : { front: trigger, drive: null, signal: "amber", measure: metres };
+      ? { run: arriveRun(distance), still: false }
+      : { run: standingRun(triggerFront(distance), "amber"), still: true };
   }
-  const still = how === "still";
-  const far = distance === "far";
-  // Braking: the car comes to rest at the line, and the light goes red.
-  if (call === "brake") {
-    return {
-      front: WAITING,
-      drive: still
-        ? null
-        : {
-            from: trigger,
-            to: WAITING,
-            ms: far ? 1700 : 1500,
-            ease: "ease-out",
-          },
-      signal: still ? "red" : "amber",
-      then: still ? undefined : { signal: "red", after: 1200 },
-    };
-  }
-  // Keeping going: from far off the light is red before the line; from
-  // close the car is over the line on amber and in the junction on red.
-  // Either way the cross road's traffic meets it there.
-  const ms = far ? 2300 : 1300;
-  return {
-    front: 296,
-    drive: still ? null : { from: trigger, to: 296, ms, ease: "linear" },
-    signal: still ? "red" : "amber",
-    then: still ? undefined : { signal: "red", after: 1100 },
-    cross: still ? undefined : far ? 1500 : 1000,
-    alert: still ? 0 : ms,
-  };
+  return { run: amberRun(distance, call), still: how === "still" };
 }
 
 function AmberTask({
@@ -691,7 +638,7 @@ function AmberTask({
   const answered = q.phase === "right" || q.phase === "wrong";
   const call = q.phase === "revealed" ? right : answered ? q.answer : null;
   const shown = call ?? (block.settled ? right : null);
-  const play = amberPlay(
+  const scene = amberScene(
     distance,
     shown,
     shown === null
@@ -716,7 +663,9 @@ function AmberTask({
     <div className="flex flex-col gap-4">
       <Road
         key={`${q.phase}-${q.misses}`}
-        play={play}
+        run={scene.run}
+        still={scene.still}
+        measure={shown === null ? AMBER_AT[distance] : undefined}
         label={`Your car is ${AMBER_AT[distance]} metres from the stop line at 50 km/h when the light turns amber.`}
       />
       <Prompt>{children}</Prompt>
