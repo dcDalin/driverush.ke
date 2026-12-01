@@ -68,6 +68,14 @@ export const BLOCK_TYPES = {
     required: ["sign"],
   },
   StoppingDistanceLab: { kind: "custom", scored: true, weight: 5 },
+  SetLights: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    required: ["answer", "why"],
+  },
+  TrafficLights: { kind: "custom", scored: true, weight: 5 },
+  FollowingGapLab: { kind: "custom", scored: true, weight: 5 },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;
@@ -82,7 +90,10 @@ export const BLOCK_PARTS: ReadonlySet<string> = new Set(
 );
 
 /** Inline pieces a lesson may use anywhere inside a block (not blocks). */
-export const INLINE_TAGS: ReadonlySet<string> = new Set(["SignArt"]);
+export const INLINE_TAGS: ReadonlySet<string> = new Set([
+  "SignArt",
+  "LightArt",
+]);
 
 /** Every tag a lesson may write: blocks, their parts, inline pieces. */
 export const KNOWN_TAGS: ReadonlySet<string> = new Set([

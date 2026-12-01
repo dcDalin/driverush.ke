@@ -1,5 +1,5 @@
 {
-  "hash": "55551f37ab627b06",
+  "hash": "a85b8a39f9b75ea5",
   "courses": [
     {
       "id": "board",
@@ -1076,25 +1076,39 @@
       "hash": "6aed3161a5d101bb"
     },
     {
-      "id": "road-test-reading-the-road",
+      "id": "red-amber-green",
       "course": "theory",
       "unit": "reading-the-road",
       "n": 2,
       "position": 2,
+      "kind": "lesson",
+      "title": "Red, amber, green",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "e21eb2d7e3484948"
+    },
+    {
+      "id": "road-test-reading-the-road",
+      "course": "theory",
+      "unit": "reading-the-road",
+      "n": 3,
+      "position": 3,
       "kind": "road_test",
       "title": "Road test: Reading the road",
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "a4ebbc859f5e9403"
+      "revision": 2,
+      "hash": "390c917f2a40635e"
     },
     {
       "id": "stopping-distance",
       "course": "theory",
       "unit": "speed-and-space",
-      "n": 3,
-      "position": 3,
+      "n": 4,
+      "position": 4,
       "kind": "lesson",
       "title": "Stopping distance",
       "difficulty": "",
@@ -1104,18 +1118,32 @@
       "hash": "7c4c82733db9c00b"
     },
     {
+      "id": "four-second-rule",
+      "course": "theory",
+      "unit": "speed-and-space",
+      "n": 5,
+      "position": 5,
+      "kind": "lesson",
+      "title": "The 4-second rule",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "cbe6067b86021f90"
+    },
+    {
       "id": "road-test-speed-and-space",
       "course": "theory",
       "unit": "speed-and-space",
-      "n": 4,
-      "position": 4,
+      "n": 6,
+      "position": 6,
       "kind": "road_test",
       "title": "Road test: Speed and space",
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "9d983ffc6856fdd5"
+      "revision": 2,
+      "hash": "e4b065252c8ef99d"
     }
   ],
   "aliases": [
@@ -1842,6 +1870,149 @@
       "hash": "fee19d317c12"
     },
     {
+      "level": "red-amber-green",
+      "id": "hook",
+      "position": 1,
+      "type": "TrafficLights",
+      "scored": false,
+      "weight": 5,
+      "skills": [],
+      "revision": 1,
+      "hash": "9b7eff74c0db"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "cycle",
+      "position": 2,
+      "type": "TrafficLights",
+      "scored": false,
+      "weight": 5,
+      "skills": [],
+      "revision": 1,
+      "hash": "f2c868becd01"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "red-amber-moves",
+      "position": 3,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["traffic-lights"],
+      "revision": 1,
+      "hash": "f6cde8065341"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "read-1",
+      "position": 4,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "6b8c88f049b2"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "sequence",
+      "position": 5,
+      "type": "Order",
+      "scored": true,
+      "weight": 4,
+      "skills": ["light-sequence"],
+      "revision": 1,
+      "hash": "939993cdd6f6"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "before-green",
+      "position": 6,
+      "type": "SetLights",
+      "scored": true,
+      "weight": 3,
+      "skills": ["light-sequence", "traffic-lights"],
+      "revision": 1,
+      "hash": "ef8c26f381f0"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "stop-or-go",
+      "position": 7,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["traffic-lights"],
+      "revision": 1,
+      "hash": "cc45ae97fa1d"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "amber-far",
+      "position": 8,
+      "type": "TrafficLights",
+      "scored": true,
+      "weight": 5,
+      "skills": ["amber-light"],
+      "revision": 1,
+      "hash": "df504e6a8566"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "amber-near",
+      "position": 9,
+      "type": "TrafficLights",
+      "scored": true,
+      "weight": 5,
+      "skills": ["amber-light"],
+      "revision": 1,
+      "hash": "1cb468af8393"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "blocked-green",
+      "position": 10,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["traffic-lights"],
+      "revision": 1,
+      "hash": "1a7915008337"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "mix-give-way",
+      "position": 11,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["give-way-sign"],
+      "revision": 1,
+      "hash": "c7befac8b5fd"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "test-amber",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["amber-light"],
+      "revision": 1,
+      "hash": "49792b8af2bb"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "read-2",
+      "position": 13,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "bf4ece080ec3"
+    },
+    {
       "level": "stopping-distance",
       "id": "hook",
       "position": 1,
@@ -2005,6 +2176,149 @@
       "skills": [],
       "revision": 1,
       "hash": "0117a11fe71c"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "hook",
+      "position": 1,
+      "type": "Choice",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "10849b02801f"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "count",
+      "position": 2,
+      "type": "FollowingGapLab",
+      "scored": false,
+      "weight": 5,
+      "skills": [],
+      "revision": 1,
+      "hash": "03e089914151"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "faster-count",
+      "position": 3,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "681eee10d145"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "read-1",
+      "position": 4,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "8417a4239a20"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "steps",
+      "position": 5,
+      "type": "Order",
+      "scored": true,
+      "weight": 4,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "6e80ed3ddba9"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "how-many",
+      "position": 6,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "40963a64b863"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "rain",
+      "position": 7,
+      "type": "FollowingGapLab",
+      "scored": true,
+      "weight": 5,
+      "skills": ["four-second-rule", "bigger-gap"],
+      "revision": 1,
+      "hash": "cb70163a7970"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "more-than-four",
+      "position": 8,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["bigger-gap"],
+      "revision": 1,
+      "hash": "430056fbeb3d"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "cut-in",
+      "position": 9,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "0c9619c1f7c8"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "mix-tired",
+      "position": 10,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["thinking-distance"],
+      "revision": 1,
+      "hash": "305f83ec15c0"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "mix-amber",
+      "position": 11,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["amber-light"],
+      "revision": 1,
+      "hash": "ad8c3b43aa0a"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "test-gap",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "bc91d378d582"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "read-2",
+      "position": 13,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "7fa800ad1670"
     }
   ],
   "skills": [
@@ -2034,6 +2348,16 @@
       "unit": "reading-the-road"
     },
     {
+      "id": "light-sequence",
+      "title": "The order the lights change in",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "amber-light",
+      "title": "What to do when the light turns amber",
+      "unit": "reading-the-road"
+    },
+    {
       "id": "stopping-distance",
       "title": "Stopping distance is thinking plus braking",
       "unit": "speed-and-space"
@@ -2051,6 +2375,16 @@
     {
       "id": "speed-and-pedestrians",
       "title": "Speed and people on foot",
+      "unit": "speed-and-space"
+    },
+    {
+      "id": "four-second-rule",
+      "title": "Keeping a four-second gap",
+      "unit": "speed-and-space"
+    },
+    {
+      "id": "bigger-gap",
+      "title": "When to leave more than four seconds",
       "unit": "speed-and-space"
     }
   ]

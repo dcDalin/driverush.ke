@@ -40,6 +40,11 @@ export const THEORY_COURSE = {
           title: "Stop or give way?",
           file: "01-reading-the-road/01-stop-or-give-way.mdx",
         },
+        {
+          id: "red-amber-green",
+          title: "Red, amber, green",
+          file: "01-reading-the-road/02-red-amber-green.mdx",
+        },
       ],
     },
     {
@@ -52,6 +57,11 @@ export const THEORY_COURSE = {
           id: "stopping-distance",
           title: "Stopping distance",
           file: "06-speed-and-space/02-stopping-distance.mdx",
+        },
+        {
+          id: "four-second-rule",
+          title: "The 4-second rule",
+          file: "06-speed-and-space/03-four-second-rule.mdx",
         },
       ],
     },

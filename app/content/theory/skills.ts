@@ -44,6 +44,16 @@ export const THEORY_SKILLS: readonly TheorySkill[] = [
     title: "What each traffic light means",
     chapter: "reading-the-road",
   },
+  {
+    id: "light-sequence",
+    title: "The order the lights change in",
+    chapter: "reading-the-road",
+  },
+  {
+    id: "amber-light",
+    title: "What to do when the light turns amber",
+    chapter: "reading-the-road",
+  },
   // Chapter 6: Speed and space
   {
     id: "stopping-distance",
@@ -63,6 +73,16 @@ export const THEORY_SKILLS: readonly TheorySkill[] = [
   {
     id: "speed-and-pedestrians",
     title: "Speed and people on foot",
+    chapter: "speed-and-space",
+  },
+  {
+    id: "four-second-rule",
+    title: "Keeping a four-second gap",
+    chapter: "speed-and-space",
+  },
+  {
+    id: "bigger-gap",
+    title: "When to leave more than four seconds",
     chapter: "speed-and-space",
   },
 ];

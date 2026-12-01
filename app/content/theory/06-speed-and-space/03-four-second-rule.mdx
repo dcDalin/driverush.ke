@@ -1,0 +1,91 @@
+---
+objective: Keep a safe gap behind the vehicle in front by counting four seconds from a fixed mark, and leave more when conditions are worse.
+minutes: 5
+sources:
+  - handbook: 10
+    pages: "43-44"
+confirm:
+  - "The handbook's own words for the rule (four seconds, counted from a fixed mark) are to be read off p. 43 of the printed handbook."
+  - "Which conditions call for more than four seconds (rain, night, worn tyres, a blocked view) follow from pp. 43-44; the handbook's own list, and any figure for rain, is to be checked. The lesson says 'more' and gives no figure."
+  - "The lab's figures are an illustration from the stopping model of lesson 6.2 (80 km/h; 0.75 s to react; brakes at 7 m/s2 dry, 4.5 wet)."
+---
+
+<Choice id="hook" predict>
+  You're doing 80 behind a lorry on the highway. How do you know you're far enough back?
+  <Option because="Hold that thought. At 80, two car lengths go by in less than half a second.">I keep about two car lengths</Option>
+  <Option because="Hold that thought. Let's see what counting gives you.">I count seconds</Option>
+  <Option because="Hold that thought. Seeing its mirrors means the driver can see you, not that you can stop.">If I can see its mirrors, I'm fine</Option>
+</Choice>
+
+<FollowingGapLab id="count" mode="explore">
+  Set how far back you are, then press **Count**. Start counting when the post passes the back of the lorry, and stop when it reaches the front of your car.
+</FollowingGapLab>
+
+<Choice id="faster-count" skills="four-second-rule" why="A gap counted in seconds grows with your speed by itself. That is why the rule is in seconds, not metres (handbook, p. 43).">
+  At 80, staying 89 m back gave you four seconds. You speed up to 100 and stay 89 m back. What happens to your count?
+  <Option correct because="Faster, you cover the same road in less time. To count four again you have to drop back.">It gets shorter</Option>
+  <Option because="The road is the same, but you cross it faster, so you reach the post sooner.">It stays at four</Option>
+  <Option because="Faster means you reach the post sooner, not later.">It gets longer</Option>
+</Choice>
+
+**The 4-second rule.** Pick a fixed mark ahead: a post, a sign, a tree. When the back of the vehicle in front passes it, count *one thousand and one, one thousand and two...*
+
+If you reach the mark before *four*, you are too close. Drop back and count again.
+
+<Order id="steps" skills="four-second-rule" why="The rule: a fixed mark, the back of the vehicle ahead passing it, a count of four, and more room if you get there early (handbook, p. 43).">
+  Put the 4-second rule in order.
+  <Step because="First you need something that does not move: a post, a sign, a tree.">Pick a fixed mark ahead</Step>
+  <Step because="The count starts when the back of the vehicle in front passes the mark.">Wait for the vehicle in front to pass it</Step>
+  <Step because="Count only once the vehicle in front has passed the mark.">Count: one thousand and one, one thousand and two...</Step>
+  <Step because="Dropping back is what you do last, if you reached the mark too soon.">If you reach the mark before four, drop back</Step>
+</Order>
+
+<FillBlank id="how-many" skills="four-second-rule" why="In good conditions the gap to the vehicle in front is at least four seconds (handbook, p. 43).">
+  In good conditions, the rule asks for a gap of at least <Blank /> seconds.
+  <Chip correct>four</Chip>
+  <Chip because="Two seconds was the count that reached the post too soon. The rule is four.">two</Chip>
+  <Chip because="One second is hardly enough to react, let alone to stop.">one</Chip>
+</FillBlank>
+
+<FollowingGapLab id="rain" skills="four-second-rule bigger-gap" mode="challenge" surface="wet" why="A wet road makes your braking distance longer, so a gap that works on a dry road is too small in rain. Four seconds is the least you keep (handbook, pp. 43-44).">
+  It's raining, and the lorry's load is not tied down well. Set your gap, then press **Go**.
+</FollowingGapLab>
+
+<Sort id="more-than-four" skills="bigger-gap" bins={["Four is enough", "Leave more"]} why="Four seconds is for good conditions. Rain, darkness, worn tyres and a view blocked by a big vehicle all call for a bigger gap (handbook, pp. 43-44).">
+  Is four seconds enough, or do you leave more?
+  <Item bin="Four is enough" because="A dry road and a clear day are the good conditions the rule is made for.">A dry road on a clear day</Item>
+  <Item bin="Leave more" because="A wet road makes braking distance longer, so you need more road.">Heavy rain</Item>
+  <Item bin="Leave more" because="In the dark you see a hazard later, so you start to react later.">Driving at night</Item>
+  <Item bin="Leave more" because="Worn tyres grip less, so the brakes need more road.">Your tyres are worn</Item>
+  <Item bin="Leave more" because="You cannot see what the lorry will brake for, so you find out late.">A lorry you can't see past</Item>
+</Sort>
+
+<Choice id="cut-in" skills="four-second-rule" why="The gap is the road you need to stop in (handbook, p. 43). When it shrinks, for any reason, you make it again.">
+  A matatu cuts into the gap you left. What do you do?
+  <Option correct>Ease off and make the gap again</Option>
+  <Option because="Closing up takes away the road you need to stop. The gap is for you, not for them.">Hoot, and close up so nobody else can</Option>
+  <Option because="The space in front of you is now too small, whoever caused it. Make it four again.">Stay as you are: you left the gap first</Option>
+</Choice>
+
+<Choice id="mix-tired" skills="thinking-distance" why="Tiredness slows your reaction, so the thinking distance gets longer (handbook, p. 44).">
+  You're tired after a long day. Which part of your stop gets longer?
+  <Option correct because="You react later, so the car covers more road before your foot moves.">Thinking distance</Option>
+  <Option because="Being tired slows you, not the brakes. The road you cover before braking is what grows.">Braking distance</Option>
+  <Option because="A tired driver reacts later, and the car keeps moving all that time.">Neither</Option>
+</Choice>
+
+<TrueFalse id="mix-amber" skills="amber-light" answer="false" because="Amber means stop at the line. You go on only if you are too close to stop safely." why="AMBER means stop at the stop line (handbook, p. 42).">
+  Amber means speed up to get through before red.
+</TrueFalse>
+
+<Choice id="test-gap" skills="four-second-rule" why="A safe following distance is judged in time: four seconds, counted from a fixed mark (handbook, p. 43).">
+  The best way to judge a safe following distance is to:
+  <Option correct>Count four seconds from a fixed mark the vehicle ahead has passed</Option>
+  <Option because="Car lengths do not grow with speed. At 80, two car lengths pass in under half a second.">Keep two car lengths behind at any speed</Option>
+  <Option because="If you can read the plate easily, you are probably too close to stop.">Stay close enough to read its number plate</Option>
+  <Option because="The same speed keeps the gap as it is. It does not tell you if the gap is big enough.">Drive at the same speed as the vehicle ahead</Option>
+</Choice>
+
+Count four from a fixed mark. Leave more when the road, the light or your tyres are worse.
+
+Coming up in this chapter: rolling downhill with the clutch down, and why it saves you nothing.

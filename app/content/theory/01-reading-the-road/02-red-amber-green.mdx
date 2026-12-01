@@ -1,0 +1,81 @@
+---
+objective: Know what each traffic light signal asks of you, and what to do when the light turns amber.
+minutes: 5
+sources:
+  - handbook: 9
+    pages: "42"
+confirm:
+  - "The amber rule's exact words (go on only if you have crossed the line, or are so close that stopping might cause an accident) are to be read off p. 42 of the printed handbook."
+  - "The amber scene's figures (60 m and 8 m from the line at 50 km/h, about 24 m to stop) are an illustration from the stopping model of lesson 6.2."
+---
+
+<TrafficLights id="hook" distance="near" predict>
+  You're doing 50 in town and the light has been green all the way. Then, 8 m from the line, it turns amber. What do you do?
+</TrafficLights>
+
+<TrafficLights id="cycle" mode="watch">
+  A light shows four signals, always in the same order. You're stopped at red. Change the light, and watch what a driver does at each one.
+</TrafficLights>
+
+<Choice id="red-amber-moves" skills="traffic-lights" why="RED and AMBER together also mean STOP. They only alert the driver to get ready (handbook, p. 42).">
+  Red and amber came on together. What did the car do?
+  <Option correct because="Red and amber still mean stop. They only tell you green is next.">It stayed behind the line</Option>
+  <Option because="Look again: the car did not move until green. Red and amber still mean stop.">It moved off</Option>
+  <Option because="It was already stopped. Red and amber tell it to get ready, not to back away.">It reversed a little</Option>
+</Choice>
+
+**Red**: stop. **Red and amber**: still stop, and get ready. **Green**: go, if the road is clear.
+
+**Amber**: stop at the line. Go on only if you have already crossed it, or you are so close that stopping would be the dangerous thing.
+
+<Order id="sequence" skills="light-sequence" why="The signals show in one order: red, red and amber, green, amber, then red again (handbook, p. 42).">
+  Start from red. Put the signals in the order they show.
+  <Step because="Start where you are stopped: red.">Red</Step>
+  <Step because="After red, amber joins it: get ready, but stay stopped.">Red and amber</Step>
+  <Step because="Green comes only after red and amber.">Green</Step>
+  <Step because="Amber alone comes after green, to end it.">Amber</Step>
+</Order>
+
+<SetLights id="before-green" skills="light-sequence traffic-lights" answer="red amber" why="Red and amber show together just before green. They still mean stop (handbook, p. 42).">
+  You're waiting at red. Switch on the lamps to show the signal that comes next.
+</SetLights>
+
+<Sort id="stop-or-go" skills="traffic-lights" bins={["Stop", "Go"]} why="Only green lets you go, and only if the road is clear. Red, red and amber, and amber all mean stop (handbook, p. 42).">
+  Stop or go? Sort each one.
+  <Item bin="Stop" because="Red always means stop.">Red</Item>
+  <Item bin="Stop" because="Red and amber still mean stop. You only get ready.">Red and amber</Item>
+  <Item bin="Go" because="Green with a clear road is the one signal that lets you go.">Green, and the road is clear</Item>
+  <Item bin="Stop" because="Green lets you go only if the road is clear. Let them finish crossing.">Green, and someone is still crossing</Item>
+  <Item bin="Stop" because="With room to stop, amber means stop at the line.">Amber, and the line is far ahead</Item>
+</Sort>
+
+<TrafficLights id="amber-far" skills="amber-light" distance="far" why="AMBER means stop at the stop line. From 60 m at 50 km/h there is room to stop, so you must (handbook, p. 42).">
+  You're doing 50. The light turns amber, and the line is still 60 m away. Brake, or keep going?
+</TrafficLights>
+
+<TrafficLights id="amber-near" skills="amber-light" distance="near" why="You may go on at amber only if you have crossed the line, or are so close to it that stopping might cause an accident (handbook, p. 42).">
+  Same road, same speed. This time the light turns amber when you are 8 m from the line.
+</TrafficLights>
+
+<Choice id="blocked-green" skills="traffic-lights" why="GREEN means you may go on if the road is clear (handbook, p. 42). A junction you cannot leave is not clear.">
+  Your light is green, but the traffic ahead is stuck. If you go, you will stop in the middle of the junction. What do you do?
+  <Option correct>Wait behind the line until there is room on the other side</Option>
+  <Option because="Green means go if the road is clear. It is not: you would block the cross road when its light changes.">Go: green means go</Option>
+  <Option because="The horn does not make room. Wait behind the line.">Hoot until they move</Option>
+</Choice>
+
+<TrueFalse id="mix-give-way" skills="give-way-sign" answer="false" because="GIVE WAY asks you to slow down, and to stop only if something is coming. STOP is the sign that stops you every time." why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
+  At a GIVE WAY sign you must always stop.
+</TrueFalse>
+
+<Choice id="test-amber" skills="amber-light" why="AMBER means stop at the stop line. You may go on only if you have crossed the line, or are so close that stopping might cause an accident (handbook, p. 42).">
+  When the traffic light shows amber alone, a driver should:
+  <Option correct>Stop at the stop line, unless too close to stop safely</Option>
+  <Option because="Amber is not a signal to hurry. It means stop at the line.">Speed up to clear the junction before red</Option>
+  <Option because="Amber is not a weaker green. It means stop, if you safely can.">Go on with care, as on green</Option>
+  <Option because="The light speaks for itself. You stop whether or not an officer is there.">Stop only if a police officer is there</Option>
+</Choice>
+
+Four signals, and only green lets you go. Amber means stop, unless stopping is the dangerous thing.
+
+Coming up in this chapter: the lights are dead at a busy junction. Who goes first?

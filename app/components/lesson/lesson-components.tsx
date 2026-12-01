@@ -6,13 +6,16 @@
  */
 import type * as React from "react";
 
+import { FollowingGapLab } from "./custom/following-gap-lab";
 import { JunctionScene } from "./custom/junction-scene";
 import { StoppingDistanceLab } from "./custom/stopping-distance-lab";
+import { LightArt, TrafficLights } from "./custom/traffic-lights";
 import { Choice, Option } from "./kit/choice";
 import { Blank, Chip, FillBlank } from "./kit/fill-blank";
 import { Order, Step } from "./kit/order";
 import { Read } from "./kit/read";
 import { Card, Reveal } from "./kit/reveal";
+import { SetLights } from "./kit/set-lights";
 import { SignArt } from "./kit/sign-art";
 import { Item, Sort } from "./kit/sort";
 import { TrueFalse } from "./kit/true-false";
@@ -29,6 +32,9 @@ export const BLOCK_COMPONENTS = {
   Order,
   JunctionScene,
   StoppingDistanceLab,
+  SetLights,
+  TrafficLights,
+  FollowingGapLab,
 } as const;
 
 const markdown = {
@@ -67,4 +73,5 @@ export const LESSON_COMPONENTS = {
   Item,
   Step,
   SignArt,
+  LightArt,
 };

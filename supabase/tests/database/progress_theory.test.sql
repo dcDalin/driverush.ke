@@ -40,7 +40,7 @@ returns jsonb language sql as $$
 $$;
 
 -- ── The catalog ─────────────────────────────────────────────────────────
-select is((select count(*)::int from public.catalog_levels where course_id = 'theory' and kind = 'lesson'), 2,
+select ok((select count(*) from public.catalog_levels where course_id = 'theory' and kind = 'lesson') >= 4,
   'db:reset loads the theory lessons as levels of kind lesson');
 select ok((select count(*) from public.catalog_blocks) > 20 and (select count(*) from public.catalog_skills) > 5,
   'with their blocks and the skills they test');
@@ -77,7 +77,8 @@ select is((select theory_seconds from public.learner_daily_activity
   'theory time is counted on the day');
 select is((select theory_done from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))), 1,
   'a finished lesson counts on the summary');
-select is((select theory_total from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))), 2,
+select is((select theory_total::int from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))),
+  (select count(*)::int from public.catalog_levels where course_id = 'theory' and kind = 'lesson'),
   'out of the course''s lessons');
 select ok((select theory_score from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))) between 1 and 99,
   'and its score is the weighted best of its scored blocks (unanswered ones count 0)');

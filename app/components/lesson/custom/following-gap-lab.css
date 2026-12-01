@@ -1,0 +1,104 @@
+/*
+ * The following-gap lab's moves (`following-gap-lab.tsx`). Transform only.
+ * The count's post is moved by the block itself, in step with the count.
+ */
+
+/* The road passing under the two vehicles while you count. */
+.gap-dashes {
+  animation: gap-dashes 500ms linear infinite;
+}
+.gap-dashes-still {
+  animation-play-state: paused;
+}
+@keyframes gap-dashes {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-24px);
+  }
+}
+
+/* The challenge: the lorry drives on, the crate lands, you react, you brake. */
+.gap-lorry-off {
+  animation: gap-lorry-off 1.3s ease-in both;
+}
+@keyframes gap-lorry-off {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(440px);
+  }
+}
+
+.gap-crate {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gap-pop 260ms var(--ease-out-quart, ease-out) both;
+}
+@keyframes gap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.gap-car {
+  animation:
+    gap-think 750ms linear both,
+    gap-brake var(--brake-ms) var(--brake-ease) 750ms forwards;
+}
+@keyframes gap-think {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--think));
+  }
+}
+@keyframes gap-brake {
+  from {
+    transform: translateX(var(--think));
+  }
+  to {
+    transform: translateX(var(--to));
+  }
+}
+
+/* The road used: grey as you react, then red as you brake. */
+.gap-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: dr-grow-x 750ms linear both;
+}
+.gap-bar-late {
+  animation-duration: var(--brake-ms);
+  animation-timing-function: var(--brake-ease);
+  animation-delay: 750ms;
+}
+
+.gap-hit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gap-pop 260ms var(--ease-out-quart, ease-out) both;
+  animation-delay: var(--hit-at);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gap-dashes,
+  .gap-lorry-off,
+  .gap-car,
+  .gap-bar,
+  .gap-crate,
+  .gap-hit {
+    animation: none;
+  }
+  .gap-lorry-off {
+    display: none;
+  }
+}
