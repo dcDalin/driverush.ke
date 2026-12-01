@@ -14,6 +14,7 @@ import {
   boardBlob,
   practicePlan,
   type SeedEvent,
+  type SeedLesson,
   streakBlob,
 } from "../data/events";
 import type { LearnerSpec } from "../data/people";
@@ -32,6 +33,41 @@ function signCodes(root: string): string[] {
     .map((s) => s.code);
 }
 
+/** The theory lessons, in course order, with their blocks (from the catalog). */
+function theoryLessons(root: string): SeedLesson[] {
+  const catalog = JSON.parse(
+    readFileSync(join(root, "supabase/catalog/catalog.json"), "utf8"),
+  ) as {
+    levels: { id: string; kind: string; position: number; retired?: string }[];
+    blocks?: {
+      level: string;
+      id: string;
+      position: number;
+      hash: string;
+      scored: boolean;
+      skills: string[];
+      retired?: string;
+    }[];
+  };
+  const theory = catalog.levels
+    .filter(
+      (l) => (l.kind === "lesson" || l.kind === "road_test") && !l.retired,
+    )
+    .sort((a, b) => a.position - b.position);
+  return theory
+    .filter((l) => l.kind === "lesson")
+    .map((l) => ({
+      id: l.id,
+      roadTest: ((next) => (next?.kind === "road_test" ? next.id : undefined))(
+        theory[theory.indexOf(l) + 1],
+      ),
+      blocks: (catalog.blocks ?? [])
+        .filter((b) => b.level === l.id && !b.retired)
+        .sort((a, b) => a.position - b.position)
+        .map(({ id, hash, scored, skills }) => ({ id, hash, scored, skills })),
+    }));
+}
+
 /** The school track whose pass ran at `at` (the chosen one first), else the own track. */
 function trackAt(at: number, passes: Pass[], chosen: string, own: string) {
   const running = passes.filter(
@@ -47,6 +83,7 @@ export async function seedEvents(
   learners: { spec: LearnerSpec; ordinal: number }[],
 ) {
   const codes = signCodes(root);
+  const lessons = theoryLessons(root);
   let sent = 0;
   for (const { spec, ordinal } of learners) {
     if (spec.noProgress) continue;
@@ -86,7 +123,7 @@ export async function seedEvents(
     const [{ chosen } = { chosen: user.own }] = await sql<{ chosen: string }[]>`
       select private.chosen_track_id(${user.id}) as chosen`;
 
-    const plan = practicePlan(spec.email, ordinal, codes);
+    const plan = practicePlan(spec.email, ordinal, codes, lessons);
     // The account was made before the first practice (the insert moves
     // anything older up to the account's creation).
     const first = plan.events[0]?.at;

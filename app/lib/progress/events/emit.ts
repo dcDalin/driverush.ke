@@ -22,7 +22,8 @@ export type EventKind =
   | "sign_graded"
   | "practice_time"
   | "paywall_seen"
-  | "progress_reset";
+  | "progress_reset"
+  | "block_answered";
 
 export type EventFields = {
   level?: string;
@@ -46,7 +47,10 @@ export type QueuedEvent = EventFields & {
   visit: string;
 };
 
-/** Board events go on the board's track; everything else on the own track. */
+/**
+ * Board events go on the board's track; everything else on the own track
+ * (signs, theory: a lesson's level events say `payload.kind: "lesson"`).
+ */
 const BOARD_KINDS = new Set<EventKind>([
   "level_started",
   "level_completed",
@@ -138,9 +142,12 @@ export function emitEvent(kind: EventKind, fields: EventFields = {}) {
       kind,
       at: Date.now(),
       user,
-      // Board practice (time on the board included) is the board's track's.
+      // Board practice (time on the board included) is the board's track's;
+      // a theory lesson's opening and finishing are the own track's.
       track:
-        BOARD_KINDS.has(kind) ||
+        (BOARD_KINDS.has(kind) &&
+          fields.payload?.kind !== "lesson" &&
+          fields.payload?.kind !== "road_test") ||
         (kind === "practice_time" && fields.payload?.surface === "board")
           ? window.localStorage.getItem(ACTIVE_TRACK_KEY)
           : null,

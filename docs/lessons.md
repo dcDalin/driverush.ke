@@ -10,30 +10,154 @@ The course is built behind `VITE_THEORY=on` (`.claude/launch.json` has
 
 ## Where things are
 
-| Thing                                    | File                                                                        |
-| ---------------------------------------- | --------------------------------------------------------------------------- |
-| The course: chapters, lesson titles, ids | `app/content/theory/course.ts`                                              |
-| A lesson's blocks                        | `app/content/theory/<chapter>/<lesson>.mdx`                                 |
-| Every block lessons may use              | `app/lib/lesson/block-types.ts`                                             |
-| What each tag renders as                 | `app/components/lesson/lesson-components.tsx`                               |
-| The templated blocks (the kit)           | `app/components/lesson/kit/`                                                |
-| Custom blocks                            | `app/components/lesson/custom/`                                             |
-| The player                               | `app/components/lesson/lesson-player.tsx`                                   |
-| How MDX becomes blocks                   | `app/lib/lesson/lesson-blocks.ts`, `app/lib/lesson/remark-lesson-blocks.ts` |
-| The rules a lesson is checked against    | `app/lib/lesson/lessons-check.ts`                                           |
-| Progress on the phone                    | `app/lib/lesson/theory-store.ts`                                            |
-| Scores and stars                         | `app/lib/lesson/score.ts`                                                   |
+| Thing                                    | File                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| The course: chapters, lesson titles, ids | `app/content/theory/course.ts`                                                  |
+| A lesson's blocks                        | `app/content/theory/<chapter>/<lesson>.mdx`                                     |
+| Every block lessons may use              | `app/lib/lesson/block-types.ts`                                                 |
+| What each tag renders as                 | `app/components/lesson/lesson-components.tsx`                                   |
+| The templated blocks (the kit)           | `app/components/lesson/kit/`                                                    |
+| Custom blocks                            | `app/components/lesson/custom/`                                                 |
+| The player                               | `app/components/lesson/lesson-player.tsx`                                       |
+| A block's buttons and feedback           | `app/components/lesson/block-actions.tsx`                                       |
+| The pictures a `<Hotspot>` can ask about | `app/lib/lesson/hotspot-scenes.ts`, `app/components/lesson/kit/hotspot-art.tsx` |
+| How MDX becomes blocks                   | `app/lib/lesson/lesson-blocks.ts`, `app/lib/lesson/remark-lesson-blocks.ts`     |
+| The rules a lesson is checked against    | `app/lib/lesson/lessons-check.ts`                                               |
+| Progress on the phone                    | `app/lib/lesson/theory-store.ts`                                                |
+| Scores and stars                         | `app/lib/lesson/score.ts`                                                       |
 
 The design behind it (the lesson's shape, feedback, review) is in the owner's
 reports (Learning and game design, Theory coursework draft), kept outside
 git.
+
+## How a lesson plays
+
+The player follows Gonasi's (`apps/web` in the gonasi repo, the lesson-play
+route), read closely on 2026-12-01:
+
+- **One growing page.** Blocks answered stay above, as they were answered,
+  not dimmed. The block being played is the last one.
+- **No bar fixed to the bottom.** Each block carries its own buttons at its
+  foot (`block-actions.tsx`): the one main button (Check, Go, Try again,
+  Continue), sliding in a moment after the block. A reading's Continue sits
+  under its words; a question's buttons sit to the right.
+- **Feedback stays with the block.** A right answer's band rises under the
+  question, a wrong one's shakes, with "Why?" beside the button. Once the
+  block is passed the band stays, without the buttons.
+- **Try again keeps what was learnt.** A wrong pick stays crossed out and
+  cannot be picked again; after two misses Show me appears.
+- **Continue brings the next block to the top of the screen**, under the
+  bar, with room below it (the page keeps most of a screen of space under
+  the last block so that it can). A verdict that lands below the screen is
+  scrolled into view.
+- **A reading lies flat; anything that asks for an action is a card**, edge
+  to edge on a phone.
+- **The bar on top** is one segment per block, as wide as the block's
+  weight: a done segment fills with a small spring, the current one
+  breathes.
+
+- **Guided retry in every block.** What was tried and found wrong is
+  ruled out on the next try: a wrong answer, word or place is crossed out; a
+  wrong bin is crossed out for that item (`<Sort>`); a step tried in a place
+  cannot be tried there again (`<Order>`, which also keeps the right start).
+- **The verdict is instant and felt.** In the frame Check is pressed the
+  picked answer reacts (a spring and a drawn tick, or a shake), the band
+  lands, a sound plays and the phone buzzes (`feel.ts`). Right is the
+  bigger of the two (sparks for a first-time right, "3 in a row" from the
+  third); wrong is short and goes straight to the reason and a way on.
+  While a verdict plays out, the block's picture stays pinned in sight.
+- **"Why?" is something to do.** The sheet (`why.tsx`) gives the words and
+  their handbook page, then lets the learner tap every answer for its
+  reason, play a scene's other endings ("What if?"), or drag through a
+  timed task's seconds to see when it was safe.
+
+Kept from our own design, where Gonasi differs: answers are saved on the
+phone, so nothing waits on the network between blocks; a wrong answer says
+why in words; Enter presses the main button; the buttons keep the house
+shape. Gonasi's "+N pts" chip is left out: the course has no points.
+
+The motion is in `app/components/lesson/lesson-play.css`, transform and
+opacity only.
+
+### Sound and haptics
+
+`app/components/lesson/feel.ts` is the one place a lesson makes a sound or
+a buzz: `feel("tap" | "right" | "wrong" | "retry" | "show" | "next" |
+"flip" | "done")`. The sounds are Gonasi's (`public/assets/sounds/`, mono,
+about 115 KB for all ten); the player fetches and decodes them as a lesson
+opens, so a verdict's sound lands with the verdict. Sound follows the
+switch on the top bar; the buzz does not. Android buzzes through the
+vibration API; an iPhone, which has none, ticks through a hidden switch
+control (`buzz` in `app/lib/sounds.ts`).
+
+### Celebrations
+
+Three moments are Lottie animations, played once (`lottie-moment.tsx`),
+written in code by `npm run build:celebrations` into
+`app/components/lesson/lottie/` (0.4 to 2.8 KB each, compressed, 30 to 74
+frames). They were made with Diffusion Studio's text-to-lottie skill
+(github.com/diffusionstudio/lottie), and follow its design loop: one
+focal subject, one support layer, one accent system.
+
+- The stars a lesson earns: the stars are the subject, the three empty
+  places the support (there from the first frame, so nothing jumps), and
+  gold sparks the accent, thrown as a star lands. A full three uses the
+  same pieces: the third star lands harder, the other two answer it, and
+  each throws a fan of sparks upward.
+- The medal of a road test passed: the tick is the subject. It draws as
+  the medal reaches full size, pops once, and the same gold sparks leave
+  the medal's edge on that beat.
+- The confetti of a chapter finished on the road: the one effect on its
+  own, because the road under it is the subject. Two bursts from the
+  bottom corners, a beat apart, over inside 45 frames.
+
+Its other rules, kept in the generator: 60 frames a second, state
+feedback of 30 to 75 frames that settles on a pose that can stay, only
+the focal piece gets the strong curve and an overshoot, support follows
+a few frames behind from where the beat happened, no gloss or rings or
+anything else that does no job, shapes only. Each colour has one job:
+gold is earned, green is passed, grey is not yet.
+
+Check a change in two players, because they are two renderers. The app's
+is `/tools/celebrations`, which plays them and holds them at a frame
+(`?frame=40`). The skill's own is Skia's Skottie: clone the skill's repo,
+copy each file to `public/projects/<name>/scene-N/lottie.json`, run its
+Vite server and open `/<name>/scene-N?frame=40`. Look at the first frame,
+each beat, the middle and the last. A headless Chrome needs
+`--use-angle=swiftshader --enable-unsafe-swiftshader` for that player and
+sometimes still photographs an empty stage (try again), and it must be
+given `--user-data-dir=<a folder you delete after>`: without one, every
+run leaves a profile in `~/Library/Caches/Google/Chrome-headless`, which
+filled the disk on 2026-12-01. The repo's own picture and PDF scripts
+get theirs from `runChrome` in `scripts/lib/headless-chrome.mjs`; a new
+script that starts Chrome should use it too.
+
+One thing to know when writing easing: both handles of a curve (`o` and
+`i`) go on the keyframe a move starts on. lottie-web and Skottie both
+read them there; with `i` on the destination keyframe, as the skill's
+spec map describes, both draw a straight line instead.
+
+The player is lottie-web's light build (SVG, about 45 KB compressed).
+Neither it nor a file is part of a lesson's download: both come as the
+last block of a lesson is reached. Until they arrive the plain stars
+stand in; with reduced motion a celebration shows the pose it ends on.
+
+### What a lesson downloads
+
+A lesson page fetches the player, the plain question blocks, and then only
+the scenes, labs and pictures that lesson uses
+(`app/components/lesson/lazy-blocks.tsx`): the build lists each lesson's
+tags (`uses`), and the player fetches exactly those before it shows the
+lesson, so nothing pops in while it is played. The "Why?" sheet and the end
+card's confetti come when first needed. A new scene or lab is added to
+`LOADERS` there, not imported into `lesson-components.tsx`.
 
 ## Writing a lesson
 
 1. Add the lesson to its chapter in `app/content/theory/course.ts`: an `id`
    (what progress is saved under; never change it once shipped), a title,
    and its file.
-2. Write the file. Start from one of the two pilot lessons.
+2. Write the file. Start from one of the written lessons.
 3. `npm run dev` (or the `dev-theory` launch config), open `/tools/lessons`
    and pick it: every block is open with the answer marked, and the preview
    follows each save.
@@ -84,18 +208,27 @@ The body is the lesson's blocks, top to bottom:
 
 ### The blocks
 
-| Tag                     | The learner...                                                                         | Parts                                |
-| ----------------------- | -------------------------------------------------------------------------------------- | ------------------------------------ |
-| Markdown                | reads, then Continue                                                                   |                                      |
-| `<Reveal>`              | turns over each card                                                                   | `<Card title art?>`                  |
-| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                            | `<Option correct? because?>`         |
-| `<TrueFalse answer>`    | taps True or False                                                                     | `because` on the block               |
-| `<FillBlank>`           | fills the `<Blank />` with a chip                                                      | `<Chip correct? because?>`           |
-| `<Sort bins>`           | puts each item in a bin, one at a time                                                 | `<Item bin because>`                 |
-| `<Order>`               | taps the steps into order (written in the right order)                                 | `<Step because?>`                    |
-| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap) | `<Option outcome correct? because?>` |
-| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                    |                                      |
-| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                               |                                      |
+| Tag                     | The learner...                                                                                          | Parts                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Markdown                | reads, then Continue                                                                                    |                                      |
+| `<Reveal>`              | turns over each card                                                                                    | `<Card title art?>`                  |
+| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                                             | `<Option correct? because?>`         |
+| `<TrueFalse answer>`    | taps True or False                                                                                      | `because` on the block               |
+| `<FillBlank>`           | fills the `<Blank />` with a chip                                                                       | `<Chip correct? because?>`           |
+| `<Sort bins>`           | puts each item in a bin, one at a time                                                                  | `<Item bin because>`                 |
+| `<Order>`               | taps the steps into order (written in the right order)                                                  | `<Step because?>`                    |
+| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                  | `<Option outcome correct? because?>` |
+| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                                     |                                      |
+| `<SetLights answer>`    | switches a signal head's lamps on to make a signal (`answer="red amber"`)                               |                                      |
+| `<TrafficLights>`       | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)   |                                      |
+| `<FollowingGapLab>`     | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)     |                                      |
+| `<Hotspot scene>`       | taps a place in a picture (or several, `multiple`)                                                      | `<Spot at correct? because?>`        |
+| `<DeadLights>`          | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`) | `<Option outcome correct? because?>` |
+| `<OvertakeScene line>`  | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)  | `<Option outcome correct? because?>` |
+| `<CrossingScene>`       | decides as someone steps up to a pedestrian crossing, and watches it play out                           | `<Option outcome correct? because?>` |
+| `<LightArt show />`     | (inline, anywhere) a signal head with those lamps lit                                                   |                                      |
+| `<LineArt kind />`      | (inline, anywhere) a stretch of road with one of the painted lines                                      |                                      |
+| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                                                |                                      |
 
 ### The rules (`npm run lessons:check`)
 
@@ -103,7 +236,8 @@ The body is the lesson's blocks, top to bottom:
 - At least 8 blocks ask for an action; no two reading blocks in a row; a
   reading block is at most 60 words (aim for 40).
 - Every wrong answer has a `because`; every scored block has a `why`.
-- Every `<SignArt>` names a real sign; no em dashes.
+- Every `<SignArt>` names a real sign, every `<LineArt>` a real line, every
+  `<Hotspot>` a real picture and its places; no em dashes.
 
 The shape that works: a situation and a guess first, then let the learner
 find the rule, then name it in a line or two, then practise it a few ways,
@@ -118,19 +252,193 @@ the real test asks it, then a one-line wrap-up.
    `app/components/lesson/custom/` and does what it likes. Either way it joins
    the lesson through one hook, `useBlock()` in
    `app/components/lesson/lesson-runtime.tsx`: `complete(score)` once,
-   `setFooter` for the bar at the bottom while it is active, `save(state)` so
-   a reload or a scroll back shows it as it was.
+   `setFooter` for the buttons and feedback under it while it is active,
+   `save(state)` so a reload or a scroll back shows it as it was.
 2. List it in `BLOCK_TYPES` (`app/lib/lesson/block-types.ts`): kit or custom,
    scored or not, its default weight, its part tags, the attributes it needs.
 3. Map its tag (and its parts) in `app/components/lesson/lesson-components.tsx`.
-   A test fails if a known tag has no component.
+   A test fails if a known tag has no component. A scene, a lab or anything
+   that brings data with it goes in `LOADERS` in
+   `app/components/lesson/lazy-blocks.tsx` instead, so only the lessons
+   that use it fetch it; a part it reads (`<Spot>`) stays in a file of its
+   own.
+4. A question block passes `explore` to `useQuestion` (`<WhyAnswers>`, or
+   its own piece) so its "Why?" sheet has something to try, and reads
+   `q.missed` to rule out what was tried.
 
 A custom block that a second lesson wants becomes a kit block.
 
+A scene that plays an answer out uses `SceneChoice`
+(`app/components/lesson/custom/scene-choice.tsx`: the options, the
+question, what to play) and moves its cars with `useTracks`
+(`app/components/lesson/custom/use-tracks.ts`): where each one is at each
+second, as plain numbers, run as Web Animations. A timed task (press Go,
+press Overtake) is judged on the same numbers, kept in a tested module
+(`app/lib/lesson/dead-lights.ts`, `app/lib/lesson/overtake.ts`). The
+vehicles and colours are `app/components/lesson/custom/street-art.tsx`.
+
+### How scenes look
+
+A lesson's road is the Model Town Board's: the same tar, green, white and
+yellow paint (`TAR`, `GRASS`, `WHITE`, `YELLOW` in `street-art.tsx`, copied
+from `app/lib/board/full-board.ts`), carrying the board's own vehicles. The
+tar, the grass and the paving have the grain of the real thing: small
+tiles of photographed surfaces (Poly Haven, CC0), tinted to the board's
+colours by `npm run build:lesson-ground` and used as fills. A drawing that
+uses them puts `<GroundDefs />` first in its `<svg>`; without it the plain
+colour shows. The
+vehicles are pictures of the real models, taken from straight above with a
+soft shadow baked in: `npm run build:lesson-sprites` (the dev server must
+be running; it photographs `/tools/car-thumb`) writes them to
+`public/assets/lesson/vehicles/` and lists them, with their sizes in scene
+units, in `app/components/lesson/custom/sprites.gen.ts`. `<Vehicle kind>`
+draws one (`you`, `car` with a `look`, `matatu`, `lorry`).
+
+People, trees and buildings are pictures too, of Kenney's free model kits
+(CC0; `docs/asset-rights.md`): `npm run build:lesson-props` photographs
+them through `/tools/model-top` and lists them in
+`app/components/lesson/custom/props.gen.ts`. They are taken from a lowered
+camera, not from straight above (from there a person is a dot and a tree a
+blob), so each is shot facing the way it is used: `<Vehicle kind="walker"
+who facing>` for a person, `<Prop name>` for a tree or a building, standing
+on the middle of its bottom edge. The kits are toy-town in style, not
+photographs: right for a model town, and a known step short of the cars'
+realism. The boda boda is still drawn by hand. All the pictures are fetched
+with a scene's code and saved with the course for offline play.
+
+### A new picture for `<Hotspot>`
+
+1. Add the scene to `app/lib/lesson/hotspot-scenes.ts`: its size, what it
+   shows in words, and each place that can be tapped, as a box in the
+   scene's own units. Keep a box at least 40 units tall: it is a thumb's
+   target on a phone.
+2. Draw it under the same name in
+   `app/components/lesson/kit/hotspot-art.tsx`.
+3. `npm run lessons:check` fails on a lesson naming a scene or a place that
+   is not there.
+
+## Playing with no connection
+
+Lessons are code, and what a learner does is kept on the phone (the `theory`
+store, the events' outbox) until the phone is back online. So a lesson needs
+the network once, for its files. Guide to the worker: `public/sw.js`.
+
+- **Saved once, when the course is first opened.** The build writes
+  `sw-theory.json` (`vite.config.ts`): every built file the course needs, a
+  lesson's own chunk included. `/theory` asks the service worker to save
+  them (`app/lib/lesson/theory-offline.ts`), with the course's routes, and
+  then says "Saved on this phone". Nothing is downloaded for a learner who
+  never opens the course, or on a phone saving data.
+- **No trip to the server on a move.** Every theory route has a
+  `clientLoader` that works its data out from code (the outline, the
+  lesson's chunk), the same function the server's `loader` runs for a first
+  visit. So a lesson never opened still opens offline.
+- **The next lesson is fetched ahead**, with the scenes it uses: the stop
+  Continue opens when the page is idle, any other as a finger lands on it
+  (`warmLessonWhole`). Not on data saver or 2G.
+- **The sounds are saved with the course** (`THEORY_SOUNDS` in the worker).
+- **A lesson that is not saved** (data saver, a first visit offline) says so
+  (`lesson-not-saved.tsx`), in place of the app's "road closed".
+
+Checked by hand on a production build: open `/theory`, stop the server,
+reload, open a lesson never opened before.
+
+## Progress, schools and the pass
+
+Progress is the account's `theory` store and events (`block_answered` and
+the lesson's level events), all on the learner's own track. Schools and
+staff see each student's chapters, lesson scores and weakest skills. How it
+is stored and counted: `docs/progress.md`, section 11.
+
+- Scored blocks name the skills they test (`skills="stop-sign give-way-sign"`,
+  ids from `app/content/theory/skills.ts`); `lessons:check` fails on a
+  scored block naming none or an unknown one.
+- With `VITE_PASSES=on`, chapters 1 to 3 and the first lesson of every other
+  chapter are free; the rest need a pass (`app/lib/lesson/theory-paywall.ts`).
+
+## Review and Mistakes
+
+Two sessions on the course page (`/theory/review`, `/theory/mistakes`),
+played on the lesson player's engine (`app/components/lesson/block-runner.tsx`,
+`session-player.tsx`). Which questions they ask is `app/lib/lesson/review.ts`:
+
+- **Review**: up to 10 questions the learner has met, weakest skills first
+  (a skill due again by its review box, then the lowest boxes), mixed across
+  lessons (each lesson its share, 3 once many are done).
+- **Mistakes**: every question not right first time (or shown), until it is
+  right first time on two different days.
+
+A session's answers move the skills' boxes and the mistakes list and send
+`block_answered` events, but never touch a lesson's attempt in progress. The
+questions a review may ask are listed from the catalog in
+`app/lib/lesson/review-blocks.gen.ts` (`npm run catalog:build`), so picking
+one never loads every lesson.
+
+## Road tests
+
+Each chapter ends in its road test (`/theory/:chapter/road-test`), its
+checkpoint: the chapter's scored questions together (up to 10, every lesson
+in turn, a new order each try), 80% right first time to pass. A pass earns
+the chapter's plate (`chapter-plate.tsx`) and is a level of kind
+`road_test` in the catalog (`road-test-<chapter>`), sent as
+`level_completed`; misses go to Mistakes, and it can be taken again any
+time. Free with the chapter. The store keeps each chapter's best, tries and
+first pass.
+
+## The course on home
+
+With theory on. The page itself, and why it is built the way it is, are
+in `docs/home.md`; in short:
+
+- **A first visit** is a landing page with one thing to do: the first
+  question of lesson 1, playable where the visitor lands, and one button on
+  from it (`app/components/home/home-landing.tsx`). The answer is carried
+  into the lesson (`app/lib/lesson/home-demo.ts`).
+- **A learner who has begun** gets one Continue, in the course they are in
+  the middle of: theory's road (`home-theory.tsx`), or the board's card for
+  a learner who has only played the board. The other courses are tiles
+  under it, saying how far they are (`home-your-courses.tsx`).
+- **The road** (`app/components/lesson/road/theory-road.tsx`) is the course
+  seen from above, in the Model Town Board's own paint: black tar with
+  yellow edges and a broken white centre line on the board's green, each
+  chapter under a green gantry, lessons as stops beside the road, the road
+  test on a chequered band at the end, road works where the written
+  chapters stop. Its geometry is pure and tested (`app/lib/lesson/road.ts`).
+  Home shows the current chapter; `/theory` shows them all (beside Continue
+  on a wide screen). Where a learner is comes from
+  `app/lib/lesson/course-progress.ts`. All of it is SVG, CSS and one small
+  picture of the car.
+- **How it is used** follows level maps in games, read up on 2026-12-01
+  (Duolingo's own posts on its path, at
+  blog.duolingo.com/new-duolingo-home-screen-design, and Mimo's on its
+  path): tapping a stop opens a small card with its name and one button,
+  rather than starting it at once; the page opens at the learner's car; a
+  "My car" button brings them back when they scroll away; a chip says which
+  chapter is on screen; only the stop to play and the car move; a done stop
+  turns green, keeps its stars and can be played again. Stops are 56px and
+  more (Android asks 48, Apple 44).
+- **The car** (`road/livery-car.tsx`) is the board's own saloon, a picture of
+  the real model from straight above (`npm run build:lesson-sprites`), in
+  the body colour of the school on the board this visit, with the school's
+  colour along its sides, its name board on the roof and L plates. It is
+  parked at the learner's stop; after a lesson's Continue it drives to the
+  next one (`road/use-car-drive.ts`), the page following, and that stop's
+  card opens. Crossing into a new chapter throws confetti. Where the car was
+  last seen is kept on the phone only. (A school's wrap is not on it yet:
+  that needs a picture from above made with each livery.)
+- **The school on the road**: the school whose car it is has a billboard
+  beside every chapter's sign (`road/school-billboard.tsx`: its logo, its
+  colour, "Book lessons" to its site) and a card with its real car
+  (`road/school-car-card.tsx`: "Your car today", or "Your school" on a
+  school's pass). They are counted as the `path` place (`sponsorShown`,
+  `sponsorLinkClicked`), so a school can be shown what the course sent it.
+  Only schools go on billboards: never NTSA's name or mark.
+- **Progress** on `/theory` is a ring (`road/progress-ring.tsx`): lessons
+  done and plates earned. No points, leagues or shop.
+- **The tab bar** is Home, Theory, Board, Signs; reading pages light Theory,
+  and Guides stay in the footer (`siteTabs`, `activeTab` in `app/lib/nav.ts`).
+
 ## What is not built yet
 
-Progress stays on the phone (it is not one of the account's progress stores
-until the database has a `theory` store), so schools do not see it yet, and no
-events or analytics are sent. Not built: the skills and review sessions, road
-tests, the Rive and Lottie block, and the course path on home. The plan is in
-the reports named above.
+The Rive and Lottie block. The plan
+is in the reports named above.

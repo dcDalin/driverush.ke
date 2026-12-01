@@ -79,6 +79,36 @@ create table public.catalog_signs (
   check (pelican_id is not null or signs3d_id is not null)
 );
 
+-- One block of a theory lesson (a level of kind 'lesson'), by its id in the
+-- lesson (`app/content/theory/*.mdx`). Its revision goes up when its own
+-- words change, so a learner's old answer to it stops counting and no other
+-- block's does.
+create table public.catalog_blocks (
+  level_id text not null references public.catalog_levels (id),
+  id text not null check (id ~ '^[a-z0-9][a-z0-9-]{0,59}$'),
+  position smallint not null check (position >= 1),
+  type text not null check (type ~ '^[A-Za-z]{1,40}$'),
+  scored boolean not null,
+  weight smallint not null check (weight between 1 and 10),
+  skills text[] not null default '{}',
+  revision smallint not null default 1 check (revision >= 1),
+  content_hash text not null,
+  retired_at timestamptz,
+  updated_at timestamptz not null default now(),
+  primary key (level_id, id)
+);
+
+-- A skill the theory course teaches (`app/content/theory/skills.ts`), and
+-- the chapter (unit) that teaches it.
+create table public.catalog_skills (
+  id text primary key check (id ~ '^[a-z][a-z0-9-]{1,59}$'),
+  title text not null check (char_length(title) between 1 and 160),
+  unit_id text not null references public.catalog_units (id),
+  retired_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+create index catalog_skills_unit_idx on public.catalog_skills (unit_id);
+
 -- The catalog last loaded: its hash, to compare with the code's.
 create table public.catalog_meta (
   id boolean primary key default true check (id),
@@ -86,10 +116,12 @@ create table public.catalog_meta (
   synced_at timestamptz not null default now()
 );
 
-comment on table public.catalog_courses is 'Course catalog: the courses (the Model Town Board; later theory).';
+comment on table public.catalog_courses is 'Course catalog: the courses (the Model Town Board, driving theory).';
 comment on table public.catalog_units is 'Course catalog: units of a course, in order.';
 comment on table public.catalog_challenges is 'Course catalog: the driving tasks, with a hash of what they ask.';
 comment on table public.catalog_levels is 'Course catalog: every level ever in a course, its revision, and whether it is retired.';
 comment on table public.catalog_level_aliases is 'Course catalog: ids levels had before (renamed or split), for folding old progress in.';
 comment on table public.catalog_signs is 'Course catalog: road signs by code, with their ids in each trainer.';
+comment on table public.catalog_blocks is 'Course catalog: the blocks of each theory lesson, with their revision and the skills they test.';
+comment on table public.catalog_skills is 'Course catalog: the skills the theory course teaches, by chapter.';
 comment on table public.catalog_meta is 'Course catalog: the hash of the catalog last loaded.';

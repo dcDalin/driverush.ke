@@ -34,7 +34,15 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 const COURSE_UNITS = UNITS.filter((unit) => unit.id !== "mock");
 
-export function HomeHero() {
+export function HomeHero({
+  greeting = true,
+  lessonsDone = 0,
+}: {
+  /** The "Welcome back" header (off when the theory section above has it). */
+  greeting?: boolean;
+  /** Theory lessons finished, for what the account row says is saved. */
+  lessonsDone?: number;
+} = {}) {
   const { href, label, detail, done, ready, next } = useCourseStart();
   const session = useSession();
   const signedIn = session.status === "signed-in";
@@ -49,7 +57,11 @@ export function HomeHero() {
       id="try-now"
       className="mx-auto w-full max-w-4xl scroll-mt-20 px-5 pt-5 pb-10 sm:px-9"
     >
-      {started ? (
+      {!greeting ? (
+        <h2 className="m-0 font-display text-[clamp(20px,4.6vw,28px)] leading-none font-semibold tracking-tight text-ink">
+          Model Town Board
+        </h2>
+      ) : started ? (
         <header className="grid gap-1">
           <p className="m-0 font-sans text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase">
             {unit
@@ -127,7 +139,7 @@ export function HomeHero() {
             </div>
           </>
         )}
-        {started && <HomeAccount levelsDone={done} />}
+        {started && <HomeAccount levelsDone={done} lessonsDone={lessonsDone} />}
         {/* One task a day, the same for everyone, and the streak it keeps.
             A quiet row: Continue stays the one button. */}
         <DailyDriveRow surface="home" />

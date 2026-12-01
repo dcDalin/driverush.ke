@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { activeTab, tabBarHidden } from "./nav";
+import { activeTab, siteTabs, tabBarHidden } from "./nav";
 
 describe("which tab a page belongs to", () => {
   it.each([
@@ -31,8 +31,31 @@ describe("which tab a page belongs to", () => {
     expect(tabBarHidden("/theory/speed-and-space/stopping-distance")).toBe(
       true,
     );
+    expect(tabBarHidden("/theory/review")).toBe(true);
+    expect(tabBarHidden("/theory/mistakes")).toBe(true);
     expect(tabBarHidden("/theory")).toBe(false);
     expect(tabBarHidden("/model-town-board")).toBe(false);
     expect(tabBarHidden("/road-signs/pelican")).toBe(false);
+  });
+});
+
+describe("the tabs with theory on", () => {
+  it("are Home, Theory, Board, Signs", () => {
+    expect(siteTabs(true).map((t) => t.label)).toEqual([
+      "Home",
+      "Theory",
+      "Board",
+      "Signs",
+    ]);
+    expect(siteTabs(false).map((t) => t.label)).toContain("Guides");
+  });
+
+  it("light Theory on the course and on reading pages, Guides otherwise", () => {
+    expect(activeTab("/theory", true)).toBe("theory");
+    expect(activeTab("/theory/speed-and-space/road-test", true)).toBe("theory");
+    expect(activeTab("/guides", true)).toBe("theory");
+    expect(activeTab("/model-town-board/roundabout", true)).toBe("theory");
+    expect(activeTab("/model-town-board", true)).toBe("board");
+    expect(activeTab("/guides", false)).toBe("guides");
   });
 });

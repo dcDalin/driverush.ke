@@ -60,7 +60,7 @@ as $$
 $$;
 
 -- Adds to one track's day of practice (Nairobi), keeping the day under the
--- daily cap of counted seconds.
+-- daily cap of counted seconds (board first, then signs, then theory).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -69,7 +69,7 @@ create or replace function private.add_activity(
   p_track uuid, p_user uuid, p_at timestamptz,
   p_board_seconds integer default 0, p_sign_seconds integer default 0,
   p_attempts integer default 0, p_passes integer default 0, p_levels integer default 0,
-  p_signs integer default 0, p_mocks integer default 0
+  p_signs integer default 0, p_mocks integer default 0, p_theory_seconds integer default 0
 )
 returns void
 language plpgsql
@@ -78,18 +78,28 @@ set search_path = ''
 as $$
 declare
   v_cap integer := (select day_seconds from private.progress_limits());
+  v_used integer;
+  v_board integer;
+  v_sign integer;
+  v_theory integer;
 begin
+  select coalesce(board_seconds + sign_seconds + theory_seconds, 0) into v_used
+    from public.learner_daily_activity
+   where track_id = p_track and day = private.nairobi_day(p_at);
+  v_used := coalesce(v_used, 0);
+  v_board := least(p_board_seconds, greatest(0, v_cap - v_used));
+  v_sign := least(p_sign_seconds, greatest(0, v_cap - v_used - v_board));
+  v_theory := least(p_theory_seconds, greatest(0, v_cap - v_used - v_board - v_sign));
+
   insert into public.learner_daily_activity as d
-    (track_id, user_id, day, board_seconds, sign_seconds, attempts, passes, levels_done,
-     signs_graded, mocks, first_at, last_at)
-  values (p_track, p_user, private.nairobi_day(p_at), least(p_board_seconds, v_cap),
-          least(p_sign_seconds, v_cap - least(p_board_seconds, v_cap)), p_attempts, p_passes,
-          p_levels, p_signs, p_mocks, p_at, p_at)
+    (track_id, user_id, day, board_seconds, sign_seconds, theory_seconds, attempts, passes,
+     levels_done, signs_graded, mocks, first_at, last_at)
+  values (p_track, p_user, private.nairobi_day(p_at), v_board, v_sign, v_theory, p_attempts,
+          p_passes, p_levels, p_signs, p_mocks, p_at, p_at)
   on conflict (track_id, day) do update
-    set board_seconds = d.board_seconds + least(p_board_seconds, greatest(0, v_cap - d.board_seconds - d.sign_seconds)),
-        sign_seconds = d.sign_seconds + least(p_sign_seconds,
-                         greatest(0, v_cap - d.board_seconds - d.sign_seconds
-                                     - least(p_board_seconds, greatest(0, v_cap - d.board_seconds - d.sign_seconds)))),
+    set board_seconds = d.board_seconds + v_board,
+        sign_seconds = d.sign_seconds + v_sign,
+        theory_seconds = d.theory_seconds + v_theory,
         attempts = d.attempts + p_attempts,
         passes = d.passes + p_passes,
         levels_done = d.levels_done + p_levels,
@@ -124,6 +134,7 @@ declare
   v_trainer text;
   v_box smallint;
   v_lim record;
+  v_hash text;
 begin
   select * into v_lim from private.progress_limits();
 
@@ -272,6 +283,68 @@ begin
           last_at = greatest(s.last_at, e.occurred_at);
     perform private.add_activity(e.track_id, e.user_id, e.occurred_at, p_signs => 1);
 
+  when 'block_answered' then
+    if not exists (select 1 from public.catalog_blocks
+                    where level_id = e.level_id and id = p ->> 'block') then
+      return;
+    end if;
+    -- A best counts for the block's words as they are now (its content
+    -- hash, which the phone sends): an answer to the current words beats a
+    -- best scored on older ones, whatever their order.
+    select content_hash into v_hash from public.catalog_blocks
+     where level_id = e.level_id and id = p ->> 'block';
+    insert into public.learner_block_progress as b
+      (track_id, user_id, level_id, block_id, answers, first_score, best_score, best_hash,
+       tries, revealed, seconds, first_at, last_at)
+    values (e.track_id, e.user_id, e.level_id, p ->> 'block', 1,
+            (p ->> 'score')::numeric::smallint, (p ->> 'score')::numeric::smallint,
+            case when coalesce(p ->> 'hash', '') ~ '^[0-9a-f]{12}$' then p ->> 'hash' end,
+            (p ->> 'tries')::numeric::integer,
+            case when (p ->> 'revealed')::boolean then 1 else 0 end,
+            coalesce((p ->> 'seconds')::numeric::integer, 0), e.occurred_at, e.occurred_at)
+    on conflict (track_id, level_id, block_id) do update
+      set answers = b.answers + 1,
+          first_score = case when e.occurred_at < b.first_at then excluded.first_score else b.first_score end,
+          best_score = case
+            when excluded.best_hash is not distinct from v_hash and b.best_hash is distinct from v_hash
+              then excluded.best_score
+            when b.best_hash is not distinct from v_hash and excluded.best_hash is distinct from v_hash
+              then b.best_score
+            else greatest(b.best_score, excluded.best_score) end,
+          best_hash = case
+            when excluded.best_hash is not distinct from v_hash and b.best_hash is distinct from v_hash
+              then excluded.best_hash
+            when b.best_hash is not distinct from v_hash and excluded.best_hash is distinct from v_hash
+              then b.best_hash
+            when excluded.best_score > b.best_score then excluded.best_hash
+            else b.best_hash end,
+          tries = b.tries + excluded.tries,
+          revealed = b.revealed + excluded.revealed,
+          seconds = b.seconds + excluded.seconds,
+          first_at = least(b.first_at, e.occurred_at),
+          last_at = greatest(b.last_at, e.occurred_at);
+
+    -- Each skill it tests: the box the phone worked out (the latest wins).
+    for v_fault in select * from jsonb_array_elements(coalesce(p -> 'skills', '[]')) loop
+      if not exists (select 1 from public.catalog_skills where id = v_fault ->> 'id') then
+        continue;
+      end if;
+      insert into public.learner_skill_progress as k
+        (user_id, skill_id, box, box_at, answers, right_first, first_at, last_at)
+      values (e.user_id, v_fault ->> 'id', (v_fault ->> 'box')::numeric::smallint, e.occurred_at, 1,
+              case when (p ->> 'tries')::numeric <= 1 and (p ->> 'score')::numeric >= 100
+                        and not (p ->> 'revealed')::boolean then 1 else 0 end,
+              e.occurred_at, e.occurred_at)
+      on conflict (user_id, skill_id) do update
+        set box = case when k.box_at is null or e.occurred_at >= k.box_at then excluded.box else k.box end,
+            box_at = greatest(k.box_at, e.occurred_at),
+            answers = k.answers + 1,
+            right_first = k.right_first + excluded.right_first,
+            first_at = least(k.first_at, e.occurred_at),
+            last_at = greatest(k.last_at, e.occurred_at);
+    end loop;
+    perform private.add_activity(e.track_id, e.user_id, e.occurred_at);
+
   when 'practice_time' then
     if p ->> 'surface' = 'board' then
       perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
@@ -283,6 +356,9 @@ begin
                last_at = greatest(last_at, e.occurred_at)
          where track_id = e.track_id and level_id = v_levels[1];
       end if;
+    elsif p ->> 'surface' = 'theory' then
+      perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
+                                   p_theory_seconds => (p ->> 'seconds')::integer);
     else
       perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
                                    p_sign_seconds => (p ->> 'seconds')::integer);
@@ -373,6 +449,53 @@ as $$
     from scored;
 $$;
 
+-- Where a learner stands in the theory course (their own track): lessons
+-- finished of the course's lessons, the weighted mean of their best block
+-- scores in finished lessons (a best scored on a block's older words counts
+-- 0, as unanswered), and skills strong of the course's skills.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.refresh_track_summary
+create or replace function private.track_theory_state(p_track_id uuid)
+returns table (done integer, total integer, score integer, skills_strong integer, skills_total integer,
+               road_tests_passed integer, road_tests_total integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with lessons as (
+    select l.id, lp.status = 'completed' as finished
+      from public.catalog_levels as l
+      left join public.learner_level_progress as lp
+        on lp.track_id = p_track_id and lp.level_id = l.id
+     where l.kind = 'lesson' and l.retired_at is null
+  ),
+  scored as (
+    select b.weight,
+           case when bp.best_hash = b.content_hash then bp.best_score else 0 end as best
+      from public.catalog_blocks as b
+      join lessons on lessons.id = b.level_id and lessons.finished
+      left join public.learner_block_progress as bp
+        on bp.track_id = p_track_id and bp.level_id = b.level_id and bp.block_id = b.id
+     where b.scored and b.retired_at is null
+  )
+  select (select count(*) filter (where finished)::integer from lessons),
+         (select count(*)::integer from lessons),
+         (select case when sum(weight) > 0 then round(sum(weight * best) / sum(weight))::integer end
+            from scored),
+         (select count(*)::integer from public.learner_skill_progress as k
+            join public.catalog_skills as c on c.id = k.skill_id and c.retired_at is null
+           where k.user_id = (select user_id from public.learner_tracks where id = p_track_id)
+             and k.strong),
+         (select count(*)::integer from public.catalog_skills where retired_at is null),
+         (select count(*)::integer from public.catalog_levels as l
+            join public.learner_level_progress as lp on lp.track_id = p_track_id and lp.level_id = l.id
+           where l.kind = 'road_test' and l.retired_at is null and lp.status = 'completed'),
+         (select count(*)::integer from public.catalog_levels where kind = 'road_test' and retired_at is null);
+$$;
+
 -- Recomputes one track's summary row from the progress tables. Keeps what the
 -- saved-store merge wrote (the test, the blob floors) and the reset count.
 --
@@ -398,6 +521,7 @@ declare
   v_stuck_level text;
   v_stuck_since timestamptz;
   v_signs integer;
+  v_theory record;
   v_attempts record;
 begin
   select * into v_track from public.learner_tracks where id = p_track_id;
@@ -412,12 +536,14 @@ begin
   -- own track (a school sees its learners' signs too). The own track counts
   -- every track of the learner.
   with days as (
-    select d.day, sum(d.board_seconds + d.sign_seconds)::integer as seconds, max(d.last_at) as last_at
+    select d.day, sum(d.board_seconds + d.sign_seconds + d.theory_seconds)::integer as seconds,
+           max(d.last_at) as last_at
       from public.learner_daily_activity as d
      where d.user_id = v_track.user_id
        and (d.track_id = p_track_id
             or (v_track.school_id is null)
-            or (d.track_id = v_own and (d.sign_seconds > 0 or d.signs_graded > 0)))
+            or (d.track_id = v_own and (d.sign_seconds > 0 or d.signs_graded > 0
+                                        or d.theory_seconds > 0)))
      group by d.day
   )
   select count(*)::integer as days, coalesce(sum(seconds), 0)::integer as seconds,
@@ -445,7 +571,8 @@ begin
     from public.learner_mock_results where track_id = p_track_id;
 
   select coalesce(sum(attempts), 0)::integer as attempts, coalesce(sum(passes), 0)::integer as passes,
-         coalesce(sum(board_seconds), 0)::integer as board, coalesce(sum(sign_seconds), 0)::integer as sign
+         coalesce(sum(board_seconds), 0)::integer as board, coalesce(sum(sign_seconds), 0)::integer as sign,
+         coalesce(sum(theory_seconds), 0)::integer as theory
     into v_attempts
     from public.learner_daily_activity
    where track_id = p_track_id or (v_track.school_id is null and user_id = v_track.user_id);
@@ -469,9 +596,15 @@ begin
                           then coalesce(v_old.stuck_since, p_now) else p_now end;
   end if;
 
+  -- Theory, like signs, is counted on the own track only.
+  select null::integer as done, null::integer as total, null::integer as score,
+         null::integer as skills_strong, null::integer as skills_total,
+         null::integer as road_tests_passed, null::integer as road_tests_total
+    into v_theory;
   if v_track.school_id is null then
     select count(*)::integer into v_signs from public.learner_sign_progress
      where user_id = v_track.user_id and mastered;
+    select * into v_theory from private.track_theory_state(p_track_id);
   end if;
 
   insert into public.learner_track_summary as ts (
@@ -479,7 +612,8 @@ begin
     stuck_level_id, stuck_since, attempts, passes, board_seconds, sign_seconds, total_seconds,
     practice_days, streak_days, streak_last_day, best_streak, first_active_at, last_active_at,
     mock_count, mock_passes, mock_best_clean, mock_best_total, last_mock_at, signs_mastered,
-    ready_at, refreshed_at)
+    theory_seconds, theory_done, theory_total, theory_score, skills_strong, skills_total,
+    road_tests_passed, road_tests_total, ready_at, refreshed_at)
   values (
     p_track_id, v_track.user_id, v_track.school_id, v_state.levels_done, v_state.levels_total,
     v_state.readiness, v_state.next_level_id, v_next_since, v_stuck_level, v_stuck_since,
@@ -489,6 +623,8 @@ begin
     case when v_days.first_day is null then null else v_days.first_day::timestamptz end,
     v_days.last_at,
     v_mock.n, v_mock.passes, v_mock.best_clean, v_mock.best_total, v_mock.last_at, v_signs,
+    v_attempts.theory, v_theory.done, v_theory.total, v_theory.score, v_theory.skills_strong,
+    v_theory.skills_total, v_theory.road_tests_passed, v_theory.road_tests_total,
     case when v_state.readiness >= v_lim.ready_readiness then p_now end,
     p_now)
   on conflict (track_id) do update set
@@ -518,6 +654,10 @@ begin
                             and (excluded.mock_best_clean is null or ts.blob_mock_best_clean > excluded.mock_best_clean)
                            then ts.blob_mock_best_total else excluded.mock_best_total end,
     last_mock_at = excluded.last_mock_at, signs_mastered = excluded.signs_mastered,
+    theory_seconds = excluded.theory_seconds, theory_done = excluded.theory_done,
+    theory_total = excluded.theory_total, theory_score = excluded.theory_score,
+    skills_strong = excluded.skills_strong, skills_total = excluded.skills_total,
+    road_tests_passed = excluded.road_tests_passed, road_tests_total = excluded.road_tests_total,
     ready_at = coalesce(ts.ready_at, excluded.ready_at),
     refreshed_at = excluded.refreshed_at;
 
@@ -545,22 +685,25 @@ $$;
 revoke all on function private.nairobi_day(timestamptz) from public;
 revoke all on function private.live_streak(integer, date, timestamptz) from public;
 revoke all on function private.resolve_levels(text) from public;
-revoke all on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer) from public;
+revoke all on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) from public;
 revoke all on function private.apply_learner_event(public.learner_events) from public;
 revoke all on function private.track_course_state(uuid, text) from public;
+revoke all on function private.track_theory_state(uuid) from public;
 revoke all on function private.refresh_track_summary(uuid, timestamptz) from public;
 grant execute on function private.nairobi_day(timestamptz) to service_role;
 grant execute on function private.live_streak(integer, date, timestamptz) to service_role;
 grant execute on function private.resolve_levels(text) to service_role;
-grant execute on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer) to service_role;
+grant execute on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) to service_role;
 grant execute on function private.apply_learner_event(public.learner_events) to service_role;
 grant execute on function private.track_course_state(uuid, text) to service_role;
+grant execute on function private.track_theory_state(uuid) to service_role;
 grant execute on function private.refresh_track_summary(uuid, timestamptz) to service_role;
 
 comment on function private.nairobi_day(timestamptz) is 'The Nairobi day a moment falls in.';
 comment on function private.live_streak(integer, date, timestamptz) is 'A streak as it stands today: its days if its last day is today or yesterday, else 0.';
 comment on function private.resolve_levels(text) is 'The catalog levels an id names now (itself, or what it was renamed or split into).';
-comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
+comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
 comment on function private.apply_learner_event(public.learner_events) is 'Applies one event to the progress tables: raises bests, adds counts, keeps firsts.';
 comment on function private.track_course_state(uuid, text) is 'Levels done, total, readiness and next level of a track, as the app counts them.';
+comment on function private.track_theory_state(uuid) is 'Theory lessons finished, of how many, the weighted best score in them, skills strong and road tests passed, of how many.';
 comment on function private.refresh_track_summary(uuid, timestamptz) is 'Recomputes one track''s summary row from the progress tables.';

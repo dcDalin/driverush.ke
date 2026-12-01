@@ -5,6 +5,8 @@
  */
 import { href } from "react-router";
 
+import { theoryOn } from "~/lib/lesson/theory-flag";
+
 /**
  * True if `href` represents the page the user is currently on.
  *
@@ -44,7 +46,27 @@ export const SITE_TABS = [
   { id: "guides", label: "Guides", href: href("/guides") },
 ] as const;
 
-export type SiteTabId = (typeof SITE_TABS)[number]["id"];
+/**
+ * With theory on (`VITE_THEORY`, owner 2026-12-01): Home, Theory, Board,
+ * Signs. Guides move under Theory (its tab lights on a reading page) and
+ * stay in the footer.
+ */
+export const THEORY_TABS = [
+  { id: "home", label: "Home", href: href("/") },
+  { id: "theory", label: "Theory", href: href("/theory") },
+  { id: "board", label: "Board", href: href("/model-town-board") },
+  { id: "signs", label: "Signs", href: href("/road-signs") },
+] as const;
+
+export type SiteTabId =
+  (typeof SITE_TABS)[number]["id"] | (typeof THEORY_TABS)[number]["id"];
+
+/** The tabs this build shows. */
+export function siteTabs(
+  theory: boolean = theoryOn(),
+): readonly { id: SiteTabId; label: string; href: string }[] {
+  return theory ? THEORY_TABS : SITE_TABS;
+}
 
 /**
  * Reading pages that live under the Board's and the Signs' addresses. A learner
@@ -63,10 +85,16 @@ const GUIDE_PATHS = [
 ];
 
 /** Which tab a page belongs to. `null` for pages outside all four. */
-export function activeTab(pathname: string): SiteTabId | null {
+export function activeTab(
+  pathname: string,
+  theory: boolean = theoryOn(),
+): SiteTabId | null {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return "home";
-  if (GUIDE_PATHS.includes(path)) return "guides";
+  // With theory on, reading pages belong to Theory (Guides live there).
+  const reading: SiteTabId = theory ? "theory" : "guides";
+  if (theory && isNavLinkActive("/theory", path, "")) return "theory";
+  if (GUIDE_PATHS.includes(path)) return reading;
   if (isNavLinkActive("/model-town-board", path, "")) return "board";
   if (isNavLinkActive("/road-signs", path, "")) return "signs";
   if (
@@ -80,7 +108,7 @@ export function activeTab(pathname: string): SiteTabId | null {
       "/privacy",
     ].some((href) => isNavLinkActive(href, path, ""))
   ) {
-    return "guides";
+    return reading;
   }
   return null;
 }
@@ -96,7 +124,8 @@ export function tabBarHidden(pathname: string): boolean {
     isNavLinkActive("/tools", pathname, "") ||
     isNavLinkActive("/console", pathname, "") ||
     /^\/school\/[^/]+/.test(pathname) ||
-    // A theory lesson's player has its own bar at the bottom.
-    /^\/theory\/[^/]+\/[^/]+/.test(pathname)
+    // A theory lesson's player (and a review's) has its own bar at the bottom.
+    /^\/theory\/[^/]+\/[^/]+/.test(pathname) ||
+    /^\/theory\/(review|mistakes)\/?$/.test(pathname)
   );
 }

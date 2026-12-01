@@ -11,31 +11,32 @@
  * - every wrong answer says why it is wrong (`because`);
  * - a lesson reads like one: no two reading blocks in a row, none over
  *   60 words, at least 8 blocks that ask for an action;
- * - signs named exist; no em dashes.
+ * - every scored block names its skills, and they exist;
+ * - signs, lines, pictures and their places named exist; no em dashes.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import type { Root } from "mdast";
 import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
-import remarkFrontmatter from "remark-frontmatter";
-import remarkMdx from "remark-mdx";
-import remarkParse from "remark-parse";
-import { unified } from "unified";
 import { parse as parseYaml } from "yaml";
 
 import { THEORY_COURSE } from "~/content/theory/course";
+import { skillById } from "~/content/theory/skills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
 import { KNOWN_TAGS } from "./block-types";
+import { hotspotScene } from "./hotspot-scenes";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
-import { lessonFrontmatterSchema } from "./lesson-types";
+import { lessonFrontmatterSchema } from "./lesson-frontmatter";
+import { parseLesson } from "./lesson-manifests.server";
+import { isRoadLine } from "./road-lines";
 
 export const MAX_READ_WORDS = 60;
 export const MIN_ACTION_BLOCKS = 8;
 
 /** Parts that are answers: a wrong one must say why it is wrong. */
-const ANSWER_PARTS = new Set(["Option", "Chip"]);
+const ANSWER_PARTS = new Set(["Option", "Chip", "Spot"]);
 
 type Jsx = MdxJsxFlowElement | MdxJsxTextElement;
 
@@ -66,11 +67,7 @@ export function checkLessonSource(source: string, where: string): string[] {
 
   let tree: Root;
   try {
-    tree = unified()
-      .use(remarkParse)
-      .use(remarkMdx)
-      .use(remarkFrontmatter)
-      .parse(source);
+    tree = parseLesson(source);
   } catch (error) {
     say(`does not parse as MDX: ${(error as Error).message}`);
     return problems;
@@ -90,6 +87,26 @@ export function checkLessonSource(source: string, where: string): string[] {
   walk(tree, (node) => {
     const name = node.name ?? "";
     if (!KNOWN_TAGS.has(name)) say(`<${name}> is not a tag lessons know`);
+    if (name === "LineArt") {
+      const kind = attrValue(node, "kind");
+      if (typeof kind !== "string" || !isRoadLine(kind)) {
+        say(`<LineArt kind="${String(kind)}"> names no line`);
+      }
+    }
+    if (name === "Hotspot") {
+      const scene = attrValue(node, "scene");
+      const known = typeof scene === "string" ? hotspotScene(scene) : undefined;
+      if (!known) say(`<Hotspot scene="${String(scene)}"> names no scene`);
+      else {
+        walk({ children: node.children }, (spot) => {
+          if (spot.name !== "Spot") return;
+          const at = attrValue(spot, "at");
+          if (typeof at !== "string" || !Object.hasOwn(known.spots, at)) {
+            say(`<Spot at="${String(at)}"> is not a place in ${String(scene)}`);
+          }
+        });
+      }
+    }
     if (name === "SignArt") {
       const slug = attrValue(node, "slug");
       if (typeof slug !== "string" || !signPageBySlug(slug)) {
@@ -116,6 +133,17 @@ export function checkLessonSource(source: string, where: string): string[] {
           `${id}: "${textOf(part).trim().slice(0, 40) || name}" needs a because (why it is wrong)`,
         );
       }
+    }
+  }
+
+  // Every scored block names the skills it tests, and they exist.
+  for (const block of shaped.blocks) {
+    if (block.scored && block.skills.length === 0) {
+      say(`${block.id}: a scored block names its skills (skills="...")`);
+    }
+    for (const skill of block.skills) {
+      if (!skillById(skill))
+        say(`${block.id}: no skill "${skill}" in skills.ts`);
     }
   }
 

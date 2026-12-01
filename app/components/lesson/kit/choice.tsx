@@ -10,17 +10,19 @@
  *       <Option because="...">It stays the same</Option>
  *     </Choice>
  */
-import type * as React from "react";
+import * as React from "react";
 
 import { pickScore } from "~/lib/lesson/score";
 
 import { useBlock } from "../lesson-runtime";
+import { WhyAnswers } from "../why";
 import {
   AnswerButton,
   type AnswerState,
   partsOf,
   Prompt,
   promptOf,
+  seededShuffle,
 } from "./parts";
 import { useQuestion } from "./use-question";
 
@@ -56,6 +58,14 @@ export function Choice({
   const options = partsOf(children, Option);
   const prompt = promptOf(children, [Option]);
   const right = options.flatMap((o, i) => (o.props.correct ? [i] : []));
+  // Shown in a mixed order (the same on every phone), so the right answer
+  // is not always where the lesson's writer put it. A guess keeps the
+  // written order ("Yes", "No", "Not sure"). Answers are saved by the
+  // option's place in the lesson, so the mix never changes what was picked.
+  const order = React.useMemo(() => {
+    const written = Array.from({ length: options.length }, (_, i) => i);
+    return predict ? written : seededShuffle(written, block.id);
+  }, [options.length, predict, block.id]);
 
   const q = useQuestion<number[]>({
     block,
@@ -77,6 +87,15 @@ export function Choice({
     },
     score: (misses) => pickScore(options.length, misses),
     reveal: right.length > 1 ? "These are the right answers." : undefined,
+    explore: predict ? undefined : (
+      <WhyAnswers
+        answers={options.map((o) => ({
+          label: o.props.children,
+          correct: Boolean(o.props.correct),
+          because: o.props.because,
+        }))}
+      />
+    ),
   });
 
   const picked = q.answer ?? [];
@@ -90,13 +109,14 @@ export function Choice({
     }
   };
 
+  const ruled = new Set(q.missed.flat());
   const stateOf = (i: number, correct: boolean): AnswerState => {
     const isPicked = picked.includes(i);
     if (predict) return isPicked ? "picked" : "idle";
     if (q.phase === "wrong" && isPicked && !correct) return "wrong";
     if (q.showAnswer && correct) return isPicked ? "right" : "missed";
     if (isPicked) return "picked";
-    return "idle";
+    return ruled.has(i) && !correct ? "ruled" : "idle";
   };
 
   return (
@@ -111,16 +131,20 @@ export function Choice({
         role="group"
         className={columns ? "grid grid-cols-2 gap-3" : "flex flex-col gap-3"}
       >
-        {options.map((o, i) => (
-          <AnswerButton
-            key={i}
-            state={stateOf(i, Boolean(o.props.correct))}
-            disabled={q.locked || !block.active}
-            onClick={() => toggle(i)}
-          >
-            {o.props.children}
-          </AnswerButton>
-        ))}
+        {order.map((i) => {
+          const o = options[i];
+          if (!o) return null;
+          return (
+            <AnswerButton
+              key={i}
+              state={stateOf(i, Boolean(o.props.correct))}
+              disabled={q.locked || !block.active}
+              onClick={() => toggle(i)}
+            >
+              {o.props.children}
+            </AnswerButton>
+          );
+        })}
       </div>
     </div>
   );

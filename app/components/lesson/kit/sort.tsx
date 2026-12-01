@@ -17,6 +17,7 @@ import { itemsScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
 import { useBlock } from "../lesson-runtime";
+import { WhyAnswers, whyWith } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { cue } from "./use-question";
 
@@ -35,6 +36,8 @@ type SortState = {
   placed: number[];
   mistakes: number;
   lastMiss: number | null;
+  /** Bins tried for the item in hand and found wrong: not to be tried again. */
+  ruled?: string[];
 };
 
 export function Sort({
@@ -92,7 +95,21 @@ export function Sort({
             state.mistakes === 0
               ? undefined
               : `${Math.max(0, firstTime)} of ${items.length} in the right bin first time.`,
-          why,
+          why: whyWith(
+            why,
+            <WhyAnswers
+              title="Tap any one to see where it goes, and why."
+              answers={items.map((item) => ({
+                label: item.props.children,
+                correct: true,
+                because: (
+                  <>
+                    <strong>{item.props.bin}.</strong> {item.props.because}
+                  </>
+                ),
+              }))}
+            />,
+          ),
         },
       );
     } else {
@@ -110,10 +127,20 @@ export function Sort({
     let next: SortState;
     if (item.props.bin === bin) {
       cue(sound, "correct");
-      next = { ...state, placed: [...state.placed, current], lastMiss: null };
+      next = {
+        ...state,
+        placed: [...state.placed, current],
+        lastMiss: null,
+        ruled: [],
+      };
     } else {
       cue(sound, "wrong");
-      next = { ...state, mistakes: state.mistakes + 1, lastMiss: current };
+      next = {
+        ...state,
+        mistakes: state.mistakes + 1,
+        lastMiss: current,
+        ruled: [...(state.ruled ?? []), bin],
+      };
     }
     setState(next);
     save(next);
@@ -148,19 +175,28 @@ export function Sort({
               bins.length === 3 ? "grid-cols-3" : "grid-cols-2",
             )}
           >
-            {bins.map((bin) => (
-              <Button
-                key={bin}
-                type="button"
-                variant="ink"
-                size="lg"
-                disabled={!active}
-                onClick={() => place(bin)}
-                className="h-auto min-h-13 px-3 py-3 whitespace-normal"
-              >
-                {bin}
-              </Button>
-            ))}
+            {bins.map((bin) => {
+              // Tried for this item and found wrong: crossed out, as a
+              // wrong answer is anywhere else in a lesson.
+              const ruled = (state.ruled ?? []).includes(bin);
+              return (
+                <Button
+                  key={bin}
+                  type="button"
+                  variant={ruled ? "paper" : "ink"}
+                  size="lg"
+                  disabled={!active || ruled}
+                  onClick={() => place(bin)}
+                  className={cn(
+                    "lesson-press h-auto min-h-13 px-3 py-3 whitespace-normal",
+                    ruled &&
+                      "border-2 border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none disabled:opacity-100",
+                  )}
+                >
+                  {bin}
+                </Button>
+              );
+            })}
           </div>
         </div>
       ) : null}

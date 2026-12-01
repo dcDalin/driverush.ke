@@ -90,11 +90,37 @@ else is a bug: the file _is_ the taxonomy.
 
 ### Top of funnel
 
+The home page, with theory on (`VITE_THEORY`). A first visit is a landing
+page with one question and one button (`docs/home.md`); these three events
+are its funnel, with `$pageview` on `/` before them and
+`theory_lesson_started` after.
+
+| Event                 | Fires when                                                        | Key properties                                                                                       |
+| --------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `home_demo_answered`  | The landing page's opening question is answered                   | `choice` (`roll`, `stop`), `ms` since the page opened                                                |
+| `home_cta_clicked`    | One of the landing page's main buttons is pressed                 | `cta` (`start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`), `answered` |
+| `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)             |
+
+The sign check is on the Signs page (`/road-signs`), not on home:
+
 | Event                     | Fires when                                  | Key properties                                     |
 | ------------------------- | ------------------------------------------- | -------------------------------------------------- |
-| `sign_challenge_started`  | Homepage sign check shows a question        | `sign_id`, `category`                              |
+| `sign_challenge_started`  | The sign check shows a question             | `sign_id`, `category`                              |
 | `sign_challenge_answered` | Visitor picks an option in the sign check   | `correct`, `question_index`, `sign_id`, `category` |
 | `sign_check_completed`    | Visitor reaches the sign check's score card | `correct`, `total`                                 |
+
+### Driving theory
+
+What PostHog hears of the theory course. Every answer to every block goes
+to the database instead (`block_answered`, `app/lib/lesson/theory-events.ts`),
+where a school's dashboard and the readiness figures read it: PostHog gets
+the lesson's start and end, which is what a funnel needs.
+
+| Event                       | Fires when                                       | Key properties                                                                                         |
+| --------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `theory_lesson_started`     | A new attempt at a lesson begins (not a return)  | `lesson`, `from` (`lesson`, `again`, or `home` when it began with the landing page's opening question) |
+| `theory_lesson_completed`   | A lesson's last block is done                    | `lesson`, `stars` (1 to 3), `score` (0 to 100), `seconds`                                              |
+| `theory_road_test_finished` | A chapter's road test is finished, passed or not | `chapter`, `passed`, `first_pass`, `right`, `total`                                                    |
 
 ### Sign trainers
 
@@ -149,7 +175,11 @@ down by `$pathname`, not `$current_url`.
 | `sponsor_link_clicked` | A learner taps through to a school's site                                                                | `school`, `place` |
 
 `place` is one of `car`, `room`, `plate`, `board`, `loader`, `ready_card`,
-`credit`, `showcase` (the opening turn round the car). While a school is
+`credit`, `showcase` (the opening turn round the car), and on the site's pages
+`footer`, `about`, `guide`, `board_page`, `home`, `path` (the theory course's
+road) and `course` (the board course's start card: the school's car in its
+picture, named under the button, on the Board page, the board guides and a
+returning learner's home). While a school is
 shown, every event also carries the super property `sponsor` (the school's
 id), so drives, mistakes and passes can be counted per school. Events from
 before 21 Nov 2026 13:20 UTC have no `sponsor`.
@@ -240,10 +270,12 @@ The project runs `person_profiles: 'identified_only'` and there is no
 call, which `use-learner-analytics.ts` deliberately withholds until
 `learner_stage` moves past `visitor`. Drive-by SEO traffic therefore stays
 anonymous (materially cheaper per event, and the person list stays meaningful);
-anyone who gets a sign into mastery gets a profile.
+anyone who gets a sign into mastery, finishes a level or begins a lesson gets
+a profile.
 
 On mount, route change and tab focus, once past `visitor`, it writes:
 
+`theory_lessons_done`, `theory_road_tests_passed`,
 `signs_mastered_pelican`, `signs_mastered_3d`, `board_levels_done`,
 `board_levels_total`, `board_readiness` (0 to 100, the course page's figure),
 `board_mock_best_clean`, `practice_streak_days`, `learner_stage`,
@@ -257,8 +289,10 @@ trend or funnel can be broken down by it without a join:
 
 `visitor` → `sampler` → `practising` → `committed`
 
-Whichever half is further along sets it: any board level or mastered sign
-makes a `sampler`, 5 of either `practising`, 26 levels or 40 signs `committed`.
+Whichever course is furthest along sets it: any board level, mastered sign or
+theory lesson begun (the landing page's opening question, carried into
+lesson 1, counts) makes a `sampler`; 5 levels, 5 signs or 2 lessons
+`practising`; 26 levels, 40 signs or 10 lessons `committed`.
 
 The properties are read from the same localStorage the app already uses. If a
 store's persisted shape changes, update the readers in that file.
@@ -286,16 +320,17 @@ built-in Internal / Test users (744655).
 
 **Dashboards**
 
-| Dashboard            | Id      | Answers                                                                                                                                                                             |
-| -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Weekly health        | 2391457 | Open first. Weekly active learners, activation rate by week, D1/D7/D30 retention, lifecycle, stickiness, levels per learner, mock clean tasks, NTSA results, pass rate by readiness |
-| Growth and content   | 2391459 | Visitor to learner by landing page type, campaign source and referring site; sharing; shared link to learner; sign retention                                                        |
-| Board on real phones | 2391460 | Board load time (median, p90, by device and tier), load failures, quality drops, activation by connection, page speed on the game                                                   |
-| Board course         | 2391145 | First drive funnel, levels, abandons, mistakes, hints; level-by-level opened to finished, mock tests and new bests, settings changed                                                |
-| Learners             | 2391147 | Stages, devices, retention on the board, sources, installs, sharing, bottom bar                                                                                                     |
-| Road signs           | 2391150 | Sign trainer runs, chart vs 3D, most-missed signs                                                                                                                                   |
-| Site health          | 2391155 | Errors, rage and dead clicks, web vitals                                                                                                                                            |
-| Driving schools      | 2394142 | Learners who saw each school (also on Weekly health), tap-through rate, by day, drives in each school's car, site taps, where each school was seen and tapped                       |
+| Dashboard                      | Id      | Answers                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Weekly health                  | 2391457 | Open first. Weekly active learners, activation rate by week, D1/D7/D30 retention, lifecycle, stickiness, levels per learner, mock clean tasks, NTSA results, pass rate by readiness                                                                                                                                                                  |
+| Growth and content             | 2391459 | Visitor to learner by landing page type, campaign source and referring site; sharing; shared link to learner; sign retention                                                                                                                                                                                                                         |
+| Board on real phones           | 2391460 | Board load time (median, p90, by device and tier), load failures, quality drops, activation by connection, page speed on the game                                                                                                                                                                                                                    |
+| Board course                   | 2391145 | First drive funnel, levels, abandons, mistakes, hints; level-by-level opened to finished, mock tests and new bests, settings changed                                                                                                                                                                                                                 |
+| Learners                       | 2391147 | Stages, devices, retention on the board, sources, installs, sharing, bottom bar                                                                                                                                                                                                                                                                      |
+| Road signs                     | 2391150 | Sign trainer runs, chart vs 3D, most-missed signs                                                                                                                                                                                                                                                                                                    |
+| Site health                    | 2391155 | Errors, rage and dead clicks, web vitals                                                                                                                                                                                                                                                                                                             |
+| Driving schools                | 2394142 | Learners who saw each school (also on Weekly health), tap-through rate, by day, drives in each school's car, site taps, where each school was seen and tapped                                                                                                                                                                                        |
+| Home landing and theory course | 2440341 | With theory on: a first visit's funnel (home viewed, opening question answered, main button, lesson started, lesson finished), button presses by what they did, answers to the opening question, course tiles opened, lessons started and finished, lessons finished by lesson, road tests passed or not. Empty until production runs with theory on |
 
 **Surveys** (popover, any `driverush.ke` page, 30 days between surveys)
 

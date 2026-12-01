@@ -9,7 +9,7 @@ import * as React from "react";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { BlockResult, SavedLesson } from "~/lib/lesson/theory-store";
 
-/** What the bar at the bottom shows for the active block. */
+/** What the strip under the active block shows. */
 export type Footer = {
   tone: "neutral" | "right" | "wrong";
   title?: string;
@@ -21,7 +21,6 @@ export type Footer = {
 };
 
 export type LessonRuntime = {
-  lessonId: string;
   blocks: readonly BlockInfo[];
   active: number;
   saved: SavedLesson | undefined;
@@ -34,6 +33,33 @@ export type LessonRuntime = {
 };
 
 export const LessonContext = React.createContext<LessonRuntime | null>(null);
+
+/**
+ * What the strip under a block shows (`block-actions.tsx`): the active
+ * block's buttons and feedback, and how the blocks answered in this run
+ * went. Apart from the lesson's own context, so a change of button does not
+ * render every block again.
+ */
+export type BlockActionsState = {
+  activeId: string;
+  shown: Footer | null;
+  feedbacks: Readonly<Record<string, Footer>>;
+  /** The active block is the last: its Continue is Finish. */
+  last: boolean;
+  /** Scored answers right first time in a row, the last one included. */
+  streak: number;
+  openWhy: (why: React.ReactNode) => void;
+};
+
+export const ActionsContext = React.createContext<BlockActionsState | null>(
+  null,
+);
+
+/**
+ * In a review session, the lesson a body belongs to: its blocks are found as
+ * `lesson/block`, since block ids are unique only within a lesson.
+ */
+export const LessonScopeContext = React.createContext<string | null>(null);
 
 export type BlockStatus = "active" | "done" | "ahead";
 

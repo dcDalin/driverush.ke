@@ -38,6 +38,7 @@ import {
 } from "./pelican-progress";
 import { withPostHog } from "./posthog";
 import { liveStreak, readPracticeStreak } from "./practice-streak";
+import { PROGRESS_KEYS } from "./progress/keys";
 import { readTestRecord, testBucket, today } from "./test-date";
 import { testPlan } from "./test-plan";
 
@@ -66,23 +67,59 @@ function readCourse(): CourseProgress {
   }
 }
 
+/**
+ * The theory course, from its saved state (`lesson/theory-store.ts`):
+ * lessons finished, road tests passed, and whether one is under way.
+ */
+function readTheory(): { lessons: number; roadTests: number; begun: boolean } {
+  try {
+    const state = (
+      JSON.parse(window.localStorage.getItem(PROGRESS_KEYS.theory) || "{}") as {
+        state?: {
+          lessons?: Record<string, { doneAt?: number }>;
+          play?: Record<string, unknown>;
+          roadTests?: Record<string, { passedAt?: number }>;
+        };
+      }
+    ).state;
+    const lessons = Object.values(state?.lessons ?? {}).filter(
+      (l) => l.doneAt,
+    ).length;
+    return {
+      lessons,
+      roadTests: Object.values(state?.roadTests ?? {}).filter((t) => t.passedAt)
+        .length,
+      begun: lessons > 0 || Object.keys(state?.play ?? {}).length > 0,
+    };
+  } catch {
+    return { lessons: 0, roadTests: 0, begun: false };
+  }
+}
+
 function masteredSigns(progress: SignProgress): number {
   return masteredCount(progress, Object.keys(progress));
 }
 
 /**
- * Coarse lifecycle bucket across both halves of the app: board levels done
- * (the main product) and signs mastered. Low cardinality on purpose: it's
+ * Coarse lifecycle bucket across the app's three courses: board levels
+ * done, signs mastered and theory lessons finished. Low cardinality on purpose: it's
  * registered as a super property, so it lands on every event and shows up as
  * a breakdown. Whichever half is further along sets the stage.
  */
-function learnerStage(
+export function learnerStage(
   signsMastered: number,
   boardLevelsDone: number,
+  theory: { lessons: number; begun: boolean } = { lessons: 0, begun: false },
 ): "visitor" | "sampler" | "practising" | "committed" {
-  if (signsMastered >= 40 || boardLevelsDone >= 26) return "committed";
-  if (signsMastered >= 5 || boardLevelsDone >= 5) return "practising";
-  if (signsMastered > 0 || boardLevelsDone > 0) return "sampler";
+  if (signsMastered >= 40 || boardLevelsDone >= 26 || theory.lessons >= 10) {
+    return "committed";
+  }
+  if (signsMastered >= 5 || boardLevelsDone >= 5 || theory.lessons >= 2) {
+    return "practising";
+  }
+  if (signsMastered > 0 || boardLevelsDone > 0 || theory.begun) {
+    return "sampler";
+  }
   return "visitor";
 }
 
@@ -109,8 +146,11 @@ function buildProfile(): LearnerProfile {
   const signs3dMastered = masteredSigns(signs3d);
   const boardLevelsDone = doneCount(course);
   const test = readTestRecord();
+  const theory = readTheory();
 
   return {
+    theory_lessons_done: theory.lessons,
+    theory_road_tests_passed: theory.roadTests,
     signs_mastered_pelican: pelicanMastered,
     signs_mastered_3d: signs3dMastered,
     board_levels_done: boardLevelsDone,
@@ -121,6 +161,7 @@ function buildProfile(): LearnerProfile {
     learner_stage: learnerStage(
       pelicanMastered + signs3dMastered,
       boardLevelsDone,
+      theory,
     ),
     practice_streak_days: liveStreak(readPracticeStreak()).days,
     // The NTSA test, from the course page's card: when, and how it went.

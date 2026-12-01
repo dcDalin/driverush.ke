@@ -35,6 +35,16 @@ create policy "catalog_signs: staff read"
   on public.catalog_signs for select to authenticated
   using ((select private.is_staff()));
 
+alter table public.catalog_blocks enable row level security;
+create policy "catalog_blocks: staff read"
+  on public.catalog_blocks for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.catalog_skills enable row level security;
+create policy "catalog_skills: staff read"
+  on public.catalog_skills for select to authenticated
+  using ((select private.is_staff()));
+
 alter table public.catalog_meta enable row level security;
 create policy "catalog_meta: staff read"
   on public.catalog_meta for select to authenticated

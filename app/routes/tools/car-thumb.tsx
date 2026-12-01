@@ -12,7 +12,9 @@
  * paint are photographed this way too. `&roll` turns the wheels and `&steer`
  * swings the front pair, to check them (`&turned=` and `&lock=` hold them at
  * an angle in degrees, for a still picture); `&simple` draws it as the board's
- * lighter picture does.
+ * lighter picture does. `&base=<hex>` paints the bodywork that colour (no
+ * `#`): the lesson scenes' vehicles are photographed from straight above
+ * this way (`scripts/build-lesson-sprites.mjs`).
  *
  * Internal: noindex, outside the tools layout so nothing else is in the shot.
  */
@@ -60,6 +62,8 @@ export default function CarThumb() {
     const n = Number(params.get(name));
     return params.has(name) && Number.isFinite(n) ? n : fallback;
   };
+  const hex = params.get("base");
+  const base = hex && /^[0-9a-f]{6}$/i.test(hex) ? `#${hex}` : null;
   const view: CarView = {
     heading: number("heading", VIEW.heading),
     tilt: number("tilt", VIEW.tilt),
@@ -74,7 +78,7 @@ export default function CarThumb() {
           <SponsorCarCanvas
             car={car}
             wrapUrl={school?.livery?.cars[car]?.hi ?? null}
-            base={school?.livery?.base ?? CAR_COLORS.player}
+            base={school?.livery?.base ?? base ?? CAR_COLORS.player}
             topBoard={school?.topBoard ?? null}
             view={view}
             roll={params.has("roll")}

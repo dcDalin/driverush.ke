@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import mdx from "@mdx-js/rollup";
@@ -21,47 +23,76 @@ const SHARED_DIR = fileURLToPath(
 );
 
 /**
- * Writes `sw-board.json` into the client build: every file the board game
- * needs, found by walking the play route's chunk through its imports,
- * including the lazy ones (the 3D table, three.js). The page's HTML only lists
- * what loads first, so without this the service worker could not make the
- * game ready to drive offline before it was ever opened. See `public/sw.js`.
+ * Writes an offline list into the client build: every built file some pages
+ * need, found by walking their route chunks through their imports, the lazy
+ * ones too. A page's HTML only lists what loads first, so without the list
+ * the service worker (`public/sw.js`) could not save what is opened later.
+ *
+ * - `sw-board.json`: the board game (the 3D table, three.js), saved when the
+ *   app is installed.
+ * - `sw-theory.json`: the theory course (its pages, the player, every
+ *   lesson's own chunk), saved the first time a learner opens the course.
  */
-function boardOfflineList(): Plugin {
+function offlineList(
+  fileName: string,
+  routes: readonly string[],
+  /** Files of ours that are not built (pictures in `public/`), to save too. */
+  extra: readonly string[] = [],
+): Plugin {
   return {
-    name: "driverush:board-offline-list",
+    name: `driverush:offline-list:${fileName}`,
     apply: "build",
     generateBundle(_, bundle) {
       if (this.environment?.name !== "client") return;
-      const start = Object.values(bundle).find(
-        (item) =>
-          item.type === "chunk" &&
-          item.facadeModuleId?.includes("/app/routes/board-play.tsx"),
-      );
-      if (!start) {
-        this.warn(
-          "No chunk for app/routes/board-play.tsx: sw-board.json not written",
-        );
-        return;
-      }
       const files = new Set<string>();
-      const walk = (fileName: string) => {
-        if (files.has(fileName)) return;
-        const item = bundle[fileName];
+      const walk = (chunk: string) => {
+        if (files.has(chunk)) return;
+        const item = bundle[chunk];
         if (!item || item.type !== "chunk") return;
-        files.add(fileName);
+        files.add(chunk);
         for (const css of item.viteMetadata?.importedCss ?? []) files.add(css);
         for (const next of [...item.imports, ...item.dynamicImports])
           walk(next);
       };
-      walk(start.fileName);
+      for (const route of routes) {
+        const start = Object.values(bundle).find(
+          (item) =>
+            item.type === "chunk" && item.facadeModuleId?.includes(route),
+        );
+        if (!start) {
+          this.warn(`No chunk for ${route}: ${fileName} is missing it`);
+          continue;
+        }
+        walk(start.fileName);
+      }
+      if (files.size === 0) return;
       this.emitFile({
         type: "asset",
-        fileName: "sw-board.json",
-        source: JSON.stringify([...files].sort().map((file) => `/${file}`)),
+        fileName,
+        source: JSON.stringify([
+          ...[...files].sort().map((file) => `/${file}`),
+          ...extra,
+        ]),
       });
     },
   };
+}
+
+/**
+ * The lesson scenes' pictures (vehicles, people, trees, buildings), as the
+ * scenes ask for them (with their `?v=`), read from the lists
+ * `npm run build:lesson-sprites` and `build:lesson-props` write:
+ * saved with the course, so a scene has its cars with no connection.
+ */
+function lessonPictures(): string[] {
+  return ["sprites.gen.ts", "props.gen.ts", "ground.gen.ts"].flatMap((file) =>
+    [
+      ...readFileSync(
+        path.join(APP_DIR, "components/lesson/custom", file),
+        "utf8",
+      ).matchAll(/src:\s*"([^"]+)"/g),
+    ].map((m) => m[1] ?? ""),
+  );
 }
 
 /**
@@ -172,7 +203,17 @@ export default defineConfig({
     },
     tailwindcss(),
     reactRouter(),
-    boardOfflineList(),
+    offlineList("sw-board.json", ["/app/routes/board-play.tsx"]),
+    offlineList(
+      "sw-theory.json",
+      [
+        "/app/routes/theory.tsx",
+        "/app/routes/theory-lesson.tsx",
+        "/app/routes/theory-session.tsx",
+        "/app/routes/theory-road-test.tsx",
+      ],
+      lessonPictures(),
+    ),
     buildStamp(),
   ],
   resolve: {

@@ -38,7 +38,16 @@ as $$
     'mock_best_clean', s.mock_best_clean,
     'mock_best_total', s.mock_best_total,
     'test_date', os.test_date,
-    'test_result', os.test_result
+    'test_result', os.test_result,
+    'theory_done', coalesce(os.theory_done, 0),
+    'theory_total', coalesce(os.theory_total, (select count(*) from public.catalog_levels
+                                                where kind = 'lesson' and retired_at is null)),
+    'theory_score', os.theory_score,
+    'skills_strong', coalesce(os.skills_strong, 0),
+    'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null)),
+    'road_tests_passed', coalesce(os.road_tests_passed, 0),
+    'road_tests_total', coalesce(os.road_tests_total, (select count(*) from public.catalog_levels
+                                                        where kind = 'road_test' and retired_at is null))
   )
   from (select 1) as one
   left join public.learner_track_summary as s on s.track_id = p_track_id
@@ -306,6 +315,29 @@ begin
              order by l.position)
         from public.catalog_levels as l
        where l.course_id = 'board' and l.retired_at is null and l.kind <> 'mock'), '[]'::jsonb),
+    -- Theory: learners who finished each lesson, in course order, and the
+    -- questions most often missed the first time (at least 5 answers), to
+    -- show which blocks need rewriting.
+    'theory_funnel', coalesce((
+      select jsonb_agg(jsonb_build_object('level_id', l.id, 'n', l.n, 'title', l.title,
+               'learners', (select count(distinct lp.user_id) from public.learner_level_progress as lp
+                             where lp.level_id = l.id and lp.status = 'completed'))
+             order by l.position)
+        from public.catalog_levels as l
+       where l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
+    'theory_hardest', coalesce((
+      select jsonb_agg(x order by (x ->> 'first_score')::numeric, x ->> 'level_id', x ->> 'block_id')
+        from (select jsonb_build_object('level_id', b.level_id, 'block_id', b.id, 'type', b.type,
+                       'lesson_title', l.title, 'answers', count(*),
+                       'first_score', round(avg(bp.first_score)),
+                       'revealed', sum(bp.revealed)) as x
+                from public.catalog_blocks as b
+                join public.catalog_levels as l on l.id = b.level_id
+                join public.learner_block_progress as bp on bp.level_id = b.level_id and bp.block_id = b.id
+               where b.scored and b.retired_at is null and bp.first_score is not null
+               group by b.level_id, b.id, b.type, l.title
+              having count(*) >= 5
+               order by avg(bp.first_score) limit 10) as h), '[]'::jsonb),
     'outcomes', jsonb_build_object(
       'mocks', (select count(*) from public.learner_mock_results where occurred_at >= v_from),
       'mock_passes', (select count(*) from public.learner_mock_results where occurred_at >= v_from and passed),

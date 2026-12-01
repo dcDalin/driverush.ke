@@ -402,6 +402,59 @@ export const analytics = {
     way_kind?: "answer" | "also" | "longer" | "wrong_parking";
   }) => emit("board_lesson_viewed", args),
 
+  /**
+   * The home page's opening question was answered (a first visit, with
+   * theory on): the first block of lesson 1, played where a visitor lands.
+   * `ms` is how long after the page opened.
+   */
+  homeDemoAnswered: (args: { choice: "roll" | "stop"; ms: number }) =>
+    emit("home_demo_answered", args),
+
+  /**
+   * One of the home page's main buttons was pressed. `cta` is what it
+   * does, `surface` where on the page it is, `answered` whether the
+   * opening question had been answered by then.
+   */
+  homeCtaClicked: (args: {
+    cta: "start_lesson" | "keep_going" | "sign_in";
+    surface: "hero" | "closing" | "sticky";
+    answered: boolean;
+  }) => emit("home_cta_clicked", args),
+
+  /**
+   * A theory lesson was begun: a new attempt, not a return to one. `from`
+   * is `home` when the attempt began with the home page's opening question.
+   */
+  theoryLessonStarted: (args: {
+    lesson: string;
+    from: "lesson" | "home" | "again";
+  }) => emit("theory_lesson_started", args),
+
+  /** A theory lesson was finished. `stars` is 1 to 3, `score` 0 to 100. */
+  theoryLessonCompleted: (args: {
+    lesson: string;
+    stars: number;
+    score: number;
+    seconds: number;
+  }) => emit("theory_lesson_completed", args),
+
+  /** A chapter's road test was finished, passed or not. */
+  theoryRoadTestFinished: (args: {
+    chapter: string;
+    passed: boolean;
+    first_pass: boolean;
+    right: number;
+    total: number;
+  }) => emit("theory_road_test_finished", args),
+
+  /** A course's tile on the home page was opened. */
+  homeCourseClicked: (args: {
+    course: "theory" | "board" | "signs";
+    /** Whether this learner has begun it. */
+    started: boolean;
+    surface: "first_visit" | "returning";
+  }) => emit("home_course_clicked", args),
+
   /** A tab in the phone's bottom bar was tapped. Shows how people move about. */
   navTabClicked: (args: { tab: string; from: string }) =>
     emit("nav_tab_clicked", args),

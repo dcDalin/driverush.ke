@@ -15,8 +15,10 @@ import { Button } from "~/components/ui/button";
 import { pickScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
-import { partsOf, Prompt, promptOf } from "./parts";
+import { WhyAnswers } from "../why";
+import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { useQuestion } from "./use-question";
 
 type ChipProps = {
@@ -64,9 +66,20 @@ export function FillBlank({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
+  const feel = useFeel();
   const chips = partsOf(children, Chip);
   const sentence = promptOf(children, [Chip]);
   const rightAt = chips.findIndex((c) => c.props.correct);
+  // Chips in a mixed order (the same on every phone); the answer is saved
+  // by the chip's place in the lesson.
+  const order = React.useMemo(
+    () =>
+      seededShuffle(
+        Array.from({ length: chips.length }, (_, i) => i),
+        block.id,
+      ),
+    [chips.length, block.id],
+  );
 
   const q = useQuestion<number>({
     block,
@@ -77,6 +90,16 @@ export function FillBlank({
       message: chips[i]?.props.because,
     }),
     score: (misses) => pickScore(chips.length, misses),
+    explore: (
+      <WhyAnswers
+        title="Tap any word to see why."
+        answers={chips.map((c) => ({
+          label: c.props.children,
+          correct: Boolean(c.props.correct),
+          because: c.props.because,
+        }))}
+      />
+    ),
   });
 
   const shown = q.answer ?? (q.showAnswer && rightAt !== -1 ? rightAt : null);
@@ -100,20 +123,27 @@ export function FillBlank({
         <Prompt>{sentence}</Prompt>
       </BlankContext>
       <div role="group" className="flex flex-wrap gap-2.5">
-        {chips.map((c, i) => (
+        {order.map((i) => (
           <Button
             key={i}
             type="button"
             variant="paper"
             aria-pressed={q.answer === i}
-            disabled={q.locked}
-            onClick={() => q.setAnswer(i)}
+            // Tried and found wrong: crossed out for the next try.
+            disabled={q.locked || q.missed.includes(i)}
+            onClick={() => {
+              feel("tap");
+              q.setAnswer(i);
+            }}
             className={cn(
-              "h-11 border-2 px-4 text-[16px]",
+              "lesson-press h-12 border-2 px-4 text-[16px] disabled:opacity-100",
               q.answer === i && "border-state-now bg-state-now-soft",
+              q.missed.includes(i) &&
+                q.answer !== i &&
+                "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
             )}
           >
-            {c.props.children}
+            {chips[i]?.props.children}
           </Button>
         ))}
       </div>

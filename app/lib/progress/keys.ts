@@ -14,14 +14,6 @@ export const PROGRESS_KEYS = {
   "daily-drive": "driverush:daily-drive",
   test: "driverush:test",
   proud: "driverush:proud",
-} as const;
-
-/**
- * Progress kept on the phone only, not yet saved to the account (the
- * database has no store for it yet): the theory lessons, while they are
- * built behind `VITE_THEORY`. Cleared with the rest on a new guest visit.
- */
-export const PHONE_PROGRESS_KEYS = {
   theory: "driverush:theory",
 } as const;
 

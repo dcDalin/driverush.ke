@@ -129,26 +129,39 @@ function stopSource(source: AudioBufferSourceNode | null) {
 
 // ---- one-shot SFX -----------------------------------------------------------
 const SOUNDS = {
-  reveal: "/assets/sounds/reveal.mp3", // answer drops
+  reveal: "/assets/sounds/reveal.mp3", // answer drops, a card turns
   correct: "/assets/sounds/correct.mp3", // "knew it"
   wrong: "/assets/sounds/wrong.mp3", // "missed it"
-  whoosh: "/assets/sounds/whoosh.mp3", // camera flies to a sign
-  complete: "/assets/sounds/complete.mp3", // every sign mastered — the fanfare
+  whoosh: "/assets/sounds/whoosh.mp3", // camera flies to a sign, a block arrives
+  complete: "/assets/sounds/complete.mp3", // every sign mastered, a chapter done
+  // The lesson player's own (Gonasi's sounds, as its player uses them).
+  tap: "/assets/sounds/tap.mp3", // an answer picked
+  next: "/assets/sounds/next.mp3", // Continue
+  retry: "/assets/sounds/retry.mp3", // Try again
+  show: "/assets/sounds/show.mp3", // Show me
+  lesson: "/assets/sounds/lesson-complete.mp3", // a lesson finished
 } as const;
 export type SfxName = keyof typeof SOUNDS;
 
 const SFX_VOLUME = 0.45;
+/** The small sounds sit under the others, as in Gonasi's player. */
+const QUIET: Partial<Record<SfxName, number>> = {
+  tap: 0.16,
+  retry: 0.16,
+  show: 0.16,
+  next: 0.4,
+};
 const sfxPlaying = new Map<SfxName, AudioBufferSourceNode>();
 // Bumped by stopAllSfx, so a clip still decoding when you pause stays quiet.
 let sfxGen = 0;
 
 /** Play a one-shot SFX (restarts it if already playing). */
-export function playSfx(name: SfxName): void {
+export function playSfx(name: SfxName, volume?: number): void {
   const gen = sfxGen;
   void loadBuffer(SOUNDS[name]).then((buffer) => {
     if (!buffer || gen !== sfxGen) return;
     stopSource(sfxPlaying.get(name) ?? null);
-    const source = startBuffer(buffer, SFX_VOLUME);
+    const source = startBuffer(buffer, volume ?? QUIET[name] ?? SFX_VOLUME);
     if (source) sfxPlaying.set(name, source);
   });
 }
@@ -184,9 +197,21 @@ export function stopVoice(): void {
 }
 
 // ---- warming ---------------------------------------------------------------
-/** Start fetching and decoding the SFX, so the first whoosh isn't late. */
-export function warmSfx(): void {
-  for (const src of Object.values(SOUNDS)) void loadBuffer(src);
+/** The sounds the sign and board trainers play. */
+const TRAINER_SFX: readonly SfxName[] = [
+  "reveal",
+  "correct",
+  "wrong",
+  "whoosh",
+  "complete",
+];
+
+/**
+ * Start fetching and decoding sounds, so the first one isn't late: a
+ * trainer's by default, or the ones named.
+ */
+export function warmSfx(names: readonly SfxName[] = TRAINER_SFX): void {
+  for (const name of names) void loadBuffer(SOUNDS[name]);
 }
 
 /** Start fetching and decoding a sign's voice clip ahead of its reveal. */
@@ -195,9 +220,60 @@ export function warmVoice(src: string | null | undefined): void {
 }
 
 // ---- haptics ------------------------------------------------------------------
-/** A small buzz on devices that can. Android only in practice; a no-op elsewhere. */
-export function buzz(pattern: number | number[]): void {
-  if (typeof navigator !== "undefined") navigator.vibrate?.(pattern);
+/**
+ * iPhones have no vibration API. Since iOS 18 a switch control gives the
+ * phone's own tick when it is toggled, a label's click included, so one
+ * hidden switch is kept for that. It only ticks inside a tap, which is when
+ * we call it; anywhere it does nothing, nothing happens.
+ */
+let tickLabel: HTMLLabelElement | null | undefined;
+
+function iosTick(): void {
+  if (tickLabel === undefined) {
+    tickLabel = null;
+    const ios =
+      /iP(hone|ad|od)/.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+    if (ios) {
+      const label = document.createElement("label");
+      label.setAttribute("aria-hidden", "true");
+      label.style.display = "none";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.setAttribute("switch", "");
+      input.tabIndex = -1;
+      label.append(input);
+      document.body.append(label);
+      tickLabel = label;
+    }
+  }
+  tickLabel?.click();
 }
 
-export const BUZZ = { tap: 8, miss: [16, 40, 16] };
+/**
+ * A small buzz on phones that can: Android through the vibration API (the
+ * pattern as given), an iPhone as one tick, or two for a pattern.
+ */
+export function buzz(pattern: number | number[]): void {
+  if (typeof navigator === "undefined") return;
+  if (typeof navigator.vibrate === "function") {
+    navigator.vibrate(pattern);
+    return;
+  }
+  if (typeof document === "undefined") return;
+  iosTick();
+  if (Array.isArray(pattern) && pattern.length > 1) {
+    window.setTimeout(iosTick, 110);
+  }
+}
+
+/**
+ * Patterns in milliseconds. A phone's motor needs about 10 ms to be felt at
+ * all; a miss is two beats so it reads as "no" without a look.
+ */
+export const BUZZ = {
+  tap: 10,
+  right: 18,
+  miss: [28, 55, 28],
+  done: [18, 70, 18, 70, 36],
+};

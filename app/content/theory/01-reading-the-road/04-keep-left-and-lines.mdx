@@ -1,0 +1,87 @@
+---
+objective: Keep left, and read the lines on the road that say when you may overtake or change lanes.
+minutes: 5
+sources:
+  - handbook: 3
+    pages: "10"
+confirm:
+  - "The handbook (p. 10) gives the four lines taught here: white continuous and white broken between lanes, yellow continuous and yellow broken down the middle of a two-way road. It also names a double yellow line, saying only that it divides a three-lane road or street into equal parts; the lesson leaves it out until a school confirms how it is taught."
+  - "The overtaking scene's third lesson (be back on your side before the broken line turns continuous) is not in the handbook's words; it follows from 'stick to your side' on a continuous line."
+---
+
+<OvertakeScene id="hook" line="yellow-continuous" oncoming predict>
+  You are stuck behind a slow lorry. The line down the middle is continuous, but the road ahead looks empty. Do you pass?
+  <Option outcome="overtake" because="A matatu was closer than it looked. The continuous line was painted there for a reason.">Pass it: the road is empty</Option>
+  <Option outcome="wait" because="You stayed on your side, and the matatu you could not see went by. Let's see what the line was telling you.">Stay behind it</Option>
+</OvertakeScene>
+
+<Hotspot id="which-side" skills="keep-left" scene="keep-left" why="All drivers need to obey the rules of the roads in Kenya: keep left unless overtaking (handbook, p. 10).">
+  You are leaving a petrol station and turning towards town. Tap the lane you drive in.
+  <Spot at="near" correct because="Heading towards town, this lane is on your left.">The lane nearest you</Spot>
+  <Spot at="far" because="Heading towards town, that lane is on your right. It belongs to traffic coming the other way.">The far lane</Spot>
+  <Spot at="middle" because="The line down the middle divides the road in two. You drive on your own side of it, not along it.">Along the middle line</Spot>
+</Hotspot>
+
+<Reveal id="yellow-lines">
+  A two-way road has a yellow line down the middle. It comes in two kinds. Turn each one over.
+  <Card title="Continuous yellow" art={<LineArt kind="yellow-continuous" />}>Stick to your side. No overtaking.</Card>
+  <Card title="Broken yellow" art={<LineArt kind="yellow-broken" />}>You may overtake, if the road is clear.</Card>
+</Reveal>
+
+**Keep left unless overtaking.** On a two-way road, a yellow line down the middle splits the road in two.
+
+**Continuous**: stick to your side. No overtaking. **Broken**: you may overtake, but only if the road is clear.
+
+<OvertakeScene id="pass" skills="centre-line safe-overtake" mode="pass" why="A yellow continuous line means stick to your side, no overtaking. A yellow broken line means you can overtake if the road is clear (handbook, p. 10).">
+  The same lorry. Watch the line beside you and the road ahead, and press **Overtake** when both let you.
+</OvertakeScene>
+
+<Sort id="pass-or-stay" skills="centre-line safe-overtake" bins={["Stay behind", "You may pass"]} why="Continuous yellow: no overtaking. Broken yellow: you can overtake if the road is clear (handbook, p. 10).">
+  A slow tractor is ahead of you on a two-way road. Stay behind, or may you pass?
+  <Item bin="Stay behind" because="An empty road does not undo a continuous line.">Continuous yellow line, and the road is empty</Item>
+  <Item bin="Stay behind" because="A broken line lets you pass only if the road is clear, and a bus is coming.">Broken yellow line, and a bus is coming towards you</Item>
+  <Item bin="You may pass" because="The line is broken and the road is clear: both let you.">Broken yellow line, and the road ahead is clear</Item>
+  <Item bin="Stay behind" because="However slow it is, the line is continuous: stick to your side.">Continuous yellow line, and the tractor is very slow</Item>
+</Sort>
+
+<Choice id="between-lanes" skills="lane-lines" columns why="On a one-way traffic road, white continuous or broken lines divide the lanes. A white dotted or broken line means you can overtake or change lanes if the road is clear and safe (handbook, p. 10).">
+  Now a road where every lane goes your way. Which line between the lanes lets you change lanes?
+  <Option correct because="Broken white: you may change lanes or overtake, if it is clear and safe."><LineArt kind="white-broken" /></Option>
+  <Option because="A continuous white line means no changing lanes and no overtaking."><LineArt kind="white-continuous" /></Option>
+  <Option because="Yellow goes down the middle of a two-way road. Between lanes going the same way, the lines are white."><LineArt kind="yellow-continuous" /></Option>
+</Choice>
+
+Between lanes that go the same way, the lines are **white**.
+
+**Broken white**: you may change lanes or overtake, if the road is clear and safe. **Continuous white**: stay in your lane. No changing lanes, no overtaking.
+
+<Sort id="which-line" skills="lane-lines centre-line" bins={["No overtaking", "Overtake if clear"]} why="Continuous lines, white or yellow, mean no overtaking. Broken lines, white or yellow, let you overtake if the road is clear (handbook, p. 10).">
+  Four lines. What does each one say about overtaking?
+  <Item bin="No overtaking" because="Continuous white: no changing lanes, no overtaking."><LineArt kind="white-continuous" size="sm" /> Continuous white</Item>
+  <Item bin="Overtake if clear" because="Broken white: you may overtake or change lanes if it is clear and safe."><LineArt kind="white-broken" size="sm" /> Broken white</Item>
+  <Item bin="No overtaking" because="Continuous yellow: stick to your side."><LineArt kind="yellow-continuous" size="sm" /> Continuous yellow</Item>
+  <Item bin="Overtake if clear" because="Broken yellow: you may overtake if the road is clear."><LineArt kind="yellow-broken" size="sm" /> Broken yellow</Item>
+</Sort>
+
+<FillBlank id="keep" skills="keep-left" why="All drivers need to obey the rules of the roads in Kenya: keep left unless overtaking (handbook, p. 10).">
+  On a two-way road in Kenya, you keep <Blank /> unless you are overtaking.
+  <Chip correct>left</Chip>
+  <Chip because="We drive on the left in Kenya. The right is for overtaking, when the line and the road allow.">right</Chip>
+  <Chip because="The middle line divides the road. You drive on your own side of it.">to the middle</Chip>
+</FillBlank>
+
+<TrueFalse id="mix-dead" skills="dead-lights" answer="false" because="Dead lights mean stop at the junction first, then go when you know the others have stopped." why="If traffic signal lights are not working, stop at the intersection (handbook, p. 42).">
+  At a junction where the lights are not working, you may drive through without stopping if nothing is coming.
+</TrueFalse>
+
+<Choice id="test-line" skills="centre-line" why="A yellow continuous line means you stick to your side: no overtaking (handbook, p. 10).">
+  A continuous yellow line down the centre of a two-way road means:
+  <Option correct>Stick to your side: no overtaking</Option>
+  <Option because="That is the broken yellow line. A continuous one means no overtaking at all.">You may overtake if the road is clear</Option>
+  <Option because="A yellow centre line divides a two-way road: traffic still comes the other way.">The road is one-way</Option>
+  <Option because="A centre line is about overtaking, not parking. The yellow kerb is the one about parking, and it is next.">No parking on either side</Option>
+</Choice>
+
+Keep left. Yellow down the middle, white between lanes: a broken line may be crossed when the road is clear, a continuous one may not.
+
+Coming up in this chapter: a free space by a yellow kerb, right outside the shop you need.

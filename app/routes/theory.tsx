@@ -1,23 +1,39 @@
 /**
- * `/theory`: the driving theory course, chapter by chapter, each lesson with
- * its stars. Behind `VITE_THEORY` while the course is built; the full path
- * (road tests, review, rings) is the site overhaul's job, this is the list.
+ * `/theory`: the driving theory course as a road (`theory-road.tsx`): each
+ * chapter a stretch under its gantry, lessons as stops, the road test at
+ * its end, and a car in a driving school's livery that drives to the next
+ * stop when the learner comes back from finishing one. On a phone the road
+ * runs under Continue and the practice cards; on a wide screen it runs
+ * beside them, and they stay in view. Behind `VITE_THEORY`.
  */
 import * as React from "react";
-import { data, Link } from "react-router";
+import { data } from "react-router";
 
-import { Icon } from "~/components/brand/icon";
-import { ChevronRightIcon, StarIcon } from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
-import { Item, ItemContent, ItemTitle } from "~/components/ui/item";
-import { lessonPath, THEORY_COURSE } from "~/content/theory/course";
+import { CourseStart } from "~/components/course/course-start";
+import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
+import { OfflineNote } from "~/components/lesson/offline-note";
+import { PracticeCards } from "~/components/lesson/practice-cards";
+import { ProgressRing } from "~/components/lesson/road/progress-ring";
+import { SchoolCarCard } from "~/components/lesson/road/school-car-card";
+import { TheoryRoad } from "~/components/lesson/road/theory-road";
+import { THEORY_COURSE } from "~/content/theory/course";
+import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { theoryOn } from "~/lib/lesson/theory-flag";
-import { useTheoryStore } from "~/lib/lesson/theory-store";
-import { cn } from "~/lib/utils";
+import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 
 import type { Route } from "./+types/theory";
 
 export function loader() {
+  if (!theoryOn()) throw data("Not found", { status: 404 });
+  return null;
+}
+
+/**
+ * The page is the course's outline (code) and the learner's own progress
+ * (on the phone): a move here asks the server nothing.
+ */
+export function clientLoader() {
   if (!theoryOn()) throw data("Not found", { status: 404 });
   return null;
 }
@@ -30,80 +46,92 @@ export function meta(_: Route.MetaArgs) {
 }
 
 export default function TheoryPage() {
-  const lessons = useTheoryStore((s) => s.lessons);
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
+  const { ready, stops, next, done, total } = useTheoryProgress();
+  const sponsor = useVisitSponsor();
+
+  // The stop Continue opens is the likely next tap: have its lesson here.
+  const nextFile = next?.kind === "lesson" ? next.lesson.file : undefined;
+  React.useEffect(() => {
+    if (!nextFile) return;
+    const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 600));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    const handle = idle(() => warmLessonWhole(nextFile));
+    return () => cancel(handle);
+  }, [nextFile]);
 
   return (
     <>
       <SiteNav />
-      <main className="mx-auto w-full max-w-2xl px-4 pt-8 pb-24 text-ink">
-        <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
-          Course
-        </p>
-        <h1 className="m-0 mt-1 font-display text-[clamp(32px,6vw,44px)] leading-tight font-semibold">
-          {THEORY_COURSE.title}
-        </h1>
-        <p className="m-0 mt-3 max-w-xl text-[17px] text-ink-2">
-          Short lessons, one step at a time, on what the NTSA test asks. Based
-          on the NTSA Learner Driver Handbook.
-        </p>
+      <main className="mx-auto grid w-full max-w-5xl gap-x-12 px-4 pt-8 pb-24 text-ink lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:px-9">
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          {/* The same opening as the board's and the signs' pages: what it
+              is, then one card with the one button. */}
+          <p className="m-0 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
+            Driving theory course
+          </p>
+          <h1 className="m-0 mt-3 font-display text-[clamp(34px,6.4vw,52px)] leading-[0.94] font-semibold tracking-tighter [&_em]:font-serif [&_em]:font-normal [&_em]:text-rush">
+            {THEORY_COURSE.title} <em>you play.</em>
+          </h1>
+          {/* Said once: a learner who has begun came for the road. */}
+          {done === 0 ? (
+            <p className="m-0 mt-4 max-w-xl font-serif text-[clamp(17px,2.2vw,20px)] leading-snug text-ink-2">
+              Short lessons on what the NTSA test asks, one decision at a time.
+              Built on the NTSA Learner Driver Handbook.
+            </p>
+          ) : null}
+          {next ? (
+            <CourseStart
+              course={null}
+              href={next.href}
+              label={
+                next.kind === "road_test"
+                  ? `Road test: ${next.chapter.title}`
+                  : `${next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`
+              }
+              className="mt-5"
+            >
+              <ProgressRing
+                done={done}
+                total={total}
+                plates={
+                  stops.filter(
+                    (s) => s.kind === "road_test" && s.state === "done",
+                  ).length
+                }
+                chapters={THEORY_COURSE.chapters.length}
+              />
+            </CourseStart>
+          ) : (
+            <div className="mt-5 rounded-soft border border-ink/25 bg-surface p-4 sm:p-5">
+              <ProgressRing
+                done={done}
+                total={total}
+                plates={
+                  stops.filter(
+                    (s) => s.kind === "road_test" && s.state === "done",
+                  ).length
+                }
+                chapters={THEORY_COURSE.chapters.length}
+              />
+            </div>
+          )}
+          <OfflineNote className="mt-3" />
+          <PracticeCards className="mt-6 lg:grid-cols-1" />
+          <SchoolCarCard sponsor={sponsor} className="mt-6 hidden lg:block" />
+        </div>
 
-        <div className="mt-10 flex flex-col gap-10">
-          {THEORY_COURSE.chapters.map((chapter) => (
-            <section key={chapter.id} aria-labelledby={`ch-${chapter.id}`}>
-              <h2
-                id={`ch-${chapter.id}`}
-                className="m-0 font-display text-[22px] font-semibold"
-              >
-                <span className="text-ink-2">Chapter {chapter.n}</span>{" "}
-                {chapter.title}
-              </h2>
-              <div className="mt-3 flex flex-col gap-2.5">
-                {chapter.lessons.map((lesson, i) => {
-                  const saved = mounted ? lessons[lesson.id] : undefined;
-                  const stars = saved?.stars ?? 0;
-                  return (
-                    <Item key={lesson.id} asChild variant="outline">
-                      <Link to={lessonPath(chapter, lesson)}>
-                        <span
-                          className={cn(
-                            "grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-bold",
-                            stars > 0
-                              ? "bg-state-done text-state-done-foreground"
-                              : "bg-state-todo text-ink-2",
-                          )}
-                        >
-                          {i + 1}
-                        </span>
-                        <ItemContent>
-                          <ItemTitle className="text-[17px]">
-                            {lesson.title}
-                          </ItemTitle>
-                          {stars > 0 ? (
-                            <span
-                              className="flex gap-0.5 text-kenya-gold"
-                              aria-label={`${stars} of 3 stars`}
-                            >
-                              {[1, 2, 3].map((n) => (
-                                <Icon
-                                  key={n}
-                                  icon={StarIcon}
-                                  size={14}
-                                  className={n <= stars ? "" : "opacity-25"}
-                                />
-                              ))}
-                            </span>
-                          ) : null}
-                        </ItemContent>
-                        <Icon icon={ChevronRightIcon} size={18} />
-                      </Link>
-                    </Item>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+        <div className="mt-8 lg:mt-0">
+          <TheoryRoad
+            chapters={THEORY_COURSE.chapters}
+            stops={stops}
+            ready={ready}
+            follow
+          />
+          {/* On a phone the school's card comes after the road. */}
+          <SchoolCarCard
+            sponsor={sponsor}
+            className="mx-auto mt-5 max-w-[30rem] lg:hidden"
+          />
         </div>
       </main>
     </>

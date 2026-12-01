@@ -1,0 +1,77 @@
+/**
+ * The pictures a `<Hotspot>` block can ask about, as plain data: each
+ * scene's size, what it shows (for a screen reader) and the places in it
+ * that can be tapped. The drawings are in
+ * `app/components/lesson/kit/hotspot-art.tsx`, under the same names;
+ * `npm run lessons:check` fails on a lesson naming a scene or a spot that is
+ * not here.
+ *
+ * A spot is a box in the scene's own units. Kenya drives on the left: a car
+ * heading right is in the upper lane, one heading left in the lower.
+ */
+export type Spot = { x: number; y: number; w: number; h: number };
+
+export type HotspotScene = {
+  width: number;
+  height: number;
+  /** What the picture shows, in words. */
+  label: string;
+  spots: Record<string, Spot>;
+};
+
+export const HOTSPOT_SCENES = {
+  /**
+   * A street with a shop: a yellow kerb edging the grass outside it, then a
+   * pedestrian crossing, then a parking bay at the kerb.
+   */
+  "shop-street": {
+    width: 400,
+    height: 230,
+    label:
+      "A two-way street from above. On the far side is a shop behind a strip of grass with a yellow kerb. Further along are a pedestrian crossing and a parking bay.",
+    spots: {
+      verge: { x: 86, y: 58, w: 76, h: 32 },
+      kerb: { x: 86, y: 93, w: 76, h: 43 },
+      crossing: { x: 214, y: 93, w: 48, h: 43 },
+      bay: { x: 300, y: 60, w: 80, h: 32 },
+    },
+  },
+  /**
+   * A two-way road, and a car about to join it heading left: its lane is the
+   * lower one.
+   */
+  "keep-left": {
+    width: 400,
+    height: 250,
+    label:
+      "A two-way road from above with a broken yellow line down the middle. A car waits at a petrol station's exit below the road, about to turn towards the town, which is to the left of the picture.",
+    spots: {
+      far: { x: 60, y: 46, w: 200, h: 46 },
+      middle: { x: 60, y: 95, w: 200, h: 30 },
+      near: { x: 60, y: 128, w: 200, h: 46 },
+    },
+  },
+  /**
+   * Your car coming up to a pedestrian crossing, with the traffic ahead
+   * stopped just past it.
+   */
+  "crossing-queue": {
+    width: 400,
+    height: 170,
+    label:
+      "A two-way road from above with a pedestrian crossing. Past the crossing a queue of traffic has stopped. Your car is coming up to the crossing.",
+    spots: {
+      before: { x: 160, y: 42, w: 60, h: 40 },
+      on: { x: 228, y: 42, w: 48, h: 40 },
+      beside: { x: 286, y: 88, w: 96, h: 40 },
+    },
+  },
+} as const satisfies Record<string, HotspotScene>;
+
+export type HotspotSceneName = keyof typeof HOTSPOT_SCENES;
+
+export function hotspotScene(name: string): HotspotScene | undefined {
+  return Object.hasOwn(HOTSPOT_SCENES, name)
+    ? HOTSPOT_SCENES[name as HotspotSceneName]
+    : undefined;
+}

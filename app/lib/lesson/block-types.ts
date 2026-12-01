@@ -68,6 +68,34 @@ export const BLOCK_TYPES = {
     required: ["sign"],
   },
   StoppingDistanceLab: { kind: "custom", scored: true, weight: 5 },
+  SetLights: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    required: ["answer", "why"],
+  },
+  TrafficLights: { kind: "custom", scored: true, weight: 5 },
+  FollowingGapLab: { kind: "custom", scored: true, weight: 5 },
+  Hotspot: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    parts: ["Spot"],
+    required: ["scene", "why"],
+  },
+  DeadLights: { kind: "custom", scored: true, weight: 5, parts: ["Option"] },
+  OvertakeScene: {
+    kind: "custom",
+    scored: true,
+    weight: 5,
+    parts: ["Option"],
+  },
+  CrossingScene: {
+    kind: "custom",
+    scored: true,
+    weight: 4,
+    parts: ["Option"],
+  },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;
@@ -82,7 +110,11 @@ export const BLOCK_PARTS: ReadonlySet<string> = new Set(
 );
 
 /** Inline pieces a lesson may use anywhere inside a block (not blocks). */
-export const INLINE_TAGS: ReadonlySet<string> = new Set(["SignArt"]);
+export const INLINE_TAGS: ReadonlySet<string> = new Set([
+  "SignArt",
+  "LightArt",
+  "LineArt",
+]);
 
 /** Every tag a lesson may write: blocks, their parts, inline pieces. */
 export const KNOWN_TAGS: ReadonlySet<string> = new Set([
@@ -100,4 +132,6 @@ export type BlockInfo = {
   weight: number;
   /** The hash of the block's own source: a change makes a new revision. */
   hash: string;
+  /** The skills a scored block tests (`app/content/theory/skills.ts`). */
+  skills: string[];
 };

@@ -11,6 +11,7 @@ import { SignCredit } from "~/components/brand/sign-credit";
 import { SignTrainerList } from "~/components/brand/sign-trainer-list";
 import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
+import { CourseStart } from "~/components/course/course-start";
 import { SignCheck } from "~/components/home/sign-check";
 import { Badge } from "~/components/ui/badge";
 import {
@@ -20,15 +21,18 @@ import {
 } from "~/data/road-signs-reference";
 import { stagger } from "~/lib/motion";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
+import { masteredCount } from "~/lib/pelican-progress";
 import {
   isSignConfirmed,
   SIGN_PAGES,
   signHeading,
   signPagePath,
 } from "~/lib/road-sign-pages";
-import { SIGN_COUNT } from "~/lib/road-signs";
+import { SIGN_COUNT, SIGN_GAMES, SIGN_IDS } from "~/lib/road-signs";
 import { SIGN_CLASS_PAGES } from "~/lib/sign-class-pages";
 import { absUrl, breadcrumbLd, pageMeta, ROAD_SIGN_KEYWORDS } from "~/lib/site";
+import { ROUND_SIZE, trainerHref } from "~/lib/trainer-rounds";
+import { useSignProgress } from "~/lib/use-sign-progress";
 import { cn } from "~/lib/utils";
 
 import type { Route } from "./+types/road-signs";
@@ -131,6 +135,37 @@ function SignChip({
   );
 }
 
+/**
+ * The signs' start card: the signs' picture, one button into the first
+ * trainer (the chart, ten signs a round), and how many signs this learner
+ * knows. The better of the two trainers counts: they teach the same signs.
+ */
+function SignsStart() {
+  const progress = useSignProgress();
+  const known = progress
+    ? Math.max(
+        masteredCount(progress.pelican, SIGN_IDS),
+        masteredCount(progress["3d"], SIGN_IDS),
+      )
+    : 0;
+  const started = progress ? Object.keys(progress.pelican).length > 0 : false;
+  return (
+    <CourseStart
+      course="signs"
+      href={trainerHref(SIGN_GAMES[0]?.to ?? "/road-signs/pelican", {
+        go: true,
+      })}
+      label={started ? "Continue the signs" : `Start ${ROUND_SIZE} signs`}
+      progress={{
+        next: started ? "Signs you know" : `Your first ${ROUND_SIZE} signs`,
+        done: known,
+        total: SIGN_COUNT,
+        unit: "Signs",
+      }}
+    />
+  );
+}
+
 export default function RoadSigns() {
   useHashOpens();
   return (
@@ -152,13 +187,19 @@ export default function RoadSigns() {
               style={stagger(2)}
               className="dr-rise m-0 max-w-2xl font-serif text-[clamp(16px,2.2vw,22px)] leading-snug text-ink-2"
             >
-              The signs on the Pelican chart and what each one means. Pick a
-              trainer to drill them. Free, no signup.
+              The signs on the Pelican chart and what each one means, learnt{" "}
+              {ROUND_SIZE} at a time. Free, no signup.
             </p>
           </header>
 
           <section className="mt-6" aria-label="Road-sign trainers">
-            <SignTrainerList buttons />
+            {/* The page's one button, as on the board's and theory's pages;
+                the two trainers are the ways to practise, under it. */}
+            <SignsStart />
+            <h2 className="m-0 mt-6 mb-2 font-display text-[18px] leading-tight font-extrabold tracking-tight text-ink uppercase">
+              Two ways to practise
+            </h2>
+            <SignTrainerList />
             <p className="m-0 mt-4 text-[14.5px] leading-snug text-ink-2">
               Read them by class:{" "}
               {SIGN_CLASS_PAGES.map((page, i) => (

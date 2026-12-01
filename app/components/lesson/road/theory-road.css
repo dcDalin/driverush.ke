@@ -1,0 +1,231 @@
+/*
+ * The theory road (`theory-road.tsx`). The drawing is an SVG in its own
+ * units (360 wide); the stops, gantries and labels are HTML laid over it.
+ * `--u` is one road unit in CSS pixels, from the container's width, so
+ * everything keeps its place at any size, phone or desktop.
+ */
+.theory-road {
+  container-type: inline-size;
+  --u: 1px;
+}
+@supports (width: 1cqw) {
+  .theory-road {
+    --u: calc(100cqw / 360);
+  }
+}
+
+/* The road fades in at the top and out at the bottom: it goes on. */
+.theory-road-art {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 72px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 56px,
+    #000 calc(100% - 72px),
+    transparent 100%
+  );
+}
+
+/* A stop: anchored on the road's centre line, its button and label beside
+   the road, on the side with room. */
+.road-stop {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: calc(var(--u) * 186);
+}
+.road-stop[data-side="left"] {
+  /* The road is on the left: the stop sits to its right. */
+  margin-left: calc(var(--u) * 48);
+  flex-direction: row;
+  text-align: left;
+}
+.road-stop[data-side="right"] {
+  /* The road is on the right: the stop sits to its left. */
+  transform: translate(-100%, -50%);
+  margin-left: calc(var(--u) * -48);
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+/* On a phone a road test's plate and its label do not fit side by side:
+   the label goes under the plate. */
+@container (max-width: 440px) {
+  .road-stop[data-kind="road_test"] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .road-stop[data-kind="road_test"][data-side="right"] {
+    align-items: flex-end;
+  }
+}
+
+/* A chapter's gantry: a green sign over the road. */
+.road-gantry {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(var(--u) * 230);
+}
+
+/* The next stop breathes, so the eye lands on it. */
+.road-next {
+  animation: road-next 2.4s ease-in-out infinite;
+}
+@keyframes road-next {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--rush) 38%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--rush) 0%, transparent);
+  }
+}
+
+/* A stop the car has just reached. */
+.road-arrived {
+  animation: dr-pop 420ms var(--ease-snap, ease-out) both;
+}
+
+/* The car's exhaust of motion: none. Its lights blink once on arrival. */
+.road-car-lights {
+  opacity: 0;
+}
+.road-car-parked .road-car-lights {
+  animation: road-lights 900ms ease-out 1;
+}
+@keyframes road-lights {
+  0%,
+  40%,
+  80% {
+    opacity: 0;
+  }
+  20%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road-next,
+  .road-arrived,
+  .road-car-parked .road-car-lights {
+    animation: none;
+  }
+}
+
+/* The whole course's road lies on the Model Town Board's green, by day
+   and by night: the board is paint, and paint does not change. */
+.road-scene {
+  background: #177a2e;
+}
+
+/* Which chapter is on screen: it rides down the page with the reader. */
+.road-chip {
+  position: sticky;
+  top: 88px;
+  z-index: 20;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 12px 0 0 12px;
+}
+
+/* The button back to the car sits clear of the tab bar. */
+.road-back {
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .road-back {
+    bottom: 2rem;
+  }
+}
+
+/* A lesson's pad: raised off the ground, pressed when tapped. */
+.road-pad {
+  --pad-edge: color-mix(in srgb, var(--color-line, #cfd3d8) 70%, #6b7078);
+  box-shadow:
+    0 5px 0 var(--pad-edge),
+    0 12px 14px -6px rgb(0 0 0 / 0.35);
+  transition:
+    transform 120ms var(--ease-snap, ease-out),
+    box-shadow 120ms var(--ease-snap, ease-out);
+}
+.road-pad[data-state="done"] {
+  --pad-edge: color-mix(in srgb, var(--kenya-green) 62%, #000);
+}
+.road-pad[data-state="next"] {
+  --pad-edge: color-mix(in srgb, var(--rush) 62%, #000);
+  animation: road-pad-next 2.4s ease-in-out infinite;
+}
+.road-pad:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 var(--pad-edge),
+    0 4px 6px -4px rgb(0 0 0 / 0.35);
+}
+@keyframes road-pad-next {
+  0%,
+  100% {
+    box-shadow:
+      0 5px 0 var(--pad-edge),
+      0 12px 14px -6px rgb(0 0 0 / 0.35),
+      0 0 0 0 color-mix(in srgb, var(--rush) 40%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 5px 0 var(--pad-edge),
+      0 12px 14px -6px rgb(0 0 0 / 0.35),
+      0 0 0 11px color-mix(in srgb, var(--rush) 0%, transparent);
+  }
+}
+
+/* A school's billboard, on its two posts. */
+.road-billboard {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: calc(var(--u) * 100);
+  min-width: 96px;
+  overflow: visible;
+}
+.road-billboard::before,
+.road-billboard::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  width: 4px;
+  height: 12px;
+  background: #7b8088;
+  border-radius: 0 0 2px 2px;
+}
+.road-billboard::before {
+  left: 18%;
+}
+.road-billboard::after {
+  right: 18%;
+}
+
+/* The note where the road stops for now. */
+.road-end {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road-pad[data-state="next"] {
+    animation: none;
+  }
+}

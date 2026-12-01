@@ -22,20 +22,19 @@
 import * as React from "react";
 import { Link } from "react-router";
 
-import { BoardThumb } from "~/components/board/board-thumb";
 import { CourseLabel } from "~/components/board/course-label";
+import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { TestCard } from "~/components/board/test-card";
 import { Icon } from "~/components/brand/icon";
 import {
   CheckIcon,
   ChevronRightIcon,
   LockIcon,
-  PlayIcon,
 } from "~/components/brand/icons";
 import { InstallNudge } from "~/components/brand/install-nudge";
+import { CourseStart } from "~/components/course/course-start";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Progress } from "~/components/ui/progress";
 import {
   COURSE_LEVELS,
   DAILY_GOAL,
@@ -48,6 +47,7 @@ import {
   unitState,
   weakestDrive,
 } from "~/lib/board/curriculum";
+import { posterSchool } from "~/lib/board/poster";
 import {
   BOARD_LEVELS_PATH,
   BOARD_PLAY_PATH,
@@ -116,110 +116,89 @@ export function CourseCard({
 
   return (
     <div className={cn("grid gap-5", className)}>
-      <div className="overflow-hidden rounded-soft border border-ink/25">
-        {/* The button below is the link that is read out. This is the same
-            way in for anyone who taps the picture. */}
-        <Link
-          prefetch={linkPrefetch()}
-          to={href}
-          aria-hidden
-          tabIndex={-1}
-          className="group block outline-none"
-        >
-          <BoardThumb priority className="aspect-[5/2] sm:aspect-[3/1]" />
-        </Link>
-        <div className="grid gap-3 bg-surface p-4">
-          <Button asChild variant="rush" size="lg" className="w-full">
-            <Link prefetch={linkPrefetch()} to={href}>
-              <Icon icon={PlayIcon} size={18} />
-              <CourseLabel
-                label={label}
-                ready={saved != null}
-                started={done > 0}
-              />
+      <CourseStart
+        course="board"
+        href={href}
+        label={
+          <CourseLabel label={label} ready={saved != null} started={done > 0} />
+        }
+        progress={{
+          next: mock ? "Every level is done." : next.title,
+          done,
+          total: TOTAL,
+          unit: "Levels",
+        }}
+      >
+        {/* Only for a learner who has started: a first visit stays one button. */}
+        {full && saved && done > 0 && (
+          <dl className="m-0 grid grid-cols-3 gap-2 border-t border-ink/15 pt-3 text-center">
+            <div>
+              <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
+                Board ready
+              </dt>
+              <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
+                {ready}%
+              </dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
+                Days in a row
+              </dt>
+              <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
+                {streak?.days ?? 0}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
+                Today
+              </dt>
+              {/* With a test date, today's share of the plan; more than
+                  a row of dots holds is said as a count. */}
+              {goal > MAX_DOTS ? (
+                <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
+                  {Math.min(today, goal)}
+                  <span className="text-[13px] text-ink-3"> of {goal}</span>
+                </dd>
+              ) : (
+                <dd
+                  className="m-0 mt-1.5 flex items-center justify-center gap-1.5"
+                  aria-label={`${Math.min(today, goal)} of ${goal} levels today`}
+                >
+                  {Array.from({ length: goal }, (_, i) => (
+                    <span
+                      key={i}
+                      aria-hidden
+                      className={cn(
+                        "size-3 rounded-full border border-ink/40",
+                        i < today ? "bg-kenya-green" : "bg-paper-2",
+                      )}
+                    />
+                  ))}
+                </dd>
+              )}
+            </div>
+          </dl>
+        )}
+        {full && saved && planLine(plan) && (
+          <p className="m-0 text-center text-[14px] font-bold text-ink">
+            {planLine(plan)}
+          </p>
+        )}
+        {weakest && weakest.kind === "drive" && (
+          <Button variant="quiet-rush" asChild className={quiet}>
+            <Link prefetch={linkPrefetch()} to={levelHref(weakest.id)}>
+              Or get 3 stars on level {weakest.n}: {weakest.title}
             </Link>
           </Button>
-          <div>
-            <div className="mb-1.5 flex items-baseline justify-between gap-3">
-              <span className="min-w-0 text-[14px] leading-snug font-bold text-ink">
-                {mock ? "Every level is done." : next.title}
-              </span>
-              <span className="shrink-0 font-mono text-[10.5px] font-bold tracking-widest text-ink-3 uppercase tabular-nums">
-                {done} of {TOTAL}
-              </span>
-            </div>
-            <Progress
-              value={(done / TOTAL) * 100}
-              tone="green"
-              showTicks={false}
-              aria-label="Levels done"
-              className="h-2.5"
-            />
-          </div>
-          {/* Only for a learner who has started: a first visit stays one button. */}
-          {full && saved && done > 0 && (
-            <dl className="m-0 grid grid-cols-3 gap-2 border-t border-ink/15 pt-3 text-center">
-              <div>
-                <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
-                  Board ready
-                </dt>
-                <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
-                  {ready}%
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
-                  Days in a row
-                </dt>
-                <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
-                  {streak?.days ?? 0}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
-                  Today
-                </dt>
-                {/* With a test date, today's share of the plan; more than
-                    a row of dots holds is said as a count. */}
-                {goal > MAX_DOTS ? (
-                  <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
-                    {Math.min(today, goal)}
-                    <span className="text-[13px] text-ink-3"> of {goal}</span>
-                  </dd>
-                ) : (
-                  <dd
-                    className="m-0 mt-1.5 flex items-center justify-center gap-1.5"
-                    aria-label={`${Math.min(today, goal)} of ${goal} levels today`}
-                  >
-                    {Array.from({ length: goal }, (_, i) => (
-                      <span
-                        key={i}
-                        aria-hidden
-                        className={cn(
-                          "size-3 rounded-full border border-ink/40",
-                          i < today ? "bg-kenya-green" : "bg-paper-2",
-                        )}
-                      />
-                    ))}
-                  </dd>
-                )}
-              </div>
-            </dl>
-          )}
-          {full && saved && planLine(plan) && (
-            <p className="m-0 text-center text-[14px] font-bold text-ink">
-              {planLine(plan)}
-            </p>
-          )}
-          {weakest && weakest.kind === "drive" && (
-            <Button variant="quiet-rush" asChild className={quiet}>
-              <Link prefetch={linkPrefetch()} to={levelHref(weakest.id)}>
-                Or get 3 stars on level {weakest.n}: {weakest.title}
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
+        )}
+        {/* Whose car is in the picture: the school on the board today. */}
+        <SponsorCredit
+          sponsor={posterSchool()}
+          lead="Car by"
+          place="course"
+          className="text-ink-2"
+        />
+      </CourseStart>
 
       {/* After a finished level, not before: a first visit is not asked for
           anything. */}

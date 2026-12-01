@@ -18,12 +18,17 @@
  * the committed catalog differ.
  */
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 
+import { roadTestId, THEORY_COURSE } from "~/content/theory/course";
+import { THEORY_SKILLS } from "~/content/theory/skills";
 import signs3d from "~/data/road-signs-3d.json";
 import pelican from "~/data/road-signs-pelican.json";
 import { BOARD_CHALLENGES, type BoardChallenge } from "~/lib/board/challenges";
 import { formerIds, type Level, UNITS } from "~/lib/board/curriculum";
 import { routeDemoById } from "~/lib/board/route-demos";
+import type { BlockName } from "~/lib/lesson/block-types";
+import { lessonManifests } from "~/lib/lesson/lesson-manifests.server";
 
 export type CatalogCourse = { id: string; title: string; position: number };
 export type CatalogUnit = {
@@ -46,7 +51,7 @@ export type CatalogLevel = {
   unit: string;
   n: number;
   position: number;
-  kind: Level["kind"];
+  kind: Level["kind"] | "lesson" | "road_test";
   title: string;
   difficulty: string;
   challenge: string | null;
@@ -58,6 +63,27 @@ export type CatalogLevel = {
   retired?: string;
 };
 export type CatalogAlias = { alias: string; level: string };
+/** One block of a theory lesson (`app/content/theory/`). */
+export type CatalogBlock = {
+  level: string;
+  id: string;
+  position: number;
+  type: BlockName;
+  scored: boolean;
+  weight: number;
+  skills: string[];
+  /** Goes up when the block's own words change (its hash). */
+  revision: number;
+  hash: string;
+  retired?: string;
+};
+/** A skill the theory course teaches (`app/content/theory/skills.ts`). */
+export type CatalogSkill = {
+  id: string;
+  title: string;
+  unit: string;
+  retired?: string;
+};
 export type CatalogSign = {
   code: string;
   name: string;
@@ -73,6 +99,8 @@ export type Catalog = {
   challenges: CatalogChallenge[];
   levels: CatalogLevel[];
   aliases: CatalogAlias[];
+  blocks?: CatalogBlock[];
+  skills?: CatalogSkill[];
   signs: CatalogSign[];
 };
 
@@ -141,7 +169,110 @@ function levelMaterial(level: Level) {
 
 const COURSES: CatalogCourse[] = [
   { id: "board", title: "Model Town Board", position: 1 },
+  { id: THEORY_COURSE.id, title: THEORY_COURSE.title, position: 2 },
 ];
+
+const APP_DIR = join(import.meta.dirname, "..", "..");
+
+/** A revision that goes up only when the hash changes. */
+function nextRevision(
+  before: { hash: string; revision: number } | undefined,
+  hash: string,
+): number {
+  if (!before) return 1;
+  return before.hash === hash ? before.revision : before.revision + 1;
+}
+
+/**
+ * The theory course: its chapters as units, its lessons as levels of kind
+ * `lesson`, each lesson's blocks, and the skills they test. A lesson's hash
+ * is its blocks' hashes, so editing one block bumps the lesson's revision
+ * and that block's, and no other.
+ */
+function theoryCatalog(previous: Catalog | null) {
+  const prevLevel = new Map((previous?.levels ?? []).map((l) => [l.id, l]));
+  const prevBlock = new Map(
+    (previous?.blocks ?? []).map((b) => [`${b.level}/${b.id}`, b]),
+  );
+  const units: CatalogUnit[] = THEORY_COURSE.chapters.map((chapter, i) => ({
+    id: chapter.id,
+    course: THEORY_COURSE.id,
+    title: chapter.title,
+    position: i + 1,
+  }));
+  const levels: CatalogLevel[] = [];
+  const blocks: CatalogBlock[] = [];
+  const manifests = lessonManifests(APP_DIR);
+  let n = 0;
+  manifests.forEach(({ chapter, lesson, blocks: manifest }, i) => {
+    const hash = hashOf(
+      manifest.map((b) => [b.id, b.hash, b.weight, b.skills]),
+    );
+    n += 1;
+    levels.push({
+      id: lesson.id,
+      course: THEORY_COURSE.id,
+      unit: chapter.id,
+      n,
+      position: n,
+      kind: "lesson",
+      title: lesson.title,
+      difficulty: "",
+      challenge: null,
+      lesson: null,
+      revision: nextRevision(prevLevel.get(lesson.id), hash),
+      hash,
+    });
+    manifest.forEach((b, position) => {
+      blocks.push({
+        level: lesson.id,
+        id: b.id,
+        position: position + 1,
+        type: b.type,
+        scored: b.scored,
+        weight: b.weight,
+        skills: b.skills,
+        revision: nextRevision(prevBlock.get(`${lesson.id}/${b.id}`), b.hash),
+        hash: b.hash,
+      });
+    });
+    // After a chapter's last lesson, its road test: the chapter's scored
+    // questions, asked together (`app/lib/lesson/review.ts`).
+    if (manifests[i + 1]?.chapter.id !== chapter.id) {
+      const id = roadTestId(chapter);
+      const testHash = hashOf(
+        manifests
+          .filter((m) => m.chapter.id === chapter.id)
+          .flatMap((m) =>
+            m.blocks
+              .filter((b) => b.scored)
+              .map((b) => [m.lesson.id, b.id, b.hash]),
+          ),
+      );
+      n += 1;
+      levels.push({
+        id,
+        course: THEORY_COURSE.id,
+        unit: chapter.id,
+        n,
+        position: n,
+        kind: "road_test",
+        title: `Road test: ${chapter.title}`,
+        difficulty: "",
+        challenge: null,
+        lesson: null,
+        revision: nextRevision(prevLevel.get(id), testHash),
+        hash: testHash,
+      });
+    }
+  });
+  const skills: CatalogSkill[] = THEORY_SKILLS.map((skill) => ({
+    id: skill.id,
+    title: skill.title,
+    unit: skill.chapter,
+  }));
+  return { units, levels, blocks, skills };
+}
 
 /** Keeps what left the code, marked retired on `today` (or the day it first left). */
 function withRetired<T extends { retired?: string }>(
@@ -204,6 +335,19 @@ export function buildCatalog(
     }),
   );
 
+  const theory = theoryCatalog(previous);
+  // Board and theory share the catalog's ids: never let them meet.
+  for (const id of [
+    ...theory.units.map((u) => u.id),
+    ...theory.levels.map((l) => l.id),
+  ]) {
+    if (units.some((u) => u.id === id) || levels.some((l) => l.id === id)) {
+      throw new Error(`Theory id "${id}" is already a board unit or level`);
+    }
+  }
+  units.push(...theory.units);
+  levels.push(...theory.levels);
+
   const aliases: CatalogAlias[] = UNITS.flatMap((unit) =>
     unit.levels.flatMap((level) =>
       formerIds(level).map((alias) => ({ alias, level: level.id })),
@@ -248,6 +392,36 @@ export function buildCatalog(
     levels: withRetired(levels, previous?.levels, (l) => l.id, today),
     aliases,
     signs: withRetired(signs, previous?.signs, (s) => s.code, today),
+    blocks: withRetired(
+      theory.blocks,
+      previous?.blocks,
+      (b) => `${b.level}/${b.id}`,
+      today,
+    ),
+    skills: withRetired(theory.skills, previous?.skills, (k) => k.id, today),
   };
   return { hash: hashOf(body), ...body };
+}
+
+/**
+ * Every theory question a review may ask (`app/lib/lesson/review.ts`): the
+ * scored blocks of live lessons, in course order, with their skills.
+ */
+export function reviewBlocks(catalog: Pick<Catalog, "levels" | "blocks">) {
+  const live = catalog.levels
+    .filter((l) => l.kind === "lesson" && !l.retired)
+    .sort((a, b) => a.position - b.position);
+  return live.flatMap((level) =>
+    (catalog.blocks ?? [])
+      .filter((b) => b.level === level.id && b.scored && !b.retired)
+      .sort((a, b) => a.position - b.position)
+      .map((b) => ({
+        lesson: level.id,
+        block: b.id,
+        type: b.type,
+        weight: b.weight,
+        hash: b.hash,
+        skills: b.skills,
+      })),
+  );
 }

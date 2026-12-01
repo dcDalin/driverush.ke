@@ -172,6 +172,12 @@ const READ_NODES = new Set([
   "code",
 ]);
 
+/** The skills a block names: `skills="stop-sign give-way-sign"`. */
+export function skillsOf(element: JsxElement): string[] {
+  const value = attrValue(element, "skills");
+  return typeof value === "string" ? value.split(/\s+/).filter(Boolean) : [];
+}
+
 /** Modes in which a scored block only explores: a guess, a sandbox. */
 const EXPLORING_MODES = new Set(["explore", "conditions", "watch"]);
 
@@ -225,6 +231,7 @@ export function shapeLesson(tree: Root, source: string): ShapedLesson {
       scored: type.scored && !unscored(element),
       weight: Number.isInteger(weight) ? weight : type.weight,
       hash: hashOf(source, source_),
+      skills: skillsOf(element),
     });
     elements.push(element);
     kept.push(wrap(id, element));

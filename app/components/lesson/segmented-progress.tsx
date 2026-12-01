@@ -1,8 +1,10 @@
 /**
  * The bar on top of a lesson (Gonasi's segmented progress): one segment per
- * block, as wide as the block's weight; done segments fill, the active one
- * glows.
+ * block, as wide as the block's weight. A done segment fills from the left
+ * with a little spring; the one being played breathes.
  */
+import "./lesson-play.css";
+
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import { cn } from "~/lib/utils";
 
@@ -24,19 +26,22 @@ export function SegmentedProgress({
       aria-valuemin={0}
       aria-valuemax={blocks.length}
       aria-valuenow={done}
-      className="flex h-3 min-w-0 flex-1 gap-1"
+      className="flex h-2.5 min-w-0 flex-1 gap-1"
     >
       {blocks.map((b, i) => (
         <span
           key={b.id}
           style={{ flexGrow: b.weight }}
-          className={cn(
-            "h-full basis-0 overflow-hidden rounded-full bg-state-todo",
-            i < done && "bg-state-done",
-          )}
+          className="relative h-full basis-0 overflow-hidden rounded-full bg-state-todo"
         >
+          <span
+            className={cn(
+              "lesson-segment-fill absolute inset-0 rounded-full bg-state-done",
+              i < done ? "scale-x-100" : "scale-x-0",
+            )}
+          />
           {i === active && !activeDone ? (
-            <span className="block h-full w-1/3 animate-pulse rounded-full bg-state-now" />
+            <span className="lesson-segment-now absolute inset-0 rounded-full bg-state-now" />
           ) : null}
         </span>
       ))}

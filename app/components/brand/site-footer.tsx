@@ -10,12 +10,14 @@ import { MailIcon, PhoneIcon } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { PoweredByGonasi } from "~/components/brand/powered-by-gonasi";
 import { SignCredit } from "~/components/brand/sign-credit";
+import { THEORY_PATH } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
 import {
   BOARD_GUIDES,
   BOARD_PATH,
   BOARD_QUESTIONS_PDF,
 } from "~/lib/board-guides";
+import { theoryOn } from "~/lib/lesson/theory-flag";
 import { SIGN_CLASS_PAGES } from "~/lib/sign-class-pages";
 import { SIGN_SOURCE } from "~/lib/sign-credits";
 import { SITE } from "~/lib/site";
@@ -33,8 +35,9 @@ export function SiteFooter() {
           <div className="sm:col-span-2 lg:col-span-1">
             <Logo variant="plain" height={44} tight themed="on-ink" />
             <p className="mt-4 max-w-sm font-serif text-base leading-snug opacity-80">
-              Practise the Model Town Board and memorise Kenyan road signs for
-              the NTSA test.
+              {theoryOn()
+                ? "Learn to drive by doing: driving theory, the Model Town Board and Kenyan road signs, for the NTSA test."
+                : "Practise the Model Town Board and memorise Kenyan road signs for the NTSA test."}
             </p>
 
             <h3 className="m-0 mt-6 mb-3 font-display text-xs font-bold tracking-widest uppercase">
@@ -76,6 +79,9 @@ export function SiteFooter() {
           <FooterCol
             heading="Train"
             items={[
+              ...(theoryOn()
+                ? [{ label: "Driving theory", href: THEORY_PATH }]
+                : []),
               { label: "Model Town Board", href: BOARD_PATH },
               { label: "Pelican chart", href: "/road-signs/pelican" },
               { label: "3D signs", href: "/road-signs/3d" },

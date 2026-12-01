@@ -1,0 +1,355 @@
+/*
+ * How a lesson moves as it is played (`lesson-block.tsx`,
+ * `block-actions.tsx`, `segmented-progress.tsx`), after Gonasi's player: a
+ * block fades up, its button slides in a moment later, Continue's arrow
+ * nudges now and then, a right answer's band rises and a wrong one's
+ * shakes. Transform and opacity only.
+ */
+
+/* A block arriving: 10px up, 0.3s. */
+.lesson-block-in {
+  animation: lesson-block-in 300ms ease-out backwards;
+}
+@keyframes lesson-block-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+/* The buttons: in from the left, 0.3s after the block. */
+.lesson-action {
+  animation: lesson-action-in 300ms ease-out 300ms backwards;
+}
+/* Inside a verdict's band they come with the band. */
+.lesson-band-right .lesson-action,
+.lesson-band-wrong .lesson-action {
+  animation-delay: 120ms;
+}
+@keyframes lesson-action-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0);
+  }
+}
+
+/* Continue's arrow: 4px to the right and back, every 2.6s. */
+.lesson-nudge {
+  animation: lesson-nudge 2.6s ease-in-out 1.2s infinite;
+}
+@keyframes lesson-nudge {
+  0%,
+  77%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  88% {
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+/* A right answer's band rises; a wrong one's shakes. */
+.lesson-band-right {
+  animation: lesson-band-right 300ms ease-out backwards;
+}
+@keyframes lesson-band-right {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+}
+.lesson-band-wrong {
+  animation: lesson-band-wrong 600ms ease-in-out backwards;
+}
+@keyframes lesson-band-wrong {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(-10px, 0, 0);
+  }
+  28% {
+    transform: translate3d(10px, 0, 0);
+  }
+  42% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  57% {
+    transform: translate3d(6px, 0, 0);
+  }
+  71% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  85% {
+    transform: translate3d(3px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* The tick of a right answer: a small tilt and a pop. */
+.lesson-verdict {
+  animation: lesson-verdict 420ms var(--ease-snap) backwards;
+}
+@keyframes lesson-verdict {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 10px, 0) rotate(-15deg) scale(0.8);
+  }
+  60% {
+    transform: translate3d(0, 0, 0) rotate(4deg) scale(1.08);
+  }
+}
+
+/* The bar on top: a done segment fills from the left with a little spring,
+   and the one being played breathes. */
+.lesson-segment-fill {
+  transform-origin: left center;
+  transition: transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.lesson-segment-now {
+  animation: lesson-segment-now 1.5s ease-in-out infinite;
+}
+@keyframes lesson-segment-now {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-block-in,
+  .lesson-action,
+  .lesson-nudge,
+  .lesson-band-right,
+  .lesson-band-wrong,
+  .lesson-verdict,
+  .lesson-segment-now {
+    animation: none;
+  }
+  .lesson-segment-fill {
+    transition: none;
+  }
+}
+
+/*
+ * The moment of a verdict. What a learner feels in the first 100ms after
+ * Check is what tells them their own answer caused it, so the picked answer
+ * itself reacts at once, with the sound and the buzz (`feel.ts`), and the
+ * band follows in the same frame.
+ *
+ * - Right is the bigger of the two: the answer springs, its tick draws
+ *   itself, a ring goes out from it, and the band's tick throws a few
+ *   sparks. A reward that is small, quick and earned keeps a learner
+ *   answering; it is over in about half a second so it never holds up the
+ *   next thought.
+ * - Wrong is short and never a punishment: a shake (the "no" everyone
+ *   reads), a soft colour, and then the reason in words and a way on. A
+ *   miss costs more than a hit pays, so it is kept gentle and useful.
+ *
+ * All of it runs only in the block being played (`[data-status="active"]`):
+ * a block scrolled back to, or found answered on reopening, sits still.
+ */
+
+/* Anything tappable in a lesson answers a press at once. */
+.lesson-press,
+[data-answer] {
+  transition:
+    transform 110ms var(--ease-out-quart),
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+.lesson-press:not(:disabled):active,
+[data-answer]:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+/* Picked: a small settle, so the tap is seen to have landed. */
+[data-status="active"] [data-answer="picked"] {
+  animation: lesson-picked 180ms var(--ease-out-quart);
+}
+@keyframes lesson-picked {
+  from {
+    transform: scale(0.975);
+  }
+}
+
+/* Right: a spring, and a ring going out. */
+[data-status="active"] [data-answer="right"] {
+  animation:
+    lesson-right 520ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    lesson-ring 620ms ease-out;
+}
+@keyframes lesson-right {
+  0% {
+    transform: scale(0.97);
+  }
+  45% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes lesson-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+
+/* The tick draws itself, on the answer and in the band. */
+[data-status="active"] [data-answer="right"] svg path,
+.lesson-verdict svg path {
+  stroke-dasharray: 24;
+  animation: lesson-draw 320ms ease-out 140ms backwards;
+}
+@keyframes lesson-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Wrong: a short shake. */
+[data-status="active"] [data-answer="wrong"] {
+  animation: lesson-wrong 420ms ease-in-out;
+}
+@keyframes lesson-wrong {
+  15% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  35% {
+    transform: translate3d(6px, 0, 0);
+  }
+  55% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  75% {
+    transform: translate3d(3px, 0, 0);
+  }
+}
+
+/* The right answer shown after Show me: a slow breath, "here it is". */
+[data-status="active"] [data-answer="missed"] {
+  animation: lesson-missed 900ms ease-in-out 2;
+}
+@keyframes lesson-missed {
+  50% {
+    transform: scale(1.015);
+  }
+}
+
+/* Sparks from the band's tick, for an answer right first time. */
+.lesson-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lesson-burst i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: lesson-burst 640ms cubic-bezier(0.16, 0.84, 0.3, 1) 160ms;
+}
+@keyframes lesson-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translate3d(0, 0, 0) scale(0.3);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translate3d(0, calc(var(--d) * -1), 0) scale(1);
+  }
+}
+
+/* One pass of light over a right answer's band. */
+.lesson-band-right {
+  position: relative;
+}
+.lesson-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.lesson-sheen::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    color-mix(in oklab, var(--success) 22%, transparent) 50%,
+    transparent 65%
+  );
+  content: "";
+  transform: translate3d(-100%, 0, 0);
+  animation: lesson-sheen 700ms ease-out 120ms;
+}
+@keyframes lesson-sheen {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* "3 in a row": it pops in after the tick. */
+.lesson-streak {
+  animation: dr-pop 340ms var(--ease-snap) 320ms backwards;
+}
+
+/* A segment of the bar on top, just filled: one flash as it lands. */
+.lesson-segment-fill.scale-x-100 {
+  animation: lesson-segment-done 600ms ease-out;
+}
+@keyframes lesson-segment-done {
+  0% {
+    filter: brightness(1.6);
+  }
+}
+
+/*
+ * While a verdict plays out, the block's picture stays in sight: on a small
+ * phone the band under the answers would otherwise push the scene, which is
+ * where the answer is being acted out, off the top of the screen.
+ */
+[data-judged] .scene-frame {
+  position: sticky;
+  top: 74px;
+  z-index: 5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-status="active"] [data-answer],
+  [data-status="active"] [data-answer] svg path,
+  .lesson-verdict svg path,
+  .lesson-burst i,
+  .lesson-sheen::after,
+  .lesson-streak,
+  .lesson-segment-fill.scale-x-100 {
+    animation: none;
+  }
+  .lesson-press:not(:disabled):active,
+  [data-answer]:not(:disabled):active {
+    transform: none;
+  }
+}

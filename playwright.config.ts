@@ -71,7 +71,8 @@ export default defineConfig({
     },
     {
       name: "phone",
-      testMatch: /\/(sign-in|learner-basics|progress)\.spec\.ts$/,
+      testMatch:
+        /\/(sign-in|learner-basics|progress|landing|course-pages)\.spec\.ts$/,
       use: { ...devices["Pixel 7"], baseURL: `http://localhost:${PORT}` },
     },
     {

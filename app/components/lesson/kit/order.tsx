@@ -16,7 +16,9 @@ import { Button } from "~/components/ui/button";
 import { itemsScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
+import { WhyAnswers } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { useQuestion } from "./use-question";
 
@@ -42,6 +44,7 @@ export function Order({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
+  const feel = useFeel();
   const steps = partsOf(children, Step);
   const prompt = promptOf(children, [Step]);
   const pool = React.useMemo(() => {
@@ -69,6 +72,20 @@ export function Order({
       };
     },
     score: (misses) => itemsScore(steps.length, misses),
+    explore: (
+      <WhyAnswers
+        title="Tap any step to see why it sits where it does."
+        answers={steps.map((s, i) => ({
+          label: (
+            <>
+              {i + 1}. {s.props.children}
+            </>
+          ),
+          correct: true,
+          because: s.props.because ?? `This is step ${i + 1}.`,
+        }))}
+      />
+    ),
   });
 
   // Try again keeps the right start of the order.
@@ -86,9 +103,18 @@ export function Order({
     }
   }, [phase, answer, setAnswer]);
 
+  // Every step tried in a place and found wrong there: when that place is
+  // the next to fill, it cannot be tried again.
+  const ruledFor = (slot: number) =>
+    q.missed.flatMap((tried) => {
+      const at = firstWrong(tried);
+      const step = tried[at];
+      return at === slot && step !== undefined ? [step] : [];
+    });
   const seq = q.showAnswer ? steps.map((_, i) => i) : (q.answer ?? []);
   const wrongAt = q.phase === "wrong" ? firstWrong(seq) : -1;
   const left = pool.filter((i) => !seq.includes(i));
+  const ruled = ruledFor(seq.length);
 
   return (
     <div className="flex flex-col gap-4">
@@ -107,7 +133,10 @@ export function Order({
                   type="button"
                   variant="paper"
                   disabled={q.locked}
-                  onClick={() => q.setAnswer(seq.filter((v) => v !== at))}
+                  onClick={() => {
+                    feel("tap");
+                    q.setAnswer(seq.filter((v) => v !== at));
+                  }}
                   className={cn(
                     "h-auto min-h-12 flex-1 justify-start border-2 px-3 py-2.5 text-left text-[15.5px] whitespace-normal disabled:opacity-100",
                     q.showAnswer &&
@@ -138,9 +167,17 @@ export function Order({
               key={i}
               type="button"
               variant="paper"
-              disabled={q.locked}
-              onClick={() => q.setAnswer([...seq, i])}
-              className="h-auto min-h-11 border-2 px-3 py-2 text-left text-[15px] whitespace-normal"
+              disabled={q.locked || ruled.includes(i)}
+              onClick={() => {
+                feel("tap");
+                q.setAnswer([...seq, i]);
+              }}
+              className={cn(
+                "lesson-press h-auto min-h-12 border-2 px-3 py-2 text-left text-[15px] whitespace-normal disabled:opacity-100",
+                q.locked && !ruled.includes(i) && "opacity-60",
+                ruled.includes(i) &&
+                  "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
+              )}
             >
               {steps[i]?.props.children}
             </Button>

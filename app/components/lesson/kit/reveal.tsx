@@ -12,9 +12,9 @@ import * as React from "react";
 import { Icon } from "~/components/brand/icon";
 import { RotateIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
-import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
+import { feel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { partsOf, Prompt, promptOf } from "./parts";
 
@@ -62,7 +62,7 @@ export function Reveal({
     const next = [...turned, i];
     setTurned(next);
     save(next);
-    if (sound) playSfx("reveal");
+    feel("flip", sound);
   };
 
   return (

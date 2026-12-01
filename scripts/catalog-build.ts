@@ -16,6 +16,7 @@ import { join } from "node:path";
 import {
   buildCatalog,
   type Catalog,
+  reviewBlocks,
 } from "../app/lib/progress/catalog-build.server";
 
 const root = join(import.meta.dirname, "..");
@@ -50,6 +51,24 @@ writeFileSync(
     `export const CATALOG_HASH = ${JSON.stringify(catalog.hash)};`,
     "",
     `export const LEVEL_REVISIONS: Readonly<Record<string, number>> = ${JSON.stringify(revisions, null, 2)};`,
+    "",
+  ].join("\n"),
+);
+
+// Every theory question a review may ask: scored, live blocks, with what a
+// session needs to play them (`app/lib/lesson/review.ts`).
+writeFileSync(
+  join(root, "app/lib/lesson/review-blocks.gen.ts"),
+  [
+    "// Written by `npm run catalog:build` from supabase/catalog/catalog.json.",
+    "// Every theory question a review may ask. Never edit by hand.",
+    'import type { ReviewBlock } from "./review";',
+    "",
+    `export const REVIEW_BLOCKS: readonly ReviewBlock[] = ${JSON.stringify(
+      reviewBlocks(catalog),
+      null,
+      2,
+    )};`,
     "",
   ].join("\n"),
 );
