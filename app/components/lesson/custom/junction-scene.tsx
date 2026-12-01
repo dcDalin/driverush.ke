@@ -30,6 +30,8 @@ import {
   type JunctionSign as Sign,
 } from "./junction-road";
 
+export { PICTURES } from "./junction-road";
+
 export function JunctionScene({
   sign,
   mode = "choose",

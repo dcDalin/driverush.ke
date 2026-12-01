@@ -20,12 +20,15 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Piece = React.ComponentType<any>;
 
-/** A scene's code, and the vehicles' pictures it draws with. */
+/** A scene's code, and the pictures it draws with (its `PICTURES`). */
 const withCars = <T,>(scene: Promise<T>): Promise<T> =>
-  Promise.all([
-    scene,
-    import("./custom/street-art").then((m) => m.preloadSprites()),
-  ]).then(([loaded]) => loaded);
+  Promise.all([scene, import("./custom/iso-stage")]).then(([loaded, iso]) =>
+    iso
+      .preloadPictures(
+        (loaded as { PICTURES?: readonly string[] }).PICTURES ?? [],
+      )
+      .then(() => loaded),
+  );
 
 const LOADERS = {
   JunctionScene: () =>

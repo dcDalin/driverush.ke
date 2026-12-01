@@ -19,6 +19,8 @@ import {
   type Road,
 } from "~/lib/lesson/road";
 
+import { placeCar } from "./livery-car";
+
 /** Where the car was last parked (a stop's id). This phone only. */
 export const CAR_KEY = "driverush:theory-car";
 
@@ -32,11 +34,7 @@ export type Drive = {
   crossedChapter: boolean;
 };
 
-const place = (el: SVGGElement | null, pose: Pose) =>
-  el?.setAttribute(
-    "transform",
-    `translate(${pose.x.toFixed(2)} ${pose.y.toFixed(2)}) rotate(${pose.angle.toFixed(2)})`,
-  );
+const place = (el: SVGGElement | null, pose: Pose) => placeCar(el, pose);
 
 function readCar(): string | null {
   try {

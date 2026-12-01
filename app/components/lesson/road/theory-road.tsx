@@ -40,12 +40,14 @@ import {
   PlayIcon,
   StarIcon,
 } from "~/components/brand/icons";
+import type { IsoName } from "~/components/lesson/custom/iso-sprites.gen";
 import {
-  GRASS,
-  GroundDefs,
-  Prop,
-  TAR,
-} from "~/components/lesson/custom/street-art";
+  CameraProvider,
+  Stand,
+  Thing,
+  useCamera,
+} from "~/components/lesson/custom/iso-stage";
+import { GRASS, GroundDefs, TAR } from "~/components/lesson/custom/street-art";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { LottieMoment } from "~/components/lesson/lottie-moment";
 import { Button } from "~/components/ui/button";
@@ -57,6 +59,7 @@ import {
 import { roadTestId, type TheoryChapter } from "~/content/theory/course";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import type { Stop } from "~/lib/lesson/course-progress";
+import { camera } from "~/lib/lesson/iso";
 import { layoutRoad, poseAtStop, ROAD } from "~/lib/lesson/road";
 import {
   FREE_CHAPTERS,
@@ -77,6 +80,13 @@ const stopId = (stop: Stop) =>
   stop.kind === "lesson" ? stop.lesson.id : roadTestId(stop.chapter);
 
 const pct = (value: number, of: number) => `${(value / of) * 100}%`;
+
+/** The road is seen from in front, 35 degrees up (`iso.ts`). */
+const CAM = camera(0);
+/** How tall a gantry stands, on the flat's own units. */
+const GANTRY = 44;
+/** A gantry's sign sits this far up the page from its feet (the flat's units). */
+const GANTRY_LIFT = (GANTRY * CAM.rise) / CAM.d;
 
 export function TheoryRoad({
   chapters,
@@ -224,7 +234,7 @@ export function TheoryRoad({
         !compact &&
           "road-scene overflow-clip rounded-[22px] border border-line",
       )}
-      style={{ aspectRatio: `${ROAD.width} / ${road.height}` }}
+      style={{ aspectRatio: `${ROAD.width} / ${road.height * CAM.d}` }}
     >
       {party ? (
         <div className="pointer-events-none fixed inset-0 z-40 grid place-items-center">
@@ -238,142 +248,94 @@ export function TheoryRoad({
 
       <svg
         aria-hidden
-        viewBox={`0 0 ${ROAD.width} ${road.height}`}
+        viewBox={`0 0 ${ROAD.width} ${(road.height * CAM.d).toFixed(2)}`}
         className={cn(
-          "absolute inset-0 h-full w-full",
+          "absolute inset-0 h-full w-full overflow-visible",
           compact && "theory-road-art",
         )}
       >
         <GroundDefs />
-        {compact ? null : (
-          <rect width={ROAD.width} height={road.height} fill={GRASS} />
-        )}
-        {/* Trees by the road, from above: where there is room. */}
-        {road.stops.map((stop, i) => (
-          <Trees
-            key={i}
-            x={stop.side === "left" ? 34 : 326}
-            y={stop.y - 70}
-            seed={i}
-          />
-        ))}
+        <CameraProvider>
+          <g transform={CAM.ground}>
+            {compact ? null : (
+              <rect width={ROAD.width} height={road.height} fill={GRASS} />
+            )}
 
-        {/* The board's road: a darker verge, the yellow edges, the tar and
-            its broken white centre line. */}
-        <g fill="none" strokeLinecap="butt" strokeLinejoin="round">
-          <path
-            d={road.path}
-            strokeWidth={ROAD.roadWidth + 22}
-            stroke="#126b27"
-          />
-          <path d={road.path} strokeWidth={ROAD.roadWidth} stroke="#e6b01c" />
-          <path d={road.path} strokeWidth={ROAD.roadWidth - 5} stroke={TAR} />
-          <path
-            d={road.path}
-            strokeWidth={2.2}
-            strokeDasharray="13 13"
-            stroke="#f4f4ee"
-          />
-        </g>
-
-        {/* At each stop: a stop line in the car's lane; a chequered band
-            right across the road at a road test. */}
-        {road.stops.map((stop, i) =>
-          drawn[i]?.kind === "road_test" ? (
-            <Chequers
-              key={i}
-              x={stop.x - half + 2.5}
-              y={stop.y + CAR.length / 2 + 6}
-              width={ROAD.roadWidth - 5}
-            />
-          ) : (
-            <rect
-              key={i}
-              x={stop.x + 1.5}
-              y={stop.y + CAR.length / 2 + 6}
-              width={half - 5}
-              height={3.5}
-              fill="#f4f4ee"
-            />
-          ),
-        )}
-
-        {/* Each chapter's gantry: posts and a beam over the road. */}
-        {road.stops.map((stop, i) =>
-          stop.gateY === undefined ? null : (
-            <g key={i} className="fill-[#8b9098] dark:fill-[#5c6169]">
-              <rect
-                x={stop.x - half - 13}
-                y={stop.gateY - 16}
-                width={5}
-                height={32}
-                rx={1.5}
+            {/* The board's road: a darker verge, the yellow edges, the
+                tar and its broken white centre line. */}
+            <g fill="none" strokeLinecap="butt" strokeLinejoin="round">
+              <path
+                d={road.path}
+                strokeWidth={ROAD.roadWidth + 22}
+                stroke="#126b27"
               />
-              <rect
-                x={stop.x + half + 8}
-                y={stop.gateY - 16}
-                width={5}
-                height={32}
-                rx={1.5}
+              <path
+                d={road.path}
+                strokeWidth={ROAD.roadWidth}
+                stroke="#e6b01c"
               />
-              <rect
-                x={stop.x - half - 13}
-                y={stop.gateY - 3}
-                width={ROAD.roadWidth + 26}
-                height={6}
-                rx={2}
+              <path
+                d={road.path}
+                strokeWidth={ROAD.roadWidth - 5}
+                stroke={TAR}
+              />
+              <path
+                d={road.path}
+                strokeWidth={2.2}
+                strokeDasharray="13 13"
+                stroke="#f4f4ee"
               />
             </g>
-          ),
-        )}
 
-        {/* The road comes over the near hill, and ends at a barrier while
-            the chapters after it are written. */}
-        {compact ? null : (
-          <RoadWorks x={road.stops.at(-1)!.x} y={road.height - 62} />
-        )}
+            {/* At each stop: a stop line in the car's lane; a chequered
+                band right across the road at a road test. */}
+            {road.stops.map((stop, i) =>
+              drawn[i]?.kind === "road_test" ? (
+                <Chequers
+                  key={i}
+                  x={stop.x - half + 2.5}
+                  y={stop.y + CAR.length / 2 + 6}
+                  width={ROAD.roadWidth - 5}
+                />
+              ) : (
+                <rect
+                  key={i}
+                  x={stop.x + 1.5}
+                  y={stop.y + CAR.length / 2 + 6}
+                  width={half - 5}
+                  height={3.5}
+                  fill="#f4f4ee"
+                />
+              ),
+            )}
 
-        {/* The car. */}
-        <g
-          ref={carRef}
-          className={cn(
-            !drive.driving && drive.arrived !== null && "road-car-parked",
-          )}
-          transform={`translate(${parked.x.toFixed(2)} ${parked.y.toFixed(2)}) rotate(${parked.angle.toFixed(2)})`}
-        >
-          <LiveryCar sponsor={sponsor} />
-          {/* Its indicators, blinked once on arrival. */}
-          <g className="road-car-lights" fill="#ffb020">
-            <rect
-              x={-CAR.width / 2 - 0.5}
-              y={CAR.length / 2 - 6}
-              width={3}
-              height={3}
-              rx={1}
-            />
-            <rect
-              x={CAR.width / 2 - 2.5}
-              y={CAR.length / 2 - 6}
-              width={3}
-              height={3}
-              rx={1}
-            />
-            <rect
-              x={-CAR.width / 2 - 0.5}
-              y={-CAR.length / 2 + 3}
-              width={3}
-              height={3}
-              rx={1}
-            />
-            <rect
-              x={CAR.width / 2 - 2.5}
-              y={-CAR.length / 2 + 3}
-              width={3}
-              height={3}
-              rx={1}
-            />
+            {/* What stands on the board, far to near: trees by the road,
+                each chapter's gantry, the road works at the end. */}
+            {road.stops.map((stop, i) => (
+              <React.Fragment key={i}>
+                <Trees
+                  x={stop.side === "left" ? 34 : 326}
+                  y={stop.y - 120}
+                  seed={i}
+                />
+                {stop.gateY === undefined ? null : (
+                  <Gantry x={stop.x} y={stop.gateY} />
+                )}
+              </React.Fragment>
+            ))}
+            {compact ? null : (
+              <RoadWorks x={road.stops.at(-1)!.x} y={road.height - 96} />
+            )}
+
+            {/* The car. */}
+            <g
+              ref={carRef}
+              transform={`translate(${parked.x.toFixed(2)} ${parked.y.toFixed(2)})`}
+            >
+              <LiveryCar sponsor={sponsor} pose={parked} />
+            </g>
           </g>
-        </g>
+        </CameraProvider>
       </svg>
 
       {/* Each chapter's sign. */}
@@ -387,7 +349,7 @@ export function TheoryRoad({
             className="road-gantry m-0 flex flex-col items-center rounded-[5px] border-2 border-white/80 bg-kenya-green px-3 py-1.5 text-center text-kenya-green-foreground shadow-sm"
             style={{
               left: pct(stop.x, ROAD.width),
-              top: pct(stop.gateY, road.height),
+              top: pct(stop.gateY - GANTRY_LIFT, road.height),
             }}
           >
             <span className="text-[10.5px] leading-tight font-semibold tracking-[0.14em] uppercase opacity-85">
@@ -410,7 +372,7 @@ export function TheoryRoad({
                 sponsor={sponsor}
                 style={{
                   left: pct(stop.side === "left" ? 290 : 70, ROAD.width),
-                  top: pct(stop.gateY - 20, road.height),
+                  top: pct(stop.gateY - GANTRY_LIFT, road.height),
                 }}
               />
             ),
@@ -422,7 +384,7 @@ export function TheoryRoad({
           className="road-end m-0 rounded-[6px] bg-surface/95 px-2.5 py-1 text-center text-[12px] font-semibold text-ink-2 shadow-xs"
           style={{
             left: pct(road.stops.at(-1)!.x, ROAD.width),
-            top: pct(road.height - 30, road.height),
+            top: pct(road.height - 40, road.height),
           }}
         >
           More chapters are on the way
@@ -699,24 +661,56 @@ function StopNode({
   );
 }
 
-/** A red and white barrier across the road: it is still being built. */
+/** Barriers and cones across the road: it is still being built. */
 function RoadWorks({ x, y }: { x: number; y: number }) {
-  const w = ROAD.roadWidth + 10;
-  const stripes = 7;
+  const half = ROAD.roadWidth / 2;
   return (
-    <g transform={`translate(${x - w / 2} ${y})`}>
-      <rect x={3} y={6} width={3} height={12} rx={1} fill="#6b7078" />
-      <rect x={w - 6} y={6} width={3} height={12} rx={1} fill="#6b7078" />
-      <rect width={w} height={9} rx={2} fill="#fff" />
-      {Array.from({ length: stripes }, (_, k) => (
-        <path
-          key={k}
-          d={`M ${(k * w) / stripes + 2} 9 l 5 -9 h ${w / stripes / 2} l -5 9 z`}
-          fill="#e5243b"
-        />
-      ))}
-      <rect width={w} height={9} rx={2} fill="none" stroke="#00000022" />
+    <g>
+      <Thing name="cone" x={x - half + 4} y={y - 14} />
+      <Thing name="cone" x={x + half - 4} y={y - 16} />
+      <Thing name="barrier" x={x - 15} y={y} heading={90} />
+      <Thing name="barrier" x={x + 15} y={y} heading={90} />
+      <Thing name="cone" x={x} y={y + 18} />
     </g>
+  );
+}
+
+/** A chapter's gantry: two posts and a beam over the road, standing up. */
+function Gantry({ x, y }: { x: number; y: number }) {
+  const cam = useCamera();
+  const span = ROAD.roadWidth + 26;
+  const tall = GANTRY * cam.rise;
+  return (
+    <Stand x={x} y={y}>
+      <g className="fill-[#8b9098] dark:fill-[#6c717a]">
+        {[-1, 1].map((side) => (
+          <g key={side}>
+            <ellipse
+              cx={side * (span / 2) + 3}
+              cy={0.5}
+              rx={6}
+              ry={2.4}
+              fill="#050608"
+              opacity={0.28}
+            />
+            <rect
+              x={side * (span / 2) - 2.5}
+              y={-tall}
+              width={5}
+              height={tall}
+              rx={1.5}
+            />
+          </g>
+        ))}
+        <rect
+          x={-span / 2 - 3}
+          y={-tall - 2}
+          width={span + 6}
+          height={6}
+          rx={2}
+        />
+      </g>
+    </Stand>
   );
 }
 
@@ -757,7 +751,13 @@ function Chequers({ x, y, width }: { x: number; y: number; width: number }) {
  * A tree or two beside the road, the same every time for a place: little
  * models (Kenney's, CC0), as on a model town's table.
  */
-const TREES = ["tree-oak", "tree-round", "tree-palm"] as const;
+const TREES: readonly IsoName[] = [
+  "tree-oak",
+  "tree-round",
+  "tree-palm",
+  "tree-large",
+  "tree-small",
+];
 
 function Trees({ x, y, seed }: { x: number; y: number; seed: number }) {
   // Whole-number hashing, so the server and the phone place them alike.
@@ -770,12 +770,18 @@ function Trees({ x, y, seed }: { x: number; y: number; seed: number }) {
     <g>
       {[0, 1].map((k) => {
         const cx = Math.round(x + (r(k) - 0.5) * 22);
-        const cy = Math.round(y + k * 78 + (r(k + 5) - 0.5) * 30);
-        const name = TREES[Math.floor(r(k + 9) * TREES.length) % TREES.length];
+        const cy = Math.round(y + k * 120 + (r(k + 5) - 0.5) * 40);
+        const name =
+          TREES[Math.floor(r(k + 9) * TREES.length) % TREES.length] ??
+          "tree-oak";
         return (
-          <g key={k} transform={`translate(${cx} ${cy})`}>
-            <Prop name={name ?? "tree-oak"} size={0.85 + r(k + 3) * 0.25} />
-          </g>
+          <Thing
+            key={k}
+            name={name}
+            x={cx}
+            y={cy}
+            size={Math.round((0.85 + r(k + 3) * 0.25) * 100) / 100}
+          />
         );
       })}
     </g>

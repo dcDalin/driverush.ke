@@ -302,5 +302,7 @@ export default [
     route("car-thumb", "routes/tools/car-thumb.tsx"),
     // And any model from straight above, for the lessons' people and props.
     route("model-top", "routes/tools/model-top.tsx"),
+    // And the theory scenes' cars, people and props, by the scenes' camera.
+    route("iso-shot", "routes/tools/iso-shot.tsx"),
   ]),
 ] satisfies RouteConfig;

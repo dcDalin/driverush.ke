@@ -22,13 +22,16 @@ export const ROAD = {
   roadWidth: 64,
   /** From the centre line to the middle of the car's lane. */
   lane: 15,
-  /** Down the page from one stop to the next. */
-  step: 172,
+  /**
+   * Down the page from one stop to the next. On the flat: the camera sees
+   * it from 35 degrees up (`iso.ts`), so the page shows a little over half.
+   */
+  step: 270,
   /** Above the first stop, and below the last. */
-  top: 150,
-  bottom: 130,
+  top: 240,
+  bottom: 200,
   /** The straight run-in above a chapter's first stop (its gantry's place). */
-  gate: 120,
+  gate: 190,
 } as const;
 
 export type Point = { x: number; y: number };

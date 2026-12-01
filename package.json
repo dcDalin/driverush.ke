@@ -68,7 +68,8 @@
     "fn:test": "cd supabase/functions && deno test --quiet --permit-no-files --allow-env --allow-net=127.0.0.1",
     "fn:serve": "supabase functions serve",
     "deps:check": "tsx scripts/check-deps.ts",
-    "notifications:build": "tsx scripts/notifications-build.ts"
+    "notifications:build": "tsx scripts/notifications-build.ts",
+    "build:lesson-iso": "node scripts/build-lesson-iso.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
