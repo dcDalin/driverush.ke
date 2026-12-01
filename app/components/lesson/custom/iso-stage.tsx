@@ -347,12 +347,27 @@ function Stage3DGate({
       setNoWebgl(true);
       return;
     }
+    let heard = false;
     const observer = new IntersectionObserver(
-      ([entry]) => setNear(Boolean(entry?.isIntersecting)),
+      ([entry]) => {
+        heard = true;
+        setNear(Boolean(entry?.isIntersecting));
+      },
       { rootMargin: "300px 0px" },
     );
     observer.observe(el);
-    return () => observer.disconnect();
+    // A page the browser is not drawing (a hidden tab) may never hear from
+    // the observer: look for ourselves, so the stage still settles and its
+    // tasks can be played.
+    const look = window.setTimeout(() => {
+      if (heard) return;
+      const box = el.getBoundingClientRect();
+      setNear(box.bottom > -300 && box.top < window.innerHeight + 300);
+    }, 1500);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(look);
+    };
   }, []);
   React.useEffect(() => {
     if (!near) onLive(false);

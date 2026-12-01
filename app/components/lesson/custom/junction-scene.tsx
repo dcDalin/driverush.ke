@@ -243,6 +243,12 @@ function GapTask({
     }
     // `stripSeconds` reads the strip's own animation when pressed.
   }, [s, sound, save, complete, why, settled]);
+  // The footer's button is set once per phase; it always presses with the
+  // latest picture (a stage that settled after the footer was set).
+  const goLatest = React.useRef(go);
+  React.useLayoutEffect(() => {
+    goLatest.current = go;
+  });
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -250,7 +256,7 @@ function GapTask({
       setFooter({
         tone: "neutral",
         message: "Watch the traffic from your right.",
-        primary: { label: "Go", onClick: go },
+        primary: { label: "Go", onClick: () => goLatest.current() },
       });
     } else if (s.phase === "wrong") {
       setFooter({

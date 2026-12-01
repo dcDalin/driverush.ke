@@ -538,6 +538,12 @@ function Challenge({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s, inTime, sound, complete, why, stop.total, have]);
+  // The footer's button is set once per phase; it always presses with the
+  // latest picture (a stage that settled after the footer was set).
+  const goLatest = React.useRef(go);
+  React.useLayoutEffect(() => {
+    goLatest.current = go;
+  });
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -545,7 +551,7 @@ function Challenge({
       setFooter({
         tone: "neutral",
         message: "Set your gap, then go.",
-        primary: { label: "Go", onClick: go },
+        primary: { label: "Go", onClick: () => goLatest.current() },
       });
     } else if (s.phase === "wrong") {
       const safe = smallestSafeGap(surface);

@@ -511,6 +511,12 @@ function GoTask({
     setS(next);
     save(next);
   }, [loop, s, sound, save, complete, sheet, settled]);
+  // The footer's button is set once per phase; it always presses with the
+  // latest picture (a stage that settled after the footer was set).
+  const goLatest = React.useRef(go);
+  React.useLayoutEffect(() => {
+    goLatest.current = go;
+  });
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -518,7 +524,7 @@ function GoTask({
       setFooter({
         tone: "neutral",
         message: "Watch everyone at the junction.",
-        primary: { label: "Go", onClick: go },
+        primary: { label: "Go", onClick: () => goLatest.current() },
       });
     } else if (s.phase === "wrong") {
       setFooter({

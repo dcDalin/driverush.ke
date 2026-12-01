@@ -645,6 +645,12 @@ function PassTask({
     setS(next);
     save(next);
   };
+  // The footer's button is set once per phase; it always presses with the
+  // latest picture (a stage that settled after the footer was set).
+  const pressLatest = React.useRef(press);
+  React.useLayoutEffect(() => {
+    pressLatest.current = press;
+  });
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -652,7 +658,7 @@ function PassTask({
       setFooter({
         tone: "neutral",
         message: "Watch the line beside you, and the road ahead.",
-        primary: { label: "Overtake", onClick: press },
+        primary: { label: "Overtake", onClick: () => pressLatest.current() },
       });
     } else if (s.phase === "wrong") {
       setFooter({
