@@ -19,9 +19,9 @@ import {
   ringRadius,
   SOLID_ZONE,
 } from "./geometry";
-import { challengeRoute } from "./lessons";
 import { poseAt } from "./network";
 import { createRef, type Fault, type RefState, refStep } from "./referee";
+import { challengeRoute } from "./route-demos";
 import { createRouteRef, createWayTrack, routeRefStep } from "./route-referee";
 import { car, loadPhysics, stick, tick } from "./runtime";
 import { WARMUP_LEVEL_ID } from "./warmup";

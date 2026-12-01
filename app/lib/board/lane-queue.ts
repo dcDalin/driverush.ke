@@ -18,7 +18,7 @@ import {
   laneBearing,
   lanePoint,
 } from "./geometry";
-import { type LaneOption, laneOptions } from "./lessons";
+import { type LaneOption, laneOptions } from "./route-demos";
 
 export type QueuePose = { x: number; z: number; heading: number };
 

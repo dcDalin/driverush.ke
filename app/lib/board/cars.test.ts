@@ -15,7 +15,7 @@ import {
   SMALL_CARS,
 } from "./cars";
 import { BOARD_CHALLENGES } from "./challenges";
-import { taskUsesAngleBay } from "./lessons";
+import { taskUsesAngleBay } from "./route-demos";
 
 describe("board cars", () => {
   it("has a picture of every car for the menu, saved for offline", () => {

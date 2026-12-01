@@ -83,14 +83,14 @@ import {
 } from "~/lib/board/full-board";
 import type { Seat } from "~/lib/board/joystick";
 import { pickable, queueCars } from "~/lib/board/lane-queue";
+import { distanceNear, poseAt, stepPoints } from "~/lib/board/network";
 import {
   challengeRoute,
   ROUTE_COLOR,
   taskGoalBox,
   taskParks,
   taskUsesAngleBay,
-} from "~/lib/board/lessons";
-import { distanceNear, poseAt, stepPoints } from "~/lib/board/network";
+} from "~/lib/board/route-demos";
 import {
   car,
   currentWay,

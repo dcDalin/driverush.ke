@@ -46,7 +46,7 @@ import { useBoardStore } from "../board-store";
 import { ALL_LEVELS } from "./curriculum";
 import { bearingOf, wrapPi } from "./geometry";
 import { locate } from "./geometry";
-import { challengeRoute } from "./lessons";
+import { challengeRoute } from "./route-demos";
 import {
   assistState,
   car,

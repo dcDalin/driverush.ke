@@ -26,9 +26,9 @@ import {
   wrapPi,
 } from "./geometry";
 import { lanePath } from "./lane-paths";
-import { challengeRoute, taskGoalBox } from "./lessons";
 import type { Fault } from "./referee";
 import { createRef } from "./referee";
+import { challengeRoute, taskGoalBox } from "./route-demos";
 import {
   beginChallenge,
   car,

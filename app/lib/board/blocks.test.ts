@@ -21,17 +21,17 @@ import { ALL_LEVELS } from "./curriculum";
 import { levelSlides } from "./curriculum-content";
 import { onTarmac } from "./full-board";
 import { bearingOf } from "./geometry";
-import {
-  BLOCKED_ROUTES,
-  challengeRoute,
-  lessonById,
-  lessonPlan,
-  LESSONS,
-} from "./lessons";
 import { createLineState, lineStep } from "./lines";
 import { network, planRoute, poseAt, type Route } from "./network";
 import { PARKING_LAYOUTS, setParkingLayout } from "./parking-layouts";
 import type { Fault } from "./referee";
+import {
+  BLOCKED_ROUTES,
+  challengeRoute,
+  demoPlan,
+  ROUTE_DEMOS,
+  routeDemoById,
+} from "./route-demos";
 import {
   beginChallenge,
   car,
@@ -103,9 +103,9 @@ describe("the blocks", () => {
   });
 
   it("leave every lesson's route as it was: none is closed by default", () => {
-    for (const lesson of LESSONS) {
+    for (const lesson of ROUTE_DEMOS) {
       expect(lesson.block, lesson.id).toBeUndefined();
-      expect(lessonPlan(lesson)?.closed ?? null, lesson.id).toBeNull();
+      expect(demoPlan(lesson)?.closed ?? null, lesson.id).toBeNull();
     }
   });
 });
@@ -158,7 +158,7 @@ describe("the blocked-road tasks", () => {
     );
     for (const task of BLOCKED) {
       expect(blockById(task.block!), task.id).toBeDefined();
-      const lesson = lessonById(task.lesson);
+      const lesson = routeDemoById(task.demo);
       expect(lesson, task.id).toBeDefined();
       expect(lesson!.block).toBe(task.block);
       expect(BLOCKED_ROUTES).toContain(lesson);
@@ -179,7 +179,7 @@ describe("the blocked-road tasks", () => {
       it(`"${task.title}" has a correct way round, cars laid out "${layout.id}"`, () => {
         setParkingLayout(layout.id);
         const block = blockById(task.block!)!;
-        const plan = lessonPlan(lessonById(task.lesson)!)!;
+        const plan = demoPlan(routeDemoById(task.demo)!)!;
         // there is a way, and the block is what changed it
         expect(plan.route, task.id).not.toBeNull();
         expect(plan.closed, task.id).not.toBeNull();
@@ -214,7 +214,7 @@ describe("the blocked-road tasks", () => {
 
   for (const task of BLOCKED) {
     it(`"${task.title}": driving the closed way hits a car that does not move`, () => {
-      const closed = lessonPlan(lessonById(task.lesson)!)!.closed!;
+      const closed = demoPlan(routeDemoById(task.demo)!)!.closed!;
       const start = challengeRoute(task)!.points[0]!;
       let fault: Fault | undefined;
       let over = false;

@@ -6,9 +6,9 @@
  * one for the turn, so choosing a lane is part of it.
  *
  * A route task goes somewhere else on the board: down the street, onto the
- * two-way road, into a parking bay or out of one. It is one of the lessons in
- * `lessons.ts`, driven by the learner instead of watched, and the referee
- * checks the drive against that lesson's route.
+ * two-way road, into a parking bay or out of one. It is one of the route demos in
+ * `route-demos.ts`, driven by the learner instead of watched, and the referee
+ * checks the drive against that demo's route.
  */
 import { blockById } from "./blocks";
 import { type BoardCarId, isBig, parkedModel } from "./cars";
@@ -77,8 +77,8 @@ export type TurnChallenge = TaskBase & {
 };
 
 export type RouteChallenge = TaskBase & {
-  /** The id of the lesson in `lessons.ts` whose route this task drives. */
-  lesson: string;
+  /** The id of the route demo in `route-demos.ts` whose route this task drives. */
+  demo: string;
   /** The car has a reverse gear in this task. */
   reverse: boolean;
   /** The way an upside-down car has closed, in a blocked-road task. */
@@ -102,7 +102,7 @@ export type BoardChallenge = TurnChallenge | RouteChallenge | FreeChallenge;
 export function isRouteTask(
   challenge: BoardChallenge,
 ): challenge is RouteChallenge {
-  return "lesson" in challenge;
+  return "demo" in challenge;
 }
 
 export function isFreeDrive(
@@ -210,14 +210,14 @@ export function blockCars(id: string): OtherCar[] {
  * read when asked for: the block's, and the parked ones where the task parks.
  */
 function blockedTask(
-  task: Omit<RouteChallenge, "otherCars" | "reverse" | "lesson" | "block"> & {
+  task: Omit<RouteChallenge, "otherCars" | "reverse" | "demo" | "block"> & {
     block: string;
     parks?: boolean;
   },
 ): RouteChallenge {
   const { parks = false, ...rest } = task;
   return Object.defineProperty(
-    { ...rest, lesson: task.id, reverse: parks },
+    { ...rest, demo: task.id, reverse: parks },
     "otherCars",
     {
       enumerable: true,
@@ -297,7 +297,7 @@ const BLOCKED_TASKS: readonly RouteChallenge[] = [
 const ROUTE_TASKS: readonly RouteChallenge[] = [
   {
     id: "to-two-way",
-    lesson: "right-to-two-way",
+    demo: "right-to-two-way",
     title: "Right, then the two-way road",
     prompt:
       "Turn right at the roundabout. At the stop line, stop, then turn right onto the two-way road. Stop in the green box.",
@@ -306,7 +306,7 @@ const ROUTE_TASKS: readonly RouteChallenge[] = [
   },
   {
     id: "down-the-street",
-    lesson: "street",
+    demo: "street",
     title: "Down the street",
     prompt:
       "Take the street on your left. Stop at the stop line, then turn left onto the two-way road. Stop in the green box.",
@@ -315,7 +315,7 @@ const ROUTE_TASKS: readonly RouteChallenge[] = [
   },
   {
     id: "from-two-way",
-    lesson: "two-way-to-dual",
+    demo: "two-way-to-dual",
     title: "Back to the dual carriageway",
     prompt:
       "Turn left into the three-lane road, then left at the roundabout. Stop in the green box.",
@@ -324,7 +324,7 @@ const ROUTE_TASKS: readonly RouteChallenge[] = [
   },
   {
     id: "long-way-round",
-    lesson: "long-way-round",
+    demo: "long-way-round",
     title: "The longest correct route",
     prompt:
       "You are in lane 2 at the continuous lines, and you are asked to turn left. Lane 2 only goes straight. Take the longest correct route: go straight, turn back through the gap in the central reserve, then turn right at the roundabout. Stop in the green box.",
@@ -333,28 +333,28 @@ const ROUTE_TASKS: readonly RouteChallenge[] = [
   },
   parkingTask({
     id: "park-flush",
-    lesson: "park-flush-reverse",
+    demo: "park-flush-reverse",
     title: "Flush parking",
     prompt:
       "Drive up the two-way road, past the farthest free flush parking box. Stop, then reverse into it, inside the box.",
   }),
   parkingTask({
     id: "leave-flush",
-    lesson: "leave-flush",
+    demo: "leave-flush",
     title: "Pull out of flush parking",
     prompt:
       "You are parked in the flush parking. Pull out forward and carry on up the two-way road. Stop in the green box.",
   }),
   parkingTask({
     id: "park-angle",
-    lesson: "park-angle",
+    demo: "park-angle",
     title: "Angle parking",
     prompt:
       "Take the street, turn into the parking aisle, and park nose first in the farthest free bay on your left. It has the green box.",
   }),
   parkingTask({
     id: "leave-angle",
-    lesson: "leave-angle-reverse",
+    demo: "leave-angle-reverse",
     title: "Reverse out of the bay",
     prompt:
       "Reverse out of the bay: stop, pull the joystick back and hold it. Then leave by the three-lane road, stop at the stop line and turn left. Stop in the green box.",

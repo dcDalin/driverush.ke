@@ -29,7 +29,6 @@ import {
   STICK_DEADZONE,
   stickToInput,
 } from "./joystick";
-import { challengeWays, taskParks, taskStart } from "./lessons";
 import { poseAt, type Route } from "./network";
 import type * as PhysicsModule from "./physics";
 import type { OtherPose, Physics } from "./physics";
@@ -41,6 +40,7 @@ import {
   type RefState,
   refStep,
 } from "./referee";
+import { challengeWays, taskParks, taskStart } from "./route-demos";
 import {
   createRouteRef,
   type RouteRefState,

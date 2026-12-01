@@ -23,12 +23,6 @@ import {
   fullBoardSvg,
 } from "~/lib/board/full-board";
 import {
-  challengeRoute,
-  lessonById,
-  lessonPlan,
-  taskGoalBox,
-} from "~/lib/board/lessons";
-import {
   type Maneuver,
   type NetEdge,
   network,
@@ -37,6 +31,12 @@ import {
   stepPoints,
 } from "~/lib/board/network";
 import { parkedCars } from "~/lib/board/parking-layouts";
+import {
+  challengeRoute,
+  demoPlan,
+  routeDemoById,
+  taskGoalBox,
+} from "~/lib/board/route-demos";
 import { cn } from "~/lib/utils";
 
 import type { Route as PageRoute } from "./+types/board-network";
@@ -164,13 +164,13 @@ export default function BoardNetworkTool() {
   const blockedTask = BLOCKED_TASKS.find((c) => c.id === blockedId);
   const blockedLesson =
     blockedTask && isRouteTask(blockedTask)
-      ? lessonById(blockedTask.lesson)
+      ? routeDemoById(blockedTask.demo)
       : undefined;
 
   const plan = React.useMemo(
     () =>
       blockedLesson
-        ? lessonPlan(blockedLesson)
+        ? demoPlan(blockedLesson)
         : from && to
           ? planRoute(from, to)
           : null,
