@@ -1,0 +1,105 @@
+/**
+ * Pieces every templated block shares: splitting a block's children into
+ * its parts (options, cards) and its prompt, the answer button with its
+ * states, and the prompt's type.
+ */
+import * as React from "react";
+
+import { Icon } from "~/components/brand/icon";
+import { CheckIcon, CloseIcon } from "~/components/brand/icons";
+import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
+
+/** The children that are `part` elements, with their props. */
+export function partsOf<P>(
+  children: React.ReactNode,
+  part: React.ComponentType<P>,
+): React.ReactElement<P>[] {
+  return React.Children.toArray(children).filter(
+    (c): c is React.ReactElement<P> =>
+      React.isValidElement(c) && c.type === part,
+  );
+}
+
+/** Everything that is not one of the parts: the block's prompt. */
+export function promptOf(
+  children: React.ReactNode,
+  parts: readonly React.ComponentType<never>[],
+): React.ReactNode[] {
+  return React.Children.toArray(children).filter(
+    (c) =>
+      !(
+        React.isValidElement(c) &&
+        parts.includes(c.type as React.ComponentType<never>)
+      ),
+  );
+}
+
+export function Prompt({ children }: { children?: React.ReactNode }) {
+  if (React.Children.count(children) === 0) return null;
+  return (
+    <div className="lesson-prose text-[19px] leading-snug font-semibold text-ink">
+      {children}
+    </div>
+  );
+}
+
+export type AnswerState = "idle" | "picked" | "right" | "wrong" | "missed";
+
+/**
+ * One answer the learner can pick: picked (blue), right (green), a wrong
+ * pick (red), or the right one they did not pick, shown after (green line).
+ */
+export function AnswerButton({
+  state,
+  onClick,
+  disabled,
+  children,
+  className,
+}: {
+  state: AnswerState;
+  onClick: () => void;
+  disabled?: boolean;
+  children?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="paper"
+      aria-pressed={
+        state === "picked" || state === "right" || state === "wrong"
+      }
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "h-auto min-h-13 w-full justify-start gap-3 border-2 px-4 py-3 text-left text-[16px] leading-snug font-semibold whitespace-normal disabled:opacity-100",
+        state === "picked" && "border-state-now bg-state-now-soft",
+        state === "right" &&
+          "dr-confirm border-success-line bg-success-soft text-success-strong",
+        state === "wrong" &&
+          "dr-shake border-danger-line bg-danger-soft text-danger-strong",
+        state === "missed" && "border-dashed border-success-line",
+        className,
+      )}
+    >
+      <span className="min-w-0 flex-1">{children}</span>
+      {state === "right" ? <Icon icon={CheckIcon} size={18} /> : null}
+      {state === "wrong" ? <Icon icon={CloseIcon} size={18} /> : null}
+    </Button>
+  );
+}
+
+/** A stable shuffle (same order on the server and the phone). */
+export function seededShuffle<T>(items: readonly T[], seed: string): T[] {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    const j = ((h ^= h >>> 16) >>> 0) % (i + 1);
+    [out[i], out[j]] = [out[j] as T, out[i] as T];
+  }
+  return out;
+}

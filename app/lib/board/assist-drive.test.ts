@@ -22,7 +22,7 @@ import {
   createAssist,
   stickToInput,
 } from "./joystick";
-import { challengeRoute } from "./lessons";
+import { challengeRoute } from "./route-demos";
 import { car, drive, loadPhysics, stick, tick } from "./runtime";
 
 const STEP = 1 / 60;

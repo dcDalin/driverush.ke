@@ -1,0 +1,75 @@
+---
+objective: Tell STOP from GIVE WAY, and know what each one asks of you at the line.
+minutes: 4
+sources:
+  - handbook: 3
+    pages: "12"
+  - handbook: 9
+    pages: "42"
+---
+
+<JunctionScene id="hook" sign="stop" predict boda>
+  The road looks clear. A matatu is far off on your right. What do you do?
+  <Option outcome="roll" because="A boda boda was hidden behind the matatu. That is why the sign said STOP.">Roll through slowly</Option>
+  <Option outcome="stop" because="You stopped, the boda boda you could not see went past, and then you went. Let's see why the sign asked for that.">Stop at the line, then go</Option>
+</JunctionScene>
+
+<JunctionScene id="give-way" sign="give-way" why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
+  A different sign and a broken line. The same matatu, far away. Do you have to stop this time?
+  <Option outcome="stop" because="You can, but you don't have to. At GIVE WAY you stop only if something is coming.">Yes, always</Option>
+  <Option outcome="slow" correct because="Slow down, look, and go if it is clear.">Only if something is coming</Option>
+</JunctionScene>
+
+<Reveal id="two-signs">
+  Two signs, two different jobs. Turn each one over.
+  <Card title="STOP" art={<SignArt slug="stop" label="STOP sign" />}>Stop at the line, every time. Even on an empty road.</Card>
+  <Card title="GIVE WAY" art={<SignArt slug="give-way" label="GIVE WAY sign" />}>Slow down. Stop only if you need to. Go when it is safe.</Card>
+</Reveal>
+
+**STOP** (red, eight sides): stop at the line, look right, left and right again, and go only when it is clear.
+
+**GIVE WAY** (a triangle, point down): slow down, stop if you need to, and go when it is safe.
+
+<Sort id="which-sign" bins={["STOP", "GIVE WAY"]} why="STOP always means the wheels stop. GIVE WAY lets you roll on when the road is clear (handbook, p. 12).">
+  Which sign is it? Sort each one.
+  <Item bin="STOP" because="At GIVE WAY you may roll on if it is clear. STOP always means stop.">Your wheels must stop</Item>
+  <Item bin="GIVE WAY" because="Rolling on is only for GIVE WAY, and only when it is clear.">You may roll on if it is clear</Item>
+  <Item bin="STOP" because="The eight-sided sign is STOP.">Eight sides</Item>
+  <Item bin="GIVE WAY" because="The upside-down triangle is GIVE WAY.">A triangle, point down</Item>
+  <Item bin="STOP" because="White letters on red, eight sides: that is STOP.">White letters on red</Item>
+</Sort>
+
+<Order id="looks" why="We drive on the left, so the nearest traffic comes from your right. Look there first, and again last, just before you go (handbook, p. 12).">
+  You have stopped at the STOP line. Put what you do next in order.
+  <Step because="Look right first: we drive on the left, so the nearest traffic comes from your right.">Look right</Step>
+  <Step because="After right, look left.">Look left</Step>
+  <Step because="Look right once more: things change while you looked left.">Look right again</Step>
+  <Step because="Go only once you have looked both ways and it is clear.">Go when it is clear</Step>
+</Order>
+
+<JunctionScene id="gap" sign="stop" mode="gap" why="At STOP you go only when the road is clear: nothing close coming from your right (handbook, p. 12).">
+  You have stopped and looked. Traffic keeps coming from the right. Press **Go** when it is safe to pull out to the left.
+</JunctionScene>
+
+<Choice id="must-stop" columns why="Only STOP asks you to stop every time, even on an empty road (handbook, p. 12).">
+  Which sign means you must stop, even if the road is empty?
+  <Option correct><SignArt slug="stop" label="STOP" /></Option>
+  <Option because="GIVE WAY lets you go on without stopping if the road is clear."><SignArt slug="give-way" label="GIVE WAY" /></Option>
+  <Option because="No entry means you can't go in at all, not stop and then go."><SignArt slug="no-entry" label="No entry" /></Option>
+</Choice>
+
+<TrueFalse id="green" answer="false" because="Green means you may go on if the road is clear. Someone still crossing has to finish first." why="The handbook: GREEN means you may go on if the road is clear (p. 42).">
+  A green light means go, even if someone is still crossing.
+</TrueFalse>
+
+<Choice id="test-stop" why="At STOP: stop, look right, left and right again, and go only when the road is clear (handbook, p. 12).">
+  On approaching a STOP sign, a driver should:
+  <Option correct>Stop, look right, left and right again, and go when the road is clear</Option>
+  <Option because="That is GIVE WAY. At STOP the wheels stop every time.">Slow down and go on if no vehicle is coming</Option>
+  <Option because="STOP does not depend on traffic: you stop even on an empty road.">Stop only if a vehicle is coming</Option>
+  <Option because="The horn does not give you the right of way.">Hoot and go on</Option>
+</Choice>
+
+STOP means the wheels stop. GIVE WAY means you decide.
+
+Coming up in this chapter: the amber light, and the one second where most people get it wrong.

@@ -49,6 +49,9 @@ export default [
   }),
 
   // Permanent guides. MDX bodies live in `app/guides/`.
+  // Theory lessons (the LMS), behind VITE_THEORY while they are built.
+  route("theory", "routes/theory.tsx"),
+  route("theory/:chapter/:lesson", "routes/theory-lesson.tsx"),
   route("guides", "routes/guides.tsx"),
   route("ntsa-test", "routes/ntsa-test.tsx"),
   route("ntsa-test/questions", "routes/ntsa-questions.tsx"),
@@ -281,6 +284,7 @@ export default [
       route("sign-3d", "routes/tools/sign-3d.tsx"),
       route("share", "routes/tools/share.tsx"),
       route("board-network", "routes/tools/board-network.tsx"),
+      route("lessons", "routes/tools/lessons.tsx"),
       route("sponsor", "routes/tools/sponsor.tsx"),
     ]),
     // Outside the dashboard layout on purpose: `?card=<id>` must render the

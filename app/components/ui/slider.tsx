@@ -9,8 +9,12 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  thumbLabel,
   ...props
-}: React.ComponentProps<typeof SliderPrimitive.Root>) {
+}: React.ComponentProps<typeof SliderPrimitive.Root> & {
+  /** The thumb's accessible name ("Speed in km/h"): the part a screen reader announces. */
+  thumbLabel?: string;
+}) {
   const _values = React.useMemo(
     () =>
       Array.isArray(value)
@@ -51,6 +55,7 @@ function Slider({
         <SliderPrimitive.Thumb
           key={i}
           data-slot="slider-thumb"
+          aria-label={thumbLabel}
           className={cn(
             "block size-5 rounded-full border-2 border-rush bg-surface shadow-sm",
             "transition-shadow duration-100 ease-snap outline-none",

@@ -27,7 +27,7 @@ function progress(levels: readonly Level[]): CourseProgress {
   const bestStars: Record<string, number> = {};
   for (const l of levels) {
     if (l.kind === "drive") bestStars[l.challenge] = 3;
-    else if (l.kind === "watch") learned.push(l.lesson);
+    else if (l.kind === "watch") learned.push(l.demo);
     else learned.push(learnedKey(l));
   }
   return { learned, bestStars };

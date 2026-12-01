@@ -15,8 +15,8 @@ import {
 } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
 import { Slider } from "~/components/ui/slider";
-import { REVERSE_COLOR, ROUTE_COLOR } from "~/lib/board/lessons";
 import { type Route, type RouteStep, stepPoints } from "~/lib/board/network";
+import { REVERSE_COLOR, ROUTE_COLOR } from "~/lib/board/route-demos";
 import {
   cam,
   play,

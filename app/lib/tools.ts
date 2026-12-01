@@ -6,6 +6,7 @@
  */
 import type { IconDef } from "~/components/brand/icons";
 import {
+  BookIcon,
   CropIcon,
   ImageIcon,
   LinkIcon,
@@ -55,6 +56,15 @@ export const TOOLS: Tool[] = [
     blurb:
       "Tag any DriveRush link with UTMs before posting — pick a channel preset, set the campaign, copy the tagged URL. Keeps GA attribution clean and the campaign vocabulary consistent.",
     icon: LinkIcon,
+    status: "live",
+  },
+  {
+    slug: "lessons",
+    path: "/tools/lessons",
+    title: "Theory lessons",
+    blurb:
+      "Every theory lesson, to play as a preview: every block open, the answers marked, nothing saved. Edit the lesson's MDX file and it updates as you save. How to write one: docs/lessons.md.",
+    icon: BookIcon,
     status: "live",
   },
   {

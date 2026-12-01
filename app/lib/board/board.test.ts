@@ -36,7 +36,6 @@ import {
 } from "./geometry";
 import { type Seat, SEATS, stickBearing } from "./joystick";
 import { lanePath, turnBackPath } from "./lane-paths";
-import { challengeRoute, taskParks, taskUsesAngleBay } from "./lessons";
 import { distanceNear, network, poseAt, type Route } from "./network";
 import {
   parkedCars,
@@ -48,6 +47,7 @@ import {
 } from "./parking-layouts";
 import { createPhysics, physicsStep } from "./physics";
 import { type Fault, STOPS_ALWAYS } from "./referee";
+import { challengeRoute, taskParks, taskUsesAngleBay } from "./route-demos";
 import {
   beginChallenge,
   car,

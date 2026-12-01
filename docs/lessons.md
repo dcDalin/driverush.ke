@@ -1,0 +1,136 @@
+# Theory lessons
+
+The driving theory course is a set of short lessons played one block at a
+time, the way Brilliant and Duolingo teach (and Gonasi before them): a bar of
+segments on top, one thing to do per block, feedback on every answer, Continue
+to the next block. DriveRush writes every lesson; schools never edit them.
+
+The course is built behind `VITE_THEORY=on` (`.claude/launch.json` has
+`dev-theory`). Off, `/theory` is not found, but the preview below works.
+
+## Where things are
+
+| Thing                                    | File                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| The course: chapters, lesson titles, ids | `app/content/theory/course.ts`                                              |
+| A lesson's blocks                        | `app/content/theory/<chapter>/<lesson>.mdx`                                 |
+| Every block lessons may use              | `app/lib/lesson/block-types.ts`                                             |
+| What each tag renders as                 | `app/components/lesson/lesson-components.tsx`                               |
+| The templated blocks (the kit)           | `app/components/lesson/kit/`                                                |
+| Custom blocks                            | `app/components/lesson/custom/`                                             |
+| The player                               | `app/components/lesson/lesson-player.tsx`                                   |
+| How MDX becomes blocks                   | `app/lib/lesson/lesson-blocks.ts`, `app/lib/lesson/remark-lesson-blocks.ts` |
+| The rules a lesson is checked against    | `app/lib/lesson/lessons-check.ts`                                           |
+| Progress on the phone                    | `app/lib/lesson/theory-store.ts`                                            |
+| Scores and stars                         | `app/lib/lesson/score.ts`                                                   |
+
+The design behind it (the lesson's shape, feedback, review) is in the owner's
+reports (Learning and game design, Theory coursework draft), kept outside
+git.
+
+## Writing a lesson
+
+1. Add the lesson to its chapter in `app/content/theory/course.ts`: an `id`
+   (what progress is saved under; never change it once shipped), a title,
+   and its file.
+2. Write the file. Start from one of the two pilot lessons.
+3. `npm run dev` (or the `dev-theory` launch config), open `/tools/lessons`
+   and pick it: every block is open with the answer marked, and the preview
+   follows each save.
+4. `npm run lessons:check` lists anything the lesson gets wrong. The same
+   check runs in `npm test`, so CI holds every lesson to it.
+
+### The file
+
+Frontmatter says what the lesson is for and where its facts come from. Every
+fact cites the NTSA Learner Driver Handbook (Light Motor Vehicle, 2016) by
+unit and page, or a URL; anything the handbook does not settle goes under
+`confirm` and is not taught as fact until checked.
+
+```mdx
+---
+objective: Know that stopping distance is thinking plus braking distance.
+minutes: 5
+sources:
+  - handbook: 10
+    pages: "43-45"
+---
+
+Plain Markdown is a reading block. Write it as you would anywhere.
+
+<Choice id="worn-tyres" why="Worn tyres increase braking distance (p. 44).">
+  Your tyres are worn. What happens to your stopping distance?
+  <Option correct>It gets longer</Option>
+  <Option because="Worn tyres grip less, so the brakes need more road.">
+    It stays the same
+  </Option>
+</Choice>
+
+<StoppingDistanceLab id="lab" mode="explore" hazardAt={30} />
+```
+
+The body is the lesson's blocks, top to bottom:
+
+- **Markdown between blocks is a reading block.** A `---` line splits two.
+- **Every other block is a tag with an `id`**, unique in the lesson. Progress
+  is saved by id and by a hash of the block's own words: change a block's
+  words and only that block is asked again.
+- `why` is the explanation behind "Why?" (cite the page). Every wrong answer
+  has a `because`: the line shown when it is picked, aimed at that mistake.
+- `predict` makes a question a guess before the teaching: any answer is
+  fine, its `because` says what happens, and it is not scored.
+- `weight={n}` (1 to 10) sizes the block's segment in the bar; each block
+  type has a default.
+
+### The blocks
+
+| Tag                     | The learner...                                                                         | Parts                                |
+| ----------------------- | -------------------------------------------------------------------------------------- | ------------------------------------ |
+| Markdown                | reads, then Continue                                                                   |                                      |
+| `<Reveal>`              | turns over each card                                                                   | `<Card title art?>`                  |
+| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                            | `<Option correct? because?>`         |
+| `<TrueFalse answer>`    | taps True or False                                                                     | `because` on the block               |
+| `<FillBlank>`           | fills the `<Blank />` with a chip                                                      | `<Chip correct? because?>`           |
+| `<Sort bins>`           | puts each item in a bin, one at a time                                                 | `<Item bin because>`                 |
+| `<Order>`               | taps the steps into order (written in the right order)                                 | `<Step because?>`                    |
+| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap) | `<Option outcome correct? because?>` |
+| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                    |                                      |
+| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                               |                                      |
+
+### The rules (`npm run lessons:check`)
+
+- A lesson is about 12 blocks, 4 to 6 minutes, one idea.
+- At least 8 blocks ask for an action; no two reading blocks in a row; a
+  reading block is at most 60 words (aim for 40).
+- Every wrong answer has a `because`; every scored block has a `why`.
+- Every `<SignArt>` names a real sign; no em dashes.
+
+The shape that works: a situation and a guess first, then let the learner
+find the rule, then name it in a line or two, then practise it a few ways,
+then one or two questions from earlier lessons, then one question worded as
+the real test asks it, then a one-line wrap-up.
+
+## Adding a block
+
+1. Write the component. A templated block goes in
+   `app/components/lesson/kit/` and uses `useQuestion` (Check, feedback, Try
+   again, Show me, scoring); a custom block goes in
+   `app/components/lesson/custom/` and does what it likes. Either way it joins
+   the lesson through one hook, `useBlock()` in
+   `app/components/lesson/lesson-runtime.tsx`: `complete(score)` once,
+   `setFooter` for the bar at the bottom while it is active, `save(state)` so
+   a reload or a scroll back shows it as it was.
+2. List it in `BLOCK_TYPES` (`app/lib/lesson/block-types.ts`): kit or custom,
+   scored or not, its default weight, its part tags, the attributes it needs.
+3. Map its tag (and its parts) in `app/components/lesson/lesson-components.tsx`.
+   A test fails if a known tag has no component.
+
+A custom block that a second lesson wants becomes a kit block.
+
+## What is not built yet
+
+Progress stays on the phone (it is not one of the account's progress stores
+until the database has a `theory` store), so schools do not see it yet, and no
+events or analytics are sent. Not built: the skills and review sessions, road
+tests, the Rive and Lottie block, and the course path on home. The plan is in
+the reports named above.

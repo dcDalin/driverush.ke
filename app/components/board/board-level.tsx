@@ -60,16 +60,16 @@ import { RING_R } from "~/lib/board/full-board";
 import { type ArmId, ARMS, OPTION_CODES } from "~/lib/board/geometry";
 import type { Seat } from "~/lib/board/joystick";
 import { pickable, queueCars } from "~/lib/board/lane-queue";
-import {
-  APPROACHES,
-  lessonPlan,
-  LESSONS,
-  lessonWays,
-  ROUTE_COLOR,
-  ROUTE_RULES,
-} from "~/lib/board/lessons";
 import type { Route } from "~/lib/board/network";
 import { shuffleParkingLayout } from "~/lib/board/parking-layouts";
+import {
+  APPROACHES,
+  demoPlan,
+  demoWays,
+  ROUTE_COLOR,
+  ROUTE_DEMOS,
+  ROUTE_RULES,
+} from "~/lib/board/route-demos";
 import {
   cam,
   fitTable,
@@ -859,7 +859,7 @@ function WatchLevel({
   const clear = useStage((s) => s.clear);
   // The farthest free bay moves with the parked cars.
   const layout = useParkingLayout();
-  const lesson = LESSONS.find((l) => l.id === level.lesson);
+  const lesson = ROUTE_DEMOS.find((l) => l.id === level.demo);
   const parking = lesson?.group === "parking";
 
   React.useEffect(() => {
@@ -868,7 +868,7 @@ function WatchLevel({
 
   // Every way worth showing, one per way through the board, the answer first.
   const ways = React.useMemo(
-    () => (lesson ? shownWays(lessonWays(lesson)) : []),
+    () => (lesson ? shownWays(demoWays(lesson)) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see `layout`
     [lesson, layout],
   );
@@ -877,7 +877,7 @@ function WatchLevel({
   const [played, setPlayed] = React.useState(0);
   const chosen = ways[pick] ?? ways[0];
   const line = chosen?.route ?? null;
-  const picked = lesson && !parking ? lessonPlan(lesson)?.rule : null;
+  const picked = lesson && !parking ? demoPlan(lesson)?.rule : null;
   const rule = picked ? ROUTE_RULES[picked] : null;
 
   // Before Play, every way lies on the table, the chosen one brightest.
@@ -1071,7 +1071,7 @@ export function BoardLevel({
   const [wasDone] = React.useState(() =>
     Boolean(
       learned?.includes(
-        level.kind === "watch" ? level.lesson : learnedKey(level),
+        level.kind === "watch" ? level.demo : learnedKey(level),
       ),
     ),
   );

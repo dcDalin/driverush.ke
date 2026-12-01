@@ -30,9 +30,9 @@ import {
   queueChallenge,
   type QueuePose,
 } from "./board/lane-queue";
-import { challengeRoute, ROUTE_COLOR, taskParks } from "./board/lessons";
 import { shuffleParkingLayout } from "./board/parking-layouts";
 import { type Fault, type FaultId, STOPS_ALWAYS } from "./board/referee";
+import { challengeRoute, ROUTE_COLOR, taskParks } from "./board/route-demos";
 import {
   beginChallenge,
   car,
@@ -1126,7 +1126,7 @@ export const useBoardStore = create<BoardState>()(
           ) {
             return;
           }
-          const key = level.kind === "watch" ? level.lesson : learnedKey(level);
+          const key = level.kind === "watch" ? level.demo : learnedKey(level);
           const first = !get().learned?.includes(key);
           get().markLearned(key);
           if (first) {

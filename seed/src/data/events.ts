@@ -409,7 +409,7 @@ export function boardBlob(done: PracticePlan["done"]) {
   const bestStars: Record<string, number> = {};
   for (const { level, stars } of done) {
     if (level.kind === "drive") bestStars[level.challenge] = stars ?? 1;
-    else if (level.kind === "watch") learned.push(level.lesson);
+    else if (level.kind === "watch") learned.push(level.demo);
     else learned.push(learnedKey(level));
   }
   return {

@@ -1,0 +1,107 @@
+/**
+ * `<Reveal>`: cards the learner turns over one by one (Gonasi's step-by-step
+ * reveal). Done when every card is turned.
+ *
+ *     <Reveal id="two-parts">
+ *       <Card title="Thinking distance">The car moves while you react.</Card>
+ *       <Card title="Braking distance">The car moves while it slows.</Card>
+ *     </Reveal>
+ */
+import * as React from "react";
+
+import { Icon } from "~/components/brand/icon";
+import { RotateIcon } from "~/components/brand/icons";
+import { Button } from "~/components/ui/button";
+import { playSfx } from "~/lib/sounds";
+import { cn } from "~/lib/utils";
+
+import { useBlock } from "../lesson-runtime";
+import { partsOf, Prompt, promptOf } from "./parts";
+
+type CardProps = {
+  title: string;
+  /** Shown on the front, above the title (a sign, a picture). */
+  art?: React.ReactNode;
+  children?: React.ReactNode;
+};
+
+/** One card of a `<Reveal>` (read by the Reveal, renders nothing itself). */
+export function Card(_: CardProps) {
+  return null;
+}
+
+export function Reveal({
+  children,
+}: {
+  id: string;
+  children?: React.ReactNode;
+}) {
+  const block = useBlock();
+  const cards = partsOf(children, Card);
+  const prompt = promptOf(children, [Card]);
+  const [turned, setTurned] = React.useState<number[]>(
+    () => (block.savedState as number[] | undefined) ?? [],
+  );
+  const all = block.settled || turned.length >= cards.length;
+  const { active, result, complete, setFooter, save, sound } = block;
+
+  React.useEffect(() => {
+    if (!active || result) return;
+    if (all) {
+      complete({ score: 100, tries: 0, revealed: false });
+    } else {
+      setFooter({
+        tone: "neutral",
+        message: `Tap each card to turn it over (${turned.length} of ${cards.length}).`,
+      });
+    }
+  }, [active, result, all, turned.length, cards.length, complete, setFooter]);
+
+  const turn = (i: number) => {
+    if (turned.includes(i)) return;
+    const next = [...turned, i];
+    setTurned(next);
+    save(next);
+    if (sound) playSfx("reveal");
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Prompt>{prompt}</Prompt>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {cards.map((c, i) => {
+          const open = all || turned.includes(i) || block.preview;
+          return (
+            <Button
+              key={i}
+              type="button"
+              variant="paper"
+              onClick={() => turn(i)}
+              aria-expanded={open}
+              className={cn(
+                "h-auto min-h-40 flex-col items-start justify-start gap-2 border-2 p-4 text-left whitespace-normal disabled:opacity-100",
+                open ? "border-state-done bg-state-done-soft" : "border-line",
+              )}
+            >
+              {c.props.art ? (
+                <span className="block w-16">{c.props.art}</span>
+              ) : null}
+              <span className="text-[17px] font-bold text-ink">
+                {c.props.title}
+              </span>
+              {open ? (
+                <span className="dr-rise text-[15.5px] leading-snug font-normal text-ink">
+                  {c.props.children}
+                </span>
+              ) : (
+                <span className="mt-auto flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
+                  <Icon icon={RotateIcon} size={14} /> Tap to turn over
+                </span>
+              )}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

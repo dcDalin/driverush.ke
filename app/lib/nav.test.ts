@@ -27,6 +27,11 @@ describe("which tab a page belongs to", () => {
     expect(tabBarHidden("/console/schools")).toBe(true);
     expect(tabBarHidden("/school/8a8d6f0e/students")).toBe(true);
     expect(tabBarHidden("/school")).toBe(false);
+    // A theory lesson has its own bottom bar; the course page does not.
+    expect(tabBarHidden("/theory/speed-and-space/stopping-distance")).toBe(
+      true,
+    );
+    expect(tabBarHidden("/theory")).toBe(false);
     expect(tabBarHidden("/model-town-board")).toBe(false);
     expect(tabBarHidden("/road-signs/pelican")).toBe(false);
   });

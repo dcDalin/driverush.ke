@@ -23,7 +23,7 @@ import signs3d from "~/data/road-signs-3d.json";
 import pelican from "~/data/road-signs-pelican.json";
 import { BOARD_CHALLENGES, type BoardChallenge } from "~/lib/board/challenges";
 import { formerIds, type Level, UNITS } from "~/lib/board/curriculum";
-import { lessonById } from "~/lib/board/lessons";
+import { routeDemoById } from "~/lib/board/route-demos";
 
 export type CatalogCourse = { id: string; title: string; position: number };
 export type CatalogUnit = {
@@ -50,6 +50,8 @@ export type CatalogLevel = {
   title: string;
   difficulty: string;
   challenge: string | null;
+  /** A watch level's route demo (`route-demos.ts`). Kept as `lesson`, the
+   * name `catalog_levels.lesson_id` was given before theory lessons existed. */
   lesson: string | null;
   revision: number;
   hash: string;
@@ -89,10 +91,16 @@ export function stableJson(value: unknown): string {
 const hashOf = (value: unknown) =>
   createHash("sha256").update(stableJson(value)).digest("hex").slice(0, 16);
 
-/** What a driving task asks of the learner: everything but its words. */
+/**
+ * What a driving task asks of the learner: everything but its words. A route
+ * task's demo is hashed under its old key, `lesson`, so renaming the field
+ * changed no task's hash and no level's revision.
+ */
 function challengeMaterial(challenge: BoardChallenge) {
   const { title: _title, prompt: _prompt, ...rest } = challenge;
-  return rest;
+  if (!("demo" in rest)) return rest;
+  const { demo, ...others } = rest;
+  return { ...others, lesson: demo };
 }
 
 /** What a level teaches or asks: its kind and what it points at, never its words. */
@@ -107,16 +115,17 @@ function levelMaterial(level: Level) {
       };
     }
     case "watch": {
-      const lesson = lessonById(level.lesson);
+      // Hashed under the old key, `lesson`, so revisions did not move.
+      const demo = routeDemoById(level.demo);
       return {
         kind: level.kind,
-        lesson: level.lesson,
-        route: lesson
+        lesson: level.demo,
+        route: demo
           ? {
-              from: lesson.from,
-              to: lesson.to,
-              arrive: lesson.arrive,
-              block: lesson.block,
+              from: demo.from,
+              to: demo.to,
+              arrive: demo.arrive,
+              block: demo.block,
             }
           : null,
       };
@@ -164,7 +173,7 @@ export function buildCatalog(
   const challenges: CatalogChallenge[] = BOARD_CHALLENGES.map((c) => ({
     id: c.id,
     title: c.title,
-    kind: "lesson" in c ? ("route" as const) : ("turn" as const),
+    kind: "demo" in c ? ("route" as const) : ("turn" as const),
     hash: hashOf(challengeMaterial(c)),
   }));
 
@@ -188,7 +197,7 @@ export function buildCatalog(
         title: level.title,
         difficulty: level.difficulty,
         challenge: level.kind === "drive" ? level.challenge : null,
-        lesson: level.kind === "watch" ? level.lesson : null,
+        lesson: level.kind === "watch" ? level.demo : null,
         revision,
         hash,
       };

@@ -1,0 +1,98 @@
+/**
+ * The driving theory course: its chapters and lessons, in playing order.
+ * A lesson's words and blocks are its MDX file (in this folder, named by
+ * `file`); its title and place in the course are here, so the course page
+ * lists every lesson without loading any of them.
+ *
+ * Lesson ids are what progress is saved under: never change one once
+ * shipped. The plan for the whole course is in
+ * `reports/Theory coursework draft.md`; only written lessons are listed.
+ */
+export type TheoryLesson = {
+  id: string;
+  title: string;
+  /** The MDX file, relative to this folder. */
+  file: string;
+};
+
+export type TheoryChapter = {
+  id: string;
+  /** The chapter's number in the full course plan. */
+  n: number;
+  title: string;
+  /** NTSA Learner Driver Handbook units it covers. */
+  handbookUnits: readonly number[];
+  lessons: readonly TheoryLesson[];
+};
+
+export const THEORY_COURSE = {
+  id: "theory",
+  title: "Driving theory",
+  chapters: [
+    {
+      id: "reading-the-road",
+      n: 1,
+      title: "Reading the road",
+      handbookUnits: [2, 3, 9],
+      lessons: [
+        {
+          id: "stop-or-give-way",
+          title: "Stop or give way?",
+          file: "01-reading-the-road/01-stop-or-give-way.mdx",
+        },
+      ],
+    },
+    {
+      id: "speed-and-space",
+      n: 6,
+      title: "Speed and space",
+      handbookUnits: [10, 11],
+      lessons: [
+        {
+          id: "stopping-distance",
+          title: "Stopping distance",
+          file: "06-speed-and-space/02-stopping-distance.mdx",
+        },
+      ],
+    },
+  ],
+} as const satisfies {
+  id: string;
+  title: string;
+  chapters: readonly TheoryChapter[];
+};
+
+export type LessonPlace = {
+  chapter: TheoryChapter;
+  lesson: TheoryLesson;
+  /** The lesson after this one in the course, if any. */
+  next: { chapter: TheoryChapter; lesson: TheoryLesson } | null;
+};
+
+const ORDER = THEORY_COURSE.chapters.flatMap((chapter: TheoryChapter) =>
+  chapter.lessons.map((lesson) => ({ chapter, lesson })),
+);
+
+export function theoryLessons(): readonly {
+  chapter: TheoryChapter;
+  lesson: TheoryLesson;
+}[] {
+  return ORDER;
+}
+
+export function findLesson(
+  chapterId: string | undefined,
+  lessonId: string | undefined,
+): LessonPlace | null {
+  const at = ORDER.findIndex(
+    (p) => p.chapter.id === chapterId && p.lesson.id === lessonId,
+  );
+  const here = ORDER[at];
+  if (!here) return null;
+  return { ...here, next: ORDER[at + 1] ?? null };
+}
+
+export const lessonPath = (chapter: { id: string }, lesson: { id: string }) =>
+  `/theory/${chapter.id}/${lesson.id}`;
+
+export const THEORY_PATH = "/theory";

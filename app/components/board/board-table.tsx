@@ -72,7 +72,6 @@ import {
 } from "~/lib/board/full-board";
 import { dirOf } from "~/lib/board/geometry";
 import { type Seat, STICK_DEADZONE } from "~/lib/board/joystick";
-import { taskGoalBox } from "~/lib/board/lessons";
 import { parkedCars } from "~/lib/board/parking-layouts";
 import {
   type BoardTier,
@@ -83,6 +82,7 @@ import {
   saveRung,
   stepDown,
 } from "~/lib/board/quality";
+import { taskGoalBox } from "~/lib/board/route-demos";
 import {
   car,
   hasMoved,

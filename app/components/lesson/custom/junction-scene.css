@@ -1,0 +1,173 @@
+/*
+ * The junction scene's moves (`junction-scene.tsx`). Transform only, one
+ * run each, so a cheap phone plays them on the compositor. The convoy in the
+ * gap task is the one loop, and its timing is the task, so it keeps moving
+ * under reduced motion; the outcomes jump to their end instead.
+ */
+.jc-move {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-fill-mode: forwards;
+  animation-timing-function: ease-in-out;
+}
+
+/* Your car */
+.jc-car-roll {
+  animation-name: jc-car-roll;
+  animation-duration: 1.1s;
+  animation-timing-function: linear;
+}
+@keyframes jc-car-roll {
+  0% {
+    transform: translate(0, 0);
+  }
+  70% {
+    transform: translate(0, -60px);
+  }
+  100% {
+    transform: translate(0, -64px);
+  }
+}
+
+.jc-car-stop-go {
+  animation-name: jc-car-stop-go;
+  animation-duration: 3s;
+}
+@keyframes jc-car-stop-go {
+  0% {
+    transform: translate(0, 0);
+  }
+  22% {
+    transform: translate(0, -40px);
+  }
+  62% {
+    transform: translate(0, -40px);
+  }
+  80% {
+    transform: translate(-14px, -70px) rotate(-50deg);
+  }
+  100% {
+    transform: translate(-70px, -84px) rotate(-90deg);
+  }
+}
+
+.jc-car-slow-go {
+  animation-name: jc-car-slow-go;
+  animation-duration: 2.2s;
+}
+@keyframes jc-car-slow-go {
+  0% {
+    transform: translate(0, 0);
+  }
+  40% {
+    transform: translate(0, -40px);
+  }
+  65% {
+    transform: translate(-14px, -70px) rotate(-50deg);
+  }
+  100% {
+    transform: translate(-70px, -84px) rotate(-90deg);
+  }
+}
+
+.jc-car-join {
+  animation-name: jc-car-join;
+  animation-duration: 3s;
+}
+@keyframes jc-car-join {
+  0% {
+    transform: translate(0, -40px);
+  }
+  25% {
+    transform: translate(-14px, -70px) rotate(-50deg);
+  }
+  45% {
+    transform: translate(-70px, -84px) rotate(-90deg);
+  }
+  100% {
+    transform: translate(-280px, -84px) rotate(-90deg);
+  }
+}
+
+.jc-car-at-line {
+  transform: translate(0, -40px);
+}
+
+/* The boda boda that comes out from behind the matatu */
+.jc-boda {
+  animation-name: jc-boda;
+  animation-duration: 1.7s;
+  animation-timing-function: linear;
+}
+@keyframes jc-boda {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-460px, 0);
+  }
+}
+
+.jc-boda-swerve {
+  animation-name: jc-boda-swerve;
+  animation-duration: 1.7s;
+  animation-timing-function: linear;
+}
+@keyframes jc-boda-swerve {
+  0% {
+    transform: translate(0, 0);
+  }
+  38% {
+    transform: translate(-170px, 0);
+  }
+  50% {
+    transform: translate(-220px, -18px);
+  }
+  100% {
+    transform: translate(-460px, -8px);
+  }
+}
+
+.jc-matatu {
+  animation-name: jc-matatu;
+  animation-duration: 6s;
+  animation-timing-function: linear;
+}
+@keyframes jc-matatu {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-130px, 0);
+  }
+}
+
+/* The gap task's traffic: one strip, looped. */
+.jc-convoy {
+  animation: jc-convoy var(--jc-period) linear infinite;
+}
+.jc-convoy.jc-paused {
+  animation-play-state: paused;
+}
+@keyframes jc-convoy {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--jc-strip) * -1px));
+  }
+}
+
+.jc-flash {
+  animation: dr-pop 240ms var(--ease-snap, ease-out) both;
+  animation-delay: var(--jc-flash-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jc-move {
+    animation-duration: 1ms;
+  }
+  .jc-flash {
+    animation-delay: 0ms;
+  }
+}

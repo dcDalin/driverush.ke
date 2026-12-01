@@ -1,0 +1,19 @@
+/*
+ * The stopping-distance lab's bars (`stopping-distance-lab.tsx`): grey grows
+ * first (you react), then red (the brakes work), so the stop reads in the
+ * order it happens. Transform only.
+ */
+.lab-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: dr-grow-x 520ms var(--ease-out-quart, ease-out) both;
+}
+.lab-bar-late {
+  animation-delay: 480ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-bar {
+    animation: none;
+  }
+}

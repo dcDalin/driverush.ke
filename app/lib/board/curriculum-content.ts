@@ -1,14 +1,14 @@
 /**
  * What a "slides" level puts in front of the learner: each card's words, and
  * the part of the board the camera goes to. The words for painted things come
- * from `features.ts` and the route rules from `lessons.ts`, so a rule is
+ * from `features.ts` and the route rules from `route-demos.ts`, so a rule is
  * written in one place. Only the game loads this file.
  */
 import { blockById } from "./blocks";
 import type { Level, SlideRef } from "./curriculum";
 import { BOARD_FEATURES, type BoardFeature, featurePin } from "./features";
 import type { Box } from "./full-board";
-import { ROUTE_RULES } from "./lessons";
+import { ROUTE_RULES } from "./route-demos";
 
 export type Slide = {
   title: string;

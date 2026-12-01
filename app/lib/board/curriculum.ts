@@ -23,7 +23,7 @@ export type LevelDifficulty = "Easy" | "Medium" | "Hard";
 export type SlideRef =
   /** A painted thing from `features.ts`, said in its own words. */
   | { feature: string }
-  /** One of the handbook's route rules, from `lessons.ts`. */
+  /** One of the handbook's route rules, from `route-demos.ts`. */
   | { rule: "shortest" | "longest" | "last_resort"; at: string }
   /**
    * A rule said here. `at` is the feature whose part of the board to show.
@@ -58,8 +58,8 @@ export type LevelDef =
       arm: "S" | "N" | "W" | "E";
       lanes?: readonly number[];
     })
-  /** A lesson from `lessons.ts`, driven by a car a step at a time. */
-  | (LevelBase & { kind: "watch"; lesson: string })
+  /** A route demo from `route-demos.ts`, driven by a car a step at a time. */
+  | (LevelBase & { kind: "watch"; demo: string })
   /** A task from `challenges.ts`, driven by the learner. */
   | (LevelBase & { kind: "drive"; challenge: string })
   /** A mixed round of tasks. Never "done": it is there to come back to. */
@@ -87,15 +87,15 @@ const slides = (
 ): LevelDef => ({ kind: "slides", id, title, difficulty, slides: cards });
 
 const watch = (
-  lesson: string,
+  demo: string,
   title: string,
   difficulty: LevelDifficulty,
 ): LevelDef => ({
   kind: "watch",
-  id: `watch-${lesson}`,
+  id: `watch-${demo}`,
   title,
   difficulty,
-  lesson,
+  demo,
 });
 
 const drive = (
@@ -519,7 +519,7 @@ export function levelDone(level: Level, saved: CourseProgress): boolean {
     case "drive":
       return (saved.bestStars[level.challenge] ?? 0) > 0;
     case "watch":
-      return Boolean(saved.learned?.includes(level.lesson));
+      return Boolean(saved.learned?.includes(level.demo));
     case "mock":
       return false;
     case "warmup":

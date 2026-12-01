@@ -11,7 +11,7 @@ import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { fullBoardSvg, RING_R } from "~/lib/board/full-board";
 import { ARMS } from "~/lib/board/geometry";
 import { queueCars } from "~/lib/board/lane-queue";
-import { laneOptions } from "~/lib/board/lessons";
+import { laneOptions } from "~/lib/board/route-demos";
 import { levelHref } from "~/lib/board-guides";
 
 type Road = "S" | "W";

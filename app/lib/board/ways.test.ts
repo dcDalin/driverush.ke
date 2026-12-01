@@ -15,16 +15,16 @@ import {
   isRouteTask,
 } from "./challenges";
 import { bearingOf } from "./geometry";
+import { poseAt, type Route } from "./network";
 import {
   BLOCKED_ROUTES,
   challengeWays,
-  lessonById,
-  lessonPlan,
-  LESSONS,
-  lessonWays,
+  demoPlan,
+  demoWays,
+  ROUTE_DEMOS,
+  routeDemoById,
   taskParks,
-} from "./lessons";
-import { poseAt, type Route } from "./network";
+} from "./route-demos";
 import { car, loadPhysics, stick, tick } from "./runtime";
 import { shownWays, type Way, wayLimit } from "./ways";
 
@@ -102,24 +102,24 @@ function driveAlong(id: string, route?: (ways: Way[]) => Route) {
   return useBoardStore.getState();
 }
 
-const ALL = [...LESSONS, ...BLOCKED_ROUTES];
+const ALL = [...ROUTE_DEMOS, ...BLOCKED_ROUTES];
 
 describe("the ways a lesson can be driven", () => {
   it("always has the answer first, and it is the route the rules pick", () => {
     for (const lesson of ALL) {
-      const ways = lessonWays(lesson);
+      const ways = demoWays(lesson);
       expect(ways.length, lesson.id).toBeGreaterThan(0);
       expect(ways[0]!.kind, lesson.id).toBe("answer");
       expect(
         ways[0]!.route.edges.map((e) => e.id),
         lesson.id,
-      ).toEqual(lessonPlan(lesson)?.route?.edges.map((e) => e.id));
+      ).toEqual(demoPlan(lesson)?.route?.edges.map((e) => e.id));
     }
   });
 
   it("never lists the same way twice, nor one far longer than the answer", () => {
     for (const lesson of ALL) {
-      const ways = lessonWays(lesson);
+      const ways = demoWays(lesson);
       const signatures = ways.map((one) => one.signature);
       expect(new Set(signatures).size, lesson.id).toBe(signatures.length);
       for (const one of ways) {
@@ -133,7 +133,7 @@ describe("the ways a lesson can be driven", () => {
 
   it("passes no way that rests on a rule schools still have to confirm", () => {
     for (const lesson of ALL) {
-      for (const one of lessonWays(lesson).slice(1)) {
+      for (const one of demoWays(lesson).slice(1)) {
         expect(one.route.confirmed, lesson.id).toBe(true);
       }
     }
@@ -141,7 +141,7 @@ describe("the ways a lesson can be driven", () => {
 
   it("shows each way through the board once, whatever the lane", () => {
     for (const lesson of ALL) {
-      const shown = shownWays(lessonWays(lesson));
+      const shown = shownWays(demoWays(lesson));
       const shapes = shown.map((one) => one.shape);
       expect(new Set(shapes).size, lesson.id).toBe(shapes.length);
       expect(shown[0]!.kind, lesson.id).toBe("answer");
@@ -149,7 +149,7 @@ describe("the ways a lesson can be driven", () => {
   });
 
   it("finds the second gap on the longest correct route", () => {
-    const shown = shownWays(lessonWays(lessonById("long-way-round")!));
+    const shown = shownWays(demoWays(routeDemoById("long-way-round")!));
     expect(shown.map((one) => one.kind)).toEqual(["answer", "longer"]);
     const gaps = shown.map(
       (one) => one.route.steps.filter((s) => s.maneuver === "u_turn").length,
@@ -159,21 +159,21 @@ describe("the ways a lesson can be driven", () => {
   });
 
   it("marks a way through the parking area wrong, never passed", () => {
-    const ways = lessonWays(lessonById("across-town")!);
+    const ways = demoWays(routeDemoById("across-town")!);
     const wrong = ways.filter((one) => one.kind === "wrong_parking");
     expect(wrong).toHaveLength(1);
     expect(wrong[0]!.route.throughParking).toBe(true);
     const task = BOARD_CHALLENGES.find(
-      (c) => isRouteTask(c) && c.lesson === "blocked-street",
+      (c) => isRouteTask(c) && c.demo === "blocked-street",
     )!;
     expect(
       challengeWays(task).some((one) => one.kind === "wrong_parking"),
     ).toBe(false);
   });
 
-  it("finds every lesson's ways quickly enough for a cheap phone", () => {
+  it("finds every route demo's ways quickly enough for a cheap phone", () => {
     const started = performance.now();
-    for (const lesson of ALL) lessonWays({ ...lesson, id: `${lesson.id}:t` });
+    for (const demo of ALL) demoWays({ ...demo, id: `${demo.id}:t` });
     // all of them, from cold, well under what one level would ever need
     expect(performance.now() - started).toBeLessThan(1500);
   });
@@ -231,10 +231,8 @@ describe("driving another correct way", () => {
   });
 
   it("the way through the parking area is not a pass", () => {
-    const lesson = lessonById("blocked-street")!;
-    const wrong = lessonWays(lesson).find(
-      (one) => one.kind === "wrong_parking",
-    )!;
+    const lesson = routeDemoById("blocked-street")!;
+    const wrong = demoWays(lesson).find((one) => one.kind === "wrong_parking")!;
     const s = driveAlong("blocked-street", () => wrong.route);
     expect(s.offRoute).not.toBeNull();
     expect(s.phase).not.toBe("passed");
@@ -257,22 +255,24 @@ describe("the levels with only one correct way", () => {
   };
   for (const [id, rule] of Object.entries(ONE_WAY)) {
     it(`"${id}" leaves one way through the board, by ${rule}`, () => {
-      const lesson = lessonById(id)!;
-      expect(lessonPlan(lesson)?.rule).toBe(rule);
+      const lesson = routeDemoById(id)!;
+      expect(demoPlan(lesson)?.rule).toBe(rule);
       const shapes = new Set(
-        lessonWays(lesson)
+        demoWays(lesson)
           .filter((one) => one.kind !== "wrong_parking")
           .map((one) => one.shape),
       );
       expect(shapes.size).toBe(1);
       // and an open board would have had another way
-      expect(lessonPlan(lesson)?.closed).not.toBeNull();
+      expect(demoPlan(lesson)?.closed).not.toBeNull();
     });
   }
 
   it("goes through the parking area only where nothing else is left", () => {
     for (const id of ["parking-only", "parking-only-long"]) {
-      expect(lessonPlan(lessonById(id)!)?.route?.throughParking, id).toBe(true);
+      expect(demoPlan(routeDemoById(id)!)?.route?.throughParking, id).toBe(
+        true,
+      );
     }
   });
 });

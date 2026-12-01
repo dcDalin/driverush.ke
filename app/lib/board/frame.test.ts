@@ -14,8 +14,8 @@ import {
   frameShift,
   onTarmac,
 } from "./full-board";
-import { taskStart } from "./lessons";
 import { type Contact, createPhysics, physicsStep } from "./physics";
+import { taskStart } from "./route-demos";
 import { FIRST_DRIVE } from "./warmup";
 
 const DEG = Math.PI / 180;

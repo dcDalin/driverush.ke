@@ -17,11 +17,11 @@
  */
 import type { CarState } from "./car";
 import { wrapPi } from "./geometry";
-import { ROAD_BOX } from "./lessons";
 import { poseAt, type Route } from "./network";
 import type { Contact } from "./physics";
 import type { Fault, RefResult } from "./referee";
 import { createRoad, type RoadState, roadStep } from "./road-rules";
+import { ROAD_BOX } from "./route-demos";
 
 /** How the car is getting on along one of the ways a task may be driven. */
 export type WayTrack = {

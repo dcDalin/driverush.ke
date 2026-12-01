@@ -42,17 +42,17 @@ import { RING_R } from "~/lib/board/full-board";
 import { OPTION_CODES } from "~/lib/board/geometry";
 import { type ArmId, ARMS } from "~/lib/board/geometry";
 import type { Seat } from "~/lib/board/joystick";
+import { shuffleParkingLayout } from "~/lib/board/parking-layouts";
 import {
   APPROACHES,
+  demoPlan,
+  demoRoute,
   laneOptions,
-  type Lesson,
-  lessonPlan,
-  lessonRoute,
-  LESSONS,
   ROUTE_COLOR,
+  ROUTE_DEMOS,
   ROUTE_RULES,
-} from "~/lib/board/lessons";
-import { shuffleParkingLayout } from "~/lib/board/parking-layouts";
+  type RouteDemo,
+} from "~/lib/board/route-demos";
 import { cam, fitTable, flyTo, useStage } from "~/lib/board/stage";
 import { BOARD_PATH } from "~/lib/board-guides";
 import { useBoardStore } from "~/lib/board-store";
@@ -197,10 +197,10 @@ export function BoardLearn({
     setTab(next);
   };
 
-  const lessonRow = (lesson: Lesson) => {
-    const line = lessonRoute(lesson);
+  const lessonRow = (lesson: RouteDemo) => {
+    const line = demoRoute(lesson);
     if (!line) return null;
-    const picked = lesson.group === "routes" ? lessonPlan(lesson)?.rule : null;
+    const picked = lesson.group === "routes" ? demoPlan(lesson)?.rule : null;
     const rule = picked ? ROUTE_RULES[picked] : null;
     const done = learned?.includes(lesson.id);
     return (
@@ -556,7 +556,7 @@ export function BoardLearn({
                     : "Parking and leaving a bay, forward and in reverse. Tap one to watch it, a step at a time."}
                 </p>
                 <ul className="m-0 grid list-none gap-1.5 p-0">
-                  {LESSONS.filter((l) => l.group === tab).map(lessonRow)}
+                  {ROUTE_DEMOS.filter((l) => l.group === tab).map(lessonRow)}
                 </ul>
               </div>
             )}

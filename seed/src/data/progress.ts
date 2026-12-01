@@ -34,7 +34,7 @@ function boardState(levelsDone: number, ordinal: number) {
       bestStars[level.challenge] =
         1 + Math.floor(hashFraction01(ordinal * 100 + i, "stars") * 3);
     } else if (level.kind === "watch") {
-      learned.push(level.lesson);
+      learned.push(level.demo);
     } else if (level.kind !== "mock") {
       learned.push(learnedKey(level));
     }

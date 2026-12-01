@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BOARD_CHALLENGES } from "./challenges";
-import { challengeRoute, taskParks } from "./lessons";
+import { challengeRoute, taskParks } from "./route-demos";
 import {
   beats,
   type BestScore,

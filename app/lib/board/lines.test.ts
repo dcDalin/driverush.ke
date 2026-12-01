@@ -12,10 +12,10 @@ import {
 } from "./challenges";
 import { continuousLines, ROADS } from "./full-board";
 import { armForTurn, lanePoint } from "./geometry";
-import { challengeRoute, lessonRoute, LESSONS } from "./lessons";
 import { createLineState, lineStep } from "./lines";
 import type { Route } from "./network";
 import { createRef, refStep } from "./referee";
+import { challengeRoute, demoRoute, ROUTE_DEMOS } from "./route-demos";
 import { createRouteRef, routeRefStep } from "./route-referee";
 
 const { SIDE, STREET, AISLE, NARROW } = ROADS;
@@ -141,8 +141,8 @@ describe("crossing a continuous line", () => {
 
 describe("the routes the board teaches and asks for", () => {
   it("cross no continuous line, any of them", () => {
-    for (const lesson of LESSONS) {
-      const route = lessonRoute(lesson);
+    for (const lesson of ROUTE_DEMOS) {
+      const route = demoRoute(lesson);
       if (route) expect(along(route), `lesson ${lesson.id}`).toEqual([]);
     }
     for (const challenge of BOARD_CHALLENGES) {

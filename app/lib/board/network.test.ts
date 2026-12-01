@@ -12,14 +12,6 @@ import {
   wrapPi,
 } from "./geometry";
 import {
-  APPROACHES,
-  challengeRoute,
-  laneOptions,
-  lessonPlan,
-  lessonRoute,
-  LESSONS,
-} from "./lessons";
-import {
   controlAhead,
   laneStart,
   network,
@@ -28,6 +20,14 @@ import {
   poseAt,
   type Route,
 } from "./network";
+import {
+  APPROACHES,
+  challengeRoute,
+  demoPlan,
+  demoRoute,
+  laneOptions,
+  ROUTE_DEMOS,
+} from "./route-demos";
 
 const net = network();
 const place = (label: string): Place => {
@@ -287,8 +287,8 @@ describe("what Learn mode teaches", () => {
   });
 
   it("takes the long way round when a continuous line blocks the short way", () => {
-    const lesson = LESSONS.find((l) => l.id === "long-way-round")!;
-    const plan = lessonPlan(lesson)!;
+    const lesson = ROUTE_DEMOS.find((l) => l.id === "long-way-round")!;
+    const plan = demoPlan(lesson)!;
     expect(plan.rule).toBe("longest");
     expect(plan.blocked).not.toBeNull();
     expect(plan.blocked!.length).toBeLessThan(plan.route!.length);
@@ -297,17 +297,17 @@ describe("what Learn mode teaches", () => {
     expect(moves).toContain("u_turn");
     expect(moves.filter((m) => m === "ring").length).toBe(2);
     // with room to change lanes, the same turn is rule 1
-    const easy = LESSONS.find((l) => l.id === "wrong-lane")!;
-    expect(lessonPlan(easy)!.rule).toBe("shortest");
-    for (const other of LESSONS) {
+    const easy = ROUTE_DEMOS.find((l) => l.id === "wrong-lane")!;
+    expect(demoPlan(easy)!.rule).toBe("shortest");
+    for (const other of ROUTE_DEMOS) {
       if (other.id === lesson.id || other.group !== "routes") continue;
-      expect(lessonPlan(other)!.rule, other.id).toBe("shortest");
+      expect(demoPlan(other)!.rule, other.id).toBe("shortest");
     }
   });
 
   it("can drive every lesson", () => {
-    for (const lesson of LESSONS) {
-      const route = lessonRoute(lesson);
+    for (const lesson of ROUTE_DEMOS) {
+      const route = demoRoute(lesson);
       expect(route, lesson.id).not.toBeNull();
       expect(route!.steps.length).toBeGreaterThan(0);
       if (lesson.group === "routes") {
@@ -318,7 +318,7 @@ describe("what Learn mode teaches", () => {
 
   it("reverses in the lessons that say so", () => {
     const reversing = (id: string) =>
-      lessonRoute(LESSONS.find((l) => l.id === id)!)!
+      demoRoute(ROUTE_DEMOS.find((l) => l.id === id)!)!
         .steps.filter((s) => s.gear === "reverse")
         .map((s) => s.maneuver);
     expect(reversing("leave-angle-reverse")).toEqual(["leave_reverse"]);

@@ -21,9 +21,9 @@ import {
 } from "./geometry";
 import { lanePath } from "./lane-paths";
 import { queueCars } from "./lane-queue";
-import { laneOptions } from "./lessons";
 import { network, roundaboutWay } from "./network";
 import type { Fault } from "./referee";
+import { laneOptions } from "./route-demos";
 import {
   beginChallenge,
   car,

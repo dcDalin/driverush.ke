@@ -181,12 +181,17 @@ export function laneOptions(arm: ArmId, lane: number): LaneOption[] {
 
 // ---- routes across the board, and parking --------------------------------------------
 
-export type LessonLevel = "Easy" | "Medium" | "Hard";
+export type DemoDifficulty = "Easy" | "Medium" | "Hard";
 
-export type Lesson = {
+/**
+ * A route demo: a drive across the board that Learn mode plays a step at a
+ * time (a `watch` level) and a route task asks the learner to drive. Not a
+ * theory lesson: those live in `app/content/`.
+ */
+export type RouteDemo = {
   id: string;
   group: "routes" | "parking";
-  level: LessonLevel;
+  level: DemoDifficulty;
   title: string;
   /** What the examiner might say. */
   ask: string;
@@ -221,7 +226,7 @@ const THREE_LEFT = "the three-lane road, left end";
 const TWO_WAY_TOP = "the two-way road, top end";
 const TWO_WAY_BOTTOM = "the two-way road, bottom end";
 
-export const LESSONS: readonly Lesson[] = [
+export const ROUTE_DEMOS: readonly RouteDemo[] = [
   {
     id: "straight-over",
     group: "routes",
@@ -353,9 +358,9 @@ export const LESSONS: readonly Lesson[] = [
 /**
  * Routes with a way closed by an upside-down car. The learner works these out,
  * so they are driven as tasks and never played as lessons: they are kept out
- * of `LESSONS`, and so out of Learn mode and the watch levels.
+ * of `ROUTE_DEMOS`, and so out of Learn mode and the watch levels.
  */
-export const BLOCKED_ROUTES: readonly Lesson[] = [
+export const BLOCKED_ROUTES: readonly RouteDemo[] = [
   {
     id: "blocked-lane",
     group: "routes",
@@ -459,9 +464,10 @@ export const BLOCKED_ROUTES: readonly Lesson[] = [
 ];
 
 /** A lesson or a blocked route, by its id. */
-export function lessonById(id: string): Lesson | undefined {
+export function routeDemoById(id: string): RouteDemo | undefined {
   return (
-    LESSONS.find((l) => l.id === id) ?? BLOCKED_ROUTES.find((l) => l.id === id)
+    ROUTE_DEMOS.find((l) => l.id === id) ??
+    BLOCKED_ROUTES.find((l) => l.id === id)
   );
 }
 
@@ -477,10 +483,10 @@ function closedFor(id: string): ReadonlySet<NetEdge> {
   return closed;
 }
 
-const lessonCache = new Map<string, Plan | null>();
+const demoCache = new Map<string, Plan | null>();
 
 /** Where a lesson starts and ends on the network, and what is closed. */
-function lessonEnds(lesson: Lesson) {
+function demoEnds(lesson: RouteDemo) {
   const places = network().places;
   const from = places.find((p) => p.label === placeLabel(lesson.from));
   const to = places.find((p) => p.label === placeLabel(lesson.to));
@@ -495,14 +501,14 @@ function lessonEnds(lesson: Lesson) {
 }
 
 /** The route for a lesson, with the route rule that picked it. */
-export function lessonPlan(lesson: Lesson): Plan | null {
+export function demoPlan(lesson: RouteDemo): Plan | null {
   const key = layoutKey(lesson.id, lesson.group === "parking");
-  if (lessonCache.has(key)) return lessonCache.get(key) ?? null;
-  const ends = lessonEnds(lesson);
+  if (demoCache.has(key)) return demoCache.get(key) ?? null;
+  const ends = demoEnds(lesson);
   const plan = ends
     ? planRoute(ends.from, ends.to, lesson.arrive, ends.avoid)
     : null;
-  lessonCache.set(key, plan);
+  demoCache.set(key, plan);
   return plan;
 }
 
@@ -512,11 +518,11 @@ const waysCache = new Map<string, Way[]>();
  * Every way through a lesson: the answer first, then the other correct ways,
  * then the way through the parking area when that is the wrong one.
  */
-export function lessonWays(lesson: Lesson): Way[] {
+export function demoWays(lesson: RouteDemo): Way[] {
   const key = layoutKey(lesson.id, lesson.group === "parking");
   const kept = waysCache.get(key);
   if (kept) return kept;
-  const ends = lessonEnds(lesson);
+  const ends = demoEnds(lesson);
   const ways = ends
     ? findWays(ends.from, ends.to, lesson.arrive, ends.avoid).ways
     : [];
@@ -524,8 +530,8 @@ export function lessonWays(lesson: Lesson): Way[] {
   return ways;
 }
 
-export function lessonRoute(lesson: Lesson): Route | null {
-  return lessonPlan(lesson)?.route ?? null;
+export function demoRoute(lesson: RouteDemo): Route | null {
+  return demoPlan(lesson)?.route ?? null;
 }
 
 /** The three rules of the Model Town Board, in the order they are tried. */
@@ -560,10 +566,10 @@ export const ROAD_BOX = 12;
 /** The line a task should be driven along, from its start line to its green box. */
 export function challengeRoute(challenge: BoardChallenge): Route | null {
   if (isRouteTask(challenge)) {
-    const lesson = lessonById(challenge.lesson);
+    const lesson = routeDemoById(challenge.demo);
     const key = layoutKey(challenge.id, lesson?.group === "parking");
     if (taskCache.has(key)) return taskCache.get(key) ?? null;
-    const whole = lesson ? lessonRoute(lesson) : null;
+    const whole = lesson ? demoRoute(lesson) : null;
     const route = lesson && whole ? trimForTask(lesson, whole) : null;
     taskCache.set(key, route);
     return route;
@@ -612,7 +618,7 @@ export function challengeRoute(challenge: BoardChallenge): Route | null {
  * A road's end is the frame of the board: a task starts a car's length in
  * from it, and stops short of it.
  */
-function trimForTask(lesson: Lesson, whole: Route): Route {
+function trimForTask(lesson: RouteDemo, whole: Route): Route {
   return trimRoute(
     whole,
     lesson.from.startsWith("From ") ? START_IN : 0,
@@ -633,12 +639,12 @@ export function challengeWays(challenge: BoardChallenge): Way[] {
     { route: answer, kind: "answer", signature: "", shape: "" },
   ];
   if (!isRouteTask(challenge)) return only;
-  const lesson = lessonById(challenge.lesson);
+  const lesson = routeDemoById(challenge.demo);
   if (!lesson) return only;
   const key = layoutKey(challenge.id, lesson.group === "parking");
   const kept = taskWaysCache.get(key);
   if (kept) return kept;
-  const ways = accepted(lessonWays(lesson)).map((one, i) =>
+  const ways = accepted(demoWays(lesson)).map((one, i) =>
     i === 0
       ? { ...one, route: answer }
       : { ...one, route: trimForTask(lesson, one.route) },
@@ -650,7 +656,7 @@ export function challengeWays(challenge: BoardChallenge): Way[] {
 /** True when a task ends in a parking bay and not on a road. */
 export function taskParks(challenge: BoardChallenge): boolean {
   if (!isRouteTask(challenge)) return false;
-  const lesson = lessonById(challenge.lesson);
+  const lesson = routeDemoById(challenge.demo);
   return Boolean(lesson && !lesson.to.startsWith("To "));
 }
 
@@ -660,7 +666,7 @@ export function taskParks(challenge: BoardChallenge): boolean {
  */
 export function taskUsesAngleBay(challenge: BoardChallenge): boolean {
   if (!isRouteTask(challenge)) return false;
-  const lesson = lessonById(challenge.lesson);
+  const lesson = routeDemoById(challenge.demo);
   return lesson?.from === ANGLE_BAY || lesson?.to === ANGLE_BAY;
 }
 

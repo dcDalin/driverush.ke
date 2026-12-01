@@ -57,6 +57,12 @@ const ROUTES: Record<string, Entry> = {
     path: "/model-town-board",
   },
   "routes/board-play": { group: "Board game", path: "/model-town-board/play" },
+  "routes/theory": { group: "Theory course", path: "/theory" },
+  "routes/theory-lesson": {
+    group: "Theory lesson",
+    template: "/theory/:chapter/:lesson",
+    path: "/theory/:chapter/:lesson",
+  },
   "routes/board-levels": {
     group: "Board levels",
     path: "/model-town-board/levels",

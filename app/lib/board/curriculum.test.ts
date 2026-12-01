@@ -17,7 +17,7 @@ import {
 } from "./curriculum";
 import { levelSlides } from "./curriculum-content";
 import { BOARD_FEATURES } from "./features";
-import { LESSONS } from "./lessons";
+import { ROUTE_DEMOS } from "./route-demos";
 
 const EMPTY = { learned: [], bestStars: {} };
 
@@ -42,12 +42,12 @@ describe("the course", () => {
 
   it("plays every lesson exactly once, under the lesson's own title and level", () => {
     const watched = ALL_LEVELS.flatMap((l) =>
-      l.kind === "watch" ? [l.lesson] : [],
+      l.kind === "watch" ? [l.demo] : [],
     );
-    expect([...watched].sort()).toEqual(LESSONS.map((l) => l.id).sort());
+    expect([...watched].sort()).toEqual(ROUTE_DEMOS.map((l) => l.id).sort());
     for (const level of ALL_LEVELS) {
       if (level.kind !== "watch") continue;
-      const lesson = LESSONS.find((l) => l.id === level.lesson);
+      const lesson = ROUTE_DEMOS.find((l) => l.id === level.demo);
       expect(lesson?.title).toBe(level.title);
       expect(lesson?.level).toBe(level.difficulty);
     }
@@ -102,7 +102,7 @@ describe("the course", () => {
         continue;
       }
       const shown = ALL_LEVELS.find(
-        (l) => l.kind === "watch" && l.lesson === task.lesson,
+        (l) => l.kind === "watch" && l.demo === task.demo,
       );
       expect(shown, level.id).toBeDefined();
       expect(shown!.n).toBeLessThan(level.n);
@@ -115,7 +115,7 @@ describe("progress through the course", () => {
     expect(nextLevel(EMPTY).n).toBe(1);
     const all = {
       learned: [
-        ...LESSONS.map((l) => l.id),
+        ...ROUTE_DEMOS.map((l) => l.id),
         ...COURSE_LEVELS.map((l) => learnedKey(l)),
       ],
       bestStars: Object.fromEntries(BOARD_CHALLENGES.map((c) => [c.id, 1])),
@@ -159,7 +159,7 @@ describe("progress through the course", () => {
     const nine = {
       learned: COURSE_LEVELS.slice(0, 9).flatMap((l) => [
         learnedKey(l),
-        ...(l.kind === "watch" ? [l.lesson] : []),
+        ...(l.kind === "watch" ? [l.demo] : []),
       ]),
       bestStars: Object.fromEntries(
         COURSE_LEVELS.slice(0, 9).flatMap((l) =>
@@ -179,7 +179,7 @@ describe("progress through the course", () => {
       learned: [
         ...nine.learned,
         learnedKey(l14),
-        ...(l14.kind === "watch" ? [l14.lesson] : []),
+        ...(l14.kind === "watch" ? [l14.demo] : []),
       ],
       bestStars: {
         ...nine.bestStars,
@@ -195,7 +195,7 @@ describe("progress through the course", () => {
     // Everything done: nothing is next or locked.
     const all = {
       learned: [
-        ...LESSONS.map((l) => l.id),
+        ...ROUTE_DEMOS.map((l) => l.id),
         ...COURSE_LEVELS.map((l) => learnedKey(l)),
       ],
       bestStars: Object.fromEntries(BOARD_CHALLENGES.map((c) => [c.id, 1])),
@@ -211,7 +211,7 @@ describe("progress through the course", () => {
       const saved = {
         learned: [
           learnedKey(level),
-          ...(level.kind === "watch" ? [level.lesson] : []),
+          ...(level.kind === "watch" ? [level.demo] : []),
         ],
         bestStars: level.kind === "drive" ? { [level.challenge]: 1 } : {},
       };
