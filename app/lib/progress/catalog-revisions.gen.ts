@@ -1,6 +1,6 @@
 // Written by `npm run catalog:build` from supabase/catalog/catalog.json.
 // Each level's revision, sent with its events. Never edit by hand.
-export const CATALOG_HASH = "76987b5461b76d61";
+export const CATALOG_HASH = "c4cd762521e4b18e";
 
 export const LEVEL_REVISIONS: Readonly<Record<string, number>> = {
   "first-drive": 1,
@@ -64,12 +64,12 @@ export const LEVEL_REVISIONS: Readonly<Record<string, number>> = {
   "drive-parking-only-long": 1,
   "mock-test": 1,
   "stop-or-give-way": 1,
-  "red-amber-green": 1,
+  "red-amber-green": 2,
   "lights-are-dead": 1,
   "keep-left-and-lines": 1,
   "crossings-and-kerbs": 1,
-  "road-test-reading-the-road": 3,
+  "road-test-reading-the-road": 4,
   "stopping-distance": 1,
-  "four-second-rule": 1,
-  "road-test-speed-and-space": 2,
+  "four-second-rule": 2,
+  "road-test-speed-and-space": 3,
 };

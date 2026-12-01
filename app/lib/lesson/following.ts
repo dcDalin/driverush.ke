@@ -1,7 +1,9 @@
 /**
- * Following distance, as lesson 6.3 teaches it (handbook unit 10, p. 43):
- * the gap to the vehicle ahead is counted in seconds from a fixed mark, and
- * four seconds is the rule in good conditions.
+ * Following distance, as lesson 6.3 teaches it (handbook unit 10): the gap
+ * to the vehicle in front is counted in seconds from a landmark. The
+ * handbook says to keep approximately four seconds (p. 44), and gives the
+ * 4-second rule as the minimum in adverse weather such as rain or fog
+ * (p. 43).
  *
  * The lab's challenge drops something still onto the road where the lorry
  * was: the car then needs its whole stopping distance (`stopping.ts`, an
@@ -10,7 +12,7 @@
  */
 import { stoppingDistance, type Surface } from "./stopping";
 
-/** The gap the handbook asks for in good conditions, in seconds. */
+/** The gap the handbook asks for, in seconds. */
 export const RULE_SECONDS = 4;
 
 /** The speed of both vehicles in the lab. */
@@ -24,7 +26,7 @@ export function gapMetres(seconds: number, kmh: number = FOLLOW_KMH): number {
   return (kmh / 3.6) * seconds;
 }
 
-/** A count of this many seconds: a safe gap in good conditions, or too close. */
+/** A count of this many seconds: the rule's gap, or too close. */
 export function gapVerdict(seconds: number): "safe" | "close" {
   return seconds >= RULE_SECONDS ? "safe" : "close";
 }

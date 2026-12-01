@@ -10,7 +10,7 @@ import {
 } from "./following";
 
 describe("the following gap", () => {
-  it("is four seconds in good conditions", () => {
+  it("is four seconds", () => {
     expect(RULE_SECONDS).toBe(4);
     expect(gapVerdict(4)).toBe("safe");
     expect(gapVerdict(5)).toBe("safe");
@@ -33,7 +33,7 @@ describe("the following gap", () => {
     expect(stopsInGap(4, "wet")).toBe(true);
   });
 
-  it("a wet road needs a bigger gap than a dry one", () => {
+  it("a wet road needs four seconds where a dry one stops in less", () => {
     expect(smallestSafeGap("dry")).toBe(3);
     expect(smallestSafeGap("wet")).toBe(4);
   });

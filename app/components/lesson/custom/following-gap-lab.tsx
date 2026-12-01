@@ -221,7 +221,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
                 {shown === 1 ? "second" : "seconds"}.{" "}
                 {verdict === "close"
                   ? "You reached the post too soon."
-                  : "A safe gap on a dry road."}
+                  : "Far enough back: the count was done first."}
               </span>
             </>
           ) : (

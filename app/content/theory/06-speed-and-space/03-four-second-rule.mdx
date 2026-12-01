@@ -1,13 +1,12 @@
 ---
-objective: Keep a safe gap behind the vehicle in front by counting four seconds from a fixed mark, and leave more when conditions are worse.
+objective: Keep about four seconds behind the vehicle in front, counted from a landmark, and never less in rain or fog.
 minutes: 5
 sources:
   - handbook: 10
     pages: "43-44"
 confirm:
-  - "The handbook's own words for the rule (four seconds, counted from a fixed mark) are to be read off p. 43 of the printed handbook."
-  - "Which conditions call for more than four seconds (rain, night, worn tyres, a blocked view) follow from pp. 43-44; the handbook's own list, and any figure for rain, is to be checked. The lesson says 'more' and gives no figure."
-  - "The lab's figures are an illustration from the stopping model of lesson 6.2 (80 km/h; 0.75 s to react; brakes at 7 m/s2 dry, 4.5 wet)."
+  - "The handbook (p. 43) gives the 4-second rule as the way to estimate the minimum distance behind the vehicle in front in adverse weather such as rain or fog, and its picture's caption (p. 44) says to keep approximately four seconds. It gives no smaller figure for good weather and no larger one for bad, so the lesson teaches neither: about four seconds, and never less in rain or fog."
+  - "The lab's figures are an illustration from the stopping model of lesson 6.2 (80 km/h; 0.75 s to react; brakes at 7 m/s2 dry, 4.5 wet). In it, four seconds is the smallest gap that stops in time on a wet road, which agrees with the handbook's minimum."
 ---
 
 <Choice id="hook" predict>
@@ -21,46 +20,46 @@ confirm:
   Set how far back you are, then press **Count**. Start counting when the post passes the back of the lorry, and stop when it reaches the front of your car.
 </FollowingGapLab>
 
-<Choice id="faster-count" skills="four-second-rule" why="A gap counted in seconds grows with your speed by itself. That is why the rule is in seconds, not metres (handbook, p. 43).">
+<Choice id="faster-count" skills="four-second-rule" why="The rule counts seconds, so the gap it gives grows with your speed. It needs to: as the vehicle's speed increases, so does the braking distance (handbook, pp. 43-44).">
   At 80, staying 89 m back gave you four seconds. You speed up to 100 and stay 89 m back. What happens to your count?
   <Option correct because="Faster, you cover the same road in less time. To count four again you have to drop back.">It gets shorter</Option>
   <Option because="The road is the same, but you cross it faster, so you reach the post sooner.">It stays at four</Option>
   <Option because="Faster means you reach the post sooner, not later.">It gets longer</Option>
 </Choice>
 
-**The 4-second rule.** Pick a fixed mark ahead: a post, a sign, a tree. When the back of the vehicle in front passes it, count *one thousand and one, one thousand and two...*
+**The 4-second rule.** Pick a landmark ahead: a sign, a bridge, a post. When the vehicle in front passes it, count *one thousand and one, one thousand and two, one thousand and three, one thousand and four*.
 
-If you reach the mark before *four*, you are too close. Drop back and count again.
+If you pass the landmark before you finish counting, you are too close. Drop back.
 
-<Order id="steps" skills="four-second-rule" why="The rule: a fixed mark, the back of the vehicle ahead passing it, a count of four, and more room if you get there early (handbook, p. 43).">
+<Order id="steps" skills="four-second-rule" why="When the vehicle in front passes a landmark such as a sign or a bridge, count one thousand and one to one thousand and four. If you pass the landmark before you finish counting, you are too close and should increase your distance (handbook, p. 43).">
   Put the 4-second rule in order.
-  <Step because="First you need something that does not move: a post, a sign, a tree.">Pick a fixed mark ahead</Step>
-  <Step because="The count starts when the back of the vehicle in front passes the mark.">Wait for the vehicle in front to pass it</Step>
-  <Step because="Count only once the vehicle in front has passed the mark.">Count: one thousand and one, one thousand and two...</Step>
-  <Step because="Dropping back is what you do last, if you reached the mark too soon.">If you reach the mark before four, drop back</Step>
+  <Step because="First you need something that does not move: a sign, a bridge, a post.">Pick a landmark ahead</Step>
+  <Step because="The count starts when the vehicle in front passes the landmark.">Wait for the vehicle in front to pass it</Step>
+  <Step because="Count only once the vehicle in front has passed the landmark.">Count: one thousand and one, up to one thousand and four</Step>
+  <Step because="Dropping back is what you do last, if you passed the landmark too soon.">If you pass it before you finish counting, drop back</Step>
 </Order>
 
-<FillBlank id="how-many" skills="four-second-rule" why="In good conditions the gap to the vehicle in front is at least four seconds (handbook, p. 43).">
-  In good conditions, the rule asks for a gap of at least <Blank /> seconds.
+<FillBlank id="how-many" skills="four-second-rule" why="Keep a distance of approximately four seconds between you and the vehicle in front of you (handbook, p. 44).">
+  Keep a distance of about <Blank /> seconds between you and the vehicle in front.
   <Chip correct>four</Chip>
-  <Chip because="Two seconds was the count that reached the post too soon. The rule is four.">two</Chip>
+  <Chip because="At two seconds you passed the post before the count was done. The rule is four.">two</Chip>
   <Chip because="One second is hardly enough to react, let alone to stop.">one</Chip>
 </FillBlank>
 
-<FollowingGapLab id="rain" skills="four-second-rule bigger-gap" mode="challenge" surface="wet" why="A wet road makes your braking distance longer, so a gap that works on a dry road is too small in rain. Four seconds is the least you keep (handbook, pp. 43-44).">
+<FollowingGapLab id="rain" skills="four-second-rule gap-in-rain-and-fog" mode="challenge" surface="wet" why="The 4-second rule gives the minimum distance behind the vehicle in front in adverse weather such as rain or fog (handbook, p. 43). On a wet road the braking distance increases (p. 44).">
   It's raining, and the lorry's load is not tied down well. Set your gap, then press **Go**.
 </FollowingGapLab>
 
-<Sort id="more-than-four" skills="bigger-gap" bins={["Four is enough", "Leave more"]} why="Four seconds is for good conditions. Rain, darkness, worn tyres and a view blocked by a big vehicle all call for a bigger gap (handbook, pp. 43-44).">
-  Is four seconds enough, or do you leave more?
-  <Item bin="Four is enough" because="A dry road and a clear day are the good conditions the rule is made for.">A dry road on a clear day</Item>
-  <Item bin="Leave more" because="A wet road makes braking distance longer, so you need more road.">Heavy rain</Item>
-  <Item bin="Leave more" because="In the dark you see a hazard later, so you start to react later.">Driving at night</Item>
-  <Item bin="Leave more" because="Worn tyres grip less, so the brakes need more road.">Your tyres are worn</Item>
-  <Item bin="Leave more" because="You cannot see what the lorry will brake for, so you find out late.">A lorry you can't see past</Item>
+<Sort id="enough-or-close" skills="four-second-rule gap-in-rain-and-fog" bins={["Too close", "Far enough"]} why="Keep approximately four seconds behind the vehicle in front. In adverse weather such as rain or fog, four seconds is the minimum (handbook, pp. 43-44).">
+  You count from a landmark. Too close, or far enough back?
+  <Item bin="Too close" because="In rain, four seconds is the minimum. Three is not enough.">Heavy rain, and you count three</Item>
+  <Item bin="Far enough" because="Four seconds is the minimum in fog, and you have it. Do not let it shrink.">Fog, and you count four</Item>
+  <Item bin="Too close" because="You passed the landmark long before the count was done. Drop back.">A clear day, and you count two</Item>
+  <Item bin="Far enough" because="Five is more than the four the rule asks for, rain or not.">Rain, and you count five</Item>
+  <Item bin="Too close" because="You passed the landmark before you finished counting: too close.">Fog, and you pass the landmark at "one thousand and three"</Item>
 </Sort>
 
-<Choice id="cut-in" skills="four-second-rule" why="The gap is the road you need to stop in (handbook, p. 43). When it shrinks, for any reason, you make it again.">
+<Choice id="cut-in" skills="four-second-rule" why="If you pass the landmark before you finish counting, you are too close and should increase your distance from the vehicle in front (handbook, p. 43). That holds however the gap got small.">
   A matatu cuts into the gap you left. What do you do?
   <Option correct>Ease off and make the gap again</Option>
   <Option because="Closing up takes away the road you need to stop. The gap is for you, not for them.">Hoot, and close up so nobody else can</Option>
@@ -74,18 +73,18 @@ If you reach the mark before *four*, you are too close. Drop back and count agai
   <Option because="A tired driver reacts later, and the car keeps moving all that time.">Neither</Option>
 </Choice>
 
-<TrueFalse id="mix-amber" skills="amber-light" answer="false" because="Amber means stop at the line. You go on only if you are too close to stop safely." why="AMBER means stop at the stop line (handbook, p. 42).">
+<TrueFalse id="mix-amber" skills="amber-light" answer="false" because="Amber means stop at the line. It ends the green; it is not a signal to hurry." why="AMBER means STOP at the line (handbook, p. 42).">
   Amber means speed up to get through before red.
 </TrueFalse>
 
-<Choice id="test-gap" skills="four-second-rule" why="A safe following distance is judged in time: four seconds, counted from a fixed mark (handbook, p. 43).">
-  The best way to judge a safe following distance is to:
-  <Option correct>Count four seconds from a fixed mark the vehicle ahead has passed</Option>
+<Choice id="test-gap" skills="four-second-rule" why="To apply the 4-second rule, when the vehicle in front passes a landmark such as a sign or a bridge, count one thousand and one to one thousand and four (handbook, p. 43).">
+  To apply the 4-second rule, a driver should:
+  <Option correct>Count four seconds from a landmark the vehicle in front has just passed</Option>
   <Option because="Car lengths do not grow with speed. At 80, two car lengths pass in under half a second.">Keep two car lengths behind at any speed</Option>
   <Option because="If you can read the plate easily, you are probably too close to stop.">Stay close enough to read its number plate</Option>
   <Option because="The same speed keeps the gap as it is. It does not tell you if the gap is big enough.">Drive at the same speed as the vehicle ahead</Option>
 </Choice>
 
-Count four from a fixed mark. Leave more when the road, the light or your tyres are worse.
+Count four from a landmark. In rain or fog, four seconds is the least you keep.
 
 Coming up in this chapter: rolling downhill with the clutch down, and why it saves you nothing.

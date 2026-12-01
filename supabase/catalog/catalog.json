@@ -1,5 +1,5 @@
 {
-  "hash": "76987b5461b76d61",
+  "hash": "c4cd762521e4b18e",
   "courses": [
     {
       "id": "board",
@@ -1086,8 +1086,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "e21eb2d7e3484948"
+      "revision": 2,
+      "hash": "9a2d1a5c99b0f26b"
     },
     {
       "id": "lights-are-dead",
@@ -1142,8 +1142,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 3,
-      "hash": "d1be88ea6f9134a3"
+      "revision": 4,
+      "hash": "5f6392318a509354"
     },
     {
       "id": "stopping-distance",
@@ -1170,8 +1170,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 1,
-      "hash": "cbe6067b86021f90"
+      "revision": 2,
+      "hash": "0a11dc5868b87e3a"
     },
     {
       "id": "road-test-speed-and-space",
@@ -1184,8 +1184,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 2,
-      "hash": "e4b065252c8ef99d"
+      "revision": 3,
+      "hash": "e09d53e63d043ec6"
     }
   ],
   "aliases": [
@@ -1919,8 +1919,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 1,
-      "hash": "9b7eff74c0db"
+      "revision": 2,
+      "hash": "46c751913465"
     },
     {
       "level": "red-amber-green",
@@ -1952,8 +1952,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 1,
-      "hash": "6b8c88f049b2"
+      "revision": 2,
+      "hash": "d9e16db4a019"
     },
     {
       "level": "red-amber-green",
@@ -1985,8 +1985,8 @@
       "scored": true,
       "weight": 4,
       "skills": ["traffic-lights"],
-      "revision": 1,
-      "hash": "cc45ae97fa1d"
+      "revision": 2,
+      "hash": "630e1ba4c468"
     },
     {
       "level": "red-amber-green",
@@ -1996,19 +1996,19 @@
       "scored": true,
       "weight": 5,
       "skills": ["amber-light"],
-      "revision": 1,
-      "hash": "df504e6a8566"
+      "revision": 2,
+      "hash": "a0887be8f580"
     },
     {
       "level": "red-amber-green",
-      "id": "amber-near",
+      "id": "amber-close",
       "position": 9,
       "type": "TrafficLights",
       "scored": true,
       "weight": 5,
       "skills": ["amber-light"],
       "revision": 1,
-      "hash": "1cb468af8393"
+      "hash": "a93192a0cac5"
     },
     {
       "level": "red-amber-green",
@@ -2040,8 +2040,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["amber-light"],
-      "revision": 1,
-      "hash": "49792b8af2bb"
+      "revision": 2,
+      "hash": "11e45aec20ec"
     },
     {
       "level": "red-amber-green",
@@ -2051,8 +2051,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 1,
-      "hash": "bf4ece080ec3"
+      "revision": 2,
+      "hash": "3e7b27b64fab"
     },
     {
       "level": "lights-are-dead",
@@ -2678,8 +2678,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["four-second-rule"],
-      "revision": 1,
-      "hash": "681eee10d145"
+      "revision": 2,
+      "hash": "8b376004ebc5"
     },
     {
       "level": "four-second-rule",
@@ -2689,8 +2689,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 1,
-      "hash": "8417a4239a20"
+      "revision": 2,
+      "hash": "691d4f78595f"
     },
     {
       "level": "four-second-rule",
@@ -2700,8 +2700,8 @@
       "scored": true,
       "weight": 4,
       "skills": ["four-second-rule"],
-      "revision": 1,
-      "hash": "6e80ed3ddba9"
+      "revision": 2,
+      "hash": "80d0f647189a"
     },
     {
       "level": "four-second-rule",
@@ -2711,8 +2711,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["four-second-rule"],
-      "revision": 1,
-      "hash": "40963a64b863"
+      "revision": 2,
+      "hash": "4e7b27a8798a"
     },
     {
       "level": "four-second-rule",
@@ -2721,20 +2721,20 @@
       "type": "FollowingGapLab",
       "scored": true,
       "weight": 5,
-      "skills": ["four-second-rule", "bigger-gap"],
-      "revision": 1,
-      "hash": "cb70163a7970"
+      "skills": ["four-second-rule", "gap-in-rain-and-fog"],
+      "revision": 2,
+      "hash": "3658384dd20f"
     },
     {
       "level": "four-second-rule",
-      "id": "more-than-four",
+      "id": "enough-or-close",
       "position": 8,
       "type": "Sort",
       "scored": true,
       "weight": 4,
-      "skills": ["bigger-gap"],
+      "skills": ["four-second-rule", "gap-in-rain-and-fog"],
       "revision": 1,
-      "hash": "430056fbeb3d"
+      "hash": "8314f052bee7"
     },
     {
       "level": "four-second-rule",
@@ -2744,8 +2744,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["four-second-rule"],
-      "revision": 1,
-      "hash": "0c9619c1f7c8"
+      "revision": 2,
+      "hash": "88191f1dcdc1"
     },
     {
       "level": "four-second-rule",
@@ -2766,8 +2766,8 @@
       "scored": true,
       "weight": 2,
       "skills": ["amber-light"],
-      "revision": 1,
-      "hash": "ad8c3b43aa0a"
+      "revision": 2,
+      "hash": "217ee658eedc"
     },
     {
       "level": "four-second-rule",
@@ -2777,8 +2777,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["four-second-rule"],
-      "revision": 1,
-      "hash": "bc91d378d582"
+      "revision": 2,
+      "hash": "f7e61e214a48"
     },
     {
       "level": "four-second-rule",
@@ -2788,8 +2788,32 @@
       "scored": false,
       "weight": 1,
       "skills": [],
+      "revision": 2,
+      "hash": "2847c449331c"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "amber-near",
+      "position": 9,
+      "type": "TrafficLights",
+      "scored": true,
+      "weight": 5,
+      "skills": ["amber-light"],
       "revision": 1,
-      "hash": "7fa800ad1670"
+      "hash": "1cb468af8393",
+      "retired": "2026-12-01"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "more-than-four",
+      "position": 8,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["bigger-gap"],
+      "revision": 1,
+      "hash": "430056fbeb3d",
+      "retired": "2026-12-01"
     }
   ],
   "skills": [
@@ -2889,9 +2913,15 @@
       "unit": "speed-and-space"
     },
     {
+      "id": "gap-in-rain-and-fog",
+      "title": "Four seconds as the least in rain or fog",
+      "unit": "speed-and-space"
+    },
+    {
       "id": "bigger-gap",
       "title": "When to leave more than four seconds",
-      "unit": "speed-and-space"
+      "unit": "speed-and-space",
+      "retired": "2026-12-01"
     }
   ]
 }

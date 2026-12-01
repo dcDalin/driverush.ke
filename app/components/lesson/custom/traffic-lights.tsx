@@ -6,9 +6,10 @@
  * - `mode="watch"`: the learner changes the light, one signal at a time, and
  *   sees what a driver does at each. Done once all four have shown.
  * - `mode="amber"` (the default): the light turns amber as the car comes
- *   up, `distance="far"` or `"near"` from the line. Brake or keep going?
- *   The scene plays the answer out, right or wrong. `predict` makes it a
- *   guess.
+ *   up, `distance="far"` or `"close"` from the line (both leave room to
+ *   stop). Brake or keep going? The handbook's answer is one line: amber
+ *   means stop at the line. The scene plays the answer out, right or
+ *   wrong. `predict` makes it a guess.
  *
  * `<LightArt show="red amber" />` is the same signal head, inline, for a
  * card or an option. The rules are `app/lib/lesson/lights.ts`.
@@ -19,12 +20,11 @@ import * as React from "react";
 
 import {
   AMBER_AT,
+  AMBER_CALL,
   type AmberCall,
-  amberCall,
   type AmberDistance,
   type Lamp,
   LAMP_ORDER,
-  metresToStop,
   nextSignal,
   parseLamps,
   type Signal,
@@ -151,7 +151,7 @@ function Road({
   const drive = play.drive;
 
   return (
-    <div className="relative overflow-hidden rounded-soft border border-line">
+    <div className="scene-frame relative overflow-hidden rounded-soft border border-line">
       <svg
         viewBox="0 0 400 150"
         className="block h-auto w-full"
@@ -432,13 +432,13 @@ const CALLS: readonly { call: AmberCall; label: string }[] = [
 const SAID: Record<AmberDistance, Record<AmberCall, string>> = {
   far: {
     brake:
-      "You had 60 m and needed about 24. Amber means stop at the line, and you could.",
+      "You had 60 m and needed about 24. Amber means stop at the line, and you did.",
     go: "You had room to stop. The light was red before you reached the line, and the cross road had green.",
   },
-  near: {
+  close: {
     brake:
-      "From 8 m you cannot stop before the line. You end up inside the junction, in everyone's way.",
-    go: "You were too close to stop safely, so you went on. That is the one time amber lets you.",
+      "It felt late, but 30 m was room enough: you needed about 24. Amber means stop at the line.",
+    go: "You had room to stop, and did not. The light went red with you still in the junction, as the cross road got its green.",
   },
 };
 
@@ -463,45 +463,34 @@ function amberPlay(
       : { front: trigger, drive: null, signal: "amber", measure: metres };
   }
   const still = how === "still";
-  if (distance === "far" && call === "brake") {
+  const far = distance === "far";
+  // Braking: the car comes to rest at the line, and the light goes red.
+  if (call === "brake") {
     return {
       front: WAITING,
       drive: still
         ? null
-        : { from: trigger, to: WAITING, ms: 1700, ease: "ease-out" },
+        : {
+            from: trigger,
+            to: WAITING,
+            ms: far ? 1700 : 1500,
+            ease: "ease-out",
+          },
       signal: still ? "red" : "amber",
       then: still ? undefined : { signal: "red", after: 1200 },
     };
   }
-  if (distance === "far") {
-    return {
-      front: 296,
-      drive: still
-        ? null
-        : { from: trigger, to: 296, ms: 2300, ease: "linear" },
-      signal: still ? "red" : "amber",
-      then: still ? undefined : { signal: "red", after: 1100 },
-      cross: still ? undefined : 1500,
-      alert: still ? 0 : 2300,
-    };
-  }
-  if (call === "brake") {
-    const end = trigger + metresToStop() * U;
-    return {
-      front: end,
-      drive: still
-        ? null
-        : { from: trigger, to: end, ms: 1300, ease: "ease-out" },
-      signal: still ? "red" : "amber",
-      then: still ? undefined : { signal: "red", after: 900 },
-      alert: still ? 0 : 1300,
-    };
-  }
+  // Keeping going: from far off the light is red before the line; from
+  // close the car is over the line on amber and in the junction on red.
+  // Either way the cross road's traffic meets it there.
+  const ms = far ? 2300 : 1300;
   return {
-    front: OFF,
-    drive: still ? null : { from: trigger, to: OFF, ms: 1900, ease: "linear" },
+    front: 296,
+    drive: still ? null : { from: trigger, to: 296, ms, ease: "linear" },
     signal: still ? "red" : "amber",
-    then: still ? undefined : { signal: "red", after: 1500 },
+    then: still ? undefined : { signal: "red", after: 1100 },
+    cross: still ? undefined : far ? 1500 : 1000,
+    alert: still ? 0 : ms,
   };
 }
 
@@ -517,7 +506,7 @@ function AmberTask({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
-  const right = amberCall(AMBER_AT[distance]);
+  const right = AMBER_CALL;
   const q = useQuestion<AmberCall>({
     block,
     predict,
@@ -555,7 +544,8 @@ function AmberTask({
     if (predict) return picked ? "picked" : "idle";
     if (q.phase === "wrong" && picked) return "wrong";
     if (q.showAnswer && c === right) return picked ? "right" : "missed";
-    return picked ? "picked" : "idle";
+    if (picked) return "picked";
+    return q.missed.includes(c) ? "ruled" : "idle";
   };
 
   return (

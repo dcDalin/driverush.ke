@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   AMBER_AT,
-  amberCall,
+  AMBER_CALL,
+  canStopAtLine,
   metresToStop,
   nextSignal,
   parseLamps,
@@ -10,6 +11,7 @@ import {
   SIGNAL_LAMPS,
   SIGNAL_ORDER,
   signalOf,
+  SIGNALS,
 } from "./lights";
 
 describe("traffic light signals", () => {
@@ -47,19 +49,26 @@ describe("traffic light signals", () => {
 });
 
 describe("amber", () => {
-  it("is brake when the car can stop before the line", () => {
-    expect(amberCall(AMBER_AT.far)).toBe("brake");
+  it("asks for a stop at the line, as the handbook prints it", () => {
+    expect(AMBER_CALL).toBe("brake");
+    expect(SIGNALS.amber.means).toBe("Stop at the line.");
   });
 
-  it("is go on when the line is nearer than the stop", () => {
-    expect(amberCall(AMBER_AT.near)).toBe("go");
-    expect(metresToStop()).toBeGreaterThan(AMBER_AT.near);
-    expect(metresToStop()).toBeLessThan(AMBER_AT.far);
+  it("only ever turns amber where the car can stop before the line", () => {
+    for (const metres of Object.values(AMBER_AT)) {
+      expect(canStopAtLine(metres)).toBe(true);
+    }
   });
 
-  it("turns at the stopping distance itself", () => {
+  it("has one distance that is close: little to spare, but enough", () => {
+    expect(AMBER_AT.close - metresToStop()).toBeGreaterThan(2);
+    expect(AMBER_AT.close - metresToStop()).toBeLessThan(10);
+    expect(AMBER_AT.far).toBeGreaterThan(AMBER_AT.close * 1.5);
+  });
+
+  it("knows when a car could not stop, so no scene asks for it", () => {
     const need = metresToStop();
-    expect(amberCall(need)).toBe("brake");
-    expect(amberCall(need - 0.1)).toBe("go");
+    expect(canStopAtLine(need)).toBe(true);
+    expect(canStopAtLine(need - 0.1)).toBe(false);
   });
 });

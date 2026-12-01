@@ -116,8 +116,8 @@ export const THEORY_SKILLS: readonly TheorySkill[] = [
     chapter: "speed-and-space",
   },
   {
-    id: "bigger-gap",
-    title: "When to leave more than four seconds",
+    id: "gap-in-rain-and-fog",
+    title: "Four seconds as the least in rain or fog",
     chapter: "speed-and-space",
   },
 ];

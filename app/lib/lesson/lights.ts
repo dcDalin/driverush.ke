@@ -1,12 +1,12 @@
 /**
  * Traffic lights, as lesson 1.2 teaches them (handbook unit 9, p. 42): the
- * four signals in the order they show, what each asks of a driver, and the
- * one real decision, amber: stop at the line, unless you are already so
- * close that stopping would be the dangerous thing.
+ * four signals in the order they show and what each asks of a driver. For
+ * amber the handbook prints one thing: "AMBER means STOP at the line". It
+ * gives no exception, so the lesson teaches none.
  *
- * "So close" is judged with the same stopping model as lesson 6.2
- * (`stopping.ts`), an illustration: at the scene's speed, could the car stop
- * before the line from where it was when the light changed?
+ * The amber scene turns the light amber at two distances, both with room to
+ * stop, judged with the same stopping model as lesson 6.2 (`stopping.ts`,
+ * an illustration): one far off, and one close enough to tempt.
  */
 import { stoppingDistance } from "./stopping";
 
@@ -52,7 +52,7 @@ export const SIGNALS: Record<
   amber: {
     name: "Amber",
     means: "Stop at the line.",
-    driver: "Go on only if you are too close to stop safely.",
+    driver: "It ends the green. It is not a signal to hurry.",
   },
 };
 
@@ -86,8 +86,11 @@ export function nextSignal(signal: Signal): Signal {
 /** The speed of the car in the amber scene. */
 export const APPROACH_KMH = 50;
 
-/** Where the car is when the light turns amber, in metres from the line. */
-export const AMBER_AT = { far: 60, near: 8 } as const;
+/**
+ * Where the car is when the light turns amber, in metres from the line:
+ * far off, and close (it feels late, but there is still room to stop).
+ */
+export const AMBER_AT = { far: 60, close: 30 } as const;
 export type AmberDistance = keyof typeof AMBER_AT;
 
 export type AmberCall = "brake" | "go";
@@ -97,10 +100,16 @@ export function metresToStop(kmh: number = APPROACH_KMH): number {
   return stoppingDistance(kmh).total;
 }
 
-/** Amber: brake if you can stop before the line, else go on. */
-export function amberCall(
+/** Can the car stop before the line from here? */
+export function canStopAtLine(
   metresFromLine: number,
   kmh: number = APPROACH_KMH,
-): AmberCall {
-  return metresToStop(kmh) <= metresFromLine ? "brake" : "go";
+): boolean {
+  return metresToStop(kmh) <= metresFromLine;
 }
+
+/**
+ * What amber asks: stop at the line (handbook, p. 42). The scene only ever
+ * turns amber where that can be done (`lights.test.ts` holds it to that).
+ */
+export const AMBER_CALL: AmberCall = "brake";
