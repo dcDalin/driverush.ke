@@ -1,0 +1,198 @@
+/**
+ * `<Hotspot>`: a picture with places to tap. The learner taps one (or
+ * several, `multiple`) and checks; every wrong place carries its own
+ * `because`. `predict` makes it an unscored guess before the teaching.
+ *
+ *     <Hotspot id="park" scene="shop-street" why="...">
+ *       Tap where you may stop.
+ *       <Spot at="bay" correct>In the parking bay</Spot>
+ *       <Spot at="kerb" because="...">Beside the yellow kerb</Spot>
+ *     </Hotspot>
+ *
+ * The pictures and their places are `app/lib/lesson/hotspot-scenes.ts`
+ * (data) and `hotspot-art.tsx` (drawings).
+ */
+import "../custom/scenes.css";
+
+import * as React from "react";
+
+import { Button } from "~/components/ui/button";
+import {
+  hotspotScene,
+  type HotspotSceneName,
+} from "~/lib/lesson/hotspot-scenes";
+import { pickScore } from "~/lib/lesson/score";
+import { cn } from "~/lib/utils";
+
+import { useBlock } from "../lesson-runtime";
+import { HOTSPOT_ART } from "./hotspot-art";
+import { type AnswerState, partsOf, Prompt, promptOf } from "./parts";
+import { useQuestion } from "./use-question";
+
+type SpotProps = {
+  /** The place's name in the scene (`hotspot-scenes.ts`). */
+  at: string;
+  correct?: boolean;
+  because?: string;
+  /** What the place is, in words: its name for a screen reader and below. */
+  children?: React.ReactNode;
+};
+
+/** One place of a `<Hotspot>` (read by the Hotspot, renders nothing itself). */
+export function Spot(_: SpotProps) {
+  return null;
+}
+
+const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+
+export function Hotspot({
+  scene: sceneName,
+  why,
+  predict,
+  multiple,
+  children,
+}: {
+  id: string;
+  scene: string;
+  why?: string;
+  predict?: boolean;
+  multiple?: boolean;
+  children?: React.ReactNode;
+}) {
+  const block = useBlock();
+  const spots = partsOf(children, Spot);
+  const prompt = promptOf(children, [Spot]);
+  const scene = hotspotScene(sceneName);
+  const right = spots.flatMap((s, i) => (s.props.correct ? [i] : []));
+
+  const q = useQuestion<number[]>({
+    block,
+    predict,
+    why,
+    ready: (a) => (a?.length ?? 0) > 0,
+    judge: (picked) => {
+      if (predict) {
+        return { right: true, message: spots[picked[0] ?? 0]?.props.because };
+      }
+      const wrong = picked.find((i) => !spots[i]?.props.correct);
+      if (wrong !== undefined) {
+        return { right: false, message: spots[wrong]?.props.because };
+      }
+      if (picked.length < right.length) {
+        return { right: false, message: "There's more than one place." };
+      }
+      return { right: true, message: spots[picked[0] ?? 0]?.props.because };
+    },
+    score: (misses) => pickScore(spots.length, misses),
+    reveal: right.length > 1 ? "These are the places." : undefined,
+  });
+
+  if (!scene) return null;
+  const Art = HOTSPOT_ART[sceneName as HotspotSceneName];
+  const picked = q.answer ?? [];
+  const toggle = (i: number) => {
+    if (multiple) {
+      q.setAnswer(
+        picked.includes(i) ? picked.filter((p) => p !== i) : [...picked, i],
+      );
+    } else {
+      q.setAnswer([i]);
+    }
+  };
+
+  const ruled = new Set(q.missed.flat());
+  const stateOf = (i: number, correct: boolean): AnswerState => {
+    const isPicked = picked.includes(i);
+    if (predict) return isPicked ? "picked" : "idle";
+    if (q.phase === "wrong" && isPicked && !correct) return "wrong";
+    if (q.showAnswer && correct) return isPicked ? "right" : "missed";
+    if (isPicked) return "picked";
+    return ruled.has(i) && !correct ? "ruled" : "idle";
+  };
+
+  const named = picked.flatMap((i) => {
+    const spot = spots[i];
+    return spot ? [spot.props.children] : [];
+  });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Prompt>{prompt}</Prompt>
+      <div className="relative overflow-hidden rounded-soft border border-line">
+        <svg
+          viewBox={`0 0 ${scene.width} ${scene.height}`}
+          className="block h-auto w-full"
+          role="img"
+          aria-label={scene.label}
+        >
+          <Art />
+        </svg>
+        <div role="group" aria-label="Places you can tap">
+          {spots.map((spot, i) => {
+            const box = scene.spots[spot.props.at];
+            if (!box) return null;
+            const state = stateOf(i, Boolean(spot.props.correct));
+            return (
+              <Button
+                key={spot.props.at}
+                type="button"
+                variant="ghost"
+                aria-pressed={state !== "idle" && state !== "missed"}
+                aria-label={
+                  typeof spot.props.children === "string"
+                    ? spot.props.children
+                    : spot.props.at
+                }
+                disabled={q.locked || !block.active || state === "ruled"}
+                onClick={() => toggle(i)}
+                style={{
+                  left: pct(box.x, scene.width),
+                  top: pct(box.y, scene.height),
+                  width: pct(box.w, scene.width),
+                  height: pct(box.h, scene.height),
+                }}
+                className={cn(
+                  "hotspot-spot absolute h-auto min-h-0 rounded-[10px] border-2 border-dashed border-white/85 bg-white/15 p-0 hover:bg-white/30 disabled:opacity-100",
+                  state === "picked" &&
+                    "border-solid border-state-now bg-state-now/35 hover:bg-state-now/35",
+                  state === "right" &&
+                    "dr-confirm border-solid border-success-line bg-success/40",
+                  state === "wrong" &&
+                    "dr-shake border-solid border-danger-line bg-danger/45",
+                  state === "missed" && "border-success-line bg-success/25",
+                  state === "ruled" &&
+                    "border-danger-line/70 bg-danger/20 hover:bg-danger/20",
+                )}
+              >
+                {state === "idle" && !q.locked ? (
+                  <span className="hotspot-dot size-2.5 rounded-full bg-white" />
+                ) : null}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+      <p className="m-0 min-h-6 text-[15px] leading-snug text-ink-2">
+        {named.length === 0 ? (
+          multiple ? (
+            "Tap every place that fits."
+          ) : (
+            "Tap a place in the picture."
+          )
+        ) : (
+          <>
+            You picked:{" "}
+            <span className="font-semibold text-ink">
+              {named.map((name, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 ? ", " : null}
+                  {name}
+                </React.Fragment>
+              ))}
+            </span>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}

@@ -12,7 +12,7 @@
  * - a lesson reads like one: no two reading blocks in a row, none over
  *   60 words, at least 8 blocks that ask for an action;
  * - every scored block names its skills, and they exist;
- * - signs named exist; no em dashes.
+ * - signs, lines, pictures and their places named exist; no em dashes.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -26,15 +26,17 @@ import { skillById } from "~/content/theory/skills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
 import { KNOWN_TAGS } from "./block-types";
+import { hotspotScene } from "./hotspot-scenes";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
 import { parseLesson } from "./lesson-manifests.server";
 import { lessonFrontmatterSchema } from "./lesson-types";
+import { isRoadLine } from "./road-lines";
 
 export const MAX_READ_WORDS = 60;
 export const MIN_ACTION_BLOCKS = 8;
 
 /** Parts that are answers: a wrong one must say why it is wrong. */
-const ANSWER_PARTS = new Set(["Option", "Chip"]);
+const ANSWER_PARTS = new Set(["Option", "Chip", "Spot"]);
 
 type Jsx = MdxJsxFlowElement | MdxJsxTextElement;
 
@@ -85,6 +87,26 @@ export function checkLessonSource(source: string, where: string): string[] {
   walk(tree, (node) => {
     const name = node.name ?? "";
     if (!KNOWN_TAGS.has(name)) say(`<${name}> is not a tag lessons know`);
+    if (name === "LineArt") {
+      const kind = attrValue(node, "kind");
+      if (typeof kind !== "string" || !isRoadLine(kind)) {
+        say(`<LineArt kind="${String(kind)}"> names no line`);
+      }
+    }
+    if (name === "Hotspot") {
+      const scene = attrValue(node, "scene");
+      const known = typeof scene === "string" ? hotspotScene(scene) : undefined;
+      if (!known) say(`<Hotspot scene="${String(scene)}"> names no scene`);
+      else {
+        walk({ children: node.children }, (spot) => {
+          if (spot.name !== "Spot") return;
+          const at = attrValue(spot, "at");
+          if (typeof at !== "string" || !Object.hasOwn(known.spots, at)) {
+            say(`<Spot at="${String(at)}"> is not a place in ${String(scene)}`);
+          }
+        });
+      }
+    }
     if (name === "SignArt") {
       const slug = attrValue(node, "slug");
       if (typeof slug !== "string" || !signPageBySlug(slug)) {

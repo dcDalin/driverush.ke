@@ -6,12 +6,17 @@
  */
 import type * as React from "react";
 
+import { CrossingScene } from "./custom/crossing-scene";
+import { DeadLights } from "./custom/dead-lights";
 import { FollowingGapLab } from "./custom/following-gap-lab";
 import { JunctionScene } from "./custom/junction-scene";
+import { OvertakeScene } from "./custom/overtake-scene";
 import { StoppingDistanceLab } from "./custom/stopping-distance-lab";
 import { LightArt, TrafficLights } from "./custom/traffic-lights";
 import { Choice, Option } from "./kit/choice";
 import { Blank, Chip, FillBlank } from "./kit/fill-blank";
+import { Hotspot, Spot } from "./kit/hotspot";
+import { LineArt } from "./kit/line-art";
 import { Order, Step } from "./kit/order";
 import { Read } from "./kit/read";
 import { Card, Reveal } from "./kit/reveal";
@@ -35,6 +40,10 @@ export const BLOCK_COMPONENTS = {
   SetLights,
   TrafficLights,
   FollowingGapLab,
+  Hotspot,
+  DeadLights,
+  OvertakeScene,
+  CrossingScene,
 } as const;
 
 const markdown = {
@@ -72,6 +81,8 @@ export const LESSON_COMPONENTS = {
   Blank,
   Item,
   Step,
+  Spot,
   SignArt,
   LightArt,
+  LineArt,
 };

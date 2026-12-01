@@ -76,6 +76,26 @@ export const BLOCK_TYPES = {
   },
   TrafficLights: { kind: "custom", scored: true, weight: 5 },
   FollowingGapLab: { kind: "custom", scored: true, weight: 5 },
+  Hotspot: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    parts: ["Spot"],
+    required: ["scene", "why"],
+  },
+  DeadLights: { kind: "custom", scored: true, weight: 5, parts: ["Option"] },
+  OvertakeScene: {
+    kind: "custom",
+    scored: true,
+    weight: 5,
+    parts: ["Option"],
+  },
+  CrossingScene: {
+    kind: "custom",
+    scored: true,
+    weight: 4,
+    parts: ["Option"],
+  },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;
@@ -93,6 +113,7 @@ export const BLOCK_PARTS: ReadonlySet<string> = new Set(
 export const INLINE_TAGS: ReadonlySet<string> = new Set([
   "SignArt",
   "LightArt",
+  "LineArt",
 ]);
 
 /** Every tag a lesson may write: blocks, their parts, inline pieces. */

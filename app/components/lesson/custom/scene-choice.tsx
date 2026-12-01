@@ -1,0 +1,114 @@
+/**
+ * A scene with a decision under it: the learner picks one of the
+ * `<Option outcome>`s, and the scene plays that outcome out, right or wrong
+ * (after Show me, the right one). `predict` makes it a guess. The scene is
+ * drawn by the block that uses this (`scene`), which is told what to play.
+ */
+import * as React from "react";
+
+import { pickScore } from "~/lib/lesson/score";
+
+import { Option } from "../kit/choice";
+import {
+  AnswerButton,
+  type AnswerState,
+  partsOf,
+  Prompt,
+  promptOf,
+  seededShuffle,
+} from "../kit/parts";
+import { useQuestion } from "../kit/use-question";
+import { useBlock } from "../lesson-runtime";
+
+export type ScenePlay<Outcome extends string> = {
+  /** What to play; null while the learner is still deciding. */
+  outcome: Outcome | null;
+  /** Changes whenever a play should start again. */
+  run: string;
+  /** Show how the outcome ends, without the journey (a block scrolled back to). */
+  finished: boolean;
+};
+
+export function SceneChoice<Outcome extends string>({
+  predict,
+  why,
+  scene,
+  children,
+}: {
+  predict?: boolean;
+  why?: string;
+  scene: (play: ScenePlay<Outcome>) => React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  const block = useBlock();
+  const options = partsOf(children, Option);
+  const prompt = promptOf(children, [Option]);
+  const rightAt = options.findIndex((o) => o.props.correct);
+  // Shown in a mixed order, as a `<Choice>`'s are; a guess keeps the
+  // written one. Answers are kept by the option's place in the lesson.
+  const order = React.useMemo(() => {
+    const written = Array.from({ length: options.length }, (_, i) => i);
+    return predict ? written : seededShuffle(written, block.id);
+  }, [options.length, predict, block.id]);
+
+  const q = useQuestion<number>({
+    block,
+    predict,
+    why,
+    ready: (a) => a !== null,
+    judge: (i) => ({
+      right: predict ? true : Boolean(options[i]?.props.correct),
+      message: options[i]?.props.because,
+    }),
+    score: (misses) => pickScore(options.length, misses),
+  });
+
+  // The journey plays only for an answer given now: a block found already
+  // answered shows how it ended.
+  const [found] = React.useState(q.phase);
+  const answeredNow = q.phase !== found || q.misses > 0;
+
+  const played =
+    q.phase === "answering"
+      ? null
+      : q.phase === "revealed"
+        ? options[rightAt]
+        : q.answer === null
+          ? null
+          : options[q.answer];
+  const shown =
+    played ?? (block.settled ? (options[rightAt] ?? options[0]) : null);
+  const outcome = (shown?.props.outcome as Outcome | undefined) ?? null;
+
+  const stateOf = (i: number): AnswerState => {
+    const picked = q.answer === i;
+    if (predict) return picked ? "picked" : "idle";
+    if (q.phase === "wrong" && picked) return "wrong";
+    if (q.showAnswer && i === rightAt) return picked ? "right" : "missed";
+    if (picked) return "picked";
+    return q.missed.includes(i) ? "ruled" : "idle";
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {scene({
+        outcome,
+        run: `${q.phase}-${q.misses}`,
+        finished: outcome !== null && !(played && answeredNow),
+      })}
+      <Prompt>{prompt}</Prompt>
+      <div role="group" className="flex flex-col gap-3">
+        {order.map((i) => (
+          <AnswerButton
+            key={i}
+            state={stateOf(i)}
+            disabled={q.locked}
+            onClick={() => q.setAnswer(i)}
+          >
+            {options[i]?.props.children}
+          </AnswerButton>
+        ))}
+      </div>
+    </div>
+  );
+}

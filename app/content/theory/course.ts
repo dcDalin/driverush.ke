@@ -45,6 +45,21 @@ export const THEORY_COURSE = {
           title: "Red, amber, green",
           file: "01-reading-the-road/02-red-amber-green.mdx",
         },
+        {
+          id: "lights-are-dead",
+          title: "The lights are dead",
+          file: "01-reading-the-road/03-the-lights-are-dead.mdx",
+        },
+        {
+          id: "keep-left-and-lines",
+          title: "Keep left, and the lines that say so",
+          file: "01-reading-the-road/04-keep-left-and-lines.mdx",
+        },
+        {
+          id: "crossings-and-kerbs",
+          title: "Crossings and yellow kerbs",
+          file: "01-reading-the-road/05-crossings-and-yellow-kerbs.mdx",
+        },
       ],
     },
     {

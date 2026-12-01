@@ -1,0 +1,52 @@
+/*
+ * Shared by the lesson scenes drawn with `street-art.tsx`. The scenes move
+ * through `use-tracks.ts` (Web Animations of transform); only the small
+ * pieces here are CSS.
+ */
+.scene-flag {
+  animation: dr-pop 240ms var(--ease-snap, ease-out) both;
+}
+
+/* A strip of road going by, looped (the overtaking scene's verge). */
+.scene-scroll {
+  animation: scene-scroll var(--scene-period, 4s) linear infinite;
+}
+.scene-scroll[data-paused="true"] {
+  animation-play-state: paused;
+}
+@keyframes scene-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--scene-strip) * -1px));
+  }
+}
+
+/* A place in a picture that can be tapped (`hotspot.tsx`). */
+.hotspot-spot {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+.hotspot-dot {
+  animation: hotspot-pulse 1.8s ease-out infinite;
+}
+@keyframes hotspot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.7);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgb(255 255 255 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-flag {
+    animation-delay: 0ms !important;
+  }
+  .hotspot-dot {
+    animation: none;
+  }
+}

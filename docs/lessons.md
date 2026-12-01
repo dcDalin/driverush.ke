@@ -10,23 +10,59 @@ The course is built behind `VITE_THEORY=on` (`.claude/launch.json` has
 
 ## Where things are
 
-| Thing                                    | File                                                                        |
-| ---------------------------------------- | --------------------------------------------------------------------------- |
-| The course: chapters, lesson titles, ids | `app/content/theory/course.ts`                                              |
-| A lesson's blocks                        | `app/content/theory/<chapter>/<lesson>.mdx`                                 |
-| Every block lessons may use              | `app/lib/lesson/block-types.ts`                                             |
-| What each tag renders as                 | `app/components/lesson/lesson-components.tsx`                               |
-| The templated blocks (the kit)           | `app/components/lesson/kit/`                                                |
-| Custom blocks                            | `app/components/lesson/custom/`                                             |
-| The player                               | `app/components/lesson/lesson-player.tsx`                                   |
-| How MDX becomes blocks                   | `app/lib/lesson/lesson-blocks.ts`, `app/lib/lesson/remark-lesson-blocks.ts` |
-| The rules a lesson is checked against    | `app/lib/lesson/lessons-check.ts`                                           |
-| Progress on the phone                    | `app/lib/lesson/theory-store.ts`                                            |
-| Scores and stars                         | `app/lib/lesson/score.ts`                                                   |
+| Thing                                    | File                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| The course: chapters, lesson titles, ids | `app/content/theory/course.ts`                                                  |
+| A lesson's blocks                        | `app/content/theory/<chapter>/<lesson>.mdx`                                     |
+| Every block lessons may use              | `app/lib/lesson/block-types.ts`                                                 |
+| What each tag renders as                 | `app/components/lesson/lesson-components.tsx`                                   |
+| The templated blocks (the kit)           | `app/components/lesson/kit/`                                                    |
+| Custom blocks                            | `app/components/lesson/custom/`                                                 |
+| The player                               | `app/components/lesson/lesson-player.tsx`                                       |
+| A block's buttons and feedback           | `app/components/lesson/block-actions.tsx`                                       |
+| The pictures a `<Hotspot>` can ask about | `app/lib/lesson/hotspot-scenes.ts`, `app/components/lesson/kit/hotspot-art.tsx` |
+| How MDX becomes blocks                   | `app/lib/lesson/lesson-blocks.ts`, `app/lib/lesson/remark-lesson-blocks.ts`     |
+| The rules a lesson is checked against    | `app/lib/lesson/lessons-check.ts`                                               |
+| Progress on the phone                    | `app/lib/lesson/theory-store.ts`                                                |
+| Scores and stars                         | `app/lib/lesson/score.ts`                                                       |
 
 The design behind it (the lesson's shape, feedback, review) is in the owner's
 reports (Learning and game design, Theory coursework draft), kept outside
 git.
+
+## How a lesson plays
+
+The player follows Gonasi's (`apps/web` in the gonasi repo, the lesson-play
+route), read closely on 2026-12-01:
+
+- **One growing page.** Blocks answered stay above, as they were answered,
+  not dimmed. The block being played is the last one.
+- **No bar fixed to the bottom.** Each block carries its own buttons at its
+  foot (`block-actions.tsx`): the one main button (Check, Go, Try again,
+  Continue), sliding in a moment after the block. A reading's Continue sits
+  under its words; a question's buttons sit to the right.
+- **Feedback stays with the block.** A right answer's band rises under the
+  question, a wrong one's shakes, with "Why?" beside the button. Once the
+  block is passed the band stays, without the buttons.
+- **Try again keeps what was learnt.** A wrong pick stays crossed out and
+  cannot be picked again; after two misses Show me appears.
+- **Continue brings the next block to the top of the screen**, under the
+  bar, with room below it (the page keeps most of a screen of space under
+  the last block so that it can). A verdict that lands below the screen is
+  scrolled into view.
+- **A reading lies flat; anything that asks for an action is a card**, edge
+  to edge on a phone.
+- **The bar on top** is one segment per block, as wide as the block's
+  weight: a done segment fills with a small spring, the current one
+  breathes.
+
+Kept from our own design, where Gonasi differs: answers are saved on the
+phone, so nothing waits on the network between blocks; a wrong answer says
+why in words; Enter presses the main button; the buttons keep the house
+shape. Gonasi's "+N pts" chip is left out: the course has no points.
+
+The motion is in `app/components/lesson/lesson-play.css`, transform and
+opacity only.
 
 ## Writing a lesson
 
@@ -84,22 +120,27 @@ The body is the lesson's blocks, top to bottom:
 
 ### The blocks
 
-| Tag                     | The learner...                                                                                       | Parts                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Markdown                | reads, then Continue                                                                                 |                                      |
-| `<Reveal>`              | turns over each card                                                                                 | `<Card title art?>`                  |
-| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                                          | `<Option correct? because?>`         |
-| `<TrueFalse answer>`    | taps True or False                                                                                   | `because` on the block               |
-| `<FillBlank>`           | fills the `<Blank />` with a chip                                                                    | `<Chip correct? because?>`           |
-| `<Sort bins>`           | puts each item in a bin, one at a time                                                               | `<Item bin because>`                 |
-| `<Order>`               | taps the steps into order (written in the right order)                                               | `<Step because?>`                    |
-| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)               | `<Option outcome correct? because?>` |
-| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                                  |                                      |
-| `<SetLights answer>`    | switches a signal head's lamps on to make a signal (`answer="red amber"`)                            |                                      |
-| `<TrafficLights>`       | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, near) |                                      |
-| `<FollowingGapLab>`     | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)  |                                      |
-| `<LightArt show />`     | (inline, anywhere) a signal head with those lamps lit                                                |                                      |
-| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                                             |                                      |
+| Tag                     | The learner...                                                                                          | Parts                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Markdown                | reads, then Continue                                                                                    |                                      |
+| `<Reveal>`              | turns over each card                                                                                    | `<Card title art?>`                  |
+| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                                             | `<Option correct? because?>`         |
+| `<TrueFalse answer>`    | taps True or False                                                                                      | `because` on the block               |
+| `<FillBlank>`           | fills the `<Blank />` with a chip                                                                       | `<Chip correct? because?>`           |
+| `<Sort bins>`           | puts each item in a bin, one at a time                                                                  | `<Item bin because>`                 |
+| `<Order>`               | taps the steps into order (written in the right order)                                                  | `<Step because?>`                    |
+| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                  | `<Option outcome correct? because?>` |
+| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                                     |                                      |
+| `<SetLights answer>`    | switches a signal head's lamps on to make a signal (`answer="red amber"`)                               |                                      |
+| `<TrafficLights>`       | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, near)    |                                      |
+| `<FollowingGapLab>`     | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)     |                                      |
+| `<Hotspot scene>`       | taps a place in a picture (or several, `multiple`)                                                      | `<Spot at correct? because?>`        |
+| `<DeadLights>`          | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`) | `<Option outcome correct? because?>` |
+| `<OvertakeScene line>`  | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)  | `<Option outcome correct? because?>` |
+| `<CrossingScene>`       | decides as someone steps up to a pedestrian crossing, and watches it play out                           | `<Option outcome correct? because?>` |
+| `<LightArt show />`     | (inline, anywhere) a signal head with those lamps lit                                                   |                                      |
+| `<LineArt kind />`      | (inline, anywhere) a stretch of road with one of the painted lines                                      |                                      |
+| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                                                |                                      |
 
 ### The rules (`npm run lessons:check`)
 
@@ -107,7 +148,8 @@ The body is the lesson's blocks, top to bottom:
 - At least 8 blocks ask for an action; no two reading blocks in a row; a
   reading block is at most 60 words (aim for 40).
 - Every wrong answer has a `because`; every scored block has a `why`.
-- Every `<SignArt>` names a real sign; no em dashes.
+- Every `<SignArt>` names a real sign, every `<LineArt>` a real line, every
+  `<Hotspot>` a real picture and its places; no em dashes.
 
 The shape that works: a situation and a guess first, then let the learner
 find the rule, then name it in a line or two, then practise it a few ways,
@@ -122,14 +164,34 @@ the real test asks it, then a one-line wrap-up.
    `app/components/lesson/custom/` and does what it likes. Either way it joins
    the lesson through one hook, `useBlock()` in
    `app/components/lesson/lesson-runtime.tsx`: `complete(score)` once,
-   `setFooter` for the bar at the bottom while it is active, `save(state)` so
-   a reload or a scroll back shows it as it was.
+   `setFooter` for the buttons and feedback under it while it is active,
+   `save(state)` so a reload or a scroll back shows it as it was.
 2. List it in `BLOCK_TYPES` (`app/lib/lesson/block-types.ts`): kit or custom,
    scored or not, its default weight, its part tags, the attributes it needs.
 3. Map its tag (and its parts) in `app/components/lesson/lesson-components.tsx`.
    A test fails if a known tag has no component.
 
 A custom block that a second lesson wants becomes a kit block.
+
+A scene that plays an answer out uses `SceneChoice`
+(`app/components/lesson/custom/scene-choice.tsx`: the options, the
+question, what to play) and moves its cars with `useTracks`
+(`app/components/lesson/custom/use-tracks.ts`): where each one is at each
+second, as plain numbers, run as Web Animations. A timed task (press Go,
+press Overtake) is judged on the same numbers, kept in a tested module
+(`app/lib/lesson/dead-lights.ts`, `app/lib/lesson/overtake.ts`). The
+vehicles and colours are `app/components/lesson/custom/street-art.tsx`.
+
+### A new picture for `<Hotspot>`
+
+1. Add the scene to `app/lib/lesson/hotspot-scenes.ts`: its size, what it
+   shows in words, and each place that can be tapped, as a box in the
+   scene's own units. Keep a box at least 40 units tall: it is a thumb's
+   target on a phone.
+2. Draw it under the same name in
+   `app/components/lesson/kit/hotspot-art.tsx`.
+3. `npm run lessons:check` fails on a lesson naming a scene or a place that
+   is not there.
 
 ## Playing with no connection
 

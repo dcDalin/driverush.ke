@@ -1,5 +1,5 @@
 {
-  "hash": "a85b8a39f9b75ea5",
+  "hash": "76987b5461b76d61",
   "courses": [
     {
       "id": "board",
@@ -1090,25 +1090,67 @@
       "hash": "e21eb2d7e3484948"
     },
     {
-      "id": "road-test-reading-the-road",
+      "id": "lights-are-dead",
       "course": "theory",
       "unit": "reading-the-road",
       "n": 3,
       "position": 3,
+      "kind": "lesson",
+      "title": "The lights are dead",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "1f9284b395839795"
+    },
+    {
+      "id": "keep-left-and-lines",
+      "course": "theory",
+      "unit": "reading-the-road",
+      "n": 4,
+      "position": 4,
+      "kind": "lesson",
+      "title": "Keep left, and the lines that say so",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "c7b01383459e03d6"
+    },
+    {
+      "id": "crossings-and-kerbs",
+      "course": "theory",
+      "unit": "reading-the-road",
+      "n": 5,
+      "position": 5,
+      "kind": "lesson",
+      "title": "Crossings and yellow kerbs",
+      "difficulty": "",
+      "challenge": null,
+      "lesson": null,
+      "revision": 1,
+      "hash": "1f6c655a11acf6e0"
+    },
+    {
+      "id": "road-test-reading-the-road",
+      "course": "theory",
+      "unit": "reading-the-road",
+      "n": 6,
+      "position": 6,
       "kind": "road_test",
       "title": "Road test: Reading the road",
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 2,
-      "hash": "390c917f2a40635e"
+      "revision": 3,
+      "hash": "d1be88ea6f9134a3"
     },
     {
       "id": "stopping-distance",
       "course": "theory",
       "unit": "speed-and-space",
-      "n": 4,
-      "position": 4,
+      "n": 7,
+      "position": 7,
       "kind": "lesson",
       "title": "Stopping distance",
       "difficulty": "",
@@ -1121,8 +1163,8 @@
       "id": "four-second-rule",
       "course": "theory",
       "unit": "speed-and-space",
-      "n": 5,
-      "position": 5,
+      "n": 8,
+      "position": 8,
       "kind": "lesson",
       "title": "The 4-second rule",
       "difficulty": "",
@@ -1135,8 +1177,8 @@
       "id": "road-test-speed-and-space",
       "course": "theory",
       "unit": "speed-and-space",
-      "n": 6,
-      "position": 6,
+      "n": 9,
+      "position": 9,
       "kind": "road_test",
       "title": "Road test: Speed and space",
       "difficulty": "",
@@ -2013,6 +2055,435 @@
       "hash": "bf4ece080ec3"
     },
     {
+      "level": "lights-are-dead",
+      "id": "hook",
+      "position": 1,
+      "type": "DeadLights",
+      "scored": false,
+      "weight": 5,
+      "skills": [],
+      "revision": 1,
+      "hash": "2f34184a409d"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "first-move",
+      "position": 2,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "3d05e7f3b69e"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "read-1",
+      "position": 3,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "79a91bb2c5b6"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "steps",
+      "position": 4,
+      "type": "Order",
+      "scored": true,
+      "weight": 4,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "9e3791ef6fc4"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "go",
+      "position": 5,
+      "type": "DeadLights",
+      "scored": true,
+      "weight": 5,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "60ef249502e0"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "wait-or-go",
+      "position": 6,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "a5970dbf24a3"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "looks-empty",
+      "position": 7,
+      "type": "DeadLights",
+      "scored": true,
+      "weight": 5,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "4134e770a02a"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "officer",
+      "position": 8,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "e0b7a07a42ef"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "not-green",
+      "position": 9,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "51e3a1a829bc"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "mix-amber",
+      "position": 10,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["amber-light"],
+      "revision": 1,
+      "hash": "8902feef7b7a"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "mix-stop",
+      "position": 11,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stop-sign"],
+      "revision": 1,
+      "hash": "bef41435dd20"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "test-blackout",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "9f7009cfc93d"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "read-2",
+      "position": 13,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "b6f009e60b44"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "hook",
+      "position": 1,
+      "type": "OvertakeScene",
+      "scored": false,
+      "weight": 5,
+      "skills": [],
+      "revision": 1,
+      "hash": "d10a3a706978"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "which-side",
+      "position": 2,
+      "type": "Hotspot",
+      "scored": true,
+      "weight": 3,
+      "skills": ["keep-left"],
+      "revision": 1,
+      "hash": "54e66d02fba4"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "yellow-lines",
+      "position": 3,
+      "type": "Reveal",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
+      "revision": 1,
+      "hash": "4f36dffa91f9"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "read-1",
+      "position": 4,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "b872f08ed8ad"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "pass",
+      "position": 5,
+      "type": "OvertakeScene",
+      "scored": true,
+      "weight": 5,
+      "skills": ["centre-line", "safe-overtake"],
+      "revision": 1,
+      "hash": "d241445a8687"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "pass-or-stay",
+      "position": 6,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["centre-line", "safe-overtake"],
+      "revision": 1,
+      "hash": "0c88eb9050a4"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "between-lanes",
+      "position": 7,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["lane-lines"],
+      "revision": 1,
+      "hash": "8888584876a7"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "read-2",
+      "position": 8,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "394d9a95d780"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "which-line",
+      "position": 9,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["lane-lines", "centre-line"],
+      "revision": 1,
+      "hash": "24cd81601e88"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "keep",
+      "position": 10,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["keep-left"],
+      "revision": 1,
+      "hash": "ed6464c9b139"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "mix-dead",
+      "position": 11,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "6f22587b2809"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "test-line",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["centre-line"],
+      "revision": 1,
+      "hash": "fa52375e3e22"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "read-3",
+      "position": 13,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "58588b355531"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "hook",
+      "position": 1,
+      "type": "Hotspot",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 1,
+      "hash": "f94305361804"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "four-noes",
+      "position": 2,
+      "type": "Reveal",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
+      "revision": 1,
+      "hash": "a565625a7e65"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "read-1",
+      "position": 3,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "8aeec5eeef82"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "at-the-kerb",
+      "position": 4,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["yellow-kerb"],
+      "revision": 1,
+      "hash": "fbbda863d0fe"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "child",
+      "position": 5,
+      "type": "CrossingScene",
+      "scored": true,
+      "weight": 4,
+      "skills": ["pedestrian-crossing"],
+      "revision": 1,
+      "hash": "f40e1eac30ac"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "read-2",
+      "position": 6,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "fd7ccc857824"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "queue",
+      "position": 7,
+      "type": "Hotspot",
+      "scored": true,
+      "weight": 3,
+      "skills": ["pedestrian-crossing", "keep-left"],
+      "revision": 1,
+      "hash": "4bf1cf0fa97f"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "marshal",
+      "position": 8,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["pedestrian-crossing"],
+      "revision": 1,
+      "hash": "bfe7be308737"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "not-here",
+      "position": 9,
+      "type": "Hotspot",
+      "scored": true,
+      "weight": 3,
+      "skills": ["yellow-kerb", "pedestrian-crossing"],
+      "revision": 1,
+      "hash": "98994081772a"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "fourth",
+      "position": 10,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["yellow-kerb"],
+      "revision": 1,
+      "hash": "25293a289557"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "mix-line",
+      "position": 11,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["centre-line", "safe-overtake"],
+      "revision": 1,
+      "hash": "a9d1d1e7a73f"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "test-kerb",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["yellow-kerb"],
+      "revision": 1,
+      "hash": "743898d7061a"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "read-3",
+      "position": 13,
+      "type": "Read",
+      "scored": false,
+      "weight": 1,
+      "skills": [],
+      "revision": 1,
+      "hash": "a5fa47e1ac29"
+    },
+    {
       "level": "stopping-distance",
       "id": "hook",
       "position": 1,
@@ -2355,6 +2826,41 @@
     {
       "id": "amber-light",
       "title": "What to do when the light turns amber",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "dead-lights",
+      "title": "When the traffic lights are not working",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "keep-left",
+      "title": "Keeping left unless overtaking",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "centre-line",
+      "title": "The yellow line down the middle",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "lane-lines",
+      "title": "The white lines between lanes",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "safe-overtake",
+      "title": "Overtaking only when the line and the road allow",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "yellow-kerb",
+      "title": "What a yellow kerb forbids",
+      "unit": "reading-the-road"
+    },
+    {
+      "id": "pedestrian-crossing",
+      "title": "Stopping for people at a crossing",
       "unit": "reading-the-road"
     },
     {

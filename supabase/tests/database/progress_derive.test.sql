@@ -152,7 +152,8 @@ select pg_temp.send(pg_temp.p('eve'), jsonb_build_array(
 select is((select levels_done from pg_temp.summary(pg_temp.p('eve'))), 2,
   'one driving pass is two levels done: its level and the warm-up (anyone who passed has had a first drive)');
 select is((select readiness from pg_temp.summary(pg_temp.p('eve'))),
-  round((1 + 2.0 / 3) / (select count(*) from public.catalog_levels where retired_at is null and kind <> 'mock') * 100)::smallint,
+  -- Over the board's own levels: the theory course's lessons are not in it.
+  round((1 + 2.0 / 3) / (select count(*) from public.catalog_levels where course_id = 'board' and retired_at is null and kind <> 'mock') * 100)::smallint,
   'readiness counts a drive by its stars out of 3 and every other level in full');
 select is((select next_level_id from pg_temp.summary(pg_temp.p('eve'))),
   (select id from public.catalog_levels where course_id = 'board' and retired_at is null and kind <> 'mock' and id <> 'first-drive' order by position limit 1),
