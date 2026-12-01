@@ -14,3 +14,4 @@ package-lock.json
 
 # Built from supabase/functions/_shared/emails by npm run emails:build
 supabase/templates/
+app/components/lesson/lottie

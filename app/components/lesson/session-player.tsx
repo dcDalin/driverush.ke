@@ -13,7 +13,6 @@
 import * as React from "react";
 import { Link } from "react-router";
 
-import { CelebrationConfetti } from "~/components/brand/celebration-confetti";
 import { Icon } from "~/components/brand/icon";
 import { RefreshIcon } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
@@ -55,6 +54,7 @@ import { ChapterPlate } from "./chapter-plate";
 import { preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
 import { LessonScopeContext } from "./lesson-runtime";
+import { LottieMoment } from "./lottie-moment";
 
 export type SessionKind = "review" | "mistakes" | "road_test";
 
@@ -378,18 +378,18 @@ function RoadTestDone({
   const misses = summary.total - summary.right;
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
-      {summary.firstPass ? (
-        <CelebrationConfetti
-          className="pointer-events-none absolute inset-x-0 top-1/4"
-          bursts={3}
-        />
-      ) : null}
       <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
         <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
           Chapter {chapter.n}: road test
         </p>
         {summary.passed ? (
           <>
+            {/* A pass is a medal: it lands, its tick draws, confetti
+                follows (`scripts/build-celebrations.mjs`). */}
+            <LottieMoment
+              name="medal"
+              className="-my-8 aspect-square w-full max-w-[15rem]"
+            />
             <ChapterPlate n={chapter.n} size="lg" className="dr-pop" />
             <h1 className="m-0 font-display text-[32px] leading-tight font-semibold text-ink">
               Passed: {summary.right} of {summary.total}

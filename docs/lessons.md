@@ -90,6 +90,26 @@ switch on the top bar; the buzz does not. Android buzzes through the
 vibration API; an iPhone, which has none, ticks through a hidden switch
 control (`buzz` in `app/lib/sounds.ts`).
 
+### Celebrations
+
+Three moments are Lottie animations, played once (`lottie-moment.tsx`):
+the stars a lesson earns on its end card (they land one by one, each with
+a ring and sparks, and the last sets off confetti), the medal of a road
+test passed, and the confetti of a chapter finished on the road. They are
+written in code by `npm run build:celebrations` into
+`app/components/lesson/lottie/` (0.5 to 5 KB each, compressed), to the
+rules of Diffusion Studio's text-to-lottie skill
+(github.com/diffusionstudio/lottie): 60 frames a second, play once and
+settle on a pose that can stay, a burst tied to the beat it celebrates,
+pieces offset from each other, shapes only. `/tools/celebrations` plays
+them and holds them at a frame (`?frame=60`); check the first, a middle
+and the last frame after changing one.
+
+The player is lottie-web's light build (SVG, about 45 KB compressed).
+Neither it nor a file is part of a lesson's download: both come as the
+last block of a lesson is reached. Until they arrive the plain stars
+stand in; with reduced motion a celebration shows the pose it ends on.
+
 ### What a lesson downloads
 
 A lesson page fetches the player, the plain question blocks, and then only

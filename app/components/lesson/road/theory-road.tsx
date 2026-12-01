@@ -31,7 +31,6 @@ import "./theory-road.css";
 import * as React from "react";
 import { Link } from "react-router";
 
-import { CelebrationConfetti } from "~/components/brand/celebration-confetti";
 import { Icon } from "~/components/brand/icon";
 import {
   CheckIcon,
@@ -48,6 +47,7 @@ import {
   TAR,
 } from "~/components/lesson/custom/street-art";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
+import { LottieMoment } from "~/components/lesson/lottie-moment";
 import { Button } from "~/components/ui/button";
 import {
   Popover,
@@ -227,11 +227,13 @@ export function TheoryRoad({
       style={{ aspectRatio: `${ROAD.width} / ${road.height}` }}
     >
       {party ? (
-        <CelebrationConfetti
-          key={party}
-          className="pointer-events-none fixed inset-0 z-40"
-          bursts={3}
-        />
+        <div className="pointer-events-none fixed inset-0 z-40 grid place-items-center">
+          <LottieMoment
+            key={party}
+            name="chapter"
+            className="aspect-square w-[min(100vw,30rem)]"
+          />
+        </div>
       ) : null}
 
       <svg

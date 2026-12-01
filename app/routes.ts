@@ -292,6 +292,7 @@ export default [
       route("share", "routes/tools/share.tsx"),
       route("board-network", "routes/tools/board-network.tsx"),
       route("lessons", "routes/tools/lessons.tsx"),
+      route("celebrations", "routes/tools/celebrations.tsx"),
       route("sponsor", "routes/tools/sponsor.tsx"),
     ]),
     // Outside the dashboard layout on purpose: `?card=<id>` must render the

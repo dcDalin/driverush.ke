@@ -45,6 +45,7 @@ import { PlayerFrame, useBlockRunner } from "./block-runner";
 import { feel } from "./feel";
 import { lessonReady, preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
+import { LottieMoment, warmMoment } from "./lottie-moment";
 
 export type LessonPlayerProps = {
   lessonId: string;
@@ -85,13 +86,6 @@ export function LessonPlayer(props: LessonPlayerProps) {
   if (!mounted || !ready) return <LoadingPanel label="Opening the lesson" />;
   return <Player {...props} />;
 }
-
-/** The end card's confetti, fetched when a lesson is finished. */
-const CelebrationConfetti = React.lazy(() =>
-  import("~/components/brand/celebration-confetti").then((m) => ({
-    default: m.CelebrationConfetti,
-  })),
-);
 
 type Finished = {
   stars: number;
@@ -168,6 +162,14 @@ function Player({
     },
   });
 
+  // The end card's celebration is fetched as the lesson's last block is
+  // reached, so the stars land the moment the card shows.
+  const nearEnd = runner.cursor >= blocks.length - 2;
+  React.useEffect(() => {
+    if (!nearEnd || preview) return;
+    for (const n of [1, 2, 3] as const) warmMoment(`stars-${n}`);
+  }, [nearEnd, preview]);
+
   if (finished) {
     return (
       <LessonDone
@@ -237,13 +239,6 @@ function LessonDone({
   const rest = seconds % 60;
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
-      {/* Every finished lesson is celebrated, a perfect one for longer. */}
-      <React.Suspense fallback={null}>
-        <CelebrationConfetti
-          className="pointer-events-none absolute inset-x-0 top-1/4"
-          bursts={score === 100 ? 3 : 1}
-        />
-      </React.Suspense>
       <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
         <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
           Lesson done
@@ -251,26 +246,30 @@ function LessonDone({
         <h1 className="m-0 font-display text-[32px] leading-tight font-semibold text-ink">
           {title}
         </h1>
-        <div
-          className="flex gap-3"
-          role="img"
-          aria-label={`${stars} of 3 stars`}
-        >
-          {[1, 2, 3].map((n) => (
-            <span
-              key={n}
-              className={cn(
-                "dr-pop grid size-16 place-items-center rounded-full",
-                n <= stars
-                  ? "bg-kenya-gold text-kenya-gold-foreground"
-                  : "bg-state-todo text-ink-2",
-              )}
-              style={{ animationDelay: `${n * 140}ms` }}
-            >
-              <Icon icon={StarIcon} size={30} />
-            </span>
-          ))}
-        </div>
+        {/* The stars land one by one, each with its burst, and the last
+            sets off the confetti (`scripts/build-celebrations.mjs`). */}
+        <LottieMoment
+          name={`stars-${Math.max(0, Math.min(3, stars)) as 0 | 1 | 2 | 3}`}
+          label={`${stars} of 3 stars`}
+          className="-my-6 aspect-[360/220] w-full max-w-[22rem]"
+          fallback={
+            <div className="absolute inset-0 flex items-center justify-center gap-3">
+              {[1, 2, 3].map((n) => (
+                <span
+                  key={n}
+                  className={cn(
+                    "grid size-16 place-items-center rounded-full",
+                    n <= stars
+                      ? "bg-kenya-gold text-kenya-gold-foreground"
+                      : "bg-state-todo text-ink-2",
+                  )}
+                >
+                  <Icon icon={StarIcon} size={30} />
+                </span>
+              ))}
+            </div>
+          }
+        />
         <dl className="m-0 grid w-full grid-cols-3 gap-3">
           <Stat label="Score" value={`${score}%`} />
           <Stat
