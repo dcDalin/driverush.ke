@@ -33,7 +33,7 @@ git.
 1. Add the lesson to its chapter in `app/content/theory/course.ts`: an `id`
    (what progress is saved under; never change it once shipped), a title,
    and its file.
-2. Write the file. Start from one of the two pilot lessons.
+2. Write the file. Start from one of the written lessons.
 3. `npm run dev` (or the `dev-theory` launch config), open `/tools/lessons`
    and pick it: every block is open with the answer marked, and the preview
    follows each save.
@@ -84,18 +84,22 @@ The body is the lesson's blocks, top to bottom:
 
 ### The blocks
 
-| Tag                     | The learner...                                                                         | Parts                                |
-| ----------------------- | -------------------------------------------------------------------------------------- | ------------------------------------ |
-| Markdown                | reads, then Continue                                                                   |                                      |
-| `<Reveal>`              | turns over each card                                                                   | `<Card title art?>`                  |
-| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                            | `<Option correct? because?>`         |
-| `<TrueFalse answer>`    | taps True or False                                                                     | `because` on the block               |
-| `<FillBlank>`           | fills the `<Blank />` with a chip                                                      | `<Chip correct? because?>`           |
-| `<Sort bins>`           | puts each item in a bin, one at a time                                                 | `<Item bin because>`                 |
-| `<Order>`               | taps the steps into order (written in the right order)                                 | `<Step because?>`                    |
-| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap) | `<Option outcome correct? because?>` |
-| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                    |                                      |
-| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                               |                                      |
+| Tag                     | The learner...                                                                                       | Parts                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Markdown                | reads, then Continue                                                                                 |                                      |
+| `<Reveal>`              | turns over each card                                                                                 | `<Card title art?>`                  |
+| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                                          | `<Option correct? because?>`         |
+| `<TrueFalse answer>`    | taps True or False                                                                                   | `because` on the block               |
+| `<FillBlank>`           | fills the `<Blank />` with a chip                                                                    | `<Chip correct? because?>`           |
+| `<Sort bins>`           | puts each item in a bin, one at a time                                                               | `<Item bin because>`                 |
+| `<Order>`               | taps the steps into order (written in the right order)                                               | `<Step because?>`                    |
+| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)               | `<Option outcome correct? because?>` |
+| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                                  |                                      |
+| `<SetLights answer>`    | switches a signal head's lamps on to make a signal (`answer="red amber"`)                            |                                      |
+| `<TrafficLights>`       | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, near) |                                      |
+| `<FollowingGapLab>`     | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)  |                                      |
+| `<LightArt show />`     | (inline, anywhere) a signal head with those lamps lit                                                |                                      |
+| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                                             |                                      |
 
 ### The rules (`npm run lessons:check`)
 
@@ -126,6 +130,31 @@ the real test asks it, then a one-line wrap-up.
    A test fails if a known tag has no component.
 
 A custom block that a second lesson wants becomes a kit block.
+
+## Playing with no connection
+
+Lessons are code, and what a learner does is kept on the phone (the `theory`
+store, the events' outbox) until the phone is back online. So a lesson needs
+the network once, for its files. Guide to the worker: `public/sw.js`.
+
+- **Saved once, when the course is first opened.** The build writes
+  `sw-theory.json` (`vite.config.ts`): every built file the course needs, a
+  lesson's own chunk included. `/theory` asks the service worker to save
+  them (`app/lib/lesson/theory-offline.ts`), with the course's routes, and
+  then says "Saved on this phone". Nothing is downloaded for a learner who
+  never opens the course, or on a phone saving data.
+- **No trip to the server on a move.** Every theory route has a
+  `clientLoader` that works its data out from code (the outline, the
+  lesson's chunk), the same function the server's `loader` runs for a first
+  visit. So a lesson never opened still opens offline.
+- **The next lesson is fetched ahead**: the stop Continue opens when the
+  page is idle, any other as a finger lands on it (`warmLesson`). Not on
+  data saver or 2G.
+- **A lesson that is not saved** (data saver, a first visit offline) says so
+  (`lesson-not-saved.tsx`), in place of the app's "road closed".
+
+Checked by hand on a production build: open `/theory`, stop the server,
+reload, open a lesson never opened before.
 
 ## Progress, schools and the pass
 

@@ -31,6 +31,7 @@ import {
 import { roadTestId, type TheoryChapter } from "~/content/theory/course";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import type { Stop } from "~/lib/lesson/course-progress";
+import { warmLesson } from "~/lib/lesson/lesson-modules";
 import { layoutRoad, poseAtStop, ROAD } from "~/lib/lesson/road";
 import {
   FREE_CHAPTERS,
@@ -398,11 +399,19 @@ function StopNode({
   const done = stop.state === "done";
   const title = stop.kind === "lesson" ? stop.lesson.title : "Road test";
 
+  const warm =
+    stop.kind === "lesson" ? () => warmLesson(stop.lesson.file) : undefined;
+
   return (
     <>
       <Link
         prefetch={linkPrefetch()}
         to={stop.href}
+        // The route's code comes with `prefetch`; the lesson's own chunk
+        // is asked for here, as the finger lands.
+        onPointerEnter={warm}
+        onFocus={warm}
+        onTouchStart={warm}
         aria-label={`${title}${done ? ", done" : ""}${walled ? ", needs a pass" : ""}`}
         aria-current={next ? "step" : undefined}
         data-state={done ? "done" : next ? "next" : "todo"}

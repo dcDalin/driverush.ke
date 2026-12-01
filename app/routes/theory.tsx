@@ -6,11 +6,13 @@
  * runs under Continue and the practice cards; on a wide screen it runs
  * beside them, and they stay in view. Behind `VITE_THEORY`.
  */
+import * as React from "react";
 import { data, Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
 import { PlayIcon } from "~/components/brand/icons";
 import { SiteNav } from "~/components/brand/site-nav";
+import { OfflineNote } from "~/components/lesson/offline-note";
 import { PracticeCards } from "~/components/lesson/practice-cards";
 import { ProgressRing } from "~/components/lesson/road/progress-ring";
 import { SchoolCarCard } from "~/components/lesson/road/school-car-card";
@@ -18,6 +20,7 @@ import { TheoryRoad } from "~/components/lesson/road/theory-road";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { useVisitSponsor } from "~/lib/board/sponsor-visit";
+import { warmLesson } from "~/lib/lesson/lesson-modules";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -25,6 +28,15 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import type { Route } from "./+types/theory";
 
 export function loader() {
+  if (!theoryOn()) throw data("Not found", { status: 404 });
+  return null;
+}
+
+/**
+ * The page is the course's outline (code) and the learner's own progress
+ * (on the phone): a move here asks the server nothing.
+ */
+export function clientLoader() {
   if (!theoryOn()) throw data("Not found", { status: 404 });
   return null;
 }
@@ -39,6 +51,16 @@ export function meta(_: Route.MetaArgs) {
 export default function TheoryPage() {
   const { ready, stops, next, done, total } = useTheoryProgress();
   const sponsor = useVisitSponsor();
+
+  // The stop Continue opens is the likely next tap: have its lesson here.
+  const nextFile = next?.kind === "lesson" ? next.lesson.file : undefined;
+  React.useEffect(() => {
+    if (!nextFile) return;
+    const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 600));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    const handle = idle(() => warmLesson(nextFile));
+    return () => cancel(handle);
+  }, [nextFile]);
 
   return (
     <>
@@ -67,6 +89,7 @@ export default function TheoryPage() {
               chapters={THEORY_COURSE.chapters.length}
             />
           </div>
+          <OfflineNote className="mt-3" />
           {next ? (
             <Button
               asChild

@@ -8,6 +8,7 @@ import * as React from "react";
 import { data } from "react-router";
 
 import { LoadingPanel } from "~/components/brand/traffic-loader";
+import { LessonNotSaved } from "~/components/lesson/lesson-not-saved";
 import { LessonPlayer } from "~/components/lesson/lesson-player";
 import { LessonWall } from "~/components/lesson/lesson-wall";
 import {
@@ -46,7 +47,19 @@ function nextOnRoad(
   };
 }
 
-export async function loader({ params, url }: Route.LoaderArgs) {
+/**
+ * Everything the page needs comes from code: the course's outline and the
+ * lesson's own chunk. So the server and the phone work it out the same way,
+ * and a move to a lesson asks the server nothing (with the chunk saved, it
+ * opens with no connection).
+ */
+async function lessonData({
+  params,
+  url,
+}: {
+  params: { chapter?: string; lesson?: string };
+  url: URL;
+}) {
   const preview = url.searchParams.get("preview") === "1";
   const place = findLesson(params.chapter, params.lesson);
   if (!place || (!theoryOn() && !preview)) {
@@ -67,17 +80,24 @@ export async function loader({ params, url }: Route.LoaderArgs) {
   };
 }
 
-/** On a move from another page: the lesson's chunk arrives with its data. */
-export async function clientLoader({
-  params,
-  serverLoader,
-}: Route.ClientLoaderArgs) {
-  const place = findLesson(params.chapter, params.lesson);
-  const [loaded] = await Promise.all([
-    serverLoader(),
-    place ? loadLesson(place.lesson.file) : undefined,
-  ]);
-  return loaded;
+export function loader({ params, url }: Route.LoaderArgs) {
+  return lessonData({ params, url });
+}
+
+/** On a move from another page: worked out on the phone, no server. */
+export function clientLoader({ params, url }: Route.ClientLoaderArgs) {
+  return lessonData({ params, url });
+}
+
+/**
+ * With no connection, a lesson whose chunk was never saved cannot open:
+ * say so, rather than the app's "road closed". Anything else is the root's.
+ */
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return <LessonNotSaved />;
+  }
+  throw error;
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {

@@ -13,12 +13,21 @@ import { theoryOn } from "~/lib/lesson/theory-flag";
 
 import type { Route } from "./+types/theory-session";
 
-export function loader({ url }: Route.LoaderArgs) {
+function sessionData(url: URL) {
   if (!theoryOn()) throw data("Not found", { status: 404 });
   const kind: SessionKind = url.pathname.endsWith("/mistakes")
     ? "mistakes"
     : "review";
   return { kind };
+}
+
+export function loader({ url }: Route.LoaderArgs) {
+  return sessionData(url);
+}
+
+/** On a move from another page: worked out on the phone, no server. */
+export function clientLoader({ url }: Route.ClientLoaderArgs) {
+  return sessionData(url);
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {

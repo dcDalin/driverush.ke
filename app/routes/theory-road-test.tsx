@@ -14,8 +14,8 @@ import { FREE_CHAPTERS, useLessonWall } from "~/lib/lesson/theory-paywall";
 
 import type { Route } from "./+types/theory-road-test";
 
-export function loader({ params }: Route.LoaderArgs) {
-  const chapter = chapterById(params.chapter);
+function roadTestData(chapterId: string | undefined) {
+  const chapter = chapterById(chapterId);
   if (!theoryOn() || !chapter) throw data("Not found", { status: 404 });
   return {
     chapterId: chapter.id,
@@ -23,6 +23,15 @@ export function loader({ params }: Route.LoaderArgs) {
     free: chapter.n <= FREE_CHAPTERS,
     level: roadTestId(chapter),
   };
+}
+
+export function loader({ params }: Route.LoaderArgs) {
+  return roadTestData(params.chapter);
+}
+
+/** On a move from another page: worked out on the phone, no server. */
+export function clientLoader({ params }: Route.ClientLoaderArgs) {
+  return roadTestData(params.chapter);
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {

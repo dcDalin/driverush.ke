@@ -15,6 +15,10 @@
  *    very next visit. A page never opened shows `/offline.html`.
  *  - Other files of ours (the board's cars, pictures, sounds) are served from
  *    the cache and refreshed in the background.
+ *  - The theory course is saved the first time a learner opens it: every
+ *    lesson, the player and the course's pages (`saveTheory`), so any lesson
+ *    plays with no connection, opened before or not. Nothing of it is
+ *    downloaded for a learner who never opens the course.
  *  - Driving schools' logos and liveries come from Supabase Storage
  *    (school-media). Their paths are named by content and never change, so
  *    once fetched they are served from the cache; a phone keeps every school
@@ -81,6 +85,11 @@ const BOARD_FILES = [
 ];
 /** Every built file the game needs, lazy ones too. Written by `vite.config.ts`. */
 const GAME_LIST = "/sw-board.json";
+/** Every built file the theory course needs: its pages, player and lessons. */
+const THEORY_LIST = "/sw-theory.json";
+const THEORY_PAGE = "/theory";
+/** Where the course's routes are kept, per build (a cache key, not a page). */
+const THEORY_ROUTES = "/sw-theory-routes";
 
 /** The built files a page's HTML loads first: its scripts and stylesheets. */
 function assetsIn(html) {
@@ -192,8 +201,99 @@ async function refresh() {
   }
 }
 
+/** A list of built files (`sw-*.json`), or null (a dev build, no network). */
+async function fetchList(url) {
+  try {
+    const response = await fetch(url, { cache: "no-cache" });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The theory course, saved for offline. The course page asks for this each
+ * time it opens (`app/lib/lesson/theory-offline.ts`):
+ *
+ *  - the files: every lesson's own chunk, the player and the course's
+ *    pages' code. Only the ones not saved yet are fetched, a few at a time;
+ *  - the course page itself;
+ *  - the routes: what the app asks the server before moving to a page it
+ *    has not loaded. Kept per build, so a lesson never opened still opens.
+ *
+ * Answers the page with how it went, so it can say "saved on this phone".
+ * Old builds' lesson files are not thrown away: a saved page of an old build
+ * still needs them.
+ */
+async function saveTheory({ version, paths }) {
+  const list = await fetchList(THEORY_LIST);
+  if (!list) return false;
+  const files = await caches.open(FILES);
+  const missing = [];
+  for (const url of list) {
+    if (!(await caches.match(url))) missing.push(url);
+  }
+  let failed = 0;
+  for (let i = 0; i < missing.length; i += 6) {
+    const results = await Promise.allSettled(
+      missing.slice(i, i + 6).map(async (url) => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(String(response.status));
+        await files.put(url, response);
+      }),
+    );
+    failed += results.filter((r) => r.status === "rejected").length;
+  }
+  if (failed > 0) return false;
+
+  const pages = await caches.open(PAGES);
+  try {
+    await save(PAGES, THEORY_PAGE);
+  } catch {
+    // Kept from an earlier visit, or saved when it is next opened.
+  }
+  if (version && Array.isArray(paths) && paths.length > 0) {
+    const query = new URLSearchParams({
+      paths: paths.slice().sort().join(","),
+      version,
+    });
+    const response = await fetch(`/__manifest?${query}`);
+    if (!response.ok || response.status === 204) return false;
+    await pages.put(`${THEORY_ROUTES}?version=${version}`, response);
+  }
+  await pages.put(
+    THEORY_LIST,
+    new Response(JSON.stringify(list), {
+      headers: { "content-type": "application/json" },
+    }),
+  );
+  return true;
+}
+
+/** After a deploy: the new build's lessons, for a learner who has the course. */
+async function refreshTheory() {
+  if (lite()) return;
+  if (!(await caches.match(THEORY_LIST, { cacheName: PAGES }))) return;
+  await saveTheory({});
+}
+
 self.addEventListener("message", (event) => {
-  if (event.data === "refresh") event.waitUntil(refresh().catch(() => {}));
+  if (event.data === "refresh") {
+    event.waitUntil(
+      Promise.allSettled([refresh(), refreshTheory()]).catch(() => {}),
+    );
+    return;
+  }
+  if (event.data?.type === "theory") {
+    event.waitUntil(
+      (async () => {
+        const saved = lite()
+          ? false
+          : await saveTheory(event.data).catch(() => false);
+        event.source?.postMessage({ type: "theory-saved", saved });
+      })(),
+    );
+  }
 });
 
 self.addEventListener("install", (event) => {
@@ -324,6 +424,22 @@ async function routes(request) {
   } catch {
     const hit = await caches.match(request);
     if (hit) return hit;
+    // A move inside the saved theory course: its routes were kept whole for
+    // this build (`saveTheory`), so any of its pages can be answered. Only
+    // when every page asked about is the course's: answering for another
+    // page would tell the app that page does not exist.
+    const asked = new URL(request.url).searchParams;
+    const paths = (asked.get("paths") ?? "").split(",").filter(Boolean);
+    if (
+      paths.length > 0 &&
+      paths.every((p) => p === THEORY_PAGE || p.startsWith(`${THEORY_PAGE}/`))
+    ) {
+      const kept = await caches.match(
+        `${THEORY_ROUTES}?version=${asked.get("version")}`,
+        { cacheName: PAGES },
+      );
+      if (kept) return kept;
+    }
     return new Response(null, {
       status: 204,
       headers: { "X-Remix-Reload-Document": "true" },
@@ -362,8 +478,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request));
     return;
   }
-  // Only this worker reads the game's list, and it keeps its own copy.
-  if (url.pathname === GAME_LIST) return;
+  // Only this worker reads the offline lists, and it keeps its own copies.
+  if (url.pathname === GAME_LIST || url.pathname === THEORY_LIST) return;
   if (url.pathname === "/__manifest") {
     event.respondWith(routes(request));
     return;
