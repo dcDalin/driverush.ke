@@ -26,6 +26,7 @@ import {
   type TheoryChapter,
 } from "~/content/theory/course";
 import { skillById } from "~/content/theory/skills";
+import { analytics } from "~/lib/analytics";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
@@ -261,6 +262,13 @@ function SessionRun({
           roadTestPassed(roadTestId(chapter), right.current, items.length);
         }
         road = { passed, firstPass: passed && !before };
+        analytics.theoryRoadTestFinished({
+          chapter: chapter.id,
+          passed,
+          first_pass: passed && !before,
+          right: right.current,
+          total: items.length,
+        });
       }
       setSummary({
         right: right.current,

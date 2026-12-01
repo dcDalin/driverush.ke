@@ -36,9 +36,12 @@ const COURSE_UNITS = UNITS.filter((unit) => unit.id !== "mock");
 
 export function HomeHero({
   greeting = true,
+  lessonsDone = 0,
 }: {
   /** The "Welcome back" header (off when the theory section above has it). */
   greeting?: boolean;
+  /** Theory lessons finished, for what the account row says is saved. */
+  lessonsDone?: number;
 } = {}) {
   const { href, label, detail, done, ready, next } = useCourseStart();
   const session = useSession();
@@ -136,7 +139,7 @@ export function HomeHero({
             </div>
           </>
         )}
-        {started && <HomeAccount levelsDone={done} />}
+        {started && <HomeAccount levelsDone={done} lessonsDone={lessonsDone} />}
         {/* One task a day, the same for everyone, and the streak it keeps.
             A quiet row: Continue stays the one button. */}
         <DailyDriveRow surface="home" />

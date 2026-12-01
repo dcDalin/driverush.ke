@@ -18,6 +18,7 @@ and the house rules for code.
 | Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                  |
 | Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                    |
 | Writing or adding a theory lesson       | [lessons.md](lessons.md)                                                                                                                      |
+| Changing the home page                  | [home.md](home.md)                                                                                                                            |
 | Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                      |
 | Who did what in a school                | [audit.md](audit.md)                                                                                                                          |
 | The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
@@ -36,6 +37,7 @@ and the house rules for code.
 | [analytics.md](analytics.md)             | Reference | PostHog and Google Analytics: events, properties, dashboards                         |
 | [progress.md](progress.md)               | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read |
 | [lessons.md](lessons.md)                 | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block    |
+| [home.md](home.md)                       | Guide     | The home page: a first visit's one question and button, a learner's Continue, why    |
 | [audit.md](audit.md)                     | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action         |
 | [notifications.md](notifications.md)     | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link  |
 | [testing.md](testing.md)                 | Guide     | Who is tested end to end, the matrix, and watching a test live (teaching mode)       |

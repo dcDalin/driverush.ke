@@ -387,16 +387,17 @@ first pass.
 
 ## The course on home
 
-With theory on (owner, 2026-12-01):
+With theory on. The page itself, and why it is built the way it is, are
+in `docs/home.md`; in short:
 
-- **A first visit** shows the three courses as equals, each with its Start:
-  theory, the Model Town Board and the road signs
-  (`app/components/home/home-courses.tsx`).
-- **A learner who has begun theory** gets their theory first: Continue (the
-  next stop), lessons done, the chapter they are in drawn as its road, and
-  Review and Mistakes (`home-theory.tsx`); the board's card and the signs
-  follow. A learner who has only played the board keeps it first, with
-  theory offered under it.
+- **A first visit** is a landing page with one thing to do: the first
+  question of lesson 1, playable where the visitor lands, and one button on
+  from it (`app/components/home/home-landing.tsx`). The answer is carried
+  into the lesson (`app/lib/lesson/home-demo.ts`).
+- **A learner who has begun** gets one Continue, in the course they are in
+  the middle of: theory's road (`home-theory.tsx`), or the board's card for
+  a learner who has only played the board. The other courses are tiles
+  under it, saying how far they are (`home-your-courses.tsx`).
 - **The road** (`app/components/lesson/road/theory-road.tsx`) is the course
   seen from above, in the Model Town Board's own paint: black tar with
   yellow edges and a broken white centre line on the board's green, each

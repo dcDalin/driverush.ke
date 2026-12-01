@@ -22,6 +22,7 @@ import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, StarIcon } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
+import { analytics } from "~/lib/analytics";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
 import { pickMistakes } from "~/lib/lesson/review";
@@ -124,6 +125,7 @@ function Player({
     if (preview || activeAttempt(store(), lessonId)) return;
     store().start(lessonId);
     lessonStarted(lessonId);
+    analytics.theoryLessonStarted({ lesson: lessonId, from: "lesson" });
   }, [preview, lessonId, store]);
   // A copy merged in from another phone waits until the lesson closes.
   React.useEffect(() => lessonOpened(), []);
@@ -152,7 +154,15 @@ function Player({
       const result = preview
         ? { stars: 0, score: 0, seconds: 0 }
         : store().finish(lessonId, blocks);
-      if (!preview) lessonFinished(lessonId);
+      if (!preview) {
+        lessonFinished(lessonId);
+        analytics.theoryLessonCompleted({
+          lesson: lessonId,
+          stars: result.stars,
+          score: Math.round(result.score),
+          seconds: result.seconds,
+        });
+      }
       setFinished({
         ...result,
         streak: preview ? null : (bumpPracticeStreak()?.days ?? null),
@@ -180,6 +190,7 @@ function Player({
         onAgain={() => {
           store().restart(lessonId);
           lessonStarted(lessonId);
+          analytics.theoryLessonStarted({ lesson: lessonId, from: "again" });
           runner.reset();
           setFinished(null);
         }}

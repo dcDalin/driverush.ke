@@ -35,12 +35,29 @@ const DATE = new Intl.DateTimeFormat("en-KE", {
 const row =
   "flex min-h-16 items-center gap-3 rounded-lg border border-ink/25 bg-surface px-4 py-3 text-ink";
 
-export function HomeAccount({ levelsDone }: { levelsDone: number }) {
+/** "2 levels and 1 lesson", for what is saved on this phone. */
+function savedCount(levels: number, lessons: number): string {
+  const parts = [
+    levels > 0 ? `${levels} ${levels === 1 ? "level" : "levels"}` : null,
+    lessons > 0 ? `${lessons} ${lessons === 1 ? "lesson" : "lessons"}` : null,
+  ].filter(Boolean);
+  return parts.join(" and ");
+}
+
+export function HomeAccount({
+  levelsDone,
+  lessonsDone = 0,
+}: {
+  levelsDone: number;
+  /** Theory lessons finished (with theory on). */
+  lessonsDone?: number;
+}) {
+  const earned = levelsDone + lessonsDone;
   const session = useSession();
   const entitlement = useEntitlement();
   const show = useSignInSheet((s) => s.show);
 
-  if (session.status === "signed-out" && levelsDone > 0) {
+  if (session.status === "signed-out" && earned > 0) {
     return (
       <div className={row}>
         <span className="min-w-0 flex-1">
@@ -48,9 +65,9 @@ export function HomeAccount({ levelsDone }: { levelsDone: number }) {
             Keep your progress
           </span>
           <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-2">
-            {levelsDone} {levelsDone === 1 ? "level is" : "levels are"} saved on
-            this phone only. Sign in and{" "}
-            {levelsDone === 1 ? "it follows" : "they follow"} you to any phone.
+            {savedCount(levelsDone, lessonsDone)} {earned === 1 ? "is" : "are"}{" "}
+            saved on this phone only. Sign in and{" "}
+            {earned === 1 ? "it follows" : "they follow"} you to any phone.
           </span>
         </span>
         <Button

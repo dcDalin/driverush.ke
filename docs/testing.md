@@ -94,11 +94,16 @@ runs on a phone's screen.
 
 ### Guest (no account)
 
-| Journey                                                                        | Spec                                         | Phone |
-| ------------------------------------------------------------------------------ | -------------------------------------------- | ----- |
-| Practice lasts the visit and is gone on the next                               | `e2e/specs/progress.spec.ts`                 | yes   |
-| Dashboards, the console and `/pass` ask them to sign in; level 17 needs a pass | `e2e/specs/personas/guest-and-gates.spec.ts` |       |
-| A school not ready (no profile, or being set up) is not public                 | `e2e/specs/personas/guest-and-gates.spec.ts` |       |
+| Journey                                                                                 | Spec                                         | Phone |
+| --------------------------------------------------------------------------------------- | -------------------------------------------- | ----- |
+| Practice lasts the visit and is gone on the next                                        | `e2e/specs/progress.spec.ts`                 | yes   |
+| A first visit answers home's opening question; lesson 1 opens at its second (theory on) | `e2e/specs/landing.spec.ts`                  | yes   |
+| The three courses are tiles under it, each a way in (theory on)                         | `e2e/specs/landing.spec.ts`                  | yes   |
+| Dashboards, the console and `/pass` ask them to sign in; level 17 needs a pass          | `e2e/specs/personas/guest-and-gates.spec.ts` |       |
+| A school not ready (no profile, or being set up) is not public                          | `e2e/specs/personas/guest-and-gates.spec.ts` |       |
+
+The two landing journeys need a build with theory on (`VITE_THEORY=on`);
+on any other they skip themselves, since the home page is then the board's.
 
 ### Learner
 

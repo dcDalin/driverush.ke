@@ -15,14 +15,25 @@ import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { useActiveTab } from "~/components/brand/use-active-tab";
+import { useTheoryStart } from "~/components/lesson/use-theory-start";
 import { NotificationBell } from "~/components/notifications/notification-bell";
 import { Button } from "~/components/ui/button";
+import { theoryOn } from "~/lib/lesson/theory-flag";
 import { siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 export function SiteNav() {
   const current = useActiveTab();
-  const { href, label, ready, done } = useCourseStart();
+  const board = useCourseStart();
+  const theory = useTheoryStart();
+  // The one button is the learner's next step: with theory on that is the
+  // theory course, unless the board is the only thing they have started.
+  const lead =
+    theoryOn() && (theory.started || board.done === 0) ? theory : null;
+  const href = lead ? lead.href : board.href;
+  const label = lead ? lead.label : board.label;
+  const ready = lead ? lead.ready : board.ready;
+  const started = lead ? lead.started : board.done > 0;
   return (
     <AppBar
       brand={
@@ -60,7 +71,7 @@ export function SiteNav() {
             className="hidden md:inline-flex"
           >
             <Link prefetch={linkPrefetch()} to={href}>
-              <CourseLabel label={label} ready={ready} started={done > 0} />
+              <CourseLabel label={label} ready={ready} started={started} />
               <Icon icon={ArrowRightIcon} size={14} className="dr-arrow" />
             </Link>
           </Button>

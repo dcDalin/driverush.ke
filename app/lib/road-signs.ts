@@ -9,6 +9,9 @@ import pelican from "~/data/road-signs-pelican.json";
 /** How many signs the trainers cover. Copy states this number, never "every". */
 export const SIGN_COUNT = pelican.regions.length;
 
+/** Every sign on the chart, by the id progress is saved under. */
+export const SIGN_IDS: readonly string[] = pelican.regions.map((r) => r.id);
+
 export type SignGame = {
   /** URL slug: the route is `/road-signs/${slug}`. */
   slug: "pelican" | "3d";

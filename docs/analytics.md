@@ -90,11 +90,37 @@ else is a bug: the file _is_ the taxonomy.
 
 ### Top of funnel
 
+The home page, with theory on (`VITE_THEORY`). A first visit is a landing
+page with one question and one button (`docs/home.md`); these three events
+are its funnel, with `$pageview` on `/` before them and
+`theory_lesson_started` after.
+
+| Event                 | Fires when                                                        | Key properties                                                                                       |
+| --------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `home_demo_answered`  | The landing page's opening question is answered                   | `choice` (`roll`, `stop`), `ms` since the page opened                                                |
+| `home_cta_clicked`    | One of the landing page's main buttons is pressed                 | `cta` (`start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`), `answered` |
+| `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)             |
+
+The sign check is on the Signs page (`/road-signs`), not on home:
+
 | Event                     | Fires when                                  | Key properties                                     |
 | ------------------------- | ------------------------------------------- | -------------------------------------------------- |
-| `sign_challenge_started`  | Homepage sign check shows a question        | `sign_id`, `category`                              |
+| `sign_challenge_started`  | The sign check shows a question             | `sign_id`, `category`                              |
 | `sign_challenge_answered` | Visitor picks an option in the sign check   | `correct`, `question_index`, `sign_id`, `category` |
 | `sign_check_completed`    | Visitor reaches the sign check's score card | `correct`, `total`                                 |
+
+### Driving theory
+
+What PostHog hears of the theory course. Every answer to every block goes
+to the database instead (`block_answered`, `app/lib/lesson/theory-events.ts`),
+where a school's dashboard and the readiness figures read it: PostHog gets
+the lesson's start and end, which is what a funnel needs.
+
+| Event                       | Fires when                                       | Key properties                                                                                         |
+| --------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `theory_lesson_started`     | A new attempt at a lesson begins (not a return)  | `lesson`, `from` (`lesson`, `again`, or `home` when it began with the landing page's opening question) |
+| `theory_lesson_completed`   | A lesson's last block is done                    | `lesson`, `stars` (1 to 3), `score` (0 to 100), `seconds`                                              |
+| `theory_road_test_finished` | A chapter's road test is finished, passed or not | `chapter`, `passed`, `first_pass`, `right`, `total`                                                    |
 
 ### Sign trainers
 
@@ -240,10 +266,12 @@ The project runs `person_profiles: 'identified_only'` and there is no
 call, which `use-learner-analytics.ts` deliberately withholds until
 `learner_stage` moves past `visitor`. Drive-by SEO traffic therefore stays
 anonymous (materially cheaper per event, and the person list stays meaningful);
-anyone who gets a sign into mastery gets a profile.
+anyone who gets a sign into mastery, finishes a level or begins a lesson gets
+a profile.
 
 On mount, route change and tab focus, once past `visitor`, it writes:
 
+`theory_lessons_done`, `theory_road_tests_passed`,
 `signs_mastered_pelican`, `signs_mastered_3d`, `board_levels_done`,
 `board_levels_total`, `board_readiness` (0 to 100, the course page's figure),
 `board_mock_best_clean`, `practice_streak_days`, `learner_stage`,
@@ -257,8 +285,10 @@ trend or funnel can be broken down by it without a join:
 
 `visitor` → `sampler` → `practising` → `committed`
 
-Whichever half is further along sets it: any board level or mastered sign
-makes a `sampler`, 5 of either `practising`, 26 levels or 40 signs `committed`.
+Whichever course is furthest along sets it: any board level, mastered sign or
+theory lesson begun (the landing page's opening question, carried into
+lesson 1, counts) makes a `sampler`; 5 levels, 5 signs or 2 lessons
+`practising`; 26 levels, 40 signs or 10 lessons `committed`.
 
 The properties are read from the same localStorage the app already uses. If a
 store's persisted shape changes, update the readers in that file.
