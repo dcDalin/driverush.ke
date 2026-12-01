@@ -135,11 +135,43 @@ async function seedBigSchool(spec: BigSchoolSpec, salt: number) {
     }
   });
 
+  // Time passing: years of students, most of them gone. Their passes are
+  // back-dated (a pass's end moves its link's pass_ends_at), and old
+  // invites lapsed long ago. The roster's "Past students" lists them.
+  await sql`
+    with gone as (
+      select l.user_id, row_number() over (order by l.email) as n
+        from public.school_student_links as l
+       where l.school_id = ${id} and l.status = 'active'
+       order by l.email
+       limit ${spec.students.past}
+    )
+    update public.learner_subscriptions as s
+       set starts_at = now() - make_interval(days => 120 + (g.n * 7)::int % 600),
+           ends_at = now() - make_interval(days => 60 + (g.n * 7)::int % 600)
+      from gone as g
+      join public.learner_tracks as t on t.user_id = g.user_id and t.school_id = ${id}
+     where s.track_id = t.id`;
+  await sql`
+    with old as (
+      select l.id, row_number() over (order by l.email) as n
+        from public.school_student_links as l
+       where l.school_id = ${id} and l.status = 'pending'
+       order by l.email
+       limit ${spec.students.lapsed}
+    )
+    update public.school_student_links as l
+       set added_at = now() - make_interval(days => 70 + (o.n * 5)::int % 500),
+           last_sent_at = now() - make_interval(days => 70 + (o.n * 5)::int % 500),
+           expires_at = now() - make_interval(days => 40 + (o.n * 5)::int % 500)
+      from old as o
+     where l.id = o.id`;
+
   note({
     email: spec.owner.email,
     who: "school owner (big school)",
     where: spec.slug,
-    state: `${spec.branches.length} branches, ${spec.admins.count} admins, ${total} students`,
+    state: `${spec.branches.length} branches, ${spec.admins.count} admins, ${total} students (${spec.students.past + spec.students.lapsed} past)`,
   });
   note({
     email: admins[0]!.email,

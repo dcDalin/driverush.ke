@@ -53,6 +53,8 @@ export type RosterQuery = {
   filter?: RosterFilter;
   sort?: RosterSort;
   page?: number;
+  /** Current students (the default) or past ones (`private.link_is_current`). */
+  when?: "current" | "past";
   /** Rows per page; the CSV asks for everything in a few pages. */
   pageSize?: number;
 };
@@ -67,6 +69,7 @@ export async function listSchoolRoster(
     filter = "all",
     sort = "recent",
     page = 1,
+    when = "current",
     pageSize = ROSTER_PAGE_SIZE,
   }: RosterQuery = {},
 ) {
@@ -79,6 +82,7 @@ export async function listSchoolRoster(
       p_sort: sort,
       p_limit: pageSize,
       p_offset: (page - 1) * pageSize,
+      p_when: when,
     }),
   );
   const total = Number(rows[0]?.total_count ?? 0);

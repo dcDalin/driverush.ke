@@ -34,6 +34,12 @@ export type Story =
   | { kind: "schoolPass"; at: Place; joins: "before" | "after" }
   /** Their own pass, then a school invited them: not paid yet (told of the pass they have). */
   | { kind: "ownPassLinked"; at: Place }
+  /** Found the school on their own and paid with its code: no invite, no one added them. */
+  | { kind: "selfJoined"; at: Place }
+  /** Paid long ago and moved on: a past student (pass ended `daysAgo` days ago). */
+  | { kind: "past"; at: Place; daysAgo: number }
+  /** Invited, never answered, the invite lapsed months ago: past too. */
+  | { kind: "lapsed"; at: Place; daysAgo: number }
   /** Their own pass, no school: sponsor schools take turns. */
   | { kind: "paid" }
   /** A free account: cloud progress, rotating sponsors. */
@@ -153,6 +159,33 @@ export const DEMO_LEARNERS: LearnerSpec[] = [
     at: "blixen/Yaya",
     declined: "aa/Hurlingham",
   }),
+  // On their own, with the school's code (about one in four of the
+  // enrolled; the roster says "Joined by themselves").
+  learner("Abel Njoroge", { kind: "selfJoined", at: "blixen/Karen" }),
+  learner("Dorcas Kerubo", { kind: "selfJoined", at: "blixen/Yaya" }),
+  learner("Beatrice Wairimu", { kind: "selfJoined", at: "aa/Nakuru" }),
+  learner("Elijah Kimani", { kind: "selfJoined", at: "aa/Mombasa" }),
+  learner("Lucy Wangui", {
+    kind: "selfJoined",
+    at: "petanns/Head office",
+  }),
+  // Past students: done months ago, rarely back ("Past students").
+  learner("Fiona Achieng", {
+    kind: "past",
+    at: "blixen/Kilimani",
+    daysAgo: 150,
+  }),
+  learner("Gideon Rotich", {
+    kind: "past",
+    at: "aa/Hurlingham",
+    daysAgo: 240,
+  }),
+  learner("Hellen Moraa", {
+    kind: "past",
+    at: "petanns/Head office",
+    daysAgo: 365,
+  }),
+  learner("Josphat Kariuki", { kind: "lapsed", at: "aa/Nakuru", daysAgo: 90 }),
   // No school
   learner("Edwin Odhiambo", { kind: "paid" }),
   learner("Grace Wairimu", { kind: "paid" }),

@@ -129,6 +129,19 @@ export function StudentsPanel({
           />
         </>
       )}
+      {/* Past students (a month after their pass or invite ended) are not
+          read here: the Progress tab lists them a page at a time. */}
+      <p className="m-0 text-[13px] text-ink-3">
+        Students whose pass ended over a month ago are under{" "}
+        <Button asChild variant="quiet" className="h-auto p-0 text-[13px]">
+          <Link
+            to={`${schoolPath(schoolId, "students")}?tab=progress&when=past`}
+          >
+            Past students
+          </Link>
+        </Button>
+        .
+      </p>
     </section>
   );
 }

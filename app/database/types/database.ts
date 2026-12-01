@@ -2220,6 +2220,7 @@ export type Database = {
           expires_at: string;
           id: string;
           last_sent_at: string;
+          pass_ends_at: string | null;
           school_id: string;
           sent_count: number;
           source: Database["public"]["Enums"]["enrolment_source"];
@@ -2238,6 +2239,7 @@ export type Database = {
           expires_at?: string;
           id?: string;
           last_sent_at?: string;
+          pass_ends_at?: string | null;
           school_id: string;
           sent_count?: number;
           source?: Database["public"]["Enums"]["enrolment_source"];
@@ -2255,6 +2257,7 @@ export type Database = {
           expires_at?: string;
           id?: string;
           last_sent_at?: string;
+          pass_ends_at?: string | null;
           school_id?: string;
           sent_count?: number;
           source?: Database["public"]["Enums"]["enrolment_source"];
@@ -2966,6 +2969,7 @@ export type Database = {
           p_school_id: string;
           p_search?: string;
           p_sort?: string;
+          p_when?: string;
         };
         Returns: {
           added_by_name: string;
@@ -3029,7 +3033,7 @@ export type Database = {
         }[];
       };
       school_student_progress: {
-        Args: { p_branch_id?: string; p_school_id: string };
+        Args: { p_branch_id?: string; p_school_id: string; p_when?: string };
         Returns: {
           branch_id: string;
           email: string;

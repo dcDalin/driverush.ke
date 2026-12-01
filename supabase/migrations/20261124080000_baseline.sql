@@ -939,6 +939,10 @@ create table public.learner_subscriptions (
 create index learner_subscriptions_user_idx on public.learner_subscriptions (user_id, ends_at);
 create index learner_subscriptions_track_idx on public.learner_subscriptions (track_id, user_id, ends_at);
 create index learner_subscriptions_plan_idx on public.learner_subscriptions (plan_id);
+-- Passes ending in a week or a day (private.notify_daily): a range on the
+-- end, never every pass ever sold.
+create index learner_subscriptions_ending_idx
+  on public.learner_subscriptions (ends_at) where status = 'active';
 
 comment on table public.learner_subscriptions is
   'A learner''s passes (60 days, or a 30-day extension), each on a track. Payment flow or staff grants only.';
@@ -1087,6 +1091,10 @@ create table public.school_student_links (
   source public.enrolment_source not null default 'invite',
   starts_at timestamptz,
   ended_at timestamptz,
+  -- While active: when the learner's latest pass with the school ends
+  -- (kept by triggers, students/functions/current_students.sql), so current
+  -- and past students are an indexed range, never a scan of every pass.
+  pass_ends_at timestamptz,
   end_reason public.link_end_reason,
   -- While pending (owner, 2026-11-26): the invite lapses 30 days after it was
   -- last sent, and is sent at most 5 times, at least 10 minutes apart
@@ -1096,6 +1104,8 @@ create table public.school_student_links (
   last_sent_at timestamptz not null default now(),
   foreign key (branch_id, school_id)
     references public.school_branches (id, school_id),
+  -- An enrolment always has an end to be current or past by.
+  check (status <> 'active' or pass_ends_at is not null),
   -- Self-onboarded: no one added them.
   check (source <> 'school_code' or added_by is null),
   -- The dates each status carries.
@@ -1128,6 +1138,13 @@ create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx
   on public.school_student_links (added_by);
+-- Current students (private.link_is_current; owner, 2026-11-30): the
+-- dashboard reads a school's recent passes and invites by range, so years of
+-- past students cost nothing.
+create index school_student_links_current_active_idx
+  on public.school_student_links (school_id, pass_ends_at) where status = 'active';
+create index school_student_links_current_pending_idx
+  on public.school_student_links (school_id, expires_at) where status = 'pending';
 -- A school's invites today (private.student_invite_daily_cap).
 create index school_student_links_school_added_idx
   on public.school_student_links (school_id, added_at);
@@ -1763,6 +1780,12 @@ create index learner_track_summary_track_user_idx on public.learner_track_summar
 create index learner_track_summary_school_idx on public.learner_track_summary (school_id, last_active_at desc);
 create index learner_track_summary_readiness_idx on public.learner_track_summary (readiness);
 create index learner_track_summary_stale_idx on public.learner_track_summary (track_id) where refreshed_at is null;
+-- The daily notifications (private.notify_daily) read school tracks by the
+-- day they went quiet and the day they became ready: two small ranges.
+create index learner_track_summary_school_quiet_idx
+  on public.learner_track_summary (last_active_at) where school_id is not null;
+create index learner_track_summary_school_ready_idx
+  on public.learner_track_summary (ready_at) where school_id is not null;
 
 comment on table public.learner_level_progress is 'Progress: one level on one track (opened, finished, revision, time).';
 comment on table public.learner_task_progress is 'Progress: one driving task on one track (attempts, passes, best stars and score, faults).';
@@ -3173,6 +3196,150 @@ comment on function private.choose_track(uuid) is
   'Learner: chooses which of their tracks the app loads.';
 comment on function public.choose_track(uuid) is
   'Learner: chooses which of their tracks the app loads.';
+
+-- ── supabase/schemas/students/functions/current_students.sql
+-- ===================================================
+-- FUNCTIONS: current and past students (owner, 2026-11-30)
+-- ===================================================
+-- Most learners finish within a pass or two and rarely come back, while new
+-- ones join every month. So what a school uses every day (the roster, the
+-- overview, the class at a glance, the daily notifications) reads only its
+-- current students, and the rest are "Past students", read a page at a time
+-- when asked for. A link is current while it is
+--   pending, until 30 days after its invite lapsed, or
+--   active, until 30 days after its pass with the school ended
+--     (school_student_links.pass_ends_at, kept by the triggers below; with
+--     every pass refunded, the day they joined).
+-- Both are plain ranges on the partial indexes, so the lists never read a
+-- school's whole history.
+-- The rule is mirrored in app/lib/school/student-filters.ts (`linkIsCurrent`),
+-- with a parity test.
+
+-- How long after the end a student still counts as current.
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.link_is_current, private.school_progress_rows
+create or replace function private.past_after()
+returns interval
+language sql
+immutable
+set search_path = ''
+as $$
+  select interval '30 days';
+$$;
+
+-- Whether a link is current at p_now (the rule above).
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: the dashboard reads, private.notify_daily, the lifecycle tests
+create or replace function private.link_is_current(
+  p_status public.student_link_status,
+  p_expires_at timestamptz,
+  p_pass_ends_at timestamptz,
+  p_now timestamptz
+)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_status
+           when 'pending' then p_expires_at > p_now - private.past_after()
+           when 'active' then coalesce(p_pass_ends_at > p_now - private.past_after(), false)
+           else false
+         end;
+$$;
+
+-- Brings a learner's enrolment with a school up to date with their passes
+-- on its track: the latest end of a pass that was not cancelled, or the day
+-- they joined when every pass was refunded.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: the triggers below
+create or replace function private.refresh_link_pass_end(p_school_id uuid, p_user_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.school_student_links as l
+     set pass_ends_at = coalesce(e.ends_at, l.starts_at)
+    from (select private.track_pass_ends_at(t.id) as ends_at
+            from public.learner_tracks as t
+           where t.user_id = p_user_id and t.school_id = p_school_id) as e
+   where l.school_id = p_school_id
+     and l.user_id = p_user_id
+     and l.status = 'active'
+     and l.pass_ends_at is distinct from coalesce(e.ends_at, l.starts_at);
+$$;
+
+-- After a pass is added, renewed, refunded or changed: its school's link.
+--
+-- Access:  trigger
+-- Guard:   none (fires on learner_subscriptions)
+-- Callers: trigger learner_subscriptions_link_pass_end
+create or replace function private.on_subscription_link_pass_end()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_school uuid;
+begin
+  select t.school_id into v_school from public.learner_tracks as t where t.id = new.track_id;
+  if v_school is not null then
+    perform private.refresh_link_pass_end(v_school, new.user_id);
+  end if;
+  return null;
+end;
+$$;
+
+-- When a link becomes active (the first payment enrols them after the pass
+-- was made), it takes the pass's end at once.
+--
+-- Access:  trigger
+-- Guard:   none (fires on school_student_links)
+-- Callers: trigger school_student_links_pass_end
+create or replace function private.on_link_active_pass_end()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status = 'active' and (tg_op = 'INSERT' or old.status is distinct from 'active') then
+    select private.track_pass_ends_at(t.id) into new.pass_ends_at
+      from public.learner_tracks as t
+     where t.user_id = new.user_id and t.school_id = new.school_id;
+    new.pass_ends_at := coalesce(new.pass_ends_at, new.starts_at);
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.past_after() from public;
+revoke all on function private.link_is_current(public.student_link_status, timestamptz, timestamptz, timestamptz) from public;
+revoke all on function private.refresh_link_pass_end(uuid, uuid) from public;
+revoke all on function private.on_subscription_link_pass_end() from public;
+revoke all on function private.on_link_active_pass_end() from public;
+grant execute on function private.past_after() to service_role;
+grant execute on function private.link_is_current(public.student_link_status, timestamptz, timestamptz, timestamptz) to service_role;
+grant execute on function private.refresh_link_pass_end(uuid, uuid) to service_role;
+
+comment on function private.link_is_current(public.student_link_status, timestamptz, timestamptz, timestamptz) is
+  'Whether a school''s link is current: pending until 30 days after it lapsed, active until 30 days after its pass ended.';
+comment on function private.refresh_link_pass_end(uuid, uuid) is
+  'Sets a learner''s active link with a school to the latest end of their passes on its track.';
+comment on function private.past_after() is
+  'How long after its end a link still counts as current (30 days).';
+comment on function private.on_subscription_link_pass_end() is
+  'Trigger: a pass added or changed brings its school link''s pass_ends_at up to date.';
+comment on function private.on_link_active_pass_end() is
+  'Trigger: a link that becomes active takes its pass''s end.';
 
 -- ── supabase/schemas/profiles/functions/match_pending_invites.sql
 -- ===================================================
@@ -5659,7 +5826,7 @@ begin
       join public.school_student_links as l
         on l.school_id = t.school_id and l.user_id = t.user_id and l.status = 'active'
       join public.schools as sc on sc.id = l.school_id
-     where t.school_id is not null
+     where ts.school_id is not null
        and ts.last_active_at >= p_now - make_interval(days => v_inactive + 1)
        and ts.last_active_at < p_now - make_interval(days => v_inactive)
        and private.track_running(t.id)
@@ -5682,7 +5849,7 @@ begin
       join public.school_student_links as l
         on l.school_id = t.school_id and l.user_id = t.user_id and l.status = 'active'
       join public.schools as sc on sc.id = l.school_id
-     where t.school_id is not null
+     where ts.school_id is not null
        and ts.ready_at >= p_now - interval '1 day' and ts.ready_at < p_now
   loop
     select count(*)::integer + v_count into v_count
@@ -10204,7 +10371,15 @@ comment on function private.backfill_progress_tables() is
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
 -- Callers: private.school_student_progress, private.school_roster, private.school_class_overview, private.school_student_detail
-create or replace function private.school_progress_rows(p_school_id uuid, p_branch_id uuid default null, p_now timestamptz default now())
+create or replace function private.school_progress_rows(
+  p_school_id uuid,
+  p_branch_id uuid default null,
+  p_now timestamptz default now(),
+  -- current, past or all (private.link_is_current): the lists read current.
+  p_when text default 'all',
+  -- One student only (their page), without reading the rest.
+  p_link_id uuid default null
+)
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -10282,7 +10457,16 @@ as $$
     left join auth.users as au on au.id = l.added_by
    where l.school_id = p_school_id
      and l.status = 'active'
-     and (p_branch_id is null or l.branch_id = p_branch_id);
+     and (p_branch_id is null or l.branch_id = p_branch_id)
+     and (p_link_id is null or l.id = p_link_id)
+     -- Spelled out (not a call) so the planner uses the partial index
+     -- school_student_links_current_active_idx; the same rule as
+     -- private.link_is_current for an active link.
+     and case coalesce(p_when, 'all')
+           when 'current' then l.pass_ends_at > p_now - private.past_after()
+           when 'past' then l.pass_ends_at <= p_now - private.past_after()
+           else true
+         end;
 $$;
 
 -- One track in full, for a student's page (the school's) or a learner's
@@ -10379,7 +10563,7 @@ $$;
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
 -- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: school dashboard (session)
-create or replace function private.school_student_progress(p_school_id uuid, p_branch_id uuid default null)
+create or replace function private.school_student_progress(p_school_id uuid, p_branch_id uuid default null, p_when text default 'current')
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -10419,7 +10603,7 @@ begin
          r.pass_ends_at, r.pass_running, r.levels_done, r.levels_total, r.readiness,
          r.signs_mastered, r.streak_days, r.last_active_at, r.total_seconds,
          r.stuck_level_id is not null and r.pass_running, r.ready, r.test_date, r.test_result
-    from private.school_progress_rows(p_school_id, p_branch_id) as r
+    from private.school_progress_rows(p_school_id, p_branch_id, now(), p_when) as r
    order by r.joined_at desc nulls last;
 end;
 $$;
@@ -10442,7 +10626,9 @@ create or replace function private.school_roster(
   p_filter text default 'all',
   p_sort text default 'recent',
   p_limit integer default 25,
-  p_offset integer default 0
+  p_offset integer default 0,
+  -- current (the default), past or all: private.link_is_current.
+  p_when text default 'current'
 )
 returns table (
   link_id uuid,
@@ -10486,7 +10672,8 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended', 'self_joined', 'invited')
-     or coalesce(p_sort, 'recent') not in ('recent', 'readiness', 'name', 'time') then
+     or coalesce(p_sort, 'recent') not in ('recent', 'readiness', 'name', 'time')
+     or coalesce(p_when, 'current') not in ('current', 'past', 'all') then
     raise exception 'bad_filter' using errcode = '22023';
   end if;
   -- Searched as text: % and _ in a name or address are themselves.
@@ -10495,7 +10682,7 @@ begin
 
   return query
   with rows as (
-    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
+    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now, coalesce(p_when, 'current')) as r
      where (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
        and case coalesce(p_filter, 'all')
              when 'all' then true
@@ -10548,9 +10735,8 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   select r.*, b.name as branch_name into v_row
-    from private.school_progress_rows(p_school_id) as r
-    join public.school_branches as b on b.id = r.branch_id
-   where r.link_id = p_link_id;
+    from private.school_progress_rows(p_school_id, p_link_id => p_link_id) as r
+    join public.school_branches as b on b.id = r.branch_id;
   if v_row.link_id is null then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
@@ -10607,7 +10793,7 @@ begin
   end if;
 
   with rows as (
-    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
+    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now, 'current') as r
   ),
   live as (select * from rows where pass_running),
   week as (
@@ -10683,7 +10869,7 @@ $$;
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
 -- Guard:   admin (the private body checks membership and filters by branch)
 -- Callers: school dashboard (session)
-create or replace function public.school_student_progress(p_school_id uuid, p_branch_id uuid default null)
+create or replace function public.school_student_progress(p_school_id uuid, p_branch_id uuid default null, p_when text default 'current')
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -10711,7 +10897,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.school_student_progress(p_school_id, p_branch_id);
+  select * from private.school_student_progress(p_school_id, p_branch_id, p_when);
 $$;
 
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
@@ -10724,7 +10910,8 @@ create or replace function public.school_roster(
   p_filter text default 'all',
   p_sort text default 'recent',
   p_limit integer default 25,
-  p_offset integer default 0
+  p_offset integer default 0,
+  p_when text default 'current'
 )
 returns table (
   link_id uuid,
@@ -10758,7 +10945,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.school_roster(p_school_id, p_branch_id, p_search, p_filter, p_sort, p_limit, p_offset);
+  select * from private.school_roster(p_school_id, p_branch_id, p_search, p_filter, p_sort, p_limit, p_offset, p_when);
 $$;
 
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
@@ -10787,34 +10974,34 @@ as $$
   select private.school_class_overview(p_school_id, p_branch_id);
 $$;
 
-revoke all on function private.school_progress_rows(uuid, uuid, timestamptz) from public;
+revoke all on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) from public;
 revoke all on function private.track_detail(uuid, uuid, timestamptz, timestamptz) from public;
-revoke all on function private.school_student_progress(uuid, uuid) from public;
-revoke all on function private.school_roster(uuid, uuid, text, text, text, integer, integer) from public;
+revoke all on function private.school_student_progress(uuid, uuid, text) from public;
+revoke all on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function private.school_student_detail(uuid, uuid) from public;
 revoke all on function private.school_class_overview(uuid, uuid) from public;
-revoke all on function public.school_student_progress(uuid, uuid) from public;
-revoke all on function public.school_roster(uuid, uuid, text, text, text, integer, integer) from public;
+revoke all on function public.school_student_progress(uuid, uuid, text) from public;
+revoke all on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function public.school_student_detail(uuid, uuid) from public;
 revoke all on function public.school_class_overview(uuid, uuid) from public;
-grant execute on function private.school_progress_rows(uuid, uuid, timestamptz) to service_role;
+grant execute on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) to service_role;
 grant execute on function private.track_detail(uuid, uuid, timestamptz, timestamptz) to service_role;
 
-comment on function private.school_progress_rows(uuid, uuid, timestamptz) is
+comment on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) is
   'Every enrolled student of a school with their figures (no guard; callers check).';
 comment on function private.track_detail(uuid, uuid, timestamptz, timestamptz) is
   'One track in full: levels by unit, weakest tasks, mistakes by rule, mocks, signs by category, 12 weeks of practice.';
-comment on function private.school_student_progress(uuid, uuid) is
+comment on function private.school_student_progress(uuid, uuid, text) is
   'The enrolled students the caller may see, with their figures (guarded; rows by branch).';
-comment on function private.school_roster(uuid, uuid, text, text, text, integer, integer) is
+comment on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) is
   'A page of a school''s students, searched, filtered and sorted (guarded; rows by branch).';
 comment on function private.school_student_detail(uuid, uuid) is
   'One student''s track in full (guarded; not_found outside the caller''s branches).';
 comment on function private.school_class_overview(uuid, uuid) is
   'The class at a glance (guarded; rows by branch).';
-comment on function public.school_student_progress(uuid, uuid) is
+comment on function public.school_student_progress(uuid, uuid, text) is
   'The enrolled students the caller may see, with their progress figures.';
-comment on function public.school_roster(uuid, uuid, text, text, text, integer, integer) is
+comment on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) is
   'A page of a school''s students: searched, filtered (inactive, stuck, ready, ending, ended), sorted, with the total.';
 comment on function public.school_student_detail(uuid, uuid) is
   'One student''s progress on the school''s track, in full; not_found outside the caller''s branches.';
@@ -12433,6 +12620,16 @@ create or replace trigger school_payment_settings_set_updated_at
   before update on public.school_payment_settings
   for each row execute function private.set_updated_at();
 
+-- A pass's end on its school link (students/functions/current_students.sql):
+-- what "current" and "past" students are read by.
+create or replace trigger learner_subscriptions_link_pass_end
+  after insert or update of status, ends_at on public.learner_subscriptions
+  for each row execute function private.on_subscription_link_pass_end();
+
+create or replace trigger school_student_links_pass_end
+  before insert or update of status on public.school_student_links
+  for each row execute function private.on_link_active_pass_end();
+
 -- ── supabase/schemas/progress/triggers/progress_triggers.sql
 -- ===================================================
 -- TRIGGERS: progress
@@ -13394,10 +13591,10 @@ grant execute on function public.school_move_student_branch(uuid, uuid) to authe
 grant execute on function private.school_move_student_branch(uuid, uuid) to authenticated;
 grant execute on function public.school_members_list(uuid) to authenticated;
 grant execute on function private.school_members_list(uuid) to authenticated;
-grant execute on function public.school_student_progress(uuid, uuid) to authenticated;
-grant execute on function private.school_student_progress(uuid, uuid) to authenticated;
-grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer) to authenticated;
-grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function public.school_student_progress(uuid, uuid, text) to authenticated;
+grant execute on function private.school_student_progress(uuid, uuid, text) to authenticated;
+grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
+grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
 grant execute on function public.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;

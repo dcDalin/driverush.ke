@@ -117,10 +117,10 @@ grant execute on function public.school_move_student_branch(uuid, uuid) to authe
 grant execute on function private.school_move_student_branch(uuid, uuid) to authenticated;
 grant execute on function public.school_members_list(uuid) to authenticated;
 grant execute on function private.school_members_list(uuid) to authenticated;
-grant execute on function public.school_student_progress(uuid, uuid) to authenticated;
-grant execute on function private.school_student_progress(uuid, uuid) to authenticated;
-grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer) to authenticated;
-grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function public.school_student_progress(uuid, uuid, text) to authenticated;
+grant execute on function private.school_student_progress(uuid, uuid, text) to authenticated;
+grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
+grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
 grant execute on function public.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;

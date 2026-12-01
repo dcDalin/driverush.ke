@@ -9,6 +9,7 @@ import { DEMO_SCHOOLS, type SchoolSpec } from "../data/schools";
 import { account, note } from "../ledger";
 import {
   acceptInvite,
+  declineInvite,
   must,
   mustValue,
   serviceClient,
@@ -87,8 +88,10 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
       }),
     );
     if (admin.joins === "after") await account(admin.email, admin.name);
-    if (admin.joins !== "never") await acceptInvite(admin.email, id);
-    if (admin.joins !== "never") {
+    if (admin.joins === "declines") await declineInvite(admin.email, id);
+    const accepted = ["before", "after"].includes(admin.joins);
+    if (accepted) await acceptInvite(admin.email, id);
+    if (accepted) {
       for (const name of admin.branches)
         if (!actorFor.has(name)) actorFor.set(name, admin.email);
     }
@@ -96,12 +99,13 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
       email: admin.email,
       who: "branch admin",
       where: admin.branches.map((b) => `${spec.slug}/${b}`).join(", "),
-      state:
-        admin.joins === "never"
-          ? "invited, no account"
-          : admin.joins === "after"
-            ? "signed up, then accepted"
-            : "accepted",
+      state: {
+        never: "invited, no account",
+        waiting: "invited, not answered yet",
+        declines: "said no",
+        after: "signed up, then accepted",
+        before: "accepted",
+      }[admin.joins],
     });
   }
   for (const name of branches.keys())

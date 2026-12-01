@@ -16,6 +16,7 @@
 --   chebet@learner.test            invited by both schools (2 pending)
 --   dan@learner.test               own pass (staff grant), no school
 --   esther@learner.test            free account
+--   fatma@learner.test             joined Top Gear by herself (its code, no invite): KES 600
 --
 -- Schools, branches, invites and links are made first; the accounts come
 -- last, so their sign-up runs the real matching (match_pending_invites).
@@ -96,6 +97,7 @@ begin
   perform pg_temp.seed_user('chebet@learner.test', 'Chebet Learner');
   v_dan := pg_temp.seed_user('dan@learner.test', 'Dan Learner');
   perform pg_temp.seed_user('esther@learner.test', 'Esther Learner');
+  perform pg_temp.seed_user('fatma@learner.test', 'Fatma Learner');
 
   -- Each says yes to their own invite (owner, 2026-11-30: signing up joins
   -- no school; the person accepts).
@@ -149,6 +151,22 @@ begin
     from auth.users as u, public.plans as p
    where u.email = 'amina@learner.test' and p.code = 'school_pass';
   perform private.settle_payment('dr_local_amina', 700, 10.50, '{"seed": true}'::jsonb);
+
+  -- The invites above were the owners' own (the audit trail and the roster
+  -- say who added each).
+  update public.school_student_links as l
+     set added_by = m.user_id
+    from public.school_members as m
+   where m.school_id = l.school_id and m.role = 'owner' and l.added_by is null;
+
+  -- Fatma found Top Gear on her own and paid with its code: no invite, so
+  -- the link is made as she pays ("Joined by themselves").
+  insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
+                               driverush_share_kes, school_share_kes, provider, provider_ref)
+  select u.id, v_topgear, v_thika, p.id, 600, 300, 300, 'paystack', 'dr_local_fatma'
+    from auth.users as u, public.plans as p
+   where u.email = 'fatma@learner.test' and p.code = 'school_pass';
+  perform private.settle_payment('dr_local_fatma', 600, 10.50, '{"seed": true}'::jsonb);
 
   -- Notification emails and jobs (owner, 2026-11-30): the queue, the minute
   -- and daily jobs, and where the local stack serves the Edge Function

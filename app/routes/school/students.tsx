@@ -40,7 +40,7 @@ import { rosterParams } from "~/schemas/school";
 import type { Route } from "./+types/students";
 
 const TABS = ["progress", "manage"] as const;
-const ROSTER_KEYS = ["q", "show", "sort", "branch", "page"] as const;
+const ROSTER_KEYS = ["q", "show", "sort", "branch", "when", "page"] as const;
 
 export async function loader({ request, params, url }: Route.LoaderArgs) {
   const { supabase, caller, headers } = await getRequestClient(request);
@@ -53,13 +53,16 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
       search: p.q,
       filter: p.show,
       sort: p.sort,
+      when: p.when,
       page: p.page,
     });
     return data(
       {
         ...roster,
         page: Math.min(p.page, roster.pages),
-        filtered: Boolean(p.q || p.branch || p.show !== "all"),
+        filtered: Boolean(
+          p.q || p.branch || p.show !== "all" || p.when !== "current",
+        ),
       },
       { headers },
     );

@@ -292,7 +292,7 @@ begin
       join public.school_student_links as l
         on l.school_id = t.school_id and l.user_id = t.user_id and l.status = 'active'
       join public.schools as sc on sc.id = l.school_id
-     where t.school_id is not null
+     where ts.school_id is not null
        and ts.last_active_at >= p_now - make_interval(days => v_inactive + 1)
        and ts.last_active_at < p_now - make_interval(days => v_inactive)
        and private.track_running(t.id)
@@ -315,7 +315,7 @@ begin
       join public.school_student_links as l
         on l.school_id = t.school_id and l.user_id = t.user_id and l.status = 'active'
       join public.schools as sc on sc.id = l.school_id
-     where t.school_id is not null
+     where ts.school_id is not null
        and ts.ready_at >= p_now - interval '1 day' and ts.ready_at < p_now
   loop
     select count(*)::integer + v_count into v_count

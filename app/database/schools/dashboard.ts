@@ -14,7 +14,7 @@ import type { AppRole, SchoolRole, TypedSupabaseClient } from "../types";
 import {
   getSchool,
   listBranches,
-  listOpenStudentLinks,
+  listCurrentStudentLinks,
   listPendingMemberInvites,
   listSchoolMembers,
   listStudentProgress,
@@ -83,7 +83,7 @@ export async function getSchoolDashboard(
     getSchool(supabase, schoolId),
     listBranches(supabase, schoolId),
     listSchoolMembers(supabase, schoolId),
-    listOpenStudentLinks(supabase, schoolId),
+    listCurrentStudentLinks(supabase, schoolId, now),
     listStudentProgress(supabase, schoolId),
     listPendingMemberInvites(supabase, schoolId).catch(() => []),
   ] as const);

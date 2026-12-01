@@ -40,6 +40,12 @@ const SHOW_OPTIONS = [
   { value: "self_joined", label: "Joined by themselves" },
   { value: "invited", label: "Invited by the school" },
 ] as const;
+// Current students (the default), or those whose pass ended over a month
+// ago and lapsed invites (`private.link_is_current`), read only when asked.
+const WHEN_OPTIONS = [
+  { value: "current", label: "Current students" },
+  { value: "past", label: "Past students" },
+] as const;
 const SORT_OPTIONS = [
   { value: "all", label: "Last practised" },
   { value: "readiness", label: "Readiness" },
@@ -60,7 +66,7 @@ export function RosterFilters({
 }) {
   return (
     <FilterBar
-      params={["q", "show", "sort", "branch"]}
+      params={["q", "show", "sort", "branch", "when"]}
       search={
         <SearchInput
           label="Search students"
@@ -69,6 +75,7 @@ export function RosterFilters({
       }
       summary={plural(total, "student")}
     >
+      <FilterSelect param="when" label="Students" options={WHEN_OPTIONS} />
       <FilterSelect param="show" label="Show" options={SHOW_OPTIONS} />
       {branches.length > 1 ? (
         <FilterSelect

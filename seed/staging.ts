@@ -212,6 +212,18 @@ async function seed(
     p_catalog: catalog as never,
   });
   if (synced.error) throw new Error(`catalog: ${synced.error.message}`);
+  // The notification kinds too, before anything tells anyone.
+  const kinds = JSON.parse(
+    readFileSync(
+      join(ROOT, "supabase", "catalog", "notification-kinds.json"),
+      "utf8",
+    ),
+  ) as unknown;
+  const kindsSynced = await service.rpc("sync_notification_kinds", {
+    p_kinds: kinds as never,
+  });
+  if (kindsSynced.error)
+    throw new Error(`notification kinds: ${kindsSynced.error.message}`);
 
   // People who have an account from the start. Learners who join on sign-up
   // get theirs after the school adds them (below).
@@ -279,6 +291,17 @@ async function seed(
       p_branch_ids: [[...second.branches.values()][0]!],
     }),
   );
+  // And one person runs two schools: the second school's owner is also an
+  // admin at the live school (the school switcher's demo).
+  await ignoring(
+    "school_add_admin (second owner at the live school)",
+    staff.rpc("school_add_admin", {
+      p_school_id: live.id,
+      p_email: PEOPLE.secondOwner,
+      p_branch_ids: [live.branches.get("Thika Road")!],
+    }),
+  );
+  await accept(PEOPLE.secondOwner, live.id);
   await ignoring(
     "school_add_admin (held)",
     staff.rpc("school_add_admin", {
@@ -318,8 +341,14 @@ async function seed(
     { email: PEOPLE.su, who: "DriveRush su" },
     { email: PEOPLE.admin, who: "DriveRush admin" },
     { email: PEOPLE.owner, who: "owner, Staging Driving School (public)" },
-    { email: PEOPLE.branchAdmin, who: "branch admin, Westlands" },
-    { email: PEOPLE.secondOwner, who: "owner, Staging Second School" },
+    {
+      email: PEOPLE.branchAdmin,
+      who: "branch admin, Westlands; the second school's invite waits",
+    },
+    {
+      email: PEOPLE.secondOwner,
+      who: "owner, Staging Second School; admin at the live school (two schools)",
+    },
     {
       email: PEOPLE.heldAdmin,
       who: "held admin, Staging Setup School (no account)",

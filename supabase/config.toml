@@ -106,6 +106,7 @@ schema_paths = [
   './schemas/audit/functions/audit.sql',
   './schemas/students/functions/link_lifecycle.sql',
   './schemas/billing/functions/learner_tracks.sql',
+  './schemas/students/functions/current_students.sql',
   './schemas/profiles/functions/match_pending_invites.sql',
   './schemas/profiles/functions/handle_auth_users.sql',
   './schemas/profiles/functions/grant_platform_role.sql',

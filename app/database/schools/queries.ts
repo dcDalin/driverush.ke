@@ -3,6 +3,8 @@
  * level security decides the rows: an owner sees the whole school, a branch
  * admin the whole school (every branch), staff everything. Reads throw.
  */
+import { currentCutoff } from "~/lib/school/student-filters";
+
 import { orThrow } from "../result";
 import type { FunctionReturns, TypedSupabaseClient } from "../types";
 
@@ -146,18 +148,29 @@ export async function getStudentLink(
 }
 
 /** Links not yet over: waiting (pending) or running (active). */
-export async function listOpenStudentLinks(
+/**
+ * A school's current students (`linkIsCurrent`, the database's
+ * `private.link_is_current`): waiting invites and enrolments, until a month
+ * after they lapsed or their pass ended. Two index ranges
+ * (`school_student_links_current_*_idx`), so past students cost nothing;
+ * the roster reads them a page at a time when asked.
+ */
+export async function listCurrentStudentLinks(
   supabase: TypedSupabaseClient,
   schoolId: string,
+  now = Date.now(),
 ) {
+  const cutoff = currentCutoff(now);
   return orThrow(
     await supabase
       .from("school_student_links")
       .select(
-        "id, email, status, branch_id, starts_at, added_at, expires_at, sent_count, last_sent_at",
+        "id, email, status, branch_id, starts_at, added_at, expires_at, sent_count, last_sent_at, pass_ends_at",
       )
       .eq("school_id", schoolId)
-      .in("status", ["pending", "active"])
+      .or(
+        `and(status.eq.pending,expires_at.gt."${cutoff}"),and(status.eq.active,pass_ends_at.gt."${cutoff}")`,
+      )
       .order("added_at", { ascending: false })
       .limit(1000),
   );

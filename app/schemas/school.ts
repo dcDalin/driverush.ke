@@ -263,7 +263,9 @@ export const UploadLogoSchema = z.object({
 
 /**
  * The Students page's roster, all in the address
- * (`?q=&show=&sort=&branch=&page=`): a bad value falls back, never errors.
+ * (`?q=&show=&sort=&branch=&when=&page=`): a bad value falls back, never
+ * errors. `when` is current (the default) or past students
+ * (`private.link_is_current`).
  */
 export const RosterParamsSchema = z.object({
   q: z.string().trim().max(80).catch(""),
@@ -281,6 +283,7 @@ export const RosterParamsSchema = z.object({
     .catch("all"),
   sort: z.enum(["recent", "readiness", "name", "time"]).catch("recent"),
   branch: z.uuid().nullable().catch(null),
+  when: z.enum(["current", "past"]).catch("current"),
   page: z.coerce.number().int().min(1).max(10_000).catch(1),
 });
 export type RosterParams = z.infer<typeof RosterParamsSchema>;
@@ -292,6 +295,7 @@ export function rosterParams(search: URLSearchParams): RosterParams {
     show: search.get("show") ?? "all",
     sort: search.get("sort") ?? "recent",
     branch: search.get("branch"),
+    when: search.get("when") ?? "current",
     page: search.get("page") ?? 1,
   });
 }
