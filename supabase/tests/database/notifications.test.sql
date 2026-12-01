@@ -10,7 +10,7 @@
 -- ===================================================
 begin;
 
-select plan(31);
+select plan(34);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -93,6 +93,18 @@ select is(pg_temp.n('owner_a', 'student_released'), 1, 'and so does the owner');
 select tests.run_as(pg_temp.w('owner_b'), format('select public.school_add_admin(%L, %L, array[%L]::uuid[])',
   pg_temp.w('school_b'), (select email from auth.users where id = pg_temp.w('learner_free')::uuid), pg_temp.w('b1')));
 select is(pg_temp.n('learner_free', 'team_invite'), 1, 'someone with an account hears a school invites them onto its team');
+-- Who in the school did it is never told to a learner or an invitee (their
+-- name may be their email; owner, 2026-12-01); the school's own people see it.
+select is((select count(*)::int from public.notifications
+            where recipient_id in (pg_temp.w('learner_free')::uuid, pg_temp.w('learner_a1')::uuid)
+              and (params ? 'actor' or actor_id is not null)), 0,
+  'a learner''s and an invitee''s notifications carry no actor, by name or id');
+select ok((select bool_and(params ? 'actor') from public.notifications
+            where recipient_id = pg_temp.w('owner_a')::uuid and kind = 'student_released'),
+  'the owner''s say who released them');
+select is(tests.value_as(pg_temp.w('learner_a1'),
+  $$select count(*) from public.my_notifications() where params ? 'actor'$$), '0',
+  'and the learner''s own read has none either');
 -- A bank sent: staff hear.
 select private.audit(pg_temp.w('school_a')::uuid, 'bank_sent', p_actor => pg_temp.w('owner_a')::uuid);
 select is(pg_temp.n('staff', 'bank_to_check'), 1, 'staff hear a bank to check');

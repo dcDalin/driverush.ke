@@ -85,10 +85,14 @@ change. Each action becomes zero or more notifications:
 | `branch_created`, `branch_updated`             | `branch_changed`                                                                               | the admins                                                              |
 | `owner_changed`                                | `school_handed_over`                                                                           | every staff member                                                      |
 
-Every other action is recorded but tells no one. Three rules hold for all:
+Every other action is recorded but tells no one. Four rules hold for all:
 
 - **The actor is never told** of their own doing (`private.notify` drops a
   recipient who is the actor).
+- **A learner never learns who in the school did it** (owner, 2026-12-01).
+  Their notifications, and a team invite to someone not yet on the team,
+  carry no `actor` in `params` and no `actor_id`: a person's name may be
+  their email. The school's own people still see who did what.
 - **Scope.** The school's people are found by `private.notify_school_people`,
   from each person's scope for that school (`notification_scopes`): `all`
   (everything in the school), `mine` (events in their default branches,

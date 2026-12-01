@@ -5047,6 +5047,9 @@ declare
   v_actor text;
   v_subject text;
   v_params jsonb;
+  -- What a learner (or someone invited onto a team) is told: never who in
+  -- the school did it, whose name may be their email (owner, 2026-12-01).
+  v_learner_params jsonb;
   v_base text := '/school/' || new.school_id::text;
   v_dedupe text := 'ev:' || new.id::text;
   v_kind text;
@@ -5066,6 +5069,7 @@ begin
     'school', v_school, 'student', v_student, 'branch', v_branch, 'actor', v_actor,
     'admin', v_subject, 'ends', new.detail ->> 'ends_at',
     'price', (new.detail ->> 'price_kes')::integer, 'role', new.detail ->> 'role'));
+  v_learner_params := v_params - 'actor';
 
   case new.action
     when 'student_invited' then
@@ -5078,9 +5082,9 @@ begin
       -- app too (they get the invite email in any case).
       select u.id into v_learner from auth.users as u
        where u.email::extensions.citext = v_link.email and u.email_confirmed_at is not null;
-      perform private.notify(v_learner, 'school_invited_you', null, v_params,
+      perform private.notify(v_learner, 'school_invited_you', null, v_learner_params,
                              '/account/schools', 'invite:' || new.student_link_id::text,
-                             new.actor_id, new.id, new.student_link_id);
+                             null, new.id, new.student_link_id);
     when 'learner_joined', 'pass_renewed' then
       v_kind := case when new.action = 'pass_renewed' then 'pass_renewed'
                      when new.detail ->> 'source' = 'school_code' then 'learner_self_joined'
@@ -5089,22 +5093,22 @@ begin
                              v_base || '/students/' || new.student_link_id::text, v_dedupe,
                              new.actor_id, new.id, new.student_link_id)
          from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
-      perform private.notify(new.subject_user_id, 'pass_started', null, v_params,
+      perform private.notify(new.subject_user_id, 'pass_started', null, v_learner_params,
                              '/model-town-board/levels', v_dedupe, null, new.id, new.student_link_id);
     when 'student_moved' then
       perform private.notify(p.user_id, 'student_moved', new.school_id, v_params,
                              v_base || '/students/' || new.student_link_id::text, v_dedupe,
                              new.actor_id, new.id, new.student_link_id)
          from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
-      perform private.notify(new.subject_user_id, 'moved_branch', null, v_params,
-                             '/account/schools', v_dedupe, new.actor_id, new.id, new.student_link_id);
+      perform private.notify(new.subject_user_id, 'moved_branch', null, v_learner_params,
+                             '/account/schools', v_dedupe, null, new.id, new.student_link_id);
     when 'student_released' then
       perform private.notify(p.user_id, 'student_released', new.school_id, v_params,
                              v_base || '/students?tab=manage', v_dedupe,
                              new.actor_id, new.id, new.student_link_id)
          from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
-      perform private.notify(new.subject_user_id, 'released_by_school', null, v_params,
-                             '/account/schools', v_dedupe, new.actor_id, new.id, new.student_link_id);
+      perform private.notify(new.subject_user_id, 'released_by_school', null, v_learner_params,
+                             '/account/schools', v_dedupe, null, new.id, new.student_link_id);
     when 'learner_left' then
       perform private.notify(p.user_id, 'learner_left', new.school_id, v_params,
                              v_base || '/students?tab=manage', v_dedupe,
@@ -5115,8 +5119,8 @@ begin
       select u.id into v_learner from auth.users as u
        where u.email::text = new.detail ->> 'email' and u.email_confirmed_at is not null;
       perform private.notify(v_learner, 'team_invite', null,
-                             v_params || jsonb_build_object('role', 'admin'),
-                             '/school?all', v_dedupe, new.actor_id, new.id);
+                             v_learner_params || jsonb_build_object('role', 'admin'),
+                             '/school?all', v_dedupe, null, new.id);
     when 'admin_joined', 'admin_declined', 'admin_left' then
       perform private.notify(p.user_id, new.action::text, new.school_id, v_params,
                              v_base || '/team', v_dedupe, new.actor_id, new.id)
