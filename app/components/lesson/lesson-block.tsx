@@ -1,12 +1,18 @@
 /**
  * The frame the MDX build puts around every block (`<LessonBlock id>`). It
  * shows the block only once the learner has reached it, marks it for the
- * scroll, and gives the block its scope for `useBlock()`.
+ * scroll, gives the block its scope for `useBlock()`, and puts the block's
+ * buttons and feedback under it (`block-actions.tsx`).
+ *
+ * As in Gonasi, a reading lies flat on the page, and anything that asks for
+ * an action sits in a card that runs edge to edge on a phone. A block that
+ * is done stays as it was answered, not dimmed.
  */
 import * as React from "react";
 
 import { cn } from "~/lib/utils";
 
+import { BlockActions } from "./block-actions";
 import {
   BlockContext,
   type BlockStatus,
@@ -37,6 +43,9 @@ export function LessonBlock({
   );
   if (index === -1 || (status === "ahead" && !lesson.preview)) return null;
 
+  const info = lesson.blocks[index];
+  const card = info?.type !== "Read";
+
   return (
     <section
       data-block={key}
@@ -44,14 +53,28 @@ export function LessonBlock({
       style={{ order: index }}
       data-status={status}
       aria-current={status === "active" ? "step" : undefined}
-      className={cn(
-        "scroll-mt-20",
-        status === "active" && "dr-rise",
-        status === "done" && "opacity-75",
-      )}
+      // Clear of the bar on top when Continue brings it up. The scroll
+      // measures this element, so what moves as it arrives is the frame
+      // inside it.
+      className={card ? "scroll-mt-[78px]" : "scroll-mt-[86px]"}
     >
       <BlockContext value={blockScope}>
-        <div inert={status === "done"}>{children}</div>
+        <div
+          className={cn(
+            status === "active" && "lesson-block-in",
+            card &&
+              "-mx-4 border-y border-line bg-surface px-4 py-5 sm:mx-0 sm:rounded-soft sm:border",
+          )}
+        >
+          <div inert={status === "done"}>{children}</div>
+          <BlockActions
+            id={key}
+            active={status === "active"}
+            card={card}
+            scored={info?.scored ?? false}
+            result={lesson.saved?.blocks[key]}
+          />
+        </div>
       </BlockContext>
     </section>
   );

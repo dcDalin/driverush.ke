@@ -44,11 +44,19 @@ export function Prompt({ children }: { children?: React.ReactNode }) {
   );
 }
 
-export type AnswerState = "idle" | "picked" | "right" | "wrong" | "missed";
+export type AnswerState =
+  | "idle"
+  | "picked"
+  | "right"
+  | "wrong"
+  | "missed"
+  /** Tried before and found wrong: crossed out, not to be picked again. */
+  | "ruled";
 
 /**
  * One answer the learner can pick: picked (blue), right (green), a wrong
- * pick (red), or the right one they did not pick, shown after (green line).
+ * pick (red), the right one they did not pick, shown after (green line), or
+ * one tried before and found wrong (crossed out).
  */
 export function AnswerButton({
   state,
@@ -70,10 +78,12 @@ export function AnswerButton({
       aria-pressed={
         state === "picked" || state === "right" || state === "wrong"
       }
-      disabled={disabled}
+      disabled={disabled || state === "ruled"}
       onClick={onClick}
       className={cn(
         "h-auto min-h-13 w-full justify-start gap-3 border-2 px-4 py-3 text-left text-[16px] leading-snug font-semibold whitespace-normal disabled:opacity-100",
+        state === "ruled" &&
+          "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
         state === "picked" && "border-state-now bg-state-now-soft",
         state === "right" &&
           "dr-confirm border-success-line bg-success-soft text-success-strong",
@@ -85,7 +95,9 @@ export function AnswerButton({
     >
       <span className="min-w-0 flex-1">{children}</span>
       {state === "right" ? <Icon icon={CheckIcon} size={18} /> : null}
-      {state === "wrong" ? <Icon icon={CloseIcon} size={18} /> : null}
+      {state === "wrong" || state === "ruled" ? (
+        <Icon icon={CloseIcon} size={18} />
+      ) : null}
     </Button>
   );
 }

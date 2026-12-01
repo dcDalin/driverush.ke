@@ -2,11 +2,12 @@
  * The lesson player: a theory lesson one block at a time, Gonasi style.
  *
  * - On top, Close, the segmented progress bar, and the sound switch.
- * - The blocks stack in one column: done blocks stay above, read-only; the
- *   active one is the last. When it is done, the bar at the bottom says how
- *   it went and Continue reveals the next block, scrolled to the top.
- * - The bar at the bottom is the one main button (Check, Try again,
- *   Continue), the feedback, and "Why?" (the explanation, in a sheet).
+ * - The blocks stack in one column: done blocks stay above as they were
+ *   answered; the active one is the last. Its buttons and feedback are
+ *   under it, in the block (`block-actions.tsx`): the one main button
+ *   (Check, Try again, Continue), how the answer went, and "Why?" (the
+ *   explanation, in a sheet). Continue brings the next block to the top of
+ *   the screen. No bar is fixed to the bottom.
  * - Progress is saved per block (`theory-store.ts`), so a reload resumes at
  *   the first block not done; a finished lesson opens fresh.
  *
@@ -209,12 +210,11 @@ function LessonDone({
   const rest = seconds % 60;
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
-      {score === 100 ? (
-        <CelebrationConfetti
-          className="pointer-events-none absolute inset-x-0 top-1/4"
-          bursts={3}
-        />
-      ) : null}
+      {/* Every finished lesson is celebrated, a perfect one for longer. */}
+      <CelebrationConfetti
+        className="pointer-events-none absolute inset-x-0 top-1/4"
+        bursts={score === 100 ? 3 : 1}
+      />
       <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
         <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
           Lesson done

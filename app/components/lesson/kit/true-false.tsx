@@ -36,7 +36,8 @@ export function TrueFalse({
     const picked = q.answer === value;
     if (q.phase === "wrong" && picked) return "wrong";
     if (q.showAnswer && value === truth) return picked ? "right" : "missed";
-    return picked ? "picked" : "idle";
+    if (picked) return "picked";
+    return q.missed.includes(value) ? "ruled" : "idle";
   };
 
   return (

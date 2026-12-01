@@ -1,10 +1,15 @@
 /**
  * What every theory player shares, a lesson or a review session: the
- * block-at-a-time engine (`useBlockRunner`: the active block, the bar at the
- * bottom, Continue, the scroll, Enter) and the frame around it
- * (`PlayerFrame`: Close, the segmented bar, sound, the stack of blocks, the
- * bottom bar and the "Why?" sheet). The players say what an answer and a
- * finish mean: `lesson-player.tsx` and `session-player.tsx`.
+ * block-at-a-time engine (`useBlockRunner`: the active block, what its
+ * action strip shows, Continue, the scroll, Enter) and the frame around it
+ * (`PlayerFrame`: Close, the segmented bar, sound, the stack of blocks and
+ * the "Why?" sheet). The players say what an answer and a finish mean:
+ * `lesson-player.tsx` and `session-player.tsx`.
+ *
+ * As in Gonasi, there is no bar fixed to the bottom of the screen: each
+ * block carries its own buttons and feedback under it
+ * (`block-actions.tsx`), an answered block keeps its feedback, and Continue
+ * brings the next block to the top of the screen.
  */
 import * as React from "react";
 import { useNavigate } from "react-router";
@@ -25,6 +30,7 @@ import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
 import {
+  ActionsContext,
   type Footer,
   LessonContext,
   type LessonRuntime,
@@ -70,10 +76,9 @@ export function useBlockRunner({
     id: string;
     footer: Footer;
   } | null>(null);
-  const [answered, setAnswered] = React.useState<{
-    id: string;
-    footer: Footer;
-  } | null>(null);
+  // How each block answered in this run went: it stays under the block.
+  const [feedbacks, setFeedbacks] = React.useState<Record<string, Footer>>({});
+  const [why, setWhy] = React.useState<React.ReactNode>(null);
   const [whyOpen, setWhyOpen] = React.useState(false);
   const shownAt = React.useRef(Date.now());
 
@@ -107,7 +112,10 @@ export function useBlockRunner({
       if (!info) return;
       const show = () => {
         if (id === activeRef.current) {
-          setAnswered({ id, footer: feedback ?? { tone: "neutral" } });
+          setFeedbacks((all) => ({
+            ...all,
+            [id]: feedback ?? { tone: "neutral" },
+          }));
         }
       };
       if (!preview && latest.current.answeredBefore(id, info)) {
@@ -143,13 +151,13 @@ export function useBlockRunner({
   );
 
   // A block already answered (a reload after its Check) is ready to go on.
+  const answered = feedbacks[activeId];
   const activeAnswered =
-    answered?.id === activeId ||
+    answered !== undefined ||
     (!preview && saved?.blocks[activeId]?.hash === blocks[cursor]?.hash);
 
   const advance = React.useCallback(() => {
     setWhyOpen(false);
-    setAnswered(null);
     setFooterState(null);
     if (cursor >= blocks.length - 1) {
       latest.current.onFinish();
@@ -163,7 +171,7 @@ export function useBlockRunner({
   /** Back to the first block, nothing answered (play it again). */
   const reset = React.useCallback(() => {
     states.current.clear();
-    setAnswered(null);
+    setFeedbacks({});
     setFooterState(null);
     setCursor(0);
   }, []);
@@ -172,18 +180,25 @@ export function useBlockRunner({
     shownAt.current = Date.now();
   }, [cursor]);
 
-  // Scroll the new block to the top, under the bar.
-  const first = React.useRef(true);
+  // Bring the new block to the top of the screen, under the bar (Gonasi's
+  // scroll: the block's start, smoothly; the room under the last block is
+  // what lets it get there).
+  const scrolledTo = React.useRef<number | null>(null);
   React.useEffect(() => {
-    const resuming = first.current;
-    first.current = false;
-    if (resuming && cursor === 0) return;
+    // The same block again (React running the effect twice): nothing to do.
+    if (scrolledTo.current === cursor) return;
+    const resuming = scrolledTo.current === null;
+    if (resuming && cursor === 0) {
+      scrolledTo.current = 0;
+      return;
+    }
     const id = blocks[cursor]?.id;
     if (!id) return;
     // On a resume, wait for the page to settle (and the router's own scroll
     // to the top), then jump; on Continue, glide.
     const timer = window.setTimeout(
       () => {
+        scrolledTo.current = cursor;
         const el = document.querySelector(`[data-block="${CSS.escape(id)}"]`);
         const reduce = window.matchMedia(
           "(prefers-reduced-motion: reduce)",
@@ -198,14 +213,12 @@ export function useBlockRunner({
     return () => window.clearTimeout(timer);
   }, [cursor, blocks]);
 
-  // What the bottom bar shows now.
+  // What the active block's action strip shows now.
   const shown = React.useMemo<Footer | null>(
     () =>
       activeAnswered
         ? {
-            ...(answered?.id === activeId
-              ? answered.footer
-              : { tone: "neutral" as const }),
+            ...(answered ?? { tone: "neutral" as const }),
             primary: {
               label: cursor >= blocks.length - 1 ? "Finish" : "Continue",
               onClick: advance,
@@ -242,11 +255,27 @@ export function useBlockRunner({
     return () => window.removeEventListener("keydown", onKey);
   }, [shown, whyOpen]);
 
+  const openWhy = React.useCallback((text: React.ReactNode) => {
+    setWhy(text);
+    setWhyOpen(true);
+  }, []);
+  const actions = React.useMemo(
+    () => ({
+      activeId,
+      shown,
+      feedbacks,
+      last: cursor >= blocks.length - 1,
+      openWhy,
+    }),
+    [activeId, shown, feedbacks, cursor, blocks.length, openWhy],
+  );
+
   return {
     runtime,
+    actions,
     cursor,
     activeAnswered,
-    shown,
+    why,
     whyOpen,
     setWhyOpen,
     reset,
@@ -281,164 +310,68 @@ export function PlayerFrame({
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
-  const { runtime, cursor, activeAnswered, shown, whyOpen, setWhyOpen } =
+  const { runtime, actions, cursor, activeAnswered, why, whyOpen, setWhyOpen } =
     runner;
   return (
     <LessonContext value={runtime}>
-      <div className="min-h-dvh bg-paper">
-        <header className="sticky top-0 z-20 border-b border-line bg-paper">
-          <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={closeLabel}
-              onClick={() => navigate(exitTo)}
-            >
-              <Icon icon={CloseIcon} size={22} />
-            </Button>
-            <SegmentedProgress
-              blocks={blocks}
-              active={cursor}
-              activeDone={activeAnswered}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Sound"
-              aria-pressed={sound}
-              onClick={onSound}
-              className={cn(!sound && "opacity-40")}
-            >
-              <Icon icon={SoundIcon} size={20} />
-            </Button>
-          </div>
-        </header>
-
-        <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 pt-6 pb-[60vh]">
-          <div className="order-first">
-            <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
-              {eyebrow}
-            </p>
-            <h1 className="m-0 mt-1 font-display text-[30px] leading-tight font-semibold text-ink">
-              {title}
-            </h1>
-            {note}
-          </div>
-          {children}
-        </main>
-
-        <FooterBar footer={shown} onWhy={() => setWhyOpen(true)} />
-        <Sheet open={whyOpen} onOpenChange={setWhyOpen}>
-          <SheetContent side="bottom">
-            <SheetHeader>
-              <SheetTitle>Why?</SheetTitle>
-            </SheetHeader>
-            <SheetBody className="pb-8 text-[17px] leading-relaxed">
-              {shown?.why}
-            </SheetBody>
-          </SheetContent>
-        </Sheet>
-      </div>
-    </LessonContext>
-  );
-}
-
-function FooterBar({
-  footer,
-  onWhy,
-}: {
-  footer: Footer | null;
-  onWhy: () => void;
-}) {
-  const tone = footer?.tone ?? "neutral";
-  return (
-    <div
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)]",
-        tone === "right" && "border-success-line bg-success-soft",
-        tone === "wrong" && "border-danger-line bg-danger-soft",
-        tone === "neutral" && "border-line bg-paper",
-      )}
-    >
-      <div
-        aria-live="polite"
-        className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-3.5"
-      >
-        {footer?.title || footer?.message ? (
-          <div
-            key={`${footer.title}-${tone}`}
-            className="dr-rise flex items-start gap-3"
-          >
-            <div className="min-w-0 flex-1">
-              {footer.title ? (
-                <p
-                  className={cn(
-                    "m-0 text-[18px] font-bold",
-                    tone === "right" && "text-success-strong",
-                    tone === "wrong" && "text-danger-strong",
-                    tone === "neutral" && "text-ink",
-                  )}
-                >
-                  {footer.title}
-                </p>
-              ) : null}
-              {footer.message ? (
-                <p
-                  className={cn(
-                    "m-0 mt-0.5 text-[15.5px] leading-snug",
-                    tone === "right" && "text-success-strong",
-                    tone === "wrong" && "text-danger-strong",
-                    tone === "neutral" && "text-ink-2",
-                  )}
-                >
-                  {footer.message}
-                </p>
-              ) : null}
+      <ActionsContext value={actions}>
+        <div className="min-h-dvh bg-paper">
+          <header className="sticky top-0 z-20 border-b border-line bg-paper">
+            <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={closeLabel}
+                onClick={() => navigate(exitTo)}
+              >
+                <Icon icon={CloseIcon} size={22} />
+              </Button>
+              <SegmentedProgress
+                blocks={blocks}
+                active={cursor}
+                activeDone={activeAnswered}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Sound"
+                aria-pressed={sound}
+                onClick={onSound}
+                className={cn(!sound && "opacity-40")}
+              >
+                <Icon icon={SoundIcon} size={20} />
+              </Button>
             </div>
-            {footer.why ? (
-              <Button
-                type="button"
-                variant="quiet"
-                onClick={onWhy}
-                className="shrink-0"
-              >
-                Why?
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-        {footer?.primary || footer?.secondary ? (
-          <div className="flex items-center gap-3">
-            {footer.secondary ? (
-              <Button
-                type="button"
-                variant="paper"
-                size="lg"
-                onClick={footer.secondary.onClick}
-                className="flex-1"
-              >
-                {footer.secondary.label}
-              </Button>
-            ) : null}
-            {footer.primary ? (
-              <Button
-                type="button"
-                size="lg"
-                variant={
-                  tone === "right" ? "green" : tone === "wrong" ? "rush" : "ink"
-                }
-                disabled={footer.primary.disabled}
-                onClick={footer.primary.onClick}
-                className="flex-[2]"
-              >
-                {footer.primary.label}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </div>
+          </header>
+
+          {/* Room below, so the newest block can always reach the top. */}
+          <main className="mx-auto flex max-w-2xl flex-col gap-8 px-4 pt-6 pb-[80vh]">
+            <div className="order-first">
+              <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+                {eyebrow}
+              </p>
+              <h1 className="m-0 mt-1 font-display text-[30px] leading-tight font-semibold text-ink">
+                {title}
+              </h1>
+              {note}
+            </div>
+            {children}
+          </main>
+
+          <Sheet open={whyOpen} onOpenChange={setWhyOpen}>
+            <SheetContent side="bottom">
+              <SheetHeader>
+                <SheetTitle>Why?</SheetTitle>
+              </SheetHeader>
+              <SheetBody className="pb-8 text-[17px] leading-relaxed">
+                {why}
+              </SheetBody>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </ActionsContext>
+    </LessonContext>
   );
 }

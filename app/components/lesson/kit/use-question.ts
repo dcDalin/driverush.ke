@@ -22,7 +22,11 @@ export type QuestionState<A> = {
   answer: A | null;
   phase: QuestionPhase;
   misses: number;
+  /** Every answer checked and found wrong, oldest first. */
+  missed?: A[];
 };
+
+const EMPTY: never[] = [];
 
 const PRAISE = ["Nice.", "That's it.", "Spot on.", "Yes.", "Exactly."];
 
@@ -132,7 +136,12 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
       return;
     }
     cue(o.block.sound, "wrong");
-    const next = { ...s, phase: "wrong" as const, misses: s.misses + 1 };
+    const next = {
+      ...s,
+      phase: "wrong" as const,
+      misses: s.misses + 1,
+      missed: [...(s.missed ?? []), s.answer],
+    };
     setState(next);
     o.block.save(next);
   }, [finish]);
@@ -204,6 +213,11 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     ),
     phase: state.phase,
     misses: state.misses,
+    /**
+     * Answers already tried and found wrong: as in Gonasi, they stay
+     * crossed out when the learner tries again.
+     */
+    missed: state.missed ?? EMPTY,
     /** No answering now: right, shown, passed, or waiting on Try again. */
     locked: settled || state.phase === "wrong" || !active,
     /** Mark the right answer: once right or shown, passed, or in a preview. */

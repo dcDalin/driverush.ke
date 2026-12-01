@@ -1,0 +1,139 @@
+/*
+ * How a lesson moves as it is played (`lesson-block.tsx`,
+ * `block-actions.tsx`, `segmented-progress.tsx`), after Gonasi's player: a
+ * block fades up, its button slides in a moment later, Continue's arrow
+ * nudges now and then, a right answer's band rises and a wrong one's
+ * shakes. Transform and opacity only.
+ */
+
+/* A block arriving: 10px up, 0.3s. */
+.lesson-block-in {
+  animation: lesson-block-in 300ms ease-out backwards;
+}
+@keyframes lesson-block-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+/* The buttons: in from the left, 0.3s after the block. */
+.lesson-action {
+  animation: lesson-action-in 300ms ease-out 300ms backwards;
+}
+/* Inside a verdict's band they come with the band. */
+.lesson-band-right .lesson-action,
+.lesson-band-wrong .lesson-action {
+  animation-delay: 120ms;
+}
+@keyframes lesson-action-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0);
+  }
+}
+
+/* Continue's arrow: 4px to the right and back, every 2.6s. */
+.lesson-nudge {
+  animation: lesson-nudge 2.6s ease-in-out 1.2s infinite;
+}
+@keyframes lesson-nudge {
+  0%,
+  77%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  88% {
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+/* A right answer's band rises; a wrong one's shakes. */
+.lesson-band-right {
+  animation: lesson-band-right 300ms ease-out backwards;
+}
+@keyframes lesson-band-right {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+}
+.lesson-band-wrong {
+  animation: lesson-band-wrong 600ms ease-in-out backwards;
+}
+@keyframes lesson-band-wrong {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(-10px, 0, 0);
+  }
+  28% {
+    transform: translate3d(10px, 0, 0);
+  }
+  42% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  57% {
+    transform: translate3d(6px, 0, 0);
+  }
+  71% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  85% {
+    transform: translate3d(3px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* The tick of a right answer: a small tilt and a pop. */
+.lesson-verdict {
+  animation: lesson-verdict 420ms var(--ease-snap) backwards;
+}
+@keyframes lesson-verdict {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 10px, 0) rotate(-15deg) scale(0.8);
+  }
+  60% {
+    transform: translate3d(0, 0, 0) rotate(4deg) scale(1.08);
+  }
+}
+
+/* The bar on top: a done segment fills from the left with a little spring,
+   and the one being played breathes. */
+.lesson-segment-fill {
+  transform-origin: left center;
+  transition: transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.lesson-segment-now {
+  animation: lesson-segment-now 1.5s ease-in-out infinite;
+}
+@keyframes lesson-segment-now {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-block-in,
+  .lesson-action,
+  .lesson-nudge,
+  .lesson-band-right,
+  .lesson-band-wrong,
+  .lesson-verdict,
+  .lesson-segment-now {
+    animation: none;
+  }
+  .lesson-segment-fill {
+    transition: none;
+  }
+}

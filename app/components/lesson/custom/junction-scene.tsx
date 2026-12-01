@@ -114,7 +114,8 @@ function ChooseTask({
     if (predict) return picked ? "picked" : "idle";
     if (q.phase === "wrong" && picked) return "wrong";
     if (q.showAnswer && i === rightAt) return picked ? "right" : "missed";
-    return picked ? "picked" : "idle";
+    if (picked) return "picked";
+    return q.missed.includes(i) ? "ruled" : "idle";
   };
 
   return (

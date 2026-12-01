@@ -9,7 +9,7 @@ import * as React from "react";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import type { BlockResult, SavedLesson } from "~/lib/lesson/theory-store";
 
-/** What the bar at the bottom shows for the active block. */
+/** What the strip under the active block shows. */
 export type Footer = {
   tone: "neutral" | "right" | "wrong";
   title?: string;
@@ -33,6 +33,25 @@ export type LessonRuntime = {
 };
 
 export const LessonContext = React.createContext<LessonRuntime | null>(null);
+
+/**
+ * What the strip under a block shows (`block-actions.tsx`): the active
+ * block's buttons and feedback, and how the blocks answered in this run
+ * went. Apart from the lesson's own context, so a change of button does not
+ * render every block again.
+ */
+export type BlockActionsState = {
+  activeId: string;
+  shown: Footer | null;
+  feedbacks: Readonly<Record<string, Footer>>;
+  /** The active block is the last: its Continue is Finish. */
+  last: boolean;
+  openWhy: (why: React.ReactNode) => void;
+};
+
+export const ActionsContext = React.createContext<BlockActionsState | null>(
+  null,
+);
 
 /**
  * In a review session, the lesson a body belongs to: its blocks are found as

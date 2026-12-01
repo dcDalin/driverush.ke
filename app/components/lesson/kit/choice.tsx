@@ -99,13 +99,14 @@ export function Choice({
     }
   };
 
+  const ruled = new Set(q.missed.flat());
   const stateOf = (i: number, correct: boolean): AnswerState => {
     const isPicked = picked.includes(i);
     if (predict) return isPicked ? "picked" : "idle";
     if (q.phase === "wrong" && isPicked && !correct) return "wrong";
     if (q.showAnswer && correct) return isPicked ? "right" : "missed";
     if (isPicked) return "picked";
-    return "idle";
+    return ruled.has(i) && !correct ? "ruled" : "idle";
   };
 
   return (
