@@ -15,10 +15,10 @@ create type public.school_role as enum ('owner', 'admin');
 comment on type public.school_role is
   'owner (the school su, one per school) or admin (tied to branches, at most 50 per school).';
 
-create type public.invite_status as enum ('pending', 'accepted', 'cancelled');
+create type public.invite_status as enum ('pending', 'accepted', 'cancelled', 'declined');
 
 comment on type public.invite_status is
-  'A school member invite waiting for its email to sign up, taken up, or withdrawn.';
+  'A school member invite: waiting for the person to accept, accepted, withdrawn by the school, or declined by the person.';
 
 -- A livery's life: staff upload a draft (livery:publish), preview it, publish
 -- it (the school's one live livery), and retire it when a new one goes live.

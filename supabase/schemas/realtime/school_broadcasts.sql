@@ -87,8 +87,9 @@ create or replace trigger school_payment_settings_broadcast
 -- ACCESS: realtime.messages (who hears which topic)
 -- ===================================================
 -- Reads:  school:<id>: that school's owner and admins, and DriveRush staff.
---         console: DriveRush staff. user:<id>: that learner only (their
---         other phones hear that progress was saved). Any other topic: nobody.
+--         console: DriveRush staff. user:<id>: that person only (their
+--         other phones hear that progress was saved; their bell hears a
+--         notification). Any other topic: nobody.
 -- Writes: No client (no INSERT policy): only realtime.send in the database.
 drop policy if exists "realtime.messages: topic-gated read" on realtime.messages;
 

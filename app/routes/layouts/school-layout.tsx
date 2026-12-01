@@ -21,7 +21,9 @@ import { data, Link, Outlet } from "react-router";
 
 import { SiteNav } from "~/components/brand/site-nav";
 import { DashShell } from "~/components/console/shell";
+import { NotificationBell } from "~/components/notifications/notification-bell";
 import { FrameError } from "~/components/school/frame-error";
+import { SchoolSwitcher } from "~/components/school/school-switcher";
 import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
 import {
   Alert,
@@ -36,6 +38,7 @@ import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { useLiveRevalidate } from "~/lib/realtime/use-live-revalidate";
 import { schoolAction } from "~/lib/school/action.server";
+import { rememberSchool } from "~/lib/school/last-school.server";
 import { loadSchool } from "~/lib/school/load.server";
 import { schoolNav, schoolPath } from "~/lib/school/nav";
 import { frameShouldRevalidate } from "~/lib/ui/frame-revalidate";
@@ -55,9 +58,12 @@ export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const context = await getRequestClient(request);
-  return data(await loadSchool(context, params.schoolId), {
-    headers: context.headers,
-  });
+  const school = await loadSchool(context, params.schoolId);
+  // Someone who runs several schools comes back to this one from `/school`.
+  if (school.state === "ok" && school.role !== "staff") {
+    context.headers.append("Set-Cookie", rememberSchool(params.schoolId));
+  }
+  return data(school, { headers: context.headers });
 }
 
 /** Offline, the last answer stays on screen (`cachedClientLoader`). */
@@ -136,6 +142,12 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
       tag="School"
       groups={schoolNav(school.id, { canManage, bankNeeded })}
       roleLabel={role === "staff" ? "DriveRush staff" : ROLE_LABEL[role]}
+      switcher={
+        role === "staff" ? undefined : (
+          <SchoolSwitcher schoolId={school.id} schoolName={school.name} />
+        )
+      }
+      actions={<NotificationBell schoolId={school.id} />}
     >
       {school.status === "suspended" || school.status === "archived" ? (
         <Alert variant="warn" className="mb-4">

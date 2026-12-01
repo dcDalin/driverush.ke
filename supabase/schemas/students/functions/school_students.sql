@@ -53,10 +53,11 @@ begin
   if v_open.id is not null then
     perform private.invite_resend(v_open.last_sent_at, v_open.sent_count);
     update public.school_student_links
-       set expires_at = now() + interval '30 days',
+       set expires_at = now() + private.invite_lifetime(),
            sent_count = sent_count + 1,
            last_sent_at = now()
      where id = v_open.id;
+    perform private.audit(v_branch.school_id, 'invite_resent', v_open.branch_id, v_open.id);
     return v_open.id;
   end if;
 
@@ -73,9 +74,13 @@ begin
   -- 2026-11-28/30): the learner says yes by paying before the school sees
   -- their progress, and the school is never told whether an email has an
   -- account (no user_id until the learner pays).
-  insert into public.school_student_links (school_id, branch_id, email, added_by)
-  values (v_branch.school_id, p_branch_id, v_email, auth.uid())
+  -- Added in a class at once (school_add_students sets the batch) or alone.
+  insert into public.school_student_links (school_id, branch_id, email, added_by, source)
+  values (v_branch.school_id, p_branch_id, v_email, auth.uid(),
+          case when coalesce(current_setting('driverush.audit_bulk', true), '') <> ''
+               then 'bulk'::public.enrolment_source else 'invite' end)
   returning id into v_link_id;
+  perform private.audit(v_branch.school_id, 'student_invited', p_branch_id, v_link_id);
 
   return v_link_id;
 end;
@@ -94,13 +99,15 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_branch_id uuid;
+  v_link public.school_student_links;
 begin
-  select branch_id into v_branch_id from public.school_student_links where id = p_link_id;
-  if v_branch_id is null or not private.can_manage_branch(v_branch_id) then
+  select * into v_link from public.school_student_links where id = p_link_id;
+  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.end_link(p_link_id, 'released');
+  perform private.audit(v_link.school_id, 'student_released', v_link.branch_id, p_link_id,
+                        p_subject_user_id => v_link.user_id);
 end;
 $$;
 
@@ -116,10 +123,10 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_branch_id uuid;
+  v_link public.school_student_links;
 begin
-  select branch_id into v_branch_id from public.school_student_links where id = p_link_id;
-  if v_branch_id is null or not private.can_manage_branch(v_branch_id) then
+  select * into v_link from public.school_student_links where id = p_link_id;
+  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   update public.school_student_links
@@ -128,6 +135,7 @@ begin
   if not found then
     raise exception 'not_pending' using errcode = 'P0001';
   end if;
+  perform private.audit(v_link.school_id, 'invite_withdrawn', v_link.branch_id, p_link_id);
 end;
 $$;
 
@@ -162,6 +170,9 @@ begin
   if not found then
     raise exception 'not_open' using errcode = 'P0001';
   end if;
+  perform private.audit(v_link.school_id, 'student_moved', p_branch_id, p_link_id,
+                        p_subject_user_id => v_link.user_id,
+                        p_detail => jsonb_build_object('from_branch_id', v_link.branch_id, 'to_branch_id', p_branch_id));
 end;
 $$;
 

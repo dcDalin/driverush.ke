@@ -262,7 +262,26 @@ describe("another school's ids in my own school's form", () => {
     expect(invite.data!).toEqual({ status: "pending", sent_count: 1 });
   });
 
-  it("a branch admin cannot touch another branch's student", async () => {
+  it("a branch admin cannot reach a student through a school they do not run", async () => {
+    // An admin runs every branch of their own school (owner, 2026-11-30),
+    // never another school's: posting Heltz's student to Topgear's dashboard
+    // is turned away before anything changes.
+    const res = await postSchool(
+      topgear,
+      rawPost(
+        at(topgear),
+        [
+          ["intent", "release-student"],
+          ["linkId", aminaLink],
+        ],
+        cookie["westlands.admin@heltz.test"],
+      ),
+    );
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect((await linkStatus(aminaLink))!.status).toBe("active");
+  });
+
+  it("another school's owner cannot release a Heltz student", async () => {
     const res = await postSchool(
       heltz,
       rawPost(
@@ -271,10 +290,10 @@ describe("another school's ids in my own school's form", () => {
           ["intent", "release-student"],
           ["linkId", aminaLink],
         ],
-        cookie["westlands.admin@heltz.test"],
+        cookie["owner@topgear.test"],
       ),
     );
-    expect(res.status).toBe(400);
+    expect(res.status).toBeGreaterThanOrEqual(400);
     expect((await linkStatus(aminaLink))!.status).toBe("active");
   });
 

@@ -26,6 +26,7 @@ import {
 } from "~/components/ui/alert-dialog";
 import { Button } from "~/components/ui/button";
 import { refreshEntitlement } from "~/lib/auth/entitlement";
+import { inviteDay } from "~/lib/school/invites";
 import { cn } from "~/lib/utils";
 import type { action, loader } from "~/routes/api/me.school-invites";
 
@@ -165,7 +166,7 @@ function InviteRow({
   onAnswered,
   onGo,
 }: {
-  invite: { id: string; school: string; branch: string };
+  invite: { id: string; school: string; branch: string; expiresAt: string };
   onAnswered: () => void;
   onGo?: () => void;
 }) {
@@ -178,7 +179,7 @@ function InviteRow({
       <p className="text-[13px] text-ink-2">
         <span className="font-semibold text-ink">{invite.school}</span>
         {invite.branch && ` (${invite.branch})`} added you. Join by getting your
-        pass through them.
+        pass through them. Open until {inviteDay(invite.expiresAt)}.
       </p>
       <div className="flex gap-2">
         <Button asChild size="sm" variant="rush" disabled={busy}>

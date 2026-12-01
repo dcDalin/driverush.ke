@@ -10,7 +10,6 @@ import {
   adminEmail,
   adminRemovedEmail,
   bankDecisionEmail,
-  bankRequestedEmail,
   inviteWithdrawnEmail,
   ownerEmail,
   studentEmail,
@@ -46,20 +45,6 @@ export function tellBankDecision(
   input: Parameters<typeof bankDecisionEmail>[0],
 ) {
   return sendEmail({ to, ...bankDecisionEmail(input) });
-}
-
-/** To DriveRush (STAFF_ALERT_EMAIL), when an owner sends bank details. */
-export async function tellStaffBankRequested(
-  input: Parameters<typeof bankRequestedEmail>[0],
-) {
-  const to = process.env.STAFF_ALERT_EMAIL;
-  if (!to) {
-    console.error(
-      "[email] no STAFF_ALERT_EMAIL: nobody is told a bank is waiting (the console still shows it)",
-    );
-    return { sent: false, via: "none" as const };
-  }
-  return sendEmail({ to, ...bankRequestedEmail(input) });
 }
 
 export function tellAdminRemoved(

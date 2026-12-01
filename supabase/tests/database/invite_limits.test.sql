@@ -1,8 +1,8 @@
 -- ===================================================
--- pgTAP: invites lapse after 30 days; re-sends are limited (owner, 2026-11-26)
+-- pgTAP: invites lapse after 7 days; re-sends are limited (owner, 2026-11-26/12-01)
 -- ===================================================
 -- A waiting student invite or admin invite is sent at most 5 times, at
--- least 10 minutes apart; sending renews it for 30 days. A lapsed invite is
+-- least 10 minutes apart; sending renews it for 7 days. A lapsed invite is
 -- not offered, not joinable, not counted.
 --
 -- Everything runs in one rolled-back transaction. "Ten minutes later" is
@@ -27,7 +27,7 @@ $$;
 -- ── A student invite ───────────────────────────────────────────────────
 select tests.run_as(pg_temp.w('owner_a'), format($$select public.school_add_student(%L, 'lapse@x.test')$$, pg_temp.w('a1')));
 select is((pg_temp.link('lapse@x.test')).sent_count, 1::smallint, 'adding sends it once');
-select is((pg_temp.link('lapse@x.test')).expires_at, now() + interval '30 days', 'and it lasts 30 days');
+select is((pg_temp.link('lapse@x.test')).expires_at, now() + interval '7 days', 'and it lasts 7 days');
 
 select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select * from public.school_resend_student_invite(%L)', (pg_temp.link('lapse@x.test')).id)),
   'P0001', 'sending again at once is refused (resend_too_soon)');
@@ -48,8 +48,8 @@ update public.school_student_links set sent_count = 5, last_sent_at = now() - in
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select * from public.school_resend_student_invite(%L)', (pg_temp.link('lapse@x.test')).id)),
   'P0001', 'a sixth send is refused (resend_limit)');
 
-select is(tests.sqlstate_as(pg_temp.w('admin_a2'), format('select * from public.school_resend_student_invite(%L)', (pg_temp.link('lapse@x.test')).id)),
-  '42501', 'an admin of another branch cannot send it');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select * from public.school_resend_student_invite(%L)', (pg_temp.link('lapse@x.test')).id)),
+  '42501', 'an admin of another school cannot send it');
 
 -- ── A lapsed invite matches nothing ────────────────────────────────────
 select tests.run_as(pg_temp.w('owner_a'), format($$select public.school_add_student(%L, 'gone@x.test')$$, pg_temp.w('a1')));

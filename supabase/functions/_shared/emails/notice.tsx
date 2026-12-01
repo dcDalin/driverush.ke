@@ -4,8 +4,8 @@
  */
 import { Button, Heading, Text } from "react-email";
 
-import { EmailLayout } from "./layout";
-import { EMAIL } from "./theme";
+import { EmailLayout } from "./layout.tsx";
+import { EMAIL } from "./theme.ts";
 
 export type NoticeProps = {
   heading: string;
@@ -13,6 +13,7 @@ export type NoticeProps = {
   button: { label: string; href: string };
   origin: string;
   footer: string;
+  stop?: { href: string; label: string };
 };
 
 export function NoticeEmail({
@@ -21,9 +22,15 @@ export function NoticeEmail({
   button,
   origin,
   footer,
+  stop,
 }: NoticeProps) {
   return (
-    <EmailLayout preview={lines[0] ?? heading} origin={origin} footer={footer}>
+    <EmailLayout
+      preview={lines[0] ?? heading}
+      origin={origin}
+      footer={footer}
+      stop={stop}
+    >
       <Heading
         as="h1"
         style={{

@@ -12,25 +12,27 @@ import {
 import { sendEmail } from "./send.server";
 
 describe("email messages", () => {
-  it("tells an invited owner to sign in with this email", () => {
+  it("invites an owner to sign in with this email and accept", () => {
     const m = ownerEmail({
       school: "Heltz",
-      result: "invited",
       origin: "https://driverush.ke",
     });
-    expect(m.subject).toBe("You now run Heltz on DriveRush");
+    expect(m.subject).toBe("Run Heltz on DriveRush: accept your invite");
     expect(m.text).toContain("Sign in with this email address");
+    expect(m.text).toContain("accept the invite");
     expect(m.html).toContain('href="https://driverush.ke/school"');
   });
 
-  it("names the branches an admin works in", () => {
+  it("invites an admin to accept, naming where they start", () => {
     const m = adminEmail({
       school: "Heltz",
       branches: ["Nairobi CBD", "Westlands"],
-      result: "added",
       origin: "http://localhost:5730",
     });
-    expect(m.text).toContain("for Nairobi CBD, Westlands");
+    expect(m.subject).toBe("Heltz invites you to be an admin on DriveRush");
+    expect(m.text).toContain("starting at Nairobi CBD, Westlands");
+    expect(m.text).toContain("any of its branches");
+    expect(m.text).toContain("then accept the invite");
   });
 
   it("asks a student to join by paying through the school", () => {
@@ -58,7 +60,8 @@ describe("email messages", () => {
 
   it("has no em dashes (house rule)", () => {
     const all = [
-      ownerEmail({ school: "S", result: "added", origin: "o" }),
+      ownerEmail({ school: "S", origin: "o" }),
+      adminEmail({ school: "S", branches: ["B"], origin: "o" }),
       studentEmail({ school: "S", branch: null, linkId: "l", origin: "o" }),
       adminRemovedEmail({ school: "S", origin: "o" }),
       studentReleasedEmail({ school: "S", origin: "o" }),
@@ -124,7 +127,6 @@ describe("email links", () => {
   it("has the button as the first link (no image preload before it)", () => {
     const m = ownerEmail({
       school: "Heltz",
-      result: "invited",
       origin: "https://driverush.ke",
     });
     expect(m.html).not.toContain('rel="preload"');

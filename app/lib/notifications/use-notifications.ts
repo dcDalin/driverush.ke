@@ -1,0 +1,140 @@
+/**
+ * The bell's list and unread count (owner, 2026-11-30), from
+ * `/api/me/notifications`, read for this person and school only, so another
+ * sign-in never shows the last person's. It reads again when the person's
+ * own topic says a notification came (`user-topic.ts`), when the topic
+ * (re)connects, when the window comes back into focus, and when the phone
+ * is back online. Marking read shows at once (optimistic) and is sent in
+ * the background.
+ *
+ * Plain `fetch`, not a router fetcher, on purpose: the bell sits on every
+ * page, offline phones included, and a fetcher's failed read is thrown to
+ * the page's error boundary. A bell that cannot reach the server keeps its
+ * last answer and tries again later; the page it sits on never breaks.
+ */
+import * as React from "react";
+
+import type { NotificationRow } from "~/database/notifications";
+import { useSession } from "~/lib/auth/session";
+import { onUserEvent } from "~/lib/realtime/user-topic";
+
+type Answer = {
+  items: NotificationRow[];
+  counts: { schoolId: string | null; unread: number }[];
+};
+
+const PATH = "/api/me/notifications";
+
+async function read(href: string): Promise<Answer | null> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    return null;
+  try {
+    const res = await fetch(href, {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as Answer;
+  } catch {
+    return null;
+  }
+}
+
+async function send(fields: Record<string, string>) {
+  try {
+    await fetch(PATH, {
+      method: "POST",
+      body: new URLSearchParams(fields),
+      credentials: "same-origin",
+    });
+  } catch {
+    // Offline: the next read shows what the server has.
+  }
+}
+
+export function useNotifications(schoolId: string | null) {
+  const session = useSession();
+  const userId = session.status === "signed-in" ? session.user.id : null;
+  const href = schoolId ? `${PATH}?school=${schoolId}` : PATH;
+  const [answer, setAnswer] = React.useState<{
+    key: string;
+    data: Answer;
+  } | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [readNow, setReadNow] = React.useState<Set<string>>(new Set());
+  const [allRead, setAllRead] = React.useState(false);
+  const key = `${userId ?? "none"}:${href}`;
+  // Only this person's and this school's answer ever shows.
+  const data = answer?.key === key ? answer.data : null;
+
+  const load = React.useCallback(async () => {
+    if (!userId) return;
+    setLoading(true);
+    const got = await read(href);
+    setLoading(false);
+    if (!got) return;
+    setAllRead(false);
+    setReadNow(new Set());
+    setAnswer({ key: `${userId}:${href}`, data: got });
+  }, [userId, href]);
+
+  React.useEffect(() => {
+    if (!userId) return;
+    void load();
+    // A burst (a class added at once) reads once.
+    let timer = 0;
+    const soon = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void load(), 800);
+    };
+    const stopNote = onUserEvent(userId, "notification", soon);
+    const stopReady = onUserEvent(userId, "ready", soon);
+    window.addEventListener("focus", soon);
+    window.addEventListener("online", soon);
+    return () => {
+      window.clearTimeout(timer);
+      stopNote();
+      stopReady();
+      window.removeEventListener("focus", soon);
+      window.removeEventListener("online", soon);
+    };
+  }, [userId, load]);
+
+  const items = (data?.items ?? []).map((n) =>
+    allRead || readNow.has(n.id)
+      ? { ...n, read_at: n.read_at ?? new Date().toISOString() }
+      : n,
+  );
+  const counted = data?.counts ?? [];
+  const serverUnread = schoolId
+    ? (counted.find((c) => c.schoolId === schoolId)?.unread ?? 0)
+    : counted.reduce((sum, c) => sum + c.unread, 0);
+  const unread = allRead
+    ? 0
+    : Math.max(
+        0,
+        serverUnread -
+          (data?.items ?? []).filter((n) => !n.read_at && readNow.has(n.id))
+            .length,
+      );
+
+  const markRead = (ids: string[]) => {
+    if (ids.length === 0) return;
+    setReadNow((now) => new Set([...now, ...ids]));
+    void send({ ids: ids.join(",") });
+  };
+  const markAllRead = () => {
+    setAllRead(true);
+    void send(schoolId ? { all: "1", school: schoolId } : { all: "1" });
+  };
+
+  return {
+    signedIn: Boolean(userId),
+    loading: loading && !data,
+    items,
+    unread,
+    markRead,
+    markAllRead,
+    reload: () => void load(),
+  };
+}

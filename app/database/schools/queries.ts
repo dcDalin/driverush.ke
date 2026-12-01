@@ -1,31 +1,51 @@
 /**
  * Reads for a school's dashboard. Each runs as the signed-in person, so row
  * level security decides the rows: an owner sees the whole school, a branch
- * admin only their branches, staff everything. Reads throw.
+ * admin the whole school (every branch), staff everything. Reads throw.
  */
+import { currentCutoff } from "~/lib/school/student-filters";
+
 import { orThrow } from "../result";
 import type { FunctionReturns, TypedSupabaseClient } from "../types";
 
-export async function listMySchools(
-  supabase: TypedSupabaseClient,
-  userId: string,
-) {
-  const rows = orThrow(
-    await supabase
-      .from("school_members")
-      .select("role, schools(id, name, status)")
-      .eq("user_id", userId),
-  );
-  // A school DriveRush is still setting up is not listed: its admins join
-  // it at the hand-over.
-  return rows
-    .flatMap((row) =>
-      row.schools && row.schools.status !== "setup"
-        ? [{ role: row.role, ...row.schools }]
-        : [],
-    )
-    .sort((a, b) => a.name.localeCompare(b.name));
+/**
+ * The schools the caller runs (owner or admin), for the school switcher, the
+ * account menu and `/school` (`my_schools()`: one query, the caller's own
+ * rows; a school still being set up is not listed).
+ */
+export async function listMySchools(supabase: TypedSupabaseClient) {
+  const rows = orThrow(await supabase.rpc("my_schools"));
+  return rows.map((r) => ({
+    id: r.school_id,
+    name: r.name,
+    slug: r.slug,
+    status: r.status,
+    role: r.role,
+    logoPath: (r.logo_path as string | null) ?? null,
+    branchIds: r.branch_ids,
+    unread: r.unread,
+    notifyScope: r.notify_scope,
+  }));
 }
+export type MySchool = Awaited<ReturnType<typeof listMySchools>>[number];
+
+/** Owner and admin invites waiting for the caller's yes or no. */
+export async function listMyMemberInvites(supabase: TypedSupabaseClient) {
+  const rows = orThrow(await supabase.rpc("my_member_invites"));
+  return rows.map((r) => ({
+    id: r.invite_id,
+    schoolId: r.school_id,
+    schoolName: r.school_name,
+    logoPath: (r.logo_path as string | null) ?? null,
+    role: r.role,
+    branchNames: r.branch_names,
+    invitedBy: (r.invited_by_name as string | null) ?? null,
+    expiresAt: r.expires_at,
+  }));
+}
+export type MyMemberInvite = Awaited<
+  ReturnType<typeof listMyMemberInvites>
+>[number];
 
 /** The caller's role in a school (owner or admin), or null. */
 export async function getMySchoolRole(
@@ -99,6 +119,27 @@ export async function listPendingMemberInvites(
   );
 }
 
+/**
+ * The admin and owner invites someone said no to in the last 30 days
+ * (owner, 2026-11-30): the Team page shows them as "Declined" so the owner
+ * knows the answer. Owner and staff read them.
+ */
+export async function listDeclinedMemberInvites(
+  supabase: TypedSupabaseClient,
+  schoolId: string,
+  now = Date.now(),
+) {
+  return orThrow(
+    await supabase
+      .from("school_member_invites")
+      .select("id, email, role, branch_ids, closed_at")
+      .eq("school_id", schoolId)
+      .eq("status", "declined")
+      .gt("closed_at", new Date(now - 30 * 864e5).toISOString())
+      .order("closed_at", { ascending: false }),
+  );
+}
+
 /** One pending admin or owner invite (owner and staff read them). */
 export async function getMemberInvite(
   supabase: TypedSupabaseClient,
@@ -128,18 +169,29 @@ export async function getStudentLink(
 }
 
 /** Links not yet over: waiting (pending) or running (active). */
-export async function listOpenStudentLinks(
+/**
+ * A school's current students (`linkIsCurrent`, the database's
+ * `private.link_is_current`): waiting invites and enrolments, until a month
+ * after they lapsed or their pass ended. Two index ranges
+ * (`school_student_links_current_*_idx`), so past students cost nothing;
+ * the roster reads them a page at a time when asked.
+ */
+export async function listCurrentStudentLinks(
   supabase: TypedSupabaseClient,
   schoolId: string,
+  now = Date.now(),
 ) {
+  const cutoff = currentCutoff(now);
   return orThrow(
     await supabase
       .from("school_student_links")
       .select(
-        "id, email, status, branch_id, starts_at, added_at, expires_at, sent_count, last_sent_at",
+        "id, email, status, branch_id, starts_at, added_at, expires_at, sent_count, last_sent_at, pass_ends_at",
       )
       .eq("school_id", schoolId)
-      .in("status", ["pending", "active"])
+      .or(
+        `and(status.eq.pending,expires_at.gt."${cutoff}"),and(status.eq.active,pass_ends_at.gt."${cutoff}")`,
+      )
       .order("added_at", { ascending: false })
       .limit(1000),
   );

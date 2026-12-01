@@ -137,10 +137,13 @@ select is(private.live_streak(3, private.nairobi_day(now()) - 2), 0, 'a streak w
 select is(private.live_streak(3, private.nairobi_day(now()) - 1), 3, 'one that ended yesterday still stands today');
 
 -- ── The daily cap on counted practice ──────────────────────────────────
-select pg_temp.send(pg_temp.p('dan'), (select jsonb_agg(pg_temp.ev('practice_time', now() - make_interval(mins => g),
+-- At noon yesterday in Nairobi, so the twenty sessions are always one day,
+-- whatever the hour the test runs (a run just after midnight split them).
+select pg_temp.send(pg_temp.p('dan'), (select jsonb_agg(pg_temp.ev('practice_time',
+  ((private.nairobi_day(now()) - 1)::timestamp + interval '12 hours') at time zone 'Africa/Nairobi' - make_interval(mins => g),
   '{"payload": {"surface": "board", "seconds": 1800}}')) from generate_series(1, 20) as g));
 select is((select board_seconds + sign_seconds from public.learner_daily_activity
-            where track_id = pg_temp.own(pg_temp.p('dan')) and day = private.nairobi_day(now())), 28800,
+            where track_id = pg_temp.own(pg_temp.p('dan')) and day = private.nairobi_day(now()) - 1), 28800,
   'no more than 8 hours of practice count in one day');
 
 -- ── Readiness, as the app counts it ────────────────────────────────────

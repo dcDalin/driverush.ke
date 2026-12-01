@@ -52,6 +52,7 @@ import { schoolReadiness } from "~/database/schools/readiness";
 import { requireUser } from "~/lib/auth/require.server";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { schoolAction } from "~/lib/school/action.server";
+import { INVITE_DAYS } from "~/lib/school/invites";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
@@ -179,9 +180,8 @@ export default function SchoolOverview() {
   const expired = d.students.filter((s) => s.inviteExpired).length;
   const ended = d.students.filter((s) => s.status === "ended").length;
   const bankWaiting = Boolean(d.passInfo?.pending_bank_label);
-  const openBranches = d.branches.filter(
-    (b) => b.is_active && d.myBranchIds.includes(b.id),
-  );
+  // Everyone who runs the school works in every branch (owner, 2026-11-30).
+  const openBranches = d.branches.filter((b) => b.is_active);
   const noBranch = openBranches.length === 0;
   // The owner's own list covers the branch and the bank; "Needs you" keeps
   // what is left for them, and everything for an admin.
@@ -352,9 +352,9 @@ export default function SchoolOverview() {
           ) : (
             <div className="flex flex-col gap-3">
               {adminNoBranch ? (
-                <Need title="No branch yet">
-                  Students are added to a branch. Ask the school's owner to give
-                  you one.
+                <Need title="No open branch yet">
+                  Students are added to a branch. Ask the school's owner to open
+                  one.
                 </Need>
               ) : null}
               {expired > 0 ? (
@@ -365,7 +365,7 @@ export default function SchoolOverview() {
                       : `${expired} invites have run out`
                   }
                 >
-                  An invite lasts 30 days.{" "}
+                  An invite lasts {INVITE_DAYS} days.{" "}
                   <Link
                     to={`${to("students")}?tab=manage&sstatus=expired`}
                     className={link}
@@ -412,7 +412,7 @@ export default function SchoolOverview() {
           <ClassThisWeek
             schoolId={d.school.id}
             overview={d.classOverview}
-            multiBranch={d.myBranchIds.length > 1}
+            multiBranch={d.branches.length > 1}
           />
 
           <Section

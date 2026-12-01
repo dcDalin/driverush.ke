@@ -28,7 +28,7 @@ each with its own board progress, and chooses which one to play.
 | --------------- | ------------------------------------------------------------------------------------------------- | --------------- |
 | Learner         | Practises the board and signs; buys passes; joins schools by paying them                          | Yes, for a pass |
 | School owner    | Runs a school's dashboard: profile, branches, admins, the price, the bank, students; earns        | Never           |
-| Branch admin    | Invites and looks after the students of their branches                                            | Never           |
+| Branch admin    | Invites and looks after the school's students, in every branch; reads the team and branches       | Never           |
 | DriveRush staff | Set schools up, hand them over, check banks, look after the books, never touch students or prices | Not applicable  |
 | Paystack        | Takes M-PESA and card payments, splits each school pass, pays each bank out                       | Takes its fee   |
 
@@ -141,7 +141,7 @@ A school's add is only ever an **invite**:
    "Paid until …", sees their progress on that pass, and their board wears the
    school's cars.
 4. "No thanks" is kept where the school cannot read it: to the school the
-   invite stays "Waiting" until it lapses (30 days after it was last sent),
+   invite stays "Waiting" until it lapses (7 days after it was last sent),
    and sending it again sends no email.
 
 Nothing starts by itself: a new sign-up with an invite waiting is asked too.
@@ -284,22 +284,22 @@ Every row is enforced by the database or the server, and tested
 
 ## 11. The numbers
 
-| What                               | Value                          | Where                                |
-| ---------------------------------- | ------------------------------ | ------------------------------------ |
-| Own pass                           | KES 1,000, 60 days             | reference plans migration            |
-| School pass                        | the school's price, 60 days    | `school_payment_settings.price_kes`  |
-| DriveRush's share of a school pass | KES 300                        | reference plans migration            |
-| Lowest school price                | KES 350 (share + 50)           | `private.school_min_price()`         |
-| Suggested school price             | KES 700                        | `school_request_bank`                |
-| 30 more days                       | KES 300                        | reference plans migration            |
-| Free levels                        | 1 to 16, one mock test         | `app/lib/board/paywall.ts`           |
-| Progress kept per pass             | the board                      | `private.track_stores()`             |
-| An invite lapses                   | 30 days after it was last sent | `school_student_links.expires_at`    |
-| Sending an invite                  | 5 times, 10 minutes apart      | `private.invite_resend`              |
-| New invites per school per day     | 500                            | `private.student_invite_daily_cap()` |
-| Checkouts per learner per hour     | 10                             | `private.checkout_hourly_cap()`      |
-| A started checkout is reused for   | 30 minutes                     | `start_pass_checkout`                |
-| Admins per school                  | 50, pending invites included   | `private.assert_admin_room`          |
+| What                               | Value                         | Where                                |
+| ---------------------------------- | ----------------------------- | ------------------------------------ |
+| Own pass                           | KES 1,000, 60 days            | reference plans migration            |
+| School pass                        | the school's price, 60 days   | `school_payment_settings.price_kes`  |
+| DriveRush's share of a school pass | KES 300                       | reference plans migration            |
+| Lowest school price                | KES 350 (share + 50)          | `private.school_min_price()`         |
+| Suggested school price             | KES 700                       | `school_request_bank`                |
+| 30 more days                       | KES 300                       | reference plans migration            |
+| Free levels                        | 1 to 16, one mock test        | `app/lib/board/paywall.ts`           |
+| Progress kept per pass             | the board                     | `private.track_stores()`             |
+| An invite lapses                   | 7 days after it was last sent | `school_student_links.expires_at`    |
+| Sending an invite                  | 5 times, 10 minutes apart     | `private.invite_resend`              |
+| New invites per school per day     | 500                           | `private.student_invite_daily_cap()` |
+| Checkouts per learner per hour     | 10                            | `private.checkout_hourly_cap()`      |
+| A started checkout is reused for   | 30 minutes                    | `start_pass_checkout`                |
+| Admins per school                  | 50, pending invites included  | `private.assert_admin_room`          |
 
 ## 12. Decisions, in order
 

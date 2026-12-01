@@ -377,9 +377,17 @@ begin
   if v_pay.school_id is not null then
     select u.email::extensions.citext into v_email from auth.users as u where u.id = v_pay.payer_user_id;
 
-    if not exists (select 1 from public.school_student_links
-                    where school_id = v_pay.school_id and user_id = v_pay.payer_user_id
-                      and status = 'active') then
+    select id into v_link_id from public.school_student_links
+     where school_id = v_pay.school_id and user_id = v_pay.payer_user_id
+       and status = 'active';
+    if v_link_id is not null then
+      -- Already enrolled: a renewal (the audit trail says so; owner, 2026-11-30).
+      perform private.audit(v_pay.school_id, 'pass_renewed',
+        (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
+        p_subject_user_id => v_pay.payer_user_id,
+        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end),
+        p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
+    else
       select id into v_link_id from public.school_student_links
        where school_id = v_pay.school_id and email = v_email and status = 'pending'
        for update;
@@ -393,9 +401,17 @@ begin
         if v_pay.branch_id is null then
           raise exception 'no_branch' using errcode = 'P0001';
         end if;
-        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at)
-        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now());
+        -- No invite: they found the school and paid on their own (its code).
+        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at, source)
+        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now(), 'school_code')
+        returning id into v_link_id;
       end if;
+      perform private.audit(v_pay.school_id, 'learner_joined',
+        (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
+        p_subject_user_id => v_pay.payer_user_id,
+        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end,
+                      'source', (select source from public.school_student_links where id = v_link_id)),
+        p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
     end if;
   end if;
 

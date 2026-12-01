@@ -158,8 +158,8 @@ about 21 MB with mipmaps, a 1024 px one about 5 MB. So:
      publish;
    - sponsorship and payments on their tabs.
 3. **Hand over.** Type the owner's email and "Hand over and go live". The
-   email becomes the owner (added, or invited until they sign up with it)
-   and the school goes live. Later, the same card changes the owner.
+   email is invited to own it (they take it when they accept, account or
+   not) and the school goes live. Later, the same card changes the owner.
 
 The console's list pages 20 schools at a time and searches name, short name
 and owner's email; it filters by status, livery and sponsorship. All of it

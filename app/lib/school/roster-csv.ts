@@ -11,6 +11,8 @@ const HEADER = [
   "Email",
   "Branch",
   "Joined",
+  "How they joined",
+  "Added by",
   "Pass ends",
   "Pass",
   "Readiness %",
@@ -54,6 +56,12 @@ export function rosterCsv(
         r.email,
         branchNames.get(r.branch_id) ?? "",
         day(r.joined_at),
+        r.source === "school_code"
+          ? "on their own"
+          : r.source === "bulk"
+            ? "invited with a class"
+            : "invited",
+        r.added_by_name,
         day(r.pass_ends_at),
         r.pass_running ? "running" : "ended",
         r.readiness,

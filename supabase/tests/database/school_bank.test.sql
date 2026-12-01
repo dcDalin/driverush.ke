@@ -77,6 +77,10 @@ select is(tests.value_as(pg_temp.w('staff'), 'select count(*)::text from public.
 -- ── A new owner keeps the old one as an admin ──────────────────────────
 select tests.run_as(pg_temp.w('staff'), format('select public.admin_hand_over_school(%L, %L, true)',
   pg_temp.w('school_a'), (select email from auth.users where id = pg_temp.w('learner_free')::uuid)));
+-- The new owner says yes (owner, 2026-11-30).
+select tests.run_as(pg_temp.w('learner_free'),
+  format('select public.school_accept_member_invite(%L)',
+         (select id from public.school_member_invites where school_id = pg_temp.w('school_a')::uuid and role = 'owner' and status = 'pending')));
 select is((select role::text from public.school_members
             where school_id = pg_temp.w('school_a')::uuid and user_id = pg_temp.w('owner_a')::uuid),
   'admin', 'the old owner stays on as an admin');

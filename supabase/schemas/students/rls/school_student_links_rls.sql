@@ -2,8 +2,9 @@
 -- ACCESS: public.school_student_links
 -- ===================================================
 -- Reads:  A learner reads their own links (pending invites included); the
---         school owner reads every link of the school; an admin reads links
---         in their branches; DriveRush staff read all.
+--         school's owner and every admin read every link of the school (an
+--         admin runs every branch, owner 2026-11-30); DriveRush staff read
+--         all.
 -- Writes: No client: school_add_student, school_release_student,
 --         school_cancel_student_invite, school_move_student_branch (school),
 --         learner_accept_school_link, learner_leave_school (learner),
@@ -11,12 +12,12 @@
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_student_links enable row level security;
 
-create policy "school_student_links: learner, branch staff or staff read"
+create policy "school_student_links: learner, school or staff read"
   on public.school_student_links for select to authenticated
   using (
     user_id = (select auth.uid())
     or (select private.is_staff())
-    or private.can_see_branch(branch_id)
+    or school_id in (select private.my_school_ids())
   );
 
 -- ===================================================

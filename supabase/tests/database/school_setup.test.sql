@@ -88,16 +88,19 @@ select is(
   (select email::text from public.school_member_invites where school_id = (select id from made) and role = 'owner' and status = 'pending'),
   'owner@kilele.test',
   'the invite is for that email, tidied');
-select tests.make_persona('kilele owner', null, true, 'owner@kilele.test');
+create temp table kilele as select tests.make_persona('kilele owner', null, true, 'owner@kilele.test') as id;
+select tests.run_as((select id::text from kilele),
+  format('select public.school_accept_member_invite(%L)',
+         (select id from public.school_member_invites where school_id = (select id from made) and role = 'owner' and status = 'pending')));
 select is(
   (select m.role::text from public.school_members as m join auth.users as u on u.id = m.user_id
     where m.school_id = (select id from made) and u.email = 'owner@kilele.test'),
   'owner',
-  'signing up with it makes them the owner');
+  'signing up and accepting makes them the owner');
 select is(
   tests.run_as(pg_temp.w('staff'), format($$select public.admin_hand_over_school(%L, %L)$$, (select id from made), (select email from auth.users where id = pg_temp.w('owner_b')::uuid))),
-  'added',
-  'handing over again to someone with an account swaps the owner at once');
+  'invited',
+  'handing over again to someone with an account is an invite: nothing changes without their yes');
 
 -- ── The console's list ─────────────────────────────────────────────────
 select is(

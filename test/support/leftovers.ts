@@ -37,6 +37,19 @@ export async function removeTestLeftovers(url: string, serviceRoleKey: string) {
       );
   }
 
+  // What the runs told the demo schools' people about their test students
+  // (a test school's own notifications and audit trail went with it above).
+  const { data: testLinks } = await db
+    .from("school_student_links")
+    .select("id")
+    .or(DOMAINS.map((d) => `email.ilike.%@${d}`).join(","));
+  const linkIds = (testLinks ?? []).map((l) => l.id);
+  for (let i = 0; i < linkIds.length; i += 200) {
+    await db
+      .from("notifications")
+      .delete()
+      .in("student_link_id", linkIds.slice(i, i + 200));
+  }
   await db
     .from("school_student_links")
     .delete()

@@ -29,6 +29,7 @@ import {
 } from "~/lib/console/use-school-lists";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { adminCount, MAX_ADMINS } from "~/lib/school/admins";
+import { expiryWords } from "~/lib/school/invites";
 import { MAX_SENDS } from "~/lib/school/student-filters";
 import { useSchoolPath } from "~/lib/school/use-school";
 
@@ -43,22 +44,28 @@ type Person = {
   key: string;
   name: string | null;
   email: string;
-  kind: "owner" | "admin" | "invited";
+  /** declined: said no in the last 30 days (owner, 2026-11-30). */
+  kind: "owner" | "admin" | "invited" | "declined";
   branchIds: string[];
   expired: boolean;
   sentCount: number;
+  /** An invite's last day (waiting or expired ones). */
+  expiresAt?: string;
 };
 
 export function TeamList({
   emailAgain = false,
+  readOnly = false,
   empty,
 }: {
   /** Shows "Email again" on invites (the owner; staff hold emails in set-up). */
   emailAgain?: boolean;
+  /** An admin reads the team; only the owner changes it (owner, 2026-11-30). */
+  readOnly?: boolean;
   /** What an empty team says. */
   empty: string;
 }) {
-  const { branches, team, invites, params } = useSchoolLists();
+  const { branches, team, invites, declinedInvites, params } = useSchoolLists();
   const path = useSchoolPath();
   const people: Person[] = [
     ...team.map((m) => ({
@@ -78,6 +85,16 @@ export function TeamList({
       branchIds: i.branch_ids,
       expired: i.expired,
       sentCount: i.sent_count,
+      expiresAt: i.expires_at,
+    })),
+    ...(declinedInvites ?? []).map((i) => ({
+      key: i.id,
+      name: null,
+      email: i.email,
+      kind: "declined" as const,
+      branchIds: i.branch_ids,
+      expired: false,
+      sentCount: 0,
     })),
   ];
   const q = (params.get("iq") ?? "").trim().toLowerCase();
@@ -85,7 +102,9 @@ export function TeamList({
   const role = params.get("irole") ?? "all";
   const matches = people.filter(
     (p) =>
-      (role === "all" || p.kind === role) &&
+      (role === "all" ||
+        p.kind === role ||
+        (role === "invited" && p.kind === "declined")) &&
       (branch === "all" ||
         p.kind === "owner" ||
         p.branchIds.includes(branch)) &&
@@ -182,7 +201,7 @@ export function TeamList({
                     : names(p.branchIds) || "None"}
                 </TableCell>
                 <TableCell className="text-right align-top whitespace-nowrap sm:align-middle">
-                  {p.kind === "admin" ? (
+                  {readOnly ? null : p.kind === "admin" ? (
                     <span className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
                       <Button asChild size="sm" variant="ghost">
                         <Link
@@ -234,10 +253,23 @@ export function TeamList({
 function RoleBadge({ person }: { person: Person }) {
   if (person.kind === "owner") return <Badge variant="ink">owner</Badge>;
   if (person.kind === "admin") return <Badge variant="outline">admin</Badge>;
-  return person.expired ? (
-    <Badge variant="outline">invite expired</Badge>
-  ) : (
-    <Badge variant="amber">invited</Badge>
+  if (person.kind === "declined")
+    return <Badge variant="outline">Declined</Badge>;
+  const until = person.expiresAt
+    ? expiryWords({
+        status: person.expired ? "expired" : "waiting",
+        expires_at: person.expiresAt,
+      })
+    : null;
+  return (
+    <>
+      {person.expired ? (
+        <Badge variant="outline">invite expired</Badge>
+      ) : (
+        <Badge variant="amber">invited</Badge>
+      )}
+      {until ? <span className="text-[12px] text-ink-3">{until}</span> : null}
+    </>
   );
 }
 

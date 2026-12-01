@@ -120,3 +120,41 @@ export function mustValue<T>(
   if (data === null) throw new Error(`${what}: no value returned`);
   return data;
 }
+
+/**
+ * The person says yes to their invite from this school (owner, 2026-11-30:
+ * no one joins a school at sign-up; they accept), signed in as themselves
+ * so the invite's own check (their confirmed email) runs.
+ */
+export async function acceptInvite(email: string, schoolId: string) {
+  const client = await signInAs(email);
+  const invites = must(
+    `my_member_invites ${email}`,
+    await client.rpc("my_member_invites"),
+  );
+  const invite = (invites ?? []).find((i) => i.school_id === schoolId);
+  if (!invite) throw new Error(`${email} has no invite from ${schoolId}`);
+  must(
+    `school_accept_member_invite ${email}`,
+    await client.rpc("school_accept_member_invite", {
+      p_invite_id: invite.invite_id,
+    }),
+  );
+}
+
+/** The person says no to their invite from this school, signed in as themselves. */
+export async function declineInvite(email: string, schoolId: string) {
+  const client = await signInAs(email);
+  const invites = must(
+    `my_member_invites ${email}`,
+    await client.rpc("my_member_invites"),
+  );
+  const invite = (invites ?? []).find((i) => i.school_id === schoolId);
+  if (!invite) throw new Error(`${email} has no invite from ${schoolId}`);
+  must(
+    `school_decline_member_invite ${email}`,
+    await client.rpc("school_decline_member_invite", {
+      p_invite_id: invite.invite_id,
+    }),
+  );
+}

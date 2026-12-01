@@ -3,8 +3,8 @@
 -- ===================================================
 
 -- A new account gets its profile, the `user` role and its own progress
--- track (owner, 2026-11-30). If it arrives
--- confirmed (Google, or created confirmed by an admin), invites match now.
+-- track (owner, 2026-11-30). It joins no school: invites wait for the
+-- person to accept them.
 --
 -- Access:  trigger
 -- Guard:   none (the grant is the gate)
@@ -29,16 +29,15 @@ begin
 
   insert into public.user_roles (user_id, role) values (new.id, 'user');
   perform private.ensure_own_track(new.id);
-
-  if new.email_confirmed_at is not null then
-    perform private.match_pending_invites(new.id);
-  end if;
+  -- No school is joined at sign-up (owner, 2026-11-30): owner and admin
+  -- invites wait for the person to accept them (school_accept_member_invite),
+  -- as a learner's do.
   return new;
 end;
 $$;
 
--- An email confirmed or changed: the profile follows, and invites for the
--- (newly confirmed) address match.
+-- An email changed: the profile follows. (Invites for the address wait to
+-- be accepted, owner 2026-11-30.)
 --
 -- Access:  trigger
 -- Guard:   none (the grant is the gate)
@@ -53,11 +52,6 @@ begin
   if new.email is distinct from old.email then
     update public.profiles set email = new.email where id = new.id;
   end if;
-
-  if new.email_confirmed_at is not null
-     and (old.email_confirmed_at is null or new.email is distinct from old.email) then
-    perform private.match_pending_invites(new.id);
-  end if;
   return new;
 end;
 $$;
@@ -68,6 +62,6 @@ grant execute on function private.handle_new_user() to service_role;
 grant execute on function private.handle_auth_user_updated() to service_role;
 
 comment on function private.handle_new_user() is
-  'Trigger: a new account gets a profile, the user role and its own track; a confirmed one matches its invites.';
+  'Trigger: a new account gets a profile, the user role and its own track; it joins no school.';
 comment on function private.handle_auth_user_updated() is
-  'Trigger: keeps profiles.email in step and matches invites when an email is confirmed.';
+  'Trigger: keeps profiles.email in step with auth.users.';

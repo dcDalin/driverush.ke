@@ -40,7 +40,7 @@ import { rosterParams } from "~/schemas/school";
 import type { Route } from "./+types/students";
 
 const TABS = ["progress", "manage"] as const;
-const ROSTER_KEYS = ["q", "show", "sort", "branch", "page"] as const;
+const ROSTER_KEYS = ["q", "show", "sort", "branch", "when", "page"] as const;
 
 export async function loader({ request, params, url }: Route.LoaderArgs) {
   const { supabase, caller, headers } = await getRequestClient(request);
@@ -53,13 +53,16 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
       search: p.q,
       filter: p.show,
       sort: p.sort,
+      when: p.when,
       page: p.page,
     });
     return data(
       {
         ...roster,
         page: Math.min(p.page, roster.pages),
-        filtered: Boolean(p.q || p.branch || p.show !== "all"),
+        filtered: Boolean(
+          p.q || p.branch || p.show !== "all" || p.when !== "current",
+        ),
       },
       { headers },
     );
@@ -110,11 +113,9 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
     next.set("tab", "manage");
     return `?${next.toString()}`;
   })();
-  const canAdd = d.branches.some(
-    (b) => b.is_active && d.myBranchIds.includes(b.id),
-  );
-  const myBranches = d.branches.filter((b) => d.myBranchIds.includes(b.id));
-  const branchNames = new Map(myBranches.map((b) => [b.id, b.name]));
+  // Every member works in every branch (owner, 2026-11-30).
+  const canAdd = d.branches.some((b) => b.is_active);
+  const branchNames = new Map(d.branches.map((b) => [b.id, b.name]));
   const csv = `${schoolPath(d.school.id, "students.csv")}${search}`;
   return (
     <>
@@ -158,7 +159,11 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
         <TabsContent value="progress" className="flex flex-col gap-3">
           {loaderData ? (
             <>
-              <RosterFilters total={loaderData.total} branches={myBranches} />
+              <RosterFilters
+                total={loaderData.total}
+                branches={d.branches}
+                assignedBranchIds={d.assignedBranchIds}
+              />
               <RosterList
                 schoolId={d.school.id}
                 students={loaderData.students}
@@ -190,7 +195,7 @@ export default function SchoolStudents({ loaderData }: Route.ComponentProps) {
             schoolId={d.school.id}
             students={d.students}
             branches={d.branches}
-            myBranchIds={d.myBranchIds}
+            assignedBranchIds={d.assignedBranchIds}
           />
         </TabsContent>
       </Tabs>

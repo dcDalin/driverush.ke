@@ -13,8 +13,12 @@ export type AdminSpec = {
   email: string;
   name: string;
   branches: string[];
-  /** Signs up after the owner adds them (the invite is taken up on sign-up), or never. */
-  joins: "before" | "after" | "never";
+  /**
+   * Signs up before or after the owner adds them, then accepts; never signs
+   * up; has an account (from another school) and leaves the invite
+   * waiting; or says no.
+   */
+  joins: "before" | "after" | "never" | "waiting" | "declines";
 };
 
 export type SchoolSpec = {
@@ -136,6 +140,21 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
       { name: "Savannah", town: "Nairobi" },
       { name: "Kayole", town: "Nairobi" },
     ],
-    admins: [],
+    admins: [
+      // A third school asks the admin of AA and Petanns: it waits for her.
+      {
+        email: "wanjiru@schools.test",
+        name: "Wanjiru Kamau",
+        branches: ["Nairobi CBD"],
+        joins: "waiting",
+      },
+      // Another of AA's admins says no (Stega's Team page shows it).
+      {
+        email: "nakuru.admin@aa.test",
+        name: "Lucy Wanjiku",
+        branches: ["Kayole"],
+        joins: "declines",
+      },
+    ],
   },
 ];

@@ -20,7 +20,9 @@ the pieces fit is [how-it-works.md](how-it-works.md); the terms are in
 | Payments               | `app/lib/payments/`, `app/database/billing/`; the flow in [payments.md](payments.md)                                                  |
 | The books              | `supabase/schemas/ledger/`, `app/lib/ledger/`, `app/database/ledger/`                                                                 |
 | Media and liveries     | `supabase/schemas/storage/school_media_bucket.sql`, `app/lib/board/school-catalog.ts`, `seed/livery-publish.ts`; [media.md](media.md) |
-| Emails                 | `app/lib/email/`                                                                                                                      |
+| Emails                 | `app/lib/email/`; notification emails in `supabase/functions/` ([notifications](../notifications.md))                                 |
+| Audit trail            | `supabase/schemas/audit/`, `app/database/schools/activity.ts`, `app/lib/school/activity.ts` ([audit](../audit.md))                    |
+| Notifications          | `supabase/schemas/notifications/`, `app/database/notifications.ts`, `app/lib/notifications/`, `app/components/notifications/`         |
 | Nightly job            | `app/routes/api/cron.nightly.ts`, `app/lib/cron/`                                                                                     |
 
 ## 2. Roles
@@ -63,22 +65,34 @@ learner:
 
 | Who          | Where it lives                                                         | How someone gets it                                                                                             | What it may do                                                                                                                                                     |
 | ------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Owner        | `school_members.role = 'owner'` (`public.school_role`), one per school | staff: `admin_create_school` with an email, or `admin_hand_over_school`                                         | every branch; branches, team, profile, logos, price, bank, students; the Money page. Changes nothing while the school is not `active` (`private.owns_open_school`) |
-| Branch admin | `school_members.role = 'admin'` plus `school_member_branches`          | the owner (or staff) with `school_add_admin`                                                                    | students and earnings in their branches only; can leave (`school_leave_as_admin`); an admin of several schools is fine                                             |
+| Owner        | `school_members.role = 'owner'` (`public.school_role`), one per school | staff invite them (`admin_create_school` with an email, or `admin_hand_over_school`); they accept               | every branch; branches, team, profile, logos, price, bank, students; the Money page. Changes nothing while the school is not `active` (`private.owns_open_school`) |
+| Branch admin | `school_members.role = 'admin'` plus `school_member_branches`          | the owner (or staff) invite them with `school_add_admin`; they accept                                           | students and pass earnings in every branch; reads the team and the branches; can leave (`school_leave_as_admin`); an admin of several schools is fine              |
 | Learner      | `school_student_links` (invited, then enrolled by paying)              | a school's add is an invite; the learner joins by paying the school's pass (`settle_payment`), owner 2026-11-30 | their own links: pay to join, decline (privately), leave; their passes and tracks                                                                                  |
 
-The branch checks are in `supabase/schemas/schools/functions/school_access.sql`:
+An admin works in every branch of their school (owner, 2026-11-30). The
+branches in `school_member_branches` are only their default: forms that add
+or move a student start there (`defaultBranchId` in
+`app/lib/school/branches.ts`), and their notifications follow them (scope
+`mine`, see [notifications](../notifications.md)). Owner only, still: the
+bank, the price, the profile, team and branch changes, the Money page, and
+admin invites.
 
-| Helper                      | True when                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------- |
-| `private.is_school_owner`   | the caller owns the school                                                                |
-| `private.is_school_member`  | the caller is its owner or one of its admins                                              |
-| `private.can_see_branch`    | the caller is the owner, or an admin tied to the branch (never staff by itself)           |
-| `private.owns_open_school`  | the caller owns it and it is `active`                                                     |
-| `private.can_manage_school` | staff, or `owns_open_school`: branches, team, profile                                     |
-| `private.can_manage_branch` | `can_see_branch` and the school is `active`: students. Never staff                        |
-| `private.has_school_link`   | the caller has a `pending` or `active` link with the school (to read its name and branch) |
-| `private.is_active_school`  | the school is public: `active`, a logo, a tagline or about text, and an open branch       |
+The checks are in `supabase/schemas/schools/functions/school_access.sql`.
+Policies use the two set helpers as `school_id in (select private.my_school_ids())`,
+so Postgres runs them once per query, not once per row:
+
+| Helper                        | True when                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `private.is_school_owner`     | the caller owns the school                                                                |
+| `private.is_school_member`    | the caller is its owner or one of its admins                                              |
+| `private.can_see_branch`      | the caller is the owner or any admin of the branch's school (never staff by itself)       |
+| `private.owns_open_school`    | the caller owns it and it is `active`                                                     |
+| `private.can_manage_school`   | staff, or `owns_open_school`: branches, team, profile                                     |
+| `private.can_manage_branch`   | `can_see_branch` and the school is `active`: students. Never staff                        |
+| `private.has_school_link`     | the caller has a `pending` or `active` link with the school (to read its name and branch) |
+| `private.my_school_ids`       | (a set) the schools the caller runs, owner or admin                                       |
+| `private.my_owned_school_ids` | (a set) the schools the caller owns                                                       |
+| `private.is_active_school`    | the school is public: `active`, a logo, a tagline or about text, and an open branch       |
 
 ### 2.4 Who may change what
 
@@ -86,21 +100,21 @@ What the database allows, and the app's own gate in front of it
 (`STAFF_INTENTS` in `app/lib/school/action.server.ts`, the su checks in
 `app/lib/console/action.server.ts`).
 
-| Change                                        | Owner | Branch admin   | Staff           | su  |
-| --------------------------------------------- | ----- | -------------- | --------------- | --- |
-| Add, move, release, withdraw, resend students | yes   | their branches | no (reads only) | no  |
-| Branches, branch details                      | yes   | no             | yes             | yes |
-| Add, re-branch, remove admins; admin invites  | yes   | no             | yes             | yes |
-| Owner invites (withdraw, send again)          | no    | no             | yes             | yes |
-| Profile words, logos                          | yes   | no             | yes             | yes |
-| Pass price                                    | yes   | no             | no              | no  |
-| Send a bank for review                        | yes   | no             | no              | no  |
-| Review a bank; set the pass code              | no    | no             | yes             | yes |
-| Set a bank directly                           | no    | no             | no              | yes |
-| Create, hand over, set status                 | no    | no             | yes             | yes |
-| Liveries, sponsorship                         | no    | no             | yes             | yes |
-| Refund DriveRush's own pass; change the books | no    | no             | no              | yes |
-| Grant and revoke staff roles                  | no    | no             | no              | yes |
+| Change                                        | Owner | Branch admin | Staff           | su  |
+| --------------------------------------------- | ----- | ------------ | --------------- | --- |
+| Add, move, release, withdraw, resend students | yes   | every branch | no (reads only) | no  |
+| Branches, branch details                      | yes   | no (reads)   | yes             | yes |
+| Add, re-branch, remove admins; admin invites  | yes   | no (reads)   | yes             | yes |
+| Owner invites (withdraw, send again)          | no    | no           | yes             | yes |
+| Profile words, logos                          | yes   | no           | yes             | yes |
+| Pass price                                    | yes   | no           | no              | no  |
+| Send a bank for review                        | yes   | no           | no              | no  |
+| Review a bank; set the pass code              | no    | no           | yes             | yes |
+| Set a bank directly                           | no    | no           | no              | yes |
+| Create, hand over, set status                 | no    | no           | yes             | yes |
+| Liveries, sponsorship                         | no    | no           | yes             | yes |
+| Refund DriveRush's own pass; change the books | no    | no           | no              | yes |
+| Grant and revoke staff roles                  | no    | no           | no              | yes |
 
 Staff never open `/school/:schoolId`: its loader answers staff with the
 state `staff` and points them to the console.
@@ -140,8 +154,31 @@ school still in set-up (`hand_over_first`).
 | `released` | the school ended it (`school_release_student`); the learner keeps the pass and its track until it ends |
 | `left`     | the learner left (`learner_leave_school`); the same                                                    |
 
-A link has no end date of its own (owner, 2026-11-30): a pass that ends
-leaves the link `active`, and only a release or a leave ends it.
+A pass that ends leaves the link `active` (owner, 2026-11-30); only a
+release or a leave ends it. The link keeps a copy of when its pass ends
+(`school_student_links.pass_ends_at`), kept by triggers on
+`learner_subscriptions` and on enrolment
+(`supabase/schemas/students/functions/current_students.sql`). It is never
+null on an `active` link: with every pass refunded it is the day they
+joined.
+
+**Current and past students** (owner, 2026-11-30). A link is current
+(`private.link_is_current`) while it is `pending`, until 30 days after its
+invite lapsed, or `active`, until 30 days after `pass_ends_at`
+(`private.past_after()`). The dashboard reads current links only, through
+the partial indexes `school_student_links_current_active_idx` and
+`school_student_links_current_pending_idx`. The roster and its CSV take
+`when=current|past`; "Past students" lists the rest. `linkIsCurrent` in
+`app/lib/school/student-filters.ts` mirrors the rule, and
+`test/db/current-students.test.ts` checks the two agree.
+
+**How a learner joined** (`public.enrolment_source`, on
+`school_student_links.source`): `invite` (an owner or admin added them),
+`bulk` (with a class at once) or `school_code` (they found the school and
+paid with its code; `added_by` is null). `added_by` is who invited them.
+The roster shows "Joined by themselves" and filters on it ("Joined by
+themselves", "Invited by the school"); the CSV has both columns; the
+console's Insights compares self-joined learners per school.
 
 The students list shows Waiting for them, Invite expired, Paid until a date,
 or Pass ended (view only) (`app/components/school/students-panel.tsx`). Its
@@ -151,8 +188,11 @@ Everyone, Paid now, Pass ended, Waiting to join, Invite expired.
 ### 3.3 Member invite status
 
 `public.invite_status` on `school_member_invites`: `pending` (waiting for
-the email to confirm an account; lapses at `expires_at`), `accepted` (taken
-up by `private.accept_member_invites`), `cancelled` (withdrawn).
+the person's answer; lapses at `expires_at`), `accepted` (they said yes:
+`school_accept_member_invite`, which runs `private.accept_member_invites`),
+`declined` (they said no: `school_decline_member_invite`; the Team page
+shows it as "Declined" for 30 days, `listDeclinedMemberInvites`),
+`cancelled` (withdrawn by the school). Nothing is taken up at sign-up.
 
 ### 3.4 Livery status
 
@@ -202,25 +242,29 @@ The chart of accounts of each kind of book is `private.ledger_seed_chart`
 Each value has one home: the file in the last column. Prose elsewhere links
 here.
 
-| Limit                                                | Value                                          | Where                                                                                                                                                              |
-| ---------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Admins per school (waiting invites count)            | 50                                             | `private.assert_admin_room` in `supabase/schemas/schools/functions/admin_limit.sql`; `MAX_ADMINS` in `app/lib/school/admins.ts`                                    |
-| An invite (student or member) lasts                  | 30 days from its last send                     | `expires_at` defaults in the two tables; renewed by the resend functions                                                                                           |
-| Sends per invite, and the gap between them           | 5, at least 10 minutes apart                   | `private.invite_resend` in `supabase/schemas/students/functions/invite_resend.sql`; `MAX_SENDS` in `app/lib/school/student-filters.ts`                             |
-| New student invites per school per Nairobi day       | 500                                            | `private.student_invite_daily_cap` in `supabase/schemas/_private/limits.sql`                                                                                       |
-| Emails in one "Add many"                             | 200                                            | `private.school_add_students` in `supabase/schemas/students/functions/student_months.sql`                                                                          |
-| Stores kept per track                                | the board only                                 | `private.track_stores` in `supabase/schemas/billing/functions/learner_tracks.sql`; `TRACK_STORES` in `app/lib/progress/keys.ts`                                    |
-| Checkouts per learner per hour                       | 10                                             | `private.checkout_hourly_cap` in `supabase/schemas/_private/limits.sql`                                                                                            |
-| A waiting checkout is reused for                     | 30 minutes                                     | `private.start_pass_checkout` in `supabase/schemas/billing/functions/passes.sql`                                                                                   |
-| Pass prices and lengths                              | per plan                                       | `supabase/migrations/20261124080100_reference_plans.sql`                                                                                                           |
-| Lowest school price                                  | `driverush_share_kes` + `min_school_share_kes` | `private.school_min_price` in `supabase/schemas/billing/functions/school_passes.sql`                                                                               |
-| A new school's first price                           | 700                                            | `school_payment_settings.price_kes` default                                                                                                                        |
-| School manifest kept by the server                   | 5 minutes                                      | `CATALOG_TTL_MS` in `app/lib/board/school-catalog.server.ts`                                                                                                       |
-| Bucket file size and types                           | 5 MB; WebP, PNG, JPEG                          | `supabase/schemas/storage/school_media_bucket.sql` and `supabase/config.toml`                                                                                      |
-| Logo upload                                          | 5 MB                                           | `LOGO_MAX_BYTES` in `app/schemas/school.ts`                                                                                                                        |
-| Realtime: quiet before a re-read, fallback poll      | 1.5 s, 60 s                                    | `app/lib/realtime/use-live-revalidate.ts`                                                                                                                          |
-| Console schools per page, payments per page, journal | 20, 25, 50                                     | `CONSOLE_PAGE_SIZE`, `PAYMENTS_PAGE_SIZE`, `JOURNAL_PAGE` in `app/database/console/queries.ts`, `app/database/billing/school.ts`, `app/database/ledger/queries.ts` |
-| Students per page                                    | 25                                             | `STUDENTS_PAGE_SIZE` in `app/lib/school/student-filters.ts`                                                                                                        |
+| Limit                                                | Value                                                                | Where                                                                                                                                                              |
+| ---------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Admins per school (waiting invites count)            | 50                                                                   | `private.assert_admin_room` in `supabase/schemas/schools/functions/admin_limit.sql`; `MAX_ADMINS` in `app/lib/school/admins.ts`                                    |
+| An invite (student or member) lasts                  | 7 days from its last send (`private.invite_lifetime`, `INVITE_DAYS`) | `expires_at` defaults in the two tables; renewed by the resend functions                                                                                           |
+| Sends per invite, and the gap between them           | 5, at least 10 minutes apart                                         | `private.invite_resend` in `supabase/schemas/students/functions/invite_resend.sql`; `MAX_SENDS` in `app/lib/school/student-filters.ts`                             |
+| New student invites per school per Nairobi day       | 500                                                                  | `private.student_invite_daily_cap` in `supabase/schemas/_private/limits.sql`                                                                                       |
+| Emails in one "Add many"                             | 200                                                                  | `private.school_add_students` in `supabase/schemas/students/functions/student_months.sql`                                                                          |
+| Stores kept per track                                | the board only                                                       | `private.track_stores` in `supabase/schemas/billing/functions/learner_tracks.sql`; `TRACK_STORES` in `app/lib/progress/keys.ts`                                    |
+| Checkouts per learner per hour                       | 10                                                                   | `private.checkout_hourly_cap` in `supabase/schemas/_private/limits.sql`                                                                                            |
+| A waiting checkout is reused for                     | 30 minutes                                                           | `private.start_pass_checkout` in `supabase/schemas/billing/functions/passes.sql`                                                                                   |
+| Pass prices and lengths                              | per plan                                                             | `supabase/migrations/20261124080100_reference_plans.sql`                                                                                                           |
+| Lowest school price                                  | `driverush_share_kes` + `min_school_share_kes`                       | `private.school_min_price` in `supabase/schemas/billing/functions/school_passes.sql`                                                                               |
+| A new school's first price                           | 700                                                                  | `school_payment_settings.price_kes` default                                                                                                                        |
+| School manifest kept by the server                   | 5 minutes                                                            | `CATALOG_TTL_MS` in `app/lib/board/school-catalog.server.ts`                                                                                                       |
+| Bucket file size and types                           | 5 MB; WebP, PNG, JPEG                                                | `supabase/schemas/storage/school_media_bucket.sql` and `supabase/config.toml`                                                                                      |
+| Logo upload                                          | 5 MB                                                                 | `LOGO_MAX_BYTES` in `app/schemas/school.ts`                                                                                                                        |
+| Realtime: quiet before a re-read, fallback poll      | 1.5 s, 60 s                                                          | `app/lib/realtime/use-live-revalidate.ts`                                                                                                                          |
+| Console schools per page, payments per page, journal | 20, 25, 50                                                           | `CONSOLE_PAGE_SIZE`, `PAYMENTS_PAGE_SIZE`, `JOURNAL_PAGE` in `app/database/console/queries.ts`, `app/database/billing/school.ts`, `app/database/ledger/queries.ts` |
+| Students per page                                    | 25                                                                   | `STUDENTS_PAGE_SIZE` in `app/lib/school/student-filters.ts`                                                                                                        |
+| A student stays current after their end              | 30 days                                                              | `private.past_after` in `supabase/schemas/students/functions/current_students.sql`; `PAST_AFTER_DAYS` in `app/lib/school/student-filters.ts`                       |
+| A declined team invite shows on the Team page        | 30 days                                                              | `listDeclinedMemberInvites` in `app/database/schools/queries.ts`                                                                                                   |
+| Notifications kept                                   | read 90 days, unread 180                                             | `private.prune_notifications` in `supabase/schemas/notifications/functions/notification_jobs.sql`                                                                  |
+| Tries at a notification email                        | 5                                                                    | `private.claim_notification_emails` in the same file                                                                                                               |
 
 ## 5. Tables
 
@@ -237,24 +281,24 @@ manifest.
 
 ### 5.2 Schools (`supabase/schemas/schools/tables/`)
 
-| Table                    | One row per                                  | Key columns                                                                                                     |
-| ------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `schools`                | driving school                               | `slug` (its id outside the database), `name`, `status`                                                          |
-| `school_branches`        | branch                                       | `name`, `town`, `is_active`, `address`, `lat`, `lng`, `phone`, `hours`                                          |
-| `school_members`         | owner or admin of a school                   | `role`; one owner per school (unique index)                                                                     |
-| `school_member_branches` | admin and branch they work in                | `member_id`, `branch_id`, `school_id` (both keys carry the school)                                              |
-| `school_member_invites`  | owner or admin added by an unconfirmed email | `role`, `branch_ids`, `keep_previous_owner`, `status`, `expires_at`, `sent_count`, `last_sent_at`               |
-| `school_profiles`        | school (made on its first edit)              | `tagline`, `about`, contacts, `socials`, `brand_paint`, `brand_ink`, `logo`, `logo_mono`                        |
-| `school_liveries`        | livery                                       | `status`, `label`, `base_color`, `rail`, `paint`, `top_board`, `banner`, `posters`, `marks`, `thumbs`, `stills` |
-| `school_sponsorships`    | sponsorship period                           | `starts_on`, `ends_on` (Kenyan dates; null runs until ended), `note`                                            |
+| Table                    | One row per                     | Key columns                                                                                                     |
+| ------------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `schools`                | driving school                  | `slug` (its id outside the database), `name`, `status`                                                          |
+| `school_branches`        | branch                          | `name`, `town`, `is_active`, `address`, `lat`, `lng`, `phone`, `hours`                                          |
+| `school_members`         | owner or admin of a school      | `role`; one owner per school (unique index)                                                                     |
+| `school_member_branches` | admin and their default branch  | `member_id`, `branch_id`, `school_id` (both keys carry the school)                                              |
+| `school_member_invites`  | owner or admin invited by email | `role`, `branch_ids`, `keep_previous_owner`, `status`, `expires_at`, `sent_count`, `last_sent_at`               |
+| `school_profiles`        | school (made on its first edit) | `tagline`, `about`, contacts, `socials`, `brand_paint`, `brand_ink`, `logo`, `logo_mono`                        |
+| `school_liveries`        | livery                          | `status`, `label`, `base_color`, `rail`, `paint`, `top_board`, `banner`, `posters`, `marks`, `thumbs`, `stills` |
+| `school_sponsorships`    | sponsorship period              | `starts_on`, `ends_on` (Kenyan dates; null runs until ended), `note`                                            |
 
 ### 5.3 Students and progress
 
-| Table                    | File                                                          | One row per                                     | Key columns                                                                                                                       |
-| ------------------------ | ------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `school_student_links`   | `supabase/schemas/students/tables/school_student_links.sql`   | school's link to a learner email (history kept) | `branch_id`, `email`, `user_id` (only once they pay), `status`, `starts_at`, `ended_at`, `end_reason`, `expires_at`, `sent_count` |
-| `school_invite_declines` | `supabase/schemas/students/tables/school_invite_declines.sql` | invite the learner said no to                   | `link_id`, `user_id`, `declined_at`; read by the learner and staff, never the school                                              |
-| `learner_progress`       | `supabase/schemas/progress/tables/learner_progress.sql`       | track and app store                             | primary key (`track_id`, `store`); `user_id`, `data`, `version`                                                                   |
+| Table                    | File                                                          | One row per                                     | Key columns                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `school_student_links`   | `supabase/schemas/students/tables/school_student_links.sql`   | school's link to a learner email (history kept) | `branch_id`, `email`, `user_id` (only once they pay), `status`, `source`, `added_by`, `pass_ends_at`, `starts_at`, `ended_at`, `end_reason`, `expires_at`, `sent_count` |
+| `school_invite_declines` | `supabase/schemas/students/tables/school_invite_declines.sql` | invite the learner said no to                   | `link_id`, `user_id`, `declined_at`; read by the learner and staff, never the school                                                                                    |
+| `learner_progress`       | `supabase/schemas/progress/tables/learner_progress.sql`       | track and app store                             | primary key (`track_id`, `store`); `user_id`, `data`, `version`                                                                                                         |
 
 ### 5.4 Billing (`supabase/schemas/billing/tables/`)
 
@@ -279,12 +323,25 @@ manifest.
 | `revenue_schedules`    | pass's DriveRush share being earned day by day                      |
 | `paystack_settlements` | Paystack payout to a bank, imported nightly                         |
 
-### 5.6 Outside `public`
+### 5.6 Audit trail and notifications
 
-| What                                                                    | File                                               |
-| ----------------------------------------------------------------------- | -------------------------------------------------- |
-| `storage.buckets` row `school-media` and its `storage.objects` policies | `supabase/schemas/storage/school_media_bucket.sql` |
-| The `realtime.messages` read policy                                     | `supabase/schemas/realtime/school_broadcasts.sql`  |
+| Table                      | File                                                      | One row per                                                                                       |
+| -------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `school_audit_events`      | `supabase/schemas/audit/tables/school_audit_events.sql`   | thing done in a school: `action`, `actor_id`, `actor_role`, the link, member or subject, `detail` |
+| `notification_kinds`       | `supabase/schemas/notifications/tables/notifications.sql` | kind of notification, synced from the code (`retired_at` when taken out)                          |
+| `notifications`            | same                                                      | notification for one person: `kind`, `params`, `path`, `dedupe_key`, `read_at`, `email_state`     |
+| `notification_preferences` | same                                                      | person, kind and school (or everywhere): `in_app`, `email`                                        |
+| `notification_scopes`      | same                                                      | person and school: `all`, `mine` or `none`                                                        |
+
+The guides: [audit trail](../audit.md), [notifications](../notifications.md).
+
+### 5.7 Outside `public`
+
+| What                                                                    | File                                                                                                      |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `storage.buckets` row `school-media` and its `storage.objects` policies | `supabase/schemas/storage/school_media_bucket.sql`                                                        |
+| The `realtime.messages` read policy                                     | `supabase/schemas/realtime/school_broadcasts.sql`                                                         |
+| The pgmq queue `notification_emails`, the pg_cron jobs, Vault secrets   | `supabase/schemas/notifications/functions/notification_jobs.sql` (`private.setup_jobs`, data, not schema) |
 
 ## 6. SQL functions
 
@@ -297,53 +354,62 @@ school role check, `self` the caller's own rows, `public` safe for anyone.
 
 ### 6.1 Schools, branches and the team
 
-| Function                                                                                    | Access        | Guard  | What it does                                                                                                                                                    | File                                                          |
-| ------------------------------------------------------------------------------------------- | ------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `admin_create_school(text, text, text)`                                                     | authenticated | admin  | Creates a school; with an owner email it is `active`, without one `setup`.                                                                                      | `supabase/schemas/schools/functions/admin_schools.sql`        |
-| `admin_hand_over_school(uuid, text, boolean)`                                               | authenticated | admin  | Makes an email the owner (added or invited), optionally keeps the old owner as an admin; a `setup` school goes `active` and its held admin invites are renewed. | same                                                          |
-| `admin_set_school_status(uuid, school_status)`                                              | authenticated | admin  | Active, suspended or archived; never back to `setup`, never out of it.                                                                                          | same                                                          |
-| `admin_list_schools(text, text, text, text, integer, integer)`                              | authenticated | admin  | One page of schools, searched and filtered by status, livery and sponsorship, with the total.                                                                   | same                                                          |
-| `admin_school_counts()`                                                                     | authenticated | admin  | Schools in all, in set-up, live and sponsoring today, for the console overview.                                                                                 | same                                                          |
-| `school_create_branch(uuid, text, text)`                                                    | authenticated | school | Adds a branch (`can_manage_school`).                                                                                                                            | `supabase/schemas/schools/functions/school_branches.sql`      |
-| `school_update_branch(uuid, text, text, boolean)`                                           | authenticated | school | Renames, moves, closes or reopens a branch.                                                                                                                     | same                                                          |
-| `school_update_branch_details(uuid, text, double precision, double precision, text, jsonb)` | authenticated | school | Address, map pin, phone and opening hours.                                                                                                                      | `supabase/schemas/schools/functions/school_profiles.sql`      |
-| `school_add_admin(uuid, text, uuid[])`                                                      | authenticated | school | Adds an admin tied to branches; returns `added`, `invited` or `updated`.                                                                                        | `supabase/schemas/schools/functions/school_admins.sql`        |
-| `school_set_admin_branches(uuid, uuid[])`                                                   | authenticated | school | Replaces an admin's branches.                                                                                                                                   | same                                                          |
-| `school_remove_admin(uuid)`                                                                 | authenticated | school | Removes an admin.                                                                                                                                               | same                                                          |
-| `school_cancel_member_invite(uuid)`                                                         | authenticated | school | Withdraws a waiting invite (an owner invite: staff only).                                                                                                       | same                                                          |
-| `school_leave_as_admin(uuid)`                                                               | authenticated | self   | An admin leaves the school; an owner cannot.                                                                                                                    | same                                                          |
-| `school_resend_member_invite(uuid)`                                                         | authenticated | admin  | Sends an owner or admin invite again within the limits; joins at once if they signed up since.                                                                  | `supabase/schemas/students/functions/invite_resend.sql`       |
-| `school_members_list(uuid)`                                                                 | authenticated | school | The owner and admins with email, name and branches.                                                                                                             | `supabase/schemas/schools/functions/school_members_list.sql`  |
-| `grant_platform_role(uuid, app_role)`                                                       | authenticated | su     | Gives an account a platform role.                                                                                                                               | `supabase/schemas/profiles/functions/grant_platform_role.sql` |
-| `revoke_platform_role(uuid, app_role)`                                                      | authenticated | su     | Takes one away (never `user`, never your own su).                                                                                                               | same                                                          |
+| Function                                                                                    | Access        | Guard  | What it does                                                                                                                                                                             | File                                                          |
+| ------------------------------------------------------------------------------------------- | ------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `admin_create_school(text, text, text)`                                                     | authenticated | admin  | Creates a school; with an owner email it is `active`, without one `setup`.                                                                                                               | `supabase/schemas/schools/functions/admin_schools.sql`        |
+| `admin_hand_over_school(uuid, text, boolean)`                                               | authenticated | admin  | Invites an email to own the school (they take it when they accept), optionally keeping the old owner as an admin; a `setup` school goes `active` and its held admin invites are renewed. | same                                                          |
+| `admin_set_school_status(uuid, school_status)`                                              | authenticated | admin  | Active, suspended or archived; never back to `setup`, never out of it.                                                                                                                   | same                                                          |
+| `admin_list_schools(text, text, text, text, integer, integer)`                              | authenticated | admin  | One page of schools, searched and filtered by status, livery and sponsorship, with the total.                                                                                            | same                                                          |
+| `admin_school_counts()`                                                                     | authenticated | admin  | Schools in all, in set-up, live and sponsoring today, for the console overview.                                                                                                          | same                                                          |
+| `school_create_branch(uuid, text, text)`                                                    | authenticated | school | Adds a branch (`can_manage_school`).                                                                                                                                                     | `supabase/schemas/schools/functions/school_branches.sql`      |
+| `school_update_branch(uuid, text, text, boolean)`                                           | authenticated | school | Renames, moves, closes or reopens a branch.                                                                                                                                              | same                                                          |
+| `school_update_branch_details(uuid, text, double precision, double precision, text, jsonb)` | authenticated | school | Address, map pin, phone and opening hours.                                                                                                                                               | `supabase/schemas/schools/functions/school_profiles.sql`      |
+| `school_add_admin(uuid, text, uuid[])`                                                      | authenticated | school | Invites an admin with default branches, account or not; returns `invited`, or `updated` for someone on the team already.                                                                 | `supabase/schemas/schools/functions/school_admins.sql`        |
+| `school_set_admin_branches(uuid, uuid[])`                                                   | authenticated | school | Replaces an admin's default branches.                                                                                                                                                    | same                                                          |
+| `school_remove_admin(uuid)`                                                                 | authenticated | school | Removes an admin.                                                                                                                                                                        | same                                                          |
+| `school_cancel_member_invite(uuid)`                                                         | authenticated | school | Withdraws a waiting invite (an owner invite: staff only).                                                                                                                                | same                                                          |
+| `school_leave_as_admin(uuid)`                                                               | authenticated | self   | An admin leaves the school; an owner cannot.                                                                                                                                             | same                                                          |
+| `school_resend_member_invite(uuid)`                                                         | authenticated | admin  | Sends an owner or admin invite again within the limits; never joins anyone.                                                                                                              | `supabase/schemas/students/functions/invite_resend.sql`       |
+| `my_schools()`                                                                              | authenticated | self   | The schools the caller runs: role, status, logo, default branches, unread notifications, scope.                                                                                          | `supabase/schemas/schools/functions/member_invites.sql`       |
+| `my_member_invites()`                                                                       | authenticated | self   | Owner and admin invites waiting for the caller's confirmed email, not lapsed.                                                                                                            | same                                                          |
+| `school_accept_member_invite(uuid)`                                                         | authenticated | self   | Says yes: joins with the invite's role and branches (an owner invite replaces the owner); returns the school.                                                                            | same                                                          |
+| `school_decline_member_invite(uuid)`                                                        | authenticated | self   | Says no: the invite is `declined`, and the school sees it.                                                                                                                               | same                                                          |
+| `school_activity(...)`                                                                      | authenticated | school | The audit trail, newest first, filtered and paged: owner and staff all of it, an admin their own rows.                                                                                   | `supabase/schemas/audit/functions/audit.sql`                  |
+| `school_student_history(uuid, uuid)`                                                        | authenticated | school | Everything done about one student, for anyone who runs the school, and staff.                                                                                                            | same                                                          |
+| `school_members_list(uuid)`                                                                 | authenticated | school | The owner and admins with email, name and branches.                                                                                                                                      | `supabase/schemas/schools/functions/school_members_list.sql`  |
+| `grant_platform_role(uuid, app_role)`                                                       | authenticated | su     | Gives an account a platform role.                                                                                                                                                        | `supabase/schemas/profiles/functions/grant_platform_role.sql` |
+| `revoke_platform_role(uuid, app_role)`                                                      | authenticated | su     | Takes one away (never `user`, never your own su).                                                                                                                                        | same                                                          |
 
 ### 6.2 Students and links
 
-| Function                                                        | Access        | Guard  | What it does                                                                                                                                                                            | File                                                            |
-| --------------------------------------------------------------- | ------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `school_add_student(uuid, text)`                                | authenticated | school | Invites an email to a branch; always `pending`. A waiting one is sent again; an enrolled one refused (`already_linked`).                                                                | `supabase/schemas/students/functions/school_students.sql`       |
-| `school_add_students(uuid, text[])`                             | authenticated | school | The same for a class at once, one answer per email.                                                                                                                                     | `supabase/schemas/students/functions/student_months.sql`        |
-| `school_release_student(uuid)`                                  | authenticated | school | Ends an enrolment now (`released`); the learner keeps the pass.                                                                                                                         | `supabase/schemas/students/functions/school_students.sql`       |
-| `school_cancel_student_invite(uuid)`                            | authenticated | school | Withdraws a link that has not started (`cancelled`).                                                                                                                                    | same                                                            |
-| `school_move_student_branch(uuid, uuid)`                        | authenticated | school | Moves an open link to another branch; the caller works in both.                                                                                                                         | same                                                            |
-| `school_resend_student_invite(uuid)`                            | authenticated | admin  | Sends a waiting invite again and renews it.                                                                                                                                             | `supabase/schemas/students/functions/invite_resend.sql`         |
-| `school_student_progress(uuid, uuid)`                           | authenticated | school | Enrolled learners, by branch, with their figures from the progress tables (board on the school's track; signs, time and test from their own) and this school's pass (running or ended). | `supabase/schemas/progress/functions/school_progress_reads.sql` |
-| `school_roster(uuid, uuid, text, text, text, integer, integer)` | authenticated | school | A page of enrolled learners: searched, filtered (inactive, stuck, ready, ending, ended), sorted, with the total.                                                                        | `supabase/schemas/progress/functions/school_progress_reads.sql` |
-| `school_student_detail(uuid, uuid)`                             | authenticated | school | One learner's track in full; `not_found` outside the caller's branches.                                                                                                                 | `supabase/schemas/progress/functions/school_progress_reads.sql` |
-| `school_class_overview(uuid, uuid)`                             | authenticated | school | The class at a glance: this week against last, branches, stuck levels, mistakes, minutes a week, alerts.                                                                                | `supabase/schemas/progress/functions/school_progress_reads.sql` |
-| `learner_accept_school_link(uuid)`                              | authenticated | self   | Rejoins a school whose pass still runs on the learner's track for it; otherwise `payment_required`.                                                                                     | `supabase/schemas/students/functions/learner_links.sql`         |
-| `learner_decline_school_link(uuid)`                             | authenticated | self   | The learner says no: a row in `school_invite_declines`; the link stays `pending` to the school.                                                                                         | same                                                            |
-| `learner_leave_school(uuid)`                                    | authenticated | self   | The learner leaves a school (`left`); the pass goes on.                                                                                                                                 | `supabase/schemas/students/functions/student_months.sql`        |
-| `my_school_invites()`                                           | authenticated | self   | The schools waiting for the caller's confirmed email, not declined.                                                                                                                     | same                                                            |
+| Function                                                              | Access        | Guard  | What it does                                                                                                                                                                            | File                                                            |
+| --------------------------------------------------------------------- | ------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `school_add_student(uuid, text)`                                      | authenticated | school | Invites an email to a branch; always `pending`. A waiting one is sent again; an enrolled one refused (`already_linked`).                                                                | `supabase/schemas/students/functions/school_students.sql`       |
+| `school_add_students(uuid, text[])`                                   | authenticated | school | The same for a class at once, one answer per email.                                                                                                                                     | `supabase/schemas/students/functions/student_months.sql`        |
+| `school_release_student(uuid)`                                        | authenticated | school | Ends an enrolment now (`released`); the learner keeps the pass.                                                                                                                         | `supabase/schemas/students/functions/school_students.sql`       |
+| `school_cancel_student_invite(uuid)`                                  | authenticated | school | Withdraws a link that has not started (`cancelled`).                                                                                                                                    | same                                                            |
+| `school_move_student_branch(uuid, uuid)`                              | authenticated | school | Moves an open link to another branch of the same school.                                                                                                                                | same                                                            |
+| `school_resend_student_invite(uuid)`                                  | authenticated | admin  | Sends a waiting invite again and renews it.                                                                                                                                             | `supabase/schemas/students/functions/invite_resend.sql`         |
+| `school_student_progress(uuid, uuid)`                                 | authenticated | school | Enrolled learners, by branch, with their figures from the progress tables (board on the school's track; signs, time and test from their own) and this school's pass (running or ended). | `supabase/schemas/progress/functions/school_progress_reads.sql` |
+| `school_roster(uuid, uuid, text, text, text, integer, integer, text)` | authenticated | school | A page of enrolled learners, current or past (`p_when`): searched, filtered (inactive, stuck, ready, ending, ended, self_joined, invited), sorted, with the total.                      | `supabase/schemas/progress/functions/school_progress_reads.sql` |
+| `school_student_detail(uuid, uuid)`                                   | authenticated | school | One learner's track in full; `not_found` outside the caller's school.                                                                                                                   | `supabase/schemas/progress/functions/school_progress_reads.sql` |
+| `school_class_overview(uuid, uuid)`                                   | authenticated | school | The class at a glance: this week against last, branches, stuck levels, mistakes, minutes a week, alerts.                                                                                | `supabase/schemas/progress/functions/school_progress_reads.sql` |
+| `learner_accept_school_link(uuid)`                                    | authenticated | self   | Rejoins a school whose pass still runs on the learner's track for it; otherwise `payment_required`.                                                                                     | `supabase/schemas/students/functions/learner_links.sql`         |
+| `learner_decline_school_link(uuid)`                                   | authenticated | self   | The learner says no: a row in `school_invite_declines`; the link stays `pending` to the school.                                                                                         | same                                                            |
+| `learner_leave_school(uuid)`                                          | authenticated | self   | The learner leaves a school (`left`); the pass goes on.                                                                                                                                 | `supabase/schemas/students/functions/student_months.sql`        |
+| `my_school_invites()`                                                 | authenticated | self   | The schools waiting for the caller's confirmed email, not declined.                                                                                                                     | same                                                            |
 
 Internal (service role or trigger only): `private.activate_link` (enrols,
 called by `settle_payment`), `private.end_link`, `private.confirmed_user_id`,
 `private.my_confirmed_email`
 (`supabase/schemas/students/functions/link_lifecycle.sql`);
-`private.match_pending_invites` and `private.accept_member_invites`
-(`supabase/schemas/profiles/functions/match_pending_invites.sql`), run by
-the `auth.users` triggers when an email is confirmed (owner and admin
-invites only: a student invite is never taken up at sign-up);
+`private.accept_member_invites`
+(`supabase/schemas/profiles/functions/match_pending_invites.sql`), run only
+by `school_accept_member_invite` (signing up or confirming an email joins
+nothing, owner 2026-11-30); `private.audit` (every change above writes its
+row; [audit trail](../audit.md));
+`private.link_is_current`, `private.refresh_link_pass_end` and their
+triggers (`supabase/schemas/students/functions/current_students.sql`);
 `private.set_school_owner` and `private.step_down_owner`
 (`admin_schools.sql`); `private.assert_school_branches`;
 `private.invite_resend`; `private.enforce_member_admin_limit` and
@@ -466,32 +532,39 @@ All in `app/routes.ts`. Dashboards render on request behind `privatePage`
 
 The frame `app/routes/layouts/school-layout.tsx` reads everything once
 (`loadSchool` in `app/lib/school/load.server.ts`); pages have no loader and
-read it with `useSchool()` (`app/lib/school/use-school.tsx`). Every action
-opens with `requireUser` and hands to `schoolAction`.
+read it with `useSchool()` (`app/lib/school/use-school.tsx`). The Activity
+page and a student's page read their own. Every action opens with
+`requireUser` and hands to `schoolAction`. The frame's top bar has the
+school switcher (`app/components/school/school-switcher.tsx`, the
+`switcher` prop of `DashShell`) and the bell.
 
-| Path under `/school/:schoolId`    | File                                      | Who          | Purpose                                                                                         |
-| --------------------------------- | ----------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
-| `/school` (no id)                 | `app/routes/school-home.tsx`              | owner, admin | One school opens its dashboard; several are listed                                              |
-| (index)                           | `app/routes/school/overview.tsx`          | owner, admin | "Get your school ready", what needs you, the numbers                                            |
-| `students`                        | `app/routes/school/students.tsx`          | owner, admin | Everyone added in the person's branches, with their progress on the school's track and its pass |
-| `students/add`                    | `app/routes/school/student-add.tsx`       | owner, admin | Modal: invite one email to a branch                                                             |
-| `students/add-many`               | `app/routes/school/students-add-many.tsx` | owner, admin | Modal: up to a class of emails to one branch                                                    |
-| `students/:linkId/:verb`          | `app/routes/school/student-change.tsx`    | owner, admin | Modal: `move`, `release`, `withdraw`                                                            |
-| `passes`                          | `app/routes/school/passes.tsx`            | owner, admin | Code and link, price, bank, earnings                                                            |
-| `passes/price`                    | `app/routes/school/pass-price.tsx`        | owner        | Modal: the price                                                                                |
-| `passes/bank`                     | `app/routes/school/pass-bank.tsx`         | owner        | Modal: send the bank for review                                                                 |
-| `money`                           | `app/routes/school/money.tsx`             | owner        | The month's statement from the school's book                                                    |
-| `team`                            | `app/routes/school/team.tsx`              | owner        | Owner, admins, invites                                                                          |
-| `team/add`                        | `app/routes/school/admin-add.tsx`         | owner        | Modal: add an admin                                                                             |
-| `team/invites/:inviteId/withdraw` | `app/routes/school/invite-withdraw.tsx`   | owner        | Modal: withdraw an admin invite                                                                 |
-| `team/:memberId/:verb`            | `app/routes/school/admin-change.tsx`      | owner        | Modal: `branches` or `remove`                                                                   |
-| `branches`                        | `app/routes/school/branches.tsx`          | owner        | Every branch with its people                                                                    |
-| `branches/add`                    | `app/routes/school/branch-add.tsx`        | owner        | Modal: add a branch                                                                             |
-| `branches/:branchId/edit`         | `app/routes/school/branch-edit.tsx`       | owner        | Modal: rename, move, close, reopen                                                              |
-| `profile`                         | `app/routes/school/profile.tsx`           | owner        | What learners read, logos, branch details                                                       |
-| `profile/edit`                    | `app/routes/school/profile-edit.tsx`      | owner        | Modal: words, contacts, socials, colours                                                        |
-| `profile/logo/:kind`              | `app/routes/school/profile-logo.tsx`      | owner        | Modal: `logo` or `logo_mono`                                                                    |
-| `profile/branches/:branchId`      | `app/routes/school/profile-branch.tsx`    | owner        | Modal: address, map pin, phone, hours                                                           |
+| Path under `/school/:schoolId`    | File                                      | Who              | Purpose                                                                                                                                                                                               |
+| --------------------------------- | ----------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/school` (no id)                 | `app/routes/school-home.tsx`              | anyone signed in | Invitations first (Accept, Decline), then the person's schools; with nothing to answer, straight to the one used last (cookie `dr_school`, `app/lib/school/last-school.server.ts`); `?all` lists them |
+| (index)                           | `app/routes/school/overview.tsx`          | owner, admin     | "Get your school ready", what needs you, the numbers                                                                                                                                                  |
+| `students`                        | `app/routes/school/students.tsx`          | owner, admin     | The school's current students in every branch, with their progress on the school's track and its pass; "Past students" with `when=past`                                                               |
+| `students/:linkId`                | `app/routes/school/student.tsx`           | owner, admin     | One student's practice and their history (`school_student_history`)                                                                                                                                   |
+| `students.csv`                    | `app/routes/school/students-export.ts`    | owner, admin     | The roster as a CSV file (the same filters, `when` included)                                                                                                                                          |
+| `activity`                        | `app/routes/school/activity.tsx`          | owner, admin     | The audit trail: the owner all of it, an admin their own actions                                                                                                                                      |
+| `invites`                         | `app/routes/school/invites.tsx`           | owner, admin     | Every invite and its status (waiting with its last day, expired, accepted, declined, withdrawn); the team's for the owner; Email again                                                                |
+| `students/add`                    | `app/routes/school/student-add.tsx`       | owner, admin     | Modal: invite one email to a branch                                                                                                                                                                   |
+| `students/add-many`               | `app/routes/school/students-add-many.tsx` | owner, admin     | Modal: up to a class of emails to one branch                                                                                                                                                          |
+| `students/:linkId/:verb`          | `app/routes/school/student-change.tsx`    | owner, admin     | Modal: `move`, `release`, `withdraw`                                                                                                                                                                  |
+| `passes`                          | `app/routes/school/passes.tsx`            | owner, admin     | Code and link, price, bank, earnings                                                                                                                                                                  |
+| `passes/price`                    | `app/routes/school/pass-price.tsx`        | owner            | Modal: the price                                                                                                                                                                                      |
+| `passes/bank`                     | `app/routes/school/pass-bank.tsx`         | owner            | Modal: send the bank for review                                                                                                                                                                       |
+| `money`                           | `app/routes/school/money.tsx`             | owner            | The month's statement from the school's book                                                                                                                                                          |
+| `team`                            | `app/routes/school/team.tsx`              | owner, admin     | Owner, admins, invites, invites declined in the last 30 days; admins read the team only                                                                                                               |
+| `team/add`                        | `app/routes/school/admin-add.tsx`         | owner            | Modal: add an admin                                                                                                                                                                                   |
+| `team/invites/:inviteId/withdraw` | `app/routes/school/invite-withdraw.tsx`   | owner            | Modal: withdraw an admin invite                                                                                                                                                                       |
+| `team/:memberId/:verb`            | `app/routes/school/admin-change.tsx`      | owner            | Modal: `branches` or `remove`                                                                                                                                                                         |
+| `branches`                        | `app/routes/school/branches.tsx`          | owner, admin     | Every branch with its people; admins read only                                                                                                                                                        |
+| `branches/add`                    | `app/routes/school/branch-add.tsx`        | owner            | Modal: add a branch                                                                                                                                                                                   |
+| `branches/:branchId/edit`         | `app/routes/school/branch-edit.tsx`       | owner            | Modal: rename, move, close, reopen                                                                                                                                                                    |
+| `profile`                         | `app/routes/school/profile.tsx`           | owner            | What learners read, logos, branch details                                                                                                                                                             |
+| `profile/edit`                    | `app/routes/school/profile-edit.tsx`      | owner            | Modal: words, contacts, socials, colours                                                                                                                                                              |
+| `profile/logo/:kind`              | `app/routes/school/profile-logo.tsx`      | owner            | Modal: `logo` or `logo_mono`                                                                                                                                                                          |
+| `profile/branches/:branchId`      | `app/routes/school/profile-branch.tsx`    | owner            | Modal: address, map pin, phone, hours                                                                                                                                                                 |
 
 ### 8.2 Console (`/console`)
 
@@ -522,6 +595,7 @@ then `consoleGate`. One school is the layout route
 | `schools/:schoolId/branches` (and its modals) | `app/routes/console/school-branches.tsx`                                             | staff | The owner's branch list and modals                 |
 | `schools/:schoolId/team` (and its modals)     | `app/routes/console/school-team.tsx`                                                 | staff | The owner's team list and modals                   |
 | `schools/:schoolId/students`                  | `app/routes/console/school-students.tsx`                                             | staff | Read only                                          |
+| `schools/:schoolId/activity`                  | `app/routes/console/school-activity.tsx`                                             | staff | The school's whole audit trail                     |
 | `payments`                                    | `app/routes/console/payments.tsx`                                                    | staff | Banks to check, month totals, every payment        |
 | `payments/:paymentId/refund`                  | `app/routes/console/payment-refund.tsx`                                              | su    | Modal: refund one of DriveRush's own passes        |
 | `finance`                                     | `app/routes/console/finance.tsx`, `app/routes/console/finance-overview.tsx`          | staff | The books: the month on accrual                    |
@@ -542,24 +616,28 @@ with console route ids, fed through `SchoolScopeProvider`.
 
 ### 8.3 Public and learner pages
 
-| Path                           | File                                   | Purpose                                                                                                                                                         |
-| ------------------------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/driving-schools-kenya`       | `app/routes/driving-schools-kenya.tsx` | The guide to Kenyan driving schools; schools on DriveRush marked with their tagline                                                                             |
-| `/driving-schools-kenya/:slug` | `app/routes/driving-school.tsx`        | One school; a school on DriveRush adds "From the school" and its branches on a map (`app/components/school/branch-map.tsx`, `app/lib/school/public-profile.ts`) |
-| `/pass`                        | `app/routes/pass.tsx`                  | Buy a pass: on your own, through a school (`?invite=`, `?code=`), renew, or 30 more days on your own pass; `rejoin` for a school whose pass still runs          |
-| `/pass/done`                   | `app/routes/pass-done.tsx`             | Paystack's return: verify, settle, show the result                                                                                                              |
-| `/account/schools`             | `app/routes/account-schools.tsx`       | A learner's schools and passes: Join (to `/pass?invite=`), No thanks, Leave, and which pass to play (`MyPasses`)                                                |
+| Path                              | File                                           | Purpose                                                                                                                                                         |
+| --------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/driving-schools-kenya`          | `app/routes/driving-schools-kenya.tsx`         | The guide to Kenyan driving schools; schools on DriveRush marked with their tagline                                                                             |
+| `/driving-schools-kenya/:slug`    | `app/routes/driving-school.tsx`                | One school; a school on DriveRush adds "From the school" and its branches on a map (`app/components/school/branch-map.tsx`, `app/lib/school/public-profile.ts`) |
+| `/pass`                           | `app/routes/pass.tsx`                          | Buy a pass: on your own, through a school (`?invite=`, `?code=`), renew, or 30 more days on your own pass; `rejoin` for a school whose pass still runs          |
+| `/pass/done`                      | `app/routes/pass-done.tsx`                     | Paystack's return: verify, settle, show the result                                                                                                              |
+| `/account/schools`                | `app/routes/account-schools.tsx`               | A learner's schools and passes: Join (to `/pass?invite=`), No thanks, Leave, and which pass to play (`MyPasses`)                                                |
+| `/account/notifications`          | `app/routes/account-notifications.tsx`         | Every notification, by school, marked read ([notifications](../notifications.md))                                                                               |
+| `/account/notifications/settings` | `app/routes/account-notification-settings.tsx` | How much of each school the person hears, and In the app and Email per kind                                                                                     |
+| `/account/notifications/stop`     | `app/routes/account-notification-stop.tsx`     | A notification email's signed "Stop these emails" link: opening changes nothing; one tap turns that kind's email off                                            |
 
 ### 8.4 Resource routes
 
-| Path                     | File                                  | What                                                                                             |
-| ------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `/api/board-schools`     | `app/routes/api/board-schools.ts`     | GET the manifest, CDN-cached                                                                     |
-| `/api/webhooks/paystack` | `app/routes/api/webhooks.paystack.ts` | POST from Paystack, signature-gated: `charge.success` and `refund.processed`, always re-verified |
-| `/api/cron/nightly`      | `app/routes/api/cron.nightly.ts`      | GET from Vercel Cron with `CRON_SECRET` (section 12)                                             |
-| `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's invites and enrolments; POST `decline`, `leave`                                |
-| `/api/me/tracks`         | `app/routes/api/me.tracks.ts`         | POST `choose` (`ChooseTrackSchema`): the track the app loads                                     |
-| `/api/me/places`         | `app/routes/api/me.places.ts`         | The account menu's links: the console and the person's schools                                   |
+| Path                     | File                                  | What                                                                                                                  |
+| ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `/api/board-schools`     | `app/routes/api/board-schools.ts`     | GET the manifest, CDN-cached                                                                                          |
+| `/api/webhooks/paystack` | `app/routes/api/webhooks.paystack.ts` | POST from Paystack, signature-gated: `charge.success` and `refund.processed`, always re-verified                      |
+| `/api/cron/nightly`      | `app/routes/api/cron.nightly.ts`      | GET from Vercel Cron with `CRON_SECRET` (section 12)                                                                  |
+| `/api/me/school-invites` | `app/routes/api/me.school-invites.ts` | GET the learner's invites and enrolments; POST `decline`, `leave`                                                     |
+| `/api/me/tracks`         | `app/routes/api/me.tracks.ts`         | POST `choose` (`ChooseTrackSchema`): the track the app loads                                                          |
+| `/api/me/places`         | `app/routes/api/me.places.ts`         | The account menu's and the switcher's list: the console, the person's schools with unread counts, invitations waiting |
+| `/api/me/notifications`  | `app/routes/api/me.notifications.ts`  | GET the bell's page and unread counts; POST marks read                                                                |
 
 ## 9. Action intents
 
@@ -622,33 +700,46 @@ school's own people are refused every intent.
 The console's school tabs post the dashboard's intents too (profile,
 branches, team): those go to `schoolAction`, limited by `STAFF_INTENTS`.
 
-### 9.3 Learner
+### 9.3 Learner and account
 
-| Where                    | Intent                                                                   | Calls                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `/pass`                  | `buy` (`BuyPassSchema`, with `linkId` or `schoolCode` for a school pass) | `start_pass_checkout`, then Paystack (`beginCheckout`, `app/lib/payments/pass-flow.server.ts`) |
-| `/pass`                  | `rejoin`                                                                 | `learner_accept_school_link`                                                                   |
-| `/api/me/school-invites` | `decline`, `leave`                                                       | `learner_decline_school_link`, `learner_leave_school`                                          |
-| `/api/me/tracks`         | `choose`                                                                 | `choose_track`                                                                                 |
+| Where                             | Intent                                                                   | Calls                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `/pass`                           | `buy` (`BuyPassSchema`, with `linkId` or `schoolCode` for a school pass) | `start_pass_checkout`, then Paystack (`beginCheckout`, `app/lib/payments/pass-flow.server.ts`) |
+| `/pass`                           | `rejoin`                                                                 | `learner_accept_school_link`                                                                   |
+| `/api/me/school-invites`          | `decline`, `leave`                                                       | `learner_decline_school_link`, `learner_leave_school`                                          |
+| `/api/me/tracks`                  | `choose`                                                                 | `choose_track`                                                                                 |
+| `/school`                         | `accept`, `decline`                                                      | `school_accept_member_invite`, `school_decline_member_invite`                                  |
+| `/account/notifications/settings` | `set-pref`, `set-scope`                                                  | `set_notification_preference`, `set_notification_scope`                                        |
+| `/account/notifications/stop`     | `stop-email` (or a mail app's one-click POST)                            | `stop_notification_email` (service role, after the signed token is checked)                    |
 
 ## 10. Emails
 
-Sent by the functions in `app/lib/email/notify.server.ts`, worded in
-`app/lib/email/messages.ts`, delivered by `sendEmail`
-(`app/lib/email/send.server.ts`: Resend, else Mailpit, else a log line). A
-failed email never undoes the change. Actions send through `afterResponse`.
-Sign-in and reset codes are Supabase Auth's (`supabase/templates/`).
+Three kinds of email go out:
 
-| Function                 | To                   | When                                                                                                                             | Sent from                                                             |
-| ------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `tellOwner`              | the new owner        | a school created with an owner email; a hand-over (with what is done and left, the first time); "Email again" on an owner invite | `app/lib/console/action.server.ts`, `app/lib/school/action.server.ts` |
-| `tellAdmin`              | the admin            | added or invited (not while in set-up); "Email again"; every held admin at the first hand-over (`emailHeldInvites`)              | `app/lib/school/action.server.ts`                                     |
-| `tellAdminRemoved`       | the admin            | removed (not while in set-up)                                                                                                    | same                                                                  |
-| `tellInviteWithdrawn`    | the student or admin | a waiting invite withdrawn (an admin's only if it was sent)                                                                      | same                                                                  |
-| `tellStudent`            | the student          | added, in a class, or "Email again"; never to a learner who said no. Its button is `/pass?invite=<linkId>`                       | same                                                                  |
-| `tellStudentReleased`    | the student          | released                                                                                                                         | same                                                                  |
-| `tellStaffBankRequested` | `STAFF_ALERT_EMAIL`  | an owner sent a bank (nothing if unset)                                                                                          | same                                                                  |
-| `tellBankDecision`       | the owner            | staff approved or turned down the bank                                                                                           | `app/lib/console/action.server.ts`                                    |
+- **The app's own**, below: sent by the functions in
+  `app/lib/email/notify.server.ts`, worded in `app/lib/email/messages.ts`,
+  delivered by `sendEmail` (`app/lib/email/send.server.ts` over the shared
+  `supabase/functions/_shared/send-email.ts`: Resend, else Mailpit, else a
+  log line). A failed email never undoes the change. Actions send through
+  `afterResponse`.
+- **Notification emails**, sent from a queue by the Edge Function
+  `notification-emails` when a person's email switch is on: a bank to check,
+  a student who joined, a pass ending and the rest
+  ([notifications](../notifications.md)).
+- **Sign-in and reset codes**, Supabase Auth's (`supabase/templates/`).
+
+| Function              | To                   | When                                                                                                                                      | Sent from                                                             |
+| --------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `tellOwner`           | the new owner        | a school created with an owner email; a hand-over (with what is done and left, the first time); "Email again" on an owner invite          | `app/lib/console/action.server.ts`, `app/lib/school/action.server.ts` |
+| `tellAdmin`           | the admin            | invited (not while in set-up): the email asks them to accept; "Email again"; every held admin at the first hand-over (`emailHeldInvites`) | `app/lib/school/action.server.ts`                                     |
+| `tellAdminRemoved`    | the admin            | removed (not while in set-up)                                                                                                             | same                                                                  |
+| `tellInviteWithdrawn` | the student or admin | a waiting invite withdrawn (an admin's only if it was sent)                                                                               | same                                                                  |
+| `tellStudent`         | the student          | added, in a class, or "Email again"; never to a learner who said no. Its button is `/pass?invite=<linkId>`                                | same                                                                  |
+| `tellStudentReleased` | the student          | released                                                                                                                                  | same                                                                  |
+| `tellBankDecision`    | the owner            | staff approved or turned down the bank (its notification kinds' email is off by default, so this is the one email)                        | `app/lib/console/action.server.ts`                                    |
+
+Staff hear about a bank to check through the `bank_to_check` notification
+kind (in the app and by email), not a fixed address.
 
 ## 11. Realtime
 
@@ -659,9 +750,12 @@ The listener: `useLiveRevalidate` (`app/lib/realtime/use-live-revalidate.ts`).
 | ------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `school:<id>` | the school's owner and admins; staff | `payments` status changes; any change to `school_student_links`, `school_members`, `school_member_invites`; insert or update of `school_payment_settings` | `app/routes/layouts/school-layout.tsx`, `app/routes/console/school.tsx` |
 | `console`     | staff                                | `payments` status changes; insert or update of `school_payment_settings`                                                                                  | `app/routes/layouts/console-layout.tsx`                                 |
+| `user:<id>`   | that person only                     | event `progress` (another phone saved) and event `notification` (`private.notify`)                                                                        | `app/lib/realtime/user-topic.ts` (progress sync, the bell)              |
 
-The message carries only `{ table, op }`; the page re-runs its loaders, so
-row level security decides what it sees. No client may broadcast. Liveries,
+A school or console message carries only `{ table, op }`; the page re-runs
+its loaders, so row level security decides what it sees. A `notification`
+message carries the notification's id, kind and school, and the bell reads
+again. No client may broadcast. Liveries,
 sponsorships, profiles and branches send nothing.
 
 ## 12. The nightly job
@@ -676,29 +770,38 @@ its track turns read-only by itself). In order, each safe to run twice:
    records each with `ledger_record_settlement`.
 2. **Revenue:** `recogniseRevenue` calls `ledger_recognise` for today.
 
-There are no `pg_cron` jobs.
+The notifications have their own jobs in the database (pg_cron: the email
+kick every minute, the daily notifications, the prune), described in
+[notifications](../notifications.md#the-jobs).
 
 ## 13. Environment
 
 From `.env.example` and the code that reads each value.
 
-| Variable                                                                       | Read by                                                             | Needed when                                                                              |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                                     | `app/database/env.server.ts`                                        | accounts are on (every server)                                                           |
-| `SUPABASE_SERVICE_ROLE_KEY`                                                    | `app/database/supabase/service.server.ts`                           | the payment flow, a bank request, a logo upload, the nightly job                         |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`                           | `app/database/env.client.ts`                                        | at build; without them the build has accounts off                                        |
-| `VITE_AUTH_GOOGLE`                                                             | `app/lib/auth/sign-in.ts`                                           | `on` shows Google sign-in                                                                |
-| `VITE_PASSES`                                                                  | `app/lib/board/use-paywall.ts`                                      | `on` locks content past the free levels (the launch switch)                              |
-| `PAYSTACK_SECRET_KEY`                                                          | `app/lib/payments/env.server.ts`                                    | passes on sale; without it `/pass` says they are not and nothing calls Paystack          |
-| `PAYSTACK_WEBHOOK_SECRET`                                                      | same                                                                | the webhook's timestamped signature (else the older one signed with the secret key)      |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                                 | `app/lib/email/send.server.ts`                                      | real emails; `EMAIL_FROM` on a domain verified in Resend                                 |
-| `MAILPIT_URL`                                                                  | same                                                                | locally, with no Resend key                                                              |
-| `STAFF_ALERT_EMAIL`                                                            | `app/lib/email/notify.server.ts`                                    | DriveRush hears about banks to check                                                     |
-| `APP_ORIGIN`                                                                   | `app/lib/server/app-origin.server.ts`                               | production: links in emails and Paystack's return address (falls back to Vercel's names) |
-| `CRON_SECRET`                                                                  | `app/routes/api/cron.nightly.ts`                                    | the nightly job; at least 16 characters                                                  |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                                            | `app/lib/forms/toast.server.ts`, `app/lib/forms/honeypot.server.ts` | every deployment with accounts on                                                        |
-| `SEED_SU_EMAIL`, `SEED_SU_PASSWORD`                                            | `seed/seed.ts`                                                      | locally, in `.env.local`: your own su in the full demo                                   |
-| `LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL` | `seed/livery-publish.ts`                                            | `livery:publish -- --hosted`, in `.env.local`                                            |
+| Variable                                                                       | Read by                                                             | Needed when                                                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`                                     | `app/database/env.server.ts`                                        | accounts are on (every server)                                                                            |
+| `SUPABASE_SERVICE_ROLE_KEY`                                                    | `app/database/supabase/service.server.ts`                           | the payment flow, a bank request, a logo upload, the nightly job                                          |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`                           | `app/database/env.client.ts`                                        | at build; without them the build has accounts off                                                         |
+| `VITE_AUTH_GOOGLE`                                                             | `app/lib/auth/sign-in.ts`                                           | `on` shows Google sign-in                                                                                 |
+| `VITE_PASSES`                                                                  | `app/lib/board/use-paywall.ts`                                      | `on` locks content past the free levels (the launch switch)                                               |
+| `PAYSTACK_SECRET_KEY`                                                          | `app/lib/payments/env.server.ts`                                    | passes on sale; without it `/pass` says they are not and nothing calls Paystack                           |
+| `PAYSTACK_WEBHOOK_SECRET`                                                      | same                                                                | the webhook's timestamped signature (else the older one signed with the secret key)                       |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                                 | `app/lib/email/send.server.ts`                                      | real emails; `EMAIL_FROM` on a domain verified in Resend                                                  |
+| `MAILPIT_URL`                                                                  | same                                                                | locally, with no Resend key                                                                               |
+| `EMAIL_TOKEN_SECRET`                                                           | `app/lib/notifications/stop-token.server.ts`                        | the site checks "Stop these emails" links; the same value as the Edge Function's (at least 32 characters) |
+| `APP_ORIGIN`                                                                   | `app/lib/server/app-origin.server.ts`                               | production: links in emails and Paystack's return address (falls back to Vercel's names)                  |
+| `CRON_SECRET`                                                                  | `app/routes/api/cron.nightly.ts`                                    | the nightly job; at least 16 characters                                                                   |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`                                            | `app/lib/forms/toast.server.ts`, `app/lib/forms/honeypot.server.ts` | every deployment with accounts on                                                                         |
+| `SEED_SU_EMAIL`, `SEED_SU_PASSWORD`                                            | `seed/seed.ts`                                                      | locally, in `.env.local`: your own su in the full demo                                                    |
+| `LIVERY_SUPABASE_URL`, `LIVERY_SUPABASE_PUBLISHABLE_KEY`, `LIVERY_STAFF_EMAIL` | `seed/livery-publish.ts`                                            | `livery:publish -- --hosted`, in `.env.local`                                                             |
+
+The Edge Function `notification-emails` has its own settings, checked with
+zod at start (`supabase/functions/_shared/deno/env.ts`):
+`NOTIFICATION_EMAILS_SECRET`, `EMAIL_TOKEN_SECRET`, `SITE_URL`,
+`RESEND_API_KEY`, `EMAIL_FROM`, `MAILPIT_URL`. Locally they come from
+`[edge_runtime.secrets]` in `supabase/config.toml`; hosted, from
+`supabase secrets set` in the deploy ([deploying](../deploying.md)).
 
 Google's local keys (`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and
 `_SECRET`) are read by `supabase/config.toml` from the supabase folder's own
@@ -708,40 +811,44 @@ env file, not `.env.local`. Going live with these: [operations.md](operations.md
 
 From `package.json`.
 
-| Script                           | What it does                                                                                           |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `db:start`, `db:stop`            | The local stack (ports 54720 to 54729)                                                                 |
-| `db:baseline`                    | Rebuilds the one baseline migration from `supabase/schemas/` (`scripts/db-baseline.mjs`)               |
-| `db:reset`                       | Migrations, plans and the test personas (`supabase/seeds/local_demo.sql`)                              |
-| `db:gen-types`, `db:types:check` | Writes `app/database/types/database.ts`; checks it is current                                          |
-| `db:sync`                        | Snaplet reads the schema for the seed                                                                  |
-| `db:seed`, `db:refresh`          | The full demo (`seed/README.md`); `db:refresh` is `db:sync` then `db:seed`                             |
-| `db:diff:check`                  | Fails unless the schemas and the database agree                                                        |
-| `db:diff <name>`                 | A new migration (only once a hosted database exists)                                                   |
-| `db:advisors`, `db:lint`         | Supabase's advisors at WARN; function bodies type-checked                                              |
-| `test:pgtap`                     | The pgTAP suites                                                                                       |
-| `test:db`                        | `test:pgtap`, then the `db` and `routes` Vitest projects                                               |
-| `test:routes`, `test:security`   | The route suite alone; the pen test                                                                    |
-| `test:e2e`                       | Playwright, reusing the dev server                                                                     |
-| `livery:publish <slug>`          | Uploads a livery folder as a draft (`--live` publishes locally, `--hosted` targets the hosted project) |
-| `build:sponsors <slug>`          | Draws a school's livery art into `seed/fixtures/liveries/`                                             |
-| `build:car-thumbs`               | The car menu pictures for a livery                                                                     |
-| `docs:check`                     | This doc's paths, links and dashes (`scripts/docs-check.ts`)                                           |
+| Script                           | What it does                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `db:start`, `db:stop`            | The local stack (ports 54720 to 54729)                                                                                                |
+| `db:baseline`                    | Rebuilds the one baseline migration from `supabase/schemas/` (`scripts/db-baseline.mjs`)                                              |
+| `db:reset`                       | Migrations, plans and the test personas (`supabase/seeds/local_demo.sql`)                                                             |
+| `db:gen-types`, `db:types:check` | Writes `app/database/types/database.ts`; checks it is current                                                                         |
+| `db:sync`                        | Snaplet reads the schema for the seed                                                                                                 |
+| `db:seed`, `db:refresh`          | The full demo (`seed/README.md`); `db:refresh` is `db:sync` then `db:seed`                                                            |
+| `db:diff:check`                  | Fails unless the schemas and the database agree                                                                                       |
+| `db:diff <name>`                 | A new migration (only once a hosted database exists)                                                                                  |
+| `db:advisors`, `db:lint`         | Supabase's advisors at WARN; function bodies type-checked                                                                             |
+| `test:pgtap`                     | The pgTAP suites                                                                                                                      |
+| `test:db`                        | `test:pgtap`, then the `db` and `routes` Vitest projects                                                                              |
+| `test:routes`, `test:security`   | The route suite alone; the pen test                                                                                                   |
+| `test:e2e`                       | Playwright, reusing the dev server                                                                                                    |
+| `livery:publish <slug>`          | Uploads a livery folder as a draft (`--live` publishes locally, `--hosted` targets the hosted project)                                |
+| `build:sponsors <slug>`          | Draws a school's livery art into `seed/fixtures/liveries/`                                                                            |
+| `build:car-thumbs`               | The car menu pictures for a livery                                                                                                    |
+| `notifications:build`            | Writes the notification kinds from the code to `supabase/catalog/notification-kinds.json` and `supabase/seeds/notification_kinds.sql` |
+| `fn:check`, `fn:lint`, `fn:test` | Type-checks, lints and tests the Edge Functions with Deno (in `npm run check` and CI)                                                 |
+| `docs:check`                     | This doc's paths, links and dashes (`scripts/docs-check.ts`)                                                                          |
 
 ## 15. Tests
 
-| Suite                    | Where                                                                                                                                                                                                                                                                    | What                                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Security manifest        | `supabase/tests/database/000_security_manifest.test.sql`                                                                                                                                                                                                                 | Declared access for every function, table and policy; the test personas and `tests.make_world`                 |
-| Security checks          | `supabase/tests/database/security_function_access.test.sql`, `security_function_guards.test.sql`, `security_table_access.test.sql`, `security_rls_matrix.test.sql`, `security_advisors.test.sql`, `security_default_privileges.test.sql`                                 | Live grants, guards and policies against the manifest                                                          |
-| School behaviour (pgTAP) | `supabase/tests/database/school_setup.test.sql`, `school_admins.test.sql`, `student_links.test.sql`, `invite_limits.test.sql`, `school_bank.test.sql`, `school_media.test.sql`, `realtime_topics.test.sql`                                                               | Set-up and hand-over, the team, invites, paying to join, private declines, invite limits, banks, media, topics |
-| Money (pgTAP)            | `supabase/tests/database/passes.test.sql`, `entitlements.test.sql`, `tracks.test.sql`, `ledger.test.sql`                                                                                                                                                                 | Checkout, settle, tracks and parallel passes at their edges, prices, tiers, the books                          |
-| Database through the API | `test/db/auth-and-schools.test.ts`, `test/db/data-layer.test.ts`, `test/db/school-media.test.ts`                                                                                                                                                                         | Real Auth and Data API as each person; `app/database` functions; Storage                                       |
-| Routes                   | `test/routes/school-dashboard.test.ts`, `test/routes/school-journey.test.ts`, `test/routes/school-invites.test.ts`, `test/routes/school-profile.test.ts`, `test/routes/console-and-invites.test.ts`, `test/routes/passes.test.ts`                                        | Loaders and actions with persona cookies, Paystack stubbed                                                     |
-| Pen test                 | `test/security/school-actions.test.ts`, `test/security/money-and-data.test.ts`, `test/security/edges.test.ts`                                                                                                                                                            | Hand-written attacks on the actions, money, files and request edges                                            |
-| End to end (personas)    | `e2e/specs/personas/staff-sets-up-a-school.spec.ts`, `owner-gets-ready.spec.ts`, `branch-admin-runs-students.spec.ts`, `learner-joins-and-pays.spec.ts`, `pass-ends.spec.ts`, `books-close-a-month.spec.ts`, `guest-and-gates.spec.ts`, `attacks-in-the-browser.spec.ts` | Each person's journey in the browser                                                                           |
-| End to end (older)       | `e2e/specs/school.spec.ts`, `e2e/specs/console.spec.ts`                                                                                                                                                                                                                  | The dashboard and console pages                                                                                |
-| Clean-up                 | `test/support/leftovers.ts`                                                                                                                                                                                                                                              | Removes the schools and accounts the suites made, so the seeded demo stays as seeded                           |
-| Seeds stay local         | `test/seed/local-only.test.ts`                                                                                                                                                                                                                                           | The SQL and TypeScript seeds refuse a hosted database                                                          |
+| Suite                           | Where                                                                                                                                                                                                                                                                                                                                                                                     | What                                                                                                                                                                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Security manifest               | `supabase/tests/database/000_security_manifest.test.sql`                                                                                                                                                                                                                                                                                                                                  | Declared access for every function, table and policy; the test personas and `tests.make_world`                                                                                                                                               |
+| Security checks                 | `supabase/tests/database/security_function_access.test.sql`, `security_function_guards.test.sql`, `security_table_access.test.sql`, `security_rls_matrix.test.sql`, `security_advisors.test.sql`, `security_default_privileges.test.sql`                                                                                                                                                  | Live grants, guards and policies against the manifest                                                                                                                                                                                        |
+| School behaviour (pgTAP)        | `supabase/tests/database/school_setup.test.sql`, `school_admins.test.sql`, `school_scope.test.sql`, `student_links.test.sql`, `invite_limits.test.sql`, `school_bank.test.sql`, `school_media.test.sql`, `realtime_topics.test.sql`, `lifecycle.test.sql`, `performance.test.sql`                                                                                                         | Set-up and hand-over, the team and its invites (accept, decline), who reaches which branch (`school_scope`), paying to join, private declines, invite limits, banks, media, topics, current and past students, the indexes under 5,000 links |
+| Audit and notifications (pgTAP) | `supabase/tests/database/audit.test.sql`, `notifications.test.sql`, `notification_jobs.test.sql`                                                                                                                                                                                                                                                                                          | One row per change, who reads what; routing, preferences, scopes, dedupe; the queue, the jobs and the prune                                                                                                                                  |
+| Edge Functions (Deno)           | `supabase/functions/notification-emails/handler.test.ts`                                                                                                                                                                                                                                                                                                                                  | The email sender's handler with fakes (`npm run fn:test`)                                                                                                                                                                                    |
+| Money (pgTAP)                   | `supabase/tests/database/passes.test.sql`, `entitlements.test.sql`, `tracks.test.sql`, `ledger.test.sql`                                                                                                                                                                                                                                                                                  | Checkout, settle, tracks and parallel passes at their edges, prices, tiers, the books                                                                                                                                                        |
+| Database through the API        | `test/db/auth-and-schools.test.ts`, `test/db/data-layer.test.ts`, `test/db/school-media.test.ts`, `test/db/current-students.test.ts`                                                                                                                                                                                                                                                      | Real Auth and Data API as each person; `app/database` functions; Storage; `linkIsCurrent` against the database                                                                                                                               |
+| Routes                          | `test/routes/school-dashboard.test.ts`, `test/routes/school-journey.test.ts`, `test/routes/school-invites.test.ts`, `test/routes/school-profile.test.ts`, `test/routes/school-home.test.ts`, `test/routes/school-activity.test.ts`, `test/routes/notifications.test.ts`, `test/routes/notification-stop.test.ts`, `test/routes/console-and-invites.test.ts`, `test/routes/passes.test.ts` | Loaders and actions with persona cookies, Paystack stubbed                                                                                                                                                                                   |
+| Pen test                        | `test/security/school-actions.test.ts`, `test/security/money-and-data.test.ts`, `test/security/edges.test.ts`                                                                                                                                                                                                                                                                             | Hand-written attacks on the actions, money, files and request edges                                                                                                                                                                          |
+| End to end (personas)           | `e2e/specs/personas/staff-sets-up-a-school.spec.ts`, `owner-gets-ready.spec.ts`, `branch-admin-runs-students.spec.ts`, `admin-of-two-schools.spec.ts`, `notifications.spec.ts`, `learner-joins-and-pays.spec.ts`, `pass-ends.spec.ts`, `books-close-a-month.spec.ts`, `guest-and-gates.spec.ts`, `attacks-in-the-browser.spec.ts`                                                         | Each person's journey in the browser                                                                                                                                                                                                         |
+| End to end (older)              | `e2e/specs/school.spec.ts`, `e2e/specs/console.spec.ts`                                                                                                                                                                                                                                                                                                                                   | The dashboard and console pages                                                                                                                                                                                                              |
+| Clean-up                        | `test/support/leftovers.ts`                                                                                                                                                                                                                                                                                                                                                               | Removes the schools and accounts the suites made, so the seeded demo stays as seeded                                                                                                                                                         |
+| Seeds stay local                | `test/seed/local-only.test.ts`                                                                                                                                                                                                                                                                                                                                                            | The SQL and TypeScript seeds refuse a hosted database                                                                                                                                                                                        |
 
 The personas (who is who, every password) are in `seed/README.md`.

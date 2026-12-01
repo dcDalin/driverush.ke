@@ -50,6 +50,8 @@ begin
 
   delete from public.school_invite_declines where link_id = p_link_id;
   perform private.activate_link(p_link_id, v_uid);
+  perform private.audit(v_link.school_id, 'learner_rejoined', v_link.branch_id, p_link_id,
+                        p_subject_user_id => v_uid, p_actor_role => 'learner');
 end;
 $$;
 

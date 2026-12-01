@@ -57,6 +57,7 @@ begin
         brand_paint = excluded.brand_paint,
         brand_ink = excluded.brand_ink,
         updated_by = excluded.updated_by;
+  perform private.audit(p_school_id, 'profile_updated');
 end;
 $$;
 
@@ -91,6 +92,8 @@ begin
     select logo_mono into v_old from public.school_profiles where school_id = p_school_id for update;
     update public.school_profiles set logo_mono = p_ref, updated_by = p_actor where school_id = p_school_id;
   end if;
+  perform private.audit(p_school_id, 'logo_changed', p_actor => p_actor,
+                        p_detail => jsonb_build_object('kind', p_kind));
   if v_old ->> 'path' is distinct from p_ref ->> 'path' then
     return v_old ->> 'path';
   end if;
@@ -128,6 +131,8 @@ begin
          phone = nullif(btrim(p_phone), ''),
          hours = p_hours
    where id = p_branch_id;
+  perform private.audit(v_school_id, 'branch_updated', p_branch_id,
+                        p_detail => jsonb_build_object('details', true));
 end;
 $$;
 

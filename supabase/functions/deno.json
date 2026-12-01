@@ -1,0 +1,32 @@
+{
+  "//": "Edge Functions (Deno). Versions match package.json exactly (scripts/check-deps.ts); Prettier formats, deno lints and type-checks (npm run fn:check, fn:lint, fn:test).",
+  "imports": {
+    "react": "npm:react@19.3.1",
+    "react/jsx-runtime": "npm:react@19.3.1/jsx-runtime",
+    "react-dom/server": "npm:react-dom@19.3.1/server",
+    "react-email": "npm:react-email@6.11.17",
+    "zod": "npm:zod@4.6.7",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.119.2",
+    "@std/assert": "jsr:@std/assert@1.0.19",
+    "@types/react": "npm:@types/react@19.3.3",
+    "@types/react-dom": "npm:@types/react-dom@19.2.3"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "lib": ["deno.ns", "deno.unstable", "dom", "dom.iterable", "esnext"],
+    "jsxImportSourceTypes": "@types/react"
+  },
+  "lint": {
+    "rules": {
+      "tags": ["recommended"]
+    }
+  },
+  "fmt": {
+    "exclude": ["./"]
+  }
+}

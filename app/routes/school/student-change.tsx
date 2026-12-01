@@ -30,6 +30,7 @@ import {
 } from "~/components/ui/select";
 import { requireUser } from "~/lib/auth/require.server";
 import { schoolAction } from "~/lib/school/action.server";
+import { branchChoices } from "~/lib/school/branches";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
@@ -46,9 +47,10 @@ export default function StudentChange() {
   const closeTo = useCloseTo(schoolPath(d.school.id, "students"));
   const here = schoolPath(d.school.id, `students/${linkId}/${verb}`);
   const student = d.students.find((s) => s.id === linkId);
-  const elsewhere = d.branches.filter(
-    (b) =>
-      b.is_active && d.myBranchIds.includes(b.id) && b.id !== student?.branchId,
+  const elsewhere = branchChoices(
+    d.branches,
+    d.defaultBranchId,
+    student?.branchId,
   );
   // Gone (released or withdrawn a moment ago), or not a change we know.
   if (!student) return <CloseTo to={closeTo} />;
@@ -115,7 +117,7 @@ function MoveModal({
     <RouteModal closeTo={closeTo} label="Students">
       <RouteModalHeader
         title={`Move ${who}`}
-        description="Their month and progress carry over. The new branch's admins see them from now on."
+        description="Their pass and progress carry over. Only the branch changes."
       />
       <RouteModalBody className="flex flex-col gap-2 pt-4">
         <Label id="move-to-label">To branch</Label>

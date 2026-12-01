@@ -29,7 +29,6 @@ import {
   tellAdminRemoved,
   tellInviteWithdrawn,
   tellOwner,
-  tellStaffBankRequested,
   tellStudent,
   tellStudentReleased,
 } from "~/lib/email/notify.server";
@@ -45,6 +44,7 @@ import {
   makeSubaccount,
   switchOffSubaccount,
 } from "~/lib/payments/subaccounts.server";
+import { INVITE_DAYS } from "~/lib/school/invites";
 import { afterResponse } from "~/lib/server/after-response.server";
 import { RequestBankSchema, SetPassPriceSchema } from "~/schemas/billing";
 import {
@@ -99,8 +99,8 @@ const DONE = {
   "set-pass-price": "Price saved. New payments use it.",
   "request-bank":
     "Bank sent to DriveRush. We check it with you, then your learners can pay.",
-  "resend-student": "Sent again. The invite lasts another 30 days.",
-  "resend-invite": "Sent again. The invite lasts another 30 days.",
+  "resend-student": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
+  "resend-invite": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
 } as const;
 
 export async function schoolAction(
@@ -266,9 +266,9 @@ export async function schoolAction(
             v.email,
             v.branchIds,
           );
-          // "updated": an admin already, branches changed; nothing to send.
-          const result = added.data;
-          if (!inSetup && (result === "added" || result === "invited")) {
+          // "updated": on the team already, branches changed; nothing to
+          // send. Otherwise an invite they accept (owner, 2026-11-30).
+          if (!inSetup && added.data === "invited") {
             await afterResponse(async () => {
               const branches = await listBranches(supabase, schoolId);
               await tellAdmin(v.email, {
@@ -276,7 +276,6 @@ export async function schoolAction(
                 branches: branches
                   .filter((b) => v.branchIds.includes(b.id))
                   .map((b) => b.name),
-                result,
                 origin,
               });
             });
@@ -391,14 +390,7 @@ export async function schoolAction(
         });
       }
       await switchOffSubaccount(recorded.data);
-      await afterResponse(async () =>
-        tellStaffBankRequested({
-          school: await schoolName(),
-          bank: made.label,
-          accountName: v.accountName,
-          origin,
-        }),
-      );
+      // Staff hear through the `bank_to_check` notification (audited above).
       return dataWithSuccess({ ok: true as const }, DONE[intent], { headers });
     }
     case "upload-logo": {
@@ -473,7 +465,7 @@ export async function schoolAction(
     }
     if (v.intent === "resend-student") {
       // The database checks the branch, the 10 minutes and the 5 sends, and
-      // renews the invite for 30 days; then the email goes.
+      // renews the invite for INVITE_DAYS; then the email goes.
       const sent = await schools.resendStudentInvite(supabase, v.linkId);
       const invite = sent.data;
       if (invite) {
@@ -519,13 +511,11 @@ export async function schoolAction(
       }
       const sent = await schools.resendMemberInvite(supabase, v.inviteId);
       if (sent.data) {
-        const { email, role, branch_ids, school_name, joined } = sent.data;
-        // Signed up since the invite was sent: they are in now, so the
-        // email says "added", not "sign up".
-        const result = joined ? ("added" as const) : ("invited" as const);
+        const { email, role, branch_ids, school_name } = sent.data;
+        // Sent again, never joined: they accept it themselves.
         await afterResponse(async () => {
           if (role === "owner") {
-            await tellOwner(email, { school: school_name, result, origin });
+            await tellOwner(email, { school: school_name, origin });
           } else {
             const branches = await listBranches(supabase, schoolId);
             await tellAdmin(email, {
@@ -533,18 +523,10 @@ export async function schoolAction(
               branches: branches
                 .filter((b) => branch_ids.includes(b.id))
                 .map((b) => b.name),
-              result,
               origin,
             });
           }
         });
-        if (joined) {
-          return dataWithSuccess(
-            { ok: true as const },
-            "They have an account now, so they are in the team. We emailed them.",
-            { headers },
-          );
-        }
       }
       return reply(sent, DONE[v.intent]);
     }
@@ -639,7 +621,6 @@ export async function emailHeldInvites(
         tellAdmin(m.email!, {
           school: name,
           branches: names(m.branch_ids),
-          result: "added",
           origin,
         }),
       ),
@@ -649,7 +630,6 @@ export async function emailHeldInvites(
         tellAdmin(i.email, {
           school: name,
           branches: names(i.branch_ids),
-          result: "invited",
           origin,
         }),
       ),

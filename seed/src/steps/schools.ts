@@ -2,12 +2,19 @@
  * The four demo schools, made the way they are for real and signed in as
  * the person who would do each step, so every function's own guard runs:
  * the fixture's su creates the school with an owner's email, the owner adds
- * branches and admins. An owner or admin who signs up after being added
- * takes up their invite on sign-up (private.match_pending_invites).
+ * branches and admins. Each owner and admin is invited and says yes
+ * themselves (owner, 2026-11-30), signing up first if they had no account.
  */
 import { DEMO_SCHOOLS, type SchoolSpec } from "../data/schools";
 import { account, note } from "../ledger";
-import { must, mustValue, serviceClient, signInAs } from "../local";
+import {
+  acceptInvite,
+  declineInvite,
+  must,
+  mustValue,
+  serviceClient,
+  signInAs,
+} from "../local";
 
 export type SeededSchool = {
   spec: SchoolSpec;
@@ -39,14 +46,15 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
   );
   if (spec.owner.joins === "after")
     await account(spec.owner.email, spec.owner.name);
+  await acceptInvite(spec.owner.email, id);
   note({
     email: spec.owner.email,
     who: "school owner",
     where: spec.slug,
     state:
       spec.owner.joins === "after"
-        ? "all branches (invite taken up on sign-up)"
-        : "all branches",
+        ? "all branches (signed up, then accepted)"
+        : "all branches (accepted)",
   });
 
   const owner = await signInAs(spec.owner.email);
@@ -80,7 +88,10 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
       }),
     );
     if (admin.joins === "after") await account(admin.email, admin.name);
-    if (admin.joins !== "never") {
+    if (admin.joins === "declines") await declineInvite(admin.email, id);
+    const accepted = ["before", "after"].includes(admin.joins);
+    if (accepted) await acceptInvite(admin.email, id);
+    if (accepted) {
       for (const name of admin.branches)
         if (!actorFor.has(name)) actorFor.set(name, admin.email);
     }
@@ -88,12 +99,13 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
       email: admin.email,
       who: "branch admin",
       where: admin.branches.map((b) => `${spec.slug}/${b}`).join(", "),
-      state:
-        admin.joins === "never"
-          ? "invited, no account"
-          : admin.joins === "after"
-            ? "invite taken up on sign-up"
-            : "",
+      state: {
+        never: "invited, no account",
+        waiting: "invited, not answered yet",
+        declines: "said no",
+        after: "signed up, then accepted",
+        before: "accepted",
+      }[admin.joins],
     });
   }
   for (const name of branches.keys())

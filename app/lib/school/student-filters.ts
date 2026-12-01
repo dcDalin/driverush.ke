@@ -16,6 +16,38 @@ export const STUDENT_STATUSES = [
   { value: "expired", label: "Invite expired" },
 ] as const;
 
+/**
+ * How long after its end a student still counts as current: the database's
+ * `private.past_after()` (supabase/schemas/students/functions/current_students.sql).
+ */
+export const PAST_AFTER_DAYS = 30;
+
+/** The moment before which an end makes a student past. */
+export function currentCutoff(now = Date.now()): string {
+  return new Date(now - PAST_AFTER_DAYS * 864e5).toISOString();
+}
+
+/**
+ * `private.link_is_current`: a waiting invite until 30 days after it lapsed,
+ * an enrolment until 30 days after its pass ended (the database always sets
+ * that end: the day they joined once every pass was refunded).
+ * The dashboard reads only these; the rest are "Past students".
+ */
+export function linkIsCurrent(
+  link: {
+    status: string;
+    expiresAt: string;
+    passEndsAt: string | null;
+  },
+  now = Date.now(),
+): boolean {
+  const cutoff = now - PAST_AFTER_DAYS * 864e5;
+  if (link.status === "pending") return Date.parse(link.expiresAt) > cutoff;
+  if (link.status === "active")
+    return link.passEndsAt !== null && Date.parse(link.passEndsAt) > cutoff;
+  return false;
+}
+
 /** Most times an invite may be sent (the database holds the same limit). */
 export const MAX_SENDS = 5;
 

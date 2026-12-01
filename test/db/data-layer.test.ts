@@ -22,7 +22,7 @@ import {
 import { listMyProgress, upsertMyProgress } from "~/database/progress/progress";
 import { getSchoolDashboard } from "~/database/schools/dashboard";
 import * as schools from "~/database/schools/mutations";
-import { listMySchools } from "~/database/schools/queries";
+import { listMyMemberInvites, listMySchools } from "~/database/schools/queries";
 
 import {
   anonClient,
@@ -198,7 +198,7 @@ describe("school invites", () => {
 });
 
 describe("school dashboard", () => {
-  it("shows the owner every branch and a branch admin only theirs", async () => {
+  it("shows the owner and a branch admin every branch, the admin's own as their default", async () => {
     const schoolId = await schoolIdBySlug("heltz");
     const westlands = await seededBranchId("heltz", "Westlands");
 
@@ -234,9 +234,18 @@ describe("school dashboard", () => {
       },
     );
     expect(admin?.canManage).toBe(false);
-    expect(admin?.myBranchIds).toEqual([westlands]);
-    expect(admin?.students.every((s) => s.branchId === westlands)).toBe(true);
+    // An admin runs every branch (owner, 2026-11-30); theirs is the default.
+    expect(admin?.myBranchIds.sort()).toEqual(
+      owner?.branches.map((b) => b.id).sort(),
+    );
+    expect(admin?.assignedBranchIds).toEqual([westlands]);
+    expect(admin?.defaultBranchId).toBe(westlands);
+    expect(admin?.students.length).toBe(owner?.students.length);
+    expect(
+      new Set(admin?.students.map((s) => s.branchId)).size,
+    ).toBeGreaterThan(1);
     expect(admin?.invites).toEqual([]);
+    expect(owner?.assignedBranchIds).toEqual([]);
   });
 
   it("is null for someone with no place in the school", async () => {
@@ -251,31 +260,40 @@ describe("school dashboard", () => {
     expect(dashboard).toBeNull();
   });
 
-  it("lists the schools a person works for", async () => {
-    const mine = await listMySchools(
-      await signInWithPassword("cbd.admin@heltz.test"),
-      await userId("cbd.admin@heltz.test"),
-    );
+  it("lists the schools a person works for, and the invites waiting for them", async () => {
+    const cbd = await signInWithPassword("cbd.admin@heltz.test");
+    const mine = await listMySchools(cbd);
     expect(mine.map((s) => [s.name, s.role])).toEqual([
       ["Heltz Driving Academy", "admin"],
+    ]);
+    // Top Gear has invited them too; they are not in it until they say yes.
+    const invites = await listMyMemberInvites(cbd);
+    expect(invites.map((i) => [i.schoolName, i.role])).toEqual([
+      ["Top Gear Driving School", "admin"],
     ]);
   });
 });
 
 describe("school changes", () => {
-  it("lets a branch admin add a student to their branch, not another", async () => {
+  it("lets a branch admin add a student to any branch of their school, never another school's", async () => {
     const admin = await signInWithPassword("westlands.admin@heltz.test");
-    const ok = await schools.addStudent(
+    const own = await schools.addStudent(
       admin,
       await seededBranchId("heltz", "Westlands"),
       uniqueEmail("w"),
     );
-    expect(ok.error).toBeNull();
-    expect(typeof ok.data).toBe("string");
-    const refused = await schools.addStudent(
+    expect(own.error).toBeNull();
+    expect(typeof own.data).toBe("string");
+    const other = await schools.addStudent(
       admin,
       await seededBranchId("heltz", "Nairobi CBD"),
       uniqueEmail("c"),
+    );
+    expect(other.error).toBeNull();
+    const refused = await schools.addStudent(
+      admin,
+      await seededBranchId("topgear", "Thika Road"),
+      uniqueEmail("t"),
     );
     expect(refused.error).toBe("You cannot do that here.");
   });

@@ -20,6 +20,7 @@ import { seedEvents } from "./src/steps/events";
 import { seedFixture } from "./src/steps/fixture";
 import { seedLearners } from "./src/steps/learners";
 import { seedMedia } from "./src/steps/media";
+import { seedNotifications } from "./src/steps/notifications";
 import { seedOwnerSu } from "./src/steps/owner-su";
 import { seedProgress } from "./src/steps/progress";
 import { resetDatabase } from "./src/steps/reset";
@@ -86,6 +87,9 @@ async function main() {
   const big = await step("big schools, and one being set up", () =>
     seedBigSchools(),
   );
+  const bells = await step("notifications: the daily job, preferences", () =>
+    seedNotifications(schools),
+  );
   // The books: the passes paid above post as they settle; earn what they
   // have used so far, as the nightly job would.
   await step("the books: revenue earned to today", async () => {
@@ -98,6 +102,7 @@ async function main() {
     `${summary.length} people listed, ${schools.size + 2 + big} schools, ${rows} progress rows, ${events} practice events, ` +
       `${media.uploaded} files uploaded (${media.kept} already in Storage, ` +
       `${media.pruned ?? 0} old ones removed). ` +
+      `${bells?.all ?? 0} notifications (${bells?.unread ?? 0} unread, ${bells?.queued ?? 0} emails queued). ` +
       "Every demo account's password: driverush-local-1.",
   );
   if (!su)

@@ -117,7 +117,7 @@ describe("a school invites a learner, who joins by paying", () => {
     });
   });
 
-  it("lets the learner save progress, and only their branch's admin read it", async () => {
+  it("lets the learner save progress, and every admin of their school read it", async () => {
     const learner = await signInWithEmailCode(email);
     const { data: me } = await learner.auth.getUser();
     const { data: ent } = await learner.rpc("my_entitlement");
@@ -154,7 +154,11 @@ describe("a school invites a learner, who joins by paying", () => {
     const westlands = await westlandsAdmin.rpc("school_student_progress", {
       p_school_id: schoolId,
     });
-    expect(westlands.data?.some((row) => row.email === email)).toBe(false);
+    // An admin runs every branch (owner, 2026-11-30): the Westlands admin
+    // reads a CBD learner too.
+    expect(
+      westlands.data?.find((row) => row.email === email)?.levels_done,
+    ).toBe(4);
 
     const otherOwner = await signInWithPassword("owner@topgear.test");
     const other = await otherOwner.rpc("school_student_progress", {

@@ -32,7 +32,8 @@ database exists, never rebuild it: every change is a new migration.
 ## Layout
 
 - One folder per domain (`profiles/`, `schools/`, `students/`, `billing/`,
-  `progress/`), each with `enums/ tables/ functions/ triggers/ rls/` as needed.
+  `progress/`, `ledger/`, `audit/`, `notifications/`, `realtime/`), each
+  with `enums/ tables/ functions/ triggers/ rls/` as needed.
 - `_private/` creates schema `private` and the helpers everything else uses.
   Listed first.
 - `_grants/` holds the only client grants. Listed last, followed only by
@@ -44,7 +45,16 @@ database exists, never rebuild it: every change is a new migration.
 - Reference rows every database needs (the plans) are a migration, not a seed:
   `*_reference_*.sql`, idempotent, so the full seed can re-run it after its
   reset. `seeds/local_demo.sql` is the test personas and refuses to run
-  anywhere but a CLI stack (`private.is_local_stack()`). The full demo is the
+  anywhere but a CLI stack (`private.is_local_stack()`).
+- Content from the code is data too, loaded by a seed locally and by
+  `scripts/catalog-push.ts` at deploy: the course catalog
+  (`seeds/catalog.sql`) and the notification kinds
+  (`seeds/notification_kinds.sql`, through
+  `private.notification_kinds_sync`).
+- Queues, pg_cron jobs and Vault secrets are data as well, never schema:
+  `private.setup_jobs()` and `private.set_job_secret()`
+  (`notifications/functions/notification_jobs.sql`) make them, run by
+  `seeds/local_demo.sql` and the deploy, so `db diff` never sees them. The full demo is the
   Snaplet seed in `seed/` (`npm run db:seed`, `seed/README.md`); run
   `npm run db:sync` after a schema change so it sees the new shape.
 
@@ -55,8 +65,8 @@ Each function opens with a header directly above `create or replace function`:
 ```sql
 -- Adds a learner's email to a branch and returns the link id.
 --
--- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   admin (private.can_manage_branch: owner, admin of the branch, or staff)
+-- Access:  authenticated (school owner or admin, never DriveRush staff)
+-- Guard:   admin (private.can_manage_branch: the school's owner or any admin)
 -- Callers: school dashboard (session)
 ```
 
@@ -84,6 +94,10 @@ Rules:
    function without one).
 5. Grant it in `_grants/function_privileges.sql`. A file's own trailer only
    revokes from `public` and grants to `service_role`.
+6. A function that changes a school records it: `private.audit(...)` after
+   the change, in the same transaction, with ids and from/to values only in
+   `detail` (`audit/functions/audit.sql`; the guide is `docs/audit.md`).
+   That row also makes the notifications (`private.route_audit_event`).
 
 A new function starts closed: default privileges give it to `postgres` and
 `service_role` only.
@@ -106,6 +120,9 @@ Each table's `rls/` file opens with an access block:
 2. A policy that needs to ask about school membership calls a `private`
    owner-rights helper (`is_school_member`, `can_see_branch`, ...), never the
    membership table directly (that would recurse through its own policy).
+   On a table that grows, ask once per query, not once per row:
+   `school_id in (select private.my_school_ids())` (or
+   `private.my_owned_school_ids()` for the owner alone).
 3. Add the table to `tests.table_access` and each policy to
    `tests.policy_access`; grant in `_grants/table_privileges.sql`.
 4. Clients write directly only a learner's own profile name and avatar,
@@ -122,9 +139,12 @@ Each table's `rls/` file opens with an access block:
 Platform roles (`user_roles`, `app_role`): `driverush_su`, `driverush_admin`,
 `user`. They count only on a password or Google session (`private.is_staff`, `is_su`,
 and the `user_role` claim from `custom_access_token_hook`). School roles
-(`school_members`, `school_role`): one `owner` per school, set by DriveRush
-staff, and up to 50 `admin`s tied to branches by the owner. Learners are tied
-to a school through `school_student_links`, a month at a time. The full matrix
+(`school_members`, `school_role`): one `owner` per school, invited by
+DriveRush staff, and up to 50 `admin`s invited by the owner; each joins only
+by accepting (owner, 2026-11-30). An admin works in every branch of their
+school; their branches in `school_member_branches` are only a default.
+Learners are tied to a school through `school_student_links`: invited, then
+enrolled by paying its pass. The full matrix
 is `docs/database-access.md`.
 
 ## The dashboard's advisors

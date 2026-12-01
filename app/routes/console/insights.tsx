@@ -236,7 +236,7 @@ function Body({ m }: { m: LearningMetrics }) {
 
       <Section
         title="School by school"
-        description={`Live schools: enrolled learners, practice this week, readiness, and passes sold in ${m.days} days.`}
+        description={`Live schools: enrolled learners (and how many came on their own), practice this week, readiness, and passes sold in ${m.days} days.`}
       >
         <div className="overflow-x-auto rounded-lg border border-line bg-surface">
           <Table>
@@ -244,6 +244,7 @@ function Body({ m }: { m: LearningMetrics }) {
               <TableRow>
                 <TableHead>School</TableHead>
                 <TableHead className="text-right">Enrolled</TableHead>
+                <TableHead className="text-right">On their own</TableHead>
                 <TableHead className="text-right">Active</TableHead>
                 <TableHead className="text-right">Readiness</TableHead>
                 <TableHead className="text-right">Ready</TableHead>
@@ -257,6 +258,9 @@ function Body({ m }: { m: LearningMetrics }) {
                   <TableCell className="font-semibold">{s.name}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {s.enrolled}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {pct(s.self_joined, s.enrolled)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {pct(s.active_week, s.enrolled)}

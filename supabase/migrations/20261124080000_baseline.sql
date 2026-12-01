@@ -10,6 +10,14 @@
 -- "Wanjiru@Mail.com" matches the learner who signed up as "wanjiru@mail.com".
 create extension if not exists citext with schema extensions;
 
+-- Notifications by email (owner, 2026-11-30): a queue the Edge Function
+-- sends from (pgmq, its own schema), the minute and daily jobs (pg_cron,
+-- its own schema) and the job's call to the function (pg_net, in
+-- extensions, never public).
+create extension if not exists pgmq;
+create extension if not exists pg_cron;
+create extension if not exists pg_net with schema extensions;
+
 -- ── supabase/schemas/_private/private_schema.sql
 -- ===================================================
 -- SCHEMA: private
@@ -340,6 +348,24 @@ as $$
   select date_trunc('day', p_at at time zone 'Africa/Nairobi') at time zone 'Africa/Nairobi';
 $$;
 
+-- How long an invite stays open after it was last sent (owner, 2026-12-01:
+-- "a few days"): a student's invite to join a school and an owner's or
+-- admin's invite onto its team alike. Sending again renews it. Mirrored by
+-- INVITE_DAYS in app/lib/school/invites.ts (parity test).
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: the invite tables' defaults, school_add_student,
+--          school_add_admin, the resends, the hand-over
+create or replace function private.invite_lifetime()
+returns interval
+language sql
+immutable
+set search_path = ''
+as $$
+  select interval '7 days';
+$$;
+
 -- How many new students one school may invite in a Nairobi day.
 --
 -- Access:  service_role
@@ -425,6 +451,11 @@ comment on function private.checkout_hourly_cap() is
 comment on function private.progress_limits() is
   'The numbers progress tracking runs on: event caps, retention, the day cap, ready, mock pass, inactive and stuck.';
 
+revoke all on function private.invite_lifetime() from public;
+grant execute on function private.invite_lifetime() to service_role;
+comment on function private.invite_lifetime() is
+  'How long an invite (a student''s or a team member''s) stays open after it was last sent: 7 days.';
+
 -- ── supabase/schemas/profiles/enums/app_role.sql
 -- ===================================================
 -- ENUM: public.app_role
@@ -494,10 +525,10 @@ create type public.school_role as enum ('owner', 'admin');
 comment on type public.school_role is
   'owner (the school su, one per school) or admin (tied to branches, at most 50 per school).';
 
-create type public.invite_status as enum ('pending', 'accepted', 'cancelled');
+create type public.invite_status as enum ('pending', 'accepted', 'cancelled', 'declined');
 
 comment on type public.invite_status is
-  'A school member invite waiting for its email to sign up, taken up, or withdrawn.';
+  'A school member invite: waiting for the person to accept, accepted, withdrawn by the school, or declined by the person.';
 
 -- A livery's life: staff upload a draft (livery:publish), preview it, publish
 -- it (the school's one live livery), and retire it when a new one goes live.
@@ -618,9 +649,10 @@ comment on table public.school_member_branches is
 -- ===================================================
 -- TABLE: public.school_member_invites
 -- ===================================================
--- An owner or admin added by an email that has no confirmed account yet. When
--- that email confirms, match_pending_invites turns it into a school_members
--- row (with its branches). A pending admin invite counts toward the 50.
+-- An owner or admin invited by email (owner, 2026-11-30: always an invite,
+-- account or not). The person accepts or declines it themselves
+-- (school_accept_member_invite: a school_members row with its branches). A
+-- pending admin invite counts toward the 50.
 create table public.school_member_invites (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools (id) on delete cascade,
@@ -632,10 +664,10 @@ create table public.school_member_invites (
   keep_previous_owner boolean not null default false check (not keep_previous_owner or role = 'owner'),
   status public.invite_status not null default 'pending',
   invited_by uuid references auth.users (id) on delete set null,
-  -- Lapses 30 days after it was last sent; sent at most 5 times, at least
+  -- Lapses 7 days after it was last sent (private.invite_lifetime); sent at most 5 times, at least
   -- 10 minutes apart (private.invite_resend). A lapsed invite stays pending
   -- but is never taken up or counted until it is sent again.
-  expires_at timestamptz not null default (now() + interval '30 days'),
+  expires_at timestamptz not null default (now() + private.invite_lifetime()),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
@@ -930,6 +962,10 @@ create table public.learner_subscriptions (
 create index learner_subscriptions_user_idx on public.learner_subscriptions (user_id, ends_at);
 create index learner_subscriptions_track_idx on public.learner_subscriptions (track_id, user_id, ends_at);
 create index learner_subscriptions_plan_idx on public.learner_subscriptions (plan_id);
+-- Passes ending in a week or a day (private.notify_daily): a range on the
+-- end, never every pass ever sold.
+create index learner_subscriptions_ending_idx
+  on public.learner_subscriptions (ends_at) where status = 'active';
 
 comment on table public.learner_subscriptions is
   'A learner''s passes (60 days, or a 30-day extension), each on a track. Payment flow or staff grants only.';
@@ -1040,6 +1076,15 @@ create type public.link_end_reason as enum ('released', 'left');
 comment on type public.link_end_reason is
   'Why an enrolment ended: the school released the learner, or the learner left.';
 
+-- How a learner came to a school (owner, 2026-11-30): invited by an owner or
+-- admin (invite), added with a class at once (bulk), or found the school and
+-- paid on their own with its code (school_code: self-onboarded, no one added
+-- them).
+create type public.enrolment_source as enum ('invite', 'bulk', 'school_code');
+
+comment on type public.enrolment_source is
+  'How a learner came to a school: invite (added by an owner or admin), bulk (a class at once), school_code (on their own).';
+
 -- ── supabase/schemas/students/tables/school_student_links.sql
 -- ===================================================
 -- TABLE: public.school_student_links
@@ -1064,17 +1109,28 @@ create table public.school_student_links (
   status public.student_link_status not null default 'pending',
   added_by uuid references auth.users (id) on delete set null,
   added_at timestamptz not null default now(),
+  -- How they came (owner, 2026-11-30): an invite or a class added by
+  -- added_by, or on their own with the school's code (added_by null).
+  source public.enrolment_source not null default 'invite',
   starts_at timestamptz,
   ended_at timestamptz,
+  -- While active: when the learner's latest pass with the school ends
+  -- (kept by triggers, students/functions/current_students.sql), so current
+  -- and past students are an indexed range, never a scan of every pass.
+  pass_ends_at timestamptz,
   end_reason public.link_end_reason,
-  -- While pending (owner, 2026-11-26): the invite lapses 30 days after it was
+  -- While pending (owner, 2026-11-26/12-01): the invite lapses 7 days after it was
   -- last sent, and is sent at most 5 times, at least 10 minutes apart
   -- (private.invite_resend). Re-sending renews it. Meaningless once started.
-  expires_at timestamptz not null default (now() + interval '30 days'),
+  expires_at timestamptz not null default (now() + private.invite_lifetime()),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
   foreign key (branch_id, school_id)
     references public.school_branches (id, school_id),
+  -- An enrolment always has an end to be current or past by.
+  check (status <> 'active' or pass_ends_at is not null),
+  -- Self-onboarded: no one added them.
+  check (source <> 'school_code' or added_by is null),
   -- The dates each status carries.
   check (
     case status
@@ -1099,10 +1155,19 @@ create unique index school_student_links_open_idx
 create index school_student_links_email_idx
   on public.school_student_links (email) where status = 'pending';
 -- Covers the (branch_id, school_id) foreign key and a branch's list by status.
+create index school_student_links_source_idx
+  on public.school_student_links (school_id, source);
 create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx
   on public.school_student_links (added_by);
+-- Current students (private.link_is_current; owner, 2026-11-30): the
+-- dashboard reads a school's recent passes and invites by range, so years of
+-- past students cost nothing.
+create index school_student_links_current_active_idx
+  on public.school_student_links (school_id, pass_ends_at) where status = 'active';
+create index school_student_links_current_pending_idx
+  on public.school_student_links (school_id, expires_at) where status = 'pending';
 -- A school's invites today (private.student_invite_daily_cap).
 create index school_student_links_school_added_idx
   on public.school_student_links (school_id, added_at);
@@ -1129,6 +1194,217 @@ create index school_invite_declines_user_idx on public.school_invite_declines (u
 
 comment on table public.school_invite_declines is
   'A learner''s decline of a school invite, private to the learner (the school sees it as unanswered).';
+
+-- ── supabase/schemas/audit/enums/audit_enums.sql
+-- ===================================================
+-- ENUMS: the school's audit trail
+-- ===================================================
+-- Who did what in a school (owner, 2026-11-30): every change to its
+-- students, team, branches, profile, price and bank, and every learner who
+-- joined, renewed or left. Values change only together with the functions
+-- that write them (in the same migration).
+
+create type public.school_audit_action as enum (
+  -- students
+  'student_invited',
+  'invite_resent',
+  'invite_withdrawn',
+  'student_moved',
+  'student_released',
+  -- learners
+  'learner_joined',
+  'pass_renewed',
+  'learner_left',
+  'learner_rejoined',
+  -- the team
+  'admin_invited',
+  'admin_invite_withdrawn',
+  'admin_joined',
+  'admin_declined',
+  'admin_branches_changed',
+  'admin_removed',
+  'admin_left',
+  'owner_changed',
+  -- the school
+  'branch_created',
+  'branch_updated',
+  'profile_updated',
+  'logo_changed',
+  'price_changed',
+  'bank_sent',
+  'bank_reviewed',
+  'livery_published',
+  'school_status_changed'
+);
+
+comment on type public.school_audit_action is
+  'What happened in a school, for its audit trail (school_audit_events).';
+
+create type public.audit_actor_role as enum ('owner', 'admin', 'staff', 'learner', 'system');
+
+comment on type public.audit_actor_role is
+  'Who did it, as they were then: the school''s owner or an admin, DriveRush staff, a learner, or the system (a payment, a job).';
+
+-- ── supabase/schemas/audit/tables/school_audit_events.sql
+-- ===================================================
+-- TABLE: public.school_audit_events
+-- ===================================================
+-- A school's audit trail (owner, 2026-11-30): one row per thing done, by
+-- whom, as they were then. Append-only: written by private.audit inside the
+-- function that made the change (same transaction), never by a client, and
+-- never changed or removed, by the owner either. Kept for good: rows are
+-- small (ids, and from/to values in detail, never text a client wrote).
+-- Read by the owner (all of their school), an admin (what they did) and
+-- staff (everything); a student's history through school_student_history.
+
+create table public.school_audit_events (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools (id) on delete cascade,
+  branch_id uuid references public.school_branches (id) on delete set null,
+  actor_id uuid references auth.users (id) on delete set null,
+  actor_role public.audit_actor_role not null,
+  action public.school_audit_action not null,
+  student_link_id uuid references public.school_student_links (id) on delete set null,
+  member_id uuid references public.school_members (id) on delete set null,
+  subject_user_id uuid references auth.users (id) on delete set null,
+  detail jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(detail) = 'object' and octet_length(detail::text) <= 1024),
+  -- The moment itself (clock_timestamp): rows of one transaction (a class
+  -- added at once) keep their order.
+  occurred_at timestamptz not null default clock_timestamp()
+);
+
+-- The activity page (newest first), an admin's own actions, a student's
+-- history; BRIN for range scans by time on a table that only grows.
+create index school_audit_events_school_idx
+  on public.school_audit_events (school_id, occurred_at desc);
+create index school_audit_events_actor_idx
+  on public.school_audit_events (actor_id, occurred_at desc);
+create index school_audit_events_link_idx
+  on public.school_audit_events (student_link_id, occurred_at)
+  where student_link_id is not null;
+create index school_audit_events_branch_idx
+  on public.school_audit_events (branch_id) where branch_id is not null;
+create index school_audit_events_member_idx
+  on public.school_audit_events (member_id) where member_id is not null;
+create index school_audit_events_subject_idx
+  on public.school_audit_events (subject_user_id) where subject_user_id is not null;
+create index school_audit_events_time_brin
+  on public.school_audit_events using brin (occurred_at);
+
+comment on table public.school_audit_events is
+  'A school''s audit trail: who did what, as they were then. Append-only; written by private.audit, never a client.';
+comment on column public.school_audit_events.detail is
+  'Ids and from/to values only (at most 1 KB), never text a client wrote.';
+
+-- ── supabase/schemas/notifications/tables/notifications.sql
+-- ===================================================
+-- TABLES: notifications (owner, 2026-11-30)
+-- ===================================================
+-- In the app (live) and by email, chosen per kind in preferences, for the
+-- people who run a school, learners and DriveRush staff.
+--
+--   notification_kinds        the catalogue, kept in step with the code
+--                             (supabase/functions/_shared/notification-kinds.ts) by
+--                             private.notification_kinds_sync
+--   notifications             one row per person told, by private.notify
+--   notification_preferences  a person's in-app and email switches per kind,
+--                             everywhere or for one school
+--   notification_scopes       per school: everything, my branches and my
+--                             students, or nothing
+
+create table public.notification_kinds (
+  key text primary key check (key ~ '^[a-z_]{3,48}$'),
+  audience text not null check (audience in ('school', 'learner', 'staff', 'account')),
+  category text not null,
+  default_in_app boolean not null,
+  default_email boolean not null,
+  -- Who in a school may get a school kind.
+  roles public.school_role[] not null default '{}',
+  label text not null,
+  description text not null,
+  -- Taken out of the code: kept (old notifications point at it), never sent.
+  retired_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.notification_kinds is
+  'Every kind of notification: audience, defaults, words for preferences. Data from the code (notification_kinds_sync); never deleted, retired.';
+
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null references public.notification_kinds (key),
+  school_id uuid references public.schools (id) on delete cascade,
+  actor_id uuid references auth.users (id) on delete set null,
+  audit_event_id uuid references public.school_audit_events (id) on delete set null,
+  student_link_id uuid references public.school_student_links (id) on delete set null,
+  -- Names and numbers for the words (rendered in the app as plain text).
+  params jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(params) = 'object' and octet_length(params::text) <= 2048),
+  -- Where it opens: a path on the site, never another site.
+  path text check (path is null or path ~ '^/[^/\\]'),
+  -- One notification per thing per person (a job run twice, a class).
+  dedupe_key text not null,
+  created_at timestamptz not null default clock_timestamp(),
+  read_at timestamptz,
+  archived_at timestamptz,
+  email_state text not null default 'none'
+    check (email_state in ('none', 'queued', 'sent', 'failed')),
+  unique (recipient_id, dedupe_key)
+);
+
+-- The bell (newest first), the unread count per school, the prune by age.
+create index notifications_recipient_idx
+  on public.notifications (recipient_id, created_at desc);
+create index notifications_unread_idx
+  on public.notifications (recipient_id, school_id)
+  where read_at is null and archived_at is null;
+create index notifications_time_brin on public.notifications using brin (created_at);
+create index notifications_kind_idx on public.notifications (kind);
+create index notifications_school_idx on public.notifications (school_id) where school_id is not null;
+create index notifications_actor_idx on public.notifications (actor_id) where actor_id is not null;
+create index notifications_event_idx on public.notifications (audit_event_id) where audit_event_id is not null;
+create index notifications_link_idx on public.notifications (student_link_id) where student_link_id is not null;
+
+comment on table public.notifications is
+  'One notification for one person: read on the bell, and by email when its switch is on. Written by private.notify only.';
+
+create table public.notification_preferences (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null references public.notification_kinds (key),
+  -- Null: everywhere; a school: only there (wins over everywhere).
+  school_id uuid references public.schools (id) on delete cascade,
+  in_app boolean not null,
+  email boolean not null,
+  updated_at timestamptz not null default now()
+);
+
+-- One switch pair per (person, kind, school or everywhere).
+create unique index notification_preferences_one_idx
+  on public.notification_preferences (user_id, kind, coalesce(school_id, '00000000-0000-0000-0000-000000000000'::uuid));
+create index notification_preferences_kind_idx on public.notification_preferences (kind);
+create index notification_preferences_school_idx
+  on public.notification_preferences (school_id) where school_id is not null;
+
+comment on table public.notification_preferences is
+  'A person''s in-app and email switches per kind, everywhere or for one school. Written by set_notification_preference.';
+
+create table public.notification_scopes (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  school_id uuid not null references public.schools (id) on delete cascade,
+  -- all: everything in the school; mine: my branches and the students I
+  -- added; none: nothing from this school.
+  scope text not null check (scope in ('all', 'mine', 'none')),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, school_id)
+);
+
+create index notification_scopes_school_idx on public.notification_scopes (school_id);
+
+comment on table public.notification_scopes is
+  'How much of a school a person hears: all, mine (my branches and students I added) or none. Owners default to all, admins to mine.';
 
 -- ── supabase/schemas/progress/enums/progress_enums.sql
 -- ===================================================
@@ -1527,6 +1803,12 @@ create index learner_track_summary_track_user_idx on public.learner_track_summar
 create index learner_track_summary_school_idx on public.learner_track_summary (school_id, last_active_at desc);
 create index learner_track_summary_readiness_idx on public.learner_track_summary (readiness);
 create index learner_track_summary_stale_idx on public.learner_track_summary (track_id) where refreshed_at is null;
+-- The daily notifications (private.notify_daily) read school tracks by the
+-- day they went quiet and the day they became ready: two small ranges.
+create index learner_track_summary_school_quiet_idx
+  on public.learner_track_summary (last_active_at) where school_id is not null;
+create index learner_track_summary_school_ready_idx
+  on public.learner_track_summary (ready_at) where school_id is not null;
 
 comment on table public.learner_level_progress is 'Progress: one level on one track (opened, finished, revision, time).';
 comment on table public.learner_task_progress is 'Progress: one driving task on one track (attempts, passes, best stars and score, faults).';
@@ -1913,12 +2195,49 @@ as $$
   );
 $$;
 
--- Whether the caller works in this branch: the school's owner, or an admin
--- tied to it. Staff are not included (callers add is_staff themselves).
+-- The schools the caller runs (owner or admin). For RLS policies as
+-- `school_id in (select private.my_school_ids())`: evaluated once per query,
+-- not once per row, so a school's list of thousands of links stays fast.
 --
--- Access:  authenticated (evaluated as the caller inside policies and functions)
+-- Access:  authenticated (evaluated as the caller inside policies)
 -- Guard:   public (answers for the caller)
--- Callers: RLS policies (school_student_links); private.can_manage_branch, school_student_progress
+-- Callers: RLS policies (school_student_links)
+create or replace function private.my_school_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.school_id from public.school_members as m where m.user_id = auth.uid();
+$$;
+
+-- The schools the caller owns, for policies on what only an owner reads (the
+-- school's audit trail): evaluated once per query.
+--
+-- Access:  authenticated (evaluated as the caller inside policies)
+-- Guard:   public (answers for the caller)
+-- Callers: RLS policies (school_audit_events)
+create or replace function private.my_owned_school_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.school_id from public.school_members as m
+   where m.user_id = auth.uid() and m.role = 'owner';
+$$;
+
+-- Whether the caller works for this branch's school: its owner or any of its
+-- admins. An admin is still assigned to branches (school_member_branches),
+-- but that is only their default; they see and run every branch of their
+-- school (owner, 2026-11-30). Staff are not included (callers add
+-- is_staff themselves).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.can_manage_branch
 create or replace function private.can_see_branch(p_branch_id uuid)
 returns boolean
 language sql
@@ -1931,9 +2250,6 @@ as $$
       from public.school_branches as b
       join public.school_members as m on m.school_id = b.school_id and m.user_id = auth.uid()
      where b.id = p_branch_id
-       and (m.role = 'owner'
-            or exists (select 1 from public.school_member_branches as mb
-                        where mb.member_id = m.id and mb.branch_id = b.id))
   );
 $$;
 
@@ -1970,7 +2286,8 @@ as $$
 $$;
 
 -- Who may add, move, release or withdraw a student in this branch: the
--- school's own people (its owner, or an admin of the branch). Not DriveRush
+-- school's own people (its owner, or any of its admins: an admin runs every
+-- branch, owner 2026-11-30). Not DriveRush
 -- staff (owner, 2026-11-28): staff help a school set up its branches and
 -- team, but its learners are the school's alone. Staff still read them.
 --
@@ -2058,6 +2375,8 @@ revoke all on function private.owns_open_school(uuid) from public;
 revoke all on function private.can_manage_school(uuid) from public;
 revoke all on function private.can_manage_branch(uuid) from public;
 revoke all on function private.has_school_link(uuid) from public;
+revoke all on function private.my_school_ids() from public;
+revoke all on function private.my_owned_school_ids() from public;
 grant execute on function private.is_school_owner(uuid) to service_role;
 grant execute on function private.is_school_member(uuid) to service_role;
 grant execute on function private.can_see_branch(uuid) to service_role;
@@ -2065,19 +2384,25 @@ grant execute on function private.owns_open_school(uuid) to service_role;
 grant execute on function private.can_manage_school(uuid) to service_role;
 grant execute on function private.can_manage_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to service_role;
+grant execute on function private.my_school_ids() to service_role;
+grant execute on function private.my_owned_school_ids() to service_role;
 
 comment on function private.is_school_owner(uuid) is
   'Whether the caller owns this school (is its school su).';
 comment on function private.is_school_member(uuid) is
   'Whether the caller is this school''s owner or one of its admins.';
+comment on function private.my_school_ids() is
+  'The schools the caller runs (owner or admin), for policies: school_id in (select private.my_school_ids()).';
+comment on function private.my_owned_school_ids() is
+  'The schools the caller owns, for policies: school_id in (select private.my_owned_school_ids()).';
 comment on function private.can_see_branch(uuid) is
-  'Whether the caller works in this branch: the school owner, or an admin tied to it.';
+  'Whether the caller works for this branch''s school: its owner or any of its admins (an admin''s assigned branches are only their default).';
 comment on function private.owns_open_school(uuid) is
   'Whether the caller owns this school and it is active (a paused school''s owner reads, never changes).';
 comment on function private.can_manage_school(uuid) is
   'Whether the caller may run this school: DriveRush staff, or its owner while it is active.';
 comment on function private.can_manage_branch(uuid) is
-  'Whether the caller may add and release students in this branch: its owner or its admin, while the school is active (never staff).';
+  'Whether the caller may add and release students in this branch: its school''s owner or any of its admins, while the school is active (never staff).';
 comment on function private.has_school_link(uuid) is
   'Whether the caller has a waiting or running student link with this school.';
 
@@ -2164,6 +2489,302 @@ comment on function private.enforce_member_admin_limit() is
   'Trigger: a new or promoted school admin must fit within the 50.';
 comment on function private.enforce_invite_admin_limit() is
   'Trigger: a pending admin invite must fit within the 50.';
+
+-- ── supabase/schemas/audit/functions/audit.sql
+-- ===================================================
+-- FUNCTIONS: the school's audit trail
+-- ===================================================
+-- private.audit writes one row, inside the function that made the change.
+-- school_student_history and school_activity read it back, by role.
+
+-- Who the actor is in this school, as they are now: its owner or an admin,
+-- DriveRush staff, a learner (anyone else signed in), or the system.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.audit
+create or replace function private.audit_role(p_school_id uuid, p_actor uuid)
+returns public.audit_actor_role
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when p_actor is null then 'system'::public.audit_actor_role
+    when exists (select 1 from public.school_members as m
+                  where m.school_id = p_school_id and m.user_id = p_actor and m.role = 'owner')
+      then 'owner'
+    when exists (select 1 from public.school_members as m
+                  where m.school_id = p_school_id and m.user_id = p_actor and m.role = 'admin')
+      then 'admin'
+    when exists (select 1 from public.user_roles as r
+                  where r.user_id = p_actor and r.role in ('driverush_su', 'driverush_admin'))
+      then 'staff'
+    else 'learner'
+  end;
+$$;
+
+-- Records one thing done in a school. Called by the function that did it,
+-- in the same transaction (a change that rolls back leaves no trace). The
+-- actor is the caller unless given (a payment settled by the webhook names
+-- the learner who paid). The role is the actor's as it is now: an owner who
+-- steps down is recorded as the owner for what they did as one.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; only other functions call it)
+-- Callers: every function that changes a school (students, team, branches, profile, price, bank, payments)
+create or replace function private.audit(
+  p_school_id uuid,
+  p_action public.school_audit_action,
+  p_branch_id uuid default null,
+  p_link_id uuid default null,
+  p_member_id uuid default null,
+  p_subject_user_id uuid default null,
+  p_detail jsonb default '{}'::jsonb,
+  p_actor uuid default null,
+  p_actor_role public.audit_actor_role default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := coalesce(p_actor, auth.uid());
+  v_id uuid;
+  v_detail jsonb := coalesce(p_detail, '{}'::jsonb);
+  v_bulk text := current_setting('driverush.audit_bulk', true);
+begin
+  -- Students added in one go carry the batch, so one notification can
+  -- stand for the whole class.
+  if v_bulk is not null and v_bulk <> '' and p_action = 'student_invited' then
+    v_detail := v_detail || jsonb_build_object('bulk', v_bulk);
+  end if;
+  insert into public.school_audit_events
+    (school_id, branch_id, actor_id, actor_role, action, student_link_id, member_id, subject_user_id, detail)
+  values
+    (p_school_id, p_branch_id, v_actor,
+     coalesce(p_actor_role, private.audit_role(p_school_id, v_actor)),
+     p_action, p_link_id, p_member_id, p_subject_user_id, v_detail)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- A student's history on their page: everything done about them, oldest
+-- first, with who did it. Any of the school's people (an admin reads every
+-- student's history, not only their own actions) and staff.
+--
+-- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Guard:   school (is_school_member or is_staff; the link must be the school's)
+-- Callers: school dashboard (student page), console
+create or replace function private.school_student_history(p_school_id uuid, p_link_id uuid)
+returns table (
+  event_id uuid,
+  action public.school_audit_action,
+  actor_role public.audit_actor_role,
+  actor_name text,
+  branch_name text,
+  detail jsonb,
+  occurred_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (private.is_school_member(p_school_id) or private.is_staff()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.school_student_links
+                  where id = p_link_id and school_id = p_school_id) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  return query
+    select e.id, e.action, e.actor_role,
+           -- Learners and the system are not named to the school by email.
+           case when e.actor_role in ('owner', 'admin', 'staff')
+                then coalesce(nullif(btrim(p.full_name), ''), u.email::text)
+           end,
+           b.name, e.detail, e.occurred_at
+      from public.school_audit_events as e
+      left join auth.users as u on u.id = e.actor_id
+      left join public.profiles as p on p.id = e.actor_id
+      left join public.school_branches as b on b.id = e.branch_id
+     where e.school_id = p_school_id and e.student_link_id = p_link_id
+     order by e.occurred_at, e.id
+     limit 200;
+end;
+$$;
+
+-- The school's activity, newest first, filtered and paged (the dashboard's
+-- Activity page and the console's). The owner and staff read all of it; an
+-- admin reads what they did themselves (owner, 2026-11-30).
+--
+-- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Guard:   school (owner or staff: every row; admin: their own rows only)
+-- Callers: school dashboard (Activity), console (school's Activity tab)
+create or replace function private.school_activity(
+  p_school_id uuid,
+  p_actor_id uuid default null,
+  p_action text default null,
+  p_branch_id uuid default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns table (
+  event_id uuid,
+  action public.school_audit_action,
+  actor_id uuid,
+  actor_role public.audit_actor_role,
+  actor_name text,
+  branch_name text,
+  student_link_id uuid,
+  student_email text,
+  member_name text,
+  detail jsonb,
+  occurred_at timestamptz,
+  total_count bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_all boolean := private.is_school_owner(p_school_id) or private.is_staff();
+  v_self uuid := auth.uid();
+begin
+  if not (v_all or private.is_school_member(p_school_id)) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_action is not null
+     and not p_action = any (enum_range(null::public.school_audit_action)::text[]) then
+    raise exception 'invalid_action' using errcode = '22023';
+  end if;
+  return query
+  with rows as (
+    select e.*
+      from public.school_audit_events as e
+     where e.school_id = p_school_id
+       and (v_all or e.actor_id = v_self)
+       and (p_actor_id is null or e.actor_id = p_actor_id)
+       and (p_action is null or e.action::text = p_action)
+       and (p_branch_id is null or e.branch_id = p_branch_id)
+  )
+  select r.id, r.action, r.actor_id, r.actor_role,
+         case when r.actor_role in ('owner', 'admin', 'staff')
+              then coalesce(nullif(btrim(p.full_name), ''), u.email::text)
+         end,
+         b.name, r.student_link_id, l.email::text,
+         -- The admin an event is about: through their membership, or (once
+         -- they have left) the person themselves.
+         case when r.action::text like 'admin\_%' or r.action = 'owner_changed'
+              then coalesce(nullif(btrim(mp.full_name), ''), mu.email::text,
+                            nullif(btrim(sp.full_name), ''), su.email::text,
+                            r.detail ->> 'email')
+         end,
+         r.detail, r.occurred_at,
+         count(*) over ()
+    from rows as r
+    left join auth.users as u on u.id = r.actor_id
+    left join public.profiles as p on p.id = r.actor_id
+    left join public.school_branches as b on b.id = r.branch_id
+    left join public.school_student_links as l on l.id = r.student_link_id
+    left join public.school_members as m on m.id = r.member_id
+    left join auth.users as mu on mu.id = m.user_id
+    left join public.profiles as mp on mp.id = m.user_id
+    left join auth.users as su on su.id = r.subject_user_id
+    left join public.profiles as sp on sp.id = r.subject_user_id
+   order by r.occurred_at desc, r.id desc
+   limit least(greatest(coalesce(p_limit, 25), 1), 100)
+   offset greatest(coalesce(p_offset, 0), 0);
+end;
+$$;
+
+-- Public wrappers (security invoker; the private bodies check the caller).
+
+-- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Guard:   school (the private body checks membership and the link)
+-- Callers: school dashboard (student page), console
+create or replace function public.school_student_history(p_school_id uuid, p_link_id uuid)
+returns table (
+  event_id uuid,
+  action public.school_audit_action,
+  actor_role public.audit_actor_role,
+  actor_name text,
+  branch_name text,
+  detail jsonb,
+  occurred_at timestamptz
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_student_history(p_school_id, p_link_id);
+$$;
+
+-- Access:  authenticated (school owner, branch admin or DriveRush staff)
+-- Guard:   school (the private body: owner or staff every row, an admin their own)
+-- Callers: school dashboard (Activity), console
+create or replace function public.school_activity(
+  p_school_id uuid,
+  p_actor_id uuid default null,
+  p_action text default null,
+  p_branch_id uuid default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns table (
+  event_id uuid,
+  action public.school_audit_action,
+  actor_id uuid,
+  actor_role public.audit_actor_role,
+  actor_name text,
+  branch_name text,
+  student_link_id uuid,
+  student_email text,
+  member_name text,
+  detail jsonb,
+  occurred_at timestamptz,
+  total_count bigint
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_activity(p_school_id, p_actor_id, p_action, p_branch_id, p_limit, p_offset);
+$$;
+
+revoke all on function private.audit_role(uuid, uuid) from public;
+revoke all on function private.audit(uuid, public.school_audit_action, uuid, uuid, uuid, uuid, jsonb, uuid, public.audit_actor_role) from public;
+revoke all on function private.school_student_history(uuid, uuid) from public;
+revoke all on function private.school_activity(uuid, uuid, text, uuid, integer, integer) from public;
+revoke all on function public.school_student_history(uuid, uuid) from public;
+revoke all on function public.school_activity(uuid, uuid, text, uuid, integer, integer) from public;
+grant execute on function private.audit_role(uuid, uuid) to service_role;
+grant execute on function private.audit(uuid, public.school_audit_action, uuid, uuid, uuid, uuid, jsonb, uuid, public.audit_actor_role) to service_role;
+grant execute on function private.school_student_history(uuid, uuid) to service_role;
+grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to service_role;
+grant execute on function public.school_student_history(uuid, uuid) to service_role;
+grant execute on function public.school_activity(uuid, uuid, text, uuid, integer, integer) to service_role;
+
+comment on function private.audit_role(uuid, uuid) is
+  'The actor''s role in this school as it is now: owner, admin, staff, learner or system.';
+comment on function private.audit(uuid, public.school_audit_action, uuid, uuid, uuid, uuid, jsonb, uuid, public.audit_actor_role) is
+  'Records one thing done in a school, in the transaction that did it (the audit trail).';
+comment on function private.school_student_history(uuid, uuid) is
+  'A student''s history for the school''s people and staff: everything done about them, oldest first.';
+comment on function private.school_activity(uuid, uuid, text, uuid, integer, integer) is
+  'The school''s activity, newest first: every row for the owner and staff, an admin''s own rows for an admin.';
+comment on function public.school_student_history(uuid, uuid) is
+  'A student''s history on their page (school owner, branch admin or staff).';
+comment on function public.school_activity(uuid, uuid, text, uuid, integer, integer) is
+  'The school''s activity, filtered and paged (owner and staff: all; an admin: their own).';
 
 -- ── supabase/schemas/students/functions/link_lifecycle.sql
 -- ===================================================
@@ -2599,19 +3220,162 @@ comment on function private.choose_track(uuid) is
 comment on function public.choose_track(uuid) is
   'Learner: chooses which of their tracks the app loads.';
 
+-- ── supabase/schemas/students/functions/current_students.sql
+-- ===================================================
+-- FUNCTIONS: current and past students (owner, 2026-11-30)
+-- ===================================================
+-- Most learners finish within a pass or two and rarely come back, while new
+-- ones join every month. So what a school uses every day (the roster, the
+-- overview, the class at a glance, the daily notifications) reads only its
+-- current students, and the rest are "Past students", read a page at a time
+-- when asked for. A link is current while it is
+--   pending, until 30 days after its invite lapsed, or
+--   active, until 30 days after its pass with the school ended
+--     (school_student_links.pass_ends_at, kept by the triggers below; with
+--     every pass refunded, the day they joined).
+-- Both are plain ranges on the partial indexes, so the lists never read a
+-- school's whole history.
+-- The rule is mirrored in app/lib/school/student-filters.ts (`linkIsCurrent`),
+-- with a parity test.
+
+-- How long after the end a student still counts as current.
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.link_is_current, private.school_progress_rows
+create or replace function private.past_after()
+returns interval
+language sql
+immutable
+set search_path = ''
+as $$
+  select interval '30 days';
+$$;
+
+-- Whether a link is current at p_now (the rule above).
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: the dashboard reads, private.notify_daily, the lifecycle tests
+create or replace function private.link_is_current(
+  p_status public.student_link_status,
+  p_expires_at timestamptz,
+  p_pass_ends_at timestamptz,
+  p_now timestamptz
+)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_status
+           when 'pending' then p_expires_at > p_now - private.past_after()
+           when 'active' then coalesce(p_pass_ends_at > p_now - private.past_after(), false)
+           else false
+         end;
+$$;
+
+-- Brings a learner's enrolment with a school up to date with their passes
+-- on its track: the latest end of a pass that was not cancelled, or the day
+-- they joined when every pass was refunded.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: the triggers below
+create or replace function private.refresh_link_pass_end(p_school_id uuid, p_user_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.school_student_links as l
+     set pass_ends_at = coalesce(e.ends_at, l.starts_at)
+    from (select private.track_pass_ends_at(t.id) as ends_at
+            from public.learner_tracks as t
+           where t.user_id = p_user_id and t.school_id = p_school_id) as e
+   where l.school_id = p_school_id
+     and l.user_id = p_user_id
+     and l.status = 'active'
+     and l.pass_ends_at is distinct from coalesce(e.ends_at, l.starts_at);
+$$;
+
+-- After a pass is added, renewed, refunded or changed: its school's link.
+--
+-- Access:  trigger
+-- Guard:   none (fires on learner_subscriptions)
+-- Callers: trigger learner_subscriptions_link_pass_end
+create or replace function private.on_subscription_link_pass_end()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_school uuid;
+begin
+  select t.school_id into v_school from public.learner_tracks as t where t.id = new.track_id;
+  if v_school is not null then
+    perform private.refresh_link_pass_end(v_school, new.user_id);
+  end if;
+  return null;
+end;
+$$;
+
+-- When a link becomes active (the first payment enrols them after the pass
+-- was made), it takes the pass's end at once.
+--
+-- Access:  trigger
+-- Guard:   none (fires on school_student_links)
+-- Callers: trigger school_student_links_pass_end
+create or replace function private.on_link_active_pass_end()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status = 'active' and (tg_op = 'INSERT' or old.status is distinct from 'active') then
+    select private.track_pass_ends_at(t.id) into new.pass_ends_at
+      from public.learner_tracks as t
+     where t.user_id = new.user_id and t.school_id = new.school_id;
+    new.pass_ends_at := coalesce(new.pass_ends_at, new.starts_at);
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.past_after() from public;
+revoke all on function private.link_is_current(public.student_link_status, timestamptz, timestamptz, timestamptz) from public;
+revoke all on function private.refresh_link_pass_end(uuid, uuid) from public;
+revoke all on function private.on_subscription_link_pass_end() from public;
+revoke all on function private.on_link_active_pass_end() from public;
+grant execute on function private.past_after() to service_role;
+grant execute on function private.link_is_current(public.student_link_status, timestamptz, timestamptz, timestamptz) to service_role;
+grant execute on function private.refresh_link_pass_end(uuid, uuid) to service_role;
+
+comment on function private.link_is_current(public.student_link_status, timestamptz, timestamptz, timestamptz) is
+  'Whether a school''s link is current: pending until 30 days after it lapsed, active until 30 days after its pass ended.';
+comment on function private.refresh_link_pass_end(uuid, uuid) is
+  'Sets a learner''s active link with a school to the latest end of their passes on its track.';
+comment on function private.past_after() is
+  'How long after its end a link still counts as current (30 days).';
+comment on function private.on_subscription_link_pass_end() is
+  'Trigger: a pass added or changed brings its school link''s pass_ends_at up to date.';
+comment on function private.on_link_active_pass_end() is
+  'Trigger: a link that becomes active takes its pass''s end.';
+
 -- ── supabase/schemas/profiles/functions/match_pending_invites.sql
 -- ===================================================
 -- FUNCTION: private.accept_member_invites
 -- ===================================================
--- Takes up the waiting owner and admin invites for an account's confirmed
--- email (or just p_only): each becomes a membership with its branches; an
--- owner invite replaces the school's current owner. Returns how many. Used
--- at sign-up (match_pending_invites) and when an invite is sent again to
--- someone who has signed up since (school_resend_member_invite).
+-- Takes up a waiting owner or admin invite for an account's confirmed email
+-- (p_only; with none, every waiting one): each becomes a membership with its
+-- branches; an owner invite replaces the school's current owner. Returns how
+-- many. Only ever on the person's own yes (owner, 2026-11-30).
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.match_pending_invites, private.school_resend_member_invite
+-- Callers: private.school_accept_member_invite
 create or replace function private.accept_member_invites(p_user_id uuid, p_only uuid default null)
 returns integer
 language plpgsql
@@ -2653,7 +3417,10 @@ begin
                       else public.school_members.role end
     returning id into v_member_id;
 
-    if v_invite.role = 'admin' then
+    if v_invite.role = 'owner' then
+      -- The owner works in every branch: branch ties from an admin past go.
+      delete from public.school_member_branches where member_id = v_member_id;
+    else
       insert into public.school_member_branches (member_id, branch_id, school_id)
       select v_member_id, b.id, b.school_id
         from public.school_branches as b
@@ -2672,50 +3439,14 @@ grant execute on function private.accept_member_invites(uuid, uuid) to service_r
 comment on function private.accept_member_invites(uuid, uuid) is
   'Takes up the account''s waiting owner and admin invites (or just one): memberships with their branches.';
 
--- ===================================================
--- FUNCTION: private.match_pending_invites
--- ===================================================
--- Runs when an account's email is confirmed (sign-up, or an email change).
---
--- School member invites for that email become memberships, with their
--- branches. An owner invite replaces the school's current owner.
---
--- Student invites are left alone (owner, 2026-11-30): a learner joins a
--- school only by saying yes and paying its pass, new sign-ups included. They
--- find the invite on their account by their confirmed email.
---
--- Access:  service_role
--- Guard:   none (the grant is the gate)
--- Callers: private.handle_new_user, private.handle_auth_user_updated
-create or replace function private.match_pending_invites(p_user_id uuid)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not exists (select 1 from auth.users as u
-                  where u.id = p_user_id and u.email_confirmed_at is not null) then
-    return;
-  end if;
-  perform private.accept_member_invites(p_user_id);
-end;
-$$;
-
-revoke all on function private.match_pending_invites(uuid) from public;
-grant execute on function private.match_pending_invites(uuid) to service_role;
-
-comment on function private.match_pending_invites(uuid) is
-  'On email confirmation: takes up school owner and admin invites for that email.';
-
 -- ── supabase/schemas/profiles/functions/handle_auth_users.sql
 -- ===================================================
 -- FUNCTIONS: keeping profiles in step with auth.users
 -- ===================================================
 
 -- A new account gets its profile, the `user` role and its own progress
--- track (owner, 2026-11-30). If it arrives
--- confirmed (Google, or created confirmed by an admin), invites match now.
+-- track (owner, 2026-11-30). It joins no school: invites wait for the
+-- person to accept them.
 --
 -- Access:  trigger
 -- Guard:   none (the grant is the gate)
@@ -2740,16 +3471,15 @@ begin
 
   insert into public.user_roles (user_id, role) values (new.id, 'user');
   perform private.ensure_own_track(new.id);
-
-  if new.email_confirmed_at is not null then
-    perform private.match_pending_invites(new.id);
-  end if;
+  -- No school is joined at sign-up (owner, 2026-11-30): owner and admin
+  -- invites wait for the person to accept them (school_accept_member_invite),
+  -- as a learner's do.
   return new;
 end;
 $$;
 
--- An email confirmed or changed: the profile follows, and invites for the
--- (newly confirmed) address match.
+-- An email changed: the profile follows. (Invites for the address wait to
+-- be accepted, owner 2026-11-30.)
 --
 -- Access:  trigger
 -- Guard:   none (the grant is the gate)
@@ -2764,11 +3494,6 @@ begin
   if new.email is distinct from old.email then
     update public.profiles set email = new.email where id = new.id;
   end if;
-
-  if new.email_confirmed_at is not null
-     and (old.email_confirmed_at is null or new.email is distinct from old.email) then
-    perform private.match_pending_invites(new.id);
-  end if;
   return new;
 end;
 $$;
@@ -2779,9 +3504,9 @@ grant execute on function private.handle_new_user() to service_role;
 grant execute on function private.handle_auth_user_updated() to service_role;
 
 comment on function private.handle_new_user() is
-  'Trigger: a new account gets a profile, the user role and its own track; a confirmed one matches its invites.';
+  'Trigger: a new account gets a profile, the user role and its own track; it joins no school.';
 comment on function private.handle_auth_user_updated() is
-  'Trigger: keeps profiles.email in step and matches invites when an email is confirmed.';
+  'Trigger: keeps profiles.email in step with auth.users.';
 
 -- ── supabase/schemas/profiles/functions/grant_platform_role.sql
 -- ===================================================
@@ -2887,7 +3612,7 @@ comment on function public.revoke_platform_role(uuid, public.app_role) is
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.set_school_owner, private.match_pending_invites
+-- Callers: private.accept_member_invites (an owner invite accepted)
 create or replace function private.step_down_owner(p_school_id uuid, p_new_owner uuid, p_keep boolean)
 returns void
 language plpgsql
@@ -2915,9 +3640,12 @@ begin
 end;
 $$;
 
--- Makes the account with this email the school's owner (replacing the
--- current one), or, if no confirmed account has it yet, leaves an owner
--- invite that match_pending_invites takes up on confirmation.
+-- Invites this email to own the school (owner, 2026-11-30): an owner
+-- invite the person accepts (school_accept_member_invite), whether or not
+-- the email has an account, so no one is made an owner without their yes
+-- and staff are never told whether an account exists. On acceptance they
+-- replace the current owner, who stays on as an admin if p_keep_previous.
+-- Returns 'invited', or 'unchanged' when they already own it.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -2935,36 +3663,26 @@ as $$
 declare
   v_user_id uuid := private.confirmed_user_id(p_email);
 begin
+  if v_user_id is not null and exists (
+    select 1 from public.school_members
+     where school_id = p_school_id and user_id = v_user_id and role = 'owner'
+  ) then
+    return 'unchanged';
+  end if;
+  -- One waiting owner invite at a time; an earlier admin invite for the same
+  -- email gives way to the owner one.
   update public.school_member_invites
      set status = 'cancelled', closed_at = now()
-   where school_id = p_school_id and role = 'owner' and status = 'pending';
-
-  if v_user_id is null then
-    -- An earlier admin invite for the same email gives way to the owner one.
-    update public.school_member_invites
-       set status = 'cancelled', closed_at = now()
-     where school_id = p_school_id and email = p_email and status = 'pending';
-    insert into public.school_member_invites (school_id, email, role, invited_by, keep_previous_owner)
-    values (p_school_id, p_email, 'owner', p_actor, coalesce(p_keep_previous, false));
-    return 'invited';
-  end if;
-
-  perform private.step_down_owner(p_school_id, v_user_id, coalesce(p_keep_previous, false));
-
-  insert into public.school_members (school_id, user_id, role, added_by)
-  values (p_school_id, v_user_id, 'owner', p_actor)
-  on conflict (school_id, user_id) do update set role = 'owner';
-
-  -- The owner sees every branch; branch ties from an admin past are dropped.
-  delete from public.school_member_branches as mb
-   using public.school_members as m
-   where mb.member_id = m.id and m.school_id = p_school_id and m.user_id = v_user_id;
-  return 'added';
+   where school_id = p_school_id and status = 'pending'
+     and (role = 'owner' or email = p_email);
+  insert into public.school_member_invites (school_id, email, role, invited_by, keep_previous_owner)
+  values (p_school_id, p_email, 'owner', p_actor, coalesce(p_keep_previous, false));
+  return 'invited';
 end;
 $$;
 
--- With an owner's email the school is active at once (the owner is added,
--- or invited until they sign up). Without one it is created in `setup`:
+-- With an owner's email the school is active at once (the owner is invited
+-- and joins when they accept). Without one it is created in `setup`:
 -- hidden from learners, the board and the site while staff prepare its
 -- profile, branches and livery, until admin_hand_over_school.
 --
@@ -3031,12 +3749,14 @@ begin
   if not found then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
+  perform private.audit(p_school_id, 'school_status_changed',
+                        p_detail => jsonb_build_object('status', p_status));
 end;
 $$;
 
 -- Staff hand a school they have set up to its owner: the email becomes the
--- owner (added, or invited until they sign up) and a `setup` school goes
--- live. Returns 'added' or 'invited'. For an active school it is a plain
+-- owner (invited: they join when they accept) and a `setup` school goes
+-- live. Returns 'invited' (or 'unchanged'). For an active school it is a plain
 -- change of owner.
 --
 -- Access:  authenticated (DriveRush su or admin)
@@ -3072,10 +3792,10 @@ begin
   if v_status = 'setup' then
     update public.schools set status = 'active' where id = p_school_id;
     -- The admins staff added during set-up are emailed now: their invites
-    -- run 30 days from today, however long set-up took (a lapsed one would
+    -- run 7 days from today, however long set-up took (a lapsed one would
     -- be emailed but could not be taken up).
     update public.school_member_invites
-       set expires_at = now() + interval '30 days', last_sent_at = now()
+       set expires_at = now() + private.invite_lifetime(), last_sent_at = now()
      where school_id = p_school_id and status = 'pending' and role = 'admin';
   end if;
   return v_result;
@@ -3390,6 +4110,7 @@ begin
   insert into public.school_branches (school_id, name, town)
   values (p_school_id, btrim(p_name), nullif(btrim(p_town), ''))
   returning id into v_id;
+  perform private.audit(p_school_id, 'branch_created', v_id);
   return v_id;
 end;
 $$;
@@ -3418,6 +4139,8 @@ begin
   update public.school_branches
      set name = btrim(p_name), town = nullif(btrim(p_town), ''), is_active = p_is_active
    where id = p_branch_id;
+  perform private.audit(v_school_id, 'branch_updated', p_branch_id,
+                        p_detail => jsonb_build_object('is_active', p_is_active));
 end;
 $$;
 
@@ -3498,10 +4221,13 @@ begin
 end;
 $$;
 
--- Adds an admin by email, tied to these branches. Returns 'added' when a
--- confirmed account has the email, 'invited' when it waits for sign-up,
--- 'updated' when they were an admin already (their branches are replaced;
--- nothing to email). Asking again for a waiting invite sends it again
+-- Invites an admin by email, tied to these branches (their default; an
+-- admin runs every branch: owner, 2026-11-30). Always an invite the person
+-- accepts (school_accept_member_invite), whether or not the email has an
+-- account, so no one joins a school without their yes and the owner is
+-- never told whether an account exists. Returns 'invited', or 'updated'
+-- when they are on the team already (their branches are replaced; nothing
+-- to email). Asking again for a waiting invite sends it again
 -- (private.invite_resend limits) and renews it.
 --
 -- Access:  authenticated (school owner or DriveRush staff)
@@ -3515,68 +4241,61 @@ set search_path = ''
 as $$
 declare
   v_email extensions.citext := lower(btrim(p_email))::extensions.citext;
-  v_user_id uuid;
   v_member public.school_members;
   v_invite public.school_member_invites;
-  v_existed boolean;
+  v_invite_id uuid;
 begin
   if not private.can_manage_school(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.assert_school_branches(p_school_id, p_branch_ids);
 
-  v_user_id := private.confirmed_user_id(v_email);
-
-  if v_user_id is null then
-    select * into v_invite from public.school_member_invites
-     where school_id = p_school_id and email = v_email and status = 'pending'
-     for update;
-    if v_invite.role = 'owner' then
-      raise exception 'already_owner' using errcode = 'P0001';
-    end if;
-    if v_invite.id is not null then
-      -- Asked again: new branches, sent again within the limits, renewed.
-      perform private.invite_resend(v_invite.last_sent_at, v_invite.sent_count);
-      if v_invite.expires_at <= now() then
-        perform private.assert_admin_room(p_school_id);
-      end if;
-      update public.school_member_invites
-         set branch_ids = p_branch_ids,
-             expires_at = now() + interval '30 days',
-             sent_count = sent_count + 1,
-             last_sent_at = now()
-       where id = v_invite.id;
-      return 'invited';
-    end if;
-    insert into public.school_member_invites (school_id, email, role, branch_ids, invited_by)
-    values (p_school_id, v_email, 'admin', p_branch_ids, auth.uid());
-    return 'invited';
-  end if;
-
-  select * into v_member from public.school_members
-   where school_id = p_school_id and user_id = v_user_id;
-
+  -- Already on the team (the owner sees them there): their branches change.
+  select m.* into v_member
+    from public.school_members as m
+    join auth.users as u on u.id = m.user_id
+   where m.school_id = p_school_id and u.email::extensions.citext = v_email;
   if v_member.role = 'owner' then
     raise exception 'already_owner' using errcode = 'P0001';
   end if;
-
-  -- An invite still waiting for this email at this school is done with.
-  update public.school_member_invites
-     set status = 'cancelled', closed_at = now()
-   where school_id = p_school_id and email = v_email and status = 'pending';
-
-  v_existed := v_member.id is not null;
-  if not v_existed then
-    insert into public.school_members (school_id, user_id, role, added_by)
-    values (p_school_id, v_user_id, 'admin', auth.uid())
-    returning * into v_member;
+  if v_member.id is not null then
+    delete from public.school_member_branches where member_id = v_member.id;
+    insert into public.school_member_branches (member_id, branch_id, school_id)
+    select v_member.id, x.id, p_school_id from unnest(p_branch_ids) as x(id)
+    on conflict do nothing;
+    perform private.audit(p_school_id, 'admin_branches_changed', p_branch_ids[1],
+                          p_member_id => v_member.id, p_subject_user_id => v_member.user_id);
+    return 'updated';
   end if;
 
-  delete from public.school_member_branches where member_id = v_member.id;
-  insert into public.school_member_branches (member_id, branch_id, school_id)
-  select v_member.id, x.id, p_school_id from unnest(p_branch_ids) as x(id)
-  on conflict do nothing;
-  return case when v_existed then 'updated' else 'added' end;
+  select * into v_invite from public.school_member_invites
+   where school_id = p_school_id and email = v_email and status = 'pending'
+   for update;
+  if v_invite.role = 'owner' then
+    raise exception 'already_owner' using errcode = 'P0001';
+  end if;
+  if v_invite.id is not null then
+    -- Asked again: new branches, sent again within the limits, renewed.
+    perform private.invite_resend(v_invite.last_sent_at, v_invite.sent_count);
+    if v_invite.expires_at <= now() then
+      perform private.assert_admin_room(p_school_id);
+    end if;
+    update public.school_member_invites
+       set branch_ids = p_branch_ids,
+           expires_at = now() + private.invite_lifetime(),
+           sent_count = sent_count + 1,
+           last_sent_at = now()
+     where id = v_invite.id;
+    return 'invited';
+  end if;
+
+  -- The 50-admin limit is checked by the invites' trigger.
+  insert into public.school_member_invites (school_id, email, role, branch_ids, invited_by)
+  values (p_school_id, v_email, 'admin', p_branch_ids, auth.uid())
+  returning id into v_invite_id;
+  perform private.audit(p_school_id, 'admin_invited', p_branch_ids[1],
+                        p_detail => jsonb_build_object('invite_id', v_invite_id, 'email', v_email::text));
+  return 'invited';
 end;
 $$;
 
@@ -3605,6 +4324,8 @@ begin
   insert into public.school_member_branches (member_id, branch_id, school_id)
   select p_member_id, x.id, v_member.school_id from unnest(p_branch_ids) as x(id)
   on conflict do nothing;
+  perform private.audit(v_member.school_id, 'admin_branches_changed', p_branch_ids[1],
+                        p_member_id => p_member_id, p_subject_user_id => v_member.user_id);
 end;
 $$;
 
@@ -3627,6 +4348,8 @@ begin
   if v_member.role <> 'admin' then
     raise exception 'not_admin' using errcode = 'P0001';
   end if;
+  -- The person, not the membership, is the subject: it is gone after this.
+  perform private.audit(v_member.school_id, 'admin_removed', p_subject_user_id => v_member.user_id);
   delete from public.school_members where id = p_member_id;
 end;
 $$;
@@ -3654,6 +4377,10 @@ begin
   update public.school_member_invites
      set status = 'cancelled', closed_at = now()
    where id = p_invite_id and status = 'pending';
+  if found then
+    perform private.audit(v_invite.school_id, 'admin_invite_withdrawn',
+                          p_detail => jsonb_build_object('invite_id', p_invite_id, 'email', v_invite.email::text));
+  end if;
 end;
 $$;
 
@@ -3766,6 +4493,8 @@ begin
   if not found then
     raise exception 'not_admin' using errcode = 'P0001';
   end if;
+  perform private.audit(p_school_id, 'admin_left', p_subject_user_id => auth.uid(),
+                        p_actor_role => 'admin');
 end;
 $$;
 
@@ -3790,6 +4519,1702 @@ comment on function private.school_leave_as_admin(uuid) is
   'An admin: leaves the school (their own place only; an owner cannot).';
 comment on function public.school_leave_as_admin(uuid) is
   'An admin: leaves the school (their own place only; an owner cannot).';
+
+-- ── supabase/schemas/schools/functions/member_invites.sql
+-- ===================================================
+-- FUNCTIONS: a person's schools, and the invites they accept
+-- ===================================================
+-- Owner, 2026-11-30: people work for more than one school, and no one joins
+-- a school without their yes. An owner or admin invite waits for the person
+-- to accept or decline it; each reads its own email from auth.users (never
+-- from the client), so an invite is only ever taken up by its address.
+
+-- The schools the caller runs, for the school switcher, the account menu
+-- and `/school`: role, status, logo, their assigned branches, their unread
+-- notifications there, and how much of it they hear.
+--
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own memberships)
+-- Callers: school switcher, account menu, /school (session)
+create or replace function private.my_schools()
+returns table (
+  school_id uuid,
+  name text,
+  slug text,
+  status public.school_status,
+  role public.school_role,
+  logo_path text,
+  branch_ids uuid[],
+  unread integer,
+  notify_scope text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select s.id, s.name, s.slug, s.status, m.role, p.logo ->> 'path',
+         coalesce((select array_agg(mb.branch_id order by mb.branch_id)
+                     from public.school_member_branches as mb where mb.member_id = m.id),
+                  '{}'::uuid[]),
+         -- Unread notifications from this school (the switcher's dots).
+         (select count(*)::integer from public.notifications as n
+           where n.recipient_id = m.user_id and n.school_id = s.id
+             and n.read_at is null and n.archived_at is null),
+         -- How much of it they hear (owners all, admins mine by default).
+         coalesce((select sc.scope from public.notification_scopes as sc
+                    where sc.user_id = m.user_id and sc.school_id = s.id),
+                  case when m.role = 'owner' then 'all' else 'mine' end)
+    from public.school_members as m
+    join public.schools as s on s.id = m.school_id
+    left join public.school_profiles as p on p.school_id = s.id
+   where m.user_id = auth.uid()
+     -- A school DriveRush is still setting up is not listed yet, nor one
+     -- archived.
+     and s.status not in ('setup', 'archived')
+   order by s.name;
+$$;
+
+-- The owner and admin invites waiting for the caller's confirmed email (not
+-- lapsed), with the school and who sent it.
+--
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (invites for the caller's own confirmed email)
+-- Callers: /school, school switcher, account menu (session)
+create or replace function private.my_member_invites()
+returns table (
+  invite_id uuid,
+  school_id uuid,
+  school_name text,
+  logo_path text,
+  role public.school_role,
+  branch_names text[],
+  invited_by_name text,
+  expires_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select i.id, s.id, s.name, p.logo ->> 'path', i.role,
+         coalesce((select array_agg(b.name order by b.name)
+                     from public.school_branches as b
+                    where b.school_id = i.school_id and b.id = any (i.branch_ids)),
+                  '{}'::text[]),
+         coalesce(nullif(btrim(ip.full_name), ''), case when i.role = 'owner' then 'DriveRush' end),
+         i.expires_at
+    from public.school_member_invites as i
+    join public.schools as s on s.id = i.school_id
+    left join public.school_profiles as p on p.school_id = s.id
+    left join public.profiles as ip on ip.id = i.invited_by
+   where i.email = private.my_confirmed_email()
+     and i.status = 'pending'
+     and i.expires_at > now()
+     -- Held while DriveRush sets the school up: sent at the hand-over.
+     and s.status not in ('setup', 'archived')
+   order by i.created_at;
+$$;
+
+-- The caller says yes to an invite for their own confirmed email: they join
+-- the school with its role and branches (an owner invite replaces the
+-- current owner). Returns the school, to open it.
+--
+-- Access:  authenticated (the person the invite is for)
+-- Guard:   self (the invite's email is the caller's confirmed email)
+-- Callers: /school, school switcher (session)
+create or replace function private.school_accept_member_invite(p_invite_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_invite public.school_member_invites;
+  v_member_id uuid;
+begin
+  select * into v_invite from public.school_member_invites where id = p_invite_id for update;
+  if v_uid is null or v_invite.id is null
+     or v_invite.email is distinct from private.my_confirmed_email() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_invite.status <> 'pending' then
+    raise exception 'not_pending' using errcode = 'P0001';
+  end if;
+  if v_invite.expires_at <= now() then
+    raise exception 'invite_expired' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.schools where id = v_invite.school_id
+                and status in ('setup', 'archived')) then
+    raise exception 'school_inactive' using errcode = 'P0001';
+  end if;
+
+  perform private.accept_member_invites(v_uid, p_invite_id);
+  select id into v_member_id from public.school_members
+   where school_id = v_invite.school_id and user_id = v_uid;
+  perform private.audit(v_invite.school_id,
+                        case when v_invite.role = 'owner' then 'owner_changed'
+                             else 'admin_joined' end::public.school_audit_action,
+                        v_invite.branch_ids[1], p_member_id => v_member_id,
+                        p_subject_user_id => v_uid,
+                        p_detail => jsonb_build_object('invite_id', p_invite_id));
+  return v_invite.school_id;
+end;
+$$;
+
+-- The caller says no to an invite for their own confirmed email. The school
+-- sees it declined (a work invite, unlike a learner's private "no thanks").
+--
+-- Access:  authenticated (the person the invite is for)
+-- Guard:   self (the invite's email is the caller's confirmed email)
+-- Callers: /school, school switcher (session)
+create or replace function private.school_decline_member_invite(p_invite_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invite public.school_member_invites;
+begin
+  select * into v_invite from public.school_member_invites where id = p_invite_id for update;
+  if auth.uid() is null or v_invite.id is null
+     or v_invite.email is distinct from private.my_confirmed_email() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_invite.status <> 'pending' then
+    raise exception 'not_pending' using errcode = 'P0001';
+  end if;
+  update public.school_member_invites
+     set status = 'declined', closed_at = now()
+   where id = p_invite_id;
+  perform private.audit(v_invite.school_id, 'admin_declined',
+                        p_subject_user_id => auth.uid(), p_actor_role => 'learner',
+                        p_detail => jsonb_build_object('invite_id', p_invite_id, 'email', v_invite.email::text,
+                                                       'role', v_invite.role));
+end;
+$$;
+
+-- Public wrappers (security invoker; the private bodies read the caller).
+
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own memberships)
+-- Callers: school switcher, account menu, /school (session)
+create or replace function public.my_schools()
+returns table (
+  school_id uuid,
+  name text,
+  slug text,
+  status public.school_status,
+  role public.school_role,
+  logo_path text,
+  branch_ids uuid[],
+  unread integer,
+  notify_scope text
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_schools();
+$$;
+
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (invites for the caller's own confirmed email)
+-- Callers: /school, school switcher, account menu (session)
+create or replace function public.my_member_invites()
+returns table (
+  invite_id uuid,
+  school_id uuid,
+  school_name text,
+  logo_path text,
+  role public.school_role,
+  branch_names text[],
+  invited_by_name text,
+  expires_at timestamptz
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_member_invites();
+$$;
+
+-- Access:  authenticated (the person the invite is for)
+-- Guard:   self (the private body checks the invite's email)
+-- Callers: /school, school switcher (session)
+create or replace function public.school_accept_member_invite(p_invite_id uuid)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_accept_member_invite(p_invite_id);
+$$;
+
+-- Access:  authenticated (the person the invite is for)
+-- Guard:   self (the private body checks the invite's email)
+-- Callers: /school, school switcher (session)
+create or replace function public.school_decline_member_invite(p_invite_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_decline_member_invite(p_invite_id);
+$$;
+
+revoke all on function private.my_schools() from public;
+revoke all on function private.my_member_invites() from public;
+revoke all on function private.school_accept_member_invite(uuid) from public;
+revoke all on function private.school_decline_member_invite(uuid) from public;
+revoke all on function public.my_schools() from public;
+revoke all on function public.my_member_invites() from public;
+revoke all on function public.school_accept_member_invite(uuid) from public;
+revoke all on function public.school_decline_member_invite(uuid) from public;
+grant execute on function private.my_schools() to service_role;
+grant execute on function private.my_member_invites() to service_role;
+grant execute on function private.school_accept_member_invite(uuid) to service_role;
+grant execute on function private.school_decline_member_invite(uuid) to service_role;
+grant execute on function public.my_schools() to service_role;
+grant execute on function public.my_member_invites() to service_role;
+grant execute on function public.school_accept_member_invite(uuid) to service_role;
+grant execute on function public.school_decline_member_invite(uuid) to service_role;
+
+comment on function private.my_schools() is
+  'The schools the caller runs: role, status, logo and their assigned branches.';
+comment on function private.my_member_invites() is
+  'Owner and admin invites waiting for the caller''s confirmed email.';
+comment on function private.school_accept_member_invite(uuid) is
+  'The caller accepts an invite for their own confirmed email and joins the school.';
+comment on function private.school_decline_member_invite(uuid) is
+  'The caller declines an invite for their own confirmed email (the school sees it declined).';
+comment on function public.my_schools() is 'The schools the caller runs.';
+comment on function public.my_member_invites() is 'Invites waiting for the caller.';
+comment on function public.school_accept_member_invite(uuid) is 'Accept a school''s invite.';
+comment on function public.school_decline_member_invite(uuid) is 'Decline a school''s invite.';
+
+-- ── supabase/schemas/schools/functions/school_invites.sql
+-- ===================================================
+-- FUNCTIONS: every invite a school sent, and where it stands (owner, 2026-12-01)
+-- ===================================================
+-- One list for the Invites page: the school's invites to students
+-- (school_student_links, not those who joined on their own with the code)
+-- and, for the owner and staff, its invites onto the team
+-- (school_member_invites). Each has one status:
+--   waiting    sent, not answered, still open (expires_at in the future)
+--   expired    not answered in time (private.invite_lifetime after it was
+--              last sent); sending it again opens it again
+--   accepted   a student paid and joined, or a person joined the team
+--   declined   a person said no to a team invite (a student's "No thanks"
+--              stays private: to the school it is waiting, then expired)
+--   withdrawn  the school took it back
+-- Newest sent first, a page at a time, with the total that matched.
+
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   admin (private.is_school_member or is_staff; team invites only for
+--          the owner and staff)
+-- Callers: the school's Invites page, the console's school Invites tab (session)
+create or replace function private.school_invites(
+  p_school_id uuid,
+  p_status text default 'all',
+  p_kind text default 'all',
+  p_search text default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns table (
+  kind text,
+  id uuid,
+  email extensions.citext,
+  branch_ids uuid[],
+  invited_by_name text,
+  first_sent_at timestamptz,
+  last_sent_at timestamptz,
+  sent_count integer,
+  expires_at timestamptz,
+  status text,
+  answered_at timestamptz,
+  total_count bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_staff boolean := private.is_staff();
+  v_team boolean;
+  v_now timestamptz := now();
+  v_pattern text;
+begin
+  if not v_staff and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if coalesce(p_status, 'all') not in ('all', 'waiting', 'expired', 'accepted', 'declined', 'withdrawn')
+     or coalesce(p_kind, 'all') not in ('all', 'student', 'team') then
+    raise exception 'bad_filter' using errcode = '22023';
+  end if;
+  v_team := v_staff or private.is_school_owner(p_school_id);
+  v_pattern := case when nullif(btrim(p_search), '') is null then null
+                    else '%' || replace(replace(replace(btrim(p_search), '\', '\\'), '%', '\%'), '_', '\_') || '%' end;
+
+  return query
+  with invites as (
+    select 'student'::text as kind, l.id, l.email, array[l.branch_id] as branch_ids, l.added_by as by,
+           l.added_at as first_sent_at, l.last_sent_at, l.sent_count::integer as sent_count, l.expires_at,
+           case l.status
+             when 'pending' then case when l.expires_at > v_now then 'waiting' else 'expired' end
+             when 'cancelled' then 'withdrawn'
+             else 'accepted'
+           end as status,
+           case l.status when 'pending' then null::timestamptz
+                         when 'cancelled' then l.ended_at
+                         else l.starts_at end as answered_at
+      from public.school_student_links as l
+     where l.school_id = p_school_id
+       and l.source <> 'school_code'
+       and coalesce(p_kind, 'all') in ('all', 'student')
+    union all
+    select i.role::text, i.id, i.email, i.branch_ids, i.invited_by,
+           i.created_at, i.last_sent_at, i.sent_count::integer, i.expires_at,
+           case i.status
+             when 'pending' then case when i.expires_at > v_now then 'waiting' else 'expired' end
+             when 'cancelled' then 'withdrawn'
+             else i.status::text
+           end,
+           i.closed_at
+      from public.school_member_invites as i
+     where i.school_id = p_school_id
+       and v_team
+       and coalesce(p_kind, 'all') in ('all', 'team')
+  )
+  select i.kind, i.id, i.email, i.branch_ids,
+         case when i.by is not null then private.person_name(i.by) end,
+         i.first_sent_at, i.last_sent_at, i.sent_count, i.expires_at, i.status, i.answered_at,
+         count(*) over ()
+    from invites as i
+   where (coalesce(p_status, 'all') = 'all' or i.status = p_status)
+     and (v_pattern is null or i.email::text ilike v_pattern)
+   order by i.last_sent_at desc, i.id
+   limit least(greatest(coalesce(p_limit, 25), 1), 200)
+  offset greatest(coalesce(p_offset, 0), 0);
+end;
+$$;
+
+-- How many of the school's invites are in each status (the page's counts).
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   admin (as private.school_invites)
+-- Callers: the school's Invites page, the console's school Invites tab (session)
+create or replace function private.school_invite_counts(p_school_id uuid)
+returns table (status text, invites integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_staff boolean := private.is_staff();
+  v_team boolean;
+  v_now timestamptz := now();
+begin
+  if not v_staff and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_team := v_staff or private.is_school_owner(p_school_id);
+  return query
+  select s.status, count(*)::integer
+    from (
+      select case l.status
+               when 'pending' then case when l.expires_at > v_now then 'waiting' else 'expired' end
+               when 'cancelled' then 'withdrawn'
+               else 'accepted'
+             end as status
+        from public.school_student_links as l
+       where l.school_id = p_school_id and l.source <> 'school_code'
+      union all
+      select case i.status
+               when 'pending' then case when i.expires_at > v_now then 'waiting' else 'expired' end
+               when 'cancelled' then 'withdrawn'
+               else i.status::text
+             end
+        from public.school_member_invites as i
+       where i.school_id = p_school_id and v_team
+    ) as s
+   group by s.status;
+end;
+$$;
+
+create or replace function public.school_invites(
+  p_school_id uuid,
+  p_status text default 'all',
+  p_kind text default 'all',
+  p_search text default null,
+  p_limit integer default 25,
+  p_offset integer default 0
+)
+returns table (
+  kind text,
+  id uuid,
+  email extensions.citext,
+  branch_ids uuid[],
+  invited_by_name text,
+  first_sent_at timestamptz,
+  last_sent_at timestamptz,
+  sent_count integer,
+  expires_at timestamptz,
+  status text,
+  answered_at timestamptz,
+  total_count bigint
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_invites(p_school_id, p_status, p_kind, p_search, p_limit, p_offset);
+$$;
+
+create or replace function public.school_invite_counts(p_school_id uuid)
+returns table (status text, invites integer)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_invite_counts(p_school_id);
+$$;
+
+revoke all on function private.school_invites(uuid, text, text, text, integer, integer) from public;
+revoke all on function public.school_invites(uuid, text, text, text, integer, integer) from public;
+revoke all on function private.school_invite_counts(uuid) from public;
+revoke all on function public.school_invite_counts(uuid) from public;
+
+comment on function private.school_invites(uuid, text, text, text, integer, integer) is
+  'A page of a school''s invites (students; the team for the owner and staff), each waiting, expired, accepted, declined or withdrawn.';
+comment on function public.school_invites(uuid, text, text, text, integer, integer) is
+  'A page of a school''s invites (students; the team for the owner and staff), each waiting, expired, accepted, declined or withdrawn.';
+comment on function private.school_invite_counts(uuid) is
+  'How many of a school''s invites are in each status.';
+comment on function public.school_invite_counts(uuid) is
+  'How many of a school''s invites are in each status.';
+
+-- ── supabase/schemas/notifications/functions/notify.sql
+-- ===================================================
+-- FUNCTIONS: notifications (owner, 2026-11-30)
+-- ===================================================
+-- Made in the database, never by a client: an audit event routes itself to
+-- the people it concerns (private.route_audit_event), daily jobs add what
+-- time brings (private.notify_daily). private.notify applies the person's
+-- preferences, writes one row, and tells their phone at once over their own
+-- private realtime topic (user:<id>), which no client can send to.
+
+-- Keeps the kinds in step with the code (supabase/catalog/notification-
+-- kinds.json): adds and updates them, retires those taken out (never
+-- deleted: notifications and preferences point at them). Safe to run twice.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: supabase/seeds/notification_kinds.sql, public.sync_notification_kinds (deploy)
+create or replace function private.notification_kinds_sync(p_kinds jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_upserted integer;
+  v_retired integer;
+begin
+  if jsonb_typeof(p_kinds) <> 'array' then
+    raise exception 'bad_kinds' using errcode = '22023';
+  end if;
+  insert into public.notification_kinds
+    (key, audience, category, default_in_app, default_email, roles, label, description, retired_at, updated_at)
+  select k ->> 'key', k ->> 'audience', k ->> 'category',
+         (k ->> 'default_in_app')::boolean, (k ->> 'default_email')::boolean,
+         coalesce(array(select jsonb_array_elements_text(k -> 'roles'))::public.school_role[], '{}'),
+         k ->> 'label', k ->> 'description', null, now()
+    from jsonb_array_elements(p_kinds) as k
+  on conflict (key) do update
+    set audience = excluded.audience, category = excluded.category,
+        default_in_app = excluded.default_in_app, default_email = excluded.default_email,
+        roles = excluded.roles, label = excluded.label, description = excluded.description,
+        retired_at = null, updated_at = now();
+  get diagnostics v_upserted = row_count;
+  update public.notification_kinds
+     set retired_at = now(), updated_at = now()
+   where retired_at is null
+     and key not in (select k ->> 'key' from jsonb_array_elements(p_kinds) as k);
+  get diagnostics v_retired = row_count;
+  return jsonb_build_object('kinds', v_upserted, 'retired', v_retired);
+end;
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: scripts/catalog-push.ts (the deploy workflow)
+create or replace function public.sync_notification_kinds(p_kinds jsonb)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.notification_kinds_sync(p_kinds);
+$$;
+
+-- Whether a kind is on for a person in the app and by email: their switch
+-- for this school, else their switch everywhere, else the kind's default.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.notify
+create or replace function private.notification_switches(p_user uuid, p_kind text, p_school_id uuid)
+returns table (in_app boolean, email boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(ps.in_app, pg.in_app, k.default_in_app),
+         coalesce(ps.email, pg.email, k.default_email)
+    from public.notification_kinds as k
+    left join public.notification_preferences as ps
+      on ps.user_id = p_user and ps.kind = k.key and p_school_id is not null and ps.school_id = p_school_id
+    left join public.notification_preferences as pg
+      on pg.user_id = p_user and pg.kind = k.key and pg.school_id is null
+   where k.key = p_kind and k.retired_at is null;
+$$;
+
+-- The people of a school a school kind is for, by role and by how much of
+-- the school each hears (notification_scopes): all, mine (their branches
+-- and the students they added: the admin who enrolled a student always
+-- hears about them unless they chose none), or none. Owners default to
+-- all, admins to mine (owner, 2026-11-30: not 50 admins told everything).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.route_audit_event, private.notify_daily
+create or replace function private.notify_school_people(
+  p_school_id uuid,
+  p_branch_id uuid,
+  p_link_id uuid,
+  p_roles public.school_role[]
+)
+returns table (user_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.user_id
+    from public.school_members as m
+    left join public.notification_scopes as sc
+      on sc.user_id = m.user_id and sc.school_id = p_school_id
+   where m.school_id = p_school_id
+     and m.role = any (p_roles)
+     and case coalesce(sc.scope, case when m.role = 'owner' then 'all' else 'mine' end)
+           when 'none' then false
+           when 'all' then true
+           else m.role = 'owner'
+                or p_branch_id is null
+                or exists (select 1 from public.school_member_branches as mb
+                            where mb.member_id = m.id and mb.branch_id = p_branch_id)
+                or (p_link_id is not null and exists (
+                      select 1 from public.school_student_links as l
+                       where l.id = p_link_id and l.added_by = m.user_id))
+         end;
+$$;
+
+-- Tells one person one thing, if their preferences want it: a row (hidden
+-- from the bell when only its email is on), and a live message on their own
+-- topic. Never the person who did it. The same dedupe key twice is one
+-- notification (a job run twice); a class added at once is one, counted.
+-- Returns the notification, or null when nothing was made.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; only other functions call it)
+-- Callers: private.route_audit_event, private.notify_daily
+create or replace function private.notify(
+  p_recipient uuid,
+  p_kind text,
+  p_school_id uuid,
+  p_params jsonb,
+  p_path text,
+  p_dedupe text,
+  p_actor uuid default null,
+  p_event uuid default null,
+  p_link uuid default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_in_app boolean;
+  v_email boolean;
+  v_id uuid;
+  v_new boolean := true;
+begin
+  if p_recipient is null or p_recipient is not distinct from p_actor then
+    return null;
+  end if;
+  select s.in_app, s.email into v_in_app, v_email
+    from private.notification_switches(p_recipient, p_kind, p_school_id) as s;
+  if not coalesce(v_in_app, false) and not coalesce(v_email, false) then
+    return null;
+  end if;
+
+  if p_dedupe like 'bulk:%' then
+    -- A class added at once: one notification, its count going up.
+    insert into public.notifications as n
+      (recipient_id, kind, school_id, actor_id, audit_event_id, student_link_id,
+       params, path, dedupe_key, email_state, archived_at)
+    values (p_recipient, p_kind, p_school_id, p_actor, p_event, p_link,
+            coalesce(p_params, '{}'::jsonb) || jsonb_build_object('count', 1), p_path, p_dedupe,
+            case when v_email then 'queued' else 'none' end,
+            case when v_in_app then null else clock_timestamp() end)
+    on conflict (recipient_id, dedupe_key) do update
+      set params = n.params || jsonb_build_object('count', coalesce((n.params ->> 'count')::integer, 1) + 1)
+    -- xmax 0: a new row (the first of the class), not the count going up.
+    returning n.id, (n.xmax = 0) into v_id, v_new;
+  else
+    insert into public.notifications
+      (recipient_id, kind, school_id, actor_id, audit_event_id, student_link_id,
+       params, path, dedupe_key, email_state, archived_at)
+    values (p_recipient, p_kind, p_school_id, p_actor, p_event, p_link,
+            coalesce(p_params, '{}'::jsonb), p_path, p_dedupe,
+            case when v_email then 'queued' else 'none' end,
+            case when v_in_app then null else clock_timestamp() end)
+    on conflict (recipient_id, dedupe_key) do nothing
+    returning id into v_id;
+  end if;
+
+  -- By email: into the queue the Edge Function sends from. A missing queue
+  -- (not set up yet) never stops the change that caused it.
+  if v_id is not null and v_email and v_new then
+    begin
+      perform pgmq.send('notification_emails', jsonb_build_object('notification_id', v_id));
+    exception when others then
+      raise warning '[notify] email queue: % (sqlstate %)', sqlerrm, sqlstate;
+    end;
+  end if;
+
+  if v_id is not null and v_in_app then
+    -- Live, to their own private topic: just enough for the bell to read
+    -- again. A broken realtime never stops the change that caused it.
+    begin
+      execute 'select realtime.send($1, $2, $3, $4)'
+        using jsonb_build_object('id', v_id, 'kind', p_kind, 'school_id', p_school_id),
+              'notification', 'user:' || p_recipient::text, true;
+    exception when others then
+      raise warning '[notify] realtime: % (sqlstate %)', sqlerrm, sqlstate;
+    end;
+  end if;
+  return v_id;
+end;
+$$;
+
+-- DriveRush staff (su and admins), for staff kinds.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.route_audit_event
+create or replace function private.staff_people()
+returns table (user_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select distinct r.user_id from public.user_roles as r
+   where r.role in ('driverush_su', 'driverush_admin');
+$$;
+
+-- A person's name for the words: their name, else their email.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.route_audit_event, private.notify_daily
+create or replace function private.person_name(p_user uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(nullif(btrim(p.full_name), ''), u.email::text)
+    from auth.users as u
+    left join public.profiles as p on p.id = u.id
+   where u.id = p_user;
+$$;
+
+-- Routes one audit event to the people it concerns (an AFTER INSERT
+-- trigger on school_audit_events, in the same transaction as the change).
+-- Who hears what is in docs/notifications.md; the actor is never told of
+-- their own doing.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on school_audit_events
+create or replace function private.route_audit_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_school text;
+  v_link public.school_student_links;
+  v_student text;
+  v_branch text;
+  v_actor text;
+  v_subject text;
+  v_params jsonb;
+  -- What a learner (or someone invited onto a team) is told: never who in
+  -- the school did it, whose name may be their email (owner, 2026-12-01).
+  v_learner_params jsonb;
+  v_base text := '/school/' || new.school_id::text;
+  v_dedupe text := 'ev:' || new.id::text;
+  v_kind text;
+  v_learner uuid;
+  v_school_people public.school_role[] := array['owner', 'admin']::public.school_role[];
+begin
+  select s.name into v_school from public.schools as s where s.id = new.school_id;
+  if new.student_link_id is not null then
+    select * into v_link from public.school_student_links where id = new.student_link_id;
+    v_student := coalesce(private.person_name(v_link.user_id), v_link.email::text);
+  end if;
+  select b.name into v_branch from public.school_branches as b where b.id = new.branch_id;
+  v_actor := case when new.actor_role = 'staff' then 'DriveRush'
+                  else private.person_name(new.actor_id) end;
+  v_subject := coalesce(private.person_name(new.subject_user_id), new.detail ->> 'email');
+  v_params := jsonb_strip_nulls(jsonb_build_object(
+    'school', v_school, 'student', v_student, 'branch', v_branch, 'actor', v_actor,
+    'admin', v_subject, 'ends', new.detail ->> 'ends_at',
+    'price', (new.detail ->> 'price_kes')::integer, 'role', new.detail ->> 'role'));
+  v_learner_params := v_params - 'actor';
+
+  case new.action
+    when 'student_invited' then
+      perform private.notify(p.user_id, 'student_invited', new.school_id, v_params,
+                             v_base || '/students?tab=manage',
+                             coalesce('bulk:' || (new.detail ->> 'bulk'), v_dedupe),
+                             new.actor_id, new.id, new.student_link_id)
+         from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
+      -- A learner who already has an account with that email hears in the
+      -- app too (they get the invite email in any case).
+      select u.id into v_learner from auth.users as u
+       where u.email::extensions.citext = v_link.email and u.email_confirmed_at is not null;
+      perform private.notify(v_learner, 'school_invited_you', null, v_learner_params,
+                             '/account/schools', 'invite:' || new.student_link_id::text,
+                             null, new.id, new.student_link_id);
+    when 'learner_joined', 'pass_renewed' then
+      v_kind := case when new.action = 'pass_renewed' then 'pass_renewed'
+                     when new.detail ->> 'source' = 'school_code' then 'learner_self_joined'
+                     else 'learner_joined' end;
+      perform private.notify(p.user_id, v_kind, new.school_id, v_params,
+                             v_base || '/students/' || new.student_link_id::text, v_dedupe,
+                             new.actor_id, new.id, new.student_link_id)
+         from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
+      perform private.notify(new.subject_user_id, 'pass_started', null, v_learner_params,
+                             '/model-town-board/levels', v_dedupe, null, new.id, new.student_link_id);
+    when 'student_moved' then
+      perform private.notify(p.user_id, 'student_moved', new.school_id, v_params,
+                             v_base || '/students/' || new.student_link_id::text, v_dedupe,
+                             new.actor_id, new.id, new.student_link_id)
+         from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
+      perform private.notify(new.subject_user_id, 'moved_branch', null, v_learner_params,
+                             '/account/schools', v_dedupe, null, new.id, new.student_link_id);
+    when 'student_released' then
+      perform private.notify(p.user_id, 'student_released', new.school_id, v_params,
+                             v_base || '/students?tab=manage', v_dedupe,
+                             new.actor_id, new.id, new.student_link_id)
+         from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
+      perform private.notify(new.subject_user_id, 'released_by_school', null, v_learner_params,
+                             '/account/schools', v_dedupe, null, new.id, new.student_link_id);
+    when 'learner_left' then
+      perform private.notify(p.user_id, 'learner_left', new.school_id, v_params,
+                             v_base || '/students?tab=manage', v_dedupe,
+                             new.actor_id, new.id, new.student_link_id)
+         from private.notify_school_people(new.school_id, new.branch_id, new.student_link_id, v_school_people) as p;
+    when 'admin_invited' then
+      -- Someone with an account sees the invite on the bell too.
+      select u.id into v_learner from auth.users as u
+       where u.email::text = new.detail ->> 'email' and u.email_confirmed_at is not null;
+      perform private.notify(v_learner, 'team_invite', null,
+                             v_learner_params || jsonb_build_object('role', 'admin'),
+                             '/school?all', v_dedupe, null, new.id);
+    when 'admin_joined', 'admin_declined', 'admin_left' then
+      perform private.notify(p.user_id, new.action::text, new.school_id, v_params,
+                             v_base || '/team', v_dedupe, new.actor_id, new.id)
+         from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
+    when 'owner_changed' then
+      perform private.notify(s.user_id, 'school_handed_over', new.school_id, v_params,
+                             '/console/schools/' || new.school_id::text, v_dedupe, new.actor_id, new.id)
+         from private.staff_people() as s;
+    when 'bank_sent' then
+      perform private.notify(s.user_id, 'bank_to_check', new.school_id, v_params,
+                             '/console/payments', v_dedupe, new.actor_id, new.id)
+         from private.staff_people() as s;
+    when 'bank_reviewed' then
+      perform private.notify(p.user_id,
+                             case when (new.detail ->> 'approved')::boolean then 'bank_approved' else 'bank_refused' end,
+                             new.school_id, v_params, v_base || '/passes', v_dedupe, new.actor_id, new.id)
+         from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
+    when 'price_changed' then
+      perform private.notify(p.user_id, 'price_changed', new.school_id, v_params,
+                             v_base || '/passes', v_dedupe, new.actor_id, new.id)
+         from private.notify_school_people(new.school_id, null, null, array['admin']::public.school_role[]) as p;
+    when 'branch_created', 'branch_updated' then
+      perform private.notify(p.user_id, 'branch_changed', new.school_id, v_params,
+                             v_base || '/branches', v_dedupe, new.actor_id, new.id)
+         from private.notify_school_people(new.school_id, null, null, array['admin']::public.school_role[]) as p;
+    else
+      null;
+  end case;
+  return null;
+end;
+$$;
+
+create trigger school_audit_events_notify
+  after insert on public.school_audit_events
+  for each row execute function private.route_audit_event();
+
+-- ── Reads and settings for the signed-in person ─────────────────────────
+
+-- The caller's notifications for the bell and the centre, newest first:
+-- one school's, or all (p_school_id null), unread only if asked, a page
+-- before a time (p_before) at most 50.
+--
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own rows)
+-- Callers: the bell, /account/notifications (session)
+create or replace function private.my_notifications(
+  p_school_id uuid default null,
+  p_unread_only boolean default false,
+  p_before timestamptz default null,
+  p_limit integer default 20
+)
+returns table (
+  id uuid,
+  kind text,
+  school_id uuid,
+  school_name text,
+  params jsonb,
+  path text,
+  created_at timestamptz,
+  read_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select n.id, n.kind, n.school_id, s.name, n.params, n.path, n.created_at, n.read_at
+    from public.notifications as n
+    left join public.schools as s on s.id = n.school_id
+   where n.recipient_id = auth.uid()
+     and n.archived_at is null
+     and (p_school_id is null or n.school_id = p_school_id)
+     and (not coalesce(p_unread_only, false) or n.read_at is null)
+     and (p_before is null or n.created_at < p_before)
+   order by n.created_at desc
+   limit least(greatest(coalesce(p_limit, 20), 1), 50);
+$$;
+
+-- How many unread the caller has, per school (null: their own, not a
+-- school's), for the bells and the switcher.
+--
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own rows)
+-- Callers: the bells, the school switcher (session)
+create or replace function private.my_unread_counts()
+returns table (school_id uuid, unread integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select n.school_id, count(*)::integer
+    from public.notifications as n
+   where n.recipient_id = auth.uid() and n.read_at is null and n.archived_at is null
+   group by n.school_id;
+$$;
+
+-- Marks the caller's notifications read: these ids, or all (in one school,
+-- or everywhere). Only ever the caller's own. Returns how many.
+--
+-- Access:  authenticated (anyone signed in; acts on the caller's rows)
+-- Guard:   self (recipient_id = auth.uid())
+-- Callers: the bell, /account/notifications (session)
+create or replace function private.mark_notifications_read(
+  p_ids uuid[] default null,
+  p_school_id uuid default null
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  update public.notifications as n
+     set read_at = clock_timestamp()
+   where n.recipient_id = auth.uid()
+     and n.read_at is null
+     and (p_ids is null or n.id = any (p_ids))
+     and (p_school_id is null or n.school_id = p_school_id);
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+-- What the caller may switch, with each switch as it is now: every kind
+-- for them (school kinds only if they run a school, staff kinds only for
+-- staff), everywhere and for each school they run.
+--
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own preferences)
+-- Callers: /account/notifications/settings (session)
+create or replace function private.my_notification_settings()
+returns table (
+  kind text,
+  audience text,
+  category text,
+  label text,
+  description text,
+  school_id uuid,
+  in_app boolean,
+  email boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with places as (
+    -- Everywhere, and each school they run (for school kinds).
+    select null::uuid as school_id
+    union all
+    select m.school_id from public.school_members as m where m.user_id = auth.uid()
+  )
+  select k.key, k.audience, k.category, k.label, k.description, pl.school_id, s.in_app, s.email
+    from public.notification_kinds as k
+    cross join places as pl
+    cross join lateral private.notification_switches(auth.uid(), k.key, pl.school_id) as s
+   where k.retired_at is null
+     and auth.uid() is not null
+     and case k.audience
+           when 'school' then pl.school_id is not null
+             and exists (select 1 from public.school_members as m
+                          where m.user_id = auth.uid() and m.school_id = pl.school_id
+                            and m.role = any (k.roles))
+           when 'staff' then pl.school_id is null and private.is_staff()
+           else pl.school_id is null
+         end
+   order by k.audience, k.category, k.key, pl.school_id nulls first;
+$$;
+
+-- Sets the caller's switches for a kind, everywhere (p_school_id null) or
+-- for one school they run.
+--
+-- Access:  authenticated (anyone signed in; acts on the caller's own row)
+-- Guard:   self (their own preference; a school's only if they run it)
+-- Callers: /account/notifications/settings (session)
+create or replace function private.set_notification_preference(
+  p_kind text,
+  p_school_id uuid,
+  p_in_app boolean,
+  p_email boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.notification_kinds where key = p_kind and retired_at is null) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if p_school_id is not null and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  insert into public.notification_preferences (user_id, kind, school_id, in_app, email, updated_at)
+  values (auth.uid(), p_kind, p_school_id, coalesce(p_in_app, false), coalesce(p_email, false), now())
+  on conflict (user_id, kind, coalesce(school_id, '00000000-0000-0000-0000-000000000000'::uuid))
+  do update set in_app = excluded.in_app, email = excluded.email, updated_at = now();
+end;
+$$;
+
+-- Sets how much of a school the caller hears: all, mine, or none.
+--
+-- Access:  authenticated (anyone signed in; acts on the caller's own row)
+-- Guard:   self (a school they run)
+-- Callers: /account/notifications/settings (session)
+create or replace function private.set_notification_scope(p_school_id uuid, p_scope text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_scope not in ('all', 'mine', 'none') then
+    raise exception 'bad_scope' using errcode = '22023';
+  end if;
+  insert into public.notification_scopes (user_id, school_id, scope, updated_at)
+  values (auth.uid(), p_school_id, p_scope, now())
+  on conflict (user_id, school_id) do update set scope = excluded.scope, updated_at = now();
+end;
+$$;
+
+-- Public wrappers (security invoker; the private bodies read the caller).
+
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own rows)
+-- Callers: the bell, /account/notifications (session)
+create or replace function public.my_notifications(
+  p_school_id uuid default null,
+  p_unread_only boolean default false,
+  p_before timestamptz default null,
+  p_limit integer default 20
+)
+returns table (
+  id uuid,
+  kind text,
+  school_id uuid,
+  school_name text,
+  params jsonb,
+  path text,
+  created_at timestamptz,
+  read_at timestamptz
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_notifications(p_school_id, p_unread_only, p_before, p_limit);
+$$;
+
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own rows)
+-- Callers: the bells, the school switcher (session)
+create or replace function public.my_unread_counts()
+returns table (school_id uuid, unread integer)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_unread_counts();
+$$;
+
+-- Access:  authenticated (anyone signed in; acts on the caller's rows)
+-- Guard:   self (recipient_id = auth.uid())
+-- Callers: the bell, /account/notifications (session)
+create or replace function public.mark_notifications_read(
+  p_ids uuid[] default null,
+  p_school_id uuid default null
+)
+returns integer
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.mark_notifications_read(p_ids, p_school_id);
+$$;
+
+-- Access:  authenticated (anyone signed in; answers for the caller)
+-- Guard:   self (the caller's own preferences)
+-- Callers: /account/notifications/settings (session)
+create or replace function public.my_notification_settings()
+returns table (
+  kind text,
+  audience text,
+  category text,
+  label text,
+  description text,
+  school_id uuid,
+  in_app boolean,
+  email boolean
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_notification_settings();
+$$;
+
+-- Access:  authenticated (anyone signed in; acts on the caller's own row)
+-- Guard:   self (their own preference; a school's only if they run it)
+-- Callers: /account/notifications/settings (session)
+create or replace function public.set_notification_preference(
+  p_kind text,
+  p_school_id uuid,
+  p_in_app boolean,
+  p_email boolean
+)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.set_notification_preference(p_kind, p_school_id, p_in_app, p_email);
+$$;
+
+-- Access:  authenticated (anyone signed in; acts on the caller's own row)
+-- Guard:   self (a school they run)
+-- Callers: /account/notifications/settings (session)
+create or replace function public.set_notification_scope(p_school_id uuid, p_scope text)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.set_notification_scope(p_school_id, p_scope);
+$$;
+
+revoke all on function private.notification_kinds_sync(jsonb) from public;
+revoke all on function public.sync_notification_kinds(jsonb) from public;
+revoke all on function private.notification_switches(uuid, text, uuid) from public;
+revoke all on function private.notify_school_people(uuid, uuid, uuid, public.school_role[]) from public;
+revoke all on function private.notify(uuid, text, uuid, jsonb, text, text, uuid, uuid, uuid) from public;
+revoke all on function private.staff_people() from public;
+revoke all on function private.person_name(uuid) from public;
+revoke all on function private.route_audit_event() from public;
+revoke all on function private.my_notifications(uuid, boolean, timestamptz, integer) from public;
+revoke all on function private.my_unread_counts() from public;
+revoke all on function private.mark_notifications_read(uuid[], uuid) from public;
+revoke all on function private.my_notification_settings() from public;
+revoke all on function private.set_notification_preference(text, uuid, boolean, boolean) from public;
+revoke all on function private.set_notification_scope(uuid, text) from public;
+revoke all on function public.my_notifications(uuid, boolean, timestamptz, integer) from public;
+revoke all on function public.my_unread_counts() from public;
+revoke all on function public.mark_notifications_read(uuid[], uuid) from public;
+revoke all on function public.my_notification_settings() from public;
+revoke all on function public.set_notification_preference(text, uuid, boolean, boolean) from public;
+revoke all on function public.set_notification_scope(uuid, text) from public;
+grant execute on function private.notification_kinds_sync(jsonb) to service_role;
+grant execute on function public.sync_notification_kinds(jsonb) to service_role;
+grant execute on function private.notification_switches(uuid, text, uuid) to service_role;
+grant execute on function private.notify_school_people(uuid, uuid, uuid, public.school_role[]) to service_role;
+grant execute on function private.notify(uuid, text, uuid, jsonb, text, text, uuid, uuid, uuid) to service_role;
+grant execute on function private.staff_people() to service_role;
+grant execute on function private.person_name(uuid) to service_role;
+grant execute on function private.route_audit_event() to service_role;
+grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer) to service_role;
+grant execute on function private.my_unread_counts() to service_role;
+grant execute on function private.mark_notifications_read(uuid[], uuid) to service_role;
+grant execute on function private.my_notification_settings() to service_role;
+grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to service_role;
+grant execute on function private.set_notification_scope(uuid, text) to service_role;
+grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer) to service_role;
+grant execute on function public.my_unread_counts() to service_role;
+grant execute on function public.mark_notifications_read(uuid[], uuid) to service_role;
+grant execute on function public.my_notification_settings() to service_role;
+grant execute on function public.set_notification_preference(text, uuid, boolean, boolean) to service_role;
+grant execute on function public.set_notification_scope(uuid, text) to service_role;
+
+comment on function private.notification_kinds_sync(jsonb) is
+  'Keeps notification_kinds in step with the code: upserts, retires those taken out (never deletes).';
+comment on function public.sync_notification_kinds(jsonb) is
+  'The deploy''s way in to notification_kinds_sync (service role only).';
+comment on function private.notification_switches(uuid, text, uuid) is
+  'In-app and email for a person and kind: their school switch, else everywhere, else the default.';
+comment on function private.notify_school_people(uuid, uuid, uuid, public.school_role[]) is
+  'The people of a school a school kind reaches, by role and scope (all, mine, none).';
+comment on function private.notify(uuid, text, uuid, jsonb, text, text, uuid, uuid, uuid) is
+  'Tells one person one thing if their preferences want it: a row, and a live message on user:<id>.';
+comment on function private.staff_people() is 'DriveRush su and admins.';
+comment on function private.person_name(uuid) is 'A person''s name, else their email.';
+comment on function private.route_audit_event() is
+  'Routes an audit event to the people it concerns (trigger on school_audit_events).';
+comment on function private.my_notifications(uuid, boolean, timestamptz, integer) is
+  'The caller''s notifications, newest first.';
+comment on function private.my_unread_counts() is 'The caller''s unread, per school.';
+comment on function private.mark_notifications_read(uuid[], uuid) is
+  'Marks the caller''s own notifications read.';
+comment on function private.my_notification_settings() is
+  'Every kind the caller may switch, with its switches now, everywhere and per school.';
+comment on function private.set_notification_preference(text, uuid, boolean, boolean) is
+  'Sets the caller''s in-app and email switches for a kind.';
+comment on function private.set_notification_scope(uuid, text) is
+  'Sets how much of a school the caller hears.';
+comment on function public.my_notifications(uuid, boolean, timestamptz, integer) is 'The caller''s notifications.';
+comment on function public.my_unread_counts() is 'The caller''s unread, per school.';
+comment on function public.mark_notifications_read(uuid[], uuid) is 'Mark the caller''s notifications read.';
+comment on function public.my_notification_settings() is 'The caller''s notification switches.';
+comment on function public.set_notification_preference(text, uuid, boolean, boolean) is 'Set a notification switch.';
+comment on function public.set_notification_scope(uuid, text) is 'Set how much of a school the caller hears.';
+
+-- ── supabase/schemas/notifications/functions/notification_jobs.sql
+-- ===================================================
+-- FUNCTIONS: notification emails and jobs (owner, 2026-11-30)
+-- ===================================================
+-- Emails go out through a queue (pgmq `notification_emails`), sent by the
+-- Edge Function `notification-emails`, which pg_cron wakes every minute
+-- only when the queue holds something (no call, no cost, when it is empty).
+-- The function's address and its secret live in Vault, never in a job's
+-- text. Daily, time brings its own notifications (a pass ending, a student
+-- gone quiet or ready); nightly, old notifications are pruned in batches.
+--
+-- Queues, jobs and secrets are data, not schema: private.setup_jobs()
+-- makes them (idempotent), run by the seeds and the deploy, so `db diff`
+-- never sees them.
+
+-- Sets a secret the jobs read (the Edge Functions' address, the email
+-- function's bearer secret). In Vault, encrypted; replaced if it exists.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: the deploy workflow (scripts/catalog-push.ts), the local seed (local_demo.sql)
+create or replace function private.set_job_secret(p_name text, p_value text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if p_name not in ('functions_url', 'notification_emails_secret') then
+    raise exception 'bad_secret' using errcode = '22023';
+  end if;
+  select id into v_id from vault.secrets where name = p_name;
+  if v_id is null then
+    perform vault.create_secret(p_value, p_name, 'DriveRush jobs');
+  else
+    perform vault.update_secret(v_id, p_value, p_name, 'DriveRush jobs');
+  end if;
+end;
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: the deploy workflow (scripts/catalog-push.ts)
+create or replace function public.set_job_secret(p_name text, p_value text)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.set_job_secret(p_name, p_value);
+$$;
+
+-- Makes the email queue and schedules the jobs, by name, so running it
+-- again changes nothing (cron.schedule replaces a job of the same name).
+-- Times are UTC: 03:00 is six in the morning in Nairobi.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: the seeds, the deploy workflow
+create or replace function private.setup_jobs()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (select 1 from pgmq.list_queues() as q where q.queue_name = 'notification_emails') then
+    perform pgmq.create('notification_emails');
+  end if;
+  perform cron.schedule('notification-emails', '* * * * *', 'select private.kick_notification_emails()');
+  perform cron.schedule('notify-daily', '0 3 * * *', 'select private.notify_daily()');
+  perform cron.schedule('prune-notifications', '30 0 * * *', 'select private.prune_notifications()');
+end;
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: the deploy workflow (scripts/catalog-push.ts)
+create or replace function public.setup_jobs()
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.setup_jobs();
+$$;
+
+-- Every minute (pg_cron): if emails wait, wakes the Edge Function that
+-- sends them, with the secret from Vault. Nothing waiting, nothing called.
+-- Not set up (no secret, a stack without functions): nothing, quietly.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: pg_cron (notification-emails), tests
+create or replace function private.kick_notification_emails()
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_url text;
+  v_secret text;
+begin
+  if not exists (select 1 from pgmq.list_queues() as q where q.queue_name = 'notification_emails')
+     or (select m.queue_length from pgmq.metrics('notification_emails') as m) = 0 then
+    return null;
+  end if;
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'functions_url';
+  select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'notification_emails_secret';
+  if v_url is null or v_secret is null then
+    return null;
+  end if;
+  return net.http_post(
+    url := rtrim(v_url, '/') || '/notification-emails',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || v_secret, 'Content-Type', 'application/json'),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 10000
+  );
+end;
+$$;
+
+-- The Edge Function takes up to p_batch waiting emails (hidden from others
+-- for two minutes while it sends): who to, what kind, the words' params.
+-- A message read five times without being sent is given up (archived, the
+-- notification marked failed), so one bad address never blocks the queue.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function notification-emails (secret key)
+create or replace function private.claim_notification_emails(p_batch integer default 50)
+returns table (
+  msg_id bigint,
+  notification_id uuid,
+  recipient_id uuid,
+  email text,
+  name text,
+  kind text,
+  school_name text,
+  params jsonb,
+  path text
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_msg record;
+  v_id uuid;
+begin
+  for v_msg in
+    select * from pgmq.read('notification_emails', 120, least(greatest(coalesce(p_batch, 50), 1), 100))
+  loop
+    v_id := (v_msg.message ->> 'notification_id')::uuid;
+    if v_msg.read_ct > 5 then
+      perform pgmq.archive('notification_emails', v_msg.msg_id);
+      update public.notifications set email_state = 'failed' where id = v_id;
+      continue;
+    end if;
+    return query
+      select v_msg.msg_id, n.id, n.recipient_id, u.email::text,
+             coalesce(nullif(btrim(p.full_name), ''), split_part(u.email::text, '@', 1)),
+             n.kind, s.name, n.params, n.path
+        from public.notifications as n
+        join auth.users as u on u.id = n.recipient_id
+        left join public.profiles as p on p.id = n.recipient_id
+        left join public.schools as s on s.id = n.school_id
+       where n.id = v_id and n.email_state = 'queued';
+    if not found then
+      -- Gone (pruned, the account deleted) or sent already: nothing to send.
+      perform pgmq.delete('notification_emails', v_msg.msg_id);
+    end if;
+  end loop;
+end;
+$$;
+
+-- The Edge Function says how one went: sent (the message goes) or failed
+-- (it stays, to be tried again until claim gives up on it).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function notification-emails (secret key)
+create or replace function private.ack_notification_email(p_msg_id bigint, p_notification_id uuid, p_state text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_state = 'sent' then
+    update public.notifications set email_state = 'sent' where id = p_notification_id;
+    perform pgmq.delete('notification_emails', p_msg_id);
+  elsif p_state <> 'retry' then
+    raise exception 'bad_state' using errcode = '22023';
+  end if;
+end;
+$$;
+
+-- "Stop these emails" from an email's link: the server checked the signed
+-- token, so this turns that kind's email off for that person, everywhere.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; the app checks the token first)
+-- Callers: /account/notifications/stop (server)
+create or replace function private.stop_notification_email(p_user uuid, p_kind text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_in_app boolean;
+begin
+  if not exists (select 1 from public.notification_kinds where key = p_kind) then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  select s.in_app into v_in_app from private.notification_switches(p_user, p_kind, null) as s;
+  insert into public.notification_preferences (user_id, kind, school_id, in_app, email, updated_at)
+  values (p_user, p_kind, null, coalesce(v_in_app, true), false, now())
+  on conflict (user_id, kind, coalesce(school_id, '00000000-0000-0000-0000-000000000000'::uuid))
+  do update set email = false, updated_at = now();
+  -- A school's own switch would still send it: off there too.
+  update public.notification_preferences
+     set email = false, updated_at = now()
+   where user_id = p_user and kind = p_kind and school_id is not null;
+end;
+$$;
+
+-- What time brings, once a day (06:00 Nairobi): a pass ending in a week and
+-- in a day (the learner; the school a week ahead), a student with a running
+-- pass quiet for a week, a student who became ready. Only rows in today's
+-- window are read (indexed ranges, never the whole history), and the
+-- dedupe key makes a second run a no-op. Returns how many were made.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: pg_cron (notify-daily), tests
+create or replace function private.notify_daily(p_now timestamptz default now())
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer := 0;
+  v_row record;
+  v_day text := private.nairobi_day(p_now)::text;
+  v_inactive integer := (select inactive_days from private.progress_limits());
+begin
+  -- A pass ending in seven days, and in one.
+  for v_row in
+    select s.id, s.user_id, s.ends_at, t.school_id, sc.name as school_name,
+           case when s.ends_at < p_now + interval '2 days' then 1 else 7 end as days_left
+      from public.learner_subscriptions as s
+      join public.learner_tracks as t on t.id = s.track_id
+      left join public.schools as sc on sc.id = t.school_id
+     where s.status = 'active'
+       and ((s.ends_at >= p_now + interval '6 days' and s.ends_at < p_now + interval '7 days')
+         or (s.ends_at >= p_now and s.ends_at < p_now + interval '1 day'))
+       -- Not if another pass carries on after it.
+       and not exists (select 1 from public.learner_subscriptions as later
+                        where later.track_id = s.track_id and later.status = 'active'
+                          and later.starts_at >= s.ends_at - interval '1 minute')
+  loop
+    if private.notify(v_row.user_id, 'pass_ending_soon', null,
+                      jsonb_strip_nulls(jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_at)),
+                      '/pass', 'pass-end:' || v_row.id::text || ':' || v_row.days_left) is not null then
+      v_count := v_count + 1;
+    end if;
+    if v_row.school_id is not null and v_row.days_left = 7 then
+      select count(*)::integer + v_count into v_count
+        from (select private.notify(p.user_id, 'pass_ending_soon_school', v_row.school_id,
+                       jsonb_strip_nulls(jsonb_build_object(
+                         'school', v_row.school_name, 'ends', v_row.ends_at,
+                         'student', private.person_name(v_row.user_id))),
+                       '/school/' || v_row.school_id::text || '/students/' || l.id::text,
+                       'pass-end:' || v_row.id::text || ':school', null, null, l.id) as made
+                from public.school_student_links as l
+                cross join lateral private.notify_school_people(l.school_id, l.branch_id, l.id,
+                                     array['owner', 'admin']::public.school_role[]) as p
+               where l.school_id = v_row.school_id and l.user_id = v_row.user_id and l.status = 'active') as x
+       where x.made is not null;
+    end if;
+  end loop;
+
+  -- Quiet for a week, with a running pass: told once, on the day it crosses.
+  for v_row in
+    select l.id as link_id, l.school_id, l.branch_id, l.user_id, sc.name as school_name
+      from public.learner_track_summary as ts
+      join public.learner_tracks as t on t.id = ts.track_id
+      join public.school_student_links as l
+        on l.school_id = t.school_id and l.user_id = t.user_id and l.status = 'active'
+      join public.schools as sc on sc.id = l.school_id
+     where ts.school_id is not null
+       and ts.last_active_at >= p_now - make_interval(days => v_inactive + 1)
+       and ts.last_active_at < p_now - make_interval(days => v_inactive)
+       and private.track_running(t.id)
+  loop
+    select count(*)::integer + v_count into v_count
+      from private.notify_school_people(v_row.school_id, v_row.branch_id, v_row.link_id,
+                                        array['owner', 'admin']::public.school_role[]) as p
+     where private.notify(p.user_id, 'student_inactive', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'student', private.person_name(v_row.user_id),
+                                'days', v_inactive),
+             '/school/' || v_row.school_id::text || '/students/' || v_row.link_id::text,
+             'inactive:' || v_row.link_id::text || ':' || v_day, null, null, v_row.link_id) is not null;
+  end loop;
+
+  -- Ready for the test since yesterday.
+  for v_row in
+    select l.id as link_id, l.school_id, l.branch_id, l.user_id, sc.name as school_name
+      from public.learner_track_summary as ts
+      join public.learner_tracks as t on t.id = ts.track_id
+      join public.school_student_links as l
+        on l.school_id = t.school_id and l.user_id = t.user_id and l.status = 'active'
+      join public.schools as sc on sc.id = l.school_id
+     where ts.school_id is not null
+       and ts.ready_at >= p_now - interval '1 day' and ts.ready_at < p_now
+  loop
+    select count(*)::integer + v_count into v_count
+      from private.notify_school_people(v_row.school_id, v_row.branch_id, v_row.link_id,
+                                        array['owner', 'admin']::public.school_role[]) as p
+     where private.notify(p.user_id, 'student_ready', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'student', private.person_name(v_row.user_id)),
+             '/school/' || v_row.school_id::text || '/students/' || v_row.link_id::text,
+             'ready:' || v_row.link_id::text) is not null;
+  end loop;
+  return v_count;
+end;
+$$;
+
+-- Nightly: read notifications go after 90 days, unread after 180, in
+-- batches (no long lock, no bloat). Returns how many went.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: pg_cron (prune-notifications), tests
+create or replace function private.prune_notifications(p_now timestamptz default now(), p_batch integer default 5000)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_total integer := 0;
+  v_gone integer;
+begin
+  loop
+    delete from public.notifications
+     where id in (select n.id from public.notifications as n
+                   where (n.read_at is not null and n.created_at < p_now - interval '90 days')
+                      or n.created_at < p_now - interval '180 days'
+                   limit p_batch);
+    get diagnostics v_gone = row_count;
+    v_total := v_total + v_gone;
+    exit when v_gone < p_batch;
+  end loop;
+  return v_total;
+end;
+$$;
+
+-- Public wrappers the Edge Function and the deploy call (service role).
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function notification-emails (secret key)
+create or replace function public.claim_notification_emails(p_batch integer default 50)
+returns table (
+  msg_id bigint,
+  notification_id uuid,
+  recipient_id uuid,
+  email text,
+  name text,
+  kind text,
+  school_name text,
+  params jsonb,
+  path text
+)
+language sql
+security invoker
+set search_path = ''
+as $$
+  select * from private.claim_notification_emails(p_batch);
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: Edge Function notification-emails (secret key)
+create or replace function public.ack_notification_email(p_msg_id bigint, p_notification_id uuid, p_state text)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.ack_notification_email(p_msg_id, p_notification_id, p_state);
+$$;
+
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; the app checks the token first)
+-- Callers: /account/notifications/stop (server, service role)
+create or replace function public.stop_notification_email(p_user uuid, p_kind text)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.stop_notification_email(p_user, p_kind);
+$$;
+
+revoke all on function private.set_job_secret(text, text) from public;
+revoke all on function public.set_job_secret(text, text) from public;
+revoke all on function private.setup_jobs() from public;
+revoke all on function public.setup_jobs() from public;
+revoke all on function private.kick_notification_emails() from public;
+revoke all on function private.claim_notification_emails(integer) from public;
+revoke all on function public.claim_notification_emails(integer) from public;
+revoke all on function private.ack_notification_email(bigint, uuid, text) from public;
+revoke all on function public.ack_notification_email(bigint, uuid, text) from public;
+revoke all on function private.stop_notification_email(uuid, text) from public;
+revoke all on function public.stop_notification_email(uuid, text) from public;
+revoke all on function private.notify_daily(timestamptz) from public;
+revoke all on function private.prune_notifications(timestamptz, integer) from public;
+grant execute on function private.set_job_secret(text, text) to service_role;
+grant execute on function public.set_job_secret(text, text) to service_role;
+grant execute on function private.setup_jobs() to service_role;
+grant execute on function public.setup_jobs() to service_role;
+grant execute on function private.kick_notification_emails() to service_role;
+grant execute on function private.claim_notification_emails(integer) to service_role;
+grant execute on function public.claim_notification_emails(integer) to service_role;
+grant execute on function private.ack_notification_email(bigint, uuid, text) to service_role;
+grant execute on function public.ack_notification_email(bigint, uuid, text) to service_role;
+grant execute on function private.stop_notification_email(uuid, text) to service_role;
+grant execute on function public.stop_notification_email(uuid, text) to service_role;
+grant execute on function private.notify_daily(timestamptz) to service_role;
+grant execute on function private.prune_notifications(timestamptz, integer) to service_role;
+
+comment on function private.set_job_secret(text, text) is 'Sets a jobs secret in Vault (functions_url, notification_emails_secret).';
+comment on function public.set_job_secret(text, text) is 'The deploy''s way in to set_job_secret (service role only).';
+comment on function private.setup_jobs() is 'Makes the email queue and schedules the jobs, idempotently.';
+comment on function public.setup_jobs() is 'The deploy''s way in to setup_jobs (service role only).';
+comment on function private.kick_notification_emails() is 'Wakes the email Edge Function when emails wait (pg_cron, every minute).';
+comment on function private.claim_notification_emails(integer) is 'A batch of waiting emails for the Edge Function; gives up on one read five times.';
+comment on function public.claim_notification_emails(integer) is 'The Edge Function''s way in to claim_notification_emails (service role only).';
+comment on function private.ack_notification_email(bigint, uuid, text) is 'One email sent (gone from the queue) or to retry.';
+comment on function public.ack_notification_email(bigint, uuid, text) is 'The Edge Function''s way in to ack_notification_email (service role only).';
+comment on function private.stop_notification_email(uuid, text) is 'Turns one kind''s email off for a person (from a signed link).';
+comment on function public.stop_notification_email(uuid, text) is 'The server''s way in to stop_notification_email (service role only).';
+comment on function private.notify_daily(timestamptz) is 'Daily notifications: passes ending, students quiet for a week, students ready.';
+comment on function private.prune_notifications(timestamptz, integer) is 'Nightly: read notifications after 90 days, unread after 180, in batches.';
 
 -- ── supabase/schemas/schools/functions/school_members_list.sql
 -- ===================================================
@@ -3925,6 +6350,7 @@ begin
         brand_paint = excluded.brand_paint,
         brand_ink = excluded.brand_ink,
         updated_by = excluded.updated_by;
+  perform private.audit(p_school_id, 'profile_updated');
 end;
 $$;
 
@@ -3959,6 +6385,8 @@ begin
     select logo_mono into v_old from public.school_profiles where school_id = p_school_id for update;
     update public.school_profiles set logo_mono = p_ref, updated_by = p_actor where school_id = p_school_id;
   end if;
+  perform private.audit(p_school_id, 'logo_changed', p_actor => p_actor,
+                        p_detail => jsonb_build_object('kind', p_kind));
   if v_old ->> 'path' is distinct from p_ref ->> 'path' then
     return v_old ->> 'path';
   end if;
@@ -3996,6 +6424,8 @@ begin
          phone = nullif(btrim(p_phone), ''),
          hours = p_hours
    where id = p_branch_id;
+  perform private.audit(v_school_id, 'branch_updated', p_branch_id,
+                        p_detail => jsonb_build_object('details', true));
 end;
 $$;
 
@@ -4232,6 +6662,8 @@ begin
   update public.school_liveries
      set status = 'live', published_at = coalesce(published_at, now())
    where id = p_livery_id;
+  perform private.audit(v_school_id, 'livery_published',
+                        p_detail => jsonb_build_object('livery_id', p_livery_id));
 end;
 $$;
 
@@ -4507,10 +6939,11 @@ begin
   if v_open.id is not null then
     perform private.invite_resend(v_open.last_sent_at, v_open.sent_count);
     update public.school_student_links
-       set expires_at = now() + interval '30 days',
+       set expires_at = now() + private.invite_lifetime(),
            sent_count = sent_count + 1,
            last_sent_at = now()
      where id = v_open.id;
+    perform private.audit(v_branch.school_id, 'invite_resent', v_open.branch_id, v_open.id);
     return v_open.id;
   end if;
 
@@ -4527,9 +6960,13 @@ begin
   -- 2026-11-28/30): the learner says yes by paying before the school sees
   -- their progress, and the school is never told whether an email has an
   -- account (no user_id until the learner pays).
-  insert into public.school_student_links (school_id, branch_id, email, added_by)
-  values (v_branch.school_id, p_branch_id, v_email, auth.uid())
+  -- Added in a class at once (school_add_students sets the batch) or alone.
+  insert into public.school_student_links (school_id, branch_id, email, added_by, source)
+  values (v_branch.school_id, p_branch_id, v_email, auth.uid(),
+          case when coalesce(current_setting('driverush.audit_bulk', true), '') <> ''
+               then 'bulk'::public.enrolment_source else 'invite' end)
   returning id into v_link_id;
+  perform private.audit(v_branch.school_id, 'student_invited', p_branch_id, v_link_id);
 
   return v_link_id;
 end;
@@ -4548,13 +6985,15 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_branch_id uuid;
+  v_link public.school_student_links;
 begin
-  select branch_id into v_branch_id from public.school_student_links where id = p_link_id;
-  if v_branch_id is null or not private.can_manage_branch(v_branch_id) then
+  select * into v_link from public.school_student_links where id = p_link_id;
+  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.end_link(p_link_id, 'released');
+  perform private.audit(v_link.school_id, 'student_released', v_link.branch_id, p_link_id,
+                        p_subject_user_id => v_link.user_id);
 end;
 $$;
 
@@ -4570,10 +7009,10 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_branch_id uuid;
+  v_link public.school_student_links;
 begin
-  select branch_id into v_branch_id from public.school_student_links where id = p_link_id;
-  if v_branch_id is null or not private.can_manage_branch(v_branch_id) then
+  select * into v_link from public.school_student_links where id = p_link_id;
+  if v_link.id is null or not private.can_manage_branch(v_link.branch_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   update public.school_student_links
@@ -4582,6 +7021,7 @@ begin
   if not found then
     raise exception 'not_pending' using errcode = 'P0001';
   end if;
+  perform private.audit(v_link.school_id, 'invite_withdrawn', v_link.branch_id, p_link_id);
 end;
 $$;
 
@@ -4616,6 +7056,9 @@ begin
   if not found then
     raise exception 'not_open' using errcode = 'P0001';
   end if;
+  perform private.audit(v_link.school_id, 'student_moved', p_branch_id, p_link_id,
+                        p_subject_user_id => v_link.user_id,
+                        p_detail => jsonb_build_object('from_branch_id', v_link.branch_id, 'to_branch_id', p_branch_id));
 end;
 $$;
 
@@ -4706,9 +7149,8 @@ comment on function public.school_move_student_branch(uuid, uuid) is
 -- FUNCTIONS: invites lapse, and are sent again within limits
 -- ===================================================
 -- Owner, 2026-11-26. A student's pending link and an owner or admin invite
--- lapse 30 days after they were last sent: they stay pending, but nothing
--- matches, joins or counts them (match_pending_invites, the learner's choice,
--- the 50-admin count, the console). Sending one again renews it for 30 days.
+-- lapse 7 days after they were last sent (private.invite_lifetime): they stay pending, but no one
+-- can accept them and nothing counts them (the 50-admin count, the console). Sending one again renews it for 7 days.
 -- Each is sent at most 5 times, at least 10 minutes apart, so a school cannot
 -- flood an inbox; after 5, withdraw it and add the person again.
 
@@ -4734,7 +7176,7 @@ begin
 end;
 $$;
 
--- Sends a student's invite again: renews it for 30 days and returns what the
+-- Sends a student's invite again: renews it for 7 days and returns what the
 -- email needs. Only a link still waiting.
 --
 -- Access:  authenticated (school owner or admin of the link's branch, never DriveRush staff)
@@ -4758,10 +7200,11 @@ begin
   end if;
   perform private.invite_resend(v_link.last_sent_at, v_link.sent_count);
   update public.school_student_links
-     set expires_at = now() + interval '30 days',
+     set expires_at = now() + private.invite_lifetime(),
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_link_id;
+  perform private.audit(v_link.school_id, 'invite_resent', v_link.branch_id, p_link_id);
   return query
     select v_link.email::text, b.name, s.name
       from public.school_branches as b
@@ -4770,25 +7213,22 @@ begin
 end;
 $$;
 
--- Sends an owner or admin invite again: renews it for 30 days and returns
+-- Sends an owner or admin invite again: renews it for 7 days and returns
 -- what the email needs. A school's owner may re-send admin invites; an owner
--- invite (a hand-over) is DriveRush staff's. If the email has a confirmed
--- account by now (they signed up after the invite lapsed, so nothing took it
--- up), they join at once and `joined` says so: the email says "added".
+-- invite (a hand-over) is DriveRush staff's. Sending it again never joins
+-- anyone: the person accepts it themselves (owner, 2026-11-30).
 --
 -- Access:  authenticated (school owner for admin invites, or DriveRush staff)
 -- Guard:   admin (private.can_manage_school; owner invites private.is_staff)
 -- Callers: school dashboard (session), console (session)
 create or replace function private.school_resend_member_invite(p_invite_id uuid)
-returns table (email text, role public.school_role, branch_ids uuid[], school_name text, joined boolean)
+returns table (email text, role public.school_role, branch_ids uuid[], school_name text)
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   v_invite public.school_member_invites;
-  v_user_id uuid;
-  v_joined boolean := false;
 begin
   select * into v_invite from public.school_member_invites where id = p_invite_id for update;
   if v_invite.id is null
@@ -4805,16 +7245,12 @@ begin
     perform private.assert_admin_room(v_invite.school_id);
   end if;
   update public.school_member_invites
-     set expires_at = now() + interval '30 days',
+     set expires_at = now() + private.invite_lifetime(),
          sent_count = sent_count + 1,
          last_sent_at = now()
    where id = p_invite_id;
-  v_user_id := private.confirmed_user_id(v_invite.email);
-  if v_user_id is not null then
-    v_joined := private.accept_member_invites(v_user_id, p_invite_id) > 0;
-  end if;
   return query
-    select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name, v_joined
+    select v_invite.email::text, v_invite.role, v_invite.branch_ids, s.name
       from public.schools as s
      where s.id = v_invite.school_id;
 end;
@@ -4836,7 +7272,7 @@ $$;
 -- Guard:   admin (the private body checks private.can_manage_school)
 -- Callers: school dashboard (session), console (session)
 create or replace function public.school_resend_member_invite(p_invite_id uuid)
-returns table (email text, role public.school_role, branch_ids uuid[], school_name text, joined boolean)
+returns table (email text, role public.school_role, branch_ids uuid[], school_name text)
 language sql
 security invoker
 set search_path = ''
@@ -4858,13 +7294,13 @@ grant execute on function public.school_resend_member_invite(uuid) to service_ro
 comment on function private.invite_resend(timestamptz, integer) is
   'Refuses an invite send under 10 minutes after the last one (resend_too_soon) or past 5 (resend_limit).';
 comment on function private.school_resend_student_invite(uuid) is
-  'School team: sends a waiting student invite again (renewed 30 days), within the limits.';
+  'School team: sends a waiting student invite again (renewed for 7 days), within the limits.';
 comment on function public.school_resend_student_invite(uuid) is
-  'School team: sends a waiting student invite again (renewed 30 days), within the limits.';
+  'School team: sends a waiting student invite again (renewed for 7 days), within the limits.';
 comment on function private.school_resend_member_invite(uuid) is
-  'Owner (admin invites) or staff: sends a waiting member invite again (renewed 30 days), within the limits.';
+  'Owner (admin invites) or staff: sends a waiting member invite again (renewed for 7 days), within the limits.';
 comment on function public.school_resend_member_invite(uuid) is
-  'Owner (admin invites) or staff: sends a waiting member invite again (renewed 30 days), within the limits.';
+  'Owner (admin invites) or staff: sends a waiting member invite again (renewed for 7 days), within the limits.';
 
 -- ── supabase/schemas/students/functions/learner_links.sql
 -- ===================================================
@@ -4919,6 +7355,8 @@ begin
 
   delete from public.school_invite_declines where link_id = p_link_id;
   perform private.activate_link(p_link_id, v_uid);
+  perform private.audit(v_link.school_id, 'learner_rejoined', v_link.branch_id, p_link_id,
+                        p_subject_user_id => v_uid, p_actor_role => 'learner');
 end;
 $$;
 
@@ -5008,7 +7446,7 @@ comment on function public.learner_decline_school_link(uuid) is
 -- Guard:   self (answers for the caller's own email only)
 -- Callers: /api/me/school-invites (learner session), the account schools page
 create or replace function private.my_school_invites()
-returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz)
+returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz, expires_at timestamptz)
 language plpgsql
 stable
 security definer
@@ -5021,7 +7459,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select l.id, s.name, b.name, l.added_at
+    select l.id, s.name, b.name, l.added_at, l.expires_at
       from public.school_student_links as l
       join public.schools as s on s.id = l.school_id and s.status = 'active'
       join public.school_branches as b on b.id = l.branch_id
@@ -5052,6 +7490,9 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.end_link(p_link_id, 'left');
+  perform private.audit(l.school_id, 'learner_left', l.branch_id, l.id,
+                        p_subject_user_id => l.user_id, p_actor_role => 'learner')
+     from public.school_student_links as l where l.id = p_link_id;
 end;
 $$;
 
@@ -5081,6 +7522,10 @@ begin
   if array_length(p_emails, 1) > 200 then
     raise exception 'too_many_emails' using errcode = 'P0001';
   end if;
+  -- One batch (owner, 2026-11-30): each link's source is 'bulk', and each
+  -- student's audit row carries the batch, so a notification can stand for
+  -- the whole class. Local to this transaction.
+  perform set_config('driverush.audit_bulk', gen_random_uuid()::text, true);
   -- In the order they were given, each email once.
   for v_email in
     select x.e
@@ -5103,6 +7548,7 @@ begin
     end;
     return next;
   end loop;
+  perform set_config('driverush.audit_bulk', '', true);
 end;
 $$;
 
@@ -5112,7 +7558,7 @@ $$;
 -- Guard:   self (the private body answers for the caller's own email)
 -- Callers: /api/me/school-invites (learner session)
 create or replace function public.my_school_invites()
-returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz)
+returns table (link_id uuid, school_name text, branch_name text, added_at timestamptz, expires_at timestamptz)
 language sql
 stable
 security invoker
@@ -5689,9 +8135,17 @@ begin
   if v_pay.school_id is not null then
     select u.email::extensions.citext into v_email from auth.users as u where u.id = v_pay.payer_user_id;
 
-    if not exists (select 1 from public.school_student_links
-                    where school_id = v_pay.school_id and user_id = v_pay.payer_user_id
-                      and status = 'active') then
+    select id into v_link_id from public.school_student_links
+     where school_id = v_pay.school_id and user_id = v_pay.payer_user_id
+       and status = 'active';
+    if v_link_id is not null then
+      -- Already enrolled: a renewal (the audit trail says so; owner, 2026-11-30).
+      perform private.audit(v_pay.school_id, 'pass_renewed',
+        (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
+        p_subject_user_id => v_pay.payer_user_id,
+        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end),
+        p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
+    else
       select id into v_link_id from public.school_student_links
        where school_id = v_pay.school_id and email = v_email and status = 'pending'
        for update;
@@ -5705,9 +8159,17 @@ begin
         if v_pay.branch_id is null then
           raise exception 'no_branch' using errcode = 'P0001';
         end if;
-        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at)
-        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now());
+        -- No invite: they found the school and paid on their own (its code).
+        insert into public.school_student_links (school_id, branch_id, email, user_id, status, starts_at, source)
+        values (v_pay.school_id, v_pay.branch_id, v_email, v_pay.payer_user_id, 'active', now(), 'school_code')
+        returning id into v_link_id;
       end if;
+      perform private.audit(v_pay.school_id, 'learner_joined',
+        (select branch_id from public.school_student_links where id = v_link_id), v_link_id,
+        p_subject_user_id => v_pay.payer_user_id,
+        p_detail => jsonb_build_object('payment_id', v_pay.id, 'ends_at', v_end,
+                      'source', (select source from public.school_student_links where id = v_link_id)),
+        p_actor => v_pay.payer_user_id, p_actor_role => 'learner');
     end if;
   end if;
 
@@ -6077,14 +8539,16 @@ begin
   if not found then
     raise exception 'payments_not_set_up' using errcode = 'P0001';
   end if;
+  perform private.audit(p_school_id, 'price_changed',
+                        p_detail => jsonb_build_object('price_kes', p_price_kes));
 end;
 $$;
 
 -- What the school earned: every settled payment through it, newest first.
--- The owner and staff see every branch; an admin only their branches.
+-- Its owner, its admins and staff all see every branch.
 --
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   school (is_school_member or is_staff; rows by can_see_branch)
+-- Guard:   school (is_school_member or is_staff)
 -- Callers: school dashboard (session), console (session)
 create or replace function private.school_earnings(p_school_id uuid, p_branch_id uuid default null)
 returns table (
@@ -6105,13 +8569,12 @@ stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_all boolean;
 begin
+  -- The school's owner, any of its admins (every branch: owner, 2026-11-30),
+  -- or staff.
   if not (private.is_school_member(p_school_id) or private.is_staff()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  v_all := private.is_school_owner(p_school_id) or private.is_staff();
   return query
     select p.id, p.settled_at, u.email::text, p.branch_id, b.name,
            p.amount_kes, p.school_share_kes, p.status, p.driverush_share_kes,
@@ -6124,7 +8587,6 @@ begin
      where p.school_id = p_school_id
        and p.status in ('succeeded', 'refunded')
        and (p_branch_id is null or p.branch_id = p_branch_id)
-       and (v_all or (p.branch_id is not null and private.can_see_branch(p.branch_id)))
      order by p.settled_at desc
      limit 1000;
 end;
@@ -6186,6 +8648,7 @@ begin
         requested_at = excluded.requested_at,
         review_note = null,
         updated_by = excluded.updated_by;
+  perform private.audit(p_school_id, 'bank_sent', p_actor => p_actor);
   return v_replaced;
 end;
 $$;
@@ -6229,6 +8692,8 @@ begin
            reviewed_by = auth.uid(), reviewed_at = now(), review_note = null,
            updated_by = auth.uid()
      where school_id = p_school_id;
+    perform private.audit(p_school_id, 'bank_reviewed',
+                          p_detail => jsonb_build_object('approved', true));
     return v_settings.paystack_subaccount_code;
   end if;
   update public.school_payment_settings
@@ -6238,6 +8703,8 @@ begin
          review_note = coalesce(nullif(btrim(p_note), ''), 'Not approved. Call DriveRush.'),
          updated_by = auth.uid()
    where school_id = p_school_id;
+  perform private.audit(p_school_id, 'bank_reviewed',
+                        p_detail => jsonb_build_object('approved', false));
   return v_settings.pending_subaccount_code;
 end;
 $$;
@@ -6486,7 +8953,7 @@ as $$
 $$;
 
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   school (the private body checks membership; rows by can_see_branch)
+-- Guard:   school (the private body checks membership)
 -- Callers: school dashboard (session), console (session)
 create or replace function public.school_earnings(p_school_id uuid, p_branch_id uuid default null)
 returns table (
@@ -8137,7 +10604,15 @@ comment on function private.backfill_progress_tables() is
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
 -- Callers: private.school_student_progress, private.school_roster, private.school_class_overview, private.school_student_detail
-create or replace function private.school_progress_rows(p_school_id uuid, p_branch_id uuid default null, p_now timestamptz default now())
+create or replace function private.school_progress_rows(
+  p_school_id uuid,
+  p_branch_id uuid default null,
+  p_now timestamptz default now(),
+  -- current, past or all (private.link_is_current): the lists read current.
+  p_when text default 'all',
+  -- One student only (their page), without reading the rest.
+  p_link_id uuid default null
+)
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -8169,7 +10644,9 @@ returns table (
   mock_best_total integer,
   ready boolean,
   test_date date,
-  test_result text
+  test_result text,
+  source public.enrolment_source,
+  added_by_name text
 )
 language sql
 stable
@@ -8195,7 +10672,12 @@ as $$
          coalesce(s.mock_count, 0),
          s.mock_best_clean::integer, s.mock_best_total::integer,
          coalesce(s.readiness, 0) >= (select ready_readiness from private.progress_limits()),
-         os.test_date, os.test_result
+         os.test_date, os.test_result,
+         l.source,
+         -- Who enrolled them (owner, 2026-11-30): a school's own person, by
+         -- name or email; nobody for a learner who came on their own.
+         case when l.added_by is not null
+              then coalesce(nullif(btrim(ap.full_name), ''), au.email::text) end
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -8204,9 +10686,20 @@ as $$
     left join public.catalog_levels as nl on nl.id = s.next_level_id
     left join public.catalog_levels as sl on sl.id = s.stuck_level_id
     left join public.profiles as p on p.id = l.user_id
+    left join public.profiles as ap on ap.id = l.added_by
+    left join auth.users as au on au.id = l.added_by
    where l.school_id = p_school_id
      and l.status = 'active'
-     and (p_branch_id is null or l.branch_id = p_branch_id);
+     and (p_branch_id is null or l.branch_id = p_branch_id)
+     and (p_link_id is null or l.id = p_link_id)
+     -- Spelled out (not a call) so the planner uses the partial index
+     -- school_student_links_current_active_idx; the same rule as
+     -- private.link_is_current for an active link.
+     and case coalesce(p_when, 'all')
+           when 'current' then l.pass_ends_at > p_now - private.past_after()
+           when 'past' then l.pass_ends_at <= p_now - private.past_after()
+           else true
+         end;
 $$;
 
 -- One track in full, for a student's page (the school's) or a learner's
@@ -8301,9 +10794,9 @@ $$;
 -- dashboard frame's list (every student, no paging).
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: school dashboard (session)
-create or replace function private.school_student_progress(p_school_id uuid, p_branch_id uuid default null)
+create or replace function private.school_student_progress(p_school_id uuid, p_branch_id uuid default null, p_when text default 'current')
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -8343,8 +10836,7 @@ begin
          r.pass_ends_at, r.pass_running, r.levels_done, r.levels_total, r.readiness,
          r.signs_mastered, r.streak_days, r.last_active_at, r.total_seconds,
          r.stuck_level_id is not null and r.pass_running, r.ready, r.test_date, r.test_result
-    from private.school_progress_rows(p_school_id, p_branch_id) as r
-   where v_staff or private.can_see_branch(r.branch_id)
+    from private.school_progress_rows(p_school_id, p_branch_id, now(), p_when) as r
    order by r.joined_at desc nulls last;
 end;
 $$;
@@ -8352,11 +10844,13 @@ $$;
 -- One page of a school's students, searched, filtered and sorted, with the
 -- total that matched.
 --   p_filter: all, inactive (no practice for a week), stuck, ready,
---             ending (pass ends within a week), ended
+--             ending (pass ends within a week), ended, self_joined (came
+--             on their own with the school's code), invited (an owner or
+--             admin added them, alone or with a class)
 --   p_sort:   recent (last practised), readiness, name, time
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: the school's Students page, its CSV download, the console's school Students tab (session)
 create or replace function private.school_roster(
   p_school_id uuid,
@@ -8365,7 +10859,9 @@ create or replace function private.school_roster(
   p_filter text default 'all',
   p_sort text default 'recent',
   p_limit integer default 25,
-  p_offset integer default 0
+  p_offset integer default 0,
+  -- current (the default), past or all: private.link_is_current.
+  p_when text default 'current'
 )
 returns table (
   link_id uuid,
@@ -8390,6 +10886,8 @@ returns table (
   ready boolean,
   test_date date,
   test_result text,
+  source public.enrolment_source,
+  added_by_name text,
   total_count bigint
 )
 language plpgsql
@@ -8406,8 +10904,9 @@ begin
   if not v_staff and not private.is_school_member(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended')
-     or coalesce(p_sort, 'recent') not in ('recent', 'readiness', 'name', 'time') then
+  if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended', 'self_joined', 'invited')
+     or coalesce(p_sort, 'recent') not in ('recent', 'readiness', 'name', 'time')
+     or coalesce(p_when, 'current') not in ('current', 'past', 'all') then
     raise exception 'bad_filter' using errcode = '22023';
   end if;
   -- Searched as text: % and _ in a name or address are themselves.
@@ -8416,9 +10915,8 @@ begin
 
   return query
   with rows as (
-    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
-     where (v_staff or private.can_see_branch(r.branch_id))
-       and (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
+    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now, coalesce(p_when, 'current')) as r
+     where (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
        and case coalesce(p_filter, 'all')
              when 'all' then true
              when 'inactive' then r.pass_running and (r.last_active_at is null or r.last_active_at < v_now - v_inactive)
@@ -8426,12 +10924,15 @@ begin
              when 'ready' then r.ready
              when 'ending' then r.pass_running and r.pass_ends_at < v_now + interval '7 days'
              when 'ended' then not r.pass_running
+             when 'self_joined' then r.source = 'school_code'
+             when 'invited' then r.source <> 'school_code'
            end
   )
   select r.link_id, r.branch_id, r.email, r.full_name, r.joined_at, r.pass_ends_at, r.pass_running,
          r.levels_done, r.levels_total, r.readiness, r.next_level_title, r.stuck_level_title,
          r.signs_mastered, r.streak_days, r.practice_days, r.last_active_at, r.total_seconds,
          r.mock_best_clean, r.mock_best_total, r.ready, r.test_date, r.test_result,
+         r.source, r.added_by_name,
          count(*) over ()
     from rows as r
    order by
@@ -8467,9 +10968,8 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   select r.*, b.name as branch_name into v_row
-    from private.school_progress_rows(p_school_id) as r
-    join public.school_branches as b on b.id = r.branch_id
-   where r.link_id = p_link_id and (v_staff or private.can_see_branch(r.branch_id));
+    from private.school_progress_rows(p_school_id, p_link_id => p_link_id) as r
+    join public.school_branches as b on b.id = r.branch_id;
   if v_row.link_id is null then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
@@ -8479,7 +10979,8 @@ begin
       'link_id', v_row.link_id, 'email', v_row.email, 'full_name', v_row.full_name,
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
-      'pass_running', v_row.pass_running),
+      'pass_running', v_row.pass_running,
+      'source', v_row.source, 'added_by_name', v_row.added_by_name),
     'summary', jsonb_build_object(
       'levels_done', v_row.levels_done, 'levels_total', v_row.levels_total,
       'readiness', v_row.readiness, 'ready', v_row.ready,
@@ -8504,7 +11005,7 @@ $$;
 -- week for eight weeks, and up to 20 students who need attention.
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: the school's overview, the console's school page (session)
 create or replace function private.school_class_overview(p_school_id uuid, p_branch_id uuid default null)
 returns jsonb
@@ -8525,8 +11026,7 @@ begin
   end if;
 
   with rows as (
-    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
-     where v_staff or private.can_see_branch(r.branch_id)
+    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now, 'current') as r
   ),
   live as (select * from rows where pass_running),
   week as (
@@ -8602,7 +11102,7 @@ $$;
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
 -- Guard:   admin (the private body checks membership and filters by branch)
 -- Callers: school dashboard (session)
-create or replace function public.school_student_progress(p_school_id uuid, p_branch_id uuid default null)
+create or replace function public.school_student_progress(p_school_id uuid, p_branch_id uuid default null, p_when text default 'current')
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -8630,7 +11130,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.school_student_progress(p_school_id, p_branch_id);
+  select * from private.school_student_progress(p_school_id, p_branch_id, p_when);
 $$;
 
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
@@ -8643,7 +11143,8 @@ create or replace function public.school_roster(
   p_filter text default 'all',
   p_sort text default 'recent',
   p_limit integer default 25,
-  p_offset integer default 0
+  p_offset integer default 0,
+  p_when text default 'current'
 )
 returns table (
   link_id uuid,
@@ -8668,6 +11169,8 @@ returns table (
   ready boolean,
   test_date date,
   test_result text,
+  source public.enrolment_source,
+  added_by_name text,
   total_count bigint
 )
 language sql
@@ -8675,7 +11178,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.school_roster(p_school_id, p_branch_id, p_search, p_filter, p_sort, p_limit, p_offset);
+  select * from private.school_roster(p_school_id, p_branch_id, p_search, p_filter, p_sort, p_limit, p_offset, p_when);
 $$;
 
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
@@ -8704,34 +11207,34 @@ as $$
   select private.school_class_overview(p_school_id, p_branch_id);
 $$;
 
-revoke all on function private.school_progress_rows(uuid, uuid, timestamptz) from public;
+revoke all on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) from public;
 revoke all on function private.track_detail(uuid, uuid, timestamptz, timestamptz) from public;
-revoke all on function private.school_student_progress(uuid, uuid) from public;
-revoke all on function private.school_roster(uuid, uuid, text, text, text, integer, integer) from public;
+revoke all on function private.school_student_progress(uuid, uuid, text) from public;
+revoke all on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function private.school_student_detail(uuid, uuid) from public;
 revoke all on function private.school_class_overview(uuid, uuid) from public;
-revoke all on function public.school_student_progress(uuid, uuid) from public;
-revoke all on function public.school_roster(uuid, uuid, text, text, text, integer, integer) from public;
+revoke all on function public.school_student_progress(uuid, uuid, text) from public;
+revoke all on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function public.school_student_detail(uuid, uuid) from public;
 revoke all on function public.school_class_overview(uuid, uuid) from public;
-grant execute on function private.school_progress_rows(uuid, uuid, timestamptz) to service_role;
+grant execute on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) to service_role;
 grant execute on function private.track_detail(uuid, uuid, timestamptz, timestamptz) to service_role;
 
-comment on function private.school_progress_rows(uuid, uuid, timestamptz) is
+comment on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) is
   'Every enrolled student of a school with their figures (no guard; callers check).';
 comment on function private.track_detail(uuid, uuid, timestamptz, timestamptz) is
   'One track in full: levels by unit, weakest tasks, mistakes by rule, mocks, signs by category, 12 weeks of practice.';
-comment on function private.school_student_progress(uuid, uuid) is
+comment on function private.school_student_progress(uuid, uuid, text) is
   'The enrolled students the caller may see, with their figures (guarded; rows by branch).';
-comment on function private.school_roster(uuid, uuid, text, text, text, integer, integer) is
+comment on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) is
   'A page of a school''s students, searched, filtered and sorted (guarded; rows by branch).';
 comment on function private.school_student_detail(uuid, uuid) is
   'One student''s track in full (guarded; not_found outside the caller''s branches).';
 comment on function private.school_class_overview(uuid, uuid) is
   'The class at a glance (guarded; rows by branch).';
-comment on function public.school_student_progress(uuid, uuid) is
+comment on function public.school_student_progress(uuid, uuid, text) is
   'The enrolled students the caller may see, with their progress figures.';
-comment on function public.school_roster(uuid, uuid, text, text, text, integer, integer) is
+comment on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) is
   'A page of a school''s students: searched, filtered (inactive, stuck, ready, ending, ended), sorted, with the total.';
 comment on function public.school_student_detail(uuid, uuid) is
   'One student''s progress on the school''s track, in full; not_found outside the caller''s branches.';
@@ -9084,6 +11587,10 @@ begin
                    'active_week', count(r.link_id) filter (where r.pass_running and r.last_active_at >= v_now - interval '7 days'),
                    'avg_readiness', coalesce(round(avg(r.readiness) filter (where r.pass_running)), 0),
                    'ready', count(r.link_id) filter (where r.pass_running and r.ready),
+                   -- How they came (owner, 2026-11-30): on their own with the
+                   -- school's code, or invited by its people.
+                   'self_joined', count(r.link_id) filter (where r.pass_running and r.source = 'school_code'),
+                   'invited', count(r.link_id) filter (where r.pass_running and r.source <> 'school_code'),
                    'passes', (select count(*) from public.payments as py
                                where py.school_id = sc.id and py.status = 'succeeded' and py.settled_at >= v_from),
                    'revenue_kes', (select coalesce(sum(py.amount_kes), 0) from public.payments as py
@@ -10346,6 +12853,16 @@ create or replace trigger school_payment_settings_set_updated_at
   before update on public.school_payment_settings
   for each row execute function private.set_updated_at();
 
+-- A pass's end on its school link (students/functions/current_students.sql):
+-- what "current" and "past" students are read by.
+create or replace trigger learner_subscriptions_link_pass_end
+  after insert or update of status, ends_at on public.learner_subscriptions
+  for each row execute function private.on_subscription_link_pass_end();
+
+create or replace trigger school_student_links_pass_end
+  before insert or update of status on public.school_student_links
+  for each row execute function private.on_link_active_pass_end();
+
 -- ── supabase/schemas/progress/triggers/progress_triggers.sql
 -- ===================================================
 -- TRIGGERS: progress
@@ -10620,7 +13137,7 @@ create policy "school_member_branches: staff and members read"
 -- Reads:  DriveRush staff; the school's owner.
 -- Writes: No client: school_add_admin, school_cancel_member_invite (owner),
 --         admin_create_school, admin_hand_over_school (staff);
---         match_pending_invites on confirmation.
+--         school_accept_member_invite when the person says yes.
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_member_invites enable row level security;
 
@@ -10807,8 +13324,9 @@ create policy "school_payment_settings: owner or staff read"
 -- ACCESS: public.school_student_links
 -- ===================================================
 -- Reads:  A learner reads their own links (pending invites included); the
---         school owner reads every link of the school; an admin reads links
---         in their branches; DriveRush staff read all.
+--         school's owner and every admin read every link of the school (an
+--         admin runs every branch, owner 2026-11-30); DriveRush staff read
+--         all.
 -- Writes: No client: school_add_student, school_release_student,
 --         school_cancel_student_invite, school_move_student_branch (school),
 --         learner_accept_school_link, learner_leave_school (learner),
@@ -10816,12 +13334,12 @@ create policy "school_payment_settings: owner or staff read"
 -- Grants: anon: none; authenticated: SELECT
 alter table public.school_student_links enable row level security;
 
-create policy "school_student_links: learner, branch staff or staff read"
+create policy "school_student_links: learner, school or staff read"
   on public.school_student_links for select to authenticated
   using (
     user_id = (select auth.uid())
     or (select private.is_staff())
-    or private.can_see_branch(branch_id)
+    or school_id in (select private.my_school_ids())
   );
 
 -- ===================================================
@@ -10837,6 +13355,62 @@ alter table public.school_invite_declines enable row level security;
 create policy "school_invite_declines: read own or staff"
   on public.school_invite_declines for select to authenticated
   using (user_id = (select auth.uid()) or (select private.is_staff()));
+
+-- ── supabase/schemas/audit/rls/audit_rls.sql
+-- ===================================================
+-- ACCESS: public.school_audit_events
+-- ===================================================
+-- Reads:  The school's owner reads every row of their school; an admin
+--         reads the rows they did themselves; DriveRush staff read all
+--         (owner, 2026-11-30). A student's history and the activity page
+--         go through school_student_history and school_activity.
+-- Writes: No client, ever: private.audit inside the function that made the
+--         change. No update or delete for anyone (append-only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.school_audit_events enable row level security;
+
+create policy "school_audit_events: owner, own actions or staff read"
+  on public.school_audit_events for select to authenticated
+  using (
+    actor_id = (select auth.uid())
+    or (select private.is_staff())
+    or school_id in (select private.my_owned_school_ids())
+  );
+
+-- ── supabase/schemas/notifications/rls/notifications_rls.sql
+-- ===================================================
+-- ACCESS: notifications (owner, 2026-11-30)
+-- ===================================================
+-- notification_kinds:       anyone signed in reads the catalogue (words for
+--                           the preferences page); no client writes.
+-- notifications:            the person told reads their own; no client
+--                           writes (private.notify; marked read through
+--                           mark_notifications_read).
+-- notification_preferences: the person reads their own; writes through
+--                           set_notification_preference.
+-- notification_scopes:      the person reads their own; writes through
+--                           set_notification_scope.
+-- Grants: anon: none; authenticated: SELECT on all four.
+alter table public.notification_kinds enable row level security;
+alter table public.notifications enable row level security;
+alter table public.notification_preferences enable row level security;
+alter table public.notification_scopes enable row level security;
+
+create policy "notification_kinds: signed-in read"
+  on public.notification_kinds for select to authenticated
+  using (true);
+
+create policy "notifications: own read"
+  on public.notifications for select to authenticated
+  using (recipient_id = (select auth.uid()));
+
+create policy "notification_preferences: own read"
+  on public.notification_preferences for select to authenticated
+  using (user_id = (select auth.uid()));
+
+create policy "notification_scopes: own read"
+  on public.notification_scopes for select to authenticated
+  using (user_id = (select auth.uid()));
 
 -- ── supabase/schemas/progress/rls/learner_progress_rls.sql
 -- ===================================================
@@ -11110,8 +13684,9 @@ create or replace trigger school_payment_settings_broadcast
 -- ACCESS: realtime.messages (who hears which topic)
 -- ===================================================
 -- Reads:  school:<id>: that school's owner and admins, and DriveRush staff.
---         console: DriveRush staff. user:<id>: that learner only (their
---         other phones hear that progress was saved). Any other topic: nobody.
+--         console: DriveRush staff. user:<id>: that person only (their
+--         other phones hear that progress was saved; their bell hears a
+--         notification). Any other topic: nobody.
 -- Writes: No client (no INSERT policy): only realtime.send in the database.
 drop policy if exists "realtime.messages: topic-gated read" on realtime.messages;
 
@@ -11172,7 +13747,9 @@ grant execute on function private.is_staff() to authenticated;
 grant execute on function private.is_su() to authenticated;
 grant execute on function private.is_school_owner(uuid) to authenticated;
 grant execute on function private.is_school_member(uuid) to authenticated;
-grant execute on function private.can_see_branch(uuid) to authenticated;
+grant execute on function private.my_school_ids() to authenticated;
+grant execute on function private.my_owned_school_ids() to authenticated;
+grant execute on function private.can_see_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to authenticated;
 grant execute on function private.can_write_progress(uuid, text) to authenticated;
 
@@ -11248,10 +13825,14 @@ grant execute on function public.school_move_student_branch(uuid, uuid) to authe
 grant execute on function private.school_move_student_branch(uuid, uuid) to authenticated;
 grant execute on function public.school_members_list(uuid) to authenticated;
 grant execute on function private.school_members_list(uuid) to authenticated;
-grant execute on function public.school_student_progress(uuid, uuid) to authenticated;
-grant execute on function private.school_student_progress(uuid, uuid) to authenticated;
-grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer) to authenticated;
-grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function public.school_student_progress(uuid, uuid, text) to authenticated;
+grant execute on function private.school_student_progress(uuid, uuid, text) to authenticated;
+grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
+grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
+grant execute on function public.school_invites(uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function private.school_invites(uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function public.school_invite_counts(uuid) to authenticated;
+grant execute on function private.school_invite_counts(uuid) to authenticated;
 grant execute on function public.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;
@@ -11266,6 +13847,33 @@ grant execute on function private.school_resend_student_invite(uuid) to authenti
 grant execute on function public.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_earnings(uuid, uuid) to authenticated;
+-- A person's schools and the invites they accept (owner, 2026-11-30).
+grant execute on function public.my_schools() to authenticated;
+grant execute on function private.my_schools() to authenticated;
+grant execute on function public.my_member_invites() to authenticated;
+grant execute on function private.my_member_invites() to authenticated;
+grant execute on function public.school_accept_member_invite(uuid) to authenticated;
+grant execute on function private.school_accept_member_invite(uuid) to authenticated;
+grant execute on function public.school_decline_member_invite(uuid) to authenticated;
+grant execute on function private.school_decline_member_invite(uuid) to authenticated;
+-- Notifications (owner, 2026-11-30): the caller's own, and their switches.
+grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
+grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
+grant execute on function public.my_unread_counts() to authenticated;
+grant execute on function private.my_unread_counts() to authenticated;
+grant execute on function public.mark_notifications_read(uuid[], uuid) to authenticated;
+grant execute on function private.mark_notifications_read(uuid[], uuid) to authenticated;
+grant execute on function public.my_notification_settings() to authenticated;
+grant execute on function private.my_notification_settings() to authenticated;
+grant execute on function public.set_notification_preference(text, uuid, boolean, boolean) to authenticated;
+grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to authenticated;
+grant execute on function public.set_notification_scope(uuid, text) to authenticated;
+grant execute on function private.set_notification_scope(uuid, text) to authenticated;
+-- The audit trail (owner, 2026-11-30): a student's history, the activity.
+grant execute on function public.school_student_history(uuid, uuid) to authenticated;
+grant execute on function private.school_student_history(uuid, uuid) to authenticated;
+grant execute on function public.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
+grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
 
 -- ── 6. DriveRush console (each checks is_staff or is_su) ────────────────
 grant execute on function public.admin_create_school(text, text, text) to authenticated;
@@ -11403,6 +14011,11 @@ grant select on public.school_members to authenticated;
 grant select on public.school_payment_settings to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
+grant select on public.school_audit_events to authenticated;
+grant select on public.notification_kinds to authenticated;
+grant select on public.notifications to authenticated;
+grant select on public.notification_preferences to authenticated;
+grant select on public.notification_scopes to authenticated;
 grant select on public.school_invite_declines to authenticated;
 grant select on public.school_subscriptions to authenticated;
 grant select on public.schools to authenticated;

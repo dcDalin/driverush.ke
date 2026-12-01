@@ -136,14 +136,16 @@ begin
   if not found then
     raise exception 'payments_not_set_up' using errcode = 'P0001';
   end if;
+  perform private.audit(p_school_id, 'price_changed',
+                        p_detail => jsonb_build_object('price_kes', p_price_kes));
 end;
 $$;
 
 -- What the school earned: every settled payment through it, newest first.
--- The owner and staff see every branch; an admin only their branches.
+-- Its owner, its admins and staff all see every branch.
 --
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   school (is_school_member or is_staff; rows by can_see_branch)
+-- Guard:   school (is_school_member or is_staff)
 -- Callers: school dashboard (session), console (session)
 create or replace function private.school_earnings(p_school_id uuid, p_branch_id uuid default null)
 returns table (
@@ -164,13 +166,12 @@ stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_all boolean;
 begin
+  -- The school's owner, any of its admins (every branch: owner, 2026-11-30),
+  -- or staff.
   if not (private.is_school_member(p_school_id) or private.is_staff()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  v_all := private.is_school_owner(p_school_id) or private.is_staff();
   return query
     select p.id, p.settled_at, u.email::text, p.branch_id, b.name,
            p.amount_kes, p.school_share_kes, p.status, p.driverush_share_kes,
@@ -183,7 +184,6 @@ begin
      where p.school_id = p_school_id
        and p.status in ('succeeded', 'refunded')
        and (p_branch_id is null or p.branch_id = p_branch_id)
-       and (v_all or (p.branch_id is not null and private.can_see_branch(p.branch_id)))
      order by p.settled_at desc
      limit 1000;
 end;
@@ -245,6 +245,7 @@ begin
         requested_at = excluded.requested_at,
         review_note = null,
         updated_by = excluded.updated_by;
+  perform private.audit(p_school_id, 'bank_sent', p_actor => p_actor);
   return v_replaced;
 end;
 $$;
@@ -288,6 +289,8 @@ begin
            reviewed_by = auth.uid(), reviewed_at = now(), review_note = null,
            updated_by = auth.uid()
      where school_id = p_school_id;
+    perform private.audit(p_school_id, 'bank_reviewed',
+                          p_detail => jsonb_build_object('approved', true));
     return v_settings.paystack_subaccount_code;
   end if;
   update public.school_payment_settings
@@ -297,6 +300,8 @@ begin
          review_note = coalesce(nullif(btrim(p_note), ''), 'Not approved. Call DriveRush.'),
          updated_by = auth.uid()
    where school_id = p_school_id;
+  perform private.audit(p_school_id, 'bank_reviewed',
+                        p_detail => jsonb_build_object('approved', false));
   return v_settings.pending_subaccount_code;
 end;
 $$;
@@ -545,7 +550,7 @@ as $$
 $$;
 
 -- Access:  authenticated (school owner, branch admin or DriveRush staff)
--- Guard:   school (the private body checks membership; rows by can_see_branch)
+-- Guard:   school (the private body checks membership)
 -- Callers: school dashboard (session), console (session)
 create or replace function public.school_earnings(p_school_id uuid, p_branch_id uuid default null)
 returns table (

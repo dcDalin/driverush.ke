@@ -91,13 +91,13 @@ test("su makes a new staff member, who sets a school up and hands it over", asyn
   );
   const toOwner = await latestEmail(
     ownerEmail,
-    /You now run Persona Set Up School/,
+    /Run Persona Set Up School on DriveRush/,
     since,
   );
   expect(toOwner.text).toContain("1 branch");
   await latestEmail(
     adminEmail,
-    /You are an admin of Persona Set Up School/,
+    /Persona Set Up School invites you to be an admin/,
     since,
   );
 });

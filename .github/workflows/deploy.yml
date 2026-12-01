@@ -8,8 +8,10 @@
 #   1. `supabase db push`: the migrations not yet run (never the seeds);
 #   2. `supabase config push`: Auth, the API and storage from config.toml,
 #      with the hosted overrides in supabase/remotes.toml;
-#   2b. the course catalog (supabase/catalog/catalog.json, scripts/catalog-push.ts):
-#      levels, tasks and signs are data, loaded here, never a migration;
+#   2b. the Edge Function `notification-emails` and its secrets;
+#   2c. the course catalog and notification kinds (supabase/catalog/,
+#      scripts/catalog-push.ts): data, loaded here, never a migration; then
+#      the database jobs (pg_cron) with their Vault secrets;
 #   3. the site: built here with the environment's Vercel settings and
 #      deployed with the Vercel CLI (Vercel's own Git deploys are off for
 #      these two branches in vercel.json).
@@ -56,6 +58,14 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      # The notification emails (owner, 2026-11-30): the bearer secret pg_cron
+      # sends the Edge Function, and the key that signs "Stop these emails"
+      # links (the site needs the same EMAIL_TOKEN_SECRET in Vercel).
+      NOTIFICATION_EMAILS_SECRET: ${{ secrets.NOTIFICATION_EMAILS_SECRET }}
+      EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+      SITE_URL: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'https://driverush.ke' || 'https://staging.driverush.ke' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,7 +82,8 @@ jobs:
           missing=""
           for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF \
                       SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY \
-                      VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+                      VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID \
+                      NOTIFICATION_EMAILS_SECRET EMAIL_TOKEN_SECRET RESEND_API_KEY; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -107,8 +118,26 @@ jobs:
           GOOGLE_OAUTH_SECRET: ${{ secrets.GOOGLE_OAUTH_SECRET }}
         run: npx supabase config push --yes
 
-      # ── 2b. The course catalog ───────────────────────────────────────
-      - name: Load the course catalog
+      # ── 2b. The notification emails' Edge Function ───────────────────
+      - name: Edge Function secrets
+        run: |
+          printf '%s\n' \
+            "NOTIFICATION_EMAILS_SECRET=$NOTIFICATION_EMAILS_SECRET" \
+            "EMAIL_TOKEN_SECRET=$EMAIL_TOKEN_SECRET" \
+            "RESEND_API_KEY=$RESEND_API_KEY" \
+            "EMAIL_FROM=${EMAIL_FROM:-DriveRush <hello@driverush.ke>}" \
+            "SITE_URL=$SITE_URL" > "$RUNNER_TEMP/functions.env"
+          npx supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$RUNNER_TEMP/functions.env"
+          rm -f "$RUNNER_TEMP/functions.env"
+      - name: Deploy the Edge Function
+        run: >-
+          npx supabase functions deploy notification-emails
+          --project-ref "$SUPABASE_PROJECT_REF"
+          --import-map supabase/functions/deno.json
+          --use-api
+
+      # ── 2c. Data: the catalog, notification kinds, the database jobs ─
+      - name: Load the catalog and set up the jobs
         run: npx tsx scripts/catalog-push.ts
 
       # ── 3. The site ──────────────────────────────────────────────────

@@ -22,6 +22,7 @@ import {
 import { requireUser } from "~/lib/auth/require.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
 import { schoolAction } from "~/lib/school/action.server";
+import { branchChoices } from "~/lib/school/branches";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 import { AddStudentSchema } from "~/schemas/school";
@@ -37,9 +38,8 @@ export default function StudentAdd() {
   const d = useSchool();
   const here = schoolPath(d.school.id, "students/add");
   const closeTo = useCloseTo(schoolPath(d.school.id, "students"));
-  const branches = d.branches.filter(
-    (b) => b.is_active && d.myBranchIds.includes(b.id),
-  );
+  // Every open branch (an admin runs the whole school), theirs first.
+  const branches = branchChoices(d.branches, d.defaultBranchId);
   const { methods, fetcher, formRef, busy } = useServerForm({
     schema: AddStudentSchema,
     key: "add-student",
@@ -47,7 +47,7 @@ export default function StudentAdd() {
     defaultValues: {
       intent: "add-student",
       email: "",
-      branchId: branches[0]?.id ?? "",
+      branchId: d.defaultBranchId ?? "",
     },
   });
   // Accepted: the dialog goes at once, the list under it re-reads.
@@ -71,7 +71,7 @@ export default function StudentAdd() {
         >
           <RouteModalHeader
             title="Add student"
-            description="They are emailed a link to join. Their month with you starts when they join with this email."
+            description="They are emailed a link to join. They join when they pay your pass with this email."
           />
           <RouteModalBody className="flex flex-col gap-3 pt-4">
             <HoneypotInputs />

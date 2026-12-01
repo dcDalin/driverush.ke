@@ -24,6 +24,7 @@ import {
 import type { RosterRow } from "~/database/schools/progress";
 import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
 import { PROGRESS_LIMITS } from "~/lib/progress/limits";
+import { branchFilterOptions } from "~/lib/school/branches";
 import { schoolPath } from "~/lib/school/nav";
 
 const SHOW_OPTIONS = [
@@ -36,6 +37,14 @@ const SHOW_OPTIONS = [
   { value: "ready", label: "Ready for the test" },
   { value: "ending", label: "Pass ends this week" },
   { value: "ended", label: "Pass ended" },
+  { value: "self_joined", label: "Joined by themselves" },
+  { value: "invited", label: "Invited by the school" },
+] as const;
+// Current students (the default), or those whose pass ended over a month
+// ago and lapsed invites (`private.link_is_current`), read only when asked.
+const WHEN_OPTIONS = [
+  { value: "current", label: "Current students" },
+  { value: "past", label: "Past students" },
 ] as const;
 const SORT_OPTIONS = [
   { value: "all", label: "Last practised" },
@@ -47,14 +56,17 @@ const SORT_OPTIONS = [
 export function RosterFilters({
   total,
   branches,
+  assignedBranchIds = [],
 }: {
   total: number;
-  /** The branches the person sees; a choice only when there are several. */
-  branches: { id: string; name: string }[];
+  /** The school's branches; a choice only when there are several. */
+  branches: { id: string; name: string; is_active: boolean }[];
+  /** The viewer's own branches, listed first and marked. */
+  assignedBranchIds?: string[];
 }) {
   return (
     <FilterBar
-      params={["q", "show", "sort", "branch"]}
+      params={["q", "show", "sort", "branch", "when"]}
       search={
         <SearchInput
           label="Search students"
@@ -63,15 +75,13 @@ export function RosterFilters({
       }
       summary={plural(total, "student")}
     >
+      <FilterSelect param="when" label="Students" options={WHEN_OPTIONS} />
       <FilterSelect param="show" label="Show" options={SHOW_OPTIONS} />
       {branches.length > 1 ? (
         <FilterSelect
           param="branch"
           label="Branch"
-          options={[
-            { value: "all", label: "Every branch" },
-            ...branches.map((b) => ({ value: b.id, label: b.name })),
-          ]}
+          options={branchFilterOptions(branches, assignedBranchIds, "all")}
         />
       ) : null}
       <FilterSelect param="sort" label="Sort" options={SORT_OPTIONS} />
@@ -140,6 +150,9 @@ export function RosterList({
                   <Badge variant="amber">Stuck</Badge>
                 ) : null}
                 {row.ready ? <Badge variant="green">Ready</Badge> : null}
+                {row.source === "school_code" ? (
+                  <Badge variant="outline">Joined by themselves</Badge>
+                ) : null}
               </ItemTitle>
               <ReadinessBar
                 value={row.readiness}
@@ -159,6 +172,7 @@ export function RosterList({
                   branchNames.size > 1
                     ? (branchNames.get(row.branch_id) ?? null)
                     : null,
+                  row.added_by_name ? `added by ${row.added_by_name}` : null,
                 ]
                   .filter(Boolean)
                   .map((part, j) => (

@@ -20,6 +20,7 @@ import {
 } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { ThemeToggle } from "~/components/brand/theme-toggle";
+import { NotificationBell } from "~/components/notifications/notification-bell";
 import { OfflineBanner } from "~/components/offline/offline-banner";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
@@ -78,6 +79,13 @@ type ShellProps = {
   groups: DashGroup[];
   /** Under the person's name in the menu's foot. */
   roleLabel: string;
+  /**
+   * Stands in for the dashboard's name in the top bar: a picker of the
+   * person's schools (owner, 2026-11-30: people run more than one).
+   */
+  switcher?: React.ReactNode;
+  /** Beside the theme switch: the notification bell. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -105,6 +113,7 @@ export function ConsoleShell({
       tag="Console"
       groups={groups}
       roleLabel={su ? "DriveRush su" : "DriveRush admin"}
+      actions={<NotificationBell />}
     >
       {children}
     </DashShell>
@@ -117,6 +126,8 @@ export function DashShell({
   tag,
   groups,
   roleLabel,
+  switcher,
+  actions,
   children,
 }: ShellProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -153,15 +164,26 @@ export function DashShell({
           {/* On a phone only the page's own name: the menu button is beside
               it, and the dashboard's name would squeeze it to a few letters. */}
           <p className="m-0 flex min-w-0 items-center gap-2 text-[13px] text-ink-3">
-            <Link
-              to={home}
-              className={cn(
-                "truncate hover:text-ink",
-                here && here.to !== home && "hidden sm:inline",
-              )}
-            >
-              {title}
-            </Link>
+            {switcher ? (
+              <span
+                className={cn(
+                  "min-w-0",
+                  here && here.to !== home && "hidden sm:inline-flex",
+                )}
+              >
+                {switcher}
+              </span>
+            ) : (
+              <Link
+                to={home}
+                className={cn(
+                  "truncate hover:text-ink",
+                  here && here.to !== home && "hidden sm:inline",
+                )}
+              >
+                {title}
+              </Link>
+            )}
             {here && here.to !== home ? (
               <>
                 <span aria-hidden className="hidden sm:inline">
@@ -177,6 +199,7 @@ export function DashShell({
             ) : null}
           </p>
           <div className="ml-auto flex items-center gap-2">
+            {actions}
             <Button asChild variant="ghost" size="sm">
               <Link to="/" aria-label="View site">
                 <span className="hidden sm:inline">View site</span>

@@ -2,8 +2,10 @@
  * Empties the app's tables and auth users (Snaplet `$resetDatabase`), then
  * puts back what every database has: the reference rows, by re-running their
  * migrations (`*_reference_*.sql`, idempotent), so the migration stays their
- * one source; and the course catalog (`supabase/seeds/catalog.sql`, written
- * by `npm run catalog:build`).
+ * one source; the course catalog (`supabase/seeds/catalog.sql`, written
+ * by `npm run catalog:build`) and the notification kinds
+ * (`supabase/seeds/notification_kinds.sql`, `npm run notifications:build`),
+ * before anything happens that tells someone.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,8 +25,10 @@ export async function resetDatabase(root: string) {
   for (const file of reference) {
     await sql.unsafe(readFileSync(join(migrations, file), "utf8"));
   }
-  await sql.unsafe(
-    readFileSync(join(root, "supabase", "seeds", "catalog.sql"), "utf8"),
-  );
+  for (const file of ["catalog.sql", "notification_kinds.sql"]) {
+    await sql.unsafe(
+      readFileSync(join(root, "supabase", "seeds", file), "utf8"),
+    );
+  }
   return reference;
 }

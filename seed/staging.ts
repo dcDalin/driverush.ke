@@ -212,6 +212,18 @@ async function seed(
     p_catalog: catalog as never,
   });
   if (synced.error) throw new Error(`catalog: ${synced.error.message}`);
+  // The notification kinds too, before anything tells anyone.
+  const kinds = JSON.parse(
+    readFileSync(
+      join(ROOT, "supabase", "catalog", "notification-kinds.json"),
+      "utf8",
+    ),
+  ) as unknown;
+  const kindsSynced = await service.rpc("sync_notification_kinds", {
+    p_kinds: kinds as never,
+  });
+  if (kindsSynced.error)
+    throw new Error(`notification kinds: ${kindsSynced.error.message}`);
 
   // People who have an account from the start. Learners who join on sign-up
   // get theirs after the school adds them (below).
@@ -242,6 +254,23 @@ async function seed(
   const second = ids.get("staging-second-school")!;
   const setup = ids.get("staging-setup-school")!;
 
+  // Each owner says yes to their school (owner, 2026-11-30: an invite they
+  // accept); a second run finds nothing waiting, which is fine.
+  const accept = async (email: string, schoolId: string) => {
+    const client = await signIn(email);
+    const { data: invites } = await client.rpc("my_member_invites");
+    const invite = (invites ?? []).find((i) => i.school_id === schoolId);
+    if (!invite) return;
+    must(
+      `school_accept_member_invite ${email}`,
+      await client.rpc("school_accept_member_invite", {
+        p_invite_id: invite.invite_id,
+      }),
+    );
+  };
+  await accept(PEOPLE.owner, live.id);
+  await accept(PEOPLE.secondOwner, second.id);
+
   // A branch admin at the live school; one held while the other is set up.
   await ignoring(
     "school_add_admin",
@@ -251,6 +280,28 @@ async function seed(
       p_branch_ids: [live.branches.get("Westlands")!],
     }),
   );
+  await accept(PEOPLE.branchAdmin, live.id);
+  // People work for more than one school: the second school invites the
+  // live school's branch admin too, and the invite waits for their answer.
+  await ignoring(
+    "school_add_admin (second school)",
+    staff.rpc("school_add_admin", {
+      p_school_id: second.id,
+      p_email: PEOPLE.branchAdmin,
+      p_branch_ids: [[...second.branches.values()][0]!],
+    }),
+  );
+  // And one person runs two schools: the second school's owner is also an
+  // admin at the live school (the school switcher's demo).
+  await ignoring(
+    "school_add_admin (second owner at the live school)",
+    staff.rpc("school_add_admin", {
+      p_school_id: live.id,
+      p_email: PEOPLE.secondOwner,
+      p_branch_ids: [live.branches.get("Thika Road")!],
+    }),
+  );
+  await accept(PEOPLE.secondOwner, live.id);
   await ignoring(
     "school_add_admin (held)",
     staff.rpc("school_add_admin", {
@@ -290,8 +341,14 @@ async function seed(
     { email: PEOPLE.su, who: "DriveRush su" },
     { email: PEOPLE.admin, who: "DriveRush admin" },
     { email: PEOPLE.owner, who: "owner, Staging Driving School (public)" },
-    { email: PEOPLE.branchAdmin, who: "branch admin, Westlands" },
-    { email: PEOPLE.secondOwner, who: "owner, Staging Second School" },
+    {
+      email: PEOPLE.branchAdmin,
+      who: "branch admin, Westlands; the second school's invite waits",
+    },
+    {
+      email: PEOPLE.secondOwner,
+      who: "owner, Staging Second School; admin at the live school (two schools)",
+    },
     {
       email: PEOPLE.heldAdmin,
       who: "held admin, Staging Setup School (no account)",

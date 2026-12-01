@@ -12,17 +12,17 @@ pictures, [payments.md](payments.md) and [media.md](media.md).
 DriveRush keeps to its own block of ports, so it can run beside other
 projects' stacks.
 
-| Port                  | What                                                                                   |
-| --------------------- | -------------------------------------------------------------------------------------- |
-| 5730                  | the dev server (`npm run dev`; pinned with `strictPort` in `vite.config.ts`)           |
-| 5731, 5732            | second dev servers (`dev-alt`, `dev-cars`, and `dev-passes` on 5731)                   |
-| 5738, 5739            | the persona e2e run: the fake Paystack and its own app server, started by Playwright   |
-| 5740 to 5742          | built previews (`built`, `built-alt`, `built-3`), serving `./build`                    |
-| 54721                 | Supabase API (the `SUPABASE_URL` locally)                                              |
-| 54722                 | Postgres                                                                               |
-| 54723                 | Supabase Studio                                                                        |
-| 54724                 | Mailpit, the local mail catcher (http://127.0.0.1:54724)                               |
-| 54720, 54727 to 54729 | the shadow database, analytics, the edge inspector and the pooler (the last three off) |
+| Port                  | What                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| 5730                  | the dev server (`npm run dev`; pinned with `strictPort` in `vite.config.ts`)             |
+| 5731, 5732            | second dev servers (`dev-alt`, `dev-cars`, and `dev-passes` on 5731)                     |
+| 5738, 5739            | the persona e2e run: the fake Paystack and its own app server, started by Playwright     |
+| 5740 to 5742          | built previews (`built`, `built-alt`, `built-3`), serving `./build`                      |
+| 54721                 | Supabase API (the `SUPABASE_URL` locally)                                                |
+| 54722                 | Postgres                                                                                 |
+| 54723                 | Supabase Studio                                                                          |
+| 54724                 | Mailpit, the local mail catcher (http://127.0.0.1:54724)                                 |
+| 54720, 54727 to 54729 | the shadow database, analytics (off), the Edge Functions' inspector and the pooler (off) |
 
 The launch configurations are in `.claude/launch.json`. A `npm run build`
 empties `./build`, so a built preview on 5740 to 5742 serves 404s until it is
@@ -40,7 +40,9 @@ restarted. Check that none is running before you build.
 
 3. **The stack.** It reads `supabase/config.toml`: the schema files in
    `schema_paths`, the `school-media` bucket, Mailpit, Realtime, the email
-   templates and the access token hook.
+   templates, the access token hook, and the Edge Functions
+   (`[edge_runtime]`, with local secrets in `[edge_runtime.secrets]`): it
+   serves `supabase/functions/` on the API port.
 
    ```bash
    npm run db:start
@@ -58,8 +60,10 @@ restarted. Check that none is running before you build.
 
 5. **Data.** Pick a tier (`seed/README.md` has the whole table):
    - `npm run db:reset` rebuilds the database from the migrations and runs
-     `supabase/seeds/local_demo.sql`: the test personas (2 schools, 11
-     people) and no liveries, so the board shows plain cars.
+     the seeds: the course catalog, the notification kinds, and
+     `supabase/seeds/local_demo.sql` (the test personas, 2 schools and 12
+     people, with the email queue and the database jobs set up) and no
+     liveries, so the board shows plain cars.
    - `npm run db:refresh` (`db:sync` then `db:seed`) adds the full demo: 6
      sponsor schools with profiles, real branches, liveries in Storage and
      sponsorships, the big schools, learners in every link state, progress
@@ -84,14 +88,14 @@ Every seeded account's password is `driverush-local-1`, and every address
 ends in `.test`. Open the sign-in sheet from the site's account button and
 use email and password.
 
-| To try             | Sign in as                                    | Then open                  |
-| ------------------ | --------------------------------------------- | -------------------------- |
-| the staff console  | `su@driverush.test` or `admin@driverush.test` | `/console`                 |
-| a school owner     | `owner@heltz.test`                            | `/school`                  |
-| a branch admin     | `cbd.admin@heltz.test`                        | `/school`                  |
-| a big school       | `owner@kda.test` (full demo only)             | `/school`                  |
-| a learner choosing | `chebet@learner.test`                         | `/account/schools`         |
-| a learner who paid | `amina@learner.test`                          | `/model-town-board/levels` |
+| To try             | Sign in as                                       | Then open                  |
+| ------------------ | ------------------------------------------------ | -------------------------- |
+| the staff console  | `su@driverush.test` or `admin@driverush.test`    | `/console`                 |
+| a school owner     | `owner@heltz.test`                               | `/school`                  |
+| a branch admin     | `cbd.admin@heltz.test` (Top Gear's invite waits) | `/school`                  |
+| a big school       | `owner@kda.test` (full demo only)                | `/school`                  |
+| a learner choosing | `chebet@learner.test`                            | `/account/schools`         |
+| a learner who paid | `amina@learner.test`                             | `/model-town-board/levels` |
 
 Your own su comes from `SEED_SU_EMAIL` (and optionally `SEED_SU_PASSWORD`)
 in your gitignored .env.local file, read only by `npm run db:seed`. Staff
@@ -115,6 +119,12 @@ Two kinds of email land in Mailpit at http://127.0.0.1:54724:
   `app/lib/email/send.server.ts` sends them to `MAILPIT_URL`
   while `RESEND_API_KEY` is empty. With neither set, nothing is sent and the
   server logs `[email] not sent (no RESEND_API_KEY)`.
+
+- **Notification emails** (a student joined, a bank to check, a pass
+  ending): the database queues them, the minute job wakes the local Edge
+  Function `notification-emails`, and it sends them to Mailpit. Wait up to a
+  minute, or call `select private.kick_notification_emails();` in Studio's
+  SQL editor. See [notifications](../notifications.md).
 
 While a school is in set-up, its admins are not emailed; they hear at
 hand-over (`emailHeldInvites` in `app/lib/school/action.server.ts`).
@@ -200,7 +210,9 @@ Staging first, then production, both deployed from GitHub (owner,
 2026-11-30): a push to `staging` or `main` that passes CI runs
 `.github/workflows/deploy.yml`, which pushes the migrations, then Auth's
 settings (`supabase/config.toml` with `supabase/remotes.toml`), then the
-site. Every account, key and setting each environment needs, and where it
+Edge Function `notification-emails` and its secrets, then the course
+catalog, the notification kinds and the database jobs
+(`scripts/catalog-push.ts`), then the site. Every account, key and setting each environment needs, and where it
 goes, is in [deploying.md](../deploying.md). The parts for the pictures and
 the money have their own lists: [media.md](media.md#the-hosted-cutover-one-time)
 and [payments.md](payments.md#setting-it-up-for-real).
@@ -284,6 +296,10 @@ text, and an open branch (`private.is_active_school`).
 - [ ] The test-mode rehearsal on staging settled one payment once, the
       learner wore the school's cars, and Paystack shows the split.
 - [ ] The first nightly run answers `{ ok: true }` in the Vercel logs.
+- [ ] Staff hear of a bank sent for review on the bell and by email, and
+      the email's "Stop these emails" link opens the stop page.
+- [ ] `select jobname, schedule from cron.job;` lists `notification-emails`,
+      `notify-daily` and `prune-notifications`.
 - [ ] The first live payout matches the bank statement (settlement units
       are read as subunits and are not yet confirmed).
 - [ ] Set `VITE_PASSES=on` and redeploy, once the site's "free" copy is
@@ -310,7 +326,15 @@ text, and an open branch (`private.is_active_school`).
 | `board_schools could not be read`                | the server's school list failed; pages show plain cars               |
 
 - **Postgres logs.** `[school-broadcast]` warnings mean a realtime message
-  failed; the write that caused it still went through.
+  failed; the write that caused it still went through. `[notify] email
+queue:` and `[notify] realtime:` mean a notification's email or live
+  message failed; the notification and the change were still saved.
+- **Edge Function logs** (Supabase dashboard, Edge Functions,
+  `notification-emails`). `[notification-emails] settings missing or wrong:`
+  names the secrets to set; `ack:` lines are a send it could not record.
+- **The email queue.** `select * from pgmq.metrics('notification_emails');`
+  shows how many wait. `select * from cron.job_run_details order by
+start_time desc limit 20;` shows each job's last runs.
 
 ## 5. Troubleshooting
 
@@ -343,7 +367,7 @@ An add is an invite, and a learner joins only by paying the school's pass
 or on `/account/schools`, both of which open `/pass?invite=`. Signing up
 joins nothing by itself. Until they pay the school sees "Waiting for them".
 A learner who said no thanks also shows as waiting: that answer is theirs
-alone (`school_invite_declines`). An invite lapses 30 days after it was last
+alone (`school_invite_declines`). An invite lapses 7 days after it was last
 sent; **Email again** renews it, up to 5 times and 10 minutes apart. If Join
 says the school is not taking payments, the school is not public yet or has
 no live bank.
@@ -356,6 +380,12 @@ reverse. A pass that ended opens view only: every level is walled, with
 "Renew it" and "Use my own progress". Signs, the streak and the test date
 are shared by every pass.
 
+**Someone was added to a team but is not on it.**
+Every owner and admin invite waits for the person's yes (owner,
+2026-11-30), account or not, and signing up joins nothing. They accept on
+`/school` or from the school switcher. A "Declined" on the Team page is
+their answer.
+
 **Emails do not arrive.**
 
 - **Sign-in codes:** Supabase Auth sends these, not DriveRush. Check the
@@ -363,6 +393,13 @@ are shared by every pass.
 - **DriveRush's emails:** search the logs for `[email]`. No key means
   nothing is sent; a refusal usually means `EMAIL_FROM` is not on a domain
   verified in Resend.
+- **Notification emails:** is the person's email switch on for that kind
+  (`/account/notifications/settings`; several kinds are in the app only by
+  default)? Then the queue: `pgmq.metrics('notification_emails')`. A queue
+  that grows means the minute job cannot reach the function: check the Vault
+  secrets `functions_url` and `notification_emails_secret`
+  (`private.set_job_secret`, set by the deploy) and the function's logs. A
+  notification whose `email_state` is `failed` was tried five times.
 - **Admins of a school in set-up** are emailed only at hand-over, on purpose.
 - **Locally:** Mailpit at http://127.0.0.1:54724, and `MAILPIT_URL` in `.env`.
 

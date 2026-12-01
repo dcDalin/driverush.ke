@@ -108,6 +108,27 @@ export async function runNightly() {
   return (await res.json()) as Record<string, unknown>;
 }
 
+/**
+ * Sends the notification emails waiting now, as the database's minute job
+ * does (pg_cron, then the Edge Function `notification-emails`), so a spec
+ * need not wait for the minute. The secret is the local stack's.
+ */
+export async function sendQueuedEmails() {
+  const res = await fetch(
+    `${localStack().url}/functions/v1/notification-emails`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer local-notification-emails-secret",
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+    },
+  );
+  if (!res.ok) throw new Error(`The email function answered ${res.status}`);
+  return (await res.json()) as { claimed: number; sent: number; retry: number };
+}
+
 export async function payout() {
   const res = await fetch(`${FAKE}/__test/payout`, { method: "POST" });
   if (!res.ok) throw new Error(`The fake Paystack answered ${res.status}`);

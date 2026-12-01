@@ -63,7 +63,7 @@ export default function AdminAdd() {
         >
           <RouteModalHeader
             title="Add admin"
-            description="An admin adds students to their branches and follows their progress. They are emailed a link."
+            description="An admin runs every branch: they add students and follow their progress. The branch you pick is where they start. They are emailed an invite to accept."
           />
           <RouteModalBody className="flex flex-col gap-3 pt-4">
             <HoneypotInputs />

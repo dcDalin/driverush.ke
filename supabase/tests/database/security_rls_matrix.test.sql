@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(46);
+select plan(48);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -39,7 +39,7 @@ select is(tests.value_as(pg_temp.w('owner_b'), format('select count(*) from publ
   'school_branches: another school''s owner sees none');
 
 -- ── school_members and invites ─────────────────────────────────────────
-select is(tests.value_as(pg_temp.w('admin_a2'), format('select count(*) from public.school_members where school_id = %L', pg_temp.w('school_a'))), '3',
+select is(tests.value_as(pg_temp.w('admin_a2'), format('select count(*) from public.school_members where school_id = %L', pg_temp.w('school_a'))), '4',
   'school_members: an admin sees their school''s owner and admins');
 select is(tests.value_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_members where school_id = %L', pg_temp.w('school_a'))), '0',
   'school_members: a learner sees none');
@@ -57,10 +57,14 @@ select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from pub
 -- ── school_student_links ───────────────────────────────────────────────
 select is(tests.value_as(pg_temp.w('owner_a'), format('select count(*) from public.school_student_links where school_id = %L', pg_temp.w('school_a'))), '2',
   'links: the owner sees every branch''s students');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_student_links where school_id = %L', pg_temp.w('school_a'))), '1',
-  'links: a branch admin sees only their branch''s students');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select user_id::text from public.school_student_links where school_id = %L', pg_temp.w('school_a'))), pg_temp.w('learner_a1'),
-  'links: ...and it is the learner in their branch');
+select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_student_links where school_id = %L', pg_temp.w('school_a'))), '2',
+  'links: a branch admin sees every branch''s students (an admin runs the whole school)');
+select is(tests.value_as(pg_temp.w('admin_a1'), 'select count(*) from public.school_student_links'), '2',
+  'links: ...and nothing of another school');
+select is(tests.value_as(pg_temp.w('admin_b1'), format('select count(*) from public.school_student_links where school_id = %L', pg_temp.w('school_a'))), '0',
+  'links: another school''s admin sees none');
+select is(tests.value_as(pg_temp.w('admin_ab'), 'select count(distinct school_id) || '':'' || count(*) from public.school_student_links'), '2:3',
+  'links: an admin of two schools sees both schools'' students, each in its school');
 select is(tests.value_as(pg_temp.w('owner_b'), format('select count(*) from public.school_student_links where school_id = %L', pg_temp.w('school_a'))), '0',
   'links: another school''s owner sees none');
 select is(tests.value_as(pg_temp.w('learner_a1'), 'select count(*) from public.school_student_links'), '1',

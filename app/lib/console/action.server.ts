@@ -99,10 +99,8 @@ export async function consoleAction(
     const schoolId = result.data;
     if (ownerEmail && schoolId) {
       await afterResponse(async () => {
-        const school = await getConsoleSchool(supabase, schoolId);
         await tellOwner(ownerEmail, {
           school: v.name,
-          result: school?.ownerEmail ? "added" : "invited",
           origin,
         });
       });
@@ -137,7 +135,6 @@ export async function consoleAction(
           : 0;
         await tellOwner(v.email, {
           school: before?.school.name ?? "your driving school",
-          result: handedOver === "invited" ? "invited" : "added",
           origin,
           ...(firstHandOver && before
             ? handOverLists(before.setup, admins)

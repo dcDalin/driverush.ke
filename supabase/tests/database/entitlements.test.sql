@@ -13,7 +13,7 @@
 -- ===================================================
 begin;
 
-select plan(32);
+select plan(33);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -90,12 +90,14 @@ values (pg_temp.w('learner_a1')::uuid, private.ensure_own_track(pg_temp.w('learn
        (pg_temp.w('learner_a1')::uuid, pg_temp.w('track_a1')::uuid, 'board', '{"json": {"state": {"learned": ["lv:roads", "lv:lines"]}}}');
 select is(tests.value_as(pg_temp.w('owner_a'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))), '2',
   'the owner sees every enrolled learner''s progress');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select string_agg(user_id::text, '','') from public.school_student_progress(%L)', pg_temp.w('school_a'))),
-  pg_temp.w('learner_a1'), 'a branch admin sees only their branch''s learner');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select levels_done from public.school_student_progress(%L)', pg_temp.w('school_a'))),
+select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))),
+  '2', 'a branch admin sees every branch''s learners (an admin runs the whole school)');
+select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))),
+  '42501', 'another school''s admin is refused');
+select is(tests.value_as(pg_temp.w('admin_a1'), format('select levels_done from public.school_student_progress(%L) where user_id = %L', pg_temp.w('school_a'), pg_temp.w('learner_a1'))),
   '2', 'the board comes from the school''s own track, never the learner''s own');
-select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_student_progress(%L, %L)', pg_temp.w('school_a'), pg_temp.w('a2'))), '0',
-  'asking for another branch returns nothing');
+select is(tests.value_as(pg_temp.w('admin_a1'), format('select string_agg(user_id::text, '','') from public.school_student_progress(%L, %L)', pg_temp.w('school_a'), pg_temp.w('a2'))),
+  pg_temp.w('learner_a2'), 'asking for another branch filters to it');
 
 update public.learner_subscriptions set starts_at = now() - interval '61 days', ends_at = now() - interval '1 day'
  where track_id = pg_temp.w('track_a2')::uuid;

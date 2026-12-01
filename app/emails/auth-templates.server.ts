@@ -5,8 +5,8 @@
  */
 import { createElement } from "react";
 
-import { AUTH_EMAILS, CodeEmail } from "./code";
-import { renderEmail } from "./render.server";
+import { AUTH_EMAILS, CodeEmail } from "~emails/code.tsx";
+import { renderEmail } from "~emails/render.ts";
 
 export type AuthTemplate = keyof typeof AUTH_EMAILS;
 

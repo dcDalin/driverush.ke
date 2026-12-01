@@ -3,10 +3,10 @@
 Demo data for the **local** Supabase stack. Built like thinkrush
 `packages/db-seed`, with two tiers.
 
-| Tier                   | Command                                     | What you get                                                                                                                                                           |
-| ---------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SQL seed (fast)        | `npm run db:reset`                          | Migrations, the reference rows (plans) and `supabase/seeds/local_demo.sql`: the test personas (2 schools, 11 people)                                                   |
-| Full demo (TypeScript) | `npm run db:seed` (or `npm run db:refresh`) | Everything above, plus your own su, 4 more schools, 32 more learners in every state with progress, and all 6 schools' profiles, liveries (in Storage) and sponsorships |
+| Tier                   | Command                                     | What you get                                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SQL seed (fast)        | `npm run db:reset`                          | Migrations, the reference rows (plans), the course catalog, the notification kinds and `supabase/seeds/local_demo.sql`: the test personas (2 schools, 12 people), the email queue and the database jobs        |
+| Full demo (TypeScript) | `npm run db:seed` (or `npm run db:refresh`) | Everything above, plus your own su, 4 more schools, 41 more learners in every state with progress (past students included), all 6 schools' profiles, liveries (in Storage) and sponsorships, and notifications |
 
 The tests use the test personas, and both tiers have them. The pgTAP, db,
 route and e2e suites pass after either command.
@@ -36,11 +36,16 @@ not the 30 or more of `db:reset`.
 and the school dashboard can be tried with long lists
 (`src/data/big-schools.ts`):
 
-| School                | Owner              | Branches | Admins            | Students                               |
-| --------------------- | ------------------ | -------- | ----------------- | -------------------------------------- |
-| Kenya Driving Academy | `owner@kda.test`   | 28       | 42 (18 signed up) | 500 (160 with the school, 340 waiting) |
-| Rocky Driving School  | `owner@rocky.test` | 14       | 20 (8 signed up)  | 250 (80 with the school, 170 waiting)  |
-| Upendo Driving School | none yet           | 2        | 2 invited         | none                                   |
+| School                | Owner              | Branches | Admins                         | Students                                                                    |
+| --------------------- | ------------------ | -------- | ------------------------------ | --------------------------------------------------------------------------- |
+| Kenya Driving Academy | `owner@kda.test`   | 28       | 42 (18 signed up and accepted) | 500 (160 paid, 340 invited); 100 passes long ended, 200 invites long lapsed |
+| Rocky Driving School  | `owner@rocky.test` | 14       | 20 (8 signed up and accepted)  | 250 (80 paid, 170 invited); 40 passes long ended, 80 invites long lapsed    |
+| Upendo Driving School | none yet           | 2        | 2 invited                      | none                                                                        |
+
+Most of a big school's history is past (owner, 2026-11-30: learners finish
+and fade away): those passes ended and invites lapsed months ago, so the
+dashboard shows only the current students and the roster's "Past students"
+lists the rest.
 
 Upendo is being set up by DriveRush and not handed over: staff added its
 profile text, branches and admins, so the console's guided set-up shows it
@@ -78,23 +83,30 @@ the demo):
 | `su@driverush.test`          | DriveRush su                                                       |
 | `admin@driverush.test`       | DriveRush admin                                                    |
 | `owner@heltz.test`           | Heltz owner (Nairobi CBD, Westlands)                               |
-| `cbd.admin@heltz.test`       | Heltz admin, Nairobi CBD                                           |
+| `cbd.admin@heltz.test`       | Heltz admin, Nairobi CBD; Top Gear's admin invite waits for them   |
 | `westlands.admin@heltz.test` | Heltz admin, Westlands                                             |
 | `owner@topgear.test`         | Top Gear owner (Thika Road)                                        |
 | `amina@learner.test`         | active at Heltz Nairobi CBD, paid KES 700 through Heltz (progress) |
-| `brian@learner.test`         | active at Heltz Westlands (progress)                               |
+| `brian@learner.test`         | invited by Heltz, Westlands (joins by paying; progress)            |
 | `chebet@learner.test`        | added by Heltz and Top Gear: chooses                               |
 | `dan@learner.test`           | own pass, no school                                                |
 | `esther@learner.test`        | free account                                                       |
+| `fatma@learner.test`         | joined Top Gear by herself with its code (no invite): KES 600      |
+
+Every owner and admin in the fixture has accepted their invite
+(`private.accept_member_invites`): signing up joins nothing.
 
 **Demo schools** (`src/data/schools.ts`, made through the real RPCs):
 
 | School                     | Owner                                     | Branches                                                              | Admins                                                                                                                                                   |
 | -------------------------- | ----------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blixen Auto Driving School | `owner@blixen.test`                       | Karen, Kilimani, Yaya (its real branches)                             | `west.admin@blixen.test` (Kilimani); `south.admin@blixen.test` (Karen and Yaya)                                                                          |
+| Blixen Auto Driving School | `owner@blixen.test`                       | Karen, Kilimani, Yaya (its real branches)                             | `west.admin@blixen.test` (Kilimani; hears the whole school); `south.admin@blixen.test` (Karen and Yaya)                                                  |
 | AA Driving School          | `owner@aa.test` (invited, then signed up) | Hurlingham, Mombasa, Nakuru (demo: AA names no driving branches)      | `mombasa.admin@aa.test`; `nakuru.admin@aa.test`; `wanjiru@schools.test` (Hurlingham, and Petanns' head office); `new.admin@aa.test` (invite, no account) |
 | Petanns Driving School     | `owner@petanns.test`                      | Head office (the one branch its site lists)                           | `office.admin@petanns.test`; `wanjiru@schools.test`                                                                                                      |
-| Stega Driving School       | `owner@stega.test`                        | Nairobi CBD, Jevanjee, Embakasi, Savannah, Kayole (its real branches) | none (the owner adds learners)                                                                                                                           |
+| Stega Driving School       | `owner@stega.test`                        | Nairobi CBD, Jevanjee, Embakasi, Savannah, Kayole (its real branches) | `wanjiru@schools.test` (invited, not answered: a third school); `nakuru.admin@aa.test` (said no: Stega's Team page shows "Declined")                     |
+
+Owners and admins are invited and accept, as people do (owner,
+2026-11-30). An admin's branch is their default; they work in every branch.
 
 Every school takes passes: the fixture's `HELTZ` (KES 700) and `TOPGEAR`
 (KES 600), and the demo schools' `BLIXEN`, `AADS`, `PETANNS` and `STEGA` (KES 700),
@@ -103,23 +115,34 @@ each with a made-up Paystack subaccount code.
 **Demo learners** (`src/data/people.ts`, `<first name>@learner.test`). Each
 one shows a link state:
 
-| State                                      | Learners                                            |
-| ------------------------------------------ | --------------------------------------------------- |
-| paid, signed up after the invite           | cynthia, david, joy, lilian, samuel, victor, winnie |
-| paid through the school                    | achieng (Blixen), moses (AA)                        |
-| paid, had an account first                 | baraka, kevin, nafula, tabitha                      |
-| invited, no account yet                    | faith (Blixen), ruth (AA)                           |
-| invite cancelled by the school             | queen                                               |
-| two invites, paid neither yet              | zawadi (Blixen / AA), brenda (Petanns / AA)         |
-| paid two schools (two passes, two tracks)  | collins (AA Nakuru, then Petanns' head office)      |
-| paid, said no to a second school privately | diana (Blixen Yaya; AA sees the invite waiting)     |
-| released by the school (keeps the pass)    | omar                                                |
-| moved to another branch                    | halima (Blixen Kilimani, then Yaya)                 |
-| school pass ended (view only)              | george, yusuf                                       |
-| paid the school twice (renewed)            | purity                                              |
-| own pass, then invited by a school         | ian                                                 |
-| own pass, no school (sponsor cars)         | edwin, grace                                        |
-| free account (rotating sponsors)           | hassan, irene, kelvin, mercy                        |
+| State                                      | Learners                                                     |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| paid, signed up after the invite           | cynthia, david, joy, lilian, samuel, victor, winnie          |
+| joined by themselves (the school's code)   | abel, dorcas (Blixen), beatrice, elijah (AA), lucy (Petanns) |
+| past students (pass ended months ago)      | fiona (Blixen), gideon (AA), hellen (Petanns)                |
+| invite lapsed months ago (past)            | josphat (AA)                                                 |
+| paid through the school                    | achieng (Blixen), moses (AA)                                 |
+| paid, had an account first                 | baraka, kevin, nafula, tabitha                               |
+| invited, no account yet                    | faith (Blixen), ruth (AA)                                    |
+| invite cancelled by the school             | queen                                                        |
+| two invites, paid neither yet              | zawadi (Blixen / AA), brenda (Petanns / AA)                  |
+| paid two schools (two passes, two tracks)  | collins (AA Nakuru, then Petanns' head office)               |
+| paid, said no to a second school privately | diana (Blixen Yaya; AA sees the invite waiting)              |
+| released by the school (keeps the pass)    | omar                                                         |
+| moved to another branch                    | halima (Blixen Kilimani, then Yaya)                          |
+| school pass ended (view only)              | george, yusuf                                                |
+| paid the school twice (renewed)            | purity                                                       |
+| own pass, then invited by a school         | ian                                                          |
+| own pass, no school (sponsor cars)         | edwin, grace                                                 |
+| free account (rotating sponsors)           | hassan, irene, kelvin, mercy                                 |
+
+Notifications (`src/steps/notifications.ts`) mostly make themselves: every
+step goes through the functions people use, so the audit trail and the
+bells fill as it goes. The step then runs the daily job once, gives
+`west.admin@blixen.test` the whole of Blixen (scope `all`) and
+`owner@aa.test` joins in the app only (no email), and marks everything read
+for `owner@blixen.test`. Emails the switches allow wait in the queue; the
+local minute job sends them to Mailpit.
 
 Progress (`src/data/progress.ts`) is worked out from each learner's position
 in the list. It covers board levels done (real levels from the course list),
@@ -138,11 +161,16 @@ show empty rows too. Every run gives the same people and the same numbers.
    project. The keys come from `supabase status`.
 2. **Reset** (`src/steps/reset.ts`). Snaplet `$resetDatabase`, then the
    reference-rows migrations (`supabase/migrations/*_reference_*.sql`) run
-   again. The migration stays the one source for the plans.
-3. **Fixture** (`src/steps/fixture.ts`) re-runs `local_demo.sql`.
+   again, and the course catalog and the notification kinds
+   (`supabase/seeds/catalog.sql`, `supabase/seeds/notification_kinds.sql`)
+   are loaded again, before anything tells anyone. The migration stays the
+   one source for the plans.
+3. **Fixture** (`src/steps/fixture.ts`) re-runs `local_demo.sql` (it also
+   sets up the email queue, the jobs and their local Vault secrets).
 4. **Your su** (`src/steps/owner-su.ts`).
-5. **Schools** (`src/steps/schools.ts`). The su creates each school, and the
-   owner adds its branches and admins. Every call is signed in as that
+5. **Schools** (`src/steps/schools.ts`). The su creates each school, the
+   owner accepts it, then adds its branches and invites its admins, who
+   accept, decline or leave it waiting. Every call is signed in as that
    person, so the functions' own guards run.
 6. **Profiles, liveries, sponsorships** (`src/steps/media.ts`), before
    the learners: a school sells passes only once it is public.
@@ -166,12 +194,19 @@ show empty rows too. Every run gives the same people and the same numbers.
 7. **Learners** (`src/steps/learners.ts`). The branch admin (or the owner)
    invites each learner, then the learner signs up, says no thanks, or pays
    the school's pass to join (owner, 2026-11-30), as they would from `/pass`;
-   the payment is settled as the webhook does. Accounts come from the auth
-   admin API. Only the passing of time is SQL: a pass that ran out is
-   back-dated.
+   the payment is settled as the webhook does. A few pay with the school's
+   code and no invite. Accounts come from the auth admin API. Only the
+   passing of time is SQL: a pass that ran out, or a past student's, is
+   back-dated, and an old invite is made to have lapsed.
 8. **Progress** (`src/steps/progress.ts`) writes rows in the app's
    `{ json: ... }` shape: every store on the learner's own track, the board
-   also on each school track.
+   also on each school track. Practice events follow
+   (`src/steps/events.ts`).
+9. **Big schools** (`src/steps/big-schools.ts`), most of their history
+   past, and Upendo in set-up.
+10. **Notifications** (`src/steps/notifications.ts`): the daily job,
+    preferences, some read.
+11. **The books:** revenue earned to today, as the nightly job would.
 
 Snaplet is used only for the reset. Nothing is generated at random, and
 Copycat is not used.
@@ -199,14 +234,20 @@ Copycat is not used.
 project a small set of people and schools to try the app end to end. It is
 a separate script from the demo seed: no Snaplet, no reset, nothing deleted.
 It writes through the app's own functions, signed in as each person, and
-sends no email.
+sends no email itself. It loads the notification kinds first, and each
+owner and admin accepts their invite as a person would. What those steps
+tell people (an admin who joined, say) is a notification like any other,
+so the database's queue may email it to the personas' addresses.
 
 - DriveRush su and admin.
 - **Staging Driving School:** handed over and public (logo, profile, two
   branches), with a branch admin and learners invited with an account (they
   join by paying with a Paystack test card once the school's test bank is
   live), one invited with no account, and one invited by two schools.
-- **Staging Second School:** handed over, one branch.
+- **Staging Second School:** handed over, one branch. Its owner is also an
+  admin at the Staging Driving School (one person, two schools: the
+  switcher), and it has invited the first school's branch admin, whose
+  answer waits.
 - **Staging Setup School:** being set up, no owner, an admin held.
 
 There is no bank and there are no payments. To try money, send a Paystack

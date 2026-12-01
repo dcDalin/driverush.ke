@@ -52,7 +52,7 @@ const FIXTURE_ROLES: Record<
   "brian@learner.test": {
     who: "learner",
     where: "heltz/Westlands",
-    state: "active",
+    state: "invited",
   },
   "chebet@learner.test": {
     who: "learner",
@@ -61,6 +61,11 @@ const FIXTURE_ROLES: Record<
   },
   "dan@learner.test": { who: "learner", where: "-", state: "paid" },
   "esther@learner.test": { who: "learner", where: "-", state: "free" },
+  "fatma@learner.test": {
+    who: "learner",
+    where: "topgear/Thika Road",
+    state: "joined by herself (the school's code)",
+  },
 };
 
 export async function seedFixture(root: string) {

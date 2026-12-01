@@ -78,6 +78,14 @@ export default [
   route("pass/done", "routes/pass-done.tsx"),
   // A learner's schools: the ones waiting for a yes, and the current one.
   route("account/schools", "routes/account-schools.tsx"),
+  // What a person hears (owner, 2026-11-30): all of it, and the switches.
+  // "Stop these emails" from a notification email's signed link.
+  route("account/notifications/stop", "routes/account-notification-stop.tsx"),
+  route("account/notifications", "routes/account-notifications.tsx"),
+  route(
+    "account/notifications/settings",
+    "routes/account-notification-settings.tsx",
+  ),
 
   // A driving school's dashboard (owners and branch admins). Signed in only.
   route("school", "routes/school-home.tsx"),
@@ -98,6 +106,10 @@ export default [
       // One student's practice, and the roster as a CSV file.
       route("students/:linkId", "routes/school/student.tsx"),
       route("students.csv", "routes/school/students-export.ts"),
+      // Who did what (owner, 2026-11-30): the owner all, an admin their own.
+      route("activity", "routes/school/activity.tsx"),
+      // Every invite and where it stands (owner, 2026-12-01).
+      route("invites", "routes/school/invites.tsx"),
       // The owner's statement, from the school's book in the ledger.
       route("money", "routes/school/money.tsx"),
       route("passes", "routes/school/passes.tsx", [
@@ -125,6 +137,8 @@ export default [
   ),
   // Resource routes for fetchers (no page of their own).
   route("api/me/school-invites", "routes/api/me.school-invites.ts"),
+  // The bell (owner, 2026-11-30): the person's notifications, marked read.
+  route("api/me/notifications", "routes/api/me.notifications.ts"),
   route("api/me/places", "routes/api/me.places.ts"),
   route("api/me/tracks", "routes/api/me.tracks.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
@@ -192,6 +206,8 @@ export default [
             route("code", "routes/console/school-code.tsx"),
             route("bank", "routes/console/school-bank.tsx"),
           ]),
+          route("activity", "routes/console/school-activity.tsx"),
+          route("invites", "routes/console/school-invites.tsx"),
           route("sponsorship", "routes/console/school-sponsorship.tsx", [
             route("new", "routes/console/school-sponsorship-new.tsx"),
           ]),

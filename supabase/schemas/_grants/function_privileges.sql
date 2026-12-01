@@ -39,7 +39,9 @@ grant execute on function private.is_staff() to authenticated;
 grant execute on function private.is_su() to authenticated;
 grant execute on function private.is_school_owner(uuid) to authenticated;
 grant execute on function private.is_school_member(uuid) to authenticated;
-grant execute on function private.can_see_branch(uuid) to authenticated;
+grant execute on function private.my_school_ids() to authenticated;
+grant execute on function private.my_owned_school_ids() to authenticated;
+grant execute on function private.can_see_branch(uuid) to service_role;
 grant execute on function private.has_school_link(uuid) to authenticated;
 grant execute on function private.can_write_progress(uuid, text) to authenticated;
 
@@ -115,10 +117,14 @@ grant execute on function public.school_move_student_branch(uuid, uuid) to authe
 grant execute on function private.school_move_student_branch(uuid, uuid) to authenticated;
 grant execute on function public.school_members_list(uuid) to authenticated;
 grant execute on function private.school_members_list(uuid) to authenticated;
-grant execute on function public.school_student_progress(uuid, uuid) to authenticated;
-grant execute on function private.school_student_progress(uuid, uuid) to authenticated;
-grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer) to authenticated;
-grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function public.school_student_progress(uuid, uuid, text) to authenticated;
+grant execute on function private.school_student_progress(uuid, uuid, text) to authenticated;
+grant execute on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
+grant execute on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) to authenticated;
+grant execute on function public.school_invites(uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function private.school_invites(uuid, text, text, text, integer, integer) to authenticated;
+grant execute on function public.school_invite_counts(uuid) to authenticated;
+grant execute on function private.school_invite_counts(uuid) to authenticated;
 grant execute on function public.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;
@@ -133,6 +139,33 @@ grant execute on function private.school_resend_student_invite(uuid) to authenti
 grant execute on function public.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_resend_member_invite(uuid) to authenticated;
 grant execute on function private.school_earnings(uuid, uuid) to authenticated;
+-- A person's schools and the invites they accept (owner, 2026-11-30).
+grant execute on function public.my_schools() to authenticated;
+grant execute on function private.my_schools() to authenticated;
+grant execute on function public.my_member_invites() to authenticated;
+grant execute on function private.my_member_invites() to authenticated;
+grant execute on function public.school_accept_member_invite(uuid) to authenticated;
+grant execute on function private.school_accept_member_invite(uuid) to authenticated;
+grant execute on function public.school_decline_member_invite(uuid) to authenticated;
+grant execute on function private.school_decline_member_invite(uuid) to authenticated;
+-- Notifications (owner, 2026-11-30): the caller's own, and their switches.
+grant execute on function public.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
+grant execute on function private.my_notifications(uuid, boolean, timestamptz, integer) to authenticated;
+grant execute on function public.my_unread_counts() to authenticated;
+grant execute on function private.my_unread_counts() to authenticated;
+grant execute on function public.mark_notifications_read(uuid[], uuid) to authenticated;
+grant execute on function private.mark_notifications_read(uuid[], uuid) to authenticated;
+grant execute on function public.my_notification_settings() to authenticated;
+grant execute on function private.my_notification_settings() to authenticated;
+grant execute on function public.set_notification_preference(text, uuid, boolean, boolean) to authenticated;
+grant execute on function private.set_notification_preference(text, uuid, boolean, boolean) to authenticated;
+grant execute on function public.set_notification_scope(uuid, text) to authenticated;
+grant execute on function private.set_notification_scope(uuid, text) to authenticated;
+-- The audit trail (owner, 2026-11-30): a student's history, the activity.
+grant execute on function public.school_student_history(uuid, uuid) to authenticated;
+grant execute on function private.school_student_history(uuid, uuid) to authenticated;
+grant execute on function public.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
+grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
 
 -- ── 6. DriveRush console (each checks is_staff or is_su) ────────────────
 grant execute on function public.admin_create_school(text, text, text) to authenticated;

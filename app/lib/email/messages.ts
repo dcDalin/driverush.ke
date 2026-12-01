@@ -1,16 +1,26 @@
 /**
  * The words of DriveRush's own emails, as plain functions (no sending here),
  * so they can be tested and read in one place. Each gives a subject, a text
- * body and the HTML of a React Email component (`app/emails/notice.tsx`,
+ * body and the HTML of a React Email component (`supabase/functions/_shared/emails/notice.tsx`,
  * the house frame and one button). Links use the site the action ran on, so
  * local emails open the local app. Server only.
  */
 import { createElement } from "react";
 
-import { NoticeEmail } from "~/emails/notice";
-import { renderEmail } from "~/emails/render.server";
+import { INVITE_DAYS, inviteDay } from "~/lib/school/invites";
+import { NoticeEmail } from "~emails/notice.tsx";
+import { renderEmail } from "~emails/render.ts";
 
 import type { Email } from "./send.server";
+
+/**
+ * Every invite says how long it is open (owner, 2026-12-01): INVITE_DAYS
+ * from when it is sent, as the database counts it.
+ */
+export function openUntil(now = Date.now()) {
+  const until = inviteDay(new Date(now + INVITE_DAYS * 864e5).toISOString());
+  return `This invite is open for ${INVITE_DAYS} days, until ${until}. If it runs out, ask for it to be sent again.`;
+}
 
 type Message = Omit<Email, "to">;
 
@@ -54,16 +64,18 @@ function message({
   return { subject, text, html };
 }
 
-/** Handed a school (or made its new owner). */
+/**
+ * Invited to run a school (handed over, or made its new owner). Always an
+ * invite they accept on DriveRush (owner, 2026-11-30): no one becomes an
+ * owner without their yes.
+ */
 export function ownerEmail({
   school,
-  result,
   origin,
   done = [],
   left = [],
 }: {
   school: string;
-  result: "added" | "invited";
   origin: string;
   /** What DriveRush set up before handing it over ("your logo", "3 branches"). */
   done?: string[];
@@ -75,10 +87,10 @@ export function ownerEmail({
       ? (items[0] ?? "")
       : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
   return message({
-    subject: `You now run ${school} on DriveRush`,
-    heading: `${school} is yours`,
+    subject: `Run ${school} on DriveRush: accept your invite`,
+    heading: `${school} is ready for you`,
     lines: [
-      `DriveRush has made you the owner of ${school}.`,
+      `DriveRush invites you to own ${school}.`,
       ...(done.length
         ? [
             `We have already set up ${list(done)} for you. Check them, and change anything that is not right.`,
@@ -87,38 +99,38 @@ export function ownerEmail({
       left.length
         ? `Left for you: ${list(left)}. Your school's dashboard walks you through each one.`
         : "From your school's dashboard you add branches and admins, add your students, set your pass price and see what you earn.",
-      result === "invited"
-        ? "Sign in with this email address, with Google or by creating an account, and the school is yours."
-        : "Sign in with this email address to open it.",
+      "Sign in with this email address (with Google or by creating an account), then accept the invite and the school is yours.",
+      openUntil(),
     ],
-    button: { label: "Open your school", href: `${origin}/school` },
+    button: { label: "See the invite", href: `${origin}/school` },
   });
 }
 
-/** Added as a branch admin. */
+/**
+ * Invited to be an admin. Always an invite they accept on DriveRush (owner,
+ * 2026-11-30), whether or not they have an account (and the school is never
+ * told which): someone who already works for another school says yes too.
+ */
 export function adminEmail({
   school,
   branches,
-  result,
   origin,
 }: {
   school: string;
   branches: string[];
-  result: "added" | "invited";
   origin: string;
 }): Message {
-  const where = branches.length ? ` for ${branches.join(", ")}` : "";
+  const where = branches.length ? `, starting at ${branches.join(", ")}` : "";
   return message({
-    subject: `You are an admin of ${school} on DriveRush`,
-    heading: `Welcome to ${school}`,
+    subject: `${school} invites you to be an admin on DriveRush`,
+    heading: `Join ${school}`,
     lines: [
-      `${school} added you as an admin${where}.`,
-      "You can add students to your branches and follow their progress on the Model Town Board course.",
-      result === "invited"
-        ? "Sign in with this email address, with Google or by creating an account, to start."
-        : "Sign in with this email address to open the school's dashboard.",
+      `${school} invites you to be one of its admins${where}.`,
+      "Admins add students in any of its branches and follow their progress on the Model Town Board course.",
+      "Sign in with this email address (with Google or by creating an account), then accept the invite. You can say no, too.",
+      openUntil(),
     ],
-    button: { label: "Open the dashboard", href: `${origin}/school` },
+    button: { label: "See the invite", href: `${origin}/school` },
   });
 }
 
@@ -147,6 +159,7 @@ export function studentEmail({
       `${school}${at} added you as a student on DriveRush, the Model Town Board course.`,
       `Sign in with this email address (or sign up with it, with Google or a password), then get your pass through ${school} by M-Pesa or card. Once you pay, the whole course opens, the board wears ${school}'s cars and your school sees your progress.`,
       "Already have a pass? You keep it. The new one has its own progress, and you choose which one to play.",
+      openUntil(),
     ],
     button: {
       label: `Join ${school}`,
@@ -239,27 +252,4 @@ export function bankDecisionEmail({
         ],
         button: { label: "Check your bank details", href: `${origin}/school` },
       });
-}
-
-/** To DriveRush: an owner sent bank details to check. */
-export function bankRequestedEmail({
-  school,
-  bank,
-  accountName,
-  origin,
-}: {
-  school: string;
-  bank: string;
-  accountName: string;
-  origin: string;
-}): Message {
-  return message({
-    subject: `Bank to check: ${school}`,
-    footer: "You get this as DriveRush staff (STAFF_ALERT_EMAIL).",
-    lines: [
-      `${school} sent ${bank} in the name of ${accountName}.`,
-      "Call the school, check it against their bank letter, then approve or turn it down in the console.",
-    ],
-    button: { label: "Open the console", href: `${origin}/console` },
-  });
 }

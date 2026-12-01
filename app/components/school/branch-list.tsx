@@ -40,7 +40,14 @@ const OPEN_OPTIONS = [
 /** The students list's own params for its branch and status filters. */
 export type StudentParams = { branch: string; status: string };
 
-export function BranchList({ students: sp }: { students: StudentParams }) {
+export function BranchList({
+  students: sp,
+  readOnly = false,
+}: {
+  students: StudentParams;
+  /** An admin reads the branches; only the owner changes them (owner, 2026-11-30). */
+  readOnly?: boolean;
+}) {
   const { branches, team, invites, students, params } = useSchoolLists();
   const path = useSchoolPath();
   const q = (params.get("iq") ?? "").trim().toLowerCase();
@@ -184,16 +191,18 @@ export function BranchList({ students: sp }: { students: StudentParams }) {
                   {count(r.paid, toStudents(r.branch.id, "paid"))}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button asChild size="sm" variant="ghost">
-                    <Link
-                      to={path(`branches/${r.branch.id}/edit`)}
-                      preventScrollReset
-                      aria-label={`Edit ${r.branch.name}`}
-                    >
-                      <Icon icon={EditIcon} size={14} />
-                      Edit
-                    </Link>
-                  </Button>
+                  {readOnly ? null : (
+                    <Button asChild size="sm" variant="ghost">
+                      <Link
+                        to={path(`branches/${r.branch.id}/edit`)}
+                        preventScrollReset
+                        aria-label={`Edit ${r.branch.name}`}
+                      >
+                        <Icon icon={EditIcon} size={14} />
+                        Edit
+                      </Link>
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

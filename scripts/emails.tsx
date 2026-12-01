@@ -1,5 +1,5 @@
 /**
- * Emails, built and previewed (React Email components in `app/emails/`).
+ * Emails, built and previewed (React Email components in `supabase/functions/_shared/emails/`, shared with the Edge Functions).
  *
  *   npm run emails:build    writes supabase/templates/*.html for Supabase
  *                           Auth (paste the same into the hosted project's
@@ -19,12 +19,12 @@ import {
   adminEmail,
   adminRemovedEmail,
   bankDecisionEmail,
-  bankRequestedEmail,
   inviteWithdrawnEmail,
   ownerEmail,
   studentEmail,
   studentReleasedEmail,
 } from "../app/lib/email/messages";
+import { notificationEmail } from "../supabase/functions/_shared/emails/notification.tsx";
 
 const ROOT = join(import.meta.dirname, "..");
 const mode = process.argv[2];
@@ -45,7 +45,6 @@ if (mode === "build") {
   const samples: Record<string, { subject: string; html: string }> = {
     "owner-handover": ownerEmail({
       school,
-      result: "invited",
       origin,
       done: ["your logo", "3 branches"],
       left: ["your bank", "your students"],
@@ -53,7 +52,6 @@ if (mode === "build") {
     "admin-added": adminEmail({
       school,
       branches: ["Nairobi CBD"],
-      result: "added",
       origin,
     }),
     "student-invite": studentEmail({
@@ -79,11 +77,14 @@ if (mode === "build") {
       note: "The account name does not match the school.",
       origin,
     }),
-    "bank-to-check": bankRequestedEmail({
-      school,
-      bank: "KCB ••1188",
-      accountName: "Heltz Ltd",
+    // A notification email (the Edge Function's): the bell's words.
+    "notification-bank-to-check": notificationEmail({
+      kind: "bank_to_check",
+      params: { school },
+      path: "/console/payments",
+      schoolName: null,
       origin,
+      stopHref: `${origin}/account/notifications/stop?t=sample`,
     }),
   };
   for (const name of AUTH_TEMPLATES)

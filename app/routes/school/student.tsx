@@ -16,9 +16,11 @@ import { LearnerProgress } from "~/components/progress/learner-progress";
 import { FrameError } from "~/components/school/frame-error";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { getStudentHistory } from "~/database/schools/activity";
 import { getStudentDetail } from "~/database/schools/progress";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
+import { actorWords, eventWords, joinedWords } from "~/lib/school/activity";
 import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
@@ -44,16 +46,17 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { supabase, caller, headers } = await getRequestClient(request);
   if (!caller.signedIn) throw data(null, { status: 401, headers });
-  const detail = await getStudentDetail(
-    supabase,
-    params.schoolId,
-    params.linkId,
-  ).catch((error: { code?: string }) => {
-    if (error.code === "42501") return null;
+  const refused = (error: { code?: string }) => {
+    if (error.code === "42501" || error.code === "P0002") return null;
     throw error;
-  });
+  };
+  // The student and their history (who added, moved, released them) at once.
+  const [detail, history] = await Promise.all([
+    getStudentDetail(supabase, params.schoolId, params.linkId).catch(refused),
+    getStudentHistory(supabase, params.schoolId, params.linkId).catch(refused),
+  ]);
   if (!detail) throw data(null, { status: 404, headers });
-  return data(detail, { headers });
+  return data({ ...detail, history: history ?? [] }, { headers });
 }
 
 /** Offline, the last answer stays on screen (`cachedClientLoader`). */
@@ -67,13 +70,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
   const d = useSchool();
   const { search } = useLocation();
-  const { student, summary } = loaderData;
+  const { student, summary, history } = loaderData;
+  const branchName = (id: string) => d.branches.find((b) => b.id === id)?.name;
   const back = `${schoolPath(d.school.id, "students")}${search}`;
   const change = (verb: "move" | "release") =>
     `${schoolPath(d.school.id, `students/${student.link_id}/${verb}`)}${search}`;
   const otherBranch = d.branches.some(
-    (b) =>
-      b.is_active && b.id !== student.branch_id && d.myBranchIds.includes(b.id),
+    (b) => b.is_active && b.id !== student.branch_id,
   );
   return (
     <>
@@ -91,6 +94,7 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
           student.joined_at
             ? `joined ${DATE.format(new Date(student.joined_at))}`
             : null,
+          joinedWords(student.source, student.added_by_name),
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -130,6 +134,43 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
         )}
       </PageHeader>
       <LearnerProgress summary={summary} detail={loaderData} />
+      <section
+        aria-labelledby="student-history"
+        className="flex flex-col gap-3"
+      >
+        <h2
+          id="student-history"
+          className="m-0 font-display text-[18px] font-bold tracking-tight"
+        >
+          History
+        </h2>
+        {history.length === 0 ? (
+          <p className="m-0 text-[14px] text-ink-3">Nothing recorded yet.</p>
+        ) : (
+          <ol className="m-0 flex list-none flex-col gap-2 p-0">
+            {history.map((e) => (
+              <li
+                key={e.event_id}
+                className="flex flex-col gap-0.5 border-l-2 border-line pl-3"
+              >
+                <span className="text-[14px]">
+                  <span className="font-semibold">{actorWords(e)}</span>{" "}
+                  {eventWords(
+                    { ...e, student_email: student.full_name ?? student.email },
+                    branchName,
+                  )}
+                </span>
+                <time
+                  dateTime={e.occurred_at}
+                  className="text-[12.5px] text-ink-3"
+                >
+                  {DATE.format(new Date(e.occurred_at))}
+                </time>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </>
   );
 }

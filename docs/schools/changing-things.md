@@ -120,6 +120,12 @@ the grants, the manifest and the code disagree.
    guarded function without a probe.
 6. A new refusal token gets a sentence in `REASONS` in
    `app/database/result.ts`, so a toast reads as English.
+7. A function that changes a school calls `private.audit(...)` once it has
+   made the change, in the same transaction, with ids only in `detail`. A
+   new kind of change is a new `school_audit_action` value
+   ([../audit.md](../audit.md#adding-an-action)). If someone should hear of
+   it, route it to a notification kind
+   ([../notifications.md](../notifications.md#adding-a-kind)).
 
 **A table:**
 
@@ -220,6 +226,9 @@ Every change on `/school/:schoolId` goes through one function,
    the console school as well, with its own route `id`.
 7. **Emails** go through `afterResponse`, and never while the school is in
    set-up (`inSetup`). See section 8.
+8. **The trail.** The database function writes its audit row
+   (section 2, step 7), so the Activity page and the notifications follow
+   with no app code.
 
 A refusal answers 400 so the page does not reload; `dataWithSuccess` and
 `dataWithError` (`app/lib/forms/toast.server.ts`) leave the toast, which the
@@ -310,9 +319,18 @@ Never delete a level's old id without adding it to `formerly`.
 
 ## 8. Adding an email
 
+First ask whether it is a notification: something that happened, which a
+person may want in the app, by email or not at all. Then it is a kind in
+`supabase/functions/_shared/notification-kinds.ts`, sent by the database's
+queue, with a "Stop these emails" link and a switch on the settings page
+([../notifications.md](../notifications.md#adding-a-kind)). An email the app
+sends itself is for something a person must get whatever their switches
+say: an invitation, a hand-over, a bank decision.
+
 1. **Words.** A function in `app/lib/email/messages.ts` that returns the
-   subject, text and HTML through `message()`, with one button. Plain
-   sentences, no em dashes.
+   subject, text and HTML through `message()`, with one button. The frame is
+   the shared React Email component in `supabase/functions/_shared/emails/`.
+   Plain sentences, no em dashes.
 2. **Sending.** A `tell...` function in `app/lib/email/notify.server.ts`.
    Links use `originOf(request)`, which is `APP_ORIGIN` in production, never
    the request's Host.
@@ -383,18 +401,22 @@ npm run db:seed -- --yes
 
 ## 11. Tests for each kind of change
 
-| Change                        | Add or update                                                                                                                                                                          |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A function or table           | the manifest, `security_function_guards.test.sql` or `security_rls_matrix.test.sql`, and a behaviour file such as `school_admins.test.sql` (all in `supabase/tests/database/`)         |
-| A data function               | a test beside it in `app/database/` with a mocked client, or `test/db/data-layer.test.ts` through the real API                                                                         |
-| A schema                      | `app/schemas/schemas.test.ts`                                                                                                                                                          |
-| A dashboard or console action | `test/routes/school-dashboard.test.ts`, `test/routes/school-profile.test.ts` or `test/routes/console-and-invites.test.ts`, called with real persona cookies (`test/routes/harness.ts`) |
-| Who may do it                 | `test/security/school-actions.test.ts` (the wrong person, the wrong school, staff on a school-only intent)                                                                             |
-| A new route                   | its loader and action open with a gate; `app/lib/auth/gate-first.test.ts` fails otherwise                                                                                              |
-| Money                         | `supabase/tests/database/passes.test.sql`, `supabase/tests/database/ledger.test.sql`, `test/routes/passes.test.ts`, `test/security/money-and-data.test.ts`                             |
-| Media and the bucket          | `supabase/tests/database/school_media.test.sql`, `test/db/school-media.test.ts`                                                                                                        |
-| A person's journey            | its spec in `e2e/specs/personas/`, with flows in `e2e/support/school-flows.ts`                                                                                                         |
-| An email                      | `app/lib/email/messages.test.ts` and a route test that reads Mailpit                                                                                                                   |
+| Change                         | Add or update                                                                                                                                                                          |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A function or table            | the manifest, `security_function_guards.test.sql` or `security_rls_matrix.test.sql`, and a behaviour file such as `school_admins.test.sql` (all in `supabase/tests/database/`)         |
+| A data function                | a test beside it in `app/database/` with a mocked client, or `test/db/data-layer.test.ts` through the real API                                                                         |
+| A schema                       | `app/schemas/schemas.test.ts`                                                                                                                                                          |
+| A dashboard or console action  | `test/routes/school-dashboard.test.ts`, `test/routes/school-profile.test.ts` or `test/routes/console-and-invites.test.ts`, called with real persona cookies (`test/routes/harness.ts`) |
+| Who may do it                  | `test/security/school-actions.test.ts` (the wrong person, the wrong school, staff on a school-only intent)                                                                             |
+| A new route                    | its loader and action open with a gate; `app/lib/auth/gate-first.test.ts` fails otherwise                                                                                              |
+| Money                          | `supabase/tests/database/passes.test.sql`, `supabase/tests/database/ledger.test.sql`, `test/routes/passes.test.ts`, `test/security/money-and-data.test.ts`                             |
+| Media and the bucket           | `supabase/tests/database/school_media.test.sql`, `test/db/school-media.test.ts`                                                                                                        |
+| A person's journey             | its spec in `e2e/specs/personas/`, with flows in `e2e/support/school-flows.ts`                                                                                                         |
+| An email                       | `app/lib/email/messages.test.ts` and a route test that reads Mailpit                                                                                                                   |
+| An audit action                | `supabase/tests/database/audit.test.sql`: one row with the right actor, role and subject, none for a refused change                                                                    |
+| A notification kind or route   | `supabase/tests/database/notifications.test.sql` (who hears, who does not), `app/lib/notifications/kinds.test.ts` (the catalogue matches the code)                                     |
+| A daily job or the email queue | `supabase/tests/database/notification_jobs.test.sql`; the Edge Function's `supabase/functions/notification-emails/handler.test.ts` (`npm run fn:test`)                                 |
+| Who reaches which branch       | `supabase/tests/database/school_scope.test.sql`                                                                                                                                        |
 
 Name what a test makes so the clean-up finds it (`test/support/leftovers.ts`):
 schools `route-`, `sec-` or `e2e-` and the like, accounts on `@routes.test`,

@@ -18,3 +18,12 @@ create type public.link_end_reason as enum ('released', 'left');
 
 comment on type public.link_end_reason is
   'Why an enrolment ended: the school released the learner, or the learner left.';
+
+-- How a learner came to a school (owner, 2026-11-30): invited by an owner or
+-- admin (invite), added with a class at once (bulk), or found the school and
+-- paid on their own with its code (school_code: self-onboarded, no one added
+-- them).
+create type public.enrolment_source as enum ('invite', 'bulk', 'school_code');
+
+comment on type public.enrolment_source is
+  'How a learner came to a school: invite (added by an owner or admin), bulk (a class at once), school_code (on their own).';

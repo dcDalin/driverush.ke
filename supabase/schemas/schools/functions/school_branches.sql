@@ -20,6 +20,7 @@ begin
   insert into public.school_branches (school_id, name, town)
   values (p_school_id, btrim(p_name), nullif(btrim(p_town), ''))
   returning id into v_id;
+  perform private.audit(p_school_id, 'branch_created', v_id);
   return v_id;
 end;
 $$;
@@ -48,6 +49,8 @@ begin
   update public.school_branches
      set name = btrim(p_name), town = nullif(btrim(p_town), ''), is_active = p_is_active
    where id = p_branch_id;
+  perform private.audit(v_school_id, 'branch_updated', p_branch_id,
+                        p_detail => jsonb_build_object('is_active', p_is_active));
 end;
 $$;
 

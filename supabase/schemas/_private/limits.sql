@@ -19,6 +19,24 @@ as $$
   select date_trunc('day', p_at at time zone 'Africa/Nairobi') at time zone 'Africa/Nairobi';
 $$;
 
+-- How long an invite stays open after it was last sent (owner, 2026-12-01:
+-- "a few days"): a student's invite to join a school and an owner's or
+-- admin's invite onto its team alike. Sending again renews it. Mirrored by
+-- INVITE_DAYS in app/lib/school/invites.ts (parity test).
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: the invite tables' defaults, school_add_student,
+--          school_add_admin, the resends, the hand-over
+create or replace function private.invite_lifetime()
+returns interval
+language sql
+immutable
+set search_path = ''
+as $$
+  select interval '7 days';
+$$;
+
 -- How many new students one school may invite in a Nairobi day.
 --
 -- Access:  service_role
@@ -103,3 +121,8 @@ comment on function private.checkout_hourly_cap() is
   'How many pass checkouts one learner may start in an hour (10).';
 comment on function private.progress_limits() is
   'The numbers progress tracking runs on: event caps, retention, the day cap, ready, mock pass, inactive and stuck.';
+
+revoke all on function private.invite_lifetime() from public;
+grant execute on function private.invite_lifetime() to service_role;
+comment on function private.invite_lifetime() is
+  'How long an invite (a student''s or a team member''s) stays open after it was last sent: 7 days.';

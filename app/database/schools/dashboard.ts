@@ -7,12 +7,15 @@
  * 2026-11-30). Null when the school does not exist or the caller has
  * no place in it.
  */
+import { defaultBranchId } from "~/lib/school/branches";
+
 import { isStaffRole } from "../auth/roles";
 import type { AppRole, SchoolRole, TypedSupabaseClient } from "../types";
 import {
   getSchool,
   listBranches,
-  listOpenStudentLinks,
+  listCurrentStudentLinks,
+  listDeclinedMemberInvites,
   listPendingMemberInvites,
   listSchoolMembers,
   listStudentProgress,
@@ -43,8 +46,10 @@ export type StudentRow = {
    */
   status: "pending" | "active" | "ended";
   addedAt: string | null;
-  /** A waiting invite past its 30 days: send it again to renew it. */
+  /** A waiting invite past its INVITE_DAYS: send it again to renew it. */
   inviteExpired: boolean;
+  /** When the invite closes (or closed); meaningless once they joined. */
+  expiresAt: string;
   /** How many times the invite has been sent (at most 5), and when last. */
   sentCount: number;
   lastSentAt: string;
@@ -81,18 +86,20 @@ export async function getSchoolDashboard(
     getSchool(supabase, schoolId),
     listBranches(supabase, schoolId),
     listSchoolMembers(supabase, schoolId),
-    listOpenStudentLinks(supabase, schoolId),
+    listCurrentStudentLinks(supabase, schoolId, now),
     listStudentProgress(supabase, schoolId),
     listPendingMemberInvites(supabase, schoolId).catch(() => []),
+    listDeclinedMemberInvites(supabase, schoolId, now).catch(() => []),
   ] as const);
   const school = valueOf(schoolRead);
   if (!school) return null;
-  const [branches, team, links, progress, pendingInvites] = [
+  const [branches, team, links, progress, pendingInvites, declined] = [
     valueOf(rest[0]),
     valueOf(rest[1]),
     valueOf(rest[2]),
     valueOf(rest[3]),
     valueOf(rest[4]),
+    valueOf(rest[5]),
   ];
 
   const me = team.find((m) => m.user_id === userId);
@@ -119,6 +126,7 @@ export async function getSchoolDashboard(
       addedAt: link.added_at,
       inviteExpired:
         link.status === "pending" && Date.parse(link.expires_at) <= now,
+      expiresAt: link.expires_at,
       sentCount: link.sent_count,
       lastSentAt: link.last_sent_at,
       summary: row
@@ -144,10 +152,19 @@ export async function getSchoolDashboard(
     school,
     role: myRole,
     canManage,
-    myBranchIds: canManage ? branches.map((b) => b.id) : (me?.branch_ids ?? []),
+    // Everyone who runs the school works in every branch (owner,
+    // 2026-11-30); an admin's assigned branches are only where forms start.
+    myBranchIds: branches.map((b) => b.id),
+    assignedBranchIds: canManage ? [] : (me?.branch_ids ?? []),
+    defaultBranchId: defaultBranchId(
+      branches,
+      canManage ? [] : (me?.branch_ids ?? []),
+    ),
     branches,
     team,
     invites,
+    /** Invites said no to in the last 30 days (the owner and staff only). */
+    declinedInvites: canManage ? declined : [],
     students,
   };
 }

@@ -21,17 +21,28 @@ create table public.school_student_links (
   status public.student_link_status not null default 'pending',
   added_by uuid references auth.users (id) on delete set null,
   added_at timestamptz not null default now(),
+  -- How they came (owner, 2026-11-30): an invite or a class added by
+  -- added_by, or on their own with the school's code (added_by null).
+  source public.enrolment_source not null default 'invite',
   starts_at timestamptz,
   ended_at timestamptz,
+  -- While active: when the learner's latest pass with the school ends
+  -- (kept by triggers, students/functions/current_students.sql), so current
+  -- and past students are an indexed range, never a scan of every pass.
+  pass_ends_at timestamptz,
   end_reason public.link_end_reason,
-  -- While pending (owner, 2026-11-26): the invite lapses 30 days after it was
+  -- While pending (owner, 2026-11-26/12-01): the invite lapses 7 days after it was
   -- last sent, and is sent at most 5 times, at least 10 minutes apart
   -- (private.invite_resend). Re-sending renews it. Meaningless once started.
-  expires_at timestamptz not null default (now() + interval '30 days'),
+  expires_at timestamptz not null default (now() + private.invite_lifetime()),
   sent_count smallint not null default 1 check (sent_count between 1 and 5),
   last_sent_at timestamptz not null default now(),
   foreign key (branch_id, school_id)
     references public.school_branches (id, school_id),
+  -- An enrolment always has an end to be current or past by.
+  check (status <> 'active' or pass_ends_at is not null),
+  -- Self-onboarded: no one added them.
+  check (source <> 'school_code' or added_by is null),
   -- The dates each status carries.
   check (
     case status
@@ -56,10 +67,19 @@ create unique index school_student_links_open_idx
 create index school_student_links_email_idx
   on public.school_student_links (email) where status = 'pending';
 -- Covers the (branch_id, school_id) foreign key and a branch's list by status.
+create index school_student_links_source_idx
+  on public.school_student_links (school_id, source);
 create index school_student_links_branch_idx
   on public.school_student_links (branch_id, school_id, status);
 create index school_student_links_added_by_idx
   on public.school_student_links (added_by);
+-- Current students (private.link_is_current; owner, 2026-11-30): the
+-- dashboard reads a school's recent passes and invites by range, so years of
+-- past students cost nothing.
+create index school_student_links_current_active_idx
+  on public.school_student_links (school_id, pass_ends_at) where status = 'active';
+create index school_student_links_current_pending_idx
+  on public.school_student_links (school_id, expires_at) where status = 'pending';
 -- A school's invites today (private.student_invite_daily_cap).
 create index school_student_links_school_added_idx
   on public.school_student_links (school_id, added_at);

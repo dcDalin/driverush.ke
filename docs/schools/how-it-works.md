@@ -22,6 +22,8 @@ learner ──/pass?invite=──────────▶ start_pass_checkout
 learner ──account menu───────────▶ choose_track (which pass the app loads)
 /api/cron/nightly ───────────────▶ ledger_record_settlement, ledger_recognise
 any write ─▶ broadcast_school_change ─▶ school:<id>, console ─▶ useLiveRevalidate
+any change ─▶ private.audit ─▶ school_audit_events ─▶ route_audit_event ─▶ private.notify
+                                   ─▶ the bell (user:<id>), the email queue ─▶ Edge Function
 ```
 
 - **The database decides.** Every change is one `security definer` function
@@ -29,6 +31,10 @@ any write ─▶ broadcast_school_change ─▶ school:<id>, console ─▶ useL
   `private.can_manage_school`, `private.can_manage_branch`,
   `private.owns_open_school`). The app's checks are there to give a good
   message first, never as the only gate.
+- **Every change leaves a trace.** The same function writes one row of the
+  school's audit trail (`private.audit`, [../audit.md](../audit.md)) in its
+  own transaction, and that row tells the people it concerns
+  ([../notifications.md](../notifications.md)).
 - **One typed function per call.** Routes never call `supabase.rpc`; they call
   `app/database/` (`app/database/schools/mutations.ts`,
   `app/database/console/mutations.ts`, `app/database/billing/school.ts`, ...).
@@ -40,10 +46,11 @@ any write ─▶ broadcast_school_change ─▶ school:<id>, console ─▶ useL
   validates the intent with its zod schema (`app/schemas/school.ts`,
   `app/schemas/console.ts`, `app/schemas/billing.ts`, `app/schemas/ledger.ts`)
   and calls one data function.
-- **Emails after the answer.** Every email goes through
-  `app/lib/email/notify.server.ts` inside `afterResponse`
+- **Emails after the answer.** Every email the app sends itself goes
+  through `app/lib/email/notify.server.ts` inside `afterResponse`
   (`app/lib/server/after-response.server.ts`). A failed email never undoes the
-  change.
+  change. Notification emails go another way: a queue in the database and
+  an Edge Function ([../notifications.md](../notifications.md)).
 
 ## 2. A running example
 
@@ -67,8 +74,8 @@ optional owner's email (`CreateSchoolSchema`). `consoleAction` calls
 - **No email:** the school is created in `setup`. It is hidden from
   learners, the board and the site; nobody is emailed. This is Upendo.
 - **An email:** the school is `active` at once, and `private.set_school_owner`
-  makes the account with that confirmed email its owner, or leaves an owner
-  invite in `school_member_invites` until they sign up. `tellOwner` emails
+  leaves an owner invite in `school_member_invites` that the person accepts
+  (section 4), whether or not the email has an account. `tellOwner` emails
   them.
 
 Either way the action redirects to `/console/schools/:schoolId`.
@@ -123,14 +130,15 @@ logo is not.
   `app/routes/school/profile-branch.tsx` (`update-branch-details`,
   `school_update_branch_details`).
 - **Admins:** `app/routes/school/admin-add.tsx` posts `add-admin` with an
-  email and branches. `school_add_admin`
-  (`supabase/schemas/schools/functions/school_admins.sql`) returns `added`
-  (a confirmed account has that email: a membership at once, tied to the
-  branches in `school_member_branches`), `invited` (a row in
-  `school_member_invites`, taken up at sign-up) or `updated` (an admin
-  already; branches replaced). At most 50 admins per school, pending invites
+  email and default branches. `school_add_admin`
+  (`supabase/schemas/schools/functions/school_admins.sql`) returns
+  `invited` (a row in `school_member_invites` the person accepts or
+  declines, account or not) or `updated` (an admin already; default
+  branches replaced). The school is never told whether the email has an
+  account (owner, 2026-11-30). At most 50 admins per school, pending invites
   included (`private.assert_admin_room`, triggers in
-  `supabase/schemas/schools/triggers/school_triggers.sql`).
+  `supabase/schemas/schools/triggers/school_triggers.sql`). An admin works
+  in every branch; the branches are only where their forms start.
 - **Held while in set-up.** `schoolAction` reads the school's status first
   (`inSetup`). While it is `setup`, `add-admin`, `remove-admin` and
   "withdraw invite" send no email, and `resend-invite` is refused ("Nothing
@@ -141,7 +149,7 @@ logo is not.
   Any other intent from staff is answered 403 ("Students, the price and the
   bank are for the school to change."). The database holds the same line:
   `private.can_manage_branch` (`supabase/schemas/schools/functions/school_access.sql`)
-  is the owner or a branch's admin of an active school and never staff, and
+  is the owner or any admin of an active school and never staff, and
   `school_set_pass_price` checks `private.owns_open_school`.
 
 ### Livery and sponsorship
@@ -179,15 +187,16 @@ admin of every branch" (`HandOverSchema`). In `consoleAction`:
    set-up summary).
 2. `handOverSchool` calls `admin_hand_over_school`
    (`supabase/schemas/schools/functions/admin_schools.sql`): under a row lock
-   it sets the owner through `private.set_school_owner` (`added` or
-   `invited`), and if the school was in `setup` it makes it `active` and
-   renews every pending admin invite to 30 days from now (set-up may have
+   it invites the owner through `private.set_school_owner` (`invited`, or
+   `unchanged` when they own it already), and if the school was in `setup`
+   it makes it `active` and
+   renews every pending admin invite to 7 days from now (set-up may have
    taken longer than an invite lasts).
 3. After the answer: on a first hand-over, `emailHeldInvites`
    (`app/lib/school/action.server.ts`) emails every admin and admin invite
-   staff added during set-up, each with their branch names (`tellAdmin`).
-   Then `tellOwner` sends "You now run Upendo Driving School on DriveRush"
-   with two lists built by `handOverLists`: what DriveRush did (its profile,
+   staff invited during set-up, each with their branch names (`tellAdmin`).
+   Then `tellOwner` sends "Run Upendo Driving School on DriveRush: accept
+   your invite", whose button opens `/school`, with two lists built by `handOverLists`: what DriveRush did (its profile,
    2 branches, 2 admins) and what is left (its logo, its bank, its students).
 
 The status modal (`app/routes/console/school-status.tsx`, `set-status`) cannot
@@ -204,13 +213,25 @@ While a school is in `setup`, its admins who open `/school/:schoolId` see
 ### Signing in
 
 The owner email's button leads to `/school` (`app/routes/school-home.tsx`).
-They sign up with that email; on confirmation the trigger on `auth.users`
-runs `private.match_pending_invites`
-(`supabase/schemas/profiles/functions/match_pending_invites.sql`), whose
-`private.accept_member_invites` turns the owner invite into an `owner` row in
-`school_members` (an owner invite replaces the current owner,
-`private.step_down_owner`). `/school` sends a person with one school straight
-to `/school/:schoolId`, and lists several.
+They sign in, or sign up with that email: signing up joins nothing (owner,
+2026-11-30). `/school` reads `my_member_invites()` and `my_schools()`
+(`supabase/schemas/schools/functions/member_invites.sql`) and lists the
+invitations first, each with Accept and Decline. Accept is
+`school_accept_member_invite`: it checks the invite's email against the
+caller's confirmed address in `auth.users` (never a value from the
+browser), then `private.accept_member_invites`
+(`supabase/schemas/profiles/functions/match_pending_invites.sql`) turns it
+into an `owner` row in `school_members` (an owner invite replaces the
+current owner, `private.step_down_owner`). Decline is
+`school_decline_member_invite`: the invite turns `declined`, and the school
+sees it on its Team page. Both are audited.
+
+With nothing to answer, `/school` opens the school the person used last
+(the `dr_school` cookie, `app/lib/school/last-school.server.ts`; it only
+remembers, and the dashboard still checks membership). `?all` lists every
+school. In the dashboard's top bar, the school switcher
+(`app/components/school/school-switcher.tsx`, the `switcher` prop of
+`DashShell`) moves between schools; the account menu lists them too.
 
 ### The dashboard frame
 
@@ -263,7 +284,8 @@ The order is bank first, then price:
    (`supabase/schemas/billing/functions/school_passes.sql`). The first
    request also creates the school's `school_payment_settings` row: a code
    made from the slug (`private.new_pass_code`: its first ten letters and digits, so UPENDODRIV) and a starting
-   price. `tellStaffBankRequested` emails `STAFF_ALERT_EMAIL`.
+   price. The audit row (`bank_sent`) tells every staff member through the
+   `bank_to_check` notification, on the bell and by email.
 2. **Staff approve it** on the school's Payments tab
    (`app/routes/console/school-bank-review.tsx`, `review-bank`):
    `reviewBank` is `admin_review_bank`, which makes the waiting subaccount
@@ -283,21 +305,24 @@ The amounts, the split and why staff call the school before approving are in
 ### The invite
 
 An admin of Ruiru opens `/school/:schoolId/students/add`
-(`app/routes/school/student-add.tsx`): an email and one of their open
-branches. `schoolAction` validates `AddStudentSchema` and calls `addStudent`,
+(`app/routes/school/student-add.tsx`): an email and one of the school's open
+branches, Ruiru first (`defaultBranchId`, `app/lib/school/branches.ts`). `schoolAction` validates `AddStudentSchema` and calls `addStudent`,
 that is `school_add_student`
 (`supabase/schemas/students/functions/school_students.sql`):
 
-- `private.can_manage_branch`: the owner, or an admin tied to that branch, of
-  an active school. Never staff.
+- `private.can_manage_branch`: the owner, or any admin, of an active school
+  (an admin runs every branch, owner 2026-11-30). Never staff.
 - The branch must be open and the school active.
 - Already open with this school: an enrolment is refused (`already_linked`);
   a waiting invite is sent again within the limits below.
 - At most `private.student_invite_daily_cap()` new invites a school a Nairobi
   day (`supabase/schemas/_private/limits.sql`).
 - Otherwise a `pending` row in `school_student_links` with the email and no
-  account. **Always an invite**: the school is never told whether the email
-  has an account, and sees no progress until the learner pays.
+  account, `source` `invite` (or `bulk` from "Add many") and `added_by` the
+  caller. **Always an invite**: the school is never told whether the email
+  has an account, and sees no progress until the learner pays. An audit row
+  (`student_invited`) tells the school's people whose scope covers it, and a
+  learner who already has an account with that email hears in the app.
 
 After the answer, `emailStudent` reads the link back and `tellStudent` sends
 "Upendo Driving School added you on DriveRush" with a "Join Upendo Driving
@@ -310,26 +335,34 @@ emails to `school_add_students`, which runs each one through
 
 `supabase/schemas/students/functions/invite_resend.sql`:
 
-- A waiting student link (and an owner or admin invite) lapses 30 days after
+- A waiting student link (and an owner or admin invite) lapses 7 days after
   it was last sent. It stays `pending` but nothing offers it or counts it.
 - "Email again" (`resend-student`, `school_resend_student_invite`) renews it
-  for 30 days, at most 5 sends, at least 10 minutes apart
+  for 7 days, at most 5 sends, at least 10 minutes apart
   (`private.invite_resend`: `resend_too_soon`, `resend_limit`). After 5,
   withdraw it and add the person again.
+- The Invites page (`/school/:schoolId/invites`, the console's school
+  Invites tab; `school_invites`, `school_invite_counts` in
+  `supabase/schemas/schools/functions/school_invites.sql`) lists every
+  invite with one status: waiting (with the day it expires), expired,
+  accepted, declined or withdrawn. Admins see the students' invites, the
+  owner and staff the team's too. Learners who joined with the school's
+  code had no invite and are not listed. The emails, the learner's invite
+  card and `/school` all say until when an invite is open.
 - A learner who said no is never emailed again. The school is not told:
   the send counts and the toast says it was sent (`inviteDeclined`,
   `app/database/learner/declines.server.ts`, asked with the service role).
 - The same rules hold for admin invites (`resend-invite`,
-  `school_resend_member_invite`). If the person has signed up since, they
-  join at once and the email says "added".
+  `school_resend_member_invite`). Sending one again never joins anyone: the
+  person still accepts it.
 
 ### The learner pays to join
 
 Owner, 2026-11-30: a learner joins a school only by paying its pass.
 
-- **Signing up takes nothing up.** `private.match_pending_invites` turns
-  only owner and admin invites into memberships. A student invite carries no
-  account; the learner finds it by their confirmed email (`my_school_invites`,
+- **Signing up takes nothing up.** No invite of any kind is taken up at
+  sign-up. A student invite carries no account; the learner finds it by
+  their confirmed email (`my_school_invites`,
   `supabase/schemas/students/functions/student_months.sql`; the count is
   `pending_invites` in `my_entitlement()`).
 - **Join is the school's checkout.** The account menu and `/account/schools`
@@ -410,8 +443,11 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    pass ends; passes on other tracks are not touched. A school pass enrols
    the learner: their pending invite turns `active` (and a private "no
    thanks" on it is removed), or, paid by code with no invite, a new
-   `active` link on the chosen branch. The new pass's track becomes the
-   chosen one.
+   `active` link on the chosen branch with `source` `school_code` and no
+   `added_by` ("Joined by themselves"). The new pass's track becomes the
+   chosen one. The link's `pass_ends_at` follows the pass (a trigger), and
+   an audit row (`learner_joined` or `pass_renewed`) tells the school and
+   the learner.
 5. **The books post themselves** in the same transaction: the trigger
    `payments_post_to_ledger`
    (`supabase/schemas/ledger/triggers/ledger_triggers.sql`) runs
@@ -515,7 +551,8 @@ The school's reads
 `school_student_progress` for the dashboard's list, `school_roster` for the
 Students page and its CSV, `school_student_detail` for a student's page,
 `school_class_overview` for "Your class this week") return only learners
-enrolled with the school, from the progress tables: the board from the
+enrolled with the school, every branch for the owner and every admin, from
+the progress tables: the board from the
 school's own track, signs, practice time and the test date from the own
 track, and `pass_ends_at` and `pass_running` of that school's pass. Never another
 school's track or pass, never which track is chosen, never a "no thanks".
@@ -523,6 +560,16 @@ school's track or pass, never which track is chosen, never a "no thanks".
 what the students list shows: Waiting for them, Invite expired, Paid until a
 date, Pass ended (view only). Its filters are in
 `app/lib/school/student-filters.ts`.
+
+**Current students only.** The dashboard reads only current links
+(`private.link_is_current`, `supabase/schemas/students/functions/current_students.sql`):
+a pending invite until 30 days after it lapsed, an enrolment until 30 days
+after `school_student_links.pass_ends_at`. Two partial indexes make each a
+range read, so a school with years of history reads only its recent rows
+(`supabase/tests/database/performance.test.sql` checks the plans on 5,000
+links). The roster and its CSV take `when=past` for the rest, a page at a
+time. `linkIsCurrent` in the same filters file mirrors the rule, and
+`test/db/current-students.test.ts` checks the two agree.
 
 ## 9. The books
 
@@ -605,7 +652,11 @@ changes ("Email again", a livery's Publish) use `useInlineAction`
 - The message names only the table and the operation, never a name, an
   email or an amount.
 - Who may listen is the policy on `realtime.messages`: a school's owner and
-  admins on their school's topic, staff on every topic.
+  admins on their school's topic, staff on every topic, each person on
+  their own `user:<id>`.
+- Notifications use `user:<id>`: `private.notify` sends event
+  `notification` with the notification's id, and the bell reads again
+  (`app/lib/realtime/user-topic.ts`, `app/lib/notifications/use-notifications.ts`).
 
 In the browser, `useLiveRevalidate` (`app/lib/realtime/use-live-revalidate.ts`)
 joins the topics (the school layout and one school in the console join
@@ -625,4 +676,6 @@ while the tab is visible. That is how, in
 - Running it locally and taking it live: [operations.md](operations.md).
 - Adding a field, an intent, an email or a school:
   [changing-things.md](changing-things.md).
+- Who did what, and who hears it: [../audit.md](../audit.md),
+  [../notifications.md](../notifications.md).
 - The persona stories, one per person: `e2e/specs/personas/`.

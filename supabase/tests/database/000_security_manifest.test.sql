@@ -102,8 +102,8 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.school_set_pass_price(uuid, integer)', 'authenticated', 'school', 'private.owns_open_school (the owner, never staff)', 'school dashboard (session)'),
   ('school_pass_info(uuid)', 'authenticated', 'school', 'is_school_member or is_staff; bank label to owner and staff', 'school dashboard (session)'),
   ('private.school_pass_info(uuid)', 'authenticated', 'school', 'is_school_member or is_staff; bank label to owner and staff', 'school dashboard (session)'),
-  ('school_earnings(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'school dashboard (session)'),
-  ('private.school_earnings(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'school dashboard (session)'),
+  ('school_earnings(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'school dashboard (session)'),
+  ('private.school_earnings(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'school dashboard (session)'),
   -- School owners and branch admins
   ('school_add_student(uuid, text)', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin; not staff)', 'school dashboard (session)'),
   ('private.school_add_student(uuid, text)', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin; not staff)', 'school dashboard (session)'),
@@ -113,14 +113,60 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.school_cancel_student_invite(uuid)', 'authenticated', 'school', 'private.can_manage_branch (owner or branch admin; not staff)', 'school dashboard (session)'),
   ('school_move_student_branch(uuid, uuid)', 'authenticated', 'school', 'private.can_manage_branch on both branches', 'school dashboard (session)'),
   ('private.school_move_student_branch(uuid, uuid)', 'authenticated', 'school', 'private.can_manage_branch on both branches', 'school dashboard (session)'),
-  ('school_student_progress(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'school dashboard (session)'),
-  ('private.school_student_progress(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'school dashboard (session)'),
-  ('school_roster(uuid, uuid, text, text, text, integer, integer)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'Students page, CSV, console (session)'),
-  ('private.school_roster(uuid, uuid, text, text, text, integer, integer)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'Students page, CSV, console (session)'),
-  ('school_student_detail(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; link in a branch the caller sees', 'student page, console (session)'),
-  ('private.school_student_detail(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; link in a branch the caller sees', 'student page, console (session)'),
-  ('school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'overview, console (session)'),
-  ('private.school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; rows by can_see_branch', 'overview, console (session)'),
+  ('school_student_progress(uuid, uuid, text)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'school dashboard (session)'),
+  ('private.school_student_progress(uuid, uuid, text)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'school dashboard (session)'),
+  ('school_invites(uuid, text, text, text, integer, integer)', 'authenticated', 'school', 'is_school_member or is_staff; team invites only for the owner and staff', 'Invites page, console (session)'),
+  ('private.school_invites(uuid, text, text, text, integer, integer)', 'authenticated', 'school', 'is_school_member or is_staff; team invites only for the owner and staff', 'Invites page, console (session)'),
+  ('school_invite_counts(uuid)', 'authenticated', 'school', 'is_school_member or is_staff; team invites only for the owner and staff', 'Invites page, console (session)'),
+  ('private.school_invite_counts(uuid)', 'authenticated', 'school', 'is_school_member or is_staff; team invites only for the owner and staff', 'Invites page, console (session)'),
+  ('private.invite_lifetime()', 'service_role', 'none', '', 'a constant: how long an invite stays open'),
+  ('school_roster(uuid, uuid, text, text, text, integer, integer, text)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'Students page, CSV, console (session)'),
+  ('private.school_roster(uuid, uuid, text, text, text, integer, integer, text)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'Students page, CSV, console (session)'),
+  ('school_student_detail(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; the link is the school''s', 'student page, console (session)'),
+  ('private.school_student_detail(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; the link is the school''s', 'student page, console (session)'),
+  -- The audit trail (owner, 2026-11-30)
+  ('school_student_history(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; the link is the school''s', 'student page, console (session)'),
+  ('private.school_student_history(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; the link is the school''s', 'student page, console (session)'),
+  ('school_activity(uuid, uuid, text, uuid, integer, integer)', 'authenticated', 'school', 'owner or staff every row; an admin their own rows', 'Activity page, console (session)'),
+  ('private.school_activity(uuid, uuid, text, uuid, integer, integer)', 'authenticated', 'school', 'owner or staff every row; an admin their own rows', 'Activity page, console (session)'),
+  ('private.audit(uuid, school_audit_action, uuid, uuid, uuid, uuid, jsonb, uuid, audit_actor_role)', 'service_role', 'none', 'the grant is the gate', 'every function that changes a school'),
+  ('private.audit_role(uuid, uuid)', 'service_role', 'none', 'the grant is the gate', 'private.audit'),
+  -- Notifications (owner, 2026-11-30)
+  ('my_notifications(uuid, boolean, timestamp with time zone, integer)', 'authenticated', 'self', 'the caller''s own rows', 'the bell, /account/notifications (session)'),
+  ('private.my_notifications(uuid, boolean, timestamp with time zone, integer)', 'authenticated', 'self', 'the caller''s own rows', 'the bell, /account/notifications (session)'),
+  ('my_unread_counts()', 'authenticated', 'self', 'the caller''s own rows', 'the bells, the switcher (session)'),
+  ('private.my_unread_counts()', 'authenticated', 'self', 'the caller''s own rows', 'the bells, the switcher (session)'),
+  ('mark_notifications_read(uuid[], uuid)', 'authenticated', 'self', 'recipient_id = auth.uid()', 'the bell (session)'),
+  ('private.mark_notifications_read(uuid[], uuid)', 'authenticated', 'self', 'recipient_id = auth.uid()', 'the bell (session)'),
+  ('my_notification_settings()', 'authenticated', 'self', 'the caller''s own preferences', 'notification settings (session)'),
+  ('private.my_notification_settings()', 'authenticated', 'self', 'the caller''s own preferences', 'notification settings (session)'),
+  ('set_notification_preference(text, uuid, boolean, boolean)', 'authenticated', 'self', 'their own row; a school''s only if they run it', 'notification settings (session)'),
+  ('private.set_notification_preference(text, uuid, boolean, boolean)', 'authenticated', 'self', 'their own row; a school''s only if they run it', 'notification settings (session)'),
+  ('set_notification_scope(uuid, text)', 'authenticated', 'self', 'their own row, a school they run', 'notification settings (session)'),
+  ('private.set_notification_scope(uuid, text)', 'authenticated', 'self', 'their own row, a school they run', 'notification settings (session)'),
+  ('sync_notification_kinds(jsonb)', 'service_role', 'none', 'the grant is the gate', 'scripts/catalog-push.ts (deploy)'),
+  ('private.notification_kinds_sync(jsonb)', 'service_role', 'none', 'the grant is the gate', 'seeds, sync_notification_kinds'),
+  ('private.notification_switches(uuid, text, uuid)', 'service_role', 'none', 'the grant is the gate', 'private.notify'),
+  ('private.notify_school_people(uuid, uuid, uuid, school_role[])', 'service_role', 'none', 'the grant is the gate', 'route_audit_event, notify_daily'),
+  ('private.notify(uuid, text, uuid, jsonb, text, text, uuid, uuid, uuid)', 'service_role', 'none', 'the grant is the gate', 'route_audit_event, notify_daily'),
+  ('private.staff_people()', 'service_role', 'none', 'the grant is the gate', 'route_audit_event'),
+  ('private.person_name(uuid)', 'service_role', 'none', 'the grant is the gate', 'route_audit_event, notify_daily'),
+  ('private.route_audit_event()', 'trigger', 'none', 'the grant is the gate', 'trigger on school_audit_events'),
+  ('set_job_secret(text, text)', 'service_role', 'none', 'the grant is the gate', 'the deploy (scripts/catalog-push.ts)'),
+  ('private.set_job_secret(text, text)', 'service_role', 'none', 'the grant is the gate', 'the deploy, db:start, the seeds'),
+  ('setup_jobs()', 'service_role', 'none', 'the grant is the gate', 'the deploy (scripts/catalog-push.ts)'),
+  ('private.setup_jobs()', 'service_role', 'none', 'the grant is the gate', 'the seeds, setup_jobs'),
+  ('private.kick_notification_emails()', 'service_role', 'none', 'the grant is the gate', 'pg_cron notification-emails'),
+  ('claim_notification_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('private.claim_notification_emails(integer)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('ack_notification_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('private.ack_notification_email(bigint, uuid, text)', 'service_role', 'none', 'the grant is the gate', 'Edge Function notification-emails'),
+  ('stop_notification_email(uuid, text)', 'service_role', 'none', 'the grant is the gate', '/account/notifications/stop (server, after the token)'),
+  ('private.stop_notification_email(uuid, text)', 'service_role', 'none', 'the grant is the gate', '/account/notifications/stop (server)'),
+  ('private.notify_daily(timestamp with time zone)', 'service_role', 'none', 'the grant is the gate', 'pg_cron notify-daily'),
+  ('private.prune_notifications(timestamp with time zone, integer)', 'service_role', 'none', 'the grant is the gate', 'pg_cron prune-notifications'),
+  ('school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'overview, console (session)'),
+  ('private.school_class_overview(uuid, uuid)', 'authenticated', 'school', 'is_school_member or is_staff; every branch of the school', 'overview, console (session)'),
   -- Learners
   ('learner_accept_school_link(uuid)', 'authenticated', 'self', 'the link is the caller''s (account or confirmed email)', 'web (learner session)'),
   ('private.learner_accept_school_link(uuid)', 'authenticated', 'self', 'the link is the caller''s (account or confirmed email)', 'web (learner session)'),
@@ -179,6 +225,11 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.chosen_track_id(uuid)', 'service_role', 'none', '', 'called by my_entitlement, my_tracks, settle_payment'),
   ('private.track_running(uuid)', 'service_role', 'none', '', 'called by can_write_progress, my_tracks, my_entitlement, school_student_progress, admin_list_schools'),
   ('private.track_pass_ends_at(uuid)', 'service_role', 'none', '', 'called by my_tracks, my_entitlement, my_pass_offers, school_student_progress'),
+  ('private.past_after()', 'service_role', 'none', '', 'a constant: how long a student stays current after the end'),
+  ('private.link_is_current(student_link_status, timestamp with time zone, timestamp with time zone, timestamp with time zone)', 'service_role', 'none', '', 'pure: current or past (the lifecycle tests)'),
+  ('private.refresh_link_pass_end(uuid, uuid)', 'service_role', 'none', '', 'called by on_subscription_link_pass_end'),
+  ('private.on_subscription_link_pass_end()', 'trigger', 'none', '', 'trigger on learner_subscriptions'),
+  ('private.on_link_active_pass_end()', 'trigger', 'none', '', 'trigger on school_student_links'),
   ('private.copy_track_progress(uuid, uuid)', 'service_role', 'none', '', 'called by settle_payment'),
   ('private.catalog_sync(jsonb)', 'service_role', 'none', '', 'supabase/seeds/catalog.sql, seeds, deploy (catalog-push)'),
   ('sync_course_catalog(jsonb)', 'service_role', 'none', '', 'scripts/catalog-push.ts (deploy)'),
@@ -191,7 +242,7 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.apply_learner_event(learner_events)', 'service_role', 'none', '', 'called by ingest_learner_events, catalog_sync'),
   ('private.track_course_state(uuid, text)', 'service_role', 'none', '', 'called by refresh_track_summary'),
   ('private.refresh_track_summary(uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by ingest, merge_progress_blob, nightly job'),
-  ('private.school_progress_rows(uuid, uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by the school progress reads'),
+  ('private.school_progress_rows(uuid, uuid, timestamp with time zone, text, uuid)', 'service_role', 'none', '', 'called by the school progress reads'),
   ('private.broadcast_progress_saved()', 'trigger', 'none', '', 'trigger on learner_progress'),
   ('private.track_figures(uuid, uuid, timestamp with time zone)', 'service_role', 'none', '', 'called by admin_learner_detail'),
   ('private.progress_nightly(timestamp with time zone, integer)', 'service_role', 'none', '', 'called by progress_nightly (nightly cron)'),
@@ -222,7 +273,18 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.is_su()', 'authenticated', 'public', 'answers for the caller', 'RLS policies; grant_platform_role, revoke_platform_role'),
   ('private.is_school_owner(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policies; school_* functions'),
   ('private.is_school_member(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policies; school_student_progress'),
-  ('private.can_see_branch(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policies; can_manage_branch, school_student_progress'),
+  ('private.my_school_ids()', 'authenticated', 'public', 'answers for the caller (the schools they run)', 'RLS policies (school_student_links)'),
+  ('private.my_owned_school_ids()', 'authenticated', 'public', 'answers for the caller (the schools they own)', 'RLS policies (school_audit_events)'),
+  -- A person's schools and the invites they accept (owner, 2026-11-30)
+  ('my_schools()', 'authenticated', 'self', 'the caller''s own memberships', 'school switcher, account menu, /school (session)'),
+  ('private.my_schools()', 'authenticated', 'self', 'the caller''s own memberships', 'school switcher, account menu, /school (session)'),
+  ('my_member_invites()', 'authenticated', 'self', 'invites for the caller''s confirmed email', '/school, switcher (session)'),
+  ('private.my_member_invites()', 'authenticated', 'self', 'invites for the caller''s confirmed email', '/school, switcher (session)'),
+  ('school_accept_member_invite(uuid)', 'authenticated', 'self', 'the invite''s email is the caller''s confirmed email', '/school (session)'),
+  ('private.school_accept_member_invite(uuid)', 'authenticated', 'self', 'the invite''s email is the caller''s confirmed email', '/school (session)'),
+  ('school_decline_member_invite(uuid)', 'authenticated', 'self', 'the invite''s email is the caller''s confirmed email', '/school (session)'),
+  ('private.school_decline_member_invite(uuid)', 'authenticated', 'self', 'the invite''s email is the caller''s confirmed email', '/school (session)'),
+  ('private.can_see_branch(uuid)', 'service_role', 'none', 'the grant is the gate', 'can_manage_branch'),
   ('private.has_school_link(uuid)', 'authenticated', 'public', 'answers for the caller', 'RLS policies (schools, school_branches)'),
   ('private.is_active_school(uuid)', 'anon', 'public', 'a public fact (is the school public: active and made ready); returns no row', 'RLS policies (school_profiles, school_liveries)'),
   -- Supabase Auth
@@ -241,7 +303,6 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.end_link(uuid, link_end_reason)', 'service_role', 'none', '', 'called by school_release_student, learner_accept_school_link, settle_payment'),
   ('private.has_platform_role(app_role[])', 'service_role', 'none', '', 'called by is_staff, is_su'),
   ('private.is_local_stack()', 'service_role', 'none', '', 'the local seed'),
-  ('private.match_pending_invites(uuid)', 'service_role', 'none', '', 'called by handle_new_user, handle_auth_user_updated'),
   ('settle_payment(text, integer, numeric, jsonb)', 'service_role', 'none', '', '/api/webhooks/paystack, /pass/done (server, service role); the seed'),
   ('fail_payment(text, jsonb)', 'service_role', 'none', '', '/api/webhooks/paystack, /pass/done (server, service role)'),
   ('refund_payment(text, jsonb)', 'service_role', 'none', '', '/api/webhooks/paystack (server, service role)'),
@@ -249,10 +310,10 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.fail_payment(text, jsonb)', 'service_role', 'none', '', '/webhooks/paystack, /pass/done (server)'),
   ('private.refund_payment(text, jsonb)', 'service_role', 'none', '', '/webhooks/paystack (server)'),
   ('private.set_school_owner(uuid, citext, uuid, boolean)', 'service_role', 'none', '', 'called by admin_create_school, admin_hand_over_school'),
-  ('private.accept_member_invites(uuid, uuid)', 'service_role', 'none', '', 'called by match_pending_invites, school_resend_member_invite'),
+  ('private.accept_member_invites(uuid, uuid)', 'service_role', 'none', '', 'called by school_accept_member_invite'),
   ('private.broadcast_school_change()', 'trigger', 'none', '', 'trigger on payments, school_student_links, school_members, school_member_invites, school_payment_settings'),
   ('private.invite_resend(timestamp with time zone, integer)', 'service_role', 'none', '', 'called by school_add_student, school_add_admin, school_resend_student_invite, school_resend_member_invite'),
-  ('private.step_down_owner(uuid, uuid, boolean)', 'service_role', 'none', '', 'called by set_school_owner, match_pending_invites'),
+  ('private.step_down_owner(uuid, uuid, boolean)', 'service_role', 'none', '', 'called by accept_member_invites (an owner invite)'),
   ('private.school_min_price()', 'service_role', 'none', '', 'called by school_pass_info, school_set_pass_price, school_request_bank, start_pass_checkout'),
   ('private.new_pass_code(text)', 'service_role', 'none', '', 'called by school_request_bank'),
   ('school_request_bank(uuid, uuid, text, text, text)', 'service_role', 'none', '', 'bank form (server, after the owner gate)'),
@@ -321,7 +382,12 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('school_payment_settings', '', 'SELECT', 'school owner; staff', 'admin_set_school_payments, admin_review_bank, school_request_bank, school_set_pass_price'),
   ('school_profiles', 'SELECT(about, brand_ink, brand_paint, email, logo, logo_mono, phone, school_id, socials, tagline, updated_at, website_url, whatsapp)', 'SELECT(about, brand_ink, brand_paint, email, logo, logo_mono, phone, school_id, socials, tagline, updated_at, website_url, whatsapp)', 'anyone: active schools; members and staff: their own', 'school_update_profile (owner, staff); school_set_logo (server)'),
   ('school_sponsorships', '', 'SELECT', 'staff', 'admin_set_sponsorship, admin_end_sponsorship'),
-  ('school_student_links', '', 'SELECT', 'own links; owner; branch admins; staff', 'school_* and learner_* link functions, settle_payment'),
+  ('school_student_links', '', 'SELECT', 'own links; the school''s owner and admins; staff', 'school_* and learner_* link functions, settle_payment'),
+  ('school_audit_events', '', 'SELECT', 'owner of the school; an admin their own rows; staff', 'private.audit only (append-only)'),
+  ('notification_kinds', '', 'SELECT', 'anyone signed in (the catalogue)', 'notification_kinds_sync only'),
+  ('notifications', '', 'SELECT', 'the person told, their own', 'private.notify; mark_notifications_read'),
+  ('notification_preferences', '', 'SELECT', 'the person, their own', 'set_notification_preference'),
+  ('notification_scopes', '', 'SELECT', 'the person, their own', 'set_notification_scope'),
   ('school_invite_declines', '', 'SELECT', 'the learner; staff; never the school', 'learner_decline_school_link; settle_payment, learner_accept_school_link remove'),
   ('school_subscriptions', '', 'SELECT', 'school owner; staff', 'service role'),
   ('schools', '', 'SELECT', 'staff; members; linked learners', 'admin_create_school, admin_set_school_status'),
@@ -383,7 +449,12 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('school_profiles', 'school_profiles: anyone reads active schools', 'SELECT', 'anon'),
   ('school_profiles', 'school_profiles: public if active; members and staff', 'SELECT', 'authenticated'),
   ('school_sponsorships', 'school_sponsorships: staff read', 'SELECT', 'authenticated'),
-  ('school_student_links', 'school_student_links: learner, branch staff or staff read', 'SELECT', 'authenticated'),
+  ('school_student_links', 'school_student_links: learner, school or staff read', 'SELECT', 'authenticated'),
+  ('school_audit_events', 'school_audit_events: owner, own actions or staff read', 'SELECT', 'authenticated'),
+  ('notification_kinds', 'notification_kinds: signed-in read', 'SELECT', 'authenticated'),
+  ('notifications', 'notifications: own read', 'SELECT', 'authenticated'),
+  ('notification_preferences', 'notification_preferences: own read', 'SELECT', 'authenticated'),
+  ('notification_scopes', 'notification_scopes: own read', 'SELECT', 'authenticated'),
   ('school_invite_declines', 'school_invite_declines: read own or staff', 'SELECT', 'authenticated'),
   ('school_subscriptions', 'school_subscriptions: owner or staff read', 'SELECT', 'authenticated'),
   ('schools', 'schools: staff, members and linked learners read', 'SELECT', 'authenticated'),
@@ -639,6 +710,26 @@ begin
   w := w || jsonb_build_object('member_a2', v_member);
   insert into public.school_member_branches (member_id, branch_id, school_id)
   values (v_member, (w ->> 'a2')::uuid, (w ->> 'school_a')::uuid);
+
+  -- School B's admin, and someone who is an admin of both schools (people
+  -- work for more than one school: owner, 2026-11-30).
+  w := w || jsonb_build_object('admin_b1', tests.make_persona('admin_b1'));
+  insert into public.school_members (school_id, user_id, role)
+  values ((w ->> 'school_b')::uuid, (w ->> 'admin_b1')::uuid, 'admin') returning id into v_member;
+  w := w || jsonb_build_object('member_b1', v_member);
+  insert into public.school_member_branches (member_id, branch_id, school_id)
+  values (v_member, (w ->> 'b1')::uuid, (w ->> 'school_b')::uuid);
+  w := w || jsonb_build_object('admin_ab', tests.make_persona('admin_ab'));
+  insert into public.school_members (school_id, user_id, role)
+  values ((w ->> 'school_a')::uuid, (w ->> 'admin_ab')::uuid, 'admin') returning id into v_member;
+  w := w || jsonb_build_object('member_ab_a', v_member);
+  insert into public.school_member_branches (member_id, branch_id, school_id)
+  values (v_member, (w ->> 'a1')::uuid, (w ->> 'school_a')::uuid);
+  insert into public.school_members (school_id, user_id, role)
+  values ((w ->> 'school_b')::uuid, (w ->> 'admin_ab')::uuid, 'admin') returning id into v_member;
+  w := w || jsonb_build_object('member_ab_b', v_member);
+  insert into public.school_member_branches (member_id, branch_id, school_id)
+  values (v_member, (w ->> 'b1')::uuid, (w ->> 'school_b')::uuid);
 
   w := w || jsonb_build_object('learner_a1', tests.make_persona('learner_a1'));
   w := w || jsonb_build_object('learner_a2', tests.make_persona('learner_a2'));

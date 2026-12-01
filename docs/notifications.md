@@ -1,0 +1,286 @@
+# Notifications
+
+**Audience: developers, staff and school owners.** Everyone who runs a
+school, every learner and DriveRush staff hear what concerns them: on a bell
+in the app, live, and by email for what matters most (owner, 2026-11-30).
+Each person chooses, kind by kind and school by school, so it never gets too
+busy. Notifications are made only in the database, from the school's
+[audit trail](audit.md) and from daily jobs; no client can write one.
+
+```
+a change ─▶ private.audit ─▶ school_audit_events
+                               └─ trigger route_audit_event ─┐
+pg_cron notify-daily ─▶ private.notify_daily ────────────────┤
+                                                             ▼
+                                   private.notify (switches, dedupe, the row)
+                                     ├─ realtime.send on user:<id> ─▶ the bell
+                                     └─ pgmq notification_emails
+                                          ▲ every minute: kick_notification_emails
+                                          └─ Edge Function notification-emails
+                                               ─▶ Resend (or Mailpit) ─▶ ack
+```
+
+## Kinds
+
+A kind is one sort of notification: who it is for, whether it is on by
+default in the app and by email, and its words. Kinds are data from the
+code. The source is `KINDS` in
+`supabase/functions/_shared/notification-kinds.ts`, shared by the app
+(`app/lib/notifications/kinds.ts` re-exports it) and the Edge Function, so
+the bell and the email say the same words.
+
+| Audience  | Kinds                                                                                                                                                                                           | Who in the school                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `school`  | `student_invited`, `learner_joined`, `learner_self_joined`, `pass_renewed`, `student_moved`, `student_released`, `learner_left`, `pass_ending_soon_school`, `student_ready`, `student_inactive` | owner and admins                       |
+| `school`  | `admin_joined`, `admin_declined`, `admin_left`, `bank_approved`, `bank_refused`                                                                                                                 | the owner                              |
+| `school`  | `price_changed`, `branch_changed`                                                                                                                                                               | the admins (the owner made the change) |
+| `learner` | `school_invited_you`, `pass_started`, `pass_ending_soon`, `released_by_school`, `moved_branch`                                                                                                  |                                        |
+| `account` | `team_invite` (a school invites you onto its team)                                                                                                                                              |                                        |
+| `staff`   | `bank_to_check`, `school_handed_over`                                                                                                                                                           | DriveRush su and admins                |
+
+Every kind is on in the app by default. Email is on by default only for
+`learner_joined`, `learner_self_joined`, `admin_joined`, `admin_declined`,
+`admin_left`, `pass_ending_soon` and `bank_to_check`. The bank decision
+(`bank_approved`, `bank_refused`) has its email off because the owner
+already gets a fuller direct email (`tellBankDecision`,
+`app/lib/email/notify.server.ts`). The values live in `KINDS`; the list
+above is a guide.
+
+**Keeping the database in step.** `npm run notifications:build`
+(`scripts/notifications-build.ts`) writes `KINDS` as
+`supabase/catalog/notification-kinds.json` and as the seed
+`supabase/seeds/notification_kinds.sql`. Both are committed;
+`app/lib/notifications/kinds.test.ts` fails when they differ from the code.
+`private.notification_kinds_sync` upserts the kinds into
+`public.notification_kinds` and retires (`retired_at`) any kind no longer in
+the list. A kind is never deleted, so old notifications and preferences
+still point at it; a retired kind is never sent. The sync runs:
+
+- locally, on every `npm run db:reset` (the seed is in `sql_paths` in
+  `supabase/config.toml`) and after the demo seed's wipe
+  (`seed/src/steps/reset.ts`);
+- on staging, from `seed/staging.ts`;
+- at every deploy, from `scripts/catalog-push.ts`
+  (`public.sync_notification_kinds`, service role only).
+
+## Who hears what (routing)
+
+`private.route_audit_event`
+(`supabase/schemas/notifications/functions/notify.sql`) is an `AFTER INSERT`
+trigger on `school_audit_events`, so it runs in the same transaction as the
+change. Each action becomes zero or more notifications:
+
+| Audit action                                   | Kind(s)                                                                                        | To                                                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `student_invited`                              | `student_invited` (a class is one, counted); `school_invited_you`                              | the school's people by scope; the learner, if an account has that email |
+| `learner_joined`, `pass_renewed`               | `learner_joined`, `learner_self_joined` (paid with the code) or `pass_renewed`; `pass_started` | the school's people by scope; the learner                               |
+| `student_moved`                                | `student_moved`; `moved_branch`                                                                | the school's people by scope; the learner                               |
+| `student_released`                             | `student_released`; `released_by_school`                                                       | the school's people by scope; the learner                               |
+| `learner_left`                                 | `learner_left`                                                                                 | the school's people by scope                                            |
+| `admin_invited`                                | `team_invite`                                                                                  | the person invited, if they have an account                             |
+| `admin_joined`, `admin_declined`, `admin_left` | the same names                                                                                 | the owner                                                               |
+| `bank_sent`                                    | `bank_to_check`                                                                                | every staff member                                                      |
+| `bank_reviewed`                                | `bank_approved` or `bank_refused`                                                              | the owner                                                               |
+| `price_changed`                                | `price_changed`                                                                                | the admins                                                              |
+| `branch_created`, `branch_updated`             | `branch_changed`                                                                               | the admins                                                              |
+| `owner_changed`                                | `school_handed_over`                                                                           | every staff member                                                      |
+
+Every other action is recorded but tells no one. Four rules hold for all:
+
+- **The actor is never told** of their own doing (`private.notify` drops a
+  recipient who is the actor).
+- **A learner never learns who in the school did it** (owner, 2026-12-01).
+  Their notifications, and a team invite to someone not yet on the team,
+  carry no `actor` in `params` and no `actor_id`: a person's name may be
+  their email. The school's own people still see who did what.
+- **Scope.** The school's people are found by `private.notify_school_people`,
+  from each person's scope for that school (`notification_scopes`): `all`
+  (everything in the school), `mine` (events in their default branches,
+  events with no branch, and the students they added) or `none`. Owners
+  start on `all`, admins on `mine`, so a school with 50 admins does not tell
+  each of them everything.
+- **The admin who enrolled a student always hears** about that student
+  (`added_by`), whatever branch it happens in, unless they chose `none`.
+
+`private.notify_daily` (below) adds what time brings: `pass_ending_soon` to
+the learner 7 days and 1 day before a pass ends (unless another pass carries
+on after it), `pass_ending_soon_school` to the school 7 days before,
+`student_inactive` on the day a student with a running pass has been quiet
+a week, and `student_ready` the day after a student becomes ready for the
+test.
+
+## Preferences and scopes
+
+Two switches per kind, **In the app** and **Email**, in
+`notification_preferences`. A person may set them everywhere
+(`school_id` null) or for one school they run. For each notification,
+`private.notification_switches` takes the first that exists:
+
+1. the person's row for this kind and this school;
+2. their row for this kind everywhere;
+3. the kind's default.
+
+When both are off, nothing is made. When only email is on, the row is made
+already archived, so it never shows on the bell.
+
+Everything is set on `/account/notifications/settings`
+(`app/routes/account-notification-settings.tsx`): for each school the person
+runs, how much of it they hear (the scope), then each kind's two switches;
+then their own kinds (as a learner, team invites); then, for staff, the
+console's. Each switch saves at once (`set_notification_preference`,
+`set_notification_scope`). `my_notification_settings()` lists only the
+kinds a person can get: school kinds if they run a school, staff kinds if
+they are staff.
+
+## The bell and live delivery
+
+`private.notify` writes one row in `public.notifications` per person told:
+
+- `kind`, `school_id` (null for a learner's own), `params` (names and
+  numbers only, at most 2 KB, rendered as plain text), `path` (where it
+  opens: a path on the site, never another site), `actor_id`,
+  `audit_event_id`, `student_link_id`;
+- `dedupe_key`, unique per recipient: the same thing twice is one
+  notification. A daily job run twice makes nothing new. A class added at
+  once (`bulk:` keys) is one notification whose `count` goes up;
+- `read_at`, `archived_at`, and `email_state` (`none`, `queued`, `sent`,
+  `failed`).
+
+Each person reads only their own rows, and no client writes any. Then, if
+the in-app switch is on, `private.notify` calls `realtime.send` on the
+person's private topic `user:<id>`, event `notification`, with only the
+notification's id, kind and school. Only that person may listen
+(`supabase/schemas/realtime/school_broadcasts.sql`). A failed live message
+or a missing queue never stops the change that caused it.
+
+In the browser, one channel per page serves both progress sync and the bell
+(`app/lib/realtime/user-topic.ts`). `useNotifications`
+(`app/lib/notifications/use-notifications.ts`) reads
+`/api/me/notifications` (`app/routes/api/me.notifications.ts`) again when a
+`notification` event comes, when the channel reconnects, when the window
+gets focus and when the phone is back online. Marking read shows at once.
+
+| Where                                                             | Shows                                                                                                                                        |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| The bell (`app/components/notifications/notification-bell.tsx`)   | in the site nav (everything), a school dashboard's top bar (that school's), the console's top bar; unread count, the newest, "Mark all read" |
+| The school switcher (`app/components/school/school-switcher.tsx`) | each school's unread count (`my_unread_counts`)                                                                                              |
+| `/account/notifications` (`app/routes/account-notifications.tsx`) | every notification, newest first, by school or unread, a page at a time                                                                      |
+
+The reads are `my_notifications`, `my_unread_counts` and
+`mark_notifications_read`, each only the caller's own rows; the data layer
+is `app/database/notifications.ts`.
+
+## The email pipeline
+
+1. **Queued.** When a new notification's email switch is on,
+   `private.notify` sets `email_state` to `queued` and sends
+   `{ notification_id }` to the pgmq queue `notification_emails`.
+2. **Kicked.** The pg_cron job `notification-emails` runs every minute:
+   `private.kick_notification_emails`
+   (`supabase/schemas/notifications/functions/notification_jobs.sql`) does
+   nothing when the queue is empty (no call, no cost). Otherwise it reads
+   two Vault secrets, `functions_url` and `notification_emails_secret`, and
+   posts to `<functions_url>/notification-emails` with pg_net and
+   `Authorization: Bearer <secret>`. With either secret missing it does
+   nothing.
+3. **Checked.** The Edge Function `supabase/functions/notification-emails/`
+   (Deno) checks its settings with zod before anything runs
+   (`supabase/functions/_shared/deno/env.ts`), accepts only a POST whose
+   bearer matches `NOTIFICATION_EMAILS_SECRET` (compared in constant time),
+   and checks the optional body (`{ "batch": 1..100 }`) with zod. Its
+   `verify_jwt` is off in `supabase/config.toml`: the secret is the gate,
+   not a user's token.
+4. **Claimed.** `claim_notification_emails` takes up to 50 messages and
+   hides them for two minutes while it works, with the recipient's address,
+   name, kind, school and params. A message read more than five times is
+   given up: archived, and its notification marked `failed`, so one bad
+   address never blocks the queue.
+5. **Rendered and sent.** `handler.ts` (pure, so `deno test` runs it with
+   fakes: `handler.test.ts`) renders each with the shared React Email
+   component `supabase/functions/_shared/emails/notification.tsx`, in the
+   same words as the bell, and sends it through
+   `supabase/functions/_shared/send-email.ts`, the sender the app uses too
+   (Resend with `RESEND_API_KEY` and `EMAIL_FROM`, else Mailpit with
+   `MAILPIT_URL`).
+6. **Acknowledged.** `ack_notification_email` marks it `sent` and deletes
+   the message, or leaves it (`retry`) to come back after the two minutes.
+
+Locally `npm run db:start` serves the function, with the local secrets in
+`[edge_runtime.secrets]` in `supabase/config.toml`, and
+`supabase/seeds/local_demo.sql` sets up the queue, the jobs and the Vault
+secrets, so notification emails land in Mailpit within a minute.
+
+## "Stop these emails"
+
+Every notification email ends with a **Stop these emails** link to
+`/account/notifications/stop?t=<token>`, and carries the RFC 8058 headers
+`List-Unsubscribe` and `List-Unsubscribe-Post`, so a mail app's own
+Unsubscribe button works too.
+
+- **The token** (`supabase/functions/_shared/email-token.ts`) names the
+  person and the kind, signed with HMAC-SHA256 under `EMAIL_TOKEN_SECRET`
+  and good for a year. The same Web Crypto code runs in Deno (signing) and
+  in the app (`readStopLink`, `app/lib/notifications/stop-token.server.ts`),
+  so the site and the function need the same secret. No one can make a link
+  for someone else.
+- **The page** (`app/routes/account-notification-stop.tsx`) works signed out
+  and on any phone. Opening it changes nothing, because mail scanners open
+  links. One tap on "Stop these emails" (or the mail app's one-click POST)
+  calls `stop_notification_email` with the service role, after the token is
+  checked: that kind's email turns off everywhere, and for every school, for
+  that person. The in-app switch stays as it was.
+- A link that was changed or is over a year old says so, and points to the
+  settings page.
+
+## The jobs
+
+`private.setup_jobs()` makes the queue and schedules three pg_cron jobs, by
+name, so running it again changes nothing. Queues, jobs and Vault secrets
+are data, not schema: the local seed and the deploy make them, and
+`db diff` never sees them.
+
+| Job                   | When (UTC)               | Does                                                                                             |
+| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `notification-emails` | every minute             | `private.kick_notification_emails`: wakes the Edge Function when emails wait                     |
+| `notify-daily`        | 03:00 (06:00 in Nairobi) | `private.notify_daily`: passes ending in 7 and 1 days, students quiet a week, students now ready |
+| `prune-notifications` | 00:30                    | `private.prune_notifications`: read notifications after 90 days, unread after 180, in batches    |
+
+The daily job reads only today's window through range indexes
+(`learner_subscriptions_ending_idx`, `learner_track_summary_school_quiet_idx`,
+`learner_track_summary_school_ready_idx`), never the whole history, and its
+dedupe keys make a second run a no-op. `private.set_job_secret` stores a
+Vault secret (replacing one of the same name); the deploy sets both
+(`scripts/catalog-push.ts`).
+
+## Settings
+
+| Setting                        | Where                                                   | What                                                              |
+| ------------------------------ | ------------------------------------------------------- | ----------------------------------------------------------------- |
+| `NOTIFICATION_EMAILS_SECRET`   | the Edge Function (secrets) and Vault                   | the bearer secret pg_cron sends                                   |
+| `EMAIL_TOKEN_SECRET`           | the Edge Function and the site (Vercel), the same value | signs and checks stop links; change it and old links stop working |
+| `RESEND_API_KEY`, `EMAIL_FROM` | the Edge Function and the site                          | how emails are sent                                               |
+| `SITE_URL`                     | the Edge Function                                       | the site the email's links open                                   |
+
+Where each value comes from, per environment: [deploying.md](deploying.md).
+
+## Adding a kind
+
+1. Add it to `KINDS` in `supabase/functions/_shared/notification-kinds.ts`:
+   `key`, `audience`, `category`, the defaults (`inApp`, `email`), `roles`
+   for a school kind, the words for the settings page (`label`,
+   `description`) and for the bell and the email (`title`, `body`, from
+   `params` only).
+2. Run `npm run notifications:build` and commit the JSON and the seed.
+3. Make it: a case in `private.route_audit_event` for an audit action (an
+   action of its own first: [audit.md](audit.md#adding-an-action)), or a loop
+   in `private.notify_daily` for something time brings. Pass a `path` on the
+   site, `params` with names and numbers only, and a dedupe key that is the
+   same for the same thing.
+4. `npm run db:baseline`, `npm run db:reset`.
+5. Tests: who hears and who does not in
+   `supabase/tests/database/notifications.test.sql` (or
+   `supabase/tests/database/notification_jobs.test.sql` for a daily one),
+   and the words in `app/lib/notifications/kinds.test.ts`.
+
+To take a kind out, remove it from `KINDS` and rebuild: the next sync
+retires it.

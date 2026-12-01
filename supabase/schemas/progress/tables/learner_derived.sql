@@ -193,6 +193,12 @@ create index learner_track_summary_track_user_idx on public.learner_track_summar
 create index learner_track_summary_school_idx on public.learner_track_summary (school_id, last_active_at desc);
 create index learner_track_summary_readiness_idx on public.learner_track_summary (readiness);
 create index learner_track_summary_stale_idx on public.learner_track_summary (track_id) where refreshed_at is null;
+-- The daily notifications (private.notify_daily) read school tracks by the
+-- day they went quiet and the day they became ready: two small ranges.
+create index learner_track_summary_school_quiet_idx
+  on public.learner_track_summary (last_active_at) where school_id is not null;
+create index learner_track_summary_school_ready_idx
+  on public.learner_track_summary (ready_at) where school_id is not null;
 
 comment on table public.learner_level_progress is 'Progress: one level on one track (opened, finished, revision, time).';
 comment on table public.learner_task_progress is 'Progress: one driving task on one track (attempts, passes, best stars and score, faults).';

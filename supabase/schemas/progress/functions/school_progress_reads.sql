@@ -15,7 +15,15 @@
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
 -- Callers: private.school_student_progress, private.school_roster, private.school_class_overview, private.school_student_detail
-create or replace function private.school_progress_rows(p_school_id uuid, p_branch_id uuid default null, p_now timestamptz default now())
+create or replace function private.school_progress_rows(
+  p_school_id uuid,
+  p_branch_id uuid default null,
+  p_now timestamptz default now(),
+  -- current, past or all (private.link_is_current): the lists read current.
+  p_when text default 'all',
+  -- One student only (their page), without reading the rest.
+  p_link_id uuid default null
+)
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -47,7 +55,9 @@ returns table (
   mock_best_total integer,
   ready boolean,
   test_date date,
-  test_result text
+  test_result text,
+  source public.enrolment_source,
+  added_by_name text
 )
 language sql
 stable
@@ -73,7 +83,12 @@ as $$
          coalesce(s.mock_count, 0),
          s.mock_best_clean::integer, s.mock_best_total::integer,
          coalesce(s.readiness, 0) >= (select ready_readiness from private.progress_limits()),
-         os.test_date, os.test_result
+         os.test_date, os.test_result,
+         l.source,
+         -- Who enrolled them (owner, 2026-11-30): a school's own person, by
+         -- name or email; nobody for a learner who came on their own.
+         case when l.added_by is not null
+              then coalesce(nullif(btrim(ap.full_name), ''), au.email::text) end
     from public.school_student_links as l
     left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
     left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
@@ -82,9 +97,20 @@ as $$
     left join public.catalog_levels as nl on nl.id = s.next_level_id
     left join public.catalog_levels as sl on sl.id = s.stuck_level_id
     left join public.profiles as p on p.id = l.user_id
+    left join public.profiles as ap on ap.id = l.added_by
+    left join auth.users as au on au.id = l.added_by
    where l.school_id = p_school_id
      and l.status = 'active'
-     and (p_branch_id is null or l.branch_id = p_branch_id);
+     and (p_branch_id is null or l.branch_id = p_branch_id)
+     and (p_link_id is null or l.id = p_link_id)
+     -- Spelled out (not a call) so the planner uses the partial index
+     -- school_student_links_current_active_idx; the same rule as
+     -- private.link_is_current for an active link.
+     and case coalesce(p_when, 'all')
+           when 'current' then l.pass_ends_at > p_now - private.past_after()
+           when 'past' then l.pass_ends_at <= p_now - private.past_after()
+           else true
+         end;
 $$;
 
 -- One track in full, for a student's page (the school's) or a learner's
@@ -179,9 +205,9 @@ $$;
 -- dashboard frame's list (every student, no paging).
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: school dashboard (session)
-create or replace function private.school_student_progress(p_school_id uuid, p_branch_id uuid default null)
+create or replace function private.school_student_progress(p_school_id uuid, p_branch_id uuid default null, p_when text default 'current')
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -221,8 +247,7 @@ begin
          r.pass_ends_at, r.pass_running, r.levels_done, r.levels_total, r.readiness,
          r.signs_mastered, r.streak_days, r.last_active_at, r.total_seconds,
          r.stuck_level_id is not null and r.pass_running, r.ready, r.test_date, r.test_result
-    from private.school_progress_rows(p_school_id, p_branch_id) as r
-   where v_staff or private.can_see_branch(r.branch_id)
+    from private.school_progress_rows(p_school_id, p_branch_id, now(), p_when) as r
    order by r.joined_at desc nulls last;
 end;
 $$;
@@ -230,11 +255,13 @@ $$;
 -- One page of a school's students, searched, filtered and sorted, with the
 -- total that matched.
 --   p_filter: all, inactive (no practice for a week), stuck, ready,
---             ending (pass ends within a week), ended
+--             ending (pass ends within a week), ended, self_joined (came
+--             on their own with the school's code), invited (an owner or
+--             admin added them, alone or with a class)
 --   p_sort:   recent (last practised), readiness, name, time
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: the school's Students page, its CSV download, the console's school Students tab (session)
 create or replace function private.school_roster(
   p_school_id uuid,
@@ -243,7 +270,9 @@ create or replace function private.school_roster(
   p_filter text default 'all',
   p_sort text default 'recent',
   p_limit integer default 25,
-  p_offset integer default 0
+  p_offset integer default 0,
+  -- current (the default), past or all: private.link_is_current.
+  p_when text default 'current'
 )
 returns table (
   link_id uuid,
@@ -268,6 +297,8 @@ returns table (
   ready boolean,
   test_date date,
   test_result text,
+  source public.enrolment_source,
+  added_by_name text,
   total_count bigint
 )
 language plpgsql
@@ -284,8 +315,9 @@ begin
   if not v_staff and not private.is_school_member(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended')
-     or coalesce(p_sort, 'recent') not in ('recent', 'readiness', 'name', 'time') then
+  if coalesce(p_filter, 'all') not in ('all', 'inactive', 'stuck', 'ready', 'ending', 'ended', 'self_joined', 'invited')
+     or coalesce(p_sort, 'recent') not in ('recent', 'readiness', 'name', 'time')
+     or coalesce(p_when, 'current') not in ('current', 'past', 'all') then
     raise exception 'bad_filter' using errcode = '22023';
   end if;
   -- Searched as text: % and _ in a name or address are themselves.
@@ -294,9 +326,8 @@ begin
 
   return query
   with rows as (
-    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
-     where (v_staff or private.can_see_branch(r.branch_id))
-       and (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
+    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now, coalesce(p_when, 'current')) as r
+     where (v_pattern is null or r.email::text ilike v_pattern or coalesce(r.full_name, '') ilike v_pattern)
        and case coalesce(p_filter, 'all')
              when 'all' then true
              when 'inactive' then r.pass_running and (r.last_active_at is null or r.last_active_at < v_now - v_inactive)
@@ -304,12 +335,15 @@ begin
              when 'ready' then r.ready
              when 'ending' then r.pass_running and r.pass_ends_at < v_now + interval '7 days'
              when 'ended' then not r.pass_running
+             when 'self_joined' then r.source = 'school_code'
+             when 'invited' then r.source <> 'school_code'
            end
   )
   select r.link_id, r.branch_id, r.email, r.full_name, r.joined_at, r.pass_ends_at, r.pass_running,
          r.levels_done, r.levels_total, r.readiness, r.next_level_title, r.stuck_level_title,
          r.signs_mastered, r.streak_days, r.practice_days, r.last_active_at, r.total_seconds,
          r.mock_best_clean, r.mock_best_total, r.ready, r.test_date, r.test_result,
+         r.source, r.added_by_name,
          count(*) over ()
     from rows as r
    order by
@@ -345,9 +379,8 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   select r.*, b.name as branch_name into v_row
-    from private.school_progress_rows(p_school_id) as r
-    join public.school_branches as b on b.id = r.branch_id
-   where r.link_id = p_link_id and (v_staff or private.can_see_branch(r.branch_id));
+    from private.school_progress_rows(p_school_id, p_link_id => p_link_id) as r
+    join public.school_branches as b on b.id = r.branch_id;
   if v_row.link_id is null then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
@@ -357,7 +390,8 @@ begin
       'link_id', v_row.link_id, 'email', v_row.email, 'full_name', v_row.full_name,
       'branch_id', v_row.branch_id, 'branch_name', v_row.branch_name,
       'joined_at', v_row.joined_at, 'pass_ends_at', v_row.pass_ends_at,
-      'pass_running', v_row.pass_running),
+      'pass_running', v_row.pass_running,
+      'source', v_row.source, 'added_by_name', v_row.added_by_name),
     'summary', jsonb_build_object(
       'levels_done', v_row.levels_done, 'levels_total', v_row.levels_total,
       'readiness', v_row.readiness, 'ready', v_row.ready,
@@ -382,7 +416,7 @@ $$;
 -- week for eight weeks, and up to 20 students who need attention.
 --
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
--- Guard:   admin (private.is_school_member or is_staff; rows filtered by private.can_see_branch)
+-- Guard:   admin (private.is_school_member or is_staff; every branch of the school)
 -- Callers: the school's overview, the console's school page (session)
 create or replace function private.school_class_overview(p_school_id uuid, p_branch_id uuid default null)
 returns jsonb
@@ -403,8 +437,7 @@ begin
   end if;
 
   with rows as (
-    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now) as r
-     where v_staff or private.can_see_branch(r.branch_id)
+    select r.* from private.school_progress_rows(p_school_id, p_branch_id, v_now, 'current') as r
   ),
   live as (select * from rows where pass_running),
   week as (
@@ -480,7 +513,7 @@ $$;
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
 -- Guard:   admin (the private body checks membership and filters by branch)
 -- Callers: school dashboard (session)
-create or replace function public.school_student_progress(p_school_id uuid, p_branch_id uuid default null)
+create or replace function public.school_student_progress(p_school_id uuid, p_branch_id uuid default null, p_when text default 'current')
 returns table (
   link_id uuid,
   branch_id uuid,
@@ -508,7 +541,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.school_student_progress(p_school_id, p_branch_id);
+  select * from private.school_student_progress(p_school_id, p_branch_id, p_when);
 $$;
 
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
@@ -521,7 +554,8 @@ create or replace function public.school_roster(
   p_filter text default 'all',
   p_sort text default 'recent',
   p_limit integer default 25,
-  p_offset integer default 0
+  p_offset integer default 0,
+  p_when text default 'current'
 )
 returns table (
   link_id uuid,
@@ -546,6 +580,8 @@ returns table (
   ready boolean,
   test_date date,
   test_result text,
+  source public.enrolment_source,
+  added_by_name text,
   total_count bigint
 )
 language sql
@@ -553,7 +589,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select * from private.school_roster(p_school_id, p_branch_id, p_search, p_filter, p_sort, p_limit, p_offset);
+  select * from private.school_roster(p_school_id, p_branch_id, p_search, p_filter, p_sort, p_limit, p_offset, p_when);
 $$;
 
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
@@ -582,34 +618,34 @@ as $$
   select private.school_class_overview(p_school_id, p_branch_id);
 $$;
 
-revoke all on function private.school_progress_rows(uuid, uuid, timestamptz) from public;
+revoke all on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) from public;
 revoke all on function private.track_detail(uuid, uuid, timestamptz, timestamptz) from public;
-revoke all on function private.school_student_progress(uuid, uuid) from public;
-revoke all on function private.school_roster(uuid, uuid, text, text, text, integer, integer) from public;
+revoke all on function private.school_student_progress(uuid, uuid, text) from public;
+revoke all on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function private.school_student_detail(uuid, uuid) from public;
 revoke all on function private.school_class_overview(uuid, uuid) from public;
-revoke all on function public.school_student_progress(uuid, uuid) from public;
-revoke all on function public.school_roster(uuid, uuid, text, text, text, integer, integer) from public;
+revoke all on function public.school_student_progress(uuid, uuid, text) from public;
+revoke all on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function public.school_student_detail(uuid, uuid) from public;
 revoke all on function public.school_class_overview(uuid, uuid) from public;
-grant execute on function private.school_progress_rows(uuid, uuid, timestamptz) to service_role;
+grant execute on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) to service_role;
 grant execute on function private.track_detail(uuid, uuid, timestamptz, timestamptz) to service_role;
 
-comment on function private.school_progress_rows(uuid, uuid, timestamptz) is
+comment on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) is
   'Every enrolled student of a school with their figures (no guard; callers check).';
 comment on function private.track_detail(uuid, uuid, timestamptz, timestamptz) is
   'One track in full: levels by unit, weakest tasks, mistakes by rule, mocks, signs by category, 12 weeks of practice.';
-comment on function private.school_student_progress(uuid, uuid) is
+comment on function private.school_student_progress(uuid, uuid, text) is
   'The enrolled students the caller may see, with their figures (guarded; rows by branch).';
-comment on function private.school_roster(uuid, uuid, text, text, text, integer, integer) is
+comment on function private.school_roster(uuid, uuid, text, text, text, integer, integer, text) is
   'A page of a school''s students, searched, filtered and sorted (guarded; rows by branch).';
 comment on function private.school_student_detail(uuid, uuid) is
   'One student''s track in full (guarded; not_found outside the caller''s branches).';
 comment on function private.school_class_overview(uuid, uuid) is
   'The class at a glance (guarded; rows by branch).';
-comment on function public.school_student_progress(uuid, uuid) is
+comment on function public.school_student_progress(uuid, uuid, text) is
   'The enrolled students the caller may see, with their progress figures.';
-comment on function public.school_roster(uuid, uuid, text, text, text, integer, integer) is
+comment on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) is
   'A page of a school''s students: searched, filtered (inactive, stuck, ready, ending, ended), sorted, with the total.';
 comment on function public.school_student_detail(uuid, uuid) is
   'One student''s progress on the school''s track, in full; not_found outside the caller''s branches.';

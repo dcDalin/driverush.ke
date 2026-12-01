@@ -37,6 +37,7 @@ export async function loader({ request, params, url }: Route.LoaderArgs) {
         search: p.q,
         filter: p.show,
         sort: p.sort,
+        when: p.when,
         page,
         pageSize: CHUNK,
       });

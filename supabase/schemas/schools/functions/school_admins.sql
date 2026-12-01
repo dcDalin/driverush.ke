@@ -27,10 +27,13 @@ begin
 end;
 $$;
 
--- Adds an admin by email, tied to these branches. Returns 'added' when a
--- confirmed account has the email, 'invited' when it waits for sign-up,
--- 'updated' when they were an admin already (their branches are replaced;
--- nothing to email). Asking again for a waiting invite sends it again
+-- Invites an admin by email, tied to these branches (their default; an
+-- admin runs every branch: owner, 2026-11-30). Always an invite the person
+-- accepts (school_accept_member_invite), whether or not the email has an
+-- account, so no one joins a school without their yes and the owner is
+-- never told whether an account exists. Returns 'invited', or 'updated'
+-- when they are on the team already (their branches are replaced; nothing
+-- to email). Asking again for a waiting invite sends it again
 -- (private.invite_resend limits) and renews it.
 --
 -- Access:  authenticated (school owner or DriveRush staff)
@@ -44,68 +47,61 @@ set search_path = ''
 as $$
 declare
   v_email extensions.citext := lower(btrim(p_email))::extensions.citext;
-  v_user_id uuid;
   v_member public.school_members;
   v_invite public.school_member_invites;
-  v_existed boolean;
+  v_invite_id uuid;
 begin
   if not private.can_manage_school(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   perform private.assert_school_branches(p_school_id, p_branch_ids);
 
-  v_user_id := private.confirmed_user_id(v_email);
-
-  if v_user_id is null then
-    select * into v_invite from public.school_member_invites
-     where school_id = p_school_id and email = v_email and status = 'pending'
-     for update;
-    if v_invite.role = 'owner' then
-      raise exception 'already_owner' using errcode = 'P0001';
-    end if;
-    if v_invite.id is not null then
-      -- Asked again: new branches, sent again within the limits, renewed.
-      perform private.invite_resend(v_invite.last_sent_at, v_invite.sent_count);
-      if v_invite.expires_at <= now() then
-        perform private.assert_admin_room(p_school_id);
-      end if;
-      update public.school_member_invites
-         set branch_ids = p_branch_ids,
-             expires_at = now() + interval '30 days',
-             sent_count = sent_count + 1,
-             last_sent_at = now()
-       where id = v_invite.id;
-      return 'invited';
-    end if;
-    insert into public.school_member_invites (school_id, email, role, branch_ids, invited_by)
-    values (p_school_id, v_email, 'admin', p_branch_ids, auth.uid());
-    return 'invited';
-  end if;
-
-  select * into v_member from public.school_members
-   where school_id = p_school_id and user_id = v_user_id;
-
+  -- Already on the team (the owner sees them there): their branches change.
+  select m.* into v_member
+    from public.school_members as m
+    join auth.users as u on u.id = m.user_id
+   where m.school_id = p_school_id and u.email::extensions.citext = v_email;
   if v_member.role = 'owner' then
     raise exception 'already_owner' using errcode = 'P0001';
   end if;
-
-  -- An invite still waiting for this email at this school is done with.
-  update public.school_member_invites
-     set status = 'cancelled', closed_at = now()
-   where school_id = p_school_id and email = v_email and status = 'pending';
-
-  v_existed := v_member.id is not null;
-  if not v_existed then
-    insert into public.school_members (school_id, user_id, role, added_by)
-    values (p_school_id, v_user_id, 'admin', auth.uid())
-    returning * into v_member;
+  if v_member.id is not null then
+    delete from public.school_member_branches where member_id = v_member.id;
+    insert into public.school_member_branches (member_id, branch_id, school_id)
+    select v_member.id, x.id, p_school_id from unnest(p_branch_ids) as x(id)
+    on conflict do nothing;
+    perform private.audit(p_school_id, 'admin_branches_changed', p_branch_ids[1],
+                          p_member_id => v_member.id, p_subject_user_id => v_member.user_id);
+    return 'updated';
   end if;
 
-  delete from public.school_member_branches where member_id = v_member.id;
-  insert into public.school_member_branches (member_id, branch_id, school_id)
-  select v_member.id, x.id, p_school_id from unnest(p_branch_ids) as x(id)
-  on conflict do nothing;
-  return case when v_existed then 'updated' else 'added' end;
+  select * into v_invite from public.school_member_invites
+   where school_id = p_school_id and email = v_email and status = 'pending'
+   for update;
+  if v_invite.role = 'owner' then
+    raise exception 'already_owner' using errcode = 'P0001';
+  end if;
+  if v_invite.id is not null then
+    -- Asked again: new branches, sent again within the limits, renewed.
+    perform private.invite_resend(v_invite.last_sent_at, v_invite.sent_count);
+    if v_invite.expires_at <= now() then
+      perform private.assert_admin_room(p_school_id);
+    end if;
+    update public.school_member_invites
+       set branch_ids = p_branch_ids,
+           expires_at = now() + private.invite_lifetime(),
+           sent_count = sent_count + 1,
+           last_sent_at = now()
+     where id = v_invite.id;
+    return 'invited';
+  end if;
+
+  -- The 50-admin limit is checked by the invites' trigger.
+  insert into public.school_member_invites (school_id, email, role, branch_ids, invited_by)
+  values (p_school_id, v_email, 'admin', p_branch_ids, auth.uid())
+  returning id into v_invite_id;
+  perform private.audit(p_school_id, 'admin_invited', p_branch_ids[1],
+                        p_detail => jsonb_build_object('invite_id', v_invite_id, 'email', v_email::text));
+  return 'invited';
 end;
 $$;
 
@@ -134,6 +130,8 @@ begin
   insert into public.school_member_branches (member_id, branch_id, school_id)
   select p_member_id, x.id, v_member.school_id from unnest(p_branch_ids) as x(id)
   on conflict do nothing;
+  perform private.audit(v_member.school_id, 'admin_branches_changed', p_branch_ids[1],
+                        p_member_id => p_member_id, p_subject_user_id => v_member.user_id);
 end;
 $$;
 
@@ -156,6 +154,8 @@ begin
   if v_member.role <> 'admin' then
     raise exception 'not_admin' using errcode = 'P0001';
   end if;
+  -- The person, not the membership, is the subject: it is gone after this.
+  perform private.audit(v_member.school_id, 'admin_removed', p_subject_user_id => v_member.user_id);
   delete from public.school_members where id = p_member_id;
 end;
 $$;
@@ -183,6 +183,10 @@ begin
   update public.school_member_invites
      set status = 'cancelled', closed_at = now()
    where id = p_invite_id and status = 'pending';
+  if found then
+    perform private.audit(v_invite.school_id, 'admin_invite_withdrawn',
+                          p_detail => jsonb_build_object('invite_id', p_invite_id, 'email', v_invite.email::text));
+  end if;
 end;
 $$;
 
@@ -295,6 +299,8 @@ begin
   if not found then
     raise exception 'not_admin' using errcode = 'P0001';
   end if;
+  perform private.audit(p_school_id, 'admin_left', p_subject_user_id => auth.uid(),
+                        p_actor_role => 'admin');
 end;
 $$;
 

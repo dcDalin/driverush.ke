@@ -20,7 +20,7 @@ async function addStudent(page: Page, email: string) {
   await expect(page.getByText(/Invite sent/)).toBeVisible();
 }
 
-test("the owner adds a student; a branch admin sees only their branch", async ({
+test("the owner adds a student; a branch admin sees every branch, their own the default", async ({
   page,
 }) => {
   await page.goto("/guides");
@@ -42,17 +42,39 @@ test("the owner adds a student; a branch admin sees only their branch", async ({
   await say(
     page,
     "Branch admin",
-    "Signs in: Students and Passes, no Team, only their branch",
+    "Signs in: assigned to Westlands, but runs every branch of Heltz",
   );
   await page.goto("/school");
-  // A branch admin's menu: Students and Passes, no Team.
+  // A branch admin reads the team and the branches; the money, the
+  // profile and every change to the team stay the owner's.
   const menu = page.getByRole("navigation", { name: "School" });
-  await expect(menu.getByRole("link", { name: "Team" })).toHaveCount(0);
-  await expect(menu.getByRole("link", { name: "Passes" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Team" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Branches" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Money" })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "Profile" })).toHaveCount(0);
   await menu.getByRole("link", { name: "Students" }).click();
   await page.getByRole("tab", { name: "Invites and passes" }).click();
-  await expect(page.getByText(email)).toHaveCount(0);
+  await say(
+    page,
+    "Branch admin",
+    "Sees the owner's new student and every branch's students, not only Westlands'",
+  );
+  await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText("brian@learner.test")).toBeVisible();
+
+  await say(page, "Branch admin", "Adding a student starts on their branch");
+  await page.getByRole("link", { name: "Add student" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Branch")).toContainText("Westlands");
+  await dialog.getByRole("link", { name: "Cancel" }).click();
+
+  await say(page, "Branch admin", "Reads the team, with nothing to change");
+  await menu.getByRole("link", { name: "Team" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Team", exact: true, level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add admin" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Remove" })).toHaveCount(0);
 });
 
 test("a learner added by a school is invited to join by paying, never joined by signing up", async ({

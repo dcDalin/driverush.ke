@@ -68,11 +68,17 @@ async function payThroughSchool(schools: Schools, place: Place, email: string) {
 }
 
 /**
- * Their pass with this school ran out 10 days ago: the school's track is
- * back-dated (its passes and their revenue schedules together), so it is
- * read-only and the school sees it ended.
+ * Their pass with this school ran out `daysAgo` days ago (10 by default):
+ * the school's track is back-dated (its passes and their revenue schedules
+ * together), so it is read-only and the school sees it ended. Over a month
+ * ago, they are a past student.
  */
-async function expire(email: string, schools: Schools, place: Place) {
+async function expire(
+  email: string,
+  schools: Schools,
+  place: Place,
+  daysAgo = 10,
+) {
   const { school } = resolve(schools, place);
   await sql`
     with t as (
@@ -82,12 +88,14 @@ async function expire(email: string, schools: Schools, place: Place) {
        where u.email = ${email} and s.slug = ${school.spec.slug}
     ), moved as (
       update public.learner_subscriptions
-         set starts_at = now() - interval '70 days', ends_at = now() - interval '10 days'
+         set starts_at = now() - make_interval(days => ${daysAgo + 60}),
+             ends_at = now() - make_interval(days => ${daysAgo})
        where track_id in (select id from t)
       returning payment_id
     )
     update public.revenue_schedules
-       set starts_at = now() - interval '70 days', ends_at = now() - interval '10 days'
+       set starts_at = now() - make_interval(days => ${daysAgo + 60}),
+           ends_at = now() - make_interval(days => ${daysAgo})
      where payment_id in (select payment_id from moved)`;
 }
 
@@ -237,6 +245,40 @@ async function seedLearner(schools: Schools, spec: LearnerSpec) {
         where: story.at,
         state: "own pass, invited (sees the pass they have when joining)",
         joined: true,
+      };
+    }
+    case "selfJoined":
+      await join();
+      await payThroughSchool(schools, story.at, email);
+      return {
+        where: story.at,
+        state: "joined by themselves with the school's code",
+        joined: true,
+      };
+    case "past": {
+      await add(schools, story.at, email);
+      await join();
+      await payThroughSchool(schools, story.at, email);
+      await expire(email, schools, story.at, story.daysAgo);
+      return {
+        where: story.at,
+        state: `past student: pass ended ${story.daysAgo} days ago`,
+        joined: true,
+      };
+    }
+    case "lapsed": {
+      const linkId = await add(schools, story.at, email);
+      // Time passing: the invite lapsed long ago and was never sent again.
+      await sql`
+        update public.school_student_links
+           set added_at = now() - make_interval(days => ${story.daysAgo + 30}),
+               last_sent_at = now() - make_interval(days => ${story.daysAgo + 30}),
+               expires_at = now() - make_interval(days => ${story.daysAgo})
+         where id = ${linkId}`;
+      return {
+        where: story.at,
+        state: `invite lapsed ${story.daysAgo} days ago (past)`,
+        joined: false,
       };
     }
     case "paid":

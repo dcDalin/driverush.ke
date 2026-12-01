@@ -9,6 +9,14 @@ import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import { defineConfig, type Plugin } from "vite";
 
 const APP_DIR = fileURLToPath(new URL("./app", import.meta.url));
+// Email components shared with the Edge Functions (tsconfig `~emails/*`).
+const EMAILS_DIR = fileURLToPath(
+  new URL("./supabase/functions/_shared/emails", import.meta.url),
+);
+// Plain TypeScript shared with the Edge Functions (tsconfig `~shared/*`).
+const SHARED_DIR = fileURLToPath(
+  new URL("./supabase/functions/_shared", import.meta.url),
+);
 
 /**
  * Writes `sw-board.json` into the client build: every file the board game
@@ -167,7 +175,14 @@ export default defineConfig({
     tsconfigPaths: true,
     // `~/` in the MDX pages too: Vite 8.1+ applies tsconfig paths to
     // TypeScript files only, so an `.mdx` import of `~/...` needs the alias.
-    alias: [{ find: /^~\//, replacement: `${APP_DIR}/` }],
+    alias: [
+      { find: /^~\//, replacement: `${APP_DIR}/` },
+      {
+        find: /^~emails\//,
+        replacement: `${EMAILS_DIR}/`,
+      },
+      { find: /^~shared\//, replacement: `${SHARED_DIR}/` },
+    ],
   },
   // PostHog ships browser-only ESM; bundling it into the SSR build (rather
   // than letting Node resolve it) avoids "document is not defined" style

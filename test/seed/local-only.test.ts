@@ -29,14 +29,24 @@ const SEED_FILES = [
 ];
 
 describe("seeds stay local", () => {
-  it("db reset runs only the course catalog and local_demo.sql", () => {
+  it("db reset runs only the two catalogues and local_demo.sql", () => {
     const config = read("supabase/config.toml");
     const block = config.slice(config.indexOf("[db.seed]"));
     const paths = block.match(/sql_paths\s*=\s*\[([^\]]*)\]/)?.[1];
     expect(paths?.split(",").map((p) => p.trim().replace(/"/g, ""))).toEqual([
       "./seeds/catalog.sql",
+      "./seeds/notification_kinds.sql",
       "./seeds/local_demo.sql",
     ]);
+  });
+
+  it("notification_kinds.sql only loads the kinds (safe on any database)", () => {
+    const sql = read("supabase/seeds/notification_kinds.sql")
+      .replace(/--.*$/gm, "")
+      .trim();
+    expect(sql).toMatch(
+      /^select private\.notification_kinds_sync\(\$kinds\$\[.*\]\$kinds\$::jsonb\);$/s,
+    );
   });
 
   it("catalog.sql only loads the course catalog (safe on any database)", () => {

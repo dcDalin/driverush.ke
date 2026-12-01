@@ -16,9 +16,10 @@
 --   chebet@learner.test            invited by both schools (2 pending)
 --   dan@learner.test               own pass (staff grant), no school
 --   esther@learner.test            free account
+--   fatma@learner.test             joined Top Gear by herself (its code, no invite): KES 600
 --
--- Schools, branches, invites and links are made first; the accounts come
--- last, so their sign-up runs the real matching (match_pending_invites).
+-- Schools, branches, invites and links are made first, the accounts last;
+-- signing up joins nothing, so each owner and admin accepts their invite.
 -- Heltz (code HELTZ, KES 700) and Top Gear (TOPGEAR, KES 600) take passes;
 -- their subaccount codes are made up (Paystack test mode needs real ones).
 
@@ -96,6 +97,19 @@ begin
   perform pg_temp.seed_user('chebet@learner.test', 'Chebet Learner');
   v_dan := pg_temp.seed_user('dan@learner.test', 'Dan Learner');
   perform pg_temp.seed_user('esther@learner.test', 'Esther Learner');
+  perform pg_temp.seed_user('fatma@learner.test', 'Fatma Learner');
+
+  -- Each says yes to their own invite (owner, 2026-11-30: signing up joins
+  -- no school; the person accepts).
+  perform private.accept_member_invites(u.id)
+     from auth.users as u
+    where u.email in ('owner@heltz.test', 'cbd.admin@heltz.test',
+                      'westlands.admin@heltz.test', 'owner@topgear.test');
+
+  -- People work for more than one school: Top Gear has invited Heltz's CBD
+  -- admin, who has not answered yet (the switcher and invite journeys).
+  insert into public.school_member_invites (school_id, email, role, branch_ids)
+  values (v_topgear, 'cbd.admin@heltz.test', 'admin', array[v_thika]);
 
   insert into public.user_roles (user_id, role)
   select id, 'driverush_su' from auth.users where email = 'su@driverush.test';
@@ -138,5 +152,28 @@ begin
    where u.email = 'amina@learner.test' and p.code = 'school_pass';
   perform private.settle_payment('dr_local_amina', 700, 10.50, '{"seed": true}'::jsonb);
 
+  -- The invites above were the owners' own (the audit trail and the roster
+  -- say who added each).
+  update public.school_student_links as l
+     set added_by = m.user_id
+    from public.school_members as m
+   where m.school_id = l.school_id and m.role = 'owner' and l.added_by is null;
+
+  -- Fatma found Top Gear on her own and paid with its code: no invite, so
+  -- the link is made as she pays ("Joined by themselves").
+  insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
+                               driverush_share_kes, school_share_kes, provider, provider_ref)
+  select u.id, v_topgear, v_thika, p.id, 600, 300, 300, 'paystack', 'dr_local_fatma'
+    from auth.users as u, public.plans as p
+   where u.email = 'fatma@learner.test' and p.code = 'school_pass';
+  perform private.settle_payment('dr_local_fatma', 600, 10.50, '{"seed": true}'::jsonb);
+
+  -- Notification emails and jobs (owner, 2026-11-30): the queue, the minute
+  -- and daily jobs, and where the local stack serves the Edge Function
+  -- (`supabase start` runs it; the database reaches the API through the
+  -- host). The secret is a local one: config.toml's [edge_runtime.secrets] has the same.
+  perform private.setup_jobs();
+  perform private.set_job_secret('functions_url', 'http://host.docker.internal:54721/functions/v1');
+  perform private.set_job_secret('notification_emails_secret', 'local-notification-emails-secret');
 end;
 $$;

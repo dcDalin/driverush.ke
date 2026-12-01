@@ -263,15 +263,27 @@ export const UploadLogoSchema = z.object({
 
 /**
  * The Students page's roster, all in the address
- * (`?q=&show=&sort=&branch=&page=`): a bad value falls back, never errors.
+ * (`?q=&show=&sort=&branch=&when=&page=`): a bad value falls back, never
+ * errors. `when` is current (the default) or past students
+ * (`private.link_is_current`).
  */
 export const RosterParamsSchema = z.object({
   q: z.string().trim().max(80).catch(""),
   show: z
-    .enum(["all", "inactive", "stuck", "ready", "ending", "ended"])
+    .enum([
+      "all",
+      "inactive",
+      "stuck",
+      "ready",
+      "ending",
+      "ended",
+      "self_joined",
+      "invited",
+    ])
     .catch("all"),
   sort: z.enum(["recent", "readiness", "name", "time"]).catch("recent"),
   branch: z.uuid().nullable().catch(null),
+  when: z.enum(["current", "past"]).catch("current"),
   page: z.coerce.number().int().min(1).max(10_000).catch(1),
 });
 export type RosterParams = z.infer<typeof RosterParamsSchema>;
@@ -283,6 +295,58 @@ export function rosterParams(search: URLSearchParams): RosterParams {
     show: search.get("show") ?? "all",
     sort: search.get("sort") ?? "recent",
     branch: search.get("branch"),
+    when: search.get("when") ?? "current",
     page: search.get("page") ?? 1,
+  });
+}
+
+/**
+ * The Activity page's filters, all in the address
+ * (`?awhat=&abranch=&awho=&apage=`, prefixed so they sit beside a console
+ * page's own): a bad value falls back, never errors.
+ */
+export const ActivityParamsSchema = z.object({
+  what: z
+    .string()
+    .regex(/^[a-z_]{3,40}$/)
+    .nullable()
+    .catch(null),
+  branch: z.uuid().nullable().catch(null),
+  who: z.uuid().nullable().catch(null),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type ActivityParams = z.infer<typeof ActivityParamsSchema>;
+
+export function activityParams(search: URLSearchParams): ActivityParams {
+  const what = search.get("awhat");
+  return ActivityParamsSchema.parse({
+    what: what && what !== "all" ? what : null,
+    branch: search.get("abranch"),
+    who: search.get("awho"),
+    page: search.get("apage") ?? 1,
+  });
+}
+
+/**
+ * The Invites page's filters (owner, 2026-12-01), in the address
+ * (`?vstatus=&vkind=&vq=&vpage=`, prefixed so they sit beside a console
+ * page's own): a bad value falls back, never errors.
+ */
+export const InviteParamsSchema = z.object({
+  status: z
+    .enum(["all", "waiting", "expired", "accepted", "declined", "withdrawn"])
+    .catch("all"),
+  kind: z.enum(["all", "student", "team"]).catch("all"),
+  q: z.string().trim().max(80).catch(""),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type InviteParams = z.infer<typeof InviteParamsSchema>;
+
+export function inviteParams(search: URLSearchParams): InviteParams {
+  return InviteParamsSchema.parse({
+    status: search.get("vstatus") ?? "all",
+    kind: search.get("vkind") ?? "all",
+    q: search.get("vq") ?? "",
+    page: search.get("vpage") ?? 1,
   });
 }

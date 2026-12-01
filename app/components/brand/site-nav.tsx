@@ -15,6 +15,7 @@ import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { useActiveTab } from "~/components/brand/use-active-tab";
+import { NotificationBell } from "~/components/notifications/notification-bell";
 import { Button } from "~/components/ui/button";
 import { SITE_TABS } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -47,6 +48,8 @@ export function SiteNav() {
       }
       trailing={
         <>
+          {/* Signed in only (the page is the same for everyone until then). */}
+          <NotificationBell />
           <AccountButton />
           <Button
             variant="rush"
