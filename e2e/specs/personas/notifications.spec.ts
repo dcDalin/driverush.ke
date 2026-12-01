@@ -29,9 +29,21 @@ import { say } from "../../support/teach";
 test("a school hears what happens, live, and each person chooses how", async ({
   as,
   person,
+  db,
 }) => {
   const heltz = await schoolId("heltz");
   const base = `/school/${heltz}`;
+  // Start from the seed's switches, even after a run that stopped half way
+  // (it turns some off and puts them back only at its end).
+  const { data: ownerRow } = await db
+    .from("profiles")
+    .select("id")
+    .eq("email", "owner@heltz.test")
+    .single();
+  await db
+    .from("notification_preferences")
+    .delete()
+    .eq("user_id", ownerRow!.id);
 
   const owner = await as("owner@heltz.test");
   await owner.goto(base);
