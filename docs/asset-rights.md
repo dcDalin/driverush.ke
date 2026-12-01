@@ -52,7 +52,7 @@ to date when an asset or an agreement changes. No personal contact details here.
   - **City Kit (Roads)**, https://kenney.nl/assets/city-kit-roads: street lamps, cones, barriers, poles.
   - **City Kit (Suburban)**, https://kenney.nl/assets/city-kit-suburban: houses, garden trees, fences, planters.
   - **Car Kit**, https://kenney.nl/assets/car-kit: downloaded, not used (the lessons use the board's own cars).
-- **In the repository:** only the pictures. The kits stay outside it, in `~/Downloads/lesson-assets/<kit>/` on the owner's machine (the script reads them from there, or from `LESSON_ASSETS`).
+- **In the repository:** the pictures, and the models the 3D scenes load with each kit's colour sheet (`public/assets/lesson/models/`, copied by `scripts/build-lesson-models.mjs`; CC0 allows it). The kits themselves stay outside it, in `~/Downloads/lesson-assets/<kit>/` on the owner's machine (the scripts read them from there, or from `LESSON_ASSETS`).
 - **Credit:** none is required. Kenney asks for none; a mention is a courtesy we can add with the car models' credit.
 - **Not covered yet:** a boda boda with its rider is still drawn by hand. No free model of one was found (searched again 2026-12-01: only .blend files and licences other than CC0).
 - **Physics:** the scenes' traffic runs on planck.js (https://github.com/piqnt/planck.js, MIT), installed from npm.

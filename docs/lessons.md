@@ -311,6 +311,44 @@ strips, which keeps their cars big on a phone).
   show is saved for offline from `custom/iso-offline.gen.json`
   (`npm run build:lesson-offline`; a test fails when it is stale).
 
+### In 3D, as the board is drawn
+
+On a device that can, every stage is also drawn in real 3D with the Model
+Town Board's own engine, laid over its drawing
+(`app/components/lesson/scene3d/stage-3d.tsx`): three.js through React
+Three Fiber, the board's car models (`carFromGltf`), its light, the room
+its paint reflects, its quality tiers (`tierFor`). A scene is still written
+once, as the drawing:
+
+- everything that stands up puts itself on its stage's list
+  (`custom/uprights.ts`) with the element it is drawn in, and the 3D picture
+  follows that element every frame, so a track, a CSS animation or a
+  scrolling strip moves the model as it moves the drawing;
+- the ground is the drawing's own flat, drawn onto a texture
+  (`scene3d/ground.ts`): every lane line and painted word is the one the
+  lesson draws; a moving part of the ground slides as its own layer;
+- a car is the board's (`scene3d/things.tsx`): its wheels roll by the
+  distance it travels, the front pair steers by how fast it turns for its
+  speed, the nose dips under braking, the body leans in a corner, the tail
+  lamps light as it slows; its heading is the physics' track. People are
+  Kenney's models playing their own walk; the boda is built from parts with
+  a seated rider; signs are posts and faces; kerbs are raised blocks; any
+  other upright drawing (a signal head, a label) stands as itself.
+- The camera is the drawing's turn and tilt with a gentle perspective,
+  framed to the same box; `exact` stages (`<Hotspot>`) have none, so the
+  places to tap lie on the picture to the pixel.
+
+It costs little: a stage's 3D is made only when it comes near the screen
+and thrown away when it is far, frames are drawn only while something
+moves, and anything wrong (no WebGL, data saver, a model that would not
+load offline) leaves the drawing showing, which is also what shows while
+the 3D loads. `?scene=2d` turns it off, to compare. The models are copied
+from the kits by `npm run build:lesson-models` into
+`public/assets/lesson/models/` (listed in `scene3d/models.gen.ts`). The
+course road's car is the board's saloon in 3D too, in the visiting
+school's livery and roof board, riding over the road with its drawing
+(`scene3d/road-car-3d.tsx`).
+
 ### How the traffic moves: physics
 
 Cars, matatus, lorries and bodas are driven by a physics engine, not drawn

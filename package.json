@@ -68,7 +68,8 @@
     "deps:check": "tsx scripts/check-deps.ts",
     "notifications:build": "tsx scripts/notifications-build.ts",
     "build:lesson-iso": "node scripts/build-lesson-iso.mjs",
-    "build:lesson-offline": "UPDATE_PICTURES=1 vitest run --project unit app/components/lesson/pictures.test.ts"
+    "build:lesson-offline": "UPDATE_PICTURES=1 vitest run --project unit app/components/lesson/pictures.test.ts",
+    "build:lesson-models": "node scripts/build-lesson-models.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

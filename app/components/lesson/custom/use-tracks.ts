@@ -37,7 +37,7 @@ function pose(key: Key | undefined): string {
 }
 
 /** Where a track heads at each moment it changes picture, sampled finely. */
-function headingAt(track: Track, t: number): number {
+export function headingAt(track: Track, t: number): number {
   const i = track.findIndex((key) => key.t > t);
   if (i <= 0) return (i === 0 ? track[0] : track.at(-1))?.r ?? 0;
   const a = track[i - 1]!;
@@ -185,7 +185,7 @@ export function useTracks<Name extends string>(
     facing: (name: Name) => {
       const track = tracks[name];
       const rest = finished ? track.at(-1) : track[0];
-      return { heading: rest?.r ?? 0, turns: headingsOf(track) };
+      return { heading: rest?.r ?? 0, turns: headingsOf(track), track };
     },
     /** Seconds into the tracks (into the loop, when looping). */
     now: () => {

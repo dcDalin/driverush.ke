@@ -34,6 +34,14 @@ import { cn } from "~/lib/utils";
 import { GROUND } from "./ground.gen";
 import { ISO, type IsoName } from "./iso-sprites.gen";
 import { GroundDefs } from "./street-art";
+import {
+  InsideUpright,
+  type Three,
+  UprightContext,
+  UprightStore,
+  useUpright,
+} from "./uprights";
+import type { Track } from "./use-tracks";
 
 const CameraContext = React.createContext<Camera>(camera(0));
 
@@ -70,6 +78,7 @@ export function IsoStage({
   className,
   slice = false,
   trim,
+  exact = false,
   children,
 }: {
   /** The flat, in the scene's units. */
@@ -95,6 +104,11 @@ export function IsoStage({
    * over the picture passes 0 and wraps both in `phoneTrim` instead.
    */
   trim?: number;
+  /**
+   * The 3D picture lies on the drawing to the pixel (no perspective): for
+   * a scene that lays HTML over places in the picture.
+   */
+  exact?: boolean;
   children: React.ReactNode;
 }) {
   const cam = React.useMemo(() => camera(yaw), [yaw]);
@@ -103,12 +117,23 @@ export function IsoStage({
     crop || slice ? null : phoneTrim({ width, height, yaw, top, slab, trim });
   const sides = slabSides(cam, width, height, slab);
   const view = [box.x, box.y, box.w, box.h].map((n) => round(n, 2)).join(" ");
-  return (
+  const [store] = React.useState(() => new UprightStore());
+  const svgRef = React.useRef<SVGSVGElement>(null);
+  const groundRef = React.useRef<SVGGElement>(null);
+  const [live, setLive] = React.useState(false);
+
+  const svg = (
     <svg
+      ref={svgRef}
       viewBox={view}
       preserveAspectRatio={slice ? "xMidYMid slice" : undefined}
-      className={cn("block h-auto w-full", cut?.className, className)}
-      style={cut?.style}
+      className={cn(
+        "block h-auto w-full transition-opacity duration-300",
+        slice && cut?.className,
+        slice && className,
+      )}
+      // The 3D picture is on top: the drawing stays, still moving, under it.
+      style={{ ...(slice ? cut?.style : null), opacity: live ? 0 : 1 }}
       role="img"
       aria-label={label}
       data-yaw={yaw}
@@ -121,7 +146,7 @@ export function IsoStage({
       </defs>
       {/* the slab's shadow on the table, then its sides */}
       {crop ? null : (
-        <g filter="url(#iso-soft)" opacity="0.35">
+        <g filter="url(#iso-soft)" opacity="0.35" data-slab="">
           {sides.map((side, i) => (
             <polygon
               key={i}
@@ -135,6 +160,7 @@ export function IsoStage({
       {sides.map((side, i) => (
         <polygon
           key={i}
+          data-slab=""
           points={side.points}
           fill={SLAB.top}
           style={{ filter: `brightness(${0.55 + side.light})` }}
@@ -144,9 +170,131 @@ export function IsoStage({
         />
       ))}
       <CameraContext.Provider value={cam}>
-        <g transform={cam.ground}>{children}</g>
+        <UprightContext.Provider value={slice ? null : store}>
+          <g ref={groundRef} transform={cam.ground} data-ground="">
+            {children}
+          </g>
+        </UprightContext.Provider>
       </CameraContext.Provider>
     </svg>
+  );
+  // A cover (sliced to fill its box) stays a drawing.
+  if (slice) return svg;
+  return (
+    <div
+      className={cn("relative", cut?.className, className)}
+      style={cut?.style}
+    >
+      {svg}
+      <Stage3DGate
+        store={store}
+        svgRef={svgRef}
+        groundRef={groundRef}
+        yaw={yaw}
+        box={box}
+        width={width}
+        height={height}
+        slab={slab}
+        exact={exact}
+        onLive={setLive}
+      />
+    </div>
+  );
+}
+
+type Stage3DProps = {
+  store: UprightStore;
+  svgRef: React.RefObject<SVGSVGElement | null>;
+  groundRef: React.RefObject<SVGGElement | null>;
+  yaw: number;
+  box: { x: number; y: number; w: number; h: number };
+  width: number;
+  height: number;
+  slab: number;
+  exact: boolean;
+  onLive: (live: boolean) => void;
+};
+
+const Stage3D = React.lazy(() => import("../scene3d/stage-3d"));
+
+/**
+ * Anything wrong in 3D (a model that would not load with no connection, a
+ * lost graphics context) leaves the drawing as it is: the lesson goes on.
+ */
+export class Fallback2d extends React.Component<
+  { children: React.ReactNode; onFail?: () => void },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onFail?.();
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Can this device draw the stage in 3D at all, and should it? */
+function wants3d(): boolean {
+  if (typeof window === "undefined") return false;
+  if (new URLSearchParams(window.location.search).get("scene") === "2d") {
+    return false;
+  }
+  const conn = (navigator as { connection?: { saveData?: boolean } })
+    .connection;
+  if (conn?.saveData) return false;
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+let can3d: boolean | null = null;
+
+/** Draw in 3D here? Asked once a visit (`?scene=2d` says no, to compare). */
+export function canDraw3d(): boolean {
+  can3d ??= wants3d();
+  return can3d;
+}
+
+/**
+ * The stage in 3D, laid over its drawing while it is on (or near) the
+ * screen: made when it comes near, thrown away when it is far, so a lesson
+ * with many scenes holds only a couple of 3D pictures at once.
+ */
+function Stage3DGate(props: Stage3DProps) {
+  const host = React.useRef<HTMLDivElement>(null);
+  const [near, setNear] = React.useState(false);
+  const { onLive } = props;
+  React.useEffect(() => {
+    can3d ??= wants3d();
+    if (!can3d) return;
+    const el = host.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setNear(Boolean(entry?.isIntersecting)),
+      { rootMargin: "300px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  React.useEffect(() => {
+    if (!near) onLive(false);
+  }, [near, onLive]);
+  return (
+    <div ref={host} className="pointer-events-none absolute inset-0">
+      {near ? (
+        <Fallback2d onFail={() => onLive(false)}>
+          <React.Suspense fallback={null}>
+            <Stage3D {...props} />
+          </React.Suspense>
+        </Fallback2d>
+      ) : null}
+    </div>
   );
 }
 
@@ -195,22 +343,35 @@ export function phoneTrim({
 export function Stand({
   x = 0,
   y = 0,
+  three,
   children,
   ...rest
 }: {
   x?: number;
   y?: number;
+  /**
+   * What it is in the 3D picture; left out, the drawing itself stands
+   * there. `false` leaves it out of the 3D picture.
+   */
+  three?: Three | false;
   children: React.ReactNode;
 } & Omit<React.SVGProps<SVGGElement>, "x" | "y">) {
   const cam = useCamera();
+  const ref = React.useRef<SVGGElement>(null);
+  const inside = React.useContext(InsideUpright);
+  useUpright(ref, inside ? false : (three ?? { kind: "billboard" }));
   return (
     <g
+      ref={ref}
+      data-upright=""
       transform={
         x || y ? `translate(${round(x, 2)} ${round(y, 2)})` : undefined
       }
       {...rest}
     >
-      <g transform={cam.upright}>{children}</g>
+      <g transform={cam.upright}>
+        <InsideUpright.Provider value>{children}</InsideUpright.Provider>
+      </g>
     </g>
   );
 }
@@ -239,6 +400,12 @@ export function Block({
   rx?: number;
 }) {
   const cam = useCamera();
+  const ref = React.useRef<SVGGElement>(null);
+  const inside = React.useContext(InsideUpright);
+  useUpright(
+    ref,
+    inside ? false : { kind: "block", x, y, w, h, z, fill, side },
+  );
   const lift = liftOf(cam, z);
   const corners: [number, number][] = [
     [x, y],
@@ -274,7 +441,7 @@ export function Block({
     );
   }
   return (
-    <g>
+    <g ref={ref} data-upright="">
       {faces}
       <rect
         x={round(x + lift[0], 2)}
@@ -351,7 +518,7 @@ export function Thing({
 }) {
   const cam = useCamera();
   return (
-    <Stand x={x} y={y}>
+    <Stand x={x} y={y} three={{ kind: "model", name, heading, size }}>
       <Picture name={name} frame={frameOf(heading, cam.yaw)} size={size} />
     </Stand>
   );
@@ -393,14 +560,23 @@ export function Vehicle({
   name,
   heading,
   turns,
+  track,
   braking,
 }: {
   name: IsoVehicle;
   heading: number;
   turns?: readonly number[];
+  /** The track that moves it (`tracks.facing` gives it): how it heads in 3D. */
+  track?: Track;
   braking?: boolean;
 }) {
   const cam = useCamera();
+  const ref = React.useRef<SVGGElement>(null);
+  const inside = React.useContext(InsideUpright);
+  useUpright(
+    ref,
+    inside ? false : { kind: "vehicle", name, heading, track, braking },
+  );
   const first = frameOf(heading, cam.yaw);
   const frames = [first];
   for (const turn of turns ?? []) {
@@ -409,7 +585,7 @@ export function Vehicle({
   }
   const one = frames.length === 1;
   return (
-    <g transform={cam.upright}>
+    <g ref={ref} data-upright="" transform={cam.upright}>
       {frames.map((frame) => (
         <g
           key={frame}
@@ -475,10 +651,13 @@ export function Boda({
   braking?: boolean;
 }) {
   const cam = useCamera();
+  const ref = React.useRef<SVGGElement>(null);
+  const inside = React.useContext(InsideUpright);
+  useUpright(ref, inside ? false : { kind: "boda", heading, braking });
   const r = ((heading + cam.yaw) * Math.PI) / 180;
   const left = Math.cos(r) < 0;
   return (
-    <g transform={cam.upright}>
+    <g ref={ref} data-upright="" transform={cam.upright}>
       <ellipse cx="2" cy="1" rx="15" ry="4" fill="#050608" opacity="0.3" />
       <g transform={left ? "scale(-1 1)" : undefined}>
         {/* wheels */}
@@ -534,7 +713,7 @@ export function Sign({
   const cam = useCamera();
   const post = 30 * cam.rise;
   return (
-    <Stand x={x} y={y}>
+    <Stand x={x} y={y} three={{ kind: "sign", sign: kind, size }}>
       <ellipse cx="2" cy="0.5" rx="5" ry="2" fill="#050608" opacity="0.3" />
       <rect
         x="-1.4"

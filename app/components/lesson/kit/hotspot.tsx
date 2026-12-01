@@ -184,6 +184,7 @@ export function Hotspot({
             slab={SLAB}
             label={scene.label}
             trim={0}
+            exact
           >
             <Art />
           </IsoStage>

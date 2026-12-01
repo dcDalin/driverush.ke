@@ -1,0 +1,829 @@
+/**
+ * What stands on a 3D stage (`stage-3d.tsx`), each made from what the
+ * drawing put on the stage's list (`custom/uprights.ts`), and each following
+ * its element in the drawing every frame:
+ *
+ *  - a vehicle is the Model Town Board's own car (`carFromGltf`, as the
+ *    board draws it): its wheels roll by the distance it travels, the front
+ *    pair steers by how fast it turns for its speed, its nose dips as it
+ *    brakes and it leans in a corner, and its tail lamps light when it
+ *    slows hard. Its heading is the track's (the physics'), so a skid
+ *    shows as one;
+ *  - a person is Kenney's model playing its own walk while it moves, its
+ *    stand while it waits;
+ *  - trees, houses, lamps: Kenney's models, recoloured as the 2.5D pictures
+ *    are (leaves green, roofs mabati red);
+ *  - a boda boda is built here (no free model exists), with a rider;
+ *  - a sign is a post and its face; a kerb or pavement is a raised block;
+ *  - anything else drawn standing up is itself, standing at its spot.
+ */
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import * as React from "react";
+import * as THREE from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+
+import { carFromGltf } from "~/components/board/car-glb";
+import { type CarModel, WHEEL_RADIUS } from "~/components/board/car-model";
+import { GROUND } from "~/components/lesson/custom/ground.gen";
+import type { Upright } from "~/components/lesson/custom/uprights";
+import { headingAt, type Track } from "~/components/lesson/custom/use-tracks";
+import { BOARD_CARS } from "~/lib/board/cars";
+import type { BoardTier } from "~/lib/board/quality";
+import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
+
+import { flatMatrix } from "./ground";
+import { MODELS } from "./models.gen";
+
+/** Scene units in a metre (a 3.94 m saloon is 39 units). */
+const METRE = 9.9;
+const DEG = Math.PI / 180;
+/** A 24-unit person in the pictures is 1.7 m (17 units) in 3D. */
+const PERSON_SCALE = 17 / 24;
+
+type Recolor = {
+  from: number;
+  to: number;
+  hue: number;
+  sat: number;
+  light: number;
+};
+
+const clamp = (n: number, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, n));
+
+/** The shortest turn from one angle to another (radians). */
+const turnBetween = (from: number, to: number) =>
+  Math.atan2(Math.sin(to - from), Math.cos(to - from));
+
+function useGltf(src: string) {
+  return useLoader(SturdyGLTFLoader, src, (loader) => {
+    (loader as SturdyGLTFLoader).setMeshoptDecoder(MeshoptDecoder);
+  });
+}
+
+/** Where an element is on the flat now. */
+function placeOf(el: SVGGraphicsElement, ground: SVGGElement) {
+  const m = flatMatrix(el, ground);
+  return m ? { x: m.e, y: m.f } : null;
+}
+
+/** How far into its track the element's own animation is, in seconds. */
+function trackTime(el: Element, ground: Element): number | null {
+  let node: Element | null = el.parentElement;
+  while (node && node !== ground) {
+    const animations = (node as SVGElement).getAnimations?.() ?? [];
+    for (const animation of animations) {
+      const effect = animation.effect as KeyframeEffect | null;
+      const first = effect?.getKeyframes?.()[0];
+      if (!effect || !first || !("transform" in first)) continue;
+      const timing = effect.getComputedTiming();
+      const duration = Number(timing.duration) || 0;
+      return ((timing.progress ?? 1) * duration) / 1000;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
+function shadows(root: THREE.Object3D, on: boolean) {
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = on;
+    mesh.receiveShadow = on;
+  });
+}
+
+// ---- recolouring Kenney's mint into leaves and mabati --------------------------
+
+function shift(r: number, g: number, b: number, rule: Recolor) {
+  const color = new THREE.Color(r, g, b);
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+  const hue = hsl.h * 360;
+  if (hsl.s < 0.08 || hue < rule.from || hue > rule.to) return null;
+  color.setHSL(
+    rule.hue / 360,
+    Math.min(1, hsl.s * rule.sat),
+    Math.min(1, hsl.l * rule.light),
+  );
+  return color;
+}
+
+const recoloured = new Map<string, THREE.Texture>();
+
+function recolourTexture(texture: THREE.Texture, rule: Recolor) {
+  const image = texture.image as HTMLImageElement | ImageBitmap | undefined;
+  if (!image) return texture;
+  const key = `${(image as HTMLImageElement).src ?? texture.uuid}:${rule.hue}`;
+  const found = recoloured.get(key);
+  if (found) return found;
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return texture;
+  ctx.drawImage(image as CanvasImageSource, 0, 0);
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const px = data.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const c = shift(px[i]! / 255, px[i + 1]! / 255, px[i + 2]! / 255, rule);
+    if (!c) continue;
+    px[i] = Math.round(c.r * 255);
+    px[i + 1] = Math.round(c.g * 255);
+    px[i + 2] = Math.round(c.b * 255);
+  }
+  ctx.putImageData(data, 0, 0);
+  const out = new THREE.CanvasTexture(canvas);
+  out.colorSpace = texture.colorSpace;
+  out.flipY = texture.flipY;
+  out.magFilter = texture.magFilter;
+  out.minFilter = texture.minFilter;
+  recoloured.set(key, out);
+  return out;
+}
+
+function recolour(root: THREE.Object3D, rule: Recolor | undefined) {
+  if (!rule) return;
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const next = list.map((m) => {
+      const material = (m as THREE.MeshStandardMaterial).clone();
+      if (material.map) {
+        material.map = recolourTexture(material.map, rule);
+      } else if (material.color) {
+        const c = material.color;
+        const shifted = shift(c.r, c.g, c.b, rule);
+        if (shifted) material.color.copy(shifted);
+      }
+      return material;
+    });
+    mesh.material = Array.isArray(mesh.material) ? next : next[0]!;
+  });
+}
+
+// ---- the board's cars ------------------------------------------------------------
+
+/** The front wheels turn less than a real lock, so they stay in the arches (as the board). */
+const MAX_STEER = 0.45;
+/** The most a wheel turns in a frame, as a share of its pattern's repeat (as the board). */
+const ROLL_SHARE = 0.3;
+
+export function rollWheels(model: CarModel, metres: number) {
+  const radius = model.userData.wheelRadius ?? WHEEL_RADIUS;
+  const most = ((2 * Math.PI) / (model.userData.spokes ?? 10)) * ROLL_SHARE;
+  for (const wheel of model.userData.wheels) {
+    const own = (wheel.userData.radius as number | undefined) ?? radius;
+    wheel.rotation.x -= clamp(metres / own, -most, most);
+  }
+}
+
+type Motion = {
+  x: number;
+  y: number;
+  heading: number;
+  speed: number;
+  accel: number;
+  steer: number;
+  lean: number;
+  pitch: number;
+  started: boolean;
+};
+
+const startMotion = (): Motion => ({
+  x: 0,
+  y: 0,
+  heading: 0,
+  speed: 0,
+  accel: 0,
+  steer: 0,
+  lean: 0,
+  pitch: 0,
+  started: false,
+});
+
+/**
+ * Follows an element on the flat and works out how it moves: speed (m/s,
+ * forward positive), acceleration, how fast it turns. Heading is the
+ * track's where it has one, else the one it was given.
+ */
+function follow(
+  motion: Motion,
+  el: SVGGraphicsElement,
+  ground: SVGGElement,
+  given: number,
+  track: Track | undefined,
+  dt: number,
+) {
+  const at = placeOf(el, ground);
+  if (!at) return null;
+  const t = track ? trackTime(el, ground) : null;
+  const heading = (t !== null && track ? headingAt(track, t) : given) * DEG;
+  if (!motion.started) {
+    Object.assign(motion, { x: at.x, y: at.y, heading, started: true });
+    return { moved: 0, turned: 0 };
+  }
+  const dx = at.x - motion.x;
+  const dy = at.y - motion.y;
+  const forward = dx * Math.cos(heading) + dy * Math.sin(heading);
+  const moved = Math.hypot(dx, dy) > 60 ? 0 : forward; // a jump is not a drive
+  const turned = turnBetween(motion.heading, heading);
+  const step = Math.max(dt, 1 / 240);
+  const speed = moved / METRE / step;
+  const smooth = 1 - Math.exp(-step * 10);
+  const accel = (speed - motion.speed) / step;
+  motion.accel += (accel - motion.accel) * (1 - Math.exp(-step * 6));
+  motion.speed += (speed - motion.speed) * smooth;
+  motion.x = at.x;
+  motion.y = at.y;
+  motion.heading = heading;
+  return { moved, turned };
+}
+
+export function Vehicle3D({
+  item,
+  ground,
+  tier,
+}: {
+  item: Extract<Upright, { kind: "vehicle" }>;
+  ground: SVGGElement;
+  tier: BoardTier;
+}) {
+  const spec = MODELS[item.name as keyof typeof MODELS] as
+    { car: string; paint: string } | undefined;
+  const car = BOARD_CARS.find((c) => c.id === spec?.car) ?? BOARD_CARS[0];
+  const gltf = useGltf(car.src);
+  const holder = React.useMemo(() => {
+    const group = new THREE.Group();
+    const model = carFromGltf(gltf.scene, {
+      paint: new THREE.Color(spec?.paint ?? "#c3c8cf").getHex(),
+      simple: tier === "low",
+    });
+    shadows(model, tier === "high");
+    const body = new THREE.Group();
+    body.add(model);
+    group.add(body);
+    group.scale.setScalar(METRE);
+    group.userData = { model, body };
+    return group;
+  }, [gltf, spec?.paint, tier]);
+  const motion = React.useRef(startMotion());
+
+  useFrame((_, dt) => {
+    const m = motion.current;
+    const step = follow(m, item.el, ground, item.heading, item.track, dt);
+    if (!step) return;
+    const { model, body } = holder.userData as {
+      model: CarModel;
+      body: THREE.Group;
+    };
+    holder.position.set(m.x, 0, m.y);
+    // The board's cars point their nose down −z.
+    holder.rotation.y = -(m.heading / DEG + 90) * DEG;
+    rollWheels(model, step.moved / METRE);
+    // The steering: the lock that turns this fast at this speed.
+    const wheelbase = 2.6;
+    const rate = step.turned / Math.max(dt, 1 / 240);
+    const wanted =
+      Math.abs(m.speed) > 0.4
+        ? clamp(Math.atan((wheelbase * rate) / m.speed), -MAX_STEER, MAX_STEER)
+        : m.steer * 0.92;
+    m.steer += (wanted - m.steer) * (1 - Math.exp(-dt * 12));
+    for (const hub of model.userData.steering) hub.rotation.y = -m.steer;
+    // The body: its nose dips as it brakes and lifts as it pulls away;
+    // it leans out of a corner.
+    const pitch = clamp(m.accel * 0.0035, -0.03, 0.025);
+    const lean = clamp(-m.speed * rate * 0.006, -0.035, 0.035);
+    m.pitch += (pitch - m.pitch) * (1 - Math.exp(-dt * 8));
+    m.lean += (lean - m.lean) * (1 - Math.exp(-dt * 8));
+    body.rotation.x = m.pitch;
+    body.rotation.z = m.lean;
+    const braking = item.braking || (m.accel < -1.6 && m.speed > 0.3);
+    model.userData.tail.emissiveIntensity = braking ? 2.6 : 0.5;
+  });
+
+  return <primitive object={holder} />;
+}
+
+// ---- Kenney's people, trees, houses and street things ----------------------------
+
+export function Model3D({
+  item,
+  ground,
+  tier,
+}: {
+  item: Extract<Upright, { kind: "model" }>;
+  ground: SVGGElement;
+  tier: BoardTier;
+}) {
+  const spec = MODELS[item.name as keyof typeof MODELS] as
+    | {
+        src: string;
+        tall: number;
+        clip?: string;
+        recolor?: Recolor;
+      }
+    | undefined;
+  if (!spec?.src) return null;
+  return <KitModel spec={spec} item={item} ground={ground} tier={tier} />;
+}
+
+function KitModel({
+  spec,
+  item,
+  ground,
+  tier,
+}: {
+  spec: { src: string; tall: number; clip?: string; recolor?: Recolor };
+  item: Extract<Upright, { kind: "model" }>;
+  ground: SVGGElement;
+  tier: BoardTier;
+}) {
+  const gltf = useGltf(spec.src);
+  const made = React.useMemo(() => {
+    const model = cloneSkinned(gltf.scene);
+    recolour(model, spec.recolor);
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const centre = box.getCenter(new THREE.Vector3());
+    // People stand at a real height in 3D (1.7 m; a child 1.2 m): the
+    // 2.5D pictures draw them taller to read at their size.
+    const tall = spec.clip ? spec.tall * PERSON_SCALE : spec.tall;
+    const scale = (tall * (item.size ?? 1)) / Math.max(size.y, 0.001);
+    const inner = new THREE.Group();
+    model.position.set(-centre.x, -box.min.y, -centre.z);
+    inner.add(model);
+    inner.scale.setScalar(scale);
+    const group = new THREE.Group();
+    group.add(inner);
+    shadows(group, tier === "high");
+    let mixer: THREE.AnimationMixer | null = null;
+    const actions: Record<string, THREE.AnimationAction> = {};
+    if (gltf.animations.length) {
+      mixer = new THREE.AnimationMixer(model);
+      for (const name of ["walk", "idle"]) {
+        const clip = gltf.animations.find((a) => a.name === name);
+        if (clip) actions[name] = mixer.clipAction(clip);
+      }
+    }
+    return { group, mixer, actions };
+  }, [gltf, spec.recolor, spec.tall, item.size, tier]);
+  const motion = React.useRef(startMotion());
+  const playing = React.useRef<string | null>(null);
+  const facing = React.useRef(item.heading * DEG);
+
+  useFrame((_, dt) => {
+    const at = placeOf(item.el, ground);
+    if (!at) return;
+    const m = motion.current;
+    const step = Math.max(dt, 1 / 240);
+    let pace = 0;
+    if (m.started) {
+      const dx = at.x - m.x;
+      const dy = at.y - m.y;
+      const d = Math.hypot(dx, dy);
+      pace = d > 40 ? 0 : d / METRE / step;
+      m.speed += (pace - m.speed) * (1 - Math.exp(-step * 8));
+      // A person turns to the way they walk.
+      if (pace > 0.3) {
+        const want = Math.atan2(dy, dx);
+        facing.current +=
+          turnBetween(facing.current, want) * (1 - Math.exp(-step * 10));
+      }
+    }
+    m.x = at.x;
+    m.y = at.y;
+    m.started = true;
+    if (m.speed < 0.15) {
+      facing.current +=
+        turnBetween(facing.current, item.heading * DEG) *
+        (1 - Math.exp(-step * 4));
+    }
+    made.group.position.set(at.x, 0, at.y);
+    // Kenney's models face +z: towards you at heading 90.
+    made.group.rotation.y = Math.PI / 2 - facing.current;
+    if (made.mixer) {
+      const want =
+        m.speed > 0.25 && made.actions.walk
+          ? "walk"
+          : made.actions.idle
+            ? "idle"
+            : null;
+      if (want && want !== playing.current) {
+        const next = made.actions[want]!;
+        const last = playing.current ? made.actions[playing.current] : null;
+        next.reset().play();
+        if (last) next.crossFadeFrom(last, 0.25, false);
+        playing.current = want;
+      }
+      if (made.actions.walk) {
+        made.actions.walk.timeScale = clamp(m.speed / 1.3, 0.6, 1.8);
+      }
+      made.mixer.update(dt);
+    }
+  });
+
+  return <primitive object={made.group} />;
+}
+
+// ---- the boda boda ---------------------------------------------------------------
+
+export function Boda3D({
+  item,
+  ground,
+  tier,
+}: {
+  item: Extract<Upright, { kind: "boda" }>;
+  ground: SVGGElement;
+  tier: BoardTier;
+}) {
+  const riderSpec = MODELS["man-stand" as keyof typeof MODELS] as {
+    src: string;
+  };
+  const gltf = useGltf(riderSpec.src);
+  const made = React.useMemo(() => {
+    const group = new THREE.Group();
+    const body = new THREE.Group();
+    group.add(body);
+    const dark = new THREE.MeshStandardMaterial({
+      color: "#16181d",
+      roughness: 0.7,
+    });
+    const red = new THREE.MeshStandardMaterial({
+      color: "#b8141b",
+      roughness: 0.35,
+      metalness: 0.2,
+    });
+    const steel = new THREE.MeshStandardMaterial({
+      color: "#9ba1a9",
+      roughness: 0.3,
+      metalness: 0.8,
+    });
+    const wheels: THREE.Mesh[] = [];
+    // Its nose points down −z, as the board's cars do. Sizes in metres.
+    for (const z of [-0.68, 0.66]) {
+      const wheel = new THREE.Mesh(
+        new THREE.TorusGeometry(0.29, 0.075, 10, 24),
+        dark,
+      );
+      wheel.rotation.y = Math.PI / 2;
+      wheel.position.set(0, 0.33, z);
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.1, 12),
+        steel,
+      );
+      hub.rotation.z = Math.PI / 2;
+      wheel.add(hub);
+      body.add(wheel);
+      wheels.push(wheel);
+    }
+    const tank = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.62), red);
+    tank.position.set(0, 0.72, -0.18);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.6), dark);
+    seat.position.set(0, 0.8, 0.32);
+    const engine = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.28, 0.4),
+      steel,
+    );
+    engine.position.set(0, 0.42, 0);
+    const fork = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.03, 0.75, 8),
+      steel,
+    );
+    fork.position.set(0, 0.68, -0.6);
+    fork.rotation.x = -0.35;
+    const bars = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 0.7, 8),
+      dark,
+    );
+    bars.rotation.z = Math.PI / 2;
+    bars.position.set(0, 1.02, -0.5);
+    const carrier = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.4), dark);
+    carrier.position.set(0, 0.84, 0.78);
+    const lamp = new THREE.MeshStandardMaterial({
+      color: "#ff3b30",
+      emissive: "#ff2a1f",
+      emissiveIntensity: 0.4,
+    });
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.04), lamp);
+    tail.position.set(0, 0.78, 1.0);
+    body.add(tank, seat, engine, fork, bars, carrier, tail);
+    // The rider, seated as Kenney's people sit to drive.
+    const rider = cloneSkinned(gltf.scene);
+    rider.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(rider);
+    rider.scale.setScalar(
+      1.72 / Math.max(box.getSize(new THREE.Vector3()).y, 0.001),
+    );
+    rider.rotation.y = Math.PI;
+    rider.position.set(0, 0.45, 0.25);
+    const clip =
+      gltf.animations.find((a) => a.name === "drive") ??
+      gltf.animations.find((a) => a.name === "sit");
+    let mixer: THREE.AnimationMixer | null = null;
+    if (clip) {
+      mixer = new THREE.AnimationMixer(rider);
+      mixer.clipAction(clip).play();
+      mixer.update(0.01);
+    }
+    body.add(rider);
+    group.scale.setScalar(METRE);
+    shadows(group, tier === "high");
+    return { group, body, wheels, lamp, mixer };
+  }, [gltf, tier]);
+  const motion = React.useRef(startMotion());
+
+  useFrame((_, dt) => {
+    const m = motion.current;
+    const step = follow(m, item.el, ground, item.heading, undefined, dt);
+    if (!step) return;
+    made.group.position.set(m.x, 0, m.y);
+    made.group.rotation.y = -(m.heading / DEG + 90) * DEG;
+    for (const wheel of made.wheels)
+      wheel.rotation.x -= step.moved / METRE / 0.36;
+    const pitch = clamp(m.accel * 0.004, -0.05, 0.04);
+    m.pitch += (pitch - m.pitch) * (1 - Math.exp(-dt * 8));
+    made.body.rotation.x = m.pitch;
+    const braking = item.braking || (m.accel < -1.6 && m.speed > 0.3);
+    made.lamp.emissiveIntensity = braking ? 2.6 : 0.4;
+    made.mixer?.update(dt);
+  });
+
+  return <primitive object={made.group} />;
+}
+
+// ---- signs, kerbs, and any other upright drawing -----------------------------------
+
+function signFace(kind: "stop" | "give-way") {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const c = size / 2;
+    if (kind === "stop") {
+      const r = size * 0.48;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i += 1) {
+        const a = Math.PI / 8 + (i * Math.PI) / 4;
+        ctx.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.scale(0.9, 0.9);
+      ctx.translate(-c, -c);
+      ctx.fillStyle = "#c8102e";
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 ${size * 0.25}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("STOP", c, c + size * 0.01);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(size * 0.04, size * 0.12);
+      ctx.lineTo(size * 0.96, size * 0.12);
+      ctx.lineTo(c, size * 0.92);
+      ctx.closePath();
+      ctx.lineJoin = "round";
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = size * 0.09;
+      ctx.strokeStyle = "#c8102e";
+      ctx.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+export function Sign3D({
+  item,
+  ground,
+  tier,
+  facing,
+}: {
+  item: Extract<Upright, { kind: "sign" }>;
+  ground: SVGGElement;
+  tier: BoardTier;
+  /** Which way the camera looks from, so the face turns to it. */
+  facing: number;
+}) {
+  const made = React.useMemo(() => {
+    const group = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial({
+      color: "#b9bec4",
+      roughness: 0.4,
+      metalness: 0.7,
+    });
+    const tall = 30;
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.9, 0.9, tall, 10),
+      steel,
+    );
+    post.position.y = tall / 2;
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(26 * item.size, 26 * item.size),
+      new THREE.MeshStandardMaterial({
+        map: signFace(item.sign),
+        transparent: true,
+        alphaTest: 0.4,
+        roughness: 0.5,
+        side: THREE.DoubleSide,
+      }),
+    );
+    face.position.set(0, tall + 10 * item.size, 1);
+    const back = new THREE.Mesh(
+      new THREE.PlaneGeometry(26 * item.size, 26 * item.size),
+      new THREE.MeshStandardMaterial({
+        color: "#8a9097",
+        transparent: true,
+        alphaMap: (face.material as THREE.MeshStandardMaterial).map,
+        alphaTest: 0.4,
+      }),
+    );
+    back.position.set(0, tall + 10 * item.size, 0.6);
+    back.rotation.y = Math.PI;
+    group.add(post, face, back);
+    shadows(group, tier === "high");
+    return group;
+  }, [item.sign, item.size, tier]);
+  useFrame(() => {
+    const at = placeOf(item.el, ground);
+    if (!at) return;
+    made.position.set(at.x, 0, at.y);
+    made.rotation.y = facing;
+  });
+  return <primitive object={made} />;
+}
+
+function flatColour(fill: string, fallback: string) {
+  const hex = /#[0-9a-f]{3,8}/i.exec(fill)?.[0];
+  return hex ?? fallback;
+}
+
+const tiles = new Map<string, THREE.Texture>();
+function tileOf(name: keyof typeof GROUND) {
+  let texture = tiles.get(name);
+  if (!texture) {
+    texture = new THREE.TextureLoader().load(GROUND[name].src);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    tiles.set(name, texture);
+  }
+  return texture;
+}
+
+export function Block3D({
+  item,
+  tier,
+}: {
+  item: Extract<Upright, { kind: "block" }>;
+  tier: BoardTier;
+}) {
+  const mesh = React.useMemo(() => {
+    const ground = /ls-(tar|grass|paving)/.exec(item.fill)?.[1] as
+      keyof typeof GROUND | undefined;
+    let top: THREE.MeshStandardMaterial;
+    if (ground) {
+      const map = tileOf(ground).clone();
+      map.needsUpdate = true;
+      map.repeat.set(
+        item.w / GROUND[ground].units,
+        item.h / GROUND[ground].units,
+      );
+      top = new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
+    } else {
+      top = new THREE.MeshStandardMaterial({
+        color: flatColour(item.fill, "#aeaba1"),
+        roughness: 0.9,
+      });
+    }
+    const side = new THREE.MeshStandardMaterial({
+      color: flatColour(item.side, "#77756d"),
+      roughness: 0.85,
+    });
+    const height = Math.max(0.2, item.z);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(item.w, height, item.h), [
+      side,
+      side,
+      top,
+      side,
+      side,
+      side,
+    ]);
+    box.position.set(item.x + item.w / 2, height / 2, item.y + item.h / 2);
+    box.receiveShadow = tier === "high";
+    box.castShadow = tier === "high";
+    return box;
+  }, [item.x, item.y, item.w, item.h, item.z, item.fill, item.side, tier]);
+  return <primitive object={mesh} />;
+}
+
+/** Draws an upright drawing (in its own units, y up negative) onto a canvas. */
+function pictureOf(inner: SVGGraphicsElement, scale: number) {
+  const box = inner.getBBox();
+  if (box.width < 0.5 || box.height < 0.5) return null;
+  const pad = 1;
+  const view = {
+    x: box.x - pad,
+    y: box.y - pad,
+    w: box.width + pad * 2,
+    h: box.height + pad * 2,
+  };
+  const w = Math.max(2, Math.round(view.w * scale));
+  const h = Math.max(2, Math.round(view.h * scale));
+  // A drawing made into a picture has no web fonts: name ones every phone has.
+  const body = inner.innerHTML.replace(
+    /system-ui,?\s*sans-serif|system-ui/g,
+    "Helvetica, Arial, sans-serif",
+  );
+  const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" font-family="Helvetica, Arial, sans-serif">${body}</svg>`;
+  return { markup, view, w, h };
+}
+
+export function Billboard3D({
+  item,
+  ground,
+}: {
+  item: Extract<Upright, { kind: "billboard" }>;
+  ground: SVGGElement;
+}) {
+  const sprite = React.useMemo(() => {
+    const material = new THREE.SpriteMaterial({
+      transparent: true,
+      alphaTest: 0.05,
+      depthWrite: true,
+    });
+    const s = new THREE.Sprite(material);
+    s.visible = false;
+    return s;
+  }, []);
+  const last = React.useRef("");
+  const pending = React.useRef(false);
+  const checked = React.useRef(0);
+  const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
+  // A drawing that changes while nothing moves (a light turning amber) is
+  // looked at again a few times a second.
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      const inner = item.el.firstElementChild;
+      if (inner && inner.innerHTML !== last.current) invalidate();
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [item.el, invalidate]);
+
+  useFrame((state) => {
+    const at = placeOf(item.el, ground);
+    if (!at) return;
+    sprite.position.set(at.x, 0, at.y);
+    // Drawn again when the drawing changes (a light changing colour).
+    if (state.clock.elapsedTime - checked.current < 0.2 || pending.current) {
+      return;
+    }
+    checked.current = state.clock.elapsedTime;
+    const inner = item.el.firstElementChild as SVGGraphicsElement | null;
+    if (!inner || inner.innerHTML === last.current) return;
+    const pic = pictureOf(inner, Math.min(6, gl.getPixelRatio() * 3));
+    if (!pic) return;
+    last.current = inner.innerHTML;
+    pending.current = true;
+    const url = URL.createObjectURL(
+      new Blob([pic.markup], { type: "image/svg+xml;charset=utf-8" }),
+    );
+    const image = new Image();
+    image.onload = () => {
+      const texture = new THREE.Texture(image);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
+      const material = sprite.material;
+      material.map?.dispose();
+      material.map = texture;
+      material.needsUpdate = true;
+      sprite.scale.set(pic.view.w, pic.view.h, 1);
+      // Stand it on its spot: the drawing's 0,0 is where it touches the ground.
+      sprite.center.set(-pic.view.x / pic.view.w, 1 + pic.view.y / pic.view.h);
+      sprite.visible = true;
+      URL.revokeObjectURL(url);
+      pending.current = false;
+      invalidate();
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      pending.current = false;
+    };
+    image.src = url;
+  });
+
+  return <primitive object={sprite} />;
+}

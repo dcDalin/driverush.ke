@@ -43,6 +43,8 @@ import {
 import type { IsoName } from "~/components/lesson/custom/iso-sprites.gen";
 import {
   CameraProvider,
+  canDraw3d,
+  Fallback2d,
   picturesOf,
   Stand,
   Thing,
@@ -76,6 +78,10 @@ import { ChapterPlate } from "../chapter-plate";
 import { CAR, LiveryCar } from "./livery-car";
 import { SchoolBillboard } from "./school-billboard";
 import { useCarDrive } from "./use-car-drive";
+
+const RoadCar3D = React.lazy(
+  () => import("~/components/lesson/scene3d/road-car-3d"),
+);
 
 const stopId = (stop: Stop) =>
   stop.kind === "lesson" ? stop.lesson.id : roadTestId(stop.chapter);
@@ -124,6 +130,9 @@ export function TheoryRoad({
   const sponsor = useVisitSponsor();
   const sound = useTheoryStore((s) => s.sound);
   const carRef = React.useRef<SVGGElement>(null);
+  const [car3d, setCar3d] = React.useState(false);
+  const [want3d, setWant3d] = React.useState(false);
+  React.useEffect(() => setWant3d(canDraw3d()), []);
   const frameRef = React.useRef<HTMLDivElement>(null);
   const [party, setParty] = React.useState(0);
   const drive = useCarDrive({
@@ -357,16 +366,32 @@ export function TheoryRoad({
               <RoadWorks x={road.stops.at(-1)!.x} y={road.height - 96} />
             )}
 
-            {/* The car. */}
+            {/* The car: this picture of it until its 3D one is up. */}
             <g
               ref={carRef}
               transform={`translate(${parked.x.toFixed(2)} ${parked.y.toFixed(2)})`}
+              style={{ opacity: car3d ? 0 : 1 }}
             >
               <LiveryCar sponsor={sponsor} pose={parked} />
             </g>
           </g>
         </CameraProvider>
       </svg>
+
+      {/* The car in 3D, riding over the drawing with it. */}
+      {want3d ? (
+        <Fallback2d onFail={() => setCar3d(false)}>
+          <React.Suspense fallback={null}>
+            <RoadCar3D
+              carRef={carRef}
+              frameRef={frameRef}
+              sponsor={sponsor}
+              roadHeight={road.height}
+              onLive={setCar3d}
+            />
+          </React.Suspense>
+        </Fallback2d>
+      ) : null}
 
       {/* Each chapter's sign. */}
       {road.stops.map((stop, i) => {

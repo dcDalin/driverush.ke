@@ -43,9 +43,13 @@ function picture(frame: Frame) {
   };
 }
 
+/** Where each road car is now, for its 3D picture (`scene3d/road-car-3d.tsx`). */
+export const carPoses = new WeakMap<SVGGElement, Pose>();
+
 /** Moves the car's group to a pose, and shows the picture for its heading. */
 export function placeCar(group: SVGGElement | null, pose: Pose, yaw = 0) {
   if (!group) return;
+  carPoses.set(group, pose);
   group.setAttribute(
     "transform",
     `translate(${pose.x.toFixed(2)} ${pose.y.toFixed(2)})`,
