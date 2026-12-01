@@ -3,8 +3,8 @@
 -- ===================================================
 
 -- A new account gets its profile, the `user` role and its own progress
--- track (owner, 2026-11-30). If it arrives
--- confirmed (Google, or created confirmed by an admin), invites match now.
+-- track (owner, 2026-11-30). It joins no school: invites wait for the
+-- person to accept them.
 --
 -- Access:  trigger
 -- Guard:   none (the grant is the gate)
@@ -62,6 +62,6 @@ grant execute on function private.handle_new_user() to service_role;
 grant execute on function private.handle_auth_user_updated() to service_role;
 
 comment on function private.handle_new_user() is
-  'Trigger: a new account gets a profile, the user role and its own track; a confirmed one matches its invites.';
+  'Trigger: a new account gets a profile, the user role and its own track; it joins no school.';
 comment on function private.handle_auth_user_updated() is
-  'Trigger: keeps profiles.email in step and matches invites when an email is confirmed.';
+  'Trigger: keeps profiles.email in step with auth.users.';

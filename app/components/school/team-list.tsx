@@ -43,7 +43,8 @@ type Person = {
   key: string;
   name: string | null;
   email: string;
-  kind: "owner" | "admin" | "invited";
+  /** declined: said no in the last 30 days (owner, 2026-11-30). */
+  kind: "owner" | "admin" | "invited" | "declined";
   branchIds: string[];
   expired: boolean;
   sentCount: number;
@@ -61,7 +62,7 @@ export function TeamList({
   /** What an empty team says. */
   empty: string;
 }) {
-  const { branches, team, invites, params } = useSchoolLists();
+  const { branches, team, invites, declinedInvites, params } = useSchoolLists();
   const path = useSchoolPath();
   const people: Person[] = [
     ...team.map((m) => ({
@@ -82,13 +83,24 @@ export function TeamList({
       expired: i.expired,
       sentCount: i.sent_count,
     })),
+    ...(declinedInvites ?? []).map((i) => ({
+      key: i.id,
+      name: null,
+      email: i.email,
+      kind: "declined" as const,
+      branchIds: i.branch_ids,
+      expired: false,
+      sentCount: 0,
+    })),
   ];
   const q = (params.get("iq") ?? "").trim().toLowerCase();
   const branch = params.get("ibranch") ?? "all";
   const role = params.get("irole") ?? "all";
   const matches = people.filter(
     (p) =>
-      (role === "all" || p.kind === role) &&
+      (role === "all" ||
+        p.kind === role ||
+        (role === "invited" && p.kind === "declined")) &&
       (branch === "all" ||
         p.kind === "owner" ||
         p.branchIds.includes(branch)) &&
@@ -237,6 +249,8 @@ export function TeamList({
 function RoleBadge({ person }: { person: Person }) {
   if (person.kind === "owner") return <Badge variant="ink">owner</Badge>;
   if (person.kind === "admin") return <Badge variant="outline">admin</Badge>;
+  if (person.kind === "declined")
+    return <Badge variant="outline">Declined</Badge>;
   return person.expired ? (
     <Badge variant="outline">invite expired</Badge>
   ) : (

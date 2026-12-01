@@ -71,7 +71,7 @@ export default function StudentAdd() {
         >
           <RouteModalHeader
             title="Add student"
-            description="They are emailed a link to join. Their month with you starts when they join with this email."
+            description="They are emailed a link to join. They join when they pay your pass with this email."
           />
           <RouteModalBody className="flex flex-col gap-3 pt-4">
             <HoneypotInputs />

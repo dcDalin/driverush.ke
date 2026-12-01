@@ -1,7 +1,8 @@
 /**
  * A school dashboard's map: the side menu's groups and pages for one school
- * and one person. A branch admin gets students and passes; the owner also
- * gets the team, the branches and the profile.
+ * and one person. Everyone who runs the school gets students, passes,
+ * activity, the team and the branches (an admin reads the last two; owner,
+ * 2026-11-30); the owner also gets the profile and the money.
  */
 import {
   BookIcon,

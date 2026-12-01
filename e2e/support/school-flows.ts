@@ -110,3 +110,22 @@ export async function payOnPaystack(page: Page) {
     page.getByRole("heading", { name: "You have the full course" }),
   ).toBeVisible();
 }
+
+/**
+ * The person says yes to a school's invitation on /school (owner,
+ * 2026-11-30: nobody joins a school without accepting), and lands on its
+ * dashboard.
+ */
+export async function acceptMemberInvite(page: Page, schoolName: string) {
+  await page.goto("/school");
+  const card = page
+    .getByText(schoolName, { exact: true })
+    .locator("xpath=ancestor::*[.//button[normalize-space()='Accept']][1]");
+  await card.getByRole("button", { name: "Accept" }).click();
+  await expect(page).toHaveURL(/\/school\/[0-9a-f-]{36}/);
+}
+
+/** The bell's unread count, from its accessible name. */
+export function notificationBell(page: Page) {
+  return page.getByRole("button", { name: /^Notifications, / });
+}

@@ -9,6 +9,7 @@ import { freshEmail, signUp } from "../../support/flows";
 import { latestEmail, linkIn } from "../../support/mail";
 import { expect, test } from "../../support/personas";
 import {
+  acceptMemberInvite,
   addAdmin,
   addBranch,
   createSchool,
@@ -46,13 +47,14 @@ test("an owner takes a school from the hand-over to taking payments", async ({
   );
   const mail = await latestEmail(
     ownerEmail,
-    new RegExp(`You now run ${name}`),
+    new RegExp(`Run ${name} on DriveRush`),
     since,
   );
   const owner = await person();
   await owner.goto(linkIn(mail));
   await signUp(owner, ownerEmail);
-  await owner.goto("/school");
+  // Signing up joins nothing by itself (owner, 2026-11-30): one tap to accept.
+  await acceptMemberInvite(owner, name);
   await expect(owner.getByRole("heading", { name })).toBeVisible();
   await expect(owner.getByText("Get your school ready")).toBeVisible();
   await say(
@@ -108,7 +110,7 @@ test("an owner takes a school from the hand-over to taking payments", async ({
   await addAdmin(owner, base, adminEmail, ["Ngong Road"]);
   await latestEmail(
     adminEmail,
-    new RegExp(`You are an admin of ${name}`),
+    new RegExp(`${name} invites you to be an admin`),
     since,
   );
 

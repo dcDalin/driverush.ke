@@ -1,6 +1,6 @@
 /**
  * A branch admin, from their invite to leaving: Heltz's owner adds a new
- * admin for Westlands; they sign up from the email and see every branch
+ * admin for Westlands; they sign up from the email, accept, and see every branch
  * (Westlands is only their default: owner, 2026-11-30); add a student to
  * their branch and one to another, then a class at once; release a student
  * who paid to join from the invite (they are told), email an invite again,
@@ -11,6 +11,7 @@ import { freshEmail, signUp } from "../../support/flows";
 import { latestEmail, linkIn } from "../../support/mail";
 import { expect, schoolId, test } from "../../support/personas";
 import {
+  acceptMemberInvite,
   addAdmin,
   addStudent,
   payOnPaystack,
@@ -36,18 +37,24 @@ test("a branch admin joins, runs their students and leaves", async ({
   await addAdmin(owner, base, adminEmail, ["Westlands"]);
   const invite = await latestEmail(
     adminEmail,
-    /You are an admin of Heltz/,
+    /Heltz Driving Academy invites you to be an admin/,
     since,
   );
 
+  // Signing up joins nothing by itself (owner, 2026-11-30): they accept.
   const admin = await person();
   await admin.goto(linkIn(invite));
   await signUp(admin, adminEmail);
+  await acceptMemberInvite(admin, "Heltz Driving Academy");
   await admin.goto("/school");
+  // On a phone the side menu is behind its button.
+  const opener = admin.getByRole("button", { name: "Open the menu" });
+  if (await opener.isVisible()) await opener.click();
   const menu = admin.getByRole("navigation", { name: "School" });
   // They read the team and the branches; the money stays the owner's.
   await expect(menu.getByRole("link", { name: "Team" })).toBeVisible();
   await expect(menu.getByRole("link", { name: "Money" })).toHaveCount(0);
+  if (await opener.isVisible()) await admin.keyboard.press("Escape");
 
   // Assigned to Westlands, but they run every branch (owner, 2026-11-30).
   await say(
@@ -144,7 +151,7 @@ test("a branch admin joins, runs their students and leaves", async ({
   );
   await admin.goto(`${base}/team`);
   await expect(
-    admin.getByRole("heading", { name: "Team", exact: true }),
+    admin.getByRole("heading", { name: "Team", exact: true, level: 1 }),
   ).toBeVisible();
   await expect(admin.getByRole("link", { name: "Add admin" })).toHaveCount(0);
   await expect(

@@ -13,10 +13,13 @@
 import { loadClient } from "~/lib/auth/session";
 
 type Handler = () => void;
+type Client = Awaited<ReturnType<typeof loadClient>>;
+type Channel = ReturnType<Client["channel"]>;
 type Topic = {
   userId: string;
   listeners: Map<string, Set<Handler>>;
-  channel: { unsubscribe: () => unknown } | null;
+  client: Client | null;
+  channel: Channel | null;
   closed: boolean;
 };
 
@@ -28,6 +31,7 @@ function open(userId: string): Topic {
   const topic: Topic = {
     userId,
     listeners: new Map(),
+    client: null,
     channel: null,
     closed: false,
   };
@@ -39,6 +43,13 @@ function open(userId: string): Topic {
       if (topic.closed || !data.session) return;
       await client.realtime.setAuth(data.session.access_token);
       if (topic.closed) return;
+      // realtime-js hands back an existing channel of the same name, and a
+      // closed one takes no new listeners: take any old one away first.
+      for (const old of client.getChannels())
+        if (old.topic === `realtime:user:${userId}`)
+          await client.removeChannel(old);
+      if (topic.closed) return;
+      topic.client = client;
       topic.channel = client
         .channel(`user:${userId}`, { config: { private: true } })
         .on("broadcast", { event: "*" }, (message: { event?: string }) => {
@@ -59,7 +70,8 @@ function open(userId: string): Topic {
 function close() {
   if (!current) return;
   current.closed = true;
-  void current.channel?.unsubscribe();
+  const { client, channel } = current;
+  if (client && channel) void client.removeChannel(channel);
   current = null;
 }
 

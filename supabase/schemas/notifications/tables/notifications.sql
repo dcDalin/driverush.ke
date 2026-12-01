@@ -5,7 +5,7 @@
 -- people who run a school, learners and DriveRush staff.
 --
 --   notification_kinds        the catalogue, kept in step with the code
---                             (app/lib/notifications/kinds.ts) by
+--                             (supabase/functions/_shared/notification-kinds.ts) by
 --                             private.notification_kinds_sync
 --   notifications             one row per person told, by private.notify
 --   notification_preferences  a person's in-app and email switches per kind,

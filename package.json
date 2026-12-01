@@ -28,7 +28,7 @@
     "db:reset": "supabase db reset",
     "db:diff": "supabase db diff -f",
     "db:baseline": "node scripts/db-baseline.mjs",
-    "db:diff:check": "supabase db diff 2>&1 | grep -q \"No schema changes found\"",
+    "db:diff:check": "tsx scripts/db-diff-check.ts",
     "db:migration:new": "supabase migration new",
     "db:gen-types": "supabase gen types typescript > app/database/types/database.ts && prettier --write app/database/types/database.ts && cp app/database/types/database.ts supabase/functions/_shared/database.types.ts",
     "db:types:check": "npm run db:gen-types && git diff --exit-code app/database/types/database.ts supabase/functions/_shared/database.types.ts",
@@ -61,7 +61,7 @@
     "fn:check": "cd supabase/functions && deno check --quiet",
     "fn:lint": "cd supabase/functions && deno lint --quiet",
     "fn:test": "cd supabase/functions && deno test --quiet --permit-no-files --allow-env --allow-net=127.0.0.1",
-    "fn:serve": "supabase functions serve --env-file supabase/functions/.env",
+    "fn:serve": "supabase functions serve",
     "deps:check": "tsx scripts/check-deps.ts",
     "notifications:build": "tsx scripts/notifications-build.ts"
   },

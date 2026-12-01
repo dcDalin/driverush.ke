@@ -18,8 +18,8 @@
 --   esther@learner.test            free account
 --   fatma@learner.test             joined Top Gear by herself (its code, no invite): KES 600
 --
--- Schools, branches, invites and links are made first; the accounts come
--- last, so their sign-up runs the real matching (match_pending_invites).
+-- Schools, branches, invites and links are made first, the accounts last;
+-- signing up joins nothing, so each owner and admin accepts their invite.
 -- Heltz (code HELTZ, KES 700) and Top Gear (TOPGEAR, KES 600) take passes;
 -- their subaccount codes are made up (Paystack test mode needs real ones).
 
@@ -171,7 +171,7 @@ begin
   -- Notification emails and jobs (owner, 2026-11-30): the queue, the minute
   -- and daily jobs, and where the local stack serves the Edge Function
   -- (`supabase start` runs it; the database reaches the API through the
-  -- host). The secret is a local one: supabase/functions/.env has the same.
+  -- host). The secret is a local one: config.toml's [edge_runtime.secrets] has the same.
   perform private.setup_jobs();
   perform private.set_job_secret('functions_url', 'http://host.docker.internal:54721/functions/v1');
   perform private.set_job_secret('notification_emails_secret', 'local-notification-emails-secret');

@@ -117,7 +117,7 @@ function MoveModal({
     <RouteModal closeTo={closeTo} label="Students">
       <RouteModalHeader
         title={`Move ${who}`}
-        description="Their month and progress carry over. The new branch's admins see them from now on."
+        description="Their pass and progress carry over. Only the branch changes."
       />
       <RouteModalBody className="flex flex-col gap-2 pt-4">
         <Label id="move-to-label">To branch</Label>

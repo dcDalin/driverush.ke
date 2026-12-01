@@ -17,7 +17,7 @@
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: the deploy workflow, `npm run db:start` (local), the seeds
+-- Callers: the deploy workflow (scripts/catalog-push.ts), the local seed (local_demo.sql)
 create or replace function private.set_job_secret(p_name text, p_value text)
 returns void
 language plpgsql

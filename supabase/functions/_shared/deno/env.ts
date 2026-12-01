@@ -2,8 +2,8 @@
  * An Edge Function's settings, checked with zod before anything runs: a
  * missing or malformed one fails loudly in the log, never half-works.
  * SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are given by the platform;
- * the rest are `supabase secrets set` (hosted) or supabase/functions/.env
- * (local, written by `npm run db:start`).
+ * the rest are `supabase secrets set` (hosted, in the deploy) or
+ * `[edge_runtime.secrets]` in supabase/config.toml (local).
  */
 import { z } from "zod";
 

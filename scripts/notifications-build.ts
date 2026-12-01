@@ -1,6 +1,6 @@
 /**
  * `npm run notifications:build`: writes the notification kinds from the code
- * (`app/lib/notifications/kinds.ts`):
+ * (`supabase/functions/_shared/notification-kinds.ts`, which the app re-exports from `app/lib/notifications/kinds.ts`):
  *
  *   supabase/catalog/notification-kinds.json   the kinds (committed)
  *   supabase/seeds/notification_kinds.sql      loads them on `db:reset`

@@ -119,6 +119,27 @@ export async function listPendingMemberInvites(
   );
 }
 
+/**
+ * The admin and owner invites someone said no to in the last 30 days
+ * (owner, 2026-11-30): the Team page shows them as "Declined" so the owner
+ * knows the answer. Owner and staff read them.
+ */
+export async function listDeclinedMemberInvites(
+  supabase: TypedSupabaseClient,
+  schoolId: string,
+  now = Date.now(),
+) {
+  return orThrow(
+    await supabase
+      .from("school_member_invites")
+      .select("id, email, role, branch_ids, closed_at")
+      .eq("school_id", schoolId)
+      .eq("status", "declined")
+      .gt("closed_at", new Date(now - 30 * 864e5).toISOString())
+      .order("closed_at", { ascending: false }),
+  );
+}
+
 /** One pending admin or owner invite (owner and staff read them). */
 export async function getMemberInvite(
   supabase: TypedSupabaseClient,

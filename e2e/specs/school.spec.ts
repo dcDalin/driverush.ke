@@ -66,12 +66,12 @@ test("the owner adds a student; a branch admin sees every branch, their own the 
   await page.getByRole("link", { name: "Add student" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Branch")).toContainText("Westlands");
-  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await dialog.getByRole("link", { name: "Cancel" }).click();
 
   await say(page, "Branch admin", "Reads the team, with nothing to change");
   await menu.getByRole("link", { name: "Team" }).click();
   await expect(
-    page.getByRole("heading", { name: "Team", exact: true }),
+    page.getByRole("heading", { name: "Team", exact: true, level: 1 }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Add admin" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Remove" })).toHaveCount(0);

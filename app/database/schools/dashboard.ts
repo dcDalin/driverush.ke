@@ -15,6 +15,7 @@ import {
   getSchool,
   listBranches,
   listCurrentStudentLinks,
+  listDeclinedMemberInvites,
   listPendingMemberInvites,
   listSchoolMembers,
   listStudentProgress,
@@ -86,15 +87,17 @@ export async function getSchoolDashboard(
     listCurrentStudentLinks(supabase, schoolId, now),
     listStudentProgress(supabase, schoolId),
     listPendingMemberInvites(supabase, schoolId).catch(() => []),
+    listDeclinedMemberInvites(supabase, schoolId, now).catch(() => []),
   ] as const);
   const school = valueOf(schoolRead);
   if (!school) return null;
-  const [branches, team, links, progress, pendingInvites] = [
+  const [branches, team, links, progress, pendingInvites, declined] = [
     valueOf(rest[0]),
     valueOf(rest[1]),
     valueOf(rest[2]),
     valueOf(rest[3]),
     valueOf(rest[4]),
+    valueOf(rest[5]),
   ];
 
   const me = team.find((m) => m.user_id === userId);
@@ -157,6 +160,8 @@ export async function getSchoolDashboard(
     branches,
     team,
     invites,
+    /** Invites said no to in the last 30 days (the owner and staff only). */
+    declinedInvites: canManage ? declined : [],
     students,
   };
 }

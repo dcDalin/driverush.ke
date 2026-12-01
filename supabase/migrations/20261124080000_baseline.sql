@@ -1282,7 +1282,7 @@ comment on column public.school_audit_events.detail is
 -- people who run a school, learners and DriveRush staff.
 --
 --   notification_kinds        the catalogue, kept in step with the code
---                             (app/lib/notifications/kinds.ts) by
+--                             (supabase/functions/_shared/notification-kinds.ts) by
 --                             private.notification_kinds_sync
 --   notifications             one row per person told, by private.notify
 --   notification_preferences  a person's in-app and email switches per kind,
@@ -3422,8 +3422,8 @@ comment on function private.accept_member_invites(uuid, uuid) is
 -- ===================================================
 
 -- A new account gets its profile, the `user` role and its own progress
--- track (owner, 2026-11-30). If it arrives
--- confirmed (Google, or created confirmed by an admin), invites match now.
+-- track (owner, 2026-11-30). It joins no school: invites wait for the
+-- person to accept them.
 --
 -- Access:  trigger
 -- Guard:   none (the grant is the gate)
@@ -3481,9 +3481,9 @@ grant execute on function private.handle_new_user() to service_role;
 grant execute on function private.handle_auth_user_updated() to service_role;
 
 comment on function private.handle_new_user() is
-  'Trigger: a new account gets a profile, the user role and its own track; a confirmed one matches its invites.';
+  'Trigger: a new account gets a profile, the user role and its own track; it joins no school.';
 comment on function private.handle_auth_user_updated() is
-  'Trigger: keeps profiles.email in step and matches invites when an email is confirmed.';
+  'Trigger: keeps profiles.email in step with auth.users.';
 
 -- ── supabase/schemas/profiles/functions/grant_platform_role.sql
 -- ===================================================
@@ -5551,7 +5551,7 @@ comment on function public.set_notification_scope(uuid, text) is 'Set how much o
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: the deploy workflow, `npm run db:start` (local), the seeds
+-- Callers: the deploy workflow (scripts/catalog-push.ts), the local seed (local_demo.sql)
 create or replace function private.set_job_secret(p_name text, p_value text)
 returns void
 language plpgsql
@@ -13451,8 +13451,9 @@ create or replace trigger school_payment_settings_broadcast
 -- ACCESS: realtime.messages (who hears which topic)
 -- ===================================================
 -- Reads:  school:<id>: that school's owner and admins, and DriveRush staff.
---         console: DriveRush staff. user:<id>: that learner only (their
---         other phones hear that progress was saved). Any other topic: nobody.
+--         console: DriveRush staff. user:<id>: that person only (their
+--         other phones hear that progress was saved; their bell hears a
+--         notification). Any other topic: nobody.
 -- Writes: No client (no INSERT policy): only realtime.send in the database.
 drop policy if exists "realtime.messages: topic-gated read" on realtime.messages;
 
