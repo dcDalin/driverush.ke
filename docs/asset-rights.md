@@ -39,6 +39,7 @@ to date when an asset or an agreement changes. No personal contact details here.
   - **Fallback:** if a model can't be fetched, the board draws the saloon modelled in our own code in `app/components/board/car-model.ts`.
 - **Retired on 2026-11-21:** the "LowPoly_Cars_01" pack's saloon, SUV and pickup (added on 2026-11-11, `scripts/build-board-cars.mjs`). The owner states the pack is free for commercial use; where it came from was never recorded.
 - The table, its wood and the floor are drawn in code in `app/components/board/board-table.tsx`.
+- **The theory lessons' vehicles** (since 2026-12-01) are these same models, photographed from straight above by `scripts/build-lesson-sprites.mjs` into `public/assets/lesson/vehicles/`. Nothing new was downloaded for them. They are pictures of CC BY models, so the credit above covers them too: the lessons need the same `ModelCredit` shown somewhere a learner can reach (_to do: it is only in the board's settings sheet today_).
 - **Removed on 2026-11-11:** the cars and trees from Kenney's "Racing Pack" (CC0), used by the earlier 2D game. They are no longer in the repository.
 
 ## Driving schools' brands (Model Town Board sponsors)

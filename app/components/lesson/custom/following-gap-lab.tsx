@@ -33,6 +33,7 @@ import { cn } from "~/lib/utils";
 import { Prompt } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { LENGTH, TAR, Vehicle, WHITE } from "./street-art";
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six"];
 const MIN = GAPS[0];
@@ -45,11 +46,12 @@ const LANE = 45;
 
 /** The lorry, with its back at `x`. */
 function Lorry({ x }: { x: number }) {
+  // `x` is the lorry's back: the count starts when the post passes it.
   return (
-    <g transform={`translate(${x} ${LANE}) scale(${SCALE})`}>
-      <rect y="-8" width="46" height="16" rx="2" fill="#d9dde3" />
-      <rect x="48" y="-6.5" width="15" height="13" rx="3" fill="#e5484d" />
-      <rect x="55" y="-4.5" width="6" height="9" rx="1" fill="#3a3d44" />
+    <g
+      transform={`translate(${x + (LENGTH.lorry * SCALE) / 2} ${LANE}) scale(${SCALE})`}
+    >
+      <Vehicle kind="lorry" />
     </g>
   );
 }
@@ -57,9 +59,10 @@ function Lorry({ x }: { x: number }) {
 /** Your car, with its front at `front`. */
 function Car({ front }: { front: number }) {
   return (
-    <g transform={`translate(${front} ${LANE}) scale(${SCALE})`}>
-      <rect x="-30" y="-6.5" width="30" height="13" rx="4" fill="#4ea1ff" />
-      <rect x="-13" y="-4.5" width="8" height="9" rx="1.5" fill="#1d2b3d" />
+    <g
+      transform={`translate(${front - (LENGTH.you * SCALE) / 2} ${LANE}) scale(${SCALE})`}
+    >
+      <Vehicle kind="you" />
     </g>
   );
 }
@@ -162,14 +165,14 @@ function Explore({ children }: { children?: React.ReactNode }) {
           role="img"
           aria-label={`Your car is ${Math.round(gapMetres(s.gap))} metres behind a lorry at ${FOLLOW_KMH} km/h.`}
         >
-          <rect y="30" width="400" height="60" fill="#3a3d44" />
+          <rect y="30" width="400" height="60" fill={TAR} />
           <g className={cn("gap-dashes", !active && "gap-dashes-still")}>
             <line
               x1="-48"
               y1="60"
               x2="448"
               y2="60"
-              stroke="#e8e8e8"
+              stroke={WHITE}
               strokeWidth="2"
               strokeDasharray="14 10"
             />
@@ -428,13 +431,13 @@ function Challenge({
               : `Your car is ${s.gap} seconds behind a lorry on a wet road.`
           }
         >
-          <rect y="30" width="400" height="60" fill="#343842" />
+          <rect y="30" width="400" height="60" fill={TAR} />
           <line
             x1="0"
             y1="60"
             x2="400"
             y2="60"
-            stroke="#e8e8e8"
+            stroke={WHITE}
             strokeWidth="2"
             strokeDasharray="14 10"
           />

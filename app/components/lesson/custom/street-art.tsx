@@ -1,99 +1,155 @@
 /**
- * What the lesson scenes are drawn with: the road's colours and the things
- * on it, seen from above. Every vehicle is drawn around 0,0 heading right,
- * so a scene places it with a `translate` and turns it with a `rotate`
- * (`use-tracks.ts` does both).
+ * What the lesson scenes are drawn with. The road is the Model Town
+ * Board's own paint (the same tar, green, white and yellow as
+ * `app/lib/board/full-board.ts`), and the vehicles are the board's own
+ * models, photographed from straight above
+ * (`scripts/build-lesson-sprites.mjs`): a lesson's road carries the cars a
+ * learner drives on the board.
+ *
+ * Every vehicle sits around 0,0 heading right, so a scene places it with a
+ * `translate` and turns it with a `rotate` (`use-tracks.ts` does both).
  */
 import type * as React from "react";
 
-export const TAR = "#3a3d44";
-export const GRASS = "#7d9a6a";
-export const PAVEMENT = "#cdc8bc";
-export const KERB = "#a9a497";
-export const WHITE = "#f1f1ee";
-export const YELLOW = "#f2c230";
+import { type SpriteName, SPRITES } from "./sprites.gen";
+
+/** The board's paint (`C` in `full-board.ts`). */
+export const TAR = "#17181a";
+export const GRASS = "#177a2e";
+export const WHITE = "#f4f4ee";
+export const YELLOW = "#e6b01c";
+/** A footpath beside the road, and its edge: the board has neither. */
+export const PAVEMENT = "#aeaba1";
+export const KERB = "#77756d";
 
 type Kind = "you" | "car" | "matatu" | "lorry" | "boda" | "walker";
 
+/** The other cars on the road: each a different model of the board's. */
+export type CarLook = "silver" | "white" | "blue" | "grey" | "red";
+
+function spriteOf(kind: Kind, look: CarLook): SpriteName | null {
+  if (kind === "you") return "you";
+  if (kind === "car") return `car-${look}`;
+  if (kind === "matatu") return "matatu";
+  if (kind === "lorry") return "lorry";
+  return null;
+}
+
+/**
+ * Everything on the road is drawn this much bigger than its picture's own
+ * size: a car then fills about half its lane, as a real one does, and
+ * reads on a small phone.
+ */
+const SIZE = 1.15;
+
 /** How long each one is, nose to tail (for where a scene stops it). */
 export const LENGTH: Record<Kind, number> = {
-  you: 34,
-  car: 34,
-  matatu: 46,
-  lorry: 60,
-  boda: 20,
-  walker: 10,
+  you: SPRITES.you.length * SIZE,
+  car: SPRITES["car-silver"].length * SIZE,
+  matatu: SPRITES.matatu.length * SIZE,
+  lorry: SPRITES.lorry.length * SIZE,
+  boda: 20 * SIZE,
+  walker: 10 * SIZE,
 };
 
-function Glass({ x, w, h }: { x: number; w: number; h: number }) {
-  return <rect x={x} y={-h / 2} width={w} height={h} rx="1.5" fill="#1d2b3d" />;
+/**
+ * Fetches the vehicles' pictures, so a scene's cars are there when it is
+ * drawn (`lazy-blocks.tsx` waits on this with the scene's code). A picture
+ * that fails to come is simply drawn late.
+ */
+export function preloadSprites(): Promise<void> {
+  if (typeof Image === "undefined") return Promise.resolve();
+  return Promise.all(
+    Object.values(SPRITES).map(
+      (sprite) =>
+        new Promise<void>((resolve) => {
+          const image = new Image();
+          image.onload = image.onerror = () => resolve();
+          image.src = sprite.src;
+        }),
+    ),
+  ).then(() => undefined);
+}
+
+/** A soft patch of shade under something drawn (the pictures bring their own). */
+function Shade({ rx, ry }: { rx: number; ry: number }) {
+  return <ellipse rx={rx} ry={ry} fill="#050608" opacity="0.38" />;
 }
 
 export function Vehicle({
   kind,
+  look = "silver",
   colour,
   braking,
 }: {
   kind: Kind;
-  /** A walker's clothes, or another colour for a car. */
+  /** Which of the other cars this one is. */
+  look?: CarLook;
+  /** A walker's clothes. */
   colour?: string;
   /** Brake lights on. */
   braking?: boolean;
 }) {
   if (kind === "walker") {
-    // Shoulders and a head, with a pale edge so a person is never lost
-    // against the tar.
+    // A person from above: shoulders, arms mid-stride and a head.
     return (
-      <g stroke="#fff" strokeWidth="1.2" strokeOpacity="0.85">
-        <ellipse rx="6.5" ry="10" fill={colour ?? "#e8590c"} />
-        <circle r="4.6" fill="#3b2a20" />
+      <g transform={`scale(${SIZE})`}>
+        <Shade rx={7.5} ry={10.5} />
+        <ellipse cx="2.5" cy="-7" rx="2.6" ry="3.4" fill="#2b2f38" />
+        <ellipse cx="-2.5" cy="7" rx="2.6" ry="3.4" fill="#2b2f38" />
+        <ellipse
+          rx="5.2"
+          ry="9"
+          fill={colour ?? "#e8590c"}
+          stroke="#fff"
+          strokeOpacity="0.55"
+          strokeWidth="0.8"
+        />
+        <circle r="4" fill="#3b2a20" />
+        <circle cx="-0.8" cy="-0.8" r="2.2" fill="#5a4233" opacity="0.6" />
       </g>
     );
   }
   if (kind === "boda") {
+    // A motorbike and its rider from above: wheels, tank, bars, a helmet.
     return (
-      <g>
-        <rect x="-10" y="-2.5" width="20" height="5" rx="2.5" fill="#1d1f24" />
-        <ellipse cx="-1" rx="5" ry="4.5" fill="#f28c28" />
-        <circle cx="1" r="2.8" fill="#f4f4f4" />
+      <g transform={`scale(${SIZE})`}>
+        <Shade rx={13} ry={6} />
+        <rect
+          x="-11.5"
+          y="-1.6"
+          width="6"
+          height="3.2"
+          rx="1.4"
+          fill="#0c0d10"
+        />
+        <rect x="6" y="-1.5" width="6" height="3" rx="1.4" fill="#0c0d10" />
+        <rect x="-7" y="-2.6" width="14" height="5.2" rx="2.4" fill="#b8141b" />
+        <rect x="5.2" y="-6" width="1.6" height="12" rx="0.8" fill="#2a2d33" />
+        <ellipse cx="-1.5" rx="4.6" ry="5.4" fill="#1f6feb" />
+        <ellipse cx="2" cy="-4.6" rx="3" ry="1.3" fill="#1f6feb" />
+        <ellipse cx="2" cy="4.6" rx="3" ry="1.3" fill="#1f6feb" />
+        <circle cx="0.5" r="3.3" fill="#f4f4ee" />
+        <path d="M2.4 -2.2 a3.3 3.3 0 0 1 0 4.4" fill="#16181d" />
+        {braking ? <BrakeLights x={-11.5} half={2} /> : null}
       </g>
     );
   }
-  if (kind === "lorry") {
-    return (
-      <g>
-        <rect x="-30" y="-10" width="42" height="20" rx="2" fill="#d9dde3" />
-        <rect x="14" y="-9" width="16" height="18" rx="3" fill="#e5484d" />
-        <Glass x={22} w={5} h={13} />
-        {braking ? <BrakeLights x={-30} half={8} /> : null}
-      </g>
-    );
-  }
-  if (kind === "matatu") {
-    return (
-      <g>
-        <rect x="-23" y="-10" width="46" height="20" rx="4" fill="#f4f4f1" />
-        <rect x="-23" y="-2" width="46" height="4" fill="#f2c230" />
-        <Glass x={13} w={6} h={15} />
-        {braking ? <BrakeLights x={-23} half={8} /> : null}
-      </g>
-    );
-  }
-  const body = colour ?? (kind === "you" ? "#4ea1ff" : "#c9ced6");
+  const name = spriteOf(kind, look) ?? "you";
+  const sprite = SPRITES[name];
   return (
-    <g>
-      <rect x="-17" y="-9" width="34" height="18" rx="5" fill={body} />
-      <Glass x={3} w={7} h={13} />
-      <rect
-        x="-12"
-        y="-6"
-        width="5"
-        height="12"
-        rx="1.5"
-        fill="#1d2b3d"
-        opacity="0.75"
+    <g transform={`scale(${SIZE})`}>
+      <image
+        href={sprite.src}
+        x={-sprite.w / 2}
+        y={-sprite.h / 2}
+        width={sprite.w}
+        height={sprite.h}
+        preserveAspectRatio="none"
       />
-      {braking ? <BrakeLights x={-17} half={7} /> : null}
+      {braking ? (
+        <BrakeLights x={-sprite.length / 2} half={sprite.breadth / 2 - 2} />
+      ) : null}
     </g>
   );
 }
@@ -101,8 +157,10 @@ export function Vehicle({
 function BrakeLights({ x, half }: { x: number; half: number }) {
   return (
     <g fill="#ff3b30">
-      <rect x={x - 0.5} y={-half} width="3" height="4" rx="1" />
-      <rect x={x - 0.5} y={half - 4} width="3" height="4" rx="1" />
+      <rect x={x - 0.4} y={-half} width="2.6" height="4" rx="1" />
+      <rect x={x - 0.4} y={half - 4} width="2.6" height="4" rx="1" />
+      <circle cx={x} cy={-half + 2} r="4" opacity="0.22" />
+      <circle cx={x} cy={half - 2} r="4" opacity="0.22" />
     </g>
   );
 }

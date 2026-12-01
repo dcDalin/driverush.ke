@@ -40,6 +40,7 @@ import { cn } from "~/lib/utils";
 import { AnswerButton, type AnswerState, Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { GRASS, LENGTH, TAR, Vehicle, WHITE } from "./street-art";
 
 // ---- the signal head ------------------------------------------------------
 
@@ -158,16 +159,16 @@ function Road({
         role="img"
         aria-label={label}
       >
-        <rect width="400" height="150" fill="#7d9a6a" />
+        <rect width="400" height="150" fill={GRASS} />
         {/* the cross road, then the road you are on */}
-        <rect x="276" width="60" height="150" fill="#3a3d44" />
-        <rect y="45" width="400" height="60" fill="#3a3d44" />
+        <rect x="276" width="60" height="150" fill={TAR} />
+        <rect y="45" width="400" height="60" fill={TAR} />
         <line
           x1="0"
           y1="75"
           x2="270"
           y2="75"
-          stroke="#e8e8e8"
+          stroke={WHITE}
           strokeWidth="2"
           strokeDasharray="14 10"
         />
@@ -176,7 +177,7 @@ function Road({
           y1="75"
           x2="400"
           y2="75"
-          stroke="#e8e8e8"
+          stroke={WHITE}
           strokeWidth="2"
           strokeDasharray="14 10"
         />
@@ -185,7 +186,7 @@ function Road({
           y1="0"
           x2="306"
           y2="40"
-          stroke="#e8e8e8"
+          stroke={WHITE}
           strokeWidth="2"
           strokeDasharray="10 8"
         />
@@ -194,7 +195,7 @@ function Road({
           y1="110"
           x2="306"
           y2="150"
-          stroke="#e8e8e8"
+          stroke={WHITE}
           strokeWidth="2"
           strokeDasharray="10 8"
         />
@@ -274,8 +275,10 @@ function Road({
             } as React.CSSProperties
           }
         >
-          <rect y="52" width={CAR} height="16" rx="4" fill="#4ea1ff" />
-          <rect x="17" y="54.5" width="8" height="11" rx="1.5" fill="#1d2b3d" />
+          {/* The group's left edge is the car's tail; its nose is at CAR. */}
+          <g transform={`translate(${CAR - LENGTH.you / 2} 60)`}>
+            <Vehicle kind="you" />
+          </g>
         </g>
 
         {play.alert !== undefined ? (

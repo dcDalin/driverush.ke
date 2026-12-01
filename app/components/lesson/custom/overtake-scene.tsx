@@ -97,8 +97,9 @@ const LORRY_X = (LORRY.rear + LORRY.front) / 2;
 function Bush({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <circle r="7" fill="#5f7f52" />
-      <circle cx="5" cy="-3" r="5" fill="#6c8d5d" />
+      <circle r="8" fill="#0d5720" />
+      <circle cx="-1.5" cy="-1.5" r="6" fill="#126b27" />
+      <circle cx="4" cy="-3.5" r="4" fill="#1a8a36" />
     </g>
   );
 }

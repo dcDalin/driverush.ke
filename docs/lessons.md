@@ -225,6 +225,20 @@ press Overtake) is judged on the same numbers, kept in a tested module
 (`app/lib/lesson/dead-lights.ts`, `app/lib/lesson/overtake.ts`). The
 vehicles and colours are `app/components/lesson/custom/street-art.tsx`.
 
+### How scenes look
+
+A lesson's road is the Model Town Board's: the same tar, green, white and
+yellow paint (`TAR`, `GRASS`, `WHITE`, `YELLOW` in `street-art.tsx`, copied
+from `app/lib/board/full-board.ts`), carrying the board's own vehicles. The
+vehicles are pictures of the real models, taken from straight above with a
+soft shadow baked in: `npm run build:lesson-sprites` (the dev server must
+be running; it photographs `/tools/car-thumb`) writes them to
+`public/assets/lesson/vehicles/` and lists them, with their sizes in scene
+units, in `app/components/lesson/custom/sprites.gen.ts`. `<Vehicle kind>`
+draws one (`you`, `car` with a `look`, `matatu`, `lorry`); people on foot
+and the boda boda are still drawn by hand there. The pictures are fetched
+with a scene's code and saved with the course for offline play.
+
 ### A new picture for `<Hotspot>`
 
 1. Add the scene to `app/lib/lesson/hotspot-scenes.ts`: its size, what it

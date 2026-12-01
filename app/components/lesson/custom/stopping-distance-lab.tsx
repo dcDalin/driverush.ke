@@ -28,6 +28,7 @@ import { cn } from "~/lib/utils";
 
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { TAR, Vehicle, WHITE } from "./street-art";
 
 type Mode = "explore" | "conditions" | "challenge";
 
@@ -210,13 +211,13 @@ export function StoppingDistanceLab({
               : "The road ahead, with a matatu stopped on it."
           }
         >
-          <rect x="0" y="18" width="400" height="34" fill="#3a3d44" />
+          <rect x="0" y="18" width="400" height="34" fill={TAR} />
           <line
             x1="0"
             y1="35"
             x2="400"
             y2="35"
-            stroke="#e8e8e8"
+            stroke={WHITE}
             strokeDasharray="12 10"
             strokeWidth="2"
           />
@@ -225,8 +226,9 @@ export function StoppingDistanceLab({
             <g
               transform={`translate(${(hazardAt / ROAD_METRES) * 400 + 8} 22)`}
             >
-              <rect width="34" height="16" rx="3" fill="#f2c94c" />
-              <rect x="22" y="3" width="9" height="10" rx="1" fill="#3a3d44" />
+              <g transform="translate(17 8) scale(0.8)">
+                <Vehicle kind="matatu" />
+              </g>
             </g>
           ) : null}
           {show ? (
@@ -253,7 +255,9 @@ export function StoppingDistanceLab({
           ) : null}
           {/* your car */}
           <g transform="translate(8 22)">
-            <rect width="26" height="14" rx="3" fill="#4ea1ff" />
+            <g transform="translate(13 7) scale(0.76)">
+              <Vehicle kind="you" />
+            </g>
           </g>
         </svg>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">

@@ -20,23 +20,35 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Piece = React.ComponentType<any>;
 
+/** A scene's code, and the vehicles' pictures it draws with. */
+const withCars = <T,>(scene: Promise<T>): Promise<T> =>
+  Promise.all([
+    scene,
+    import("./custom/street-art").then((m) => m.preloadSprites()),
+  ]).then(([loaded]) => loaded);
+
 const LOADERS = {
   JunctionScene: () =>
-    import("./custom/junction-scene").then((m) => m.JunctionScene),
+    withCars(import("./custom/junction-scene")).then((m) => m.JunctionScene),
   StoppingDistanceLab: () =>
-    import("./custom/stopping-distance-lab").then((m) => m.StoppingDistanceLab),
+    withCars(import("./custom/stopping-distance-lab")).then(
+      (m) => m.StoppingDistanceLab,
+    ),
   TrafficLights: () =>
-    import("./custom/traffic-lights").then((m) => m.TrafficLights),
+    withCars(import("./custom/traffic-lights")).then((m) => m.TrafficLights),
   LightArt: () => import("./custom/traffic-lights").then((m) => m.LightArt),
   SetLights: () => import("./kit/set-lights").then((m) => m.SetLights),
   FollowingGapLab: () =>
-    import("./custom/following-gap-lab").then((m) => m.FollowingGapLab),
-  DeadLights: () => import("./custom/dead-lights").then((m) => m.DeadLights),
+    withCars(import("./custom/following-gap-lab")).then(
+      (m) => m.FollowingGapLab,
+    ),
+  DeadLights: () =>
+    withCars(import("./custom/dead-lights")).then((m) => m.DeadLights),
   OvertakeScene: () =>
-    import("./custom/overtake-scene").then((m) => m.OvertakeScene),
+    withCars(import("./custom/overtake-scene")).then((m) => m.OvertakeScene),
   CrossingScene: () =>
-    import("./custom/crossing-scene").then((m) => m.CrossingScene),
-  Hotspot: () => import("./kit/hotspot").then((m) => m.Hotspot),
+    withCars(import("./custom/crossing-scene")).then((m) => m.CrossingScene),
+  Hotspot: () => withCars(import("./kit/hotspot")).then((m) => m.Hotspot),
   LineArt: () => import("./kit/line-art").then((m) => m.LineArt),
   SignArt: () => import("./kit/sign-art").then((m) => m.SignArt),
 } satisfies Record<string, () => Promise<Piece>>;

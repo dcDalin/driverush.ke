@@ -148,7 +148,7 @@ function CrossingQueue() {
         <Vehicle kind="car" braking />
       </At>
       <At x={343} y={62}>
-        <Vehicle kind="car" colour="#b9a46a" braking />
+        <Vehicle kind="car" look="white" braking />
       </At>
       <At x={390} y={62}>
         <Vehicle kind="matatu" braking />

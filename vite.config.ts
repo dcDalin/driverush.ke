@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import mdx from "@mdx-js/rollup";
@@ -31,7 +33,12 @@ const SHARED_DIR = fileURLToPath(
  * - `sw-theory.json`: the theory course (its pages, the player, every
  *   lesson's own chunk), saved the first time a learner opens the course.
  */
-function offlineList(fileName: string, routes: readonly string[]): Plugin {
+function offlineList(
+  fileName: string,
+  routes: readonly string[],
+  /** Files of ours that are not built (pictures in `public/`), to save too. */
+  extra: readonly string[] = [],
+): Plugin {
   return {
     name: `driverush:offline-list:${fileName}`,
     apply: "build",
@@ -62,10 +69,26 @@ function offlineList(fileName: string, routes: readonly string[]): Plugin {
       this.emitFile({
         type: "asset",
         fileName,
-        source: JSON.stringify([...files].sort().map((file) => `/${file}`)),
+        source: JSON.stringify([
+          ...[...files].sort().map((file) => `/${file}`),
+          ...extra,
+        ]),
       });
     },
   };
+}
+
+/**
+ * The lesson scenes' vehicle pictures, as the scenes ask for them (with
+ * their `?v=`), read from the list `npm run build:lesson-sprites` writes:
+ * saved with the course, so a scene has its cars with no connection.
+ */
+function lessonPictures(): string[] {
+  const list = readFileSync(
+    path.join(APP_DIR, "components/lesson/custom/sprites.gen.ts"),
+    "utf8",
+  );
+  return [...list.matchAll(/src: "([^"]+)"/g)].map((m) => m[1] ?? "");
 }
 
 /**
@@ -177,12 +200,16 @@ export default defineConfig({
     tailwindcss(),
     reactRouter(),
     offlineList("sw-board.json", ["/app/routes/board-play.tsx"]),
-    offlineList("sw-theory.json", [
-      "/app/routes/theory.tsx",
-      "/app/routes/theory-lesson.tsx",
-      "/app/routes/theory-session.tsx",
-      "/app/routes/theory-road-test.tsx",
-    ]),
+    offlineList(
+      "sw-theory.json",
+      [
+        "/app/routes/theory.tsx",
+        "/app/routes/theory-lesson.tsx",
+        "/app/routes/theory-session.tsx",
+        "/app/routes/theory-road-test.tsx",
+      ],
+      lessonPictures(),
+    ),
     buildStamp(),
   ],
   resolve: {

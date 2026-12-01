@@ -33,6 +33,7 @@ import {
 } from "../kit/parts";
 import { cue, useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { GRASS, TAR, Vehicle as ArtVehicle, WHITE } from "./street-art";
 
 type Outcome = "roll" | "stop" | "slow";
 
@@ -306,26 +307,26 @@ function Road({
         role="img"
         aria-label={`A side road with a ${sign === "stop" ? "STOP" : "GIVE WAY"} sign joins a two-way main road. Traffic in the near lane comes from the right.`}
       >
-        <rect width="360" height="250" fill="#7d9a6a" />
+        <rect width="360" height="250" fill={GRASS} />
         {/* main road */}
-        <rect y="70" width="360" height="80" fill="#3a3d44" />
+        <rect y="70" width="360" height="80" fill={TAR} />
         <line
           x1="0"
           y1="110"
           x2="360"
           y2="110"
-          stroke="#e8e8e8"
+          stroke={WHITE}
           strokeWidth="2"
           strokeDasharray="14 10"
         />
         {/* side road */}
-        <rect x="130" y="150" width="80" height="100" fill="#3a3d44" />
+        <rect x="130" y="150" width="80" height="100" fill={TAR} />
         <line
           x1="170"
           y1="168"
           x2="170"
           y2="250"
-          stroke="#e8e8e8"
+          stroke={WHITE}
           strokeWidth="2"
           strokeDasharray="12 10"
         />
@@ -335,7 +336,7 @@ function Road({
           y1="154"
           x2="170"
           y2="154"
-          stroke="#f4f4f4"
+          stroke={WHITE}
           strokeWidth={sign === "stop" ? 4 : 3}
           strokeDasharray={sign === "stop" ? undefined : "6 4"}
         />
@@ -429,8 +430,9 @@ function Road({
 
         {/* your car */}
         <g key={`car-${runKey}`} className={carClass}>
-          <rect x="140" y="196" width="22" height="38" rx="5" fill="#2f7fe0" />
-          <rect x="143" y="201" width="16" height="9" rx="2" fill="#bfe0ff" />
+          <g transform="translate(151 215) rotate(-90)">
+            <ArtVehicle kind="you" />
+          </g>
         </g>
       </svg>
       {nearMiss ? (
@@ -450,6 +452,11 @@ function Road({
   );
 }
 
+/**
+ * One of the main road's vehicles, placed by its top-left corner as the
+ * convoy's numbers are (`junction-gap.ts`): heading left, or right if
+ * flipped.
+ */
 function Vehicle({
   kind,
   x,
@@ -461,34 +468,13 @@ function Vehicle({
   y: number;
   flip?: boolean;
 }) {
-  if (kind === "boda") {
-    return (
-      <g transform={`translate(${x} ${y})`}>
-        <rect width="20" height="7" rx="3" fill="#1d1f24" />
-        <circle cx="9" cy="3.5" r="4.5" fill="#f28c28" />
-      </g>
-    );
-  }
-  const w = kind === "matatu" ? 54 : 34;
+  const w = kind === "matatu" ? 54 : kind === "boda" ? 20 : 34;
+  const h = kind === "boda" ? 7 : 22;
   return (
     <g
-      transform={`translate(${x} ${y})${flip ? ` scale(-1 1) translate(${-w} 0)` : ""}`}
+      transform={`translate(${x + w / 2} ${y + h / 2}) rotate(${flip ? 0 : 180})`}
     >
-      <rect
-        width={w}
-        height="22"
-        rx="4"
-        fill={kind === "matatu" ? "#f2c94c" : "#d9dde1"}
-      />
-      <rect
-        x="3"
-        y="4"
-        width="8"
-        height="14"
-        rx="2"
-        fill="#3a3d44"
-        opacity="0.7"
-      />
+      <ArtVehicle kind={kind} look={flip ? "blue" : "silver"} />
     </g>
   );
 }
