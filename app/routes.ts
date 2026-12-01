@@ -299,5 +299,7 @@ export default [
     route("og", "routes/tools/og.tsx"),
     // The same, for the small car pictures in the board's car menu.
     route("car-thumb", "routes/tools/car-thumb.tsx"),
+    // And any model from straight above, for the lessons' people and props.
+    route("model-top", "routes/tools/model-top.tsx"),
   ]),
 ] satisfies RouteConfig;

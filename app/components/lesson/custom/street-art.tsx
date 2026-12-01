@@ -11,6 +11,7 @@
  */
 import type * as React from "react";
 
+import { type PropName, PROPS } from "./props.gen";
 import { type SpriteName, SPRITES } from "./sprites.gen";
 
 /** The board's paint (`C` in `full-board.ts`). */
@@ -23,6 +24,17 @@ export const PAVEMENT = "#aeaba1";
 export const KERB = "#77756d";
 
 type Kind = "you" | "car" | "matatu" | "lorry" | "boda" | "walker";
+
+/** Who is on foot, and which way they are walking in the picture. */
+export type Walker = "woman" | "man" | "child";
+export type Facing = "right" | "down" | "waiting";
+
+function walkerProp(who: Walker, facing: Facing): PropName {
+  if (who === "child") {
+    return facing === "waiting" ? "child-waiting" : `child-${facing}`;
+  }
+  return `${who}-${facing === "right" ? "right" : "down"}`;
+}
 
 /** The other cars on the road: each a different model of the board's. */
 export type CarLook = "silver" | "white" | "blue" | "grey" | "red";
@@ -53,14 +65,14 @@ export const LENGTH: Record<Kind, number> = {
 };
 
 /**
- * Fetches the vehicles' pictures, so a scene's cars are there when it is
+ * Fetches the scenes' pictures, so a scene's cars and people are there when it is
  * drawn (`lazy-blocks.tsx` waits on this with the scene's code). A picture
  * that fails to come is simply drawn late.
  */
 export function preloadSprites(): Promise<void> {
   if (typeof Image === "undefined") return Promise.resolve();
   return Promise.all(
-    Object.values(SPRITES).map(
+    [...Object.values(SPRITES), ...Object.values(PROPS)].map(
       (sprite) =>
         new Promise<void>((resolve) => {
           const image = new Image();
@@ -79,34 +91,25 @@ function Shade({ rx, ry }: { rx: number; ry: number }) {
 export function Vehicle({
   kind,
   look = "silver",
-  colour,
+  who = "woman",
+  facing = "right",
   braking,
 }: {
   kind: Kind;
   /** Which of the other cars this one is. */
   look?: CarLook;
-  /** A walker's clothes. */
-  colour?: string;
+  /** Who a walker is, and which way they walk in the picture. */
+  who?: Walker;
+  facing?: Facing;
   /** Brake lights on. */
   braking?: boolean;
 }) {
   if (kind === "walker") {
-    // A person from above: shoulders, arms mid-stride and a head.
+    // A little model of a person, standing where their feet are.
     return (
-      <g transform={`scale(${SIZE})`}>
-        <Shade rx={7.5} ry={10.5} />
-        <ellipse cx="2.5" cy="-7" rx="2.6" ry="3.4" fill="#2b2f38" />
-        <ellipse cx="-2.5" cy="7" rx="2.6" ry="3.4" fill="#2b2f38" />
-        <ellipse
-          rx="5.2"
-          ry="9"
-          fill={colour ?? "#e8590c"}
-          stroke="#fff"
-          strokeOpacity="0.55"
-          strokeWidth="0.8"
-        />
-        <circle r="4" fill="#3b2a20" />
-        <circle cx="-0.8" cy="-0.8" r="2.2" fill="#5a4233" opacity="0.6" />
+      // Larger than life beside the cars: a person has to read on a phone.
+      <g transform={`scale(${SIZE * 1.25})`}>
+        <Prop name={walkerProp(who, facing)} shade={5} />
       </g>
     );
   }
@@ -150,6 +153,48 @@ export function Vehicle({
       {braking ? (
         <BrakeLights x={-sprite.length / 2} half={sprite.breadth / 2 - 2} />
       ) : null}
+    </g>
+  );
+}
+
+/**
+ * A person, a tree or a building: a picture of a model, standing on the
+ * middle of its bottom edge at 0,0, with a patch of shade on the ground
+ * under it. None of them turns: each was photographed the way it is used
+ * (`scripts/build-lesson-props.mjs`).
+ */
+export function Prop({
+  name,
+  size = 1,
+  shade,
+}: {
+  name: PropName;
+  /** Drawn this much bigger or smaller than its own size. */
+  size?: number;
+  /** How wide the shade under it is; left out, as wide as the picture. */
+  shade?: number;
+}) {
+  const prop = PROPS[name];
+  const w = prop.w * size;
+  const h = prop.h * size;
+  const reach = shade ?? w * 0.42;
+  return (
+    <g>
+      <ellipse
+        cy={-1}
+        rx={reach}
+        ry={Math.max(2, reach * 0.34)}
+        fill="#050608"
+        opacity="0.32"
+      />
+      <image
+        href={prop.src}
+        x={-w / 2}
+        y={-h}
+        width={w}
+        height={h}
+        preserveAspectRatio="none"
+      />
     </g>
   );
 }

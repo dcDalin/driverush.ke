@@ -146,7 +146,11 @@ function Scene({ play }: { play: ScenePlay<Outcome> }) {
       >
         <CrossingRoad />
         <g ref={move.bind("walker")} style={move.rest("walker")}>
-          <Vehicle kind="walker" colour="#2563eb" />
+          <Vehicle
+            kind="walker"
+            who="child"
+            facing={play.outcome ? "down" : "waiting"}
+          />
         </g>
         <g ref={move.bind("you")} style={move.rest("you")}>
           <Vehicle kind="you" />

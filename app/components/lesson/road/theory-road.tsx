@@ -41,6 +41,7 @@ import {
   PlayIcon,
   StarIcon,
 } from "~/components/brand/icons";
+import { Prop } from "~/components/lesson/custom/street-art";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { Button } from "~/components/ui/button";
 import {
@@ -745,7 +746,12 @@ function Chequers({ x, y, width }: { x: number; y: number; width: number }) {
   );
 }
 
-/** A few tree canopies seen from above, the same every time for a place. */
+/**
+ * A tree or two beside the road, the same every time for a place: little
+ * models (Kenney's, CC0), as on a model town's table.
+ */
+const TREES = ["tree-oak", "tree-round", "tree-palm"] as const;
+
 function Trees({ x, y, seed }: { x: number; y: number; seed: number }) {
   // Whole-number hashing, so the server and the phone place them alike.
   const r = (k: number) => {
@@ -755,26 +761,13 @@ function Trees({ x, y, seed }: { x: number; y: number; seed: number }) {
   };
   return (
     <g>
-      {[0, 1, 2].map((k) => {
-        const cx = Math.round(x + (r(k) - 0.5) * 34);
-        const cy = Math.round(y + (r(k + 5) - 0.5) * 120);
-        const size = Math.round(9 + r(k + 9) * 8);
+      {[0, 1].map((k) => {
+        const cx = Math.round(x + (r(k) - 0.5) * 22);
+        const cy = Math.round(y + k * 78 + (r(k + 5) - 0.5) * 30);
+        const name = TREES[Math.floor(r(k + 9) * TREES.length) % TREES.length];
         return (
-          <g key={k}>
-            <circle cx={cx + 2} cy={cy + 3} r={size} fill="#0a3f17" />
-            <circle cx={cx} cy={cy} r={size} fill="#0f5a21" />
-            <circle
-              cx={cx - size * 0.22}
-              cy={cy - size * 0.22}
-              r={size * 0.62}
-              fill="#14702a"
-            />
-            <circle
-              cx={cx - size * 0.36}
-              cy={cy - size * 0.36}
-              r={size * 0.28}
-              fill="#1c8a37"
-            />
+          <g key={k} transform={`translate(${cx} ${cy})`}>
+            <Prop name={name ?? "tree-oak"} size={0.85 + r(k + 3) * 0.25} />
           </g>
         );
       })}

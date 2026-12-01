@@ -37,6 +37,7 @@ import { whyWith } from "../why";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import {
   GRASS,
+  Prop,
   SceneFlag,
   SceneFrame,
   TAR,
@@ -132,6 +133,19 @@ function Crossroads({ children }: { children?: React.ReactNode }) {
             height="17"
           />
         ))}
+      </g>
+      {/* A town junction: a building and a few trees on its corners. */}
+      <g transform="translate(52 92)">
+        <Prop name="block-a" size={0.8} />
+      </g>
+      <g transform="translate(306 70)">
+        <Prop name="tree-oak" size={0.8} />
+      </g>
+      <g transform="translate(38 290)">
+        <Prop name="tree-round" size={0.9} />
+      </g>
+      <g transform="translate(318 292)">
+        <Prop name="tree-palm" size={0.9} />
       </g>
       <DeadHead x={LEFT - 14} y={BOTTOM + 18} />
       <DeadHead x={RIGHT + 16} y={TOP - 42} />

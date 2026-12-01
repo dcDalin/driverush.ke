@@ -42,6 +42,17 @@ to date when an asset or an agreement changes. No personal contact details here.
 - **The theory lessons' vehicles** (since 2026-12-01) are these same models, photographed from straight above by `scripts/build-lesson-sprites.mjs` into `public/assets/lesson/vehicles/`. Nothing new was downloaded for them. They are pictures of CC BY models, so the credit above covers them too: the lessons need the same `ModelCredit` shown somewhere a learner can reach (_to do: it is only in the board's settings sheet today_).
 - **Removed on 2026-11-11:** the cars and trees from Kenney's "Racing Pack" (CC0), used by the earlier 2D game. They are no longer in the repository.
 
+## Theory lessons: people, trees and buildings
+
+- **What they are:** the little people, trees and buildings in the theory lessons' scenes and beside the course road. Pictures of 3D models, made by `scripts/build-lesson-props.mjs` into `public/assets/lesson/props/`.
+- **Where the models come from:** three of Kenney's free kits, downloaded from kenney.nl on 2026-12-01 with the owner's go-ahead. Each kit's own `License.txt` says Creative Commons Zero (CC0): free for commercial use, no credit required.
+  - **Mini Characters** (2.0), https://kenney.nl/assets/mini-characters: the people.
+  - **Nature Kit** (2.1), https://kenney.nl/assets/nature-kit: the trees.
+  - **City Kit (Commercial)** (2.1), https://kenney.nl/assets/city-kit-commercial: the buildings.
+- **In the repository:** only the pictures. The kits stay outside it, in `~/Downloads/lesson-assets/<kit>/` on the owner's machine (the script reads them from there, or from `LESSON_ASSETS`).
+- **Credit:** none is required. Kenney asks for none; a mention is a courtesy we can add with the car models' credit.
+- **Not covered yet:** a boda boda with its rider is still drawn by hand. No free model of one was found.
+
 ## Driving schools' brands (Model Town Board sponsors)
 
 - **What they are:** each school's name, logo and car paint, copied from the school's own car and logo so the board car is recognisably theirs. Drawn by `scripts/sponsor-art/<id>/design.mjs`, built by `npm run build:sponsors` into `seed/fixtures/liveries/<id>/`, and published to Supabase Storage (the `school-media` bucket) with `npm run livery:publish <id>` (`docs/schools/media.md`). Schools' own logo uploads (dashboard, Profile) are theirs and stored there too.

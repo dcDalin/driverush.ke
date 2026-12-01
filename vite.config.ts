@@ -79,16 +79,20 @@ function offlineList(
 }
 
 /**
- * The lesson scenes' vehicle pictures, as the scenes ask for them (with
- * their `?v=`), read from the list `npm run build:lesson-sprites` writes:
+ * The lesson scenes' pictures (vehicles, people, trees, buildings), as the
+ * scenes ask for them (with their `?v=`), read from the lists
+ * `npm run build:lesson-sprites` and `build:lesson-props` write:
  * saved with the course, so a scene has its cars with no connection.
  */
 function lessonPictures(): string[] {
-  const list = readFileSync(
-    path.join(APP_DIR, "components/lesson/custom/sprites.gen.ts"),
-    "utf8",
+  return ["sprites.gen.ts", "props.gen.ts"].flatMap((file) =>
+    [
+      ...readFileSync(
+        path.join(APP_DIR, "components/lesson/custom", file),
+        "utf8",
+      ).matchAll(/src:\s*"([^"]+)"/g),
+    ].map((m) => m[1] ?? ""),
   );
-  return [...list.matchAll(/src: "([^"]+)"/g)].map((m) => m[1] ?? "");
 }
 
 /**

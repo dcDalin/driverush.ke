@@ -13,6 +13,7 @@ import {
   GRASS,
   KERB,
   PAVEMENT,
+  Prop,
   TAR,
   Vehicle,
   WHITE,
@@ -38,31 +39,35 @@ function ShopStreet() {
   return (
     <>
       <rect width="400" height="230" fill={PAVEMENT} />
-      {/* the row of buildings */}
-      <rect width="400" height="8" fill="#8f8a7e" />
-      <rect x="6" y="8" width="52" height="42" rx="2" fill="#b7b0a2" />
-      <rect x="208" y="8" width="72" height="42" rx="2" fill="#b7b0a2" />
-      <rect x="292" y="8" width="102" height="38" rx="2" fill="#a9b4bd" />
-      {/* the shop, with its awning */}
-      <rect x="70" y="8" width="126" height="40" rx="2" fill="#e9dfc8" />
-      <rect x="70" y="42" width="126" height="10" fill="#d2452f" />
-      <g fill="#fff" opacity="0.85">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <rect key={i} x={76 + i * 21} y="42" width="10" height="10" />
-        ))}
+      {/* the row of buildings, their fronts to the street */}
+      <rect width="400" height="58" fill={PAVEMENT} />
+      <At x={30} y={55}>
+        <Prop name="block-b" size={0.86} />
+      </At>
+      <At x={246} y={55}>
+        <Prop name="block-a" size={0.86} />
+      </At>
+      <At x={345} y={52}>
+        <Prop name="block-c" size={0.78} />
+      </At>
+      {/* the shop, with its sign over the door */}
+      <At x={133} y={56}>
+        <Prop name="shop" size={0.9} />
+      </At>
+      <g transform="translate(133 43)">
+        <rect x="-21" y="-6.5" width="42" height="13" rx="2" fill="#d2452f" />
+        <text
+          y="4"
+          textAnchor="middle"
+          fontSize="10"
+          fontWeight="800"
+          fill="#fff"
+          fontFamily="system-ui, sans-serif"
+          letterSpacing="1.5"
+        >
+          SHOP
+        </text>
       </g>
-      <text
-        x="133"
-        y="31"
-        textAnchor="middle"
-        fontSize="15"
-        fontWeight="800"
-        fill="#3a3d44"
-        fontFamily="system-ui, sans-serif"
-        letterSpacing="2"
-      >
-        SHOP
-      </text>
       {/* the land the yellow kerb protects */}
       <rect x="60" y="58" width="142" height="33" fill={GRASS} />
       {/* the road */}
@@ -84,7 +89,7 @@ function ShopStreet() {
       </g>
       <text
         x="340"
-        y="56"
+        y="84"
         textAnchor="middle"
         fontSize="9"
         fontWeight="800"

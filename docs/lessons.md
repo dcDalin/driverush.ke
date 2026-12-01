@@ -235,8 +235,18 @@ soft shadow baked in: `npm run build:lesson-sprites` (the dev server must
 be running; it photographs `/tools/car-thumb`) writes them to
 `public/assets/lesson/vehicles/` and lists them, with their sizes in scene
 units, in `app/components/lesson/custom/sprites.gen.ts`. `<Vehicle kind>`
-draws one (`you`, `car` with a `look`, `matatu`, `lorry`); people on foot
-and the boda boda are still drawn by hand there. The pictures are fetched
+draws one (`you`, `car` with a `look`, `matatu`, `lorry`).
+
+People, trees and buildings are pictures too, of Kenney's free model kits
+(CC0; `docs/asset-rights.md`): `npm run build:lesson-props` photographs
+them through `/tools/model-top` and lists them in
+`app/components/lesson/custom/props.gen.ts`. They are taken from a lowered
+camera, not from straight above (from there a person is a dot and a tree a
+blob), so each is shot facing the way it is used: `<Vehicle kind="walker"
+who facing>` for a person, `<Prop name>` for a tree or a building, standing
+on the middle of its bottom edge. The kits are toy-town in style, not
+photographs: right for a model town, and a known step short of the cars'
+realism. The boda boda is still drawn by hand. All the pictures are fetched
 with a scene's code and saved with the course for offline play.
 
 ### A new picture for `<Hotspot>`
