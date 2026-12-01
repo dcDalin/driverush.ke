@@ -39,8 +39,12 @@ import { seatRider } from "./rider-pose";
 /** Scene units in a metre (a 3.94 m saloon is 39 units). */
 const METRE = 9.9;
 const DEG = Math.PI / 180;
-/** A 24-unit person in the pictures is 1.7 m (17 units) in 3D. */
-const PERSON_SCALE = 17 / 24;
+/**
+ * People stand 1.4 times life size (2.4 m, 24 units, beside a 4 m car), so
+ * they read on a phone's screen (owner, 2026-12-02). The boda's rider stays
+ * life size, to sit on his bike.
+ */
+const PERSON_SCALE = (17 * 1.4) / 24;
 
 type Recolor = {
   from: number;
@@ -351,8 +355,7 @@ function KitModel({
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
     const centre = box.getCenter(new THREE.Vector3());
-    // People stand at a real height in 3D (1.7 m; a child 1.2 m): the
-    // 2.5D pictures draw them taller to read at their size.
+    // People stand 1.4 times life size (`PERSON_SCALE`).
     const tall = spec.clip ? spec.tall * PERSON_SCALE : spec.tall;
     const scale = (tall * (item.size ?? 1)) / Math.max(size.y, 0.001);
     const inner = new THREE.Group();
