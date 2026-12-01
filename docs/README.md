@@ -17,6 +17,7 @@ and the house rules for code.
 | Deploying, or adding a setting          | [deploying.md](deploying.md), then [schools/operations.md](schools/operations.md#3-going-live-the-hosted-cutover)                             |
 | Adding events or reading the numbers    | [analytics.md](analytics.md)                                                                                                                  |
 | Learner progress, offline, Insights     | [progress.md](progress.md)                                                                                                                    |
+| Writing or adding a theory lesson       | [lessons.md](lessons.md)                                                                                                                      |
 | Testing, or watching a journey          | [testing.md](testing.md)                                                                                                                      |
 | Who did what in a school                | [audit.md](audit.md)                                                                                                                          |
 | The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
@@ -34,6 +35,7 @@ and the house rules for code.
 | [deploying.md](deploying.md)             | Setup     | Staging and production from GitHub: every account, key and setting, and where        |
 | [analytics.md](analytics.md)             | Reference | PostHog and Google Analytics: events, properties, dashboards                         |
 | [progress.md](progress.md)               | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read |
+| [lessons.md](lessons.md)                 | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block    |
 | [audit.md](audit.md)                     | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action         |
 | [notifications.md](notifications.md)     | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link  |
 | [testing.md](testing.md)                 | Guide     | Who is tested end to end, the matrix, and watching a test live (teaching mode)       |
@@ -108,6 +110,7 @@ matrix of who is covered is in [testing.md](testing.md).
 | Command                       | What it does                                                                                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run catalog:build`       | Rebuilds the course catalog from the code, after a level, task or sign changes ([progress.md](progress.md))                                   |
+| `npm run lessons:check`       | Lists every problem in the theory lessons ([lessons.md](lessons.md)); the same check runs in `npm test`                                       |
 | `npm run emails:build`        | Rebuilds Supabase Auth's code emails (`supabase/templates/`) from the React Email components                                                  |
 | `npm run notifications:build` | Writes the notification kinds from the code to `supabase/catalog/notification-kinds.json` and its seed ([notifications.md](notifications.md)) |
 | `npm run emails:preview`      | Writes every email with sample words to `.email-preview/` to open in a browser                                                                |

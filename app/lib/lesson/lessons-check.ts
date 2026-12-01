@@ -1,0 +1,182 @@
+/**
+ * Everything a theory lesson can get wrong, listed at once (Node only):
+ * `npm run lessons:check` prints it and `lessons-check.test.ts` fails on it,
+ * so `npm run check` and CI hold every lesson to the rules in
+ * `docs/lessons.md`:
+ *
+ * - the course and the files agree (every listed lesson has its file, every
+ *   file is listed, ids are unique);
+ * - the frontmatter is whole (objective, minutes, at least one source);
+ * - every block is known, has an id and what it needs (`lesson-blocks.ts`);
+ * - every wrong answer says why it is wrong (`because`);
+ * - a lesson reads like one: no two reading blocks in a row, none over
+ *   60 words, at least 8 blocks that ask for an action;
+ * - signs named exist; no em dashes.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+
+import type { Root } from "mdast";
+import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
+import remarkFrontmatter from "remark-frontmatter";
+import remarkMdx from "remark-mdx";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+import { parse as parseYaml } from "yaml";
+
+import { THEORY_COURSE } from "~/content/theory/course";
+import { signPageBySlug } from "~/lib/road-sign-pages";
+
+import { KNOWN_TAGS } from "./block-types";
+import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
+import { lessonFrontmatterSchema } from "./lesson-types";
+
+export const MAX_READ_WORDS = 60;
+export const MIN_ACTION_BLOCKS = 8;
+
+/** Parts that are answers: a wrong one must say why it is wrong. */
+const ANSWER_PARTS = new Set(["Option", "Chip"]);
+
+type Jsx = MdxJsxFlowElement | MdxJsxTextElement;
+
+function walk(node: unknown, visit: (n: Jsx) => void) {
+  if (!node || typeof node !== "object") return;
+  const n = node as { type?: string; children?: unknown[] };
+  if (n.type === "mdxJsxFlowElement" || n.type === "mdxJsxTextElement") {
+    visit(n as Jsx);
+  }
+  for (const child of n.children ?? []) walk(child, visit);
+}
+
+function mdxFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return mdxFiles(path);
+    return entry.name.endsWith(".mdx") ? [path] : [];
+  });
+}
+
+/** Problems in one lesson's source, each starting with where. */
+export function checkLessonSource(source: string, where: string): string[] {
+  const problems: string[] = [];
+  const say = (p: string) => problems.push(`${where}: ${p}`);
+
+  if (source.includes("—"))
+    say("has an em dash; use a colon, comma or full stop");
+
+  let tree: Root;
+  try {
+    tree = unified()
+      .use(remarkParse)
+      .use(remarkMdx)
+      .use(remarkFrontmatter)
+      .parse(source);
+  } catch (error) {
+    say(`does not parse as MDX: ${(error as Error).message}`);
+    return problems;
+  }
+
+  const yaml = tree.children.find((n) => n.type === "yaml");
+  const frontmatter = lessonFrontmatterSchema.safeParse(
+    yaml && "value" in yaml ? parseYaml(yaml.value) : {},
+  );
+  if (!frontmatter.success) {
+    for (const issue of frontmatter.error.issues) {
+      say(`frontmatter ${issue.path.join(".") || "(all)"}: ${issue.message}`);
+    }
+  }
+
+  // Tags, answers, signs: on the tree as written.
+  walk(tree, (node) => {
+    const name = node.name ?? "";
+    if (!KNOWN_TAGS.has(name)) say(`<${name}> is not a tag lessons know`);
+    if (name === "SignArt") {
+      const slug = attrValue(node, "slug");
+      if (typeof slug !== "string" || !signPageBySlug(slug)) {
+        say(`<SignArt slug="${String(slug)}"> names no sign`);
+      }
+    }
+  });
+  // Blocks: as the build makes them.
+  const shaped = shapeLesson(tree, source);
+  for (const p of shaped.problems) say(p);
+
+  // Every wrong answer says why (parts are lifted out by now).
+  for (const block of shaped.elements) {
+    const id = String(attrValue(block, "id"));
+    if (attrValue(block, "predict") !== undefined) continue;
+    for (const part of block.children) {
+      if (part.type !== "mdxJsxFlowElement") continue;
+      const name = part.name ?? "";
+      const needs =
+        name === "Item" ||
+        (ANSWER_PARTS.has(name) && attrValue(part, "correct") === undefined);
+      if (needs && attrValue(part, "because") === undefined) {
+        say(
+          `${id}: "${textOf(part).trim().slice(0, 40) || name}" needs a because (why it is wrong)`,
+        );
+      }
+    }
+  }
+
+  let previous = "";
+  let actions = 0;
+  shaped.blocks.forEach((block, i) => {
+    if (block.type === "Read") {
+      if (previous === "Read") say(`${block.id} follows another reading block`);
+      const words = textOf(shaped.elements[i])
+        .split(/\s+/)
+        .filter(Boolean).length;
+      if (words > MAX_READ_WORDS) {
+        say(
+          `${block.id} is ${words} words; keep a reading block to ${MAX_READ_WORDS}`,
+        );
+      }
+    } else {
+      actions += 1;
+    }
+    previous = block.type;
+  });
+  if (actions < MIN_ACTION_BLOCKS) {
+    say(
+      `has ${actions} blocks that ask for an action; a lesson needs ${MIN_ACTION_BLOCKS}`,
+    );
+  }
+  return problems;
+}
+
+/** Every problem in the course; empty when all is well. */
+export function checkLessons(appDir: string): string[] {
+  const problems: string[] = [];
+  const contentDir = join(appDir, "content", "theory");
+  const listed = new Map<string, string>();
+  const ids = new Set<string>();
+  const chapterIds = new Set<string>();
+
+  for (const chapter of THEORY_COURSE.chapters) {
+    if (chapterIds.has(chapter.id))
+      problems.push(`course: chapter ${chapter.id} twice`);
+    chapterIds.add(chapter.id);
+    for (const lesson of chapter.lessons) {
+      if (ids.has(lesson.id))
+        problems.push(`course: lesson id ${lesson.id} twice`);
+      ids.add(lesson.id);
+      listed.set(lesson.file, lesson.id);
+    }
+  }
+
+  const files = mdxFiles(contentDir).map((f) => relative(contentDir, f));
+  for (const file of listed.keys()) {
+    if (!files.includes(file)) problems.push(`course: no file ${file}`);
+  }
+  for (const file of files) {
+    if (!listed.has(file)) {
+      problems.push(`${file}: not in app/content/theory/course.ts`);
+      continue;
+    }
+    problems.push(
+      ...checkLessonSource(readFileSync(join(contentDir, file), "utf8"), file),
+    );
+  }
+  return problems;
+}

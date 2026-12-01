@@ -8,6 +8,8 @@ import remarkGfm from "remark-gfm";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import { defineConfig, type Plugin } from "vite";
 
+import remarkLessonBlocks from "./app/lib/lesson/remark-lesson-blocks";
+
 const APP_DIR = fileURLToPath(new URL("./app", import.meta.url));
 // Email components shared with the Edge Functions (tsconfig `~emails/*`).
 const EMAILS_DIR = fileURLToPath(
@@ -162,6 +164,8 @@ export default defineConfig({
           remarkGfm,
           remarkFrontmatter,
           [remarkMdxFrontmatter, { name: "frontmatter" }],
+          // Lessons (`app/content/`) become blocks; other MDX is untouched.
+          remarkLessonBlocks,
         ],
         providerImportSource: "~/components/brand/mdx-components",
       }),

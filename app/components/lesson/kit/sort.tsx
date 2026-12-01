@@ -1,0 +1,200 @@
+/**
+ * `<Sort>`: things to put in one of two or three bins, one at a time. A
+ * wrong bin shakes, says why (the item's `because`) and the item stays to be
+ * sorted again; the block is done when every item is in its bin.
+ *
+ *     <Sort id="stop-or-yield" bins={["STOP", "GIVE WAY"]} why="...">
+ *       Which sign is it?
+ *       <Item bin="STOP" because="...">Wheels must stop</Item>
+ *     </Sort>
+ */
+import * as React from "react";
+
+import { Icon } from "~/components/brand/icon";
+import { CheckIcon } from "~/components/brand/icons";
+import { Button } from "~/components/ui/button";
+import { itemsScore } from "~/lib/lesson/score";
+import { cn } from "~/lib/utils";
+
+import { useBlock } from "../lesson-runtime";
+import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
+import { cue } from "./use-question";
+
+type ItemProps = {
+  bin: string;
+  because?: string;
+  children?: React.ReactNode;
+};
+
+/** One thing to sort (read by `<Sort>`). */
+export function Item(_: ItemProps) {
+  return null;
+}
+
+type SortState = {
+  placed: number[];
+  mistakes: number;
+  lastMiss: number | null;
+};
+
+export function Sort({
+  id,
+  bins,
+  why,
+  children,
+}: {
+  id: string;
+  bins: readonly string[];
+  why?: string;
+  children?: React.ReactNode;
+}) {
+  const block = useBlock();
+  const items = partsOf(children, Item);
+  const prompt = promptOf(children, [Item]);
+  const order = React.useMemo(
+    () =>
+      seededShuffle(
+        items.map((_, i) => i),
+        id,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [id, items.length],
+  );
+  const [state, setState] = React.useState<SortState>(
+    () =>
+      (block.savedState as SortState | undefined) ?? {
+        placed: [],
+        mistakes: 0,
+        lastMiss: null,
+      },
+  );
+  const settled = block.settled;
+  const current = settled
+    ? undefined
+    : order.find((i) => !state.placed.includes(i));
+  const { active, result, complete, setFooter, save, sound } = block;
+
+  React.useEffect(() => {
+    if (!active || result) return;
+    if (current === undefined) {
+      const firstTime = items.length - state.mistakes;
+      complete(
+        {
+          score: itemsScore(items.length, state.mistakes),
+          tries: 1,
+          revealed: false,
+        },
+        {
+          tone: state.mistakes === 0 ? "right" : "neutral",
+          title:
+            state.mistakes === 0 ? "All sorted, first time." : "All sorted.",
+          message:
+            state.mistakes === 0
+              ? undefined
+              : `${Math.max(0, firstTime)} of ${items.length} in the right bin first time.`,
+          why,
+        },
+      );
+    } else {
+      setFooter({
+        tone: "neutral",
+        message: `${state.placed.length} of ${items.length} sorted`,
+      });
+    }
+  }, [active, result, current, state, items.length, complete, setFooter, why]);
+
+  const place = (bin: string) => {
+    if (current === undefined) return;
+    const item = items[current];
+    if (!item) return;
+    let next: SortState;
+    if (item.props.bin === bin) {
+      cue(sound, "correct");
+      next = { ...state, placed: [...state.placed, current], lastMiss: null };
+    } else {
+      cue(sound, "wrong");
+      next = { ...state, mistakes: state.mistakes + 1, lastMiss: current };
+    }
+    setState(next);
+    save(next);
+  };
+
+  const missed = state.lastMiss !== null ? items[state.lastMiss] : undefined;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Prompt>{prompt}</Prompt>
+      {current !== undefined ? (
+        <div className="flex flex-col gap-3">
+          <div
+            key={`${current}-${state.mistakes}`}
+            className={cn(
+              "rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-xs",
+              state.lastMiss === current
+                ? "dr-shake border-danger-line"
+                : "dr-pop",
+            )}
+          >
+            {items[current]?.props.children}
+          </div>
+          {missed?.props.because ? (
+            <p className="m-0 rounded-soft bg-danger-soft px-3 py-2 text-[15px] text-danger-strong">
+              {missed.props.because}
+            </p>
+          ) : null}
+          <div
+            className={cn(
+              "grid gap-3",
+              bins.length === 3 ? "grid-cols-3" : "grid-cols-2",
+            )}
+          >
+            {bins.map((bin) => (
+              <Button
+                key={bin}
+                type="button"
+                variant="ink"
+                size="lg"
+                disabled={!active}
+                onClick={() => place(bin)}
+                className="h-auto min-h-13 px-3 py-3 whitespace-normal"
+              >
+                {bin}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <div
+        className={cn(
+          "grid gap-3",
+          bins.length === 3 ? "sm:grid-cols-3" : "grid-cols-2",
+        )}
+      >
+        {bins.map((bin) => {
+          const inBin = (settled ? order : state.placed).filter(
+            (i) => items[i]?.props.bin === bin,
+          );
+          return (
+            <div
+              key={bin}
+              className="flex min-h-20 flex-col gap-1.5 rounded-soft border border-dashed border-line p-2.5"
+            >
+              <span className="text-[12px] font-bold tracking-wide text-ink-2 uppercase">
+                {bin}
+              </span>
+              {inBin.map((i) => (
+                <span
+                  key={i}
+                  className="dr-pop flex items-start gap-1.5 rounded-sm bg-success-soft px-2 py-1 text-[14px] text-success-strong"
+                >
+                  <Icon icon={CheckIcon} size={14} className="mt-0.5" />
+                  {items[i]?.props.children}
+                </span>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

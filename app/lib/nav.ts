@@ -95,6 +95,8 @@ export function tabBarHidden(pathname: string): boolean {
     isNavLinkActive("/model-town-board/play", pathname, "") ||
     isNavLinkActive("/tools", pathname, "") ||
     isNavLinkActive("/console", pathname, "") ||
-    /^\/school\/[^/]+/.test(pathname)
+    /^\/school\/[^/]+/.test(pathname) ||
+    // A theory lesson's player has its own bar at the bottom.
+    /^\/theory\/[^/]+\/[^/]+/.test(pathname)
   );
 }

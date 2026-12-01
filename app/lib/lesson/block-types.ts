@@ -1,0 +1,103 @@
+/**
+ * Every block a lesson may use, as plain data: the MDX build
+ * (`remark-lesson-blocks.ts`), `npm run lessons:check` and the player all read
+ * this list, so it holds no React. The components themselves are mapped in
+ * `app/components/lesson/lesson-components.tsx`.
+ *
+ * - `kit` blocks are the templated ones (Gonasi's interaction model, one look
+ *   per kind); `custom` blocks are free React written for a lesson.
+ * - `scored` blocks ask a question and report 0 to 100; the rest complete
+ *   when the learner has done what they ask (read, flipped, explored).
+ * - `weight` sizes the block's segment in the progress bar (1 to 10).
+ * - `parts` are the child tags the block reads (an option, a card); the MDX
+ *   build lifts them out of the paragraph Markdown would put them in.
+ * - `required` are the attributes the block cannot work without.
+ */
+export type BlockKind = "kit" | "custom";
+
+export type BlockType = {
+  kind: BlockKind;
+  scored: boolean;
+  weight: number;
+  parts?: readonly string[];
+  required?: readonly string[];
+};
+
+export const BLOCK_TYPES = {
+  Read: { kind: "kit", scored: false, weight: 1 },
+  Reveal: { kind: "kit", scored: false, weight: 2, parts: ["Card"] },
+  Choice: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    parts: ["Option"],
+    required: ["why"],
+  },
+  TrueFalse: {
+    kind: "kit",
+    scored: true,
+    weight: 2,
+    required: ["answer", "why"],
+  },
+  FillBlank: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    parts: ["Chip"],
+    required: ["why"],
+  },
+  Sort: {
+    kind: "kit",
+    scored: true,
+    weight: 4,
+    parts: ["Item"],
+    required: ["bins", "why"],
+  },
+  Order: {
+    kind: "kit",
+    scored: true,
+    weight: 4,
+    parts: ["Step"],
+    required: ["why"],
+  },
+  JunctionScene: {
+    kind: "custom",
+    scored: true,
+    weight: 5,
+    parts: ["Option"],
+    required: ["sign"],
+  },
+  StoppingDistanceLab: { kind: "custom", scored: true, weight: 5 },
+} as const satisfies Record<string, BlockType>;
+
+export type BlockName = keyof typeof BLOCK_TYPES;
+
+export function isBlockName(name: string): name is BlockName {
+  return Object.hasOwn(BLOCK_TYPES, name);
+}
+
+/** Every child tag some block reads, so the build knows what to lift. */
+export const BLOCK_PARTS: ReadonlySet<string> = new Set(
+  Object.values(BLOCK_TYPES).flatMap((t: BlockType) => t.parts ?? []),
+);
+
+/** Inline pieces a lesson may use anywhere inside a block (not blocks). */
+export const INLINE_TAGS: ReadonlySet<string> = new Set(["SignArt"]);
+
+/** Every tag a lesson may write: blocks, their parts, inline pieces. */
+export const KNOWN_TAGS: ReadonlySet<string> = new Set([
+  ...Object.keys(BLOCK_TYPES),
+  ...BLOCK_PARTS,
+  ...INLINE_TAGS,
+  "Blank",
+]);
+
+/** One block of a lesson, as the build writes it into the lesson module. */
+export type BlockInfo = {
+  id: string;
+  type: BlockName;
+  scored: boolean;
+  weight: number;
+  /** The hash of the block's own source: a change makes a new revision. */
+  hash: string;
+};
