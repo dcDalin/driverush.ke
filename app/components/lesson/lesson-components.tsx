@@ -6,7 +6,9 @@
  */
 import type * as React from "react";
 
+import { BoardLanes } from "./kit/board-lanes";
 import { Choice, Option } from "./kit/choice";
+import { ExaminerAsks } from "./kit/examiner-asks";
 import { Blank, Chip, FillBlank } from "./kit/fill-blank";
 import { Order, Step } from "./kit/order";
 import { Read } from "./kit/read";
@@ -30,6 +32,8 @@ export const BLOCK_COMPONENTS = {
   FillBlank,
   Sort,
   Order,
+  ExaminerAsks,
+  BoardLanes,
   JunctionScene: LAZY_PIECES.JunctionScene,
   StoppingDistanceLab: LAZY_PIECES.StoppingDistanceLab,
   SetLights: LAZY_PIECES.SetLights,
@@ -39,6 +43,8 @@ export const BLOCK_COMPONENTS = {
   DeadLights: LAZY_PIECES.DeadLights,
   OvertakeScene: LAZY_PIECES.OvertakeScene,
   CrossingScene: LAZY_PIECES.CrossingScene,
+  PredictScene: LAZY_PIECES.PredictScene,
+  HazardTap: LAZY_PIECES.HazardTap,
 } as const;
 
 const markdown = {

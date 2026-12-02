@@ -1,0 +1,78 @@
+---
+objective: Use Mirror, Signal, Manoeuvre before moving off, turning, changing lanes and slowing down, so the road knows what you will do.
+minutes: 5
+sources:
+  - handbook: 7
+    pages: "31-32"
+  - handbook: 9
+    pages: "38-39"
+---
+
+<PredictScene id="hook" scene="talk-turn-no-warning" predict>
+  You want the side road on your left. You brake and turn at once, with no signal. A car is close behind you. What does its driver do?
+  <Option because="He had no warning, so he braked late and hard and only just stopped. He could not know what you were about to do.">Brakes hard, and only just stops in time</Option>
+  <Option because="He could only slow gently if he had seen it coming. Nothing told him.">Slows down gently behind you</Option>
+  <Option because="There is no room to pass at the corner. He had to stop.">Overtakes you on the right</Option>
+</PredictScene>
+
+**MSM: Mirror, Signal, Manoeuvre.** Check the centre mirror, then the door mirror on the side you are going. Signal straight after. Then make the move, ready to change it if the road changes.
+
+<PredictScene id="turn-msm" scene="talk-turn-no-warning" skills="msm" why="Use MSM before any change of direction and any change of speed, especially slowing or stopping (handbook, p. 38). The car behind can only react to what you show it.">
+  You want the side road on your left, just ahead. A car is close behind you. How do you make the turn?
+  <Option outcome="msm" correct because="Mirrors, an early signal, and a gentle slow-down: the car behind slowed with you.">Mirrors, signal, slow down gently, then turn</Option>
+  <Option outcome="sudden" because="With no warning, the driver behind had to brake hard, and only just stopped.">Brake and turn at once: the turning is right here</Option>
+</PredictScene>
+
+<Order id="msm-order" skills="msm" why="Check the centre interior mirror first, then the door mirror of the direction you are going; signal straight after; then manoeuvre (handbook, pp. 38 to 39).">
+  You want to turn right at the next junction. Put MSM in order.
+  <Step because="The centre mirror comes first: it shows the road behind you.">Look in the centre mirror</Step>
+  <Step because="Then the door mirror on the side you are going: the right.">Look in the right door mirror</Step>
+  <Step because="Signal straight after the mirrors, while what you saw is still true.">Signal right</Step>
+  <Step because="Then the move itself, ready to change it if something changes.">Slow down and turn</Step>
+</Order>
+
+<Choice id="when-msm" skills="msm" multiple why="Use MSM before moving off, before any change of direction (turning, overtaking, changing lanes) and before any change of speed, especially slowing or stopping (handbook, p. 38).">
+  When does the handbook say to use MSM? Pick all that apply.
+  <Option correct>Before moving off</Option>
+  <Option correct>Before turning, overtaking or changing lanes</Option>
+  <Option correct>Before slowing down or stopping</Option>
+  <Option because="MSM is for every move, whatever is behind you. An empty mirror is something it tells you.">Only when a car is close behind you</Option>
+</Choice>
+
+<Choice id="tailgater" skills="msm" why="A vehicle driving too closely behind may require you to slow down gently and earlier than usual, giving its driver more time to react (handbook, pp. 31, 38).">
+  A car is driving very close behind you, and you will have to stop at a junction ahead. What do you do?
+  <Option correct because="Slowing early and gently gives the driver behind time to react.">Slow down earlier and more gently than usual</Option>
+  <Option because="A hard stop is how he ends up in your boot. Give him time instead.">Brake hard, so that he learns to keep back</Option>
+  <Option because="You still have to stop at the junction, now from a higher speed.">Speed up to get away from him</Option>
+</Choice>
+
+<TrueFalse id="delay" skills="msm" answer="false" because="If time passes after the mirror check, the road behind has changed. Check the mirrors again before you signal." why="Signal immediately after the mirrors. If there is a delay, the mirror check must be repeated (handbook, p. 39).">
+  If you have to wait a while after checking your mirrors, you can signal later without looking again.
+</TrueFalse>
+
+<PredictScene id="move-off" scene="talk-pull-out-boda" skills="msm blind-spot" why="Use MSM before moving off (handbook, p. 38), and check the blind spot before changing direction when motorcyclists are close (p. 32).">
+  You are parked at the kerb. Your mirrors look clear. How do you move off?
+  <Option outcome="look" correct because="Over your shoulder you saw the boda boda coming up beside you, let it pass, then moved off.">Look over your right shoulder too, and go when it is clear</Option>
+  <Option outcome="go" because="A boda boda was coming up close beside you, in the blind spot. You pulled out into it.">Signal and pull out: the mirrors are clear</Option>
+</PredictScene>
+
+<ExaminerAsks id="say-msm" skills="msm" answer="Mirror, Signal, Manoeuvre. Use it before moving off, before any change of direction (turning, overtaking, changing lanes) and before any change of speed, above all slowing down or stopping." why="The MSM routine and when to use it (handbook, p. 38).">
+  What does MSM stand for, and when do you use it?
+</ExaminerAsks>
+
+<Choice id="mix-boda" skills="motorcyclists" why="Motorcyclists and cyclists push forward past slowing vehicles to reach the front of a queue (handbook, p. 31).">
+  You are in a slow queue and want to turn left. Who is most likely to be coming up on your left?
+  <Option correct because="In slow traffic, bodas ride the gap by the kerb to the front.">A boda boda filtering up beside the kerb</Option>
+  <Option because="Traffic coming the other way is on your right, not your left.">An oncoming matatu</Option>
+  <Option because="Cars wait in the queue. It is the two-wheelers that use the gaps.">A car overtaking the queue on the left</Option>
+</Choice>
+
+<Choice id="test-msm" skills="msm" why="MSM technique: Mirror, Signal and Manoeuvre (handbook, p. 38).">
+  MSM stands for:
+  <Option correct>Mirror, Signal, Manoeuvre</Option>
+  <Option because="The M at the end is the manoeuvre, the move itself, not just moving.">Mirror, Speed, Move</Option>
+  <Option because="The mirror comes first: you look before you signal or move.">Move, Signal, Mirror</Option>
+  <Option because="S is the signal, which tells others what you are about to do.">Mirror, Steer, Manoeuvre</Option>
+</Choice>
+
+Look, tell, then move: in that order, every time. Next: what your mirrors cannot see.

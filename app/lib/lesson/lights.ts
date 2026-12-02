@@ -51,7 +51,7 @@ export const SIGNALS: Record<
   },
   amber: {
     name: "Amber",
-    means: "Stop at the line.",
+    means: "Stop at the line, unless you are too close to stop safely.",
     driver: "It ends the green. It is not a signal to hurry.",
   },
 };
@@ -88,9 +88,10 @@ export const APPROACH_KMH = 50;
 
 /**
  * Where the car is when the light turns amber, in metres from the line:
- * far off, and close (it feels late, but there is still room to stop).
+ * far off, close (it feels late, but there is still room to stop), and too
+ * close (less road than it takes to stop at 50 km/h).
  */
-export const AMBER_AT = { far: 60, close: 30 } as const;
+export const AMBER_AT = { far: 60, close: 30, tooClose: 8 } as const;
 export type AmberDistance = keyof typeof AMBER_AT;
 
 export type AmberCall = "brake" | "go";
@@ -109,7 +110,11 @@ export function canStopAtLine(
 }
 
 /**
- * What amber asks: stop at the line (handbook, p. 42). The scene only ever
- * turns amber where that can be done (`lights.test.ts` holds it to that).
+ * What amber asks (Traffic Signs Rules, r. 11(d)): stop before the line,
+ * unless the car is so close when amber first shows that it cannot stop
+ * safely before it; then it goes on. The handbook (p. 42) prints only
+ * "stop at the line"; the lessons teach the law (owner, 2026-12-02).
  */
-export const AMBER_CALL: AmberCall = "brake";
+export function amberCall(metresFromLine: number): AmberCall {
+  return canStopAtLine(metresFromLine) ? "brake" : "go";
+}

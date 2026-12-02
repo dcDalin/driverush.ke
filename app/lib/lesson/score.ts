@@ -3,7 +3,7 @@
  * to 100, a first-time right answer is 100, each miss costs a share, and
  * showing the answer scores 0. Reading and exploring blocks are not scored.
  */
-import type { BlockInfo } from "./block-types";
+import { type BlockInfo, isSelfRated } from "./block-types";
 
 type Saved = Readonly<Record<string, { score: number } | undefined>>;
 
@@ -27,12 +27,15 @@ export function itemsScore(items: number, mistakes: number): number {
   return Math.max(0, Math.round(100 - (100 / items) * mistakes));
 }
 
-/** The lesson's score: its scored blocks' scores, weighted. */
+/**
+ * The lesson's score: its scored blocks' scores, weighted. A self-rated
+ * card is left out: an honest "I missed it" never costs a star.
+ */
 export function lessonScore(
   blocks: readonly BlockInfo[],
   saved: Saved,
 ): number {
-  const scored = blocks.filter((b) => b.scored);
+  const scored = blocks.filter((b) => b.scored && !isSelfRated(b.type));
   const total = scored.reduce((sum, b) => sum + b.weight, 0);
   if (total === 0) return 100;
   const earned = scored.reduce(

@@ -1,0 +1,79 @@
+---
+objective: Read three everyday clues early (someone in a parked car, animals by the road, a puddle) and slow down, pass wide or stop.
+minutes: 5
+sources:
+  - handbook: 4
+    pages: "14"
+  - handbook: 14
+    pages: "53"
+  - law: Traffic Rules
+    part: "r. 73"
+confirm:
+  - "That hooting or flashing at animals can make them bolt into your path: common advice (it is in the UK Highway Code), not in the handbook or the Kenyan Rules. Used only in a wrong answer's because."
+---
+
+<PredictScene id="hook" scene="wn-herd-on-road" predict>
+  A herder walks his cows along the verge on your side, towards you. You are doing 50. What happens next?
+  <Option because="The cow at the back wandered out into your lane. Animals go where the grass or the herd goes, not where the traffic is.">One of the cows wanders out into the road</Option>
+  <Option because="Most of them do. But the herder can't hold every cow, and one wandered out.">They all keep to the verge until you have passed</Option>
+  <Option because="Herders rarely turn a whole herd for a car. Watch the cows, not the man.">The herder turns them round, away from the road</Option>
+</PredictScene>
+
+<HazardTap id="tap-cows" scene="cows-crossing" skills="other-road-users predict-hazards" why="Take special care with animals and other non-motorised road users (handbook, p. 14). Cows by the road can walk out at any moment.">
+  A rural road at 50. Tap the moment you would start to slow down.
+</HazardTap>
+
+Three clues to read early: **someone in a parked car** (a door may open), **animals by the road** (they wander), and **a puddle** (it can hide a pothole). Slow down when you see the clue, not the danger.
+
+<HazardTap id="tap-door" scene="door-side" skills="other-road-users" why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14).">
+  A shopping street at 40, cars parked on your side. Tap the moment you would start to slow down.
+</HazardTap>
+
+<Choice id="puddle" skills="road-surface" multiple why="Stay out of puddles: one can hide a large pothole, splash people on foot, drown the engine, and make your brakes less effective (handbook, p. 53).">
+  After rain there is a wide puddle in your lane. Pick every reason to keep out of it.
+  <Option correct>It can hide a deep pothole</Option>
+  <Option correct>It can splash people walking by</Option>
+  <Option correct>It can drown the engine, or make the brakes work less well</Option>
+  <Option because="Water between the tyres and the road means less grip, not more.">Driving through water helps the tyres grip</Option>
+</Choice>
+
+<Sort id="what-to-do" skills="other-road-users road-surface" bins={["Slow down and watch", "Pass wide, when it is safe", "Stop and wait"]} why="Watch for animals and other non-motorised users, and for doors opening on parked cars (handbook, p. 14); stay out of puddles (p. 53).">
+  What does each one ask of you? Sort them.
+  <Item bin="Slow down and watch" because="Grazing goats are not in the road yet, but they can be in a second.">Goats grazing on the verge ahead</Item>
+  <Item bin="Pass wide, when it is safe" because="Someone is in the driver's seat: give the door room to open.">A parked car with a man in the driver's seat</Item>
+  <Item bin="Pass wide, when it is safe" because="Steer round it if the other lane is clear. If it is not, slow right down.">A big puddle in your lane, the other lane empty</Item>
+  <Item bin="Stop and wait" because="A cow standing in your lane is not going to move for you. Wait for it.">A cow standing still in your lane</Item>
+  <Item bin="Stop and wait" because="Animals crossing in front of you go at their own pace. Let them reach the other side.">A herd crossing the road in front of you</Item>
+</Sort>
+
+<Choice id="which-side" skills="other-road-users" why="Animals which are being led may be passed or overtaken on whichever side is the safer (Traffic Rules, r. 73(3)).">
+  A herder is leading cattle along the road ahead of you, the same way you are going. On which side may you pass them?
+  <Option correct because="With animals being led, the law lets you pick the safer side.">Whichever side is safer</Option>
+  <Option because="That is the rule for passing vehicles. Animals being led may be passed on either side.">Only on the right, as when overtaking a car</Option>
+  <Option because="Squeezing between the herd and the verge is often the worst side. Pick the safer one.">Only on the left, between them and the verge</Option>
+</Choice>
+
+<TrueFalse id="empty-cars" skills="other-road-users" answer="false" because="An empty-looking car can have someone in it. Watch every parked car for a door or a person stepping out." why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14).">
+  When you pass parked cars, you only need to watch the ones with their engines running.
+</TrueFalse>
+
+<FillBlank id="pothole" skills="road-surface" why="A puddle can hide a large pothole that can damage your vehicle or its suspension or flatten a tyre (handbook, p. 53).">
+  A puddle on a murram road can hide a <Blank /> that damages the suspension or flattens a tyre.
+  <Chip correct>pothole</Chip>
+  <Chip because="Speed bumps are painted and signed. The puddle hides the hole you can't see.">speed bump</Chip>
+  <Chip because="A crossing is marked on the road, not hidden under water.">zebra crossing</Chip>
+</FillBlank>
+
+<TrueFalse id="mix-matatu" skills="psv-behaviour" answer="false" because="Matatus often stop for a fare with no signal at all. Watch the passengers waving, not the indicator." why="Other vehicles can be unpredictable; a good driver tries to predict a potential hazard (handbook, p. 39).">
+  A matatu always signals before it stops to pick someone up.
+</TrueFalse>
+
+<Choice id="test-animals" skills="other-road-users" why="Take special care with animals and non-motorised road users (handbook, p. 14); animals being led may be passed on whichever side is safer (Traffic Rules, r. 73(3)).">
+  There are herded animals on the road ahead. You should:
+  <Option correct>Slow down, and give them plenty of room</Option>
+  <Option because="Animals do not move aside on cue. A frightened one can run anywhere, even into your path.">Hoot so that they clear the road</Option>
+  <Option because="At speed you have no time to stop if one steps out. Slow down first.">Keep your speed and steer between them</Option>
+  <Option because="Lights don't move cattle. Slow down and give them room.">Flash your headlights at the herder</Option>
+</Choice>
+
+A person in a car, a cow on the verge, a puddle in the lane: each is a clue. Next: saying what you see, out loud.

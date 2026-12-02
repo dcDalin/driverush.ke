@@ -1,0 +1,78 @@
+---
+objective: Keep control when the brakes fail, a tyre bursts or a wheel drops off the tarmac, then slow down and get off the road.
+minutes: 5
+sources:
+  - handbook: 12
+    pages: "48"
+  - handbook: 14
+    pages: "55"
+confirm:
+  - "The blueprint's brake-failure order adds 'change down'. The handbook (p. 48) does not say it, so the lesson leaves it out until it is sourced."
+---
+
+<Choice id="hook" predict>
+  Coming down the escarpment from Limuru towards Mai Mahiu, you press the brake and the pedal goes to the floor. What do you do first?
+  <Option because="Pumping can bring back some brake pressure for a while. That is the handbook's first step.">Pump the brake pedal</Option>
+  <Option because="The handbrake comes second, if pumping fails, and gently, with the button held in.">Pull the handbrake up hard</Option>
+  <Option because="Switching off does not slow the car. Try the pedal again: pump it.">Switch off the engine</Option>
+</Choice>
+
+**When the car fails**: keep control, slow down gradually, get off the road. Brakes gone: pump the pedal, then the handbrake, gently, button held in. A tyre bursts: grip the wheel; don't slam on the brakes (handbook, p. 48).
+
+<Order id="brakes-fail" skills="brake-failure" why="If your brake fails, pump the brake pedal to restore pressure for a while. If that does not work, apply the handbrake gently but firmly while holding the release button. If you manage to stop, do not drive again: call your mechanic (handbook, p. 48).">
+  The brake pedal goes to the floor. Put the handbook's steps in order.
+  <Step because="First, pump the pedal: it can bring back some pressure.">Pump the brake pedal</Step>
+  <Step because="Only if pumping fails: the handbrake, gently but firmly, button held in.">Pull the handbrake gently but firmly, holding the button in</Step>
+  <Step because="Once stopped, the car stays where it is until a mechanic has seen it.">Once stopped, don't drive on: call a mechanic</Step>
+</Order>
+
+<TrueFalse id="drive-on" skills="brake-failure" answer="false" because="Don't drive it again. Call your mechanic to come to you." why="If your brakes fail and you manage to stop, do not drive again. Call for help from your mechanic (handbook, p. 48).">
+  If your brakes fail and you manage to stop, you can drive on slowly to the nearest garage.
+</TrueFalse>
+
+<Choice id="blowout" skills="tyre-blowout" why="In a blowout, keep a firm grip on the steering wheel, do not slam on the brakes, and let the car slow down gradually (handbook, p. 48).">
+  Bang. At 80 km/h on the Nairobi to Nakuru highway, a front tyre bursts and the car pulls hard to one side. What do you do?
+  <Option correct because="A firm grip keeps your line, and the car slows by itself.">Grip the wheel, stay off the brakes, let it slow</Option>
+  <Option because="Don't slam on the brakes: let the car slow down gradually.">Brake hard to stop as fast as you can</Option>
+  <Option because="Hold it firmly and let it slow. Speed makes it harder to hold.">Accelerate gently to steady the car and pull it straight</Option>
+</Choice>
+
+<Order id="blowout-steps" skills="tyre-blowout" why="Through a blowout: keep a firm grip on the wheel, don't slam on the brakes, let the car slow down gradually, pull to the side once you have slowed to a safe speed, and switch on the hazard lights (handbook, p. 48).">
+  A tyre has burst. Put what you do in order.
+  <Step because="First, hold the car: a firm grip on the wheel.">Keep a firm grip on the wheel</Step>
+  <Step because="Then let it slow by itself: no hard braking.">Let the car slow down gradually, without hard braking</Step>
+  <Step because="Only at a safe speed do you pull over.">Pull to the side once you're at a safe speed</Step>
+  <Step because="Then warn others: hazard lights on.">Switch on the hazard lights</Step>
+</Order>
+
+<Choice id="off-tarmac" skills="off-tarmac" why="If your wheel goes off the tarmac, hold the steering firmly, take your foot off the accelerator to slow down, avoid heavy braking, and steer back onto the tarmac once the vehicle is under control (handbook, p. 48).">
+  On the road to Machakos, your left wheels drop off the tarmac onto the gravel edge at 70 km/h. What do you do?
+  <Option correct because="Hold it, slow it, then steer back once it is under control.">Hold it firmly, lift off, steer back once in control</Option>
+  <Option because="Steer back only once the car is under control, not with a yank at speed.">Steer sharply back onto the tarmac before you slow down</Option>
+  <Option because="Avoid heavy braking. Lift off the accelerator to slow down.">Brake hard to stop on the gravel edge</Option>
+</Choice>
+
+<Sort id="which-one" skills="brake-failure tyre-blowout off-tarmac" bins={["Brakes fail", "Tyre bursts", "Wheel off the tarmac"]} why="Brake failure: pump the pedal, then the handbrake gently with the button held. Blowout: firm grip, no hard braking, hazard lights once pulled over. Wheel off the tarmac: lift off, avoid heavy braking, steer back once under control (handbook, p. 48).">
+  Which emergency is each step for? Sort them.
+  <Item bin="Brakes fail" because="Pumping the pedal is for brakes that have failed.">Pump the brake pedal</Item>
+  <Item bin="Brakes fail" because="The handbrake, gently with the button held, is the second step when the brakes fail.">Handbrake, gently, with the button held in</Item>
+  <Item bin="Tyre bursts" because="After a blowout you pull over and put the hazards on.">Hazard lights on once you have pulled over</Item>
+  <Item bin="Wheel off the tarmac" because="Steering back once under control is for a wheel off the tarmac.">Steer back onto the tarmac once under control</Item>
+</Sort>
+
+<Choice id="mix-pump" skills="brake-failure abs" why="If the brakes fail, pump the pedal to restore pressure (handbook, p. 48). With ABS, do not pump: pumping works against the system (p. 55).">
+  Pumping the brake pedal: when is that the right thing to do?
+  <Option correct because="Pumping can bring back pressure when the brakes have failed.">When the brakes have failed and the pedal sinks</Option>
+  <Option because="With ABS, plant and steer: pumping works against the system.">In an emergency stop, in a car that has ABS brakes</Option>
+  <Option because="On a wet road without ABS you use threshold braking: firm, steady pressure.">Whenever you brake hard on a wet, slippery road</Option>
+</Choice>
+
+<Choice id="test-blowout" skills="tyre-blowout" why="Through a blowout, keep a firm grip on the steering wheel, do not slam on the brakes, and let the car slow down gradually (handbook, p. 48).">
+  If a front tyre bursts you should:
+  <Option correct>Hold the wheel firmly and let the car slow down</Option>
+  <Option because="Don't slam on the brakes in a blowout.">Brake hard at once to stop quickly</Option>
+  <Option because="More speed makes the car harder to hold.">Accelerate a little to keep the car straight</Option>
+  <Option because="Pull over only once you've slowed to a safe speed, not with a sharp turn.">Steer sharply to the side of the road</Option>
+</Choice>
+
+Hold it, slow it, then get it off the road. Next: stuck in mud, and lights that die at dusk.

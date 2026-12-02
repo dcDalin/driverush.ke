@@ -1,0 +1,86 @@
+---
+objective: Know what distracts a driver, what the law says about phones at the wheel, and where the phone belongs on a journey.
+minutes: 5
+sources:
+  - handbook: 4
+    pages: "14-16"
+  - handbook: 10
+    pages: "44"
+  - law: Traffic Rules
+    part: "r. 59A"
+  - url: https://new.kenyalaw.org/akn/ke/act/ln/2016/161
+    title: "Traffic (Minor Offences) Rules 2016 (LN 161/2016): using a mobile phone while driving, KSh 2,000"
+confirm:
+  - "Rule 59A(1) speaks of a vehicle 'in motion'. Whether a phone used while stopped in traffic (at a red light, in a jam) is an offence is not settled by its text, so the lesson does not say it is; it teaches the handbook's advice instead (switched off or out of reach)."
+  - "The instant-fine collection of the Minor Offences Rules was challenged in court in 2026; the KSh 2,000 figure is in the Rules as listed current on Kenya Law."
+---
+
+<Choice id="hook" predict>
+  You're stopped at a red light on Uhuru Highway. Your phone buzzes on the seat. It's your boss. What do you do?
+  <Option because="The light can change any second, and the traffic around you is still moving. Let's see what a glance costs.">Read it quickly: the car isn't moving</Option>
+  <Option because="That is the habit that keeps you safe. Let's see why.">Leave it until you can stop somewhere safe</Option>
+  <Option because="A phone in your hand or your lap is still a phone you are using, and your eyes go to it.">Answer on loudspeaker, with the phone in your lap</Option>
+</Choice>
+
+<PredictScene id="glance" scene="matatu-stops-anywhere" skills="distractions" why="A distraction is anything that reduces your ability to respond as quickly as you should in an emergency. Switch the phone off, or put it out of reach (handbook, p. 15).">
+  You're following a matatu at 50 km/h. Your phone buzzes on the seat beside you. What do you do?
+  <Option outcome="late" because="In the moment you looked down, the matatu stopped for a passenger. You looked up too late.">Glance down at the screen for a moment</Option>
+  <Option outcome="brake" correct because="Your eyes stayed on the road: you saw its brake lights and stopped in time.">Leave it, and keep your eyes on the matatu</Option>
+</PredictScene>
+
+**A distraction** is anything that slows your response in an emergency (handbook, p. 15). By law, no driver may use a phone, or any device not fixed to the car, while it moves: KSh 2,000 (Traffic Rules, r. 59A).
+
+<Sort id="fine-or-not" skills="distractions" bins={["Fine while driving", "Not while driving"]} why="Listening to the radio is fine, but don't adjust it while driving. Eat, smoke and groom before or after the journey, set the GPS before you start, keep videos out of the driver's view, and don't use a phone while the car moves (handbook, pp. 15 to 16; Traffic Rules, r. 59A).">
+  You're driving. Is it fine, or not while the car is moving? Sort each one.
+  <Item bin="Fine while driving" because="Listening is fine. Changing stations or the volume is not.">Listening to the radio</Item>
+  <Item bin="Not while driving" because="Adjusting the radio takes your eyes and a hand off the job. Do it before you set off.">Looking for a new station on the radio</Item>
+  <Item bin="Not while driving" because="Set the map before you start the journey, never on the move.">Typing a new address into the map</Item>
+  <Item bin="Not while driving" because="Eating is a distraction. Do it before or at the end of the journey.">Eating a chapati</Item>
+  <Item bin="Fine while driving" because="Rear passengers may watch, as long as the volume does not distract you.">A child in the back watching a video, sound low</Item>
+  <Item bin="Not while driving" because="A video must never be where the driver can see it.">A video playing on a screen beside the steering wheel</Item>
+  <Item bin="Not while driving" because="Holding a phone to talk while the car moves is against the law.">Answering a call with the phone in your hand</Item>
+</Sort>
+
+<HazardTap id="eyes-up" scene="door-side" skills="distractions predict-hazards" why="When passing parked cars, watch out for opening doors and people getting out. A glance at a phone is the moment you miss it (handbook, pp. 14 to 15).">
+  Your phone has just buzzed in your pocket. Leave it. Watch the street, and tap the moment you would start to slow down.
+</HazardTap>
+
+<Choice id="fine" skills="phone-law" why="Using a mobile phone while driving: KSh 2,000 (Minor Offences Rules 2016; Traffic Rules, r. 59A).">
+  Police stop you for holding your phone to your ear as you drive through Thika town. What is the fine?
+  <Option correct because="That is the fine for using a mobile phone while driving.">KSh 2,000</Option>
+  <Option because="KSh 500 is the fine for not wearing a seat belt.">KSh 500</Option>
+  <Option because="KSh 10,000 is for speeding 16 to 20 km/h over the limit.">KSh 10,000</Option>
+  <Option because="There is no exception for careful drivers. Using the phone while moving is the offence.">Nothing, if you were driving carefully</Option>
+</Choice>
+
+<TrueFalse id="lap" skills="phone-law" answer="false" because="The rule is about using the phone while the car moves, wherever you hold it. In your lap, your eyes are off the road as well." why="No driver of any class of vehicle shall, while the vehicle is in motion, use a mobile phone or other communication equipment not permanently fixed to the vehicle (Traffic Rules, r. 59A).">
+  Texting is allowed while driving if you keep the phone low in your lap, out of sight.
+</TrueFalse>
+
+<Choice id="best-place" skills="distractions" why="It is best to switch phones off so a ringing phone is not a distraction, or to put the phone out of reach for the journey (handbook, p. 15).">
+  Where does the handbook say your phone is best kept on a journey?
+  <Option correct because="Off, or where you can't reach it: then it can't pull you away.">Switched off, or out of reach</Option>
+  <Option because="Within reach, you will reach for it. Off or out of reach is the advice.">In your hand, so you can answer quickly</Option>
+  <Option because="Every buzz on the dashboard pulls your eyes off the road.">On the dashboard, screen up, so you can see who it is</Option>
+</Choice>
+
+<Choice id="passenger" skills="distractions" why="Video devices should never be in the driver's area of vision, and talking with passengers can make you lose focus (handbook, p. 15).">
+  Your friend in the front seat keeps holding up her phone to show you funny videos as you drive. What do you do?
+  <Option correct because="A video in your view is a distraction, whoever holds the phone.">Ask her to keep them for later: you're driving</Option>
+  <Option because="Hazards appear on straight roads too. A video must never be in the driver's view.">Watch quickly on the straight bits of road</Option>
+  <Option because="It is your eyes the danger is about, not whose phone it is.">It's fine: it's her phone, not yours</Option>
+</Choice>
+
+<TrueFalse id="mix-distance" skills="thinking-distance" answer="true" because="Distraction is one of the things that make thinking distance longer." why="Thinking distance increases with speed, fatigue and distraction (handbook, p. 44).">
+  A phone call at the wheel makes your thinking distance longer.
+</TrueFalse>
+
+<Choice id="test-phone" skills="phone-law" why="No driver shall, while the vehicle is in motion, use a mobile phone not permanently fixed to the vehicle (Traffic Rules, r. 59A). The fine is KSh 2,000 (Minor Offences Rules 2016).">
+  Using a hand-held mobile phone while the vehicle is in motion is:
+  <Option correct>An offence, whether talking or texting</Option>
+  <Option because="There is no short-call exception. Any use while moving is the offence.">Allowed if the call is short</Option>
+  <Option because="The rule applies on every road, busy or empty.">Allowed when the road is empty</Option>
+  <Option because="Texting is using the phone too, and it takes your eyes off the road.">Allowed for texting, but not for calls</Option>
+</Choice>
+
+Your phone can wait. The matatu won't. Next: two beers, and the ride home.

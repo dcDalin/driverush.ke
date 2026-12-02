@@ -4,9 +4,12 @@ minutes: 5
 sources:
   - handbook: 9
     pages: "42"
+  - law: Traffic Signs Rules
+    part: "r. 10"
+  - law: Traffic Signs Rules
+    part: "r. 11"
 confirm:
-  - "The handbook prints one line for amber (p. 42): 'AMBER means STOP at the line'. It gives no exception for a driver too close to stop safely, so this lesson teaches none and never turns the light amber where the car could not stop. Ask a school whether NTSA examiners expect the exception other highway codes give."
-  - "The amber scene's figures (60 m and 30 m from the line at 50 km/h, about 24 m to stop) are an illustration from the stopping model of lesson 6.2."
+  - "The amber scene's figures (60 m, 30 m and 8 m from the line at 50 km/h, about 24 m to stop) are an illustration from the stopping model of lesson 8.3."
 ---
 
 <TrafficLights id="hook" distance="close" predict>
@@ -26,9 +29,9 @@ confirm:
 
 **Red**: stop. **Red and amber**: still stop, and get ready. **Green**: go, if the road is clear.
 
-**Amber**: stop at the line. It ends the green. It is not a signal to hurry.
+**Amber**: stop at the line. Go on only if you are so close when it comes on that you cannot stop safely. It is not a signal to hurry.
 
-<Order id="sequence" skills="light-sequence" why="The signals show in one order: red, red and amber, green, amber, then red again (handbook, p. 42).">
+<Order id="sequence" skills="light-sequence" why="The signals show in one order: red, red and amber, green, amber, then red again (Traffic Signs Rules, r. 10; handbook, p. 42).">
   Start from red. Put the signals in the order they show.
   <Step because="Start where you are stopped: red.">Red</Step>
   <Step because="After red, amber joins it: get ready, but stay stopped.">Red and amber</Step>
@@ -40,21 +43,25 @@ confirm:
   You're waiting at red. Switch on the lamps to show the signal that comes next.
 </SetLights>
 
-<Sort id="stop-or-go" skills="traffic-lights" bins={["Stop", "Go"]} why="Only green lets you go, and only if the road is clear. Red, red and amber, and amber all mean stop (handbook, p. 42).">
+<Sort id="stop-or-go" skills="traffic-lights" bins={["Stop", "Go"]} why="Only green lets you go, and only if the road is clear. Red, red and amber, and amber with room to stop all mean stop (Traffic Signs Rules, r. 11).">
   Stop or go? Sort each one.
   <Item bin="Stop" because="Red always means stop.">Red</Item>
   <Item bin="Stop" because="Red and amber still mean stop. You only get ready.">Red and amber</Item>
   <Item bin="Go" because="Green with a clear road is the one signal that lets you go.">Green, and the road is clear</Item>
   <Item bin="Stop" because="Green lets you go only if the road is clear. Let them finish crossing.">Green, and someone is still crossing</Item>
-  <Item bin="Stop" because="Amber means stop at the line. It is not a weaker green.">Amber</Item>
+  <Item bin="Stop" because="Amber means stop at the line, unless you are already too close to stop safely. It is not a weaker green.">Amber, 60 m from the line</Item>
 </Sort>
 
-<TrafficLights id="amber-far" skills="amber-light" distance="far" why="AMBER means STOP at the line (handbook, p. 42). From 60 m at 50 km/h there is plenty of room to do it.">
+<TrafficLights id="amber-far" skills="amber-light" distance="far" why="Amber means stop at the line, unless you are too close to stop safely (Traffic Signs Rules, r. 11(d)). From 60 m at 50 km/h there is plenty of room.">
   You're doing 50. The light turns amber, and the line is still 60 m away. Brake, or keep going?
 </TrafficLights>
 
-<TrafficLights id="amber-close" skills="amber-light" distance="close" why="AMBER means STOP at the line (handbook, p. 42). At 50 km/h a car stops in about 24 m, so from 30 m there is still room.">
+<TrafficLights id="amber-close" skills="amber-light" distance="close" why="Amber means stop at the line, unless you are too close to stop safely (Traffic Signs Rules, r. 11(d)). At 50 km/h a car stops in about 24 m, so from 30 m there is still room.">
   You're doing 50 in town. The light turns amber when you are 30 m from the line. It feels too late to stop. Brake, or keep going?
+</TrafficLights>
+
+<TrafficLights id="amber-too-close" skills="amber-too-close" distance="tooClose" why="The law lets you go on when amber first shows and you are so close you cannot stop safely before the line (Traffic Signs Rules, r. 11(d)). At 50 km/h, 8 m is far less than the 24 m a stop takes.">
+  This time the light turns amber when you are only 8 m from the line, at 50. Brake, or keep going?
 </TrafficLights>
 
 <Choice id="blocked-green" skills="traffic-lights" why="GREEN means you may go on if the road is clear (handbook, p. 42). A junction you cannot leave is not clear.">
@@ -68,14 +75,14 @@ confirm:
   At a GIVE WAY sign you must always stop.
 </TrueFalse>
 
-<Choice id="test-amber" skills="amber-light" why="AMBER means STOP at the line (handbook, p. 42).">
+<Choice id="test-amber" skills="amber-light amber-too-close" why="Amber alone means stop at the line, unless you are so close when it comes on that you cannot stop safely (Traffic Signs Rules, r. 11(d)). Test tip: the handbook prints only 'AMBER means STOP at the line' (p. 42).">
   When the traffic light shows amber alone, a driver should:
-  <Option correct>Stop at the stop line</Option>
-  <Option because="Amber is not a signal to hurry. It means stop at the line.">Speed up to clear the junction before red</Option>
-  <Option because="Amber is not a weaker green. It means stop at the line.">Go on with care, as on green</Option>
+  <Option correct>Stop at the line, unless too close to stop safely</Option>
+  <Option because="Amber is not a signal to hurry. Stop at the line if you can do it safely.">Speed up to clear the junction before red</Option>
+  <Option because="Amber is not a weaker green. It means stop at the line if you can.">Go on with care, as you would on green</Option>
   <Option because="The light speaks for itself. You stop whether or not an officer is there.">Stop only if a police officer is there</Option>
 </Choice>
 
-Four signals, and only green lets you go. Amber means stop at the line.
+Four signals, and only green lets you go. Amber means stop at the line, unless it caught you too close to stop.
 
 Coming up in this chapter: the lights are dead at a busy junction. Who goes first?

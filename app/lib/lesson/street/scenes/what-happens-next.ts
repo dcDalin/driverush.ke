@@ -1,0 +1,826 @@
+/**
+ * Chapter 4, "What happens next?": the hazard scenes. Kenyan roads, Kenyan
+ * risks: pedestrians are about 37% of road deaths and motorcyclists about
+ * 25% (NTSA, FY2024/25), so most scenes are about them.
+ */
+import { lane, parked, PAST_PARKED, walk, you } from "../helpers";
+import { alongYours, kmh, type StreetScene } from "../street";
+
+export const scenes = {
+  /**
+   * 4.1: a residential street, cars parked on your side. A ball rolls out
+   * between two of them; a child runs out after it. Your car (the story)
+   * sees the ball, covers the brake and stops short.
+   */
+  "ball-between-cars": {
+    label:
+      "A quiet street with cars parked on your side. Your car comes along at 30 km/h. A ball rolls out into the road between two parked cars.",
+    layout: { centre: "broken" },
+    props: [
+      { name: "house-a", x: 60, y: 8, heading: 90 },
+      { name: "tree-round", x: 150, y: 12 },
+      { name: "house-b", x: 250, y: 6, heading: 90 },
+      { name: "tree-large", x: 350, y: 10 },
+      { name: "lamp", x: 210, y: 138, heading: 270 },
+      { name: "bush", x: 90, y: 156 },
+      { name: "tree-small", x: 330, y: 158 },
+    ],
+    actors: [
+      you(-40, 30, {
+        path: PAST_PARKED,
+        from: 360,
+        brakeAt: { t: 1.85, decel: 6 },
+      }),
+      parked("parked-a", 180, "car-blue"),
+      parked("parked-b", 240, "pickup"),
+      {
+        id: "ball",
+        kind: "walker",
+        look: { ball: true },
+        path: [
+          { x: 211, y: 30 },
+          { x: 211, y: 112 },
+          { x: 211, y: 150 },
+        ],
+        cruise: 4,
+        waitFor: 1.1,
+        stops: [{ at: 112, hold: Infinity }],
+      },
+      {
+        ...walk(
+          "child",
+          "child",
+          [
+            { x: 209, y: 22 },
+            { x: 209, y: 70 },
+          ],
+          2.6,
+          2.1,
+        ),
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 1.75,
+    hazard: { actor: "ball", from: 1.1, to: 2.4 },
+    flags: { "": { text: "Child runs out", at: 2.6 } },
+  },
+
+  /**
+   * 4.2: a matatu stopped at a stage on your side; its passengers got off.
+   * One walks out from in front of it, hidden by it until he is in the road.
+   */
+  "matatu-stage": {
+    label:
+      "A matatu has stopped at a stage on your side of the road, and its passengers have got off. You come up behind it at 40 km/h to pass it.",
+    layout: { centre: "broken", stage: { from: 190, to: 290 } },
+    props: [
+      { name: "shop", x: 120, y: 8, heading: 90 },
+      { name: "woman-stand", x: 205, y: 30, heading: 90 },
+      { name: "man-stand", x: 262, y: 28, heading: 90 },
+      { name: "tree-round", x: 340, y: 12 },
+      { name: "lamp", x: 160, y: 138, heading: 270 },
+      { name: "tree-small", x: 60, y: 158 },
+      { name: "bush", x: 300, y: 156 },
+    ],
+    actors: [
+      you(-10, 40, {
+        brakeAt: { t: 1.6, decel: 4.5 },
+        path: [
+          { x: -400, y: lane.yours },
+          { x: 160, y: lane.yours },
+          { x: 215, y: 84 },
+          { x: 1400, y: 84 },
+        ],
+      }),
+      parked("matatu", 245, "matatu", 51),
+      {
+        ...walk(
+          "man",
+          "man",
+          [
+            { x: 282, y: 30 },
+            { x: 282, y: 140 },
+          ],
+          1.6,
+          0.8,
+        ),
+        mark: true,
+      },
+    ],
+    seconds: 5.5,
+    freeze: 1.5,
+    outcomes: {
+      slow: { change: {} },
+      pass: {
+        change: {
+          you: { brakeAt: undefined },
+          // He sees the car at the last moment and stops, a step out.
+          man: {
+            stops: [
+              { at: 45, hold: 1.4 },
+              { at: 116, hold: Infinity },
+            ],
+          },
+        },
+      },
+    },
+    hidden: ["man"],
+    hazard: { actor: "man", from: 0.8, to: 2.3 },
+  },
+
+  /**
+   * 4.3: you wait to turn left into a side road; a boda comes up on your
+   * left, between you and the kerb.
+   */
+  "boda-on-your-left": {
+    label:
+      "You are about to turn left into a side road. A boda boda is coming up fast behind you, on your left, between your car and the kerb.",
+    layout: { centre: "broken", sideRoad: { x: 300, width: 64, side: "far" } },
+    props: [
+      { name: "block-a", x: 120, y: 6, heading: 90 },
+      { name: "tree-round", x: 380, y: 10 },
+      { name: "lamp", x: 200, y: 138, heading: 270 },
+      { name: "tree-small", x: 90, y: 158 },
+      { name: "tree-round", x: 320, y: 168, heading: 270 },
+    ],
+    actors: [
+      you(230, 0, {
+        speed: 0,
+        cruise: 0,
+        path: [
+          { x: -400, y: lane.yours + 6 },
+          { x: 262, y: lane.yours + 6 },
+          { x: 292, y: 40 },
+          { x: 300, y: -200 },
+        ],
+      }),
+      {
+        id: "boda",
+        kind: "boda",
+        look: { boda: true },
+        path: [
+          { x: -400, y: 45 },
+          { x: 1400, y: 45 },
+        ],
+        from: 400 - 40,
+        speed: kmh(30),
+        cruise: kmh(30),
+        looks: false,
+        mark: true,
+      },
+    ],
+    seconds: 4.5,
+    freeze: 0.9,
+    outcomes: {
+      turn: {
+        change: { you: { then: { t: 1, cruise: kmh(12) } } },
+      },
+      wait: {
+        change: { you: { then: { t: 3.7, cruise: kmh(12) } } },
+      },
+    },
+    hazard: { actor: "boda", from: 0, to: 1.6 },
+  },
+
+  /**
+   * 4.4: you follow a matatu at 50 km/h. Someone on the verge waves; the
+   * matatu stops for her, hard, with no warning.
+   */
+  "matatu-stops-anywhere": {
+    label:
+      "You are following a matatu at 50 km/h. Ahead, a woman at the side of the road waves it down.",
+    layout: { centre: "solid" },
+    props: [
+      { name: "tree-large", x: 40, y: 10 },
+      { name: "tree-palm", x: 170, y: 12 },
+      { name: "woman2-stand", x: 330, y: 30, heading: 180 },
+      { name: "tree-round", x: 380, y: 14 },
+      { name: "bush", x: 120, y: 156 },
+      { name: "tree-small", x: 260, y: 160 },
+    ],
+    actors: [
+      you(-60, 50, { looks: false, brakeAt: { t: 1.5, decel: 6.5 } }),
+      {
+        id: "matatu",
+        kind: "matatu",
+        look: { vehicle: "matatu" },
+        path: [
+          { x: -400, y: lane.yours },
+          { x: 230, y: lane.yours },
+          { x: 300, y: 52 },
+          { x: 1400, y: 52 },
+        ],
+        from: alongYours(30),
+        speed: kmh(50),
+        cruise: kmh(50),
+        reaction: 0.3,
+        stops: [{ at: alongYours(330), hold: Infinity, rate: 6.5, after: 1.3 }],
+        looks: false,
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 1.4,
+    outcomes: {
+      brake: { change: {} },
+      late: { change: { you: { brakeAt: { t: 2.3, decel: 6.5 } } } },
+    },
+    hazard: { actor: "matatu", from: 0.4, to: 1.9 },
+  },
+
+  /**
+   * 4.5: a rural road; cows wander across ahead.
+   */
+  "cows-crossing": {
+    label:
+      "A rural road with grass on both sides. A herd of cows is grazing at the left verge ahead.",
+    layout: { centre: "broken" },
+    props: [
+      { name: "tree-large", x: 60, y: 10 },
+      { name: "tree-oak", x: 220, y: 8 },
+      { name: "fence", x: 330, y: 22, heading: 90 },
+      { name: "tree-round", x: 140, y: 160 },
+      { name: "bush", x: 300, y: 158 },
+    ],
+    actors: [
+      you(-100, 50, { brakeAt: { t: 1, decel: 5 } }),
+      {
+        id: "cow-a",
+        kind: "walker",
+        look: { cow: true },
+        path: [
+          { x: 300, y: 28 },
+          { x: 296, y: 150 },
+        ],
+        cruise: 0.9,
+        waitFor: 0.9,
+        stops: [{ at: 128, hold: Infinity }],
+        mark: true,
+      },
+      {
+        id: "cow-b",
+        kind: "walker",
+        look: { cow: true },
+        path: [
+          { x: 330, y: 20 },
+          { x: 326, y: 150 },
+        ],
+        cruise: 0.8,
+        waitFor: 1.8,
+        stops: [{ at: 136, hold: Infinity }],
+      },
+    ],
+    seconds: 5,
+    hazard: { actor: "cow-a", from: 0.3, to: 1.6 },
+  },
+
+  /**
+   * 4.5: someone gets out of a parked car on the road side, and steps
+   * straight out into your lane.
+   */
+  "door-side": {
+    label:
+      "A shopping street with cars parked on your side. You pass them at 40 km/h. Someone is sitting in the driver's seat of the red car ahead.",
+    layout: { centre: "broken" },
+    props: [
+      { name: "shop", x: 80, y: 8, heading: 90 },
+      { name: "block-a", x: 250, y: 6, heading: 90 },
+      { name: "lamp", x: 170, y: 138, heading: 270 },
+      { name: "woman-stand", x: 320, y: 140, heading: 270 },
+    ],
+    actors: [
+      you(-30, 40, {
+        path: PAST_PARKED,
+        from: 370,
+        brakeAt: { t: 1.7, decel: 6 },
+      }),
+      parked("parked-a", 120, "car-silver"),
+      parked("parked-b", 250, "car-red"),
+      {
+        ...walk(
+          "driver",
+          "man",
+          [
+            { x: 262, y: 60 },
+            { x: 262, y: 74 },
+            { x: 330, y: 76 },
+          ],
+          1.4,
+          0.9,
+        ),
+        mark: true,
+      },
+    ],
+    seconds: 4.5,
+    hazard: { actor: "driver", from: 0.7, to: 1.9 },
+  },
+
+  /**
+   * 4.6 and 7.1: a trading centre. A boda pulls out of a side road on
+   * the oncoming side and cuts across into your lane.
+   */
+  "boda-pulls-out": {
+    label:
+      "A busy trading centre at 40 km/h. A side road joins from the right, beside a kiosk. A boda boda waits at its mouth.",
+    layout: { centre: "broken", sideRoad: { x: 260, width: 60, side: "near" } },
+    props: [
+      { name: "shop", x: 90, y: 8, heading: 90 },
+      { name: "block-b", x: 200, y: 6, heading: 90 },
+      { name: "woman-stand", x: 300, y: 30, heading: 90 },
+      { name: "tree-small", x: 180, y: 166, heading: 270 },
+      { name: "man-stand", x: 312, y: 142, heading: 270 },
+    ],
+    actors: [
+      you(-40, 40, { brakeAt: { t: 1.6, decel: 6 } }),
+      {
+        id: "boda",
+        kind: "boda",
+        look: { boda: true },
+        path: [
+          { x: 260, y: 240 },
+          { x: 260, y: 150 },
+          { x: 262, y: 100 },
+          { x: 300, y: 64 },
+          { x: 1400, y: 64 },
+        ],
+        from: 90,
+        speed: 0,
+        cruise: kmh(20),
+        waitFor: 0.6,
+        looks: false,
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 1.1,
+    hazard: { actor: "boda", from: 0.6, to: 2.2 },
+  },
+  /**
+   * 4.2: a matatu has stopped at a stage on the other side of the road. A
+   * child who got off runs out from behind it to cross, into your lane.
+   */
+  "wn-child-behind-matatu": {
+    label:
+      "A matatu has stopped on the other side of the road, at a stage, and people are getting off. You come along your side at 40 km/h.",
+    layout: { centre: "broken" },
+    props: [
+      { name: "shop", x: 90, y: 8, heading: 90 },
+      { name: "tree-round", x: 220, y: 12 },
+      { name: "house-b", x: 330, y: 6, heading: 90 },
+      { name: "woman-stand", x: 230, y: 140, heading: 270 },
+      { name: "man-stand", x: 250, y: 142, heading: 270 },
+      { name: "lamp", x: 160, y: 138, heading: 270 },
+      { name: "tree-small", x: 330, y: 166, heading: 270 },
+    ],
+    actors: [
+      you(-90, 40, { brakeAt: { t: 1.7, decel: 5 } }),
+      parked("matatu", 240, "matatu", 119),
+      {
+        ...walk(
+          "child",
+          "child",
+          [
+            { x: 278, y: 138 },
+            { x: 278, y: 30 },
+          ],
+          2.6,
+          1.0,
+        ),
+        mark: true,
+      },
+    ],
+    seconds: 5.5,
+    freeze: 1.6,
+    outcomes: {
+      slow: { change: {} },
+      keep: {
+        change: {
+          you: { brakeAt: undefined },
+          // She sees the car at the last moment and freezes, a step short.
+          child: {
+            stops: [
+              { at: 67, hold: 1.6 },
+              { at: 114, hold: Infinity },
+            ],
+          },
+        },
+      },
+    },
+    hidden: ["child"],
+    hazard: { actor: "child", from: 1.0, to: 2.4 },
+  },
+
+  /**
+   * 4.2: a matatu waits at a stage on your side. A woman on the far
+   * pavement sees it and runs across the road to catch it, in front of you.
+   */
+  "wn-crosses-to-matatu": {
+    label:
+      "A matatu waits at a stage on your side of the road, ahead. A woman on the pavement across the road is looking at it. You come along at 40 km/h.",
+    layout: { centre: "broken", stage: { from: 280, to: 380 } },
+    props: [
+      { name: "block-a", x: 120, y: 6, heading: 90 },
+      { name: "man-stand", x: 300, y: 30, heading: 90 },
+      { name: "tree-round", x: 220, y: 12 },
+      { name: "tree-small", x: 120, y: 166, heading: 270 },
+      { name: "lamp", x: 300, y: 138, heading: 270 },
+      { name: "bush", x: 360, y: 158 },
+    ],
+    actors: [
+      you(-70, 40, { brakeAt: { t: 1.45, decel: 5 } }),
+      parked("matatu", 330, "matatu", 51),
+      {
+        ...walk(
+          "woman",
+          "woman",
+          [
+            { x: 235, y: 140 },
+            { x: 262, y: 30 },
+          ],
+          3,
+          0.7,
+        ),
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 1.1,
+    hazard: { actor: "woman", from: 0.7, to: 1.9 },
+  },
+
+  /**
+   * 4.3: you wait in a queue to turn right into a side road. A boda comes
+   * up the middle of the road, between your queue and the other lane.
+   */
+  "wn-boda-filtering": {
+    label:
+      "You are stopped in a slow queue, about to turn right into a side road. A boda boda is coming up fast behind you, along the middle of the road.",
+    layout: { centre: "broken", sideRoad: { x: 270, width: 64, side: "near" } },
+    props: [
+      { name: "block-b", x: 110, y: 6, heading: 90 },
+      { name: "shop", x: 300, y: 8, heading: 90 },
+      { name: "tree-small", x: 150, y: 158 },
+      { name: "tree-round", x: 360, y: 168, heading: 270 },
+      { name: "lamp", x: 200, y: 138, heading: 270 },
+    ],
+    actors: [
+      you(222, 0, {
+        speed: 0,
+        cruise: 0,
+        path: [
+          { x: -400, y: lane.yours },
+          { x: 232, y: lane.yours },
+          { x: 262, y: 104 },
+          { x: 270, y: 400 },
+        ],
+      }),
+      parked("queue-a", 320, "car-white", lane.yours),
+      parked("queue-b", 140, "car-grey", lane.yours),
+      {
+        id: "boda",
+        kind: "boda",
+        look: { boda: true },
+        path: [
+          { x: -400, y: 86 },
+          { x: 1400, y: 86 },
+        ],
+        from: 400 - 10,
+        speed: kmh(30),
+        cruise: kmh(30),
+        looks: false,
+        mark: true,
+      },
+    ],
+    seconds: 5.5,
+    freeze: 0.8,
+    outcomes: {
+      turn: { change: { you: { then: { t: 0.9, cruise: kmh(12) } } } },
+      wait: { change: { you: { then: { t: 3.2, cruise: kmh(12) } } } },
+    },
+    hazard: { actor: "boda", from: 0.3, to: 2.2 },
+  },
+
+  /**
+   * 4.4: a matatu at a stage on your side pulls out into your lane with
+   * no warning, just as you come up to pass it.
+   */
+  "wn-matatu-pulls-out": {
+    label:
+      "A matatu is stopped at a stage on your side of the road. You come up behind it at 40 km/h to pass it.",
+    layout: { centre: "broken", stage: { from: 200, to: 320 } },
+    props: [
+      { name: "shop", x: 100, y: 8, heading: 90 },
+      { name: "woman-stand", x: 215, y: 30, heading: 90 },
+      { name: "tree-round", x: 330, y: 12 },
+      { name: "lamp", x: 150, y: 138, heading: 270 },
+      { name: "bush", x: 280, y: 156 },
+    ],
+    actors: [
+      you(-70, 40, {
+        path: [
+          { x: -400, y: lane.yours },
+          { x: 110, y: lane.yours },
+          { x: 160, y: 74 },
+          { x: 1400, y: 74 },
+        ],
+        sees: "path",
+        then: { t: 1.15, cruise: kmh(8) },
+      }),
+      {
+        id: "matatu",
+        kind: "matatu",
+        look: { vehicle: "matatu" },
+        path: [
+          { x: -400, y: 50 },
+          { x: 275, y: 50 },
+          { x: 315, y: 68 },
+          { x: 1400, y: 68 },
+        ],
+        from: alongYours(250),
+        speed: 0,
+        cruise: kmh(25),
+        waitFor: 0.5,
+        reaction: 0.2,
+        looks: false,
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 1.1,
+    outcomes: {
+      slow: { change: {} },
+      keep: {
+        change: {
+          you: { then: undefined, brakeAt: { t: 2.4, decel: 6.5 } },
+        },
+      },
+    },
+    hazard: { actor: "matatu", from: 0.5, to: 2 },
+  },
+
+  /**
+   * 4.5: a herd on a rural road, walking towards you on your verge; one
+   * cow wanders out into your lane.
+   */
+  "wn-herd-on-road": {
+    label:
+      "A rural road at 50 km/h. A herder walks a few cows along the verge on your side, towards you.",
+    layout: { centre: "broken" },
+    props: [
+      { name: "tree-large", x: 50, y: 10 },
+      { name: "fence", x: 180, y: 22, heading: 90 },
+      { name: "tree-oak", x: 360, y: 8 },
+      { name: "tree-round", x: 120, y: 160 },
+      { name: "bush", x: 260, y: 158 },
+    ],
+    actors: [
+      you(-110, 50, { brakeAt: { t: 1, decel: 4.5 } }),
+      {
+        id: "cow-a",
+        kind: "walker",
+        look: { cow: true },
+        path: [
+          { x: 330, y: 32 },
+          { x: 200, y: 32 },
+        ],
+        cruise: 0.8,
+      },
+      {
+        id: "cow-b",
+        kind: "walker",
+        look: { cow: true },
+        path: [
+          { x: 352, y: 34 },
+          { x: 318, y: 54 },
+          { x: 300, y: 60 },
+        ],
+        cruise: 1,
+        stops: [{ at: 60, hold: Infinity }],
+        mark: true,
+      },
+      walk(
+        "herder",
+        "man",
+        [
+          { x: 400, y: 30 },
+          { x: 300, y: 30 },
+        ],
+        0.9,
+        0,
+      ),
+    ],
+    seconds: 5,
+    freeze: 1.3,
+    hazard: { actor: "cow-b", from: 0.4, to: 1.9 },
+  },
+
+  /**
+   * 4.6: a trading centre at 30 km/h: a pickup parked, a matatu at the
+   * stage, a boda waiting at a side road. A child steps out between the
+   * pickup and the matatu.
+   */
+  "wn-trading-centre": {
+    label:
+      "A trading centre at 30 km/h. A pickup is parked on your side, then a matatu at its stage. A boda boda waits at a side road on the right, and people stand by the shops.",
+    layout: {
+      centre: "broken",
+      stage: { from: 250, to: 340 },
+      sideRoad: { x: 150, width: 56, side: "near" },
+    },
+    props: [
+      { name: "shop", x: 60, y: 8, heading: 90 },
+      { name: "shop", x: 200, y: 8, heading: 90 },
+      { name: "block-b", x: 340, y: 6, heading: 90 },
+      { name: "woman-stand", x: 262, y: 30, heading: 90 },
+      { name: "man-stand", x: 320, y: 28, heading: 90 },
+      { name: "woman2-stand", x: 90, y: 142, heading: 270 },
+      { name: "tree-small", x: 260, y: 166, heading: 270 },
+      { name: "man-stand", x: 300, y: 142, heading: 270 },
+    ],
+    actors: [
+      you(-60, 30, {
+        path: [
+          { x: -400, y: 72 },
+          { x: 1400, y: 72 },
+        ],
+        from: 340,
+        brakeAt: { t: 1.9, decel: 4.5 },
+      }),
+      parked("pickup", 150, "pickup"),
+      parked("matatu", 295, "matatu", 51),
+      {
+        id: "boda",
+        kind: "boda",
+        look: { boda: true },
+        path: [
+          { x: 150, y: 240 },
+          { x: 150, y: 150 },
+        ],
+        from: 70,
+        speed: 0,
+        cruise: 0,
+        looks: false,
+      },
+      {
+        ...walk(
+          "child",
+          "child",
+          [
+            { x: 226, y: 30 },
+            { x: 226, y: 64 },
+            { x: 236, y: 140 },
+          ],
+          2.2,
+          1.3,
+        ),
+        mark: true,
+      },
+    ],
+    seconds: 5.5,
+    freeze: 1.4,
+    hidden: ["child"],
+    hazard: { actor: "child", from: 1.3, to: 2.6 },
+  },
+  /**
+   * Road test: at dusk on a rural road, a man walking along the verge on
+   * your side turns and starts across, without looking back.
+   */
+  "wn-dusk-walker": {
+    label:
+      "A rural road at dusk, at 50 km/h. A man in dark clothes walks along the verge on your side, with his back to you. Across the road, two people wait by the verge.",
+    layout: { centre: "broken" },
+    light: "dusk",
+    props: [
+      { name: "tree-large", x: 70, y: 10 },
+      { name: "bush", x: 180, y: 24 },
+      { name: "tree-oak", x: 370, y: 8 },
+      { name: "woman-stand", x: 268, y: 146, heading: 270 },
+      { name: "man-stand", x: 300, y: 150, heading: 250 },
+      { name: "tree-small", x: 350, y: 166, heading: 270 },
+      { name: "tree-round", x: 130, y: 160 },
+    ],
+    actors: [
+      you(-120, 50, { brakeAt: { t: 1.3, decel: 5.5 } }),
+      {
+        ...walk(
+          "man",
+          "man",
+          [
+            { x: 330, y: 33 },
+            { x: 296, y: 33 },
+            { x: 284, y: 140 },
+          ],
+          1.5,
+          0,
+        ),
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 1.6,
+    hazard: { actor: "man", from: 0.8, to: 2.3 },
+  },
+
+  /**
+   * Road test: a car coming the other way pulls out from behind a lorry to
+   * overtake it, onto your side of the road.
+   */
+  "wn-oncoming-overtaker": {
+    label:
+      "A two-way road at 40 km/h. A lorry is coming towards you in the other lane, with a car close behind it.",
+    layout: { centre: "broken" },
+    props: [
+      { name: "tree-large", x: 60, y: 10 },
+      { name: "tree-palm", x: 210, y: 12 },
+      { name: "tree-round", x: 340, y: 14 },
+      { name: "bush", x: 120, y: 156 },
+      { name: "tree-small", x: 300, y: 160 },
+    ],
+    actors: [
+      you(-120, 40, {
+        path: [
+          { x: -400, y: lane.yours },
+          { x: -20, y: lane.yours },
+          { x: 40, y: 54 },
+          { x: 1400, y: 54 },
+        ],
+        brakeAt: { t: 0.7, decel: 5.5 },
+      }),
+      {
+        id: "lorry",
+        kind: "lorry",
+        look: { vehicle: "lorry" },
+        path: [
+          { x: 1400, y: lane.oncoming },
+          { x: -400, y: lane.oncoming },
+        ],
+        from: 1400 - 370,
+        speed: kmh(25),
+        cruise: kmh(25),
+        looks: false,
+      },
+      {
+        id: "overtaker",
+        kind: "car",
+        look: { vehicle: "car-red" },
+        path: [
+          { x: 1400, y: lane.oncoming },
+          { x: 515, y: lane.oncoming },
+          { x: 460, y: 82 },
+          { x: 170, y: 82 },
+          { x: 115, y: lane.oncoming },
+          { x: -400, y: lane.oncoming },
+        ],
+        from: 1400 - 485,
+        speed: kmh(60),
+        cruise: kmh(60),
+        looks: false,
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 0.6,
+    hazard: { actor: "overtaker", from: 0.3, to: 1.4 },
+  },
+  /**
+   * Road test: a boda rides the wrong way along your side, by the kerb,
+   * and swings out round a parked car into your lane.
+   */
+  "wn-boda-wrong-way": {
+    label:
+      "A town road at 40 km/h. A car is parked on your side ahead. A boda boda is coming towards you on your side of the road, the wrong way, close to the kerb.",
+    layout: { centre: "broken" },
+    props: [
+      { name: "shop", x: 70, y: 8, heading: 90 },
+      { name: "block-a", x: 260, y: 6, heading: 90 },
+      { name: "lamp", x: 330, y: 138, heading: 270 },
+      { name: "bush", x: 160, y: 156 },
+    ],
+    actors: [
+      you(-80, 40, { brakeAt: { t: 1, decel: 5 } }),
+      parked("parked", 200, "car-silver"),
+      {
+        id: "boda",
+        kind: "boda",
+        look: { boda: true },
+        path: [
+          { x: 1400, y: 46 },
+          { x: 330, y: 46 },
+          { x: 260, y: 80 },
+          { x: 170, y: 102 },
+          { x: 110, y: lane.oncoming },
+          { x: -400, y: lane.oncoming },
+        ],
+        from: 1400 - 430,
+        speed: kmh(30),
+        cruise: kmh(30),
+        looks: false,
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 1,
+    hazard: { actor: "boda", from: 0.3, to: 1.5 },
+  },
+} satisfies Record<string, StreetScene>;

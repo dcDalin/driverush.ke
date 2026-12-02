@@ -1,0 +1,101 @@
+---
+objective: Read the arm signals of drivers, riders, police officers and marshals, and the lights on the back of a car.
+minutes: 6
+sources:
+  - handbook: 9
+    pages: "38-42"
+  - handbook: 4
+    pages: "14"
+  - handbook: 12
+    pages: "49"
+  - law: Traffic Act
+    part: "s. 52"
+confirm:
+  - "The handbook's text gives only captions for its hand-signal pictures (pp. 39 to 42). How each arm moves is described here from those pictures; have a school instructor check the words. A picture set of the signals is needed."
+---
+
+<Choice id="hook" predict>
+  A boda boda is ahead of you on Ngong Road. The rider puts his right arm straight out, palm down, and moves it up and down. What is he telling you?
+  <Option because="Yes. An arm out and moving up and down means: I am slowing down. Ease off with him.">I am slowing down</Option>
+  <Option because="A turn to the right is an arm held straight out and still. Moving it up and down means he is slowing.">I am turning right</Option>
+  <Option because="Riders don't wave you past with that signal. Up and down means he is slowing down.">Come past me</Option>
+</Choice>
+
+Arms talk when lights can't, or aren't seen. **An arm out, moving up and down**: I am slowing down. **An arm held straight out**: I am turning or moving out that way.
+
+An officer's **raised palm facing you**: stop.
+
+<Sort id="which-way" skills="hand-signals" bins={["Slowing down", "Turning right", "Turning left"]} why="Drivers, motorcyclists and cyclists show slowing down with an arm out, moving up and down, and a turn with an arm out to that side; a driver shows left with the right arm out of the window, turning in a circle (handbook, pp. 39 to 41).">
+  What is each one telling you? Sort them.
+  <Item bin="Slowing down" because="A driver's arm out of the window, palm down, moving up and down: I am slowing down.">A driver's right arm out of the window, moving up and down</Item>
+  <Item bin="Turning right" because="A driver's arm held straight out of the window, level: I am turning or moving out to the right.">A driver's right arm straight out of the window, level and still</Item>
+  <Item bin="Turning left" because="A driver can only reach out of the right window, so left is shown by turning that arm in a circle.">A driver's right arm out of the window, turning in a circle</Item>
+  <Item bin="Turning left" because="A cyclist or boda rider points the way with the arm on that side: left arm out, turning left.">A cyclist's left arm held straight out</Item>
+  <Item bin="Turning right" because="A rider's right arm straight out and still: I am moving out to my right.">A boda rider's right arm held straight out, still</Item>
+</Sort>
+
+<Choice id="palm" skills="police-signals" why="An officer's raised arm with the palm facing the traffic is the signal to stop (handbook, p. 41). You must obey an officer's signal (Traffic Act, s. 52(1)(a)).">
+  An officer in the middle of a roundabout in Nakuru faces you and raises one arm high, palm towards you. What do you do?
+  <Option correct>Stop, and wait for his signal to come on</Option>
+  <Option because="A raised palm is the opposite of a wave on. It means stop.">Go: he is greeting you</Option>
+  <Option because="His raised palm means stop now, not slow down.">Slow down and go round him to the left</Option>
+</Choice>
+
+<Choice id="come-on" skills="police-signals" why="Come on: the officer beckons the traffic towards him, the hand swinging back over the shoulder (handbook, p. 41).">
+  You are stopped. The officer faces you, lifts his hand, and swings it back over his shoulder, towards himself, again and again. What does it mean?
+  <Option correct>Come on</Option>
+  <Option because="Stop is a palm held still and facing you. A beckoning hand calls you on.">Stop where you are</Option>
+  <Option because="The signal is for you, the one he faces. He is calling you forward.">The traffic behind him may go</Option>
+</Choice>
+
+<Choice id="marshal-stop" skills="marshal-signals" why="A marshal holding the round STOP sign upright, facing the road, with the other arm out, means all vehicles must stop (handbook, p. 42).">
+  Outside a school in Eldoret, a marshal in a bright coat holds the round STOP sign upright, facing the road, with her other arm out. What does it mean?
+  <Option correct>All vehicles must stop</Option>
+  <Option because="Children ready to cross is a different signal: the sign held out on a slant. Upright and facing you, it means stop now.">Be ready to stop: children are about to cross</Option>
+  <Option because="The sign faces the road, at the drivers. It is for you.">It is for the children, not for drivers</Option>
+</Choice>
+
+<Choice id="marshal-ready" skills="marshal-signals" why="A marshal holding the STOP sign out towards the road on a slant means pedestrians are ready to cross and vehicles must be prepared to stop (handbook, p. 42).">
+  A school marshal lifts the STOP sign and holds it out towards the road on a slant, the children behind her at the kerb. What do you do?
+  <Option correct>Slow down and be ready to stop: they are ready to cross</Option>
+  <Option because="She is telling you the children are about to cross. Be ready to stop for them.">Keep your speed: she has not stopped you yet</Option>
+  <Option because="The horn won't help. The children are about to cross: slow down.">Hoot to let them know you are coming</Option>
+</Choice>
+
+<Choice id="to-police" skills="hand-signals police-signals" why="To show an officer you are going straight on, raise your right hand, palm forward, where he can see it through the windscreen (handbook, p. 40).">
+  You are waiting at a junction an officer is directing. You want to go straight on. How do you show him?
+  <Option correct>Hold up your right hand, palm forward</Option>
+  <Option because="An arm turning in a circle out of the window tells drivers behind you that you are turning left.">Put your arm out of the window and turn it in a circle</Option>
+  <Option because="An arm straight out of the window says you are moving to the right.">Put your right arm straight out of the window</Option>
+</Choice>
+
+<Choice id="reverse-lights" skills="vehicle-lights" why="A car shows white lights at the back when it is going to reverse, and red ones when it brakes (handbook, p. 40).">
+  You are behind a parked pickup in a busy car park. Two white lights come on at its back. What is it telling you?
+  <Option correct>It is about to reverse</Option>
+  <Option because="Braking shows red at the back, not white.">It is braking</Option>
+  <Option because="An indicator flashes amber on the side it is turning to.">It is turning right</Option>
+</Choice>
+
+<Choice id="herder" skills="hand-signals" why="When a person in charge of cattle raises a hand or gives a signal to stop, a driver must stop at once and stay stopped as long as is reasonably needed (Traffic Act, s. 52(1)(d)).">
+  On a road near Narok, a herder with his cows at the verge raises his hand at you. What must you do?
+  <Option correct>Stop, and stay stopped while the cows cross</Option>
+  <Option because="The law asks you to stop for a herder's signal, not just to slow down.">Slow down and edge past the cows</Option>
+  <Option because="A herder's raised hand is a signal the law tells you to obey, uniform or not.">Carry on: only a police officer can stop you</Option>
+</Choice>
+
+<PredictScene id="mix-boda" scene="boda-pulls-out" skills="hand-signals" why="Signals depend on what a rider sees and decides, and riders do not always give one. Anything waiting at a side road may pull out; be ready to slow down (handbook, pp. 14, 49).">
+  A boda boda waits at a side road on the right of a trading centre. The rider has given no signal at all. What is most likely to happen next?
+  <Option correct because="No signal does not mean no move. He saw a gap and took it.">He pulls out across your lane, without a signal</Option>
+  <Option because="No arm out does not mean he will stay. Watch the front wheel, not the arm.">He stays put, since he gave no signal</Option>
+  <Option because="He is facing out of the side road, towards the main road. He is about to come out.">He turns back up the side road</Option>
+</PredictScene>
+
+<Choice id="test-palm" skills="police-signals" why="A traffic police officer's raised arm, palm facing the traffic, means stop (handbook, p. 41).">
+  A police officer's arm raised, palm facing you, means:
+  <Option correct>Stop</Option>
+  <Option because="Come on is a beckoning hand, swinging back towards the officer.">Come on</Option>
+  <Option because="Slowing down is the signal drivers and riders give, arm out and moving up and down.">Slow down</Option>
+  <Option because="A raised palm never means go faster.">Speed up and clear the junction</Option>
+</Choice>
+
+Every arm on the road is saying something. Next: the chapter's road test, then practise all 83 signs.

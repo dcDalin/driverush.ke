@@ -1,0 +1,85 @@
+---
+objective: Tell an order not to do something (a red ring) from an order to do it (a blue circle), and obey both.
+minutes: 5
+sources:
+  - handbook: 2
+    pages: "8"
+  - handbook: 21
+    pages: "72-74"
+  - law: Traffic Signs Rules
+    part: "Sch. Class A"
+  - law: Traffic Signs Rules
+    part: "r. 24"
+---
+
+<Choice id="hook" columns predict>
+  Two round signs, each with a number. Which one sets a speed you must not go above?
+  <Option because="Right. A red ring forbids: no vehicle may go faster than the number in it."><SignArt slug="speed-limit" label="A red ring with 50" /></Option>
+  <Option because="This one is the opposite. A blue circle tells you what you must do: here, keep to at least 30."><SignArt slug="compulsory-minimum-speed" label="A blue circle with 30" /></Option>
+</Choice>
+
+**A red ring** is an order not to: no left turn, no U-turn, no faster than 50.
+
+**A blue circle** is an order to do: go straight on, pass on the left, keep to at least 30. Both are orders. Breaking either one is an offence (Traffic Signs Rules, r. 24).
+
+<Sort id="must-or-not" skills="mandatory-vs-prohibitory" bins={["Must", "Must not"]} why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
+  An order to do, or an order not to? Sort each sign.
+  <Item bin="Must" because="Blue circle, arrow up: all vehicles must go straight ahead."><SignArt slug="vehicles-travel-straight" label="Blue circle, arrow straight up" size="sm" /></Item>
+  <Item bin="Must not" because="Red ring, U-turn crossed out: no U-turn here."><SignArt slug="no-u-turn" label="Red ring, U-turn crossed out" size="sm" /></Item>
+  <Item bin="Must" because="Blue circle, arrow to the right: you must turn right at the next junction."><SignArt slug="vehicles-turn-right-junction" label="Blue circle, arrow bending right" size="sm" /></Item>
+  <Item bin="Must not" because="Red ring, left turn crossed out: no left turn."><SignArt slug="no-left-turn" label="Red ring, left turn crossed out" size="sm" /></Item>
+  <Item bin="Must not" because="Red ring, two cars side by side: no overtaking."><SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="sm" /></Item>
+</Sort>
+
+<Choice id="pass-left" skills="mandatory-vs-prohibitory regulatory-signs" why="This sign requires all vehicles to pass to the left of it (Traffic Signs Rules, Sch., M5). The handbook calls it Keep Left (p. 72).">
+  On a traffic island in the middle of the road stands this sign. What must you do? <SignArt slug="pass-to-the-left" label="Blue circle, arrow pointing down to the left" size="sm" />
+  <Option correct>Pass to the left of it</Option>
+  <Option because="The arrow points down at the side to pass on. A turn at a junction has its own sign, an arrow that bends.">Turn left at the next junction</Option>
+  <Option because="Blue is an order, not a choice. You pass on the left whether or not anything is coming.">Pass on the left only if traffic is coming</Option>
+</Choice>
+
+<Choice id="min-speed" skills="mandatory-vs-prohibitory" why="A blue circle with a number requires motor vehicles to travel at that speed or faster (Traffic Signs Rules, Sch., M10).">
+  On a long climb you pass a blue circle with 30 in it. What does it tell you?
+  <Option correct>Keep to at least 30 km/h</Option>
+  <Option because="A speed you must not go above comes in a red ring. Blue says what you must do.">Do not go faster than 30 km/h</Option>
+  <Option because="Blue circles are orders, not advice.">30 km/h is the speed advised for the climb</Option>
+</Choice>
+
+<Choice id="road-closed" skills="regulatory-signs mandatory-vs-prohibitory" why="A plain red-ringed circle means the road is closed to all vehicles (Traffic Signs Rules, Sch., P2).">
+  A white circle with a red ring and nothing inside it. What does it mean? <SignArt slug="road-closed" label="A plain red ring" size="sm" />
+  <Option correct>The road is closed to all vehicles</Option>
+  <Option because="An empty circle still has its red ring, and a red ring forbids. Here it forbids every vehicle.">Nothing: the sign has been left empty</Option>
+  <Option because="The end of a restriction has black stripes across it. This is a plain red ring.">All limits and orders end here</Option>
+</Choice>
+
+<Choice id="end-of-limit" skills="regulatory-signs" why="A sign with black stripes across it marks the end of a speed limit or other restriction (Traffic Signs Rules, Sch., P30; handbook, p. 73).">
+  You pass this sign leaving a town. What does it tell you? <SignArt slug="end-of-speed-limit" label="A 40 with black stripes across it" size="sm" />
+  <Option correct>The 40 km/h limit ends here</Option>
+  <Option because="A limit that starts is a red ring with the number. Stripes across mean it ends.">A 40 km/h limit starts here</Option>
+  <Option because="The stripes cancel the 40, not every rule of the road. The general limits still apply.">No speed limit at all from here</Option>
+</Choice>
+
+<TrueFalse id="blue-is-advice" skills="mandatory-vs-prohibitory regulatory-signs" answer="false" because="A blue circle is an order to do something. It binds you as much as a red ring does." why="Both red-ringed and blue circular signs are Class A regulatory signs, and failing to comply with one is an offence (Traffic Signs Rules, r. 24).">
+  A blue circle is only advice. The red ones are the real orders.
+</TrueFalse>
+
+<Choice id="mix-shape" skills="sign-shapes" why="A triangle is a warning (handbook, p. 8).">
+  From its shape alone, what kind of sign is this? <SignArt slug="roundabout-ahead" label="A triangle with arrows in a circle" size="sm" />
+  <Option correct>A warning: something is ahead</Option>
+  <Option because="An order comes on a circle. This is a triangle, point up.">An order: go round</Option>
+  <Option because="Information comes on a rectangle.">Information about the road's name</Option>
+</Choice>
+
+<TrueFalse id="mix-give-way" skills="give-way-sign regulatory-signs" answer="true" because="GIVE WAY is a regulatory sign: if traffic is coming, you stop unless you can go on without danger to it." why="GIVE WAY is a Class A regulatory sign: if traffic is approaching, stop unless it is possible to go on without danger or inconvenience to it (Traffic Signs Rules, Sch., R2).">
+  GIVE WAY is an order, not a warning, even though it is a triangle.
+</TrueFalse>
+
+<Choice id="test-blue" skills="mandatory-vs-prohibitory" why="Blue circular signs require something of all vehicles: go this way, pass this side, keep at least this speed (Traffic Signs Rules, Sch., M1 to M10).">
+  A blue circular sign gives:
+  <Option correct>An order to do something</Option>
+  <Option because="An order not to do something is a red ring.">An order not to do something</Option>
+  <Option because="A warning is a triangle.">A warning</Option>
+  <Option because="Information is a rectangle.">Information</Option>
+</Choice>
+
+Red ring: must not. Blue circle: must. Next: the triangles, and what to do the moment you see one.

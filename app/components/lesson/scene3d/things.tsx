@@ -324,6 +324,7 @@ export function Vehicle3D({
     const m = motion.current;
     const step = follow(m, item.el, ground, item.heading, item.track, dt);
     if (!step) return;
+    holder.visible = inSight(item.el);
     const { model, body } = holder.userData as {
       model: CarModel;
       body: THREE.Group;
@@ -471,6 +472,7 @@ function KitModel({
   useFrame((_, dt) => {
     const at = placeOf(item.el, ground);
     if (!at) return;
+    made.group.visible = inSight(item.el);
     const m = motion.current;
     const step = Math.max(dt, 1 / 240);
     let pace = 0;
@@ -524,6 +526,22 @@ function KitModel({
   });
 
   return <primitive object={made.group} />;
+}
+
+const sightHolders = new WeakMap<Element, Element | null>();
+
+/**
+ * Whether a thing is in sight: an actor the driver cannot see yet is
+ * faded out on the flat (its holder has `data-sight`, `street-scene.tsx`),
+ * and left out here.
+ */
+function inSight(el: Element): boolean {
+  let holder = sightHolders.get(el);
+  if (holder === undefined) {
+    holder = el.closest("[data-sight]");
+    sightHolders.set(el, holder);
+  }
+  return !holder || Number(getComputedStyle(holder).opacity) > 0.5;
 }
 
 // ---- the boda boda ---------------------------------------------------------------
@@ -641,6 +659,7 @@ export function Boda3D({
     const m = motion.current;
     const step = follow(m, item.el, ground, item.heading, undefined, dt);
     if (!step) return;
+    made.group.visible = inSight(item.el);
     made.group.position.set(m.x, 0, m.y);
     made.group.rotation.y = -(m.heading / DEG + 90) * DEG;
     for (const wheel of made.wheels)

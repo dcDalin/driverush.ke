@@ -22,6 +22,7 @@ import {
   type AmberCall,
   type AmberDistance,
   APPROACH_KMH,
+  canStopAtLine,
   type Signal,
 } from "./lights";
 import { type Actor, simulate } from "./sim/drive";
@@ -65,7 +66,7 @@ const CROSS_ROAD = [
 /** Where the cross road's own stop line is (its front stops short of your road). */
 const CROSS_LINE_Y = 40;
 
-function crossMatatu(): Actor {
+function crossMatatu(looks = true): Actor {
   // Its front reaches its line at CROSS_GREEN, at speed.
   const frontAtStart = CROSS_LINE_Y - CROSS_GREEN * MATATU_SPEED * U;
   return {
@@ -76,6 +77,7 @@ function crossMatatu(): Actor {
     speed: MATATU_SPEED,
     cruise: MATATU_SPEED,
     reaction: 0.8,
+    looks,
   };
 }
 
@@ -167,22 +169,31 @@ export function amberRun(distance: AmberDistance, call: AmberCall): LightsRun {
       speed: SPEED,
       cruise: SPEED,
       reaction: REACTION_SECONDS,
-      ...(call === "brake"
-        ? {
-            stops: [
-              {
-                at: lineAt(WAITING),
-                hold: Infinity,
-                after: 0,
-                // Far off, a gentle stop; close, a firm one.
-                rate: distance === "far" ? 2.6 : 5.2,
-              },
-            ],
-          }
-        : {}),
+      ...(call === "brake" && !canStopAtLine(AMBER_AT[distance])
+        ? // Too close to stop at the line: the hardest stop the tyres
+          // give still ends in the junction, across the cross road.
+          { brakeAt: { t: REACTION_SECONDS, decel: 7 } }
+        : call === "brake"
+          ? {
+              stops: [
+                {
+                  at: lineAt(WAITING),
+                  hold: Infinity,
+                  after: 0,
+                  // Far off, a gentle stop; close, a firm one.
+                  rate: distance === "far" ? 2.6 : 5.2,
+                },
+              ],
+            }
+          : {}),
     };
     const seconds = call === "brake" ? 7.5 : 7;
-    const sim = run([you, crossMatatu()], seconds);
+    // Gone on from too close, your car is through the junction seconds
+    // before the matatu's green: its driver has nothing to brake for. (The
+    // model's lead-car rule would read your car crossing 30 m ahead as one
+    // to follow, and brake hard for it.)
+    const clearAhead = call === "go" && !canStopAtLine(AMBER_AT[distance]);
+    const sim = run([you, crossMatatu(!clearAhead)], seconds);
     const crash = sim.crashes[0];
     const hardest = [
       sim.hardest.matatu,
@@ -200,7 +211,8 @@ export function amberRun(distance: AmberDistance, call: AmberCall): LightsRun {
       then: { signal: "red", at: AMBER_SECONDS },
       flag: crash
         ? { text: "Crash", at: crash.t }
-        : call === "go" && (close || hardest)
+        : (call === "go" || !canStopAtLine(AMBER_AT[distance])) &&
+            (close || hardest)
           ? { text: "Near miss", at: close?.t ?? hardest!.t + 0.3 }
           : null,
       front,

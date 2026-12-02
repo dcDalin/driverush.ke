@@ -87,3 +87,17 @@
     );
   }
 }
+
+/* A street scene at dusk (`light: "dusk"`): the picture dimmed and cooled,
+   over the flat drawing and the 3D alike. */
+.street-dusk {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(40 30 80 / 0.55),
+    rgb(10 16 40 / 0.5)
+  );
+  mix-blend-mode: multiply;
+}

@@ -1,0 +1,88 @@
+---
+objective: Turn left and right into a side road on the right line, without cutting the corner, and watch for whoever is on it.
+minutes: 5
+sources:
+  - law: Traffic Rules
+    part: "r. 76"
+  - law: Traffic Rules
+    part: "r. 77"
+  - law: Traffic Rules
+    part: "r. 73(8)"
+  - handbook: 9
+    pages: "38-39"
+  - handbook: 3
+    pages: "12"
+  - law: Traffic Signs Rules
+    part: "Sch. P21"
+confirm:
+  - "The handbook says nothing on how to take a corner; the turning rules taught here are the Traffic Rules' (r. 76 turning left, r. 77 turning right). That oncoming traffic goes first while you cross to turn right is read from r. 73(8): a vehicle driven on its offside of the road gives way to oncoming traffic."
+  - "That a boda boda squeezing up on your left is the risk of a left turn is taken from the handbook's warning (p. 38) that motorcyclists push forward past slowing vehicles, and from lesson 4.3's scene."
+---
+
+<PredictScene id="hook" scene="jo-cut-the-corner" predict>
+  You are turning right into a side road. A boda boda waits at its mouth to come out. How do you take the corner?
+  <Option outcome="cut" because="You turned early and drove into the half of the side road the boda boda was using. It had nowhere to go.">Cut across early, to get off the main road sooner</Option>
+  <Option outcome="square" because="You went on to the middle of the junction, then turned into your own half of the side road, and passed the boda boda with room. Let's see why that works.">Go on to the middle of the junction, then turn</Option>
+</PredictScene>
+
+<Choice id="which-half" skills="turning-right" why="Every vehicle turning right from one road into another drives round the point where the centre lines of the two roads meet (Traffic Rules, r. 77). Then you keep left on the new road.">
+  You cut the corner turning right. Which half of the side road do you end up in?
+  <Option correct because="Yes. Cutting across puts you in the half meant for traffic coming out, nose to nose with it.">The half for traffic coming out of it</Option>
+  <Option because="That is where a proper turn puts you. Cutting the corner lands you short of it, in the other half.">Your own half, on the left</Option>
+  <Option because="The side road has two halves like any two-way road. Cutting across lands you in the wrong one.">The middle, which belongs to nobody</Option>
+</Choice>
+
+**Turning left**: keep close to the left side of both roads. **Turning right**: drive round the point where the two roads' centre lines meet, then keep left in the new road (Traffic Rules, r. 76, r. 77).
+
+<Sort id="left-or-right" skills="turning-left turning-right" bins={["Turning left", "Turning right"]} why="Turning left, keep close to the left side of each road (Traffic Rules, r. 76). Turning right, drive round the point where the centre lines meet (r. 77), and while you are on the right of the road, oncoming traffic goes first (r. 73(8)).">
+  Which turn is each one about? Sort them.
+  <Item bin="Turning left" because="Hugging the left of both roads is the rule for a left turn.">Keep close to the left side of both roads</Item>
+  <Item bin="Turning right" because="Going round the point where the centre lines meet is the rule for a right turn.">Go round the middle point of the junction</Item>
+  <Item bin="Turning right" because="Only a right turn takes you across the other side of the road, where oncoming traffic goes first.">Let oncoming traffic pass before you cross its lane</Item>
+  <Item bin="Turning left" because="A boda squeezing up between you and the kerb is on the side you turn to: you would turn across it.">Check for a boda boda squeezing up on your left</Item>
+</Sort>
+
+<PredictScene id="boda-left" scene="boda-on-your-left" skills="turning-left" why="Motorcyclists often push forward past slowing vehicles. Check the mirrors and the blind spot before you turn, and be ready to change your plan at the last moment (handbook, pp. 38-39).">
+  You are about to turn left into a side road. A boda boda is coming up fast on your left, between you and the kerb. What do you do?
+  <Option outcome="turn" because="You turned across the boda boda's path. It was in your blind spot on the side you turned to.">Turn now: you signalled first</Option>
+  <Option outcome="wait" correct because="You let the boda boda go by on your left, then turned with the kerb clear.">Wait for it to pass, then turn</Option>
+</PredictScene>
+
+<TrueFalse id="swing-out" skills="turning-left" answer="false" because="Swinging right first puts you in the way of traffic behind and beside you, and opens a gap on your left for a boda boda. Keep close to the left." why="Every vehicle turning to the left from one road into another keeps close to the left side of each road (Traffic Rules, r. 76).">
+  Turning left into a narrow side road, you may swing out to the right first to make the turn easier.
+</TrueFalse>
+
+<Order id="msm" skills="turning-left turning-right" why="Before any change of direction, use MSM: the centre mirror, then the door mirror on the side you are turning to, then signal in good time, then turn (handbook, pp. 38-39).">
+  You are about to turn. Put the routine in order.
+  <Step because="Start with the centre mirror: it shows the whole road behind.">Check the centre mirror</Step>
+  <Step because="Then the door mirror on the side you are turning to.">Check the door mirror on that side</Step>
+  <Step because="Signal straight after the mirrors, in good time, so others can react.">Signal</Step>
+  <Step because="The turn itself comes last, once the mirrors and signal are done.">Slow down and turn</Step>
+</Order>
+
+<HazardTap id="tap-walker" scene="jo-walker-in-the-side-road" skills="turning-left" why="Be prepared to change your speed at the very last moment: pedestrians, cyclists and other vehicles can be unpredictable (handbook, p. 39). Someone walking across the mouth of the road you turn into is in your path.">
+  You are turning left into a side road at 25 km/h. Tap the moment you would start to slow down.
+</HazardTap>
+
+<Choice id="no-right" skills="turning-right" why="This sign means right turn prohibited to all vehicles (Traffic Signs Rules, Sch., P21).">
+  You plan to turn right into a side road, and this sign stands at the junction. What does it tell you? <SignArt slug="no-right-turn" label="No right turn sign" />
+  <Option correct because="It forbids the right turn, for every vehicle.">No right turn here, for any vehicle</Option>
+  <Option because="This sign forbids the right turn. The sign that orders you to turn is a different one.">You must turn right here</Option>
+  <Option because="The sign forbids the right turn whatever the traffic is doing.">Turn right only if the road is clear</Option>
+</Choice>
+
+<JunctionScene id="mix-stop" skills="stop-sign look-right-left-right" sign="stop" why="At a STOP sign, stop at the line, look right, left and right again, and go only when the road is clear (handbook, p. 12).">
+  You come out of a side road onto the main road at a STOP sign. The road looks clear both ways. What do you do?
+  <Option outcome="roll" because="STOP means the wheels stop, however clear it looks.">Roll out slowly, since it is clear</Option>
+  <Option outcome="stop" correct because="You stopped, looked right, left and right again, and then went.">Stop, look right, left and right, then go</Option>
+</JunctionScene>
+
+<Choice id="test-right" skills="turning-right" why="Every vehicle turning to the right from one road into another drives round the point of intersection of the centre lines of the two roads (Traffic Rules, r. 77).">
+  When turning right from a main road into a side road, you should:
+  <Option correct>Go round the point where the centre lines meet, then keep left</Option>
+  <Option because="Cutting the corner puts you in the half of the side road meant for traffic coming out.">Cut the corner, so you get off the main road as quickly as you can</Option>
+  <Option because="Keeping close to the left edge is the rule for turning left, not right.">Keep close to the left edge of the main road until the moment you turn</Option>
+  <Option because="The horn does not give you the right of way across oncoming traffic.">Hoot to warn oncoming traffic, then turn across in front of it</Option>
+</Choice>
+
+Left: hug the left. Right: round the middle, never across the corner. Next: the same idea on a real roundabout at rush hour.

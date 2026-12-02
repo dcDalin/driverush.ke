@@ -1,0 +1,84 @@
+---
+objective: Pick the right lane for your exit, give way to traffic already on the roundabout, and stay in your lane until you are well clear.
+minutes: 5
+sources:
+  - handbook: 3
+    pages: "9-13"
+  - law: Traffic Rules
+    part: "r. 75"
+  - law: Traffic Rules
+    part: "r. 78A"
+confirm:
+  - "That the board's lane options (handbook, p. 13) are how you choose a lane on a real roundabout with no arrows is taken from p. 9 (the board is a simplified copy of the roads of Kenyan towns) and p. 13 (lane options on a road approaching a roundabout). Where lanes carry arrows, the law says the arrows decide (Traffic Rules, r. 78A(3)(a))."
+---
+
+<Choice id="hook" predict>
+  Evening rush at a big roundabout in town. The road in has three lanes, and you want to turn right. Which lane do you come in on?
+  <Option because="Lane 1, on the left, takes the early exits: straight or left. Hold that thought.">Lane 1, on the left</Option>
+  <Option because="Lane 2 only goes straight. Hold that thought.">Lane 2, in the middle</Option>
+  <Option because="Good guess. Let's see what else lane 3 may do.">Lane 3, on the right</Option>
+</Choice>
+
+<BoardLanes id="lane-3" lanes={3} lane={3} skills="roundabout-real" why="On a three-lane road, lane 3 has five options, right among them; lanes 1 and 2 go straight, and lane 1 also left (handbook, p. 13).">
+  A three-lane road in. You are in lane 3, nearest the island. Tap every way out it may take.
+</BoardLanes>
+
+Go round **clockwise**. **Give way to traffic already on the roundabout**; enter only if you won't have to stop there. On it: **no stopping, changing lanes, overtaking, parking or waiting** (handbook, p. 11; Traffic Rules, r. 75, r. 78A).
+
+<Choice id="who-first" skills="roundabout-give-way" why="A driver about to enter a roundabout gives way to any vehicle already in it, and stops if necessary (Traffic Rules, r. 78A(1)).">
+  You reach the give-way line of a roundabout. A matatu is already on it, coming round from your right. What do you do?
+  <Option correct because="It is already on the roundabout, so it goes first. You go in after it.">Wait for it to pass, then go in</Option>
+  <Option because="Being on the left does not give you priority here. Traffic already on the roundabout goes first.">Go: you are on its left, so you have the right of way</Option>
+  <Option because="The horn does not give you the right of way. The matatu is already on the roundabout.">Hoot and go in ahead of it</Option>
+</Choice>
+
+<TrueFalse id="jammed" skills="roundabout-give-way roundabout-rules" answer="false" because="You may go in only if you will not be forced to stop on it. Wait at the line until there is room." why="No one may drive into a roundabout unless it is reasonable to suppose they will not be forced to stop in it by traffic already there (Traffic Rules, r. 78A(2)). There is no waiting on a roundabout (handbook, p. 11).">
+  The roundabout is jammed. You may drive onto it and wait there for a gap to open.
+</TrueFalse>
+
+<Sort id="on-it" skills="roundabout-rules" bins={["Never on a roundabout", "What you do"]} why="Roundabout rules: no stopping, no changing lanes, no parking, no overtaking, no waiting. Keep left and move clockwise (handbook, p. 11).">
+  You are on the roundabout. Sort each one.
+  <Item bin="Never on a roundabout" because="No stopping on a roundabout, not even for a quick drop-off.">Stopping to let a passenger out</Item>
+  <Item bin="Never on a roundabout" because="Changing lanes on the roundabout is one of the common mistakes the handbook names.">Moving across a lane halfway round</Item>
+  <Item bin="Never on a roundabout" because="No overtaking on a roundabout, however slow the lorry is.">Overtaking a slow lorry</Item>
+  <Item bin="What you do" because="That is the whole job: the lane you came in on takes you to your exit.">Keeping your lane until your exit</Item>
+  <Item bin="What you do" because="Kenya keeps left, so traffic goes round clockwise.">Going round clockwise</Item>
+</Sort>
+
+<Choice id="arrows" skills="roundabout-real" why="Where the lanes into a roundabout carry arrows, you may go only in a direction your lane's arrow allows (Traffic Rules, r. 78A(3)(a)).">
+  You want to turn right, but the arrow painted in your lane points only straight ahead, and the lane beside you is full. What do you do?
+  <Option correct because="The arrow in your lane decides. Go straight, and find another way round.">Go straight on, as the arrow says, and find another way</Option>
+  <Option because="The arrow is a rule, not a suggestion. Turning right from a straight-only lane cuts across the lane beside you.">Turn right from your lane anyway, carefully</Option>
+  <Option because="You may not change lanes on the roundabout. Pick your lane before you go in.">Go in, then move across to the right lane</Option>
+</Choice>
+
+<FillBlank id="after-exit" skills="roundabout-real" why="Where lanes into a roundabout carry arrows, no driver may cross from one lane into another on the roundabout or within twenty-five metres after leaving it (Traffic Rules, r. 78A(3)(b)).">
+  Where the lanes in are marked with arrows, you may not change lanes on the roundabout, or within <Blank /> after you leave it.
+  <Chip correct>25 m</Chip>
+  <Chip because="Five metres is barely a car length. The law says twenty-five.">5 m</Chip>
+  <Chip because="The law sets twenty-five metres, not a hundred.">100 m</Chip>
+</FillBlank>
+
+<Choice id="sign" skills="roundabout-rules" columns why="This warning sign means roundabout ahead (Traffic Signs Rules, Sch., W30). A triangle warns (handbook, p. 8).">
+  Which sign warns you that a roundabout is ahead?
+  <Option correct because="That is the roundabout ahead warning: slow down and pick your lane."><SignArt slug="roundabout-ahead" label="Roundabout ahead" /></Option>
+  <Option because="That one warns of a road junction, not a roundabout."><SignArt slug="road-junction-ahead" label="Road junction ahead" /></Option>
+  <Option because="That one warns of traffic lights ahead."><SignArt slug="traffic-light-signals-ahead" label="Traffic light signals ahead" /></Option>
+</Choice>
+
+<Choice id="mix-back" skills="four-lane-options" why="On a four-lane road, only lane 4 may come back the way it came (180°) (handbook, p. 13).">
+  On a four-lane road into a roundabout, which lane do you need to come back the way you came?
+  <Option correct because="Beside the island, lane 4 is the one that may go round to 180°.">Lane 4</Option>
+  <Option because="Lane 3 goes straight or right on a four-lane road.">Lane 3</Option>
+  <Option because="The outside lane takes the first exits, never the way back.">Lane 1</Option>
+</Choice>
+
+<Choice id="test-clockwise" skills="roundabout-rules" why="Keep left and move clockwise on a roundabout (handbook, p. 11; Traffic Rules, r. 75).">
+  Traffic on a roundabout in Kenya moves:
+  <Option correct>Clockwise, keeping the island on the right</Option>
+  <Option because="Anticlockwise is for countries that drive on the right. Kenya keeps left.">Anticlockwise, keeping the island on the left</Option>
+  <Option because="Everyone goes the same way round, whatever their exit.">Either way, depending on the exit</Option>
+  <Option because="Lanes are kept, not picked on the way round.">In whichever lane is free at the time</Option>
+</Choice>
+
+Pick your lane before the line, give way to those already on it, and keep that lane until you are clear. Next: overtaking, and the places you never do it.

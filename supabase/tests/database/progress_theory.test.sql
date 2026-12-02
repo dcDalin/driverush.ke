@@ -147,7 +147,8 @@ select is((select box::int from public.learner_skill_progress
   'and each skill''s box');
 
 -- ── Road tests ──────────────────────────────────────────────────────────
-select is((select count(*)::int from public.catalog_levels where kind = 'road_test'), 2,
+select is((select count(*)::int from public.catalog_levels where kind = 'road_test'),
+  (select count(distinct unit_id)::int from public.catalog_levels where course_id = 'theory' and kind <> 'road_test' and retired_at is null),
   'each chapter ends in its road test');
 select pg_temp.send(pg_temp.w('learner_a1'), jsonb_build_array(
   pg_temp.ev('level_completed', now() - interval '2 minutes',
@@ -159,7 +160,8 @@ select is((select track_id from public.learner_level_progress
   'a road test passed lands on the own track, even where the phone named a school track');
 select is((select road_tests_passed from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))), 1,
   'it counts as passed on the summary');
-select is((select road_tests_total from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))), 2,
+select is((select road_tests_total from public.learner_track_summary where track_id = pg_temp.own(pg_temp.w('learner_a1'))),
+  (select count(*)::int from public.catalog_levels where kind = 'road_test'),
   'out of the course''s road tests');
 create temp table bad_rt as select pg_temp.send(pg_temp.w('learner_free'), jsonb_build_array(
   pg_temp.ev('level_completed', now(), '{"level": "road-test-speed-and-space", "payload": {"kind": "road_test", "right": 500, "total": 7}}'))) as r;
@@ -178,7 +180,8 @@ select is(tests.value_as(pg_temp.w('owner_a'), format(
   'the school sees its student''s theory lessons finished');
 select is(tests.value_as(pg_temp.w('owner_a'), format(
   $$select jsonb_array_length(public.school_student_detail(%L, %L) -> 'theory' -> 'chapters')::text$$,
-  pg_temp.w('school_a'), pg_temp.w('link_a1'))), '2',
+  pg_temp.w('school_a'), pg_temp.w('link_a1'))),
+  (select count(*)::text from public.catalog_levels where kind = 'road_test'),
   'and each chapter''s lessons on the student''s page');
 select is(tests.value_as(pg_temp.w('owner_a'), format(
   $$select public.school_student_detail(%L, %L) -> 'theory' -> 'chapters' -> 0 -> 'road_test' ->> 'passed'$$,

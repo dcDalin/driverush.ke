@@ -313,6 +313,12 @@ function Explore({ children }: { children?: React.ReactNode }) {
   const scenery = React.useRef<SVGGElement>(null);
   const frame = React.useRef(0);
   const { active, result, complete, setFooter, save } = block;
+  // The latest state, for the count and the slider (saved outside the
+  // setter: saving updates the lesson, never allowed while rendering).
+  const latestS = React.useRef(s);
+  React.useLayoutEffect(() => {
+    latestS.current = s;
+  });
   const done = s.counted.length >= 3;
 
   React.useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -343,16 +349,16 @@ function Explore({ children }: { children?: React.ReactNode }) {
       }
       setCount(null);
       setShown(gap);
-      setS((prev) => {
-        const next = {
-          ...prev,
-          counted: prev.counted.includes(gap)
-            ? prev.counted
-            : [...prev.counted, gap],
-        };
-        save(next);
-        return next;
-      });
+      const prev = latestS.current;
+      const next = {
+        ...prev,
+        counted: prev.counted.includes(gap)
+          ? prev.counted
+          : [...prev.counted, gap],
+      };
+      latestS.current = next;
+      setS(next);
+      save(next);
     };
     frame.current = requestAnimationFrame(tick);
   };
@@ -527,11 +533,10 @@ function Explore({ children }: { children?: React.ReactNode }) {
               `translate(${POST_FROM} 0)`,
             );
             scenery.current?.removeAttribute("transform");
-            setS((prev) => {
-              const next = { ...prev, gap: v };
-              save(next);
-              return next;
-            });
+            const next = { ...latestS.current, gap: v };
+            latestS.current = next;
+            setS(next);
+            save(next);
           }}
         />
       </div>

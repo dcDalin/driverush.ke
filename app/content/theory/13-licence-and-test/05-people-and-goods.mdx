@@ -1,0 +1,93 @@
+---
+objective: Carry people and goods within the rules, know hazardous materials and driving hours, and treat every road user with courtesy.
+minutes: 5
+sources:
+  - handbook: 16
+    pages: "58"
+  - handbook: 17
+    pages: "59-60"
+  - handbook: 19
+    pages: "66-67"
+  - handbook: 20
+    pages: "68-70"
+  - handbook: 4
+    pages: "18"
+  - law: Traffic Act
+    part: "s. 66A"
+---
+
+<Choice id="hook" predict>
+  Your uncle wants a lift to Machakos: five people, a goat, and a gas cylinder for his kitchen. What is the thing to think about?
+  <Option because="Five passengers is within Class B's limit of seven.">Too many people</Option>
+  <Option because="Yes. Cooking gas is one of the 9 classes of hazardous materials. Let's see what that means.">The gas cylinder is a hazardous material</Option>
+  <Option because="There is one: the gas. Let's see why.">Nothing at all</Option>
+</Choice>
+
+**Hazardous materials** can harm people, property or the environment: they may be **flammable, corrosive, reactive or toxic**. There are **9 classes**, from explosives and gases to corrosives. Carrying them as a job needs the right licence.
+
+<Sort id="hazardous" skills="hazmat" bins={["Hazardous material", "Ordinary load"]} why="The 9 classes include explosives, gases, flammable liquids and solids, oxidising, toxic and infectious substances, radioactive material, corrosives and miscellaneous dangerous goods (handbook, p. 59).">
+  Hazardous or ordinary? Sort each load.
+  <Item bin="Hazardous material" because="Petrol is a flammable liquid.">Drums of petrol</Item>
+  <Item bin="Hazardous material" because="Cooking gas is in the gases class.">An LPG gas cylinder</Item>
+  <Item bin="Hazardous material" because="Battery acid is a corrosive.">Car battery acid</Item>
+  <Item bin="Hazardous material" because="Fireworks are explosives, class 1.">A box of fireworks</Item>
+  <Item bin="Ordinary load" because="Grain is in none of the 9 classes.">Sacks of maize</Item>
+  <Item bin="Ordinary load" because="Bottled drinks are an ordinary load.">Crates of soda</Item>
+</Sort>
+
+<Choice id="corrosive" skills="hazmat" why="Flammable: burns easily. Corrosive: rusts or decomposes. Reactive: can explode. Toxic: poisonous (handbook, p. 59).">
+  A drum is marked "corrosive". What does that mean?
+  <Option correct because="Corrosive things rust or eat away what they touch.">It rusts or eats away what it touches</Option>
+  <Option because="That is flammable.">It catches fire and burns easily</Option>
+  <Option because="That is reactive.">It can react and explode</Option>
+  <Option because="That is toxic.">It is poisonous to breathe or swallow</Option>
+</Choice>
+
+<Choice id="petrol-job" skills="hazmat" why="Do not handle hazardous material unless you have the appropriate licence. KEBS, NEMA and NTSA coordinate licensing for transporting hazardous goods (handbook, p. 60).">
+  A friend offers you KSh 5,000 to deliver drums of petrol to his shop in your pick-up. What does the handbook say?
+  <Option correct because="Carrying hazardous goods needs its own licence, and the right equipment.">Don't, unless you hold the licence to carry hazardous goods</Option>
+  <Option because="A closed drum is still a hazardous load. The licence is what matters.">Fine, as long as the drums are closed</Option>
+  <Option because="A Class B licence says nothing about hazardous goods. They need their own licence.">Fine: a pick-up is a light vehicle, so Class B covers it</Option>
+</Choice>
+
+<Choice id="hours" skills="driving-hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)).">
+  A matatu driver starts at 5 am. By law, how long may he drive in any 24 hours?
+  <Option correct because="8 hours in total, in any 24 hours.">8 hours in total</Option>
+  <Option because="The law sets 8 hours, not 12.">12 hours in total</Option>
+  <Option because="There is a limit for PSV and commercial drivers: 8 hours in 24.">As long as he feels awake</Option>
+</Choice>
+
+<TrueFalse id="force-hours" skills="driving-hours" answer="true" because="Forcing a PSV driver past the legal hours is illegal, as well as driving past them." why="It is illegal to force a PSV driver to drive beyond the legal hours (handbook, p. 67; Traffic Act, s. 66A).">
+  It is illegal for a matatu owner to make a driver drive beyond the legal hours.
+</TrueFalse>
+
+<Choice id="courtesy" skills="customer-care" why="Communication has three elements: patience, attitude and language. Courtesy is all three together (handbook, p. 68).">
+  The handbook says courtesy is three things together. Which three?
+  <Option correct because="Patience, attitude and language, together.">Patience, attitude and language</Option>
+  <Option because="Those make a confident driver, not a courteous one.">Speed, skill and confidence</Option>
+  <Option because="Hooting and flashing are signals, and often the opposite of courtesy.">Hooting, waving and flashing lights</Option>
+</Choice>
+
+<Choice id="insult" skills="customer-care" why="Take responsibility, do not take the law into your own hands, and report to the police (handbook, p. 69).">
+  A passenger shouts at you over the fare. What does the handbook say?
+  <Option correct because="Stay courteous, and leave the law to the police.">Stay calm and courteous; report him if needed</Option>
+  <Option because="Leaving someone on a highway is taking the law into your own hands, and puts them in danger.">Stop and make him get out on the highway</Option>
+  <Option because="Shouting back ends courtesy and helps nobody.">Shout back so he knows who is in charge</Option>
+</Choice>
+
+<Choice id="mix-seven" skills="licence-classes carrying-goods" why="A Class B light vehicle may carry not more than seven passengers. Do not carry more than the legally allowed number of passengers or weight of goods (handbook, p. 18).">
+  How many passengers may a Class B vehicle carry?
+  <Option correct because="Up to 7, plus the driver.">Up to 7</Option>
+  <Option because="14 is a matatu, beyond Class B.">Up to 14</Option>
+  <Option because="The limit is set by law, not by how many fit.">As many as can fit safely</Option>
+</Choice>
+
+<Choice id="test-psv-hours" skills="driving-hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)).">
+  A PSV driver may drive at most:
+  <Option correct>8 hours in any 24 hours</Option>
+  <Option because="The limit is 8 hours, not 10.">10 hours in any 24 hours</Option>
+  <Option because="The limit counts any 24 hours, not just daylight.">From sunrise to sunset</Option>
+  <Option because="There is a legal limit: 8 hours in 24.">No limit, if he takes breaks</Option>
+</Choice>
+
+Know your load, know your hours, keep your manners. Next: test day, and the questions the examiner asks.

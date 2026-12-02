@@ -1,0 +1,94 @@
+---
+objective: Overtake only on the right, with a clear view and room to get back, never where the law forbids it, and let others overtake you.
+minutes: 5
+sources:
+  - law: Traffic Rules
+    part: "r. 73"
+  - law: Traffic Rules
+    part: "r. 74"
+  - law: Traffic Rules
+    part: "r. 2"
+  - law: Traffic Signs Rules
+    part: "r. 16"
+  - law: Traffic Signs Rules
+    part: "Sch. P23"
+  - handbook: 3
+    pages: "10"
+confirm:
+  - "The blueprint's never-list also named pedestrian crossings; neither the handbook nor the Traffic Rules (r. 73(5)) say so, so it is left out until a source is found."
+---
+
+<OvertakeScene id="hook" line="yellow-broken" oncoming predict>
+  A slow lorry ahead and a broken line. From your seat, the lorry hides the road beyond it. Do you pass?
+  <Option outcome="overtake" because="A matatu was coming, hidden by the lorry. A broken line lets you pass only when you can see it is clear.">Pass now: the line is broken</Option>
+  <Option outcome="wait" because="You stayed back, and the matatu the lorry hid went by. Let's see what the law asks before you pull out.">Stay behind until you can see the road is clear</Option>
+</OvertakeScene>
+
+<Choice id="see-what" skills="overtaking" why="Do not overtake unless you have a clear view of the road ahead, clear for enough distance to get back to your side before you meet traffic coming the other way (Traffic Rules, r. 73(4)).">
+  Before you pull out to pass, how much clear road must you see?
+  <Option correct because="All the way past it and back to your side, before anything coming could reach you.">Enough to pass and get back before anything coming reaches you</Option>
+  <Option because="Getting alongside is the easy half. You also need room to get back in.">Enough to pull out and get alongside the vehicle you are passing</Option>
+  <Option because="Speed does not make up for road you cannot see.">Any amount, as long as your car is fast enough to get by</Option>
+</Choice>
+
+**Overtake on the right**, with a clear view and room to get back before anything coming reaches you. **Never** on a bend, at a junction, over the brow of a hill or on a hump-backed bridge (Traffic Rules, r. 73).
+
+<Sort id="never-or-may" skills="overtaking" bins={["Never overtake", "May overtake if clear"]} why="No vehicle overtakes when rounding a corner, where roads intersect or fork, over the brow of a hill or a hump-backed bridge, or where the driver cannot see far enough ahead (Traffic Rules, r. 73(5)). A continuous yellow line is kept on your right: no crossing it (Traffic Signs Rules, r. 16).">
+  A slow tractor is ahead. Never, or may you overtake if the road is clear?
+  <Item bin="Never overtake" because="Rounding a bend, you cannot see what is coming.">Going round a bend</Item>
+  <Item bin="Never overtake" because="Where roads meet or fork, someone may turn across you.">At a junction where a side road joins</Item>
+  <Item bin="Never overtake" because="Over the brow of a hill you cannot see what is coming up the other side.">Near the top of a hill</Item>
+  <Item bin="Never overtake" because="A continuous yellow line stays on your right. You may not cross it.">Beside a continuous yellow line</Item>
+  <Item bin="May overtake if clear" because="Straight, broken line, a long clear view: the law lets you, if it is clear.">A straight road, broken line, clear far ahead</Item>
+</Sort>
+
+<Choice id="which-side" skills="overtaking" why="Every vehicle overtaking other traffic keeps to the right of it (Traffic Rules, r. 73(2)). Passing on the left is allowed only on a road divided into three or more lanes by islands, bollards or markings (r. 73(9)).">
+  On a two-way road, a slow pickup is ahead of you. On which side do you overtake it?
+  <Option correct because="Kenya keeps left, so you pass on the right, then come back to the left.">On its right</Option>
+  <Option because="Passing on the left, along the verge, is not allowed on a two-way road.">On its left, along the verge</Option>
+  <Option because="The side is set by the law, not by the gap.">Whichever side has more room</Option>
+</Choice>
+
+<Choice id="no-overtaking" skills="overtaking" why="This sign means no overtaking: overtaking of any four-wheeled motor vehicle by any other four-wheeled motor vehicle is prohibited (Traffic Signs Rules, Sch., P23).">
+  What does this sign mean? <SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="No overtaking sign" />
+  <Option correct because="No four-wheeled vehicle may overtake another one past this sign.">No overtaking of four-wheeled vehicles</Option>
+  <Option because="This one is for everyone in a four-wheeled vehicle, not just lorries.">No overtaking by lorries only</Option>
+  <Option because="A sign that warns of two-way traffic is a triangle. This one forbids.">Two-way traffic on the road ahead</Option>
+</Choice>
+
+<PredictScene id="overtaken" scene="jo-being-overtaken" skills="being-overtaken" why="A vehicle being overtaken keeps as close to the left as possible (Traffic Rules, r. 73(1)), and lets the other vehicle overtake (r. 74).">
+  A matatu has pulled out to overtake you, and a car is coming the other way. What do you do?
+  <Option outcome="ease" correct because="You eased off, and the matatu got back in ahead of you with room to spare.">Ease off and keep left, so it can get back in</Option>
+  <Option outcome="speed" because="You sped up, so the matatu had nowhere to go but into you. Its mistake became your crash.">Speed up: it should not be overtaking here</Option>
+</PredictScene>
+
+<TrueFalse id="keep-left" skills="being-overtaken" answer="true" because="Keep as close to the left as you safely can, and hold your speed or ease off, so they get past quickly." why="Every vehicle meeting or being overtaken by other traffic is kept as close to the left of the road as possible (Traffic Rules, r. 73(1)).">
+  When another vehicle overtakes you, you keep as close to the left as you safely can.
+</TrueFalse>
+
+<ExaminerAsks id="define" skills="overtaking" answer="Passing, or trying to pass, another vehicle going the same way as you." why="Overtaking means passing or attempting to pass any other vehicle going in the same direction (Traffic Rules, r. 2).">
+  The examiner asks: what does overtaking mean?
+</ExaminerAsks>
+
+<Choice id="mix-line" skills="centre-line" columns why="A yellow broken line means you can overtake if the road is clear; a continuous one means stick to your side (handbook, p. 10).">
+  Which line down the middle of a two-way road lets you overtake, if the road is clear?
+  <Option correct because="Broken yellow: you may pass, if the road is clear."><LineArt kind="yellow-broken" /></Option>
+  <Option because="Continuous yellow: stick to your side, however clear it looks."><LineArt kind="yellow-continuous" /></Option>
+</Choice>
+
+<Choice id="cows" skills="overtaking" why="Animals being led may be passed or overtaken on whichever side is the safer (Traffic Rules, r. 73(3)).">
+  A herder leads three cows along the edge of a murram road, on your side. How do you pass them?
+  <Option correct because="With animals being led, the law lets you take the safer side. Slow down and give them room.">Slowly, on whichever side is safer</Option>
+  <Option because="With led animals the law lets you choose the safer side. The horn warns others you are there; it does not clear the road.">Only on the right, hooting so they move over</Option>
+  <Option because="Rushing past leaves you no time if one steps out. Slow down and give them room.">Quickly, before they wander into the road</Option>
+</Choice>
+
+<Choice id="test-never" skills="overtaking" why="No vehicle overtakes other traffic when rounding a corner, where roads intersect or fork, over the brow of a hill or a hump-backed bridge (Traffic Rules, r. 73(5)).">
+  You must not overtake:
+  <Option correct>When rounding a corner or bend</Option>
+  <Option because="That is where overtaking is allowed: straight, broken line, a clear view.">On a straight road with a broken line and a clear view</Option>
+  <Option because="Passing a slower vehicle is what overtaking is for, where it is safe.">When the vehicle ahead is going slower than you</Option>
+  <Option because="You may pass a cyclist where it is safe, giving them room.">When the vehicle ahead is a bicycle</Option>
+</Choice>
+
+Pass on the right, only when you can see it is clear, and never where the road hides what is coming. Next: bends and hills, the places that hide it best.

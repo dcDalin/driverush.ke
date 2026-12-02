@@ -1,0 +1,87 @@
+---
+objective: Reverse slowly and only as far as you need, steer the back where you want it, and know a U-turn from a J-turn and when each is allowed.
+minutes: 5
+sources:
+  - handbook: 8
+    pages: "36-37"
+  - law: Traffic Rules
+    part: "r. 79"
+  - law: Traffic Signs Rules
+    part: "Sch. P22"
+  - handbook: 3
+    pages: "12"
+---
+
+<Choice id="hook" predict>
+  A narrow road in Kitengela. You have just missed your turning, 200 m back. What do you do?
+  <Option because="Hold that thought. Reversing that far on a road is something the law limits.">Reverse back to it along the road</Option>
+  <Option because="Good instinct. Let's see what makes a place safe to turn round.">Drive on, and turn round where it is safe</Option>
+  <Option because="Hold that thought. Turning round where others cannot see you coming is the risk.">Turn round right here, on the bend</Option>
+</Choice>
+
+<Choice id="rear-left" skills="reversing" why="To steer the car in reverse, turn the wheel in the direction you want the rear of the car to go: right turns the back to the right, left turns it to the left (handbook, p. 37).">
+  You are reversing and want the back of the car to go left. Which way do you turn the wheel?
+  <Option correct because="In reverse, the back follows the wheel: turn left, the back goes left.">To the left</Option>
+  <Option because="It feels backwards, but it is not: in reverse the back of the car goes the way you turn.">To the right</Option>
+  <Option because="Straight keeps the back going straight.">Keep it straight</Option>
+</Choice>
+
+Reverse **slowly**, using the mirrors and turning your head to see past the head restraint. Turn the wheel **the way you want the back to go**, and never reverse further than you need (handbook, p. 37; Traffic Rules, r. 79).
+
+<FillBlank id="rear-right" skills="reversing" why="Turning the wheel to the right steers the back of the car to the right (handbook, p. 37).">
+  To make the back of the car go right while you reverse, turn the wheel to the <Blank />.
+  <Chip correct>right</Chip>
+  <Chip because="Left would swing the back to the left.">left</Chip>
+  <Chip because="Straight keeps the back going straight.">middle</Chip>
+</FillBlank>
+
+<Sort id="j-or-u" skills="u-turn" bins={["U-turn", "J-turn"]} why="A U-turn: a car driving forwards turns 180° and goes the opposite way; check no sign forbids it and that you can see well both ways. A J-turn: a car reversing turns 180° and drives on forwards in the same direction of travel; only for confident, experienced drivers (handbook, p. 36).">
+  Which turn is it? Sort each one.
+  <Item bin="U-turn" because="Forwards all the way round, then off the other way: a U-turn.">Driving forwards, you turn round and go back the way you came</Item>
+  <Item bin="J-turn" because="Starting in reverse and swinging round to face forwards is a J-turn.">Reversing, you swing round and drive off forwards</Item>
+  <Item bin="J-turn" because="The handbook keeps the J-turn for confident, experienced drivers.">For confident, experienced drivers only</Item>
+  <Item bin="U-turn" because="Before a U-turn, check that no sign forbids it.">First check that no sign forbids it</Item>
+</Sort>
+
+<Choice id="no-u" skills="u-turn" why="This sign means about turn (U-turn) prohibited to all vehicles (Traffic Signs Rules, Sch., P22). Before a U-turn, check there is no sign saying you should not (handbook, p. 36).">
+  What may you not do past this sign? <SignArt slug="no-u-turn" label="No U-turn sign" />
+  <Option correct because="It forbids turning round, for every vehicle.">Turn round to go back the way you came</Option>
+  <Option because="It is about turning round, not turning right.">Turn right into a side road</Option>
+  <Option because="It is about turning round, not overtaking.">Overtake the car in front</Option>
+</Choice>
+
+<Choice id="where-u" skills="u-turn" why="To make a U-turn safely, you must be able to see well both ways, and no sign may forbid it (handbook, p. 36).">
+  Where is a U-turn safe to make?
+  <Option correct because="You can see well both ways, and so can everyone else.">A straight stretch, a clear view both ways, no sign against it</Option>
+  <Option because="On a bend, traffic comes on you before either of you can see.">Just round a bend, where the road is quiet and empty</Option>
+  <Option because="Near the top of a hill you cannot see what comes over it.">Near the top of a hill, where the road is nice and wide</Option>
+</Choice>
+
+<TrueFalse id="far-back" skills="reversing" answer="false" because="The law lets you reverse only as far as you need for safety or reasonable convenience. Drive on and turn round where it is safe." why="No one may make a motor vehicle travel backwards for a greater distance or time than needed for the safety or reasonable convenience of the occupants or of other traffic (Traffic Rules, r. 79).">
+  You may reverse 200 m along a busy road to get back to a turning you missed.
+</TrueFalse>
+
+<ExaminerAsks id="j-turn" skills="u-turn" answer="A J-turn is when a reversing vehicle turns 180° and carries on facing forward, in the same direction of travel. It is only for confident, experienced drivers." why="A J-turn is a driving manoeuvre in which a reversing vehicle turns 180 degrees and continues, facing forward, without changing direction of travel (handbook, p. 36).">
+  The examiner asks: what is a J-turn?
+</ExaminerAsks>
+
+<TrueFalse id="mix-bend" skills="bends" answer="true" because="Change down before the bend, while you are still straight, not halfway round." why="As you approach the bend, slow down and select a lower gear; do not brake as you steer round it (handbook, p. 37).">
+  You change to a lower gear before a bend, not in the middle of it.
+</TrueFalse>
+
+<Choice id="mix-angle" skills="reversing" why="In the board's angle parking you drive in forwards and leave in reverse; in flush parking you reverse in and drive out forwards (handbook, p. 12).">
+  On the model town board, how do you leave an angle parking bay?
+  <Option correct because="Angle parking: drive in forwards, leave in reverse.">In reverse</Option>
+  <Option because="Driving out forwards is how you leave flush parking, which you reversed into.">Forwards</Option>
+  <Option because="There is no turning round inside a parking bay.">With a U-turn inside the bay</Option>
+</Choice>
+
+<Choice id="test-rear" skills="reversing" why="To steer the car in reverse, turn the wheel in the direction you want the rear of the car to go (handbook, p. 37).">
+  When reversing, to make the rear of the car go left you turn the steering wheel:
+  <Option correct>To the left</Option>
+  <Option because="Right turns the back to the right.">To the right</Option>
+  <Option because="There is no switch-over: the back goes the way you turn from the start.">Straight first, then to the right</Option>
+  <Option because="It works the same in every car: the rear goes the way you turn.">It depends on the car</Option>
+</Choice>
+
+Back slowly, not far, wheel the way the back should go. Next: railway crossings, and leaving the car on a slope.

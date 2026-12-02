@@ -1,0 +1,120 @@
+---
+objective: The chapter's road test, in questions of its own on turns, roundabouts, overtaking, bends, hills, reversing, level crossings and parking.
+minutes: 7
+sources:
+  - law: Traffic Rules
+    part: "r. 73"
+  - law: Traffic Rules
+    part: "r. 76"
+  - law: Traffic Rules
+    part: "r. 77"
+  - law: Traffic Rules
+    part: "r. 78A"
+  - law: Traffic Rules
+    part: "r. 79"
+  - law: Traffic Signs Rules
+    part: "Sch. W34, W35"
+  - law: Traffic Act
+    part: "s. 66"
+  - handbook: 3
+    pages: "11-13"
+  - handbook: 8
+    pages: "36-37"
+confirm:
+  - "Turning the wheels towards the kerb facing downhill is general practice with no source yet (see lesson 7.6's confirm), so the parking question does not ask it."
+---
+
+<PredictScene id="rt-cut" scene="jo-cut-the-corner" skills="turning-right" why="Every vehicle turning right from one road into another drives round the point where the centre lines of the two roads meet (Traffic Rules, r. 77).">
+  A boda boda waits to come out of the side road you are turning right into. Which line takes you in?
+  <Option outcome="square" correct because="Round the middle of the junction and into your own half: the boda boda had its side, you had yours.">On to the middle of the junction, then into the left half of the side road</Option>
+  <Option outcome="cut" because="Cutting across put you in the boda boda's half of the side road, nose to nose with it.">Straight across the corner, the shortest way in</Option>
+</PredictScene>
+
+<TrueFalse id="rt-left-close" skills="turning-left" answer="true" because="Keep close to the left of the road you leave and of the road you join." why="Every vehicle turning to the left from one road into another keeps close to the left side of each such road (Traffic Rules, r. 76).">
+  When you turn left from one road into another, you keep close to the left side of both roads.
+</TrueFalse>
+
+<Choice id="rt-cross-oncoming" skills="turning-right" why="A vehicle driven on its offside of the road gives way to oncoming traffic (Traffic Rules, r. 73(8)). Turning right, you cross the other side of the road.">
+  You wait in the middle of the road to turn right. A car is coming towards you. What do you do?
+  <Option correct because="While you cross its side of the road, it goes first.">Let it pass, then turn</Option>
+  <Option because="Signalling tells others what you plan. It does not give you the right of way.">Turn: your indicator has been on for a while</Option>
+  <Option because="Flashing your lights gives you no right of way over oncoming traffic.">Flash your lights, then turn in front of it</Option>
+</Choice>
+
+<BoardLanes id="rt-lane-1" lanes={3} lane={1} skills="roundabout-real" why="On a three-lane road approaching a roundabout, lane 1 goes straight (0°) or turns left (90°) (handbook, p. 13).">
+  A three-lane road into a roundabout. Tap every way out the left lane, lane 1, may take.
+</BoardLanes>
+
+<Choice id="rt-give-way" skills="roundabout-give-way" why="A driver about to enter a roundabout gives way to any vehicle already in it and stops if necessary (Traffic Rules, r. 78A(1)).">
+  At a roundabout, who goes first?
+  <Option correct because="Those already going round have the right of way. You wait for a gap.">Traffic already on the roundabout</Option>
+  <Option because="Entering traffic waits for a gap. It does not push in.">Traffic coming onto the roundabout</Option>
+  <Option because="Size gives no right of way on a roundabout.">The biggest vehicle</Option>
+</Choice>
+
+<Sort id="rt-roundabout-never" skills="roundabout-rules" bins={["Not allowed", "Allowed"]} why="On a roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting; keep left and go clockwise (handbook, p. 11).">
+  On a roundabout. Allowed or not?
+  <Item bin="Not allowed" because="No waiting on a roundabout, even for a friend.">Waiting for a friend who is walking over</Item>
+  <Item bin="Not allowed" because="No overtaking on a roundabout.">Passing a slow matatu on its left</Item>
+  <Item bin="Allowed" because="Holding your lane all the way to your exit is the rule.">Holding your lane until your exit</Item>
+  <Item bin="Not allowed" because="Changing lanes on a roundabout is one of the common mistakes.">Moving into the next lane to reach your exit</Item>
+</Sort>
+
+<OvertakeScene id="rt-solid" line="yellow-continuous" skills="overtaking" why="A continuous yellow line down the middle is kept on your right: no crossing it (Traffic Signs Rules, r. 16; handbook, p. 10).">
+  A tractor crawls ahead of you on a two-way road. The yellow line down the middle is continuous and nothing is coming. What do you do?
+  <Option outcome="overtake" because="An empty road does not undo a continuous line.">Pass it quickly while the road is empty</Option>
+  <Option outcome="wait" correct because="You stayed on your side until the line let you pass.">Stay behind it until the line is broken and the road clear</Option>
+</OvertakeScene>
+
+<Choice id="rt-hump" skills="overtaking" why="No vehicle overtakes where the road passes over a hump-backed bridge or the brow of a hill (Traffic Rules, r. 73(5)).">
+  A slow lorry is ahead as the road rises over a narrow hump-backed bridge. The line is broken. What do you do?
+  <Option correct because="Over the hump you cannot see what is coming. The law forbids passing there.">Stay behind it until well past the bridge</Option>
+  <Option because="A broken line allows passing only where you can see it is clear. Over a hump you cannot.">Pass it: the centre line is broken</Option>
+  <Option because="Hooting does not show you what is on the other side.">Hoot to warn anyone coming, then pass</Option>
+</Choice>
+
+<FillBlank id="rt-overtaken" skills="being-overtaken" why="Every vehicle being overtaken by other traffic is kept as close to the left of the road as possible (Traffic Rules, r. 73(1)), and a slow driver lets others overtake (r. 74).">
+  A matatu pulls out to pass you on a two-way road. You hold your line as close to the <Blank /> as you safely can.
+  <Chip correct>left</Chip>
+  <Chip because="Moving right closes the gap the other driver needs.">right</Chip>
+  <Chip because="The middle of your lane leaves them less room. Move left.">middle</Chip>
+</FillBlank>
+
+<Choice id="rt-gear-bend" skills="bends" why="As you approach a bend, slow down and select a lower gear; when leaving it, check the mirrors and accelerate gently (handbook, p. 37).">
+  Coming up to a sharp bend at speed, when do you change to a lower gear?
+  <Option correct because="Slow down, then change down, all before the bend.">Before the bend, once you have slowed down</Option>
+  <Option because="The change down belongs before the bend, with the slowing down. In the bend you steer.">Halfway round, where it is sharpest</Option>
+  <Option because="Coming out is when you accelerate gently, in the gear you chose before.">As you come out of it</Option>
+</Choice>
+
+<Choice id="rt-uphill" skills="hills" why="Vehicles going up a hill are given the right of way by oncoming vehicles where necessary (Traffic Rules, r. 73(7)).">
+  A narrow road on a hill has room for one vehicle at a time. Who should be given the right of way?
+  <Option correct because="The law asks oncoming traffic to let the vehicle climbing go first.">The vehicle going uphill</Option>
+  <Option because="Coming down gives no right of way where the road is too narrow for both.">The vehicle going downhill</Option>
+  <Option because="The law settles it, not speed.">Whichever vehicle is faster</Option>
+</Choice>
+
+<TrueFalse id="rt-reverse-far" skills="reversing" answer="false" because="You reverse only as far as you need. Drive on and turn round where it is safe." why="No one may make a motor vehicle travel backwards further or longer than needed for the safety or reasonable convenience of the occupants or of other traffic (Traffic Rules, r. 79).">
+  Reversing a long way along a road is fine if you go slowly.
+</TrueFalse>
+
+<Sort id="rt-turns" skills="u-turn reversing" bins={["U-turn", "J-turn", "Reversing"]} why="A U-turn turns a forward-moving car 180° to go the other way; a J-turn swings a reversing car 180° to drive on forwards; reversing, the wheel goes the way you want the back to go (handbook, pp. 36-37).">
+  Sort each one.
+  <Item bin="U-turn" because="Seeing well both ways and checking for a sign are the U-turn's two checks.">You need to see well both ways, and no sign may forbid it</Item>
+  <Item bin="J-turn" because="It starts in reverse and ends facing forwards.">It starts backwards and ends going forwards</Item>
+  <Item bin="Reversing" because="That is how you steer in reverse.">Turn the wheel the way you want the back to go</Item>
+</Sort>
+
+<Choice id="rt-lights-flashing" skills="level-crossings" why="When the red lights are flashing, every vehicle stops before the railway crossing and does not cross until they have stopped flashing (Traffic Signs Rules, Sch., W34, W35).">
+  The red lights at a railway crossing start flashing as you come up to it. What do you do?
+  <Option correct because="Flashing red: stop, and wait until it stops flashing.">Stop before the crossing until they stop flashing</Option>
+  <Option because="Flashing red means stop, not hurry.">Speed up and cross before the train comes</Option>
+  <Option because="You stop before the crossing, not on it.">Stop on the rails and look both ways</Option>
+</Choice>
+
+<Choice id="rt-kerb" skills="hill-parking" why="No person shall leave unattended on a road any motor vehicle with the engine running, or quit it without due precautions against its moving (Traffic Act, s. 66).">
+  You stop on a slope outside a duka to buy airtime and leave the car. Which of these does the law forbid?
+  <Option correct because="Unattended with the engine running is an offence, however short the stop.">Leaving the engine running for the minute you are inside</Option>
+  <Option because="Handbrake on and in gear are the precautions the law asks for, not an offence.">Leaving it with the handbrake on and in first gear</Option>
+  <Option because="Switching off is what you should do. Leaving it running is the offence.">Switching the engine off before you get out of the car</Option>
+</Choice>

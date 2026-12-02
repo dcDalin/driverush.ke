@@ -1,0 +1,114 @@
+---
+objective: "The chapter's road test: sign shapes, orders, warnings, information, who wins, and the signals people give."
+minutes: 6
+sources:
+  - handbook: 2
+    pages: "8"
+  - handbook: 9
+    pages: "39-42"
+  - handbook: 21
+    pages: "72-79"
+  - law: Traffic Signs Rules
+    part: "Sch. Class A and Class B"
+  - law: Traffic Signs Rules
+    part: "r. 11(c)"
+  - law: Traffic Signs Rules
+    part: "r. 23"
+confirm:
+  - "The hand-signal questions describe the arm movements from the handbook's pictures (pp. 39 to 42), which have captions only."
+  - "That brown signs show services such as a hospital is read from the handbook's pictures (p. 79), not its words; see lesson 2.4's confirm."
+---
+
+<Choice id="rt-order-shape" skills="sign-shapes" columns why="Triangle: warning. Circle: giving an order (handbook, p. 8).">
+  You can only see the outline of three signs. Which one gives you an order?
+  <Option correct because="A circle gives an order: here, no U-turn."><SignArt slug="no-u-turn" label="No U-turn" /></Option>
+  <Option because="A triangle, point up, is a warning: road works ahead."><SignArt slug="road-works-ahead" label="Road works ahead" /></Option>
+  <Option because="A triangle, point up, is a warning: a roundabout ahead."><SignArt slug="roundabout-ahead" label="Roundabout ahead" /></Option>
+</Choice>
+
+<TrueFalse id="rt-rectangle" skills="sign-shapes information-signs" answer="true" because="Most rectangles inform or guide: directions, services, what is ahead." why="Rectangle: informing (handbook, p. 8).">
+  Most rectangular road signs inform or guide you.
+</TrueFalse>
+
+<Choice id="rt-turn-right" skills="mandatory-vs-prohibitory regulatory-signs" why="A blue circle with an arrow bending right requires all vehicles to turn right at the next junction (Traffic Signs Rules, Sch., M3).">
+  You meet this sign before a junction in Kisumu. What must you do? <SignArt slug="vehicles-turn-right-junction" label="Blue circle, arrow bending right" size="sm" />
+  <Option correct>Turn right at the junction</Option>
+  <Option because="A blue circle is an order to do something, here to turn right. It does not forbid it.">You must not turn right there</Option>
+  <Option because="Blue circles are orders, not advice. You must turn right.">Go straight or right, as you choose</Option>
+</Choice>
+
+<Choice id="rt-no-overtaking" skills="regulatory-signs mandatory-vs-prohibitory" why="This sign prohibits the overtaking of any four-wheeled motor vehicle by another four-wheeled motor vehicle (Traffic Signs Rules, Sch., P23).">
+  On the road to Mombasa you pass this sign. What does it forbid? <SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="sm" />
+  <Option correct>Overtaking other four-wheeled vehicles</Option>
+  <Option because="Two cars side by side in a red ring is no overtaking. Driving two abreast is not what it shows.">Driving side by side with another car</Option>
+  <Option because="A red ring forbids. It is not a warning of two-way traffic, which is a triangle.">Nothing: it warns of two-way traffic</Option>
+</Choice>
+
+<Sort id="rt-must-sort" skills="mandatory-vs-prohibitory" bins={["Must", "Must not"]} why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
+  Must, or must not? Sort each sign.
+  <Item bin="Must" because="Blue with a number: keep to at least that speed."><SignArt slug="compulsory-minimum-speed" label="Blue circle with 30" size="sm" /></Item>
+  <Item bin="Must not" because="Red ring, right turn crossed out: no right turn."><SignArt slug="no-right-turn" label="No right turn" size="sm" /></Item>
+  <Item bin="Must" because="Blue, arrow down to the left: pass on the left of it."><SignArt slug="pass-to-the-left" label="Pass to the left" size="sm" /></Item>
+  <Item bin="Must not" because="A red ring with a cross on blue: no parking or waiting."><SignArt slug="parking-or-waiting-prohibited" label="No parking or waiting" size="sm" /></Item>
+</Sort>
+
+<Choice id="rt-barrier" skills="warning-signs" why="If a road barrier is in position, every vehicle must stop before it and not go on until it has been raised (Traffic Signs Rules, Sch., W34 and W35).">
+  You pass this sign, then reach the crossing. The barrier is down, but you can't see a train. What do you do? <SignArt slug="rail-crossing-with-barrier" label="A railway crossing with a barrier" size="sm" />
+  <Option correct>Stop before the barrier and wait until it is raised</Option>
+  <Option because="The barrier is down for a reason. You wait until it has been raised.">Go round the barrier with care, since no train is in sight</Option>
+  <Option because="Nobody needs to wave you on. You wait for the barrier to go up.">Hoot for the gatekeeper to let you through</Option>
+</Choice>
+
+<Choice id="rt-road-works" skills="warning-signs act-early" why="A warning sign tells you of a danger ahead (handbook, p. 8): adjust your speed for it (handbook, p. 37).">
+  On the Thika Road you pass a red-rimmed triangle with a man digging in it. What do you do?
+  <Option correct>Slow down and look out for workers ahead</Option>
+  <Option because="The sign is warning you now. By the time you see the workers you have less time.">Keep your speed until you see the works</Option>
+  <Option because="Road works signs warn; they do not close the road. Slow down and go through with care.">Turn back: the road ahead is closed</Option>
+</Choice>
+
+<Choice id="rt-brown-h" skills="information-signs" why="Brown signs show services and attractions, such as a hospital, first aid or police (handbook, p. 79).">
+  A brown rectangle with a white H on it. What does it tell you?
+  <Option correct>A hospital is nearby</Option>
+  <Option because="Stopping orders come on circles or octagons. This brown sign points you to a service.">No stopping</Option>
+  <Option because="A helicopter would not be shown this way. The H on a brown sign is a hospital.">A helicopter landing place</Option>
+</Choice>
+
+<Choice id="rt-plate-distance" skills="information-signs regulatory-signs" why="A plate under a sign may show the distance over which the order applies (handbook, p. 74; Traffic Signs Rules, r. 5(2)).">
+  Under a NO OVERTAKING sign is a plate: 0-12km. What does it mean?
+  <Option correct>No overtaking for the next 12 km</Option>
+  <Option because="The plate says how far the order runs, starting here.">You may overtake again after 12 minutes</Option>
+  <Option because="The order starts at the sign. The plate says how far it runs.">No overtaking from 12 km on</Option>
+</Choice>
+
+<Choice id="rt-officer-green" skills="signal-precedence police-signals" why="A green light lets you cross only subject to the directions of a police officer in uniform (Traffic Signs Rules, r. 11(c)).">
+  An officer in uniform is directing a busy junction in Mombasa. Your light shows green, but he faces you with his palm raised. What do you do?
+  <Option correct>Stop</Option>
+  <Option because="The officer comes before the light. His palm means stop.">Go: the light is green</Option>
+  <Option because="His signal means stop, not slow down.">Slow down and go on if it looks clear</Option>
+</Choice>
+
+<TrueFalse id="rt-line-officer" skills="signal-precedence" answer="true" because="A road marking does not bind you while you do what an officer in uniform directs." why="A road marking does not apply to anything done with the permission of, or to comply with a direction of, a police officer in uniform (Traffic Signs Rules, r. 23(1)(d)).">
+  An officer in uniform may direct you across a continuous white line, and you may follow his direction.
+</TrueFalse>
+
+<Choice id="rt-arm-straight" skills="hand-signals" why="A driver's right arm held straight out of the window means: I intend to turn or move out to my right (handbook, p. 39).">
+  The driver of the car in front holds his right arm straight out of the window, level and still. What is he telling you?
+  <Option correct>He is moving out to his right</Option>
+  <Option because="Slowing down is the arm moving up and down.">He is slowing down to stop</Option>
+  <Option because="Left is shown with the arm turning in a circle.">He is turning left at the junction</Option>
+  <Option because="That is not one of the signals. He is showing you he is moving to his right.">He wants you to overtake him</Option>
+</Choice>
+
+<Choice id="rt-brake-lights" skills="vehicle-lights" why="Red lights coming on at the back of a vehicle mean the driver is applying the brakes (handbook, p. 40).">
+  You are following a matatu. The red lights at its back suddenly glow brighter. What is the driver doing?
+  <Option correct>Braking</Option>
+  <Option because="Reversing shows white lights at the back.">Getting ready to reverse</Option>
+  <Option because="A turn is shown by a flashing amber light on that side.">Turning left</Option>
+</Choice>
+
+<Choice id="rt-ambulance" skills="priority-vehicles" why="Give right of way to emergency vehicles such as fire engines and ambulances sounding the siren or with flashing lights (handbook, p. 8).">
+  A fire engine with its siren on comes up behind you on a busy road. What do you do?
+  <Option correct>Make room for it to pass, when it is safe</Option>
+  <Option because="It has the right of way. Speeding up only puts you in its way for longer.">Speed up to keep well ahead of it</Option>
+  <Option because="Stopping dead in your lane can leave it nowhere to go. Make room for it to pass, safely.">Stop at once, right where you are</Option>
+</Choice>

@@ -1,0 +1,90 @@
+---
+objective: Call 999 or 112 and tell the operator what happened, where, the dangers and who is hurt, then stay on the line.
+minutes: 5
+sources:
+  - handbook: 18
+    pages: "61-63"
+  - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines
+    title: "Resuscitation Council UK, Adult basic life support 2025"
+---
+
+<Choice id="hook" predict>
+  You are at a crash on Thika Road. You dial, and someone answers. What do you say first?
+  <Option because="They cannot come until they know what has happened and where. Let's build the call.">"Come quickly, please!"</Option>
+  <Option because="That is the start of a good call. The handbook lists four things to say. Let's see them.">What has happened, and where</Option>
+  <Option because="They may ask for your name later. It is not what sends help.">Your name and ID number</Option>
+</Choice>
+
+<Choice id="numbers" skills="emergency-call" multiple why="Expert help is normally called on 999 (handbook, p. 63). 112 also reaches the emergency services in Kenya. 911 is not Kenya's number: do not count on it (Kenya Red Cross / Resuscitation Council 2025).">
+  Pick every number that reaches Kenya's emergency services: police, ambulance and fire.
+  <Option correct because="999 is Kenya's emergency number.">999</Option>
+  <Option correct because="112 works in Kenya too.">112</Option>
+  <Option because="911 is the American number. It is not Kenya's, so don't rely on it.">911</Option>
+</Choice>
+
+**Call 999 or 112** (Kenya Red Cross: **1199**). Say what happened, where (the road and a landmark), any dangers, and how many are hurt and how badly. Use speaker, and stay on the line until told to hang up (handbook, p. 63).
+
+<Order id="the-call" skills="emergency-call" why="Give the emergency services clear information on what has happened, the location with street names and landmarks, site conditions and dangers, and the number of people injured and how badly (handbook, p. 63).">
+  Put what you tell the operator in the order the handbook gives it.
+  <Step because="First, what has happened, so they know what to send.">What has happened</Step>
+  <Step because="Next, where: the road, and a landmark they can find.">Where it is: the road and a landmark</Step>
+  <Step because="Then the dangers they will meet: fire, fuel, traffic.">Any dangers at the scene</Step>
+  <Step because="Last, the people: how many are hurt, and how badly.">How many are hurt, and how badly</Step>
+</Order>
+
+<Choice id="where" skills="emergency-call" why="Tell them the location of the crash: the street name, known landmarks or places (handbook, p. 63).">
+  You are on the Nairobi to Mombasa road and do not know exactly where. What helps the ambulance find you?
+  <Option correct because="A town, a landmark and your direction let them find one spot on a long road.">Nearest town, a landmark, your direction</Option>
+  <Option because="That road is hundreds of kilometres long. They need a landmark.">"Mombasa Road", and nothing more</Option>
+  <Option because="They are coming to the crash, not to your house.">Your home address, so they can trace you</Option>
+</Choice>
+
+<TrueFalse id="hang-up" skills="emergency-call" answer="false" because="Stay on the line until they tell you to end the call. They may need more details, or talk you through first aid." why="You should not end the call until you are told to do so: wait for the emergency service to confirm the details (handbook, p. 63).">
+  Once you have said where you are, hang up so the line is free.
+</TrueFalse>
+
+<Sort id="tell-or-not" skills="emergency-call" bins={["Tell them", "Not needed now"]} why="The operator needs what sends the right help: what happened, where, the dangers and the injuries (handbook, p. 63).">
+  Does the operator need it now? Sort each one.
+  <Item bin="Tell them" because="Fuel on the road is a danger they need to know about: they may send the fire brigade.">Petrol is leaking from a car</Item>
+  <Item bin="Tell them" because="The number hurt and how badly decides how many ambulances come.">Two people hurt, one bleeding badly</Item>
+  <Item bin="Tell them" because="A landmark is how they find you.">Near the Kenol junction, past the petrol station</Item>
+  <Item bin="Not needed now" because="Who was to blame is for the police later. The operator needs what sends help.">Whose fault the crash was</Item>
+  <Item bin="Not needed now" because="Your own car's make does not change the help they send.">The make of your own car</Item>
+</Sort>
+
+<Choice id="alone" skills="emergency-call cpr" why="Try not to leave the casualty alone (handbook, p. 63). If you are on your own, call with your phone on speaker so you can start helping at once (Kenya Red Cross / Resuscitation Council 2025).">
+  You are alone with someone who is not breathing normally. Your phone has signal. What do you do?
+  <Option correct because="The operator can guide you while your hands are free to help.">Call 999 or 112 on speaker, and start helping</Option>
+  <Option because="Leaving the casualty costs minutes they may not have. Call from where you are.">Run to the nearest shop to ask them to call</Option>
+  <Option because="Every minute counts. Call now: do not wait for someone to arrive.">Wait for a passer-by to make the call</Option>
+</Choice>
+
+<Choice id="others" skills="emergency-call" why="Try not to leave the casualty alone, so ask others to phone or get help and to report back that they have done so (handbook, p. 63).">
+  Other people have stopped at the crash. You are with a badly hurt woman. What is best?
+  <Option correct because="You stay with her, and you know for sure the call was made.">Send one person to call and report back to you</Option>
+  <Option because="If everyone assumes someone else called, nobody does. Give one person the job.">Assume one of them has already called</Option>
+  <Option because="Staying with her matters. Someone else can make the call.">Leave her with them while you go and call</Option>
+</Choice>
+
+<Choice id="red-cross" skills="emergency-call" why="The Kenya Red Cross's number is 1199. The national emergency numbers are 999 and 112 (Kenya Red Cross / Resuscitation Council 2025).">
+  Which number is the Kenya Red Cross's own?
+  <Option correct because="1199 is the Kenya Red Cross.">1199</Option>
+  <Option because="999 is the national emergency number, not the Red Cross's own line.">999</Option>
+  <Option because="911 is not a Kenyan number at all.">911</Option>
+</Choice>
+
+<Choice id="mix-triangles" skills="triangles scene-safety" why="Warn approaching traffic to prevent a second collision: two triangles not less than 50 m from the crash, one ahead and one behind (handbook, p. 62; Traffic Act, s. 53(3)).">
+  On a busy road, someone else is calling 999. What do you set out before you go to the injured?
+  <Option correct because="They warn drivers from both sides, far enough away to stop.">Two, at least 50 m ahead and behind</Option>
+  <Option because="One triangle warns only one side, and 10 m is far too close.">One triangle, 10 m behind the crash</Option>
+  <Option because="The law asks for red reflecting triangles. Branches are hard to see in the dark, and are often left on the road afterwards.">Branches laid across the road behind it</Option>
+</Choice>
+
+<Choice id="test-number" skills="emergency-call" why="Help is normally called on 999 (handbook, p. 63). 112 also works in Kenya; 911 is not Kenya's number (Kenya Red Cross / Resuscitation Council 2025).">
+  The emergency number in Kenya is:
+  <Option correct>999 or 112</Option>
+  <Option because="911 is the American number. Kenya's is 999 or 112.">911</Option>
+  <Option because="1199 is the Kenya Red Cross. The national emergency numbers are 999 and 112.">1199 only</Option>
+</Choice>
+
+What, where, dangers, who is hurt, and stay on the line. Next: a driver slumped over the wheel, and the order that saves him.

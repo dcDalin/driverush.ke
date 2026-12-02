@@ -27,6 +27,8 @@ export type Key = {
   r?: number;
   /** How the stretch that starts at this key is driven. */
   ease?: string;
+  /** How much of it shows (0 to 1), for something that comes into sight. */
+  o?: number;
 };
 
 export type Track = readonly Key[];
@@ -132,9 +134,15 @@ export function useTracks<Name extends string>(
       };
       const moves = [
         element.animate(
-          track.map((key) => ({
+          track.map((key, i) => ({
             transform: pose(key),
-            offset: Math.max(0, Math.min(1, key.t / duration)),
+            ...(key.o === undefined ? {} : { opacity: key.o }),
+            // The last key at exactly 1: a hair short (rounding) and the
+            // browser ends on the element's resting style, the start.
+            offset:
+              i === track.length - 1 && key.t >= duration - 0.05
+                ? 1
+                : Math.max(0, Math.min(1, key.t / duration)),
             easing: key.ease ?? "linear",
           })),
           timing,
@@ -178,9 +186,13 @@ export function useTracks<Name extends string>(
       else elements.current.delete(name);
     },
     /** Where a track rests, for before the animation takes over. */
-    rest: (name: Name): React.CSSProperties => ({
-      transform: pose(finished ? tracks[name].at(-1) : tracks[name][0]),
-    }),
+    rest: (name: Name): React.CSSProperties => {
+      const key = finished ? tracks[name].at(-1) : tracks[name][0];
+      return {
+        transform: pose(key),
+        ...(key?.o === undefined ? {} : { opacity: key.o }),
+      };
+    },
     /** For the `<Vehicle>` a track moves: where it heads at rest, and every way it turns. */
     facing: (name: Name) => {
       const track = tracks[name];

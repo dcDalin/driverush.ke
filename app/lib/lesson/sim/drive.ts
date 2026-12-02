@@ -126,6 +126,12 @@ const KIND: Record<
   },
 };
 
+/** A kind's real size (m): what it hides behind it, for a sight line. */
+export function kindSize(kind: ActorKind): { length: number; breadth: number } {
+  const { length, breadth } = KIND[kind];
+  return { length, breadth };
+}
+
 export type Stop = {
   /** Distance along the path (units) the front comes to rest at. */
   at: number;

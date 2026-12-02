@@ -1,0 +1,83 @@
+---
+objective: Park on the board by the rules of angle parking and flush parking, and say which vehicles may use each.
+minutes: 5
+sources:
+  - handbook: 3
+    pages: "9-12"
+---
+
+<Choice id="hook" predict>
+  The examiner sends your car into the angle parking zone on the board, where the bays slant off the road. Two bays are free. Do you drive in forwards, or reverse in?
+  <Option because="Yes. In angle parking you drive in forwards, and leave in reverse. And you take the bay at the far end.">Drive in forwards</Option>
+  <Option because="Reversing in is for flush parking, along the kerb. In angle parking you drive in forwards, and leave in reverse.">Reverse in</Option>
+</Choice>
+
+**Angle parking** (controlled): small cars only. Far end first, in forwards, out in reverse.
+
+**Flush parking** (parallel, uncontrolled, on the left): any vehicle except tractors and trailers. Far end first, reverse in, drive out forwards, and leave space for the exit.
+
+<Sort id="which-zone" skills="angle-parking flush-parking" bins={["Angle parking", "Flush parking", "Both"]} why="Angle parking: small cars only, park from the far end, in by forward gear, out by reverse. Flush parking: all vehicles except tractors and trailers, on the left of the road, park from the far end, in by reverse, out forwards (handbook, p. 12).">
+  Angle, flush, or both? Sort each rule.
+  <Item bin="Angle parking" because="In angle parking you go in by forward gear.">Drive in forwards</Item>
+  <Item bin="Flush parking" because="In flush parking you park by reverse.">Reverse in</Item>
+  <Item bin="Both" because="Both zones fill from the far end.">Park from the far end</Item>
+  <Item bin="Angle parking" because="Angle parking is strictly for small cars, saloons.">Small cars only</Item>
+  <Item bin="Flush parking" because="Flush parking takes every vehicle except tractors and trailers.">Any vehicle except tractors and trailers</Item>
+  <Item bin="Angle parking" because="You leave an angle bay in reverse.">Leave in reverse</Item>
+  <Item bin="Flush parking" because="Flush parking runs along the left side of the road.">Along the left side of the road</Item>
+</Sort>
+
+<Order id="angle-steps" skills="angle-parking" why="Angle parking flows one way, with an entrance and an exit. Park from the far end, by forward gear, and leave by reverse (handbook, p. 12). The exit from the controlled parking zone is one of the board's features (p. 9).">
+  Park in the angle zone, then leave it. Put the steps in order.
+  <Step because="Traffic in the zone flows one way: you come in at the entrance.">Enter the zone at its entrance</Step>
+  <Step because="You park from the far end, so drive past the near bays.">Drive on to the free bay furthest along</Step>
+  <Step because="Into an angle bay you go by forward gear.">Drive into the bay forwards</Step>
+  <Step because="Out of an angle bay you come by reverse.">Reverse out of the bay</Step>
+  <Step because="Last, you leave by the exit from the controlled parking zone.">Leave by the zone's exit</Step>
+</Order>
+
+<Choice id="lorry" skills="flush-parking angle-parking" why="Angle parking is strictly for small cars (saloons). Flush parking takes all types of vehicles except tractors and trailers (handbook, p. 12).">
+  On the board, a lorry needs to park. Where may it go?
+  <Option correct>The flush parking zone</Option>
+  <Option because="Angle parking is strictly for small cars, saloons.">The angle parking zone</Option>
+  <Option because="The yellow kerb means no parking, for any vehicle.">Along the yellow kerb</Option>
+</Choice>
+
+<TrueFalse id="first-bay" skills="angle-parking" answer="false" because="You park from the far end: the free bay furthest along, not the first one you reach." why="Park from the farthest end (handbook, p. 12).">
+  In angle parking you take the first free bay you reach.
+</TrueFalse>
+
+<Choice id="flush-in" skills="flush-parking" why="In flush parking you park by reverse, and leave by driving forwards (handbook, p. 12).">
+  You are parking in the flush zone, along the left of the road. How do you go in, and how do you come out?
+  <Option correct>Reverse in, drive out forwards</Option>
+  <Option because="Forwards in, reverse out is angle parking.">Drive in forwards, reverse out</Option>
+  <Option because="Flush parking has one way in: by reverse.">Either way, as long as you fit</Option>
+</Choice>
+
+<Choice id="uncontrolled" skills="flush-parking" why="Flush parking is found on the left side of the road. It has no security, so it is an uncontrolled parking zone (handbook, p. 12).">
+  Why is flush parking called uncontrolled?
+  <Option correct>It has no security</Option>
+  <Option because="Speed is not what the name is about. Flush parking has no security.">There is no speed limit in it</Option>
+  <Option because="It has an entry and you must leave room for the exit. Uncontrolled means it has no security.">It has no entrance or exit</Option>
+</Choice>
+
+<Choice id="mix-kerb" skills="yellow-kerb board-features" why="On the board, the yellow kerb means no overlapping, no parking, no waiting and no stopping (handbook, p. 10).">
+  Both parking zones are full. The yellow kerb along the field is right there. May you park beside it, just for the test?
+  <Option correct>No: the yellow kerb means no parking</Option>
+  <Option because="On the board the yellow kerb means no parking and no waiting, for any length of time.">Yes, for a short time</Option>
+  <Option because="The yellow kerb means no parking for every vehicle, small cars too.">Yes, if it is a small car</Option>
+</Choice>
+
+<BoardLanes id="mix-lane-3" lanes={4} lane={3} skills="four-lane-options" why="Lane 3 has two options: straight (0°) or right (90°) (handbook, p. 13).">
+  On your way to the parking, you come up to the roundabout in lane 3 of a four-lane road. Tap every legal way out.
+</BoardLanes>
+
+<Choice id="test-angle" skills="angle-parking" why="In angle parking you park by forward gear, from the far end (handbook, p. 12).">
+  In angle parking you enter:
+  <Option correct>Forwards</Option>
+  <Option because="Reversing in is flush parking.">In reverse</Option>
+  <Option because="You park from the far end, not the nearest bay.">Forwards, into the nearest free bay</Option>
+  <Option because="Angle bays slant off the road. You drive straight in forwards.">Sideways, along the kerb</Option>
+</Choice>
+
+Angle: forwards in, reverse out. Flush: reverse in, forwards out. Both from the far end. Next: shortest, longest, and the parking as a last resort.

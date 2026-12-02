@@ -1,0 +1,541 @@
+/**
+ * Street scenes: a scene written as data, played by the physics
+ * (`sim/drive.ts`) and drawn on the scenes' stage (`street-scene.tsx`).
+ * Two blocks play them:
+ *
+ * - `<PredictScene scene>`: the story plays up to its `freeze` moment and
+ *   holds there; the learner predicts what happens next (or picks what to
+ *   do), then watches the rest. "What happens next?" is the best evidenced
+ *   hazard training there is (Crundall's occlusion test; the Dutch theory
+ *   exam since 2025).
+ * - `<HazardTap scene>`: the learner taps when they would slow down. The
+ *   clip they tap on (`tapRun`) has a calm lead-in before the window opens
+ *   and your car never brakes in it (its braking would give the answer
+ *   away); the story, braking and all, plays after the verdict.
+ *
+ * Every scene is one street, the size of the crossing scene's: 400 by 170
+ * units at `METRE` units a metre (about 40 m of road), a two-way road from
+ * y 40 to 130 with raised pavements. Kenya keeps left: your lane is the
+ * upper one (y 62), heading right; the oncoming lane is y 108, heading
+ * left. Paths may leave the road (a side road, a stage, the pavement).
+ *
+ * A story's actors are the physics' own (`Actor`). For a scene with
+ * `outcomes` (what you do), each outcome changes only what happens after
+ * the freeze (a `brakeAt`, a `then`, a stop that starts `after` it), so
+ * every run is the same up to the freeze and the play carries on from the
+ * held picture without a jump (`street.test.ts` holds every scene to that).
+ */
+import type { Track } from "~/components/lesson/custom/use-tracks";
+
+import { type Actor, kindSize, METRE, simulate } from "../sim/drive";
+
+export const STREET = {
+  width: 400,
+  height: 170,
+  road: { top: 40, bottom: 130, middle: 85 },
+  /** Lane middles: yours (heading right) and the oncoming one. */
+  lane: { yours: 62, oncoming: 108 },
+  /** The pavements' far edges. */
+  pavement: { far: 26, near: 144 },
+  metre: METRE,
+} as const;
+
+/** km/h to the physics' m/s. */
+export const kmh = (n: number) => Math.round((n / 3.6) * 100) / 100;
+
+/** A straight path along your lane, from off the left to off the right. */
+export const YOUR_LANE = [
+  { x: -400, y: STREET.lane.yours },
+  { x: 1400, y: STREET.lane.yours },
+] as const;
+/** The oncoming lane, from off the right to off the left. */
+export const ONCOMING = [
+  { x: 1400, y: STREET.lane.oncoming },
+  { x: -400, y: STREET.lane.oncoming },
+] as const;
+/** Along YOUR_LANE, for the middle of something at x. */
+export const alongYours = (x: number) => x + 400;
+/** Along ONCOMING, for the middle of something at x. */
+export const alongOncoming = (x: number) => 1400 - x;
+
+/** How an actor is drawn. Vehicles pick a picture; people walk or stand. */
+export type Look =
+  | {
+      vehicle:
+        | "you"
+        | "car-silver"
+        | "car-white"
+        | "car-blue"
+        | "car-grey"
+        | "car-red"
+        | "matatu"
+        | "lorry"
+        | "pickup";
+    }
+  | { boda: true }
+  | { person: "child" | "man" | "woman" | "woman2" }
+  /** A football (drawn by hand): rolls, cannot be hit. */
+  | { ball: true }
+  /** A cow (drawn by hand). */
+  | { cow: true };
+
+export type StreetActor = Actor & {
+  look: Look;
+  /** A marker over its head: the one to watch (after the answer). */
+  mark?: boolean;
+};
+
+export type StreetLayout = {
+  /** The line down the middle of the road. */
+  centre?: "broken" | "solid" | "none";
+  /** A zebra crossing: its left edge and width (units). */
+  zebra?: { x: number; width: number };
+  /** A side road off your side (far) or the oncoming side (near): its middle x and width. */
+  sideRoad?: { x: number; width: number; side: "far" | "near" };
+  /** A matatu stage on the far pavement: where it starts and ends (x). */
+  stage?: { from: number; to: number };
+  /** A school sign: children about. */
+  school?: { x: number };
+};
+
+export type StreetProp = {
+  name:
+    | "tree-large"
+    | "tree-small"
+    | "tree-round"
+    | "tree-palm"
+    | "tree-oak"
+    | "bush"
+    | "lamp"
+    | "shop"
+    | "house-a"
+    | "house-b"
+    | "block-a"
+    | "block-b"
+    | "woman-stand"
+    | "man-stand"
+    | "woman2-stand"
+    | "cone"
+    | "fence";
+  x: number;
+  y: number;
+  heading?: number;
+};
+
+export type StreetScene = {
+  /** What the picture shows, for a screen reader. */
+  label: string;
+  layout: StreetLayout;
+  /** Standing things: trees, lamps, shops, onlookers. */
+  props?: readonly StreetProp[];
+  /** The light, when it is not day: dusk dims the whole picture. */
+  light?: "dusk";
+  /** The story: every actor, as it is before anything is decided. */
+  actors: readonly StreetActor[];
+  /** How long the story runs (seconds). */
+  seconds: number;
+  /** When the picture holds for a prediction (seconds). */
+  freeze?: number;
+  /**
+   * What you may do, for a scene where the learner decides: each changes
+   * actors (by id) from the freeze on. The story's own run is the first.
+   */
+  outcomes?: Record<
+    string,
+    { seconds?: number; change: Record<string, Partial<Actor>> }
+  >;
+  /**
+   * For `<HazardTap>`: who the hazard is, and the window (seconds) in which
+   * a tap counts: from when it first shows it could become one, to the
+   * last moment slowing would still help.
+   */
+  hazard?: { actor: string; from: number; to: number };
+  /**
+   * Actors drawn only once the driver could see them: until a straight
+   * line from your car reaches them past every vehicle, they are not shown
+   * (the child behind the matatu). The answer's replay shows everyone.
+   */
+  hidden?: readonly string[];
+  /** Words over the picture at a moment of the run, when it says nothing else. */
+  flags?: Record<string, { text: string; at: number }>;
+};
+
+export type StreetRun = {
+  seconds: number;
+  tracks: Record<string, Track>;
+  flag: { text: string; at: number } | null;
+  /** When the outcome's moment comes, for the verdict to wait for (s). */
+  moment: number;
+};
+
+const runs = new Map<string, StreetRun>();
+
+/** The actors of a scene for one outcome (or the story, `null`). */
+export function actorsFor(
+  scene: StreetScene,
+  outcome: string | null,
+): StreetActor[] {
+  const change = outcome ? scene.outcomes?.[outcome]?.change : undefined;
+  return scene.actors.map((a) =>
+    change?.[a.id] ? { ...a, ...change[a.id] } : a,
+  );
+}
+
+/** One run of a scene (worked out once, then remembered). */
+export function streetRun(
+  name: string,
+  scene: StreetScene,
+  outcome: string | null,
+): StreetRun {
+  const key = `${name}:${outcome ?? ""}`;
+  const known = runs.get(key);
+  if (known) return known;
+  const actors = actorsFor(scene, outcome);
+  const seconds =
+    (outcome ? scene.outcomes?.[outcome]?.seconds : undefined) ?? scene.seconds;
+  const hasYou = actors.some((a) => a.id === "you");
+  // How close you came to anyone who moves (a parked car is passed close by
+  // on purpose, and a ball is not someone).
+  const watched = actors.filter(
+    (a) =>
+      a.id !== "you" &&
+      !("ball" in a.look) &&
+      (a.cruise > 0 || (a.speed ?? 0) > 0),
+  );
+  const sim = simulate({
+    actors,
+    seconds,
+    watch: hasYou ? watched.map((a) => ["you", a.id] as const) : undefined,
+  });
+  const crash = sim.crashes[0];
+  const close = sim.closest && sim.closest.gap < 1 ? sim.closest : null;
+  const said = scene.flags?.[outcome ?? ""];
+  const flag = crash
+    ? {
+        text: crash.a === "you" || crash.b === "you" ? "Crash" : "Crash ahead",
+        at: crash.t,
+      }
+    : close && (outcome || !scene.freeze || close.t > scene.freeze)
+      ? { text: "Near miss", at: close.t }
+      : (said ?? null);
+  const run: StreetRun = {
+    seconds,
+    tracks: sim.tracks,
+    flag,
+    moment: flag?.at ?? Math.min(seconds, (scene.freeze ?? 0) + 2),
+  };
+  runs.set(key, run);
+  return run;
+}
+
+/** A track cut at `t`: everything up to it, and where it is then. */
+export function cutAt(track: Track, t: number): Track {
+  const before = track.filter((k) => k.t < t);
+  const after = track.find((k) => k.t >= t);
+  const last = after ?? track.at(-1);
+  return last ? [...before, { ...last, t }] : before;
+}
+
+/** Every outcome a scene can play, the story first. */
+export function outcomesOf(scene: StreetScene): (string | null)[] {
+  return [null, ...Object.keys(scene.outcomes ?? {})];
+}
+
+/**
+ * How a tap run scores (`<HazardTap>`), as the UK's hazard perception
+ * test does: only the first tap counts. Before the window opens it is too
+ * early (nothing was happening yet), after it too late; inside, the
+ * sooner the better, in five bands (100, 80, 60, 40, 20). Three taps
+ * inside two seconds is tapping to catch the window, and scores nothing.
+ */
+export const TAP_SPAM = { taps: 3, within: 2 } as const;
+
+export type TapVerdict = {
+  score: number;
+  /** The tap that counted (the first), if any. */
+  first: number | null;
+  kind: "hit" | "early" | "late" | "none" | "spam";
+};
+
+export function tapScore(
+  taps: readonly number[],
+  window: { from: number; to: number },
+): TapVerdict {
+  const sorted = [...taps].sort((a, b) => a - b);
+  const first = sorted[0] ?? null;
+  const spam = sorted.some(
+    (t, i) =>
+      i >= TAP_SPAM.taps - 1 &&
+      t - sorted[i - (TAP_SPAM.taps - 1)]! <= TAP_SPAM.within,
+  );
+  if (spam) return { score: 0, first, kind: "spam" };
+  if (first === null) return { score: 0, first, kind: "none" };
+  if (first < window.from) return { score: 0, first, kind: "early" };
+  if (first > window.to) return { score: 0, first, kind: "late" };
+  const band = Math.min(
+    4,
+    Math.floor(((first - window.from) / (window.to - window.from || 1)) * 5),
+  );
+  return { score: 100 - band * 20, first, kind: "hit" };
+}
+
+// ---- the clip a learner taps on ---------------------------------------------
+
+/** Seconds of calm before a hazard window may open. */
+export const LEAD_IN = 3;
+
+const later = (t: number | undefined, by: number) =>
+  t === undefined ? undefined : t + by;
+
+/** One actor's settings, `by` seconds later. */
+function shiftTimes<A extends Partial<Actor>>(a: A, by: number): A {
+  return {
+    ...a,
+    ...(a.waitFor !== undefined ? { waitFor: a.waitFor + by } : {}),
+    ...(a.enters !== undefined ? { enters: a.enters + by } : {}),
+    ...(a.then ? { then: { ...a.then, t: a.then.t + by } } : {}),
+    ...(a.brakeAt ? { brakeAt: { ...a.brakeAt, t: a.brakeAt.t + by } } : {}),
+    ...(a.stops
+      ? {
+          stops: a.stops.map((stop) => ({
+            ...stop,
+            after: later(stop.after, by),
+            until: later(stop.until, by),
+          })),
+        }
+      : {}),
+  };
+}
+
+/**
+ * The scene `lead` seconds longer at the start, everything else as it was:
+ * what moves at the start comes from further back along its path (the
+ * path drawn on backwards where it must), what stands still stands that
+ * much longer, and every moment (the window, the freeze) is that much later.
+ */
+export function withLeadIn(scene: StreetScene, lead: number): StreetScene {
+  if (lead <= 0) return scene;
+  const actors = scene.actors.map((a): StreetActor => {
+    const moving =
+      (a.speed ?? 0) > 0 && a.waitFor === undefined && a.enters === undefined;
+    const timed = shiftTimes(a, lead);
+    if (!moving) {
+      // Standing at the start, and setting off at once: it waits instead.
+      return a.cruise > 0 && a.waitFor === undefined && a.enters === undefined
+        ? { ...timed, waitFor: lead }
+        : timed;
+    }
+    const back = (a.speed ?? 0) * lead * METRE;
+    const from = a.from ?? 0;
+    const extend = Math.max(0, back - from) + 20;
+    const [p0, p1] = a.path;
+    if (!p0 || !p1) return timed;
+    const len = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+    const start = {
+      x: p0.x - ((p1.x - p0.x) / len) * extend,
+      y: p0.y - ((p1.y - p0.y) / len) * extend,
+    };
+    return {
+      ...timed,
+      path: [start, ...a.path],
+      from: from + extend - back,
+      stops: timed.stops?.map((stop) => ({ ...stop, at: stop.at + extend })),
+    };
+  });
+  const shift = <T extends { at: number }>(x: T) => ({ ...x, at: x.at + lead });
+  return {
+    ...scene,
+    actors,
+    seconds: scene.seconds + lead,
+    freeze: later(scene.freeze, lead),
+    hazard: scene.hazard && {
+      ...scene.hazard,
+      from: scene.hazard.from + lead,
+      to: scene.hazard.to + lead,
+    },
+    flags:
+      scene.flags &&
+      Object.fromEntries(
+        Object.entries(scene.flags).map(([k, f]) => [k, shift(f)]),
+      ),
+    outcomes:
+      scene.outcomes &&
+      Object.fromEntries(
+        Object.entries(scene.outcomes).map(([k, o]) => [
+          k,
+          {
+            ...o,
+            seconds: later(o.seconds, lead),
+            change: Object.fromEntries(
+              Object.entries(o.change).map(([id, c]) => [
+                id,
+                shiftTimes(c, lead),
+              ]),
+            ),
+          },
+        ]),
+      ),
+  };
+}
+
+/** How long after the window closes the tap clip runs on. */
+const TAP_AFTER = 1;
+
+export type TapClip = {
+  /** The scene as tapped on: the lead-in added, your car not braking. */
+  scene: StreetScene;
+  run: StreetRun;
+  window: { from: number; to: number };
+  /** Seconds added before the story (`withLeadIn`). */
+  lead: number;
+};
+
+const clips = new Map<string, TapClip>();
+
+/**
+ * The clip a learner taps on: the scene with a calm lead-in (its window
+ * opens no sooner than `LEAD_IN`), and your car driving on as if nobody
+ * had seen anything (no braking, no easing off, not slowing for what is
+ * in front). It ends a moment after the window closes, or just before
+ * anything is hit, whichever is first: what happens is the story's, after.
+ */
+export function tapRun(name: string, scene: StreetScene): TapClip {
+  const known = clips.get(name);
+  if (known) return known;
+  const hazard = scene.hazard;
+  if (!hazard) throw new Error(`Street scene "${name}" has no hazard window`);
+  const lead = Math.max(0, LEAD_IN - hazard.from);
+  const led = withLeadIn(scene, lead);
+  const you = led.actors.find((a) => a.id === "you");
+  const easesOff = you?.then && you.then.cruise < you.cruise;
+  const tapping: StreetScene = {
+    ...led,
+    actors: led.actors.map((a) =>
+      a.id === "you"
+        ? {
+            ...a,
+            brakeAt: undefined,
+            then: easesOff ? undefined : a.then,
+            // A stop asked for on a timetable is a reaction too.
+            stops: a.stops?.filter((stop) => stop.after === undefined),
+            looks: false,
+          }
+        : a,
+    ),
+    outcomes: undefined,
+    flags: undefined,
+  };
+  const full = streetRun(`${name}:tap`, tapping, null);
+  const window = led.hazard!;
+  const hit = full.flag && full.flag.text !== "Near miss" ? full.flag.at : null;
+  const end = Math.min(
+    full.seconds,
+    window.to + TAP_AFTER,
+    hit === null ? Infinity : hit - 0.25,
+  );
+  const tracks = Object.fromEntries(
+    Object.entries(full.tracks).map(([id, track]) => [id, cutAt(track, end)]),
+  );
+  const clip: TapClip = {
+    scene: tapping,
+    run: { seconds: end, tracks, flag: null, moment: end },
+    window,
+    lead,
+  };
+  clips.set(name, clip);
+  return clip;
+}
+
+// ---- what the driver can see ------------------------------------------------
+
+const BLOCKERS = new Set(["car", "matatu", "lorry"]);
+/** How far past its footprint a tall vehicle hides someone (m, both ends). */
+const TALL_REACH = 1.4;
+
+/** Whether the segment a to b passes through a vehicle's box. */
+function blocked(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  box: { x: number; y: number; r: number; half: { l: number; w: number } },
+): boolean {
+  const th = (-box.r * Math.PI) / 180;
+  const local = (p: { x: number; y: number }) => {
+    const dx = p.x - box.x;
+    const dy = p.y - box.y;
+    return {
+      x: dx * Math.cos(th) - dy * Math.sin(th),
+      y: dx * Math.sin(th) + dy * Math.cos(th),
+    };
+  };
+  const p = local(a);
+  const q = local(b);
+  let t0 = 0;
+  let t1 = 1;
+  for (const [s, d, h] of [
+    [p.x, q.x - p.x, box.half.l],
+    [p.y, q.y - p.y, box.half.w],
+  ] as const) {
+    if (Math.abs(d) < 1e-9) {
+      if (s < -h || s > h) return false;
+      continue;
+    }
+    let u0 = (-h - s) / d;
+    let u1 = (h - s) / d;
+    if (u0 > u1) [u0, u1] = [u1, u0];
+    t0 = Math.max(t0, u0);
+    t1 = Math.min(t1, u1);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/**
+ * When each `hidden` actor first comes into the driver's sight: the first
+ * moment a line from your car to it passes no vehicle (seconds into the
+ * run; the run's end if never), looking no sooner than `after` (a clip's
+ * lead-in, when your car is still far back down the road).
+ */
+export function firstSeen(
+  scene: StreetScene,
+  run: StreetRun,
+  after = 0,
+): Record<string, number> {
+  const seen: Record<string, number> = {};
+  const you = run.tracks.you;
+  if (!you || !scene.hidden?.length) return seen;
+  const blockers = scene.actors.filter(
+    (a) => a.id !== "you" && BLOCKERS.has(a.kind),
+  );
+  for (const id of scene.hidden) {
+    const track = run.tracks[id];
+    if (!track) continue;
+    seen[id] = run.seconds;
+    for (let i = 0; i < track.length; i += 1) {
+      const key = track[i]!;
+      if (key.t < after) continue;
+      const eye = you[i] ?? you.at(-1)!;
+      const hid = blockers.some((v) => {
+        if (v.id === id) return false;
+        const at = run.tracks[v.id]?.[i];
+        if (!at) return false;
+        const size = kindSize(v.kind);
+        // Taller than the driver's eye, it hides a step past its corners.
+        const reach = v.kind === "car" ? 0 : TALL_REACH;
+        return blocked(eye, key, {
+          x: at.x,
+          y: at.y,
+          r: at.r ?? 0,
+          half: {
+            l: ((size.length + reach) * METRE) / 2,
+            w: ((size.breadth + reach) * METRE) / 2,
+          },
+        });
+      });
+      if (!hid) {
+        seen[id] = key.t;
+        break;
+      }
+    }
+  }
+  return seen;
+}

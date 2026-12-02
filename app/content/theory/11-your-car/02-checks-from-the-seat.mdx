@@ -1,0 +1,83 @@
+---
+objective: Name the checks you make inside the car, and what each one would catch.
+minutes: 5
+sources:
+  - handbook: 6
+    pages: "28-30"
+  - handbook: 15
+    pages: "57-58"
+confirm:
+  - "Where the dipstick, the coolant tank, the brake-fluid reservoir and the battery sit, and how to read each level: not in the handbook (it lists oil, coolant, battery and leaks on p. 30 but stops there). Not taught until there is an under-the-bonnet picture and a source."
+  - "What makes a brake pedal feel soft or sink: not in the handbook. Not taught as a cause."
+---
+
+<Choice id="hook" predict>
+  Before you set off from home in Kakamega, you press the brake pedal. It sinks further than it did yesterday. What do you do?
+  <Option because="Pumping is what you do when brakes fail on the move. Before a trip, the brakes must be right before you drive.">Drive carefully, and pump the brakes when you need them</Option>
+  <Option because="Yes. The brakes must be right before you drive, so get them looked at first.">Don't drive: get the brakes looked at first</Option>
+  <Option because="If the brakes are not right today, the trip to the garage is the risk. Get help to come to you.">Drive to the garage tomorrow, as long as it feels all right</Option>
+</Choice>
+
+<Sort id="out-or-in" skills="interior-checks exterior-checks" bins={["Outside check", "Inside check"]} why="Outside: tyres, lights, mirrors, wipers, windows, body, cleanliness, belts, emergency equipment, paperwork. Inside: brakes, steering, indicators, gears, oil, coolant, battery, leaks (handbook, pp. 28, 30).">
+  The handbook splits the checks in two. Outside or inside? Sort each one.
+  <Item bin="Outside check" because="Tyres are the first of the outside checks.">Tyres</Item>
+  <Item bin="Outside check" because="Wipers are an outside check.">Wipers</Item>
+  <Item bin="Outside check" because="Paperwork is the last of the outside checks.">Paperwork</Item>
+  <Item bin="Inside check" because="Brakes are the first of the inside checks.">Brakes</Item>
+  <Item bin="Inside check" because="Steering is an inside check.">Steering</Item>
+  <Item bin="Inside check" because="The oil level is an inside check, to see the car is mechanically sound.">Oil level</Item>
+  <Item bin="Inside check" because="The battery is an inside check.">Battery</Item>
+</Sort>
+
+**The interior check** makes sure the car is mechanically sound: the brakes, steering, indicators and gears from the seat, then the oil, coolant, battery and any leaks (handbook, p. 30).
+
+<Choice id="brakes" skills="interior-checks" why="Make sure the brakes are properly adjusted: turn on the engine and do a few manoeuvres (handbook, p. 30).">
+  How does the handbook say you check the brakes before a trip?
+  <Option correct because="Engine on, a few slow manoeuvres, and feel them work.">Start the engine and try them in a few slow manoeuvres</Option>
+  <Option because="With the engine off you only feel the pedal. The handbook says start the engine and try a few manoeuvres.">Press the pedal hard a few times with the engine off</Option>
+  <Option because="The first junction is too late to find out they don't work.">Wait until the first junction and see</Option>
+</Choice>
+
+<Choice id="steering" skills="interior-checks" why="The steering wheel should have a full range of motion and turn the front wheels (handbook, p. 30). Heavy steering can mean a puncture or a power steering fault (handbook, p. 57).">
+  What should the steering do when you check it?
+  <Option correct because="Full lock each way, and the front wheels follow.">Turn fully both ways, and turn the front wheels</Option>
+  <Option because="A check that stops at a quarter turn misses a wheel that will not turn further.">Turn a quarter each way, no more</Option>
+  <Option because="Heavy steering is a fault: a puncture or a power steering problem.">Feel heavy: that is normal before a trip</Option>
+</Choice>
+
+<TrueFalse id="gears" skills="interior-checks" answer="true" because="Part of the inside check is making sure every gear goes in." why="Ensure that the vehicle is capable of shifting into any gear (handbook, p. 30).">
+  Part of the interior check is making sure you can select every gear.
+</TrueFalse>
+
+<Sort id="would-catch" skills="under-the-bonnet" bins={["Coolant", "Battery", "Brake fluid", "Leaks"]} why="Overheating can come from loss of coolant (handbook, p. 58); a starter that does nothing, from a flat battery (handbook, p. 58); a brake warning light, from low brake fluid (handbook, p. 57). Leaks are on the interior list (handbook, p. 30).">
+  Which check would have caught it? Sort each problem.
+  <Item bin="Coolant" because="Low coolant makes the engine overheat.">The engine overheats on a long climb</Item>
+  <Item bin="Battery" because="A flat battery is why the starter does nothing.">Nothing happens when you turn the key</Item>
+  <Item bin="Brake fluid" because="Low brake fluid sets off the brake warning light.">The brake warning light comes on</Item>
+  <Item bin="Leaks" because="A puddle under the car is something leaking out.">A puddle under the car every morning</Item>
+</Sort>
+
+<Choice id="brake-fluid" skills="under-the-bonnet warning-lights" why="If the brake warning light shows, low brake fluid is a likely cause: check the level, and seek qualified assistance if it is not that (handbook, p. 57).">
+  The brake warning light is on and you have pulled over. Which level do you check?
+  <Option correct because="Low brake fluid is the first cause the handbook gives.">The brake fluid</Option>
+  <Option because="Engine oil matters, but it does not set off the brake light.">The engine oil</Option>
+  <Option because="Coolant is about the engine's heat, not the brakes.">The coolant</Option>
+</Choice>
+
+<ExaminerAsks id="name-inside" skills="interior-checks under-the-bonnet" answer="Brakes, steering, indicators, gears (the transmission), the oil level, coolant, the battery and leaks." why="The interior inspection covers brakes, steering, indicators, transmission, oil level, coolant, battery and leaks (handbook, p. 30).">
+  Name the checks you make inside the car before a journey.
+</ExaminerAsks>
+
+<TrueFalse id="mix-end-of-trip" skills="exterior-checks" answer="false" because="Inspect before the trip, and again at the end, so repairs can be planned." why="Self-inspection is done before a journey, and also at the end so the driver can plan any repairs (handbook, p. 28).">
+  You only need to inspect the car before a trip, never after it.
+</TrueFalse>
+
+<Choice id="test-inside" skills="interior-checks under-the-bonnet" why="The interior checks are brakes, steering, indicators, gears, oil level, coolant, battery and leaks; tyres, wipers and paperwork are outside checks (handbook, pp. 28, 30).">
+  Which of these is part of the interior check before a journey?
+  <Option correct>The engine oil level</Option>
+  <Option because="Tyre pressure is part of the walk-around outside.">The tyre pressure</Option>
+  <Option because="The paperwork is the last of the outside checks.">The paperwork</Option>
+  <Option because="The wipers are an outside check.">The wipers</Option>
+</Choice>
+
+Outside first, then inside. Next: when something goes wrong on the road, what the car is telling you.

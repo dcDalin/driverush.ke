@@ -209,27 +209,31 @@ The body is the lesson's blocks, top to bottom:
 
 ### The blocks
 
-| Tag                     | The learner...                                                                                          | Parts                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Markdown                | reads, then Continue                                                                                    |                                      |
-| `<Reveal>`              | turns over each card                                                                                    | `<Card title art?>`                  |
-| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                                             | `<Option correct? because?>`         |
-| `<TrueFalse answer>`    | taps True or False                                                                                      | `because` on the block               |
-| `<FillBlank>`           | fills the `<Blank />` with a chip                                                                       | `<Chip correct? because?>`           |
-| `<Sort bins>`           | puts each item in a bin, one at a time                                                                  | `<Item bin because>`                 |
-| `<Order>`               | taps the steps into order (written in the right order)                                                  | `<Step because?>`                    |
-| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                  | `<Option outcome correct? because?>` |
-| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                                     |                                      |
-| `<SetLights answer>`    | switches a signal head's lamps on to make a signal (`answer="red amber"`)                               |                                      |
-| `<TrafficLights>`       | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)   |                                      |
-| `<FollowingGapLab>`     | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)     |                                      |
-| `<Hotspot scene>`       | taps a place in a picture (or several, `multiple`)                                                      | `<Spot at correct? because?>`        |
-| `<DeadLights>`          | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`) | `<Option outcome correct? because?>` |
-| `<OvertakeScene line>`  | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)  | `<Option outcome correct? because?>` |
-| `<CrossingScene>`       | decides as someone steps up to a pedestrian crossing, and watches it play out                           | `<Option outcome correct? because?>` |
-| `<LightArt show />`     | (inline, anywhere) a signal head with those lamps lit                                                   |                                      |
-| `<LineArt kind />`      | (inline, anywhere) a stretch of road with one of the painted lines                                      |                                      |
-| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                                                |                                      |
+| Tag                       | The learner...                                                                                                                          | Parts                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Markdown                  | reads, then Continue                                                                                                                    |                                       |
+| `<Reveal>`                | turns over each card                                                                                                                    | `<Card title art?>`                   |
+| `<Choice>`                | picks one (or several, `multiple`; `columns` for two a row)                                                                             | `<Option correct? because?>`          |
+| `<TrueFalse answer>`      | taps True or False                                                                                                                      | `because` on the block                |
+| `<FillBlank>`             | fills the `<Blank />` with a chip                                                                                                       | `<Chip correct? because?>`            |
+| `<Sort bins>`             | puts each item in a bin, one at a time                                                                                                  | `<Item bin because>`                  |
+| `<Order>`                 | taps the steps into order (written in the right order)                                                                                  | `<Step because?>`                     |
+| `<JunctionScene sign>`    | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                                                  | `<Option outcome correct? because?>`  |
+| `<StoppingDistanceLab>`   | drags the speed and brakes (`mode`: explore, conditions, challenge)                                                                     |                                       |
+| `<SetLights answer>`      | switches a signal head's lamps on to make a signal (`answer="red amber"`)                                                               |                                       |
+| `<TrafficLights>`         | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)                                   |                                       |
+| `<FollowingGapLab>`       | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)                                     |                                       |
+| `<Hotspot scene>`         | taps a place in a picture (or several, `multiple`)                                                                                      | `<Spot at correct? because?>`         |
+| `<DeadLights>`            | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`)                                 | `<Option outcome correct? because?>`  |
+| `<OvertakeScene line>`    | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)                                  | `<Option outcome correct? because?>`  |
+| `<CrossingScene>`         | decides as someone steps up to a pedestrian crossing, and watches it play out                                                           | `<Option outcome correct? because?>`  |
+| `<PredictScene scene>`    | watches a street scene to its freeze, predicts what happens next (or picks what to do, `<Option outcome>`), then watches it play on     | `<Option outcome? correct? because?>` |
+| `<HazardTap scene>`       | presses Start, then taps once when they would slow down; the first tap is judged against the window, tapping to catch it scores nothing |                                       |
+| `<BoardLanes lanes lane>` | taps every legal way out of one lane of the board's roundabout (the board trainer's own table); the answer draws them                   |                                       |
+| `<ExaminerAsks answer>`   | answers out loud, shows the answer, says honestly whether they had it; self-rated: no stars, no road tests, a miss goes to review       |                                       |
+| `<LightArt show />`       | (inline, anywhere) a signal head with those lamps lit                                                                                   |                                       |
+| `<LineArt kind />`        | (inline, anywhere) a stretch of road with one of the painted lines                                                                      |                                       |
+| `<SignArt slug />`        | (inline, anywhere) a sign from our chart                                                                                                |                                       |
 
 ### The rules (`npm run lessons:check`)
 
@@ -370,6 +374,49 @@ outcome, with what happened. "Crash" is a contact; "Near miss" is someone
 coming within a metre of you or having to brake harder than 4.5 m/s²
 because of you. What a task is judged on stays in the task's own numbers:
 the physics decides how it looks when it happens.
+
+### Street scenes: `<PredictScene>` and `<HazardTap>`
+
+A street scene is data, not a component: one file per chapter in
+`app/lib/lesson/street/scenes/`, listed in `street/scenes.ts`, written with
+the helpers in `street/helpers.ts` (`you`, `parked`, `walk`,
+`PAST_PARKED`). The street is always the same (`street.ts`, `STREET`): 400
+by 170 units, about 40 m of two-way road, your lane y 62 heading right,
+the oncoming lane y 108 heading left, raised pavements, and a `layout`
+that adds a centre line, a zebra, a side road or a matatu stage. Its
+actors are the physics' own (`Actor`) plus a `look` (a board car, the
+matatu, the lorry, a boda, a walking person, a ball, a cow); `mark` puts
+the marker over the one to watch once answered.
+
+- `freeze` (seconds) is where a `<PredictScene>` holds for the question.
+- `outcomes` are what the learner may do: each changes actors only from
+  the freeze on (a `brakeAt`, a `then`, a stop with `after`), so every run
+  is the story up to the freeze and the play goes on without a jump.
+  `street.test.ts` holds every scene to that.
+- `hazard` (`actor`, `from`, `to`) is a `<HazardTap>` window: from the
+  first sign it could become a hazard to the last moment slowing helps.
+  Only the learner's first tap counts: before the window it is too early,
+  after it too late, inside it scores in five bands (100 down to 20); three
+  taps inside two seconds score nothing (`tapScore`).
+- The clip a learner taps on is not the story itself (`tapRun`): a calm
+  lead-in is added so the window opens no sooner than 3 s in
+  (`withLeadIn`), and your car does not brake or ease off in it (its
+  braking would give the answer away). The clip ends a second after the
+  window, or just before anything is hit; the story, braking and all,
+  plays after the verdict as what happened.
+- `hidden` lists actors the driver cannot see yet (the child behind the
+  matatu): each is drawn only once a straight line from your car reaches
+  it past every vehicle (`firstSeen`), in the drawing and in 3D. The
+  answer's replay shows everyone.
+- `light: "dusk"` dims the picture, for a scene whose words say dusk.
+- The story itself (no outcome) must not crash, led in or not.
+  "Near miss" is anyone moving coming within a metre of you.
+
+Tune a new scene by running its physics in a test and reading where
+everyone is each second (the street tests show how); then look at it in
+the preview with `?scene=2d` and in 3D. Each scene fetches its own
+pictures when it shows (`useScenePictures`), and they are all saved for
+offline (`OFFLINE_PICTURES`).
 
 ### A new picture for `<Hotspot>`
 

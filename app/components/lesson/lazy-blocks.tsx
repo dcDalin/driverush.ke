@@ -51,6 +51,10 @@ const LOADERS = {
     withCars(import("./custom/overtake-scene")).then((m) => m.OvertakeScene),
   CrossingScene: () =>
     withCars(import("./custom/crossing-scene")).then((m) => m.CrossingScene),
+  PredictScene: () =>
+    withCars(import("./custom/street-scene")).then((m) => m.PredictScene),
+  HazardTap: () =>
+    withCars(import("./custom/street-scene")).then((m) => m.HazardTap),
   Hotspot: () => withCars(import("./kit/hotspot")).then((m) => m.Hotspot),
   LineArt: () => import("./kit/line-art").then((m) => m.LineArt),
   SignArt: () => import("./kit/sign-art").then((m) => m.SignArt),

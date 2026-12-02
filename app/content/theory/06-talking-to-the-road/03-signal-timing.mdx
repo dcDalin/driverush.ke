@@ -1,0 +1,79 @@
+---
+objective: Signal in good time, straight after the mirrors; not so early it points to the wrong turning, not so late nobody can react.
+minutes: 5
+sources:
+  - handbook: 9
+    pages: "38-39"
+  - law: Traffic Rules
+    part: "r. 80"
+---
+
+<PredictScene id="hook" scene="talk-early-signal" predict>
+  You want the second turning on the left. You are already signalling left as you come to the first one, where a car is waiting to pull out. What does its driver do?
+  <Option because="He read your signal as a turn into his road, so he pulled out in front of you. Your signal told him the wrong story.">Pulls out in front of you</Option>
+  <Option because="He would wait if he knew you were going on. Your signal told him you were turning in.">Waits for you to pass</Option>
+  <Option because="He has his own way to go. Your signal made him think the road was clear for him.">Flashes his lights to let you go first</Option>
+</PredictScene>
+
+**Signal in good time**, straight after your mirror check. Too late, and the driver behind cannot react. Too early, and others think you are turning sooner, or stopping. Parking just after a junction? Don't signal before it.
+
+<HazardTap id="tap-early" scene="talk-early-signal" skills="signal-timing" why="Signalling too early can give the impression you are taking a turn sooner than the one you intend, leading to confusion (handbook, p. 39).">
+  You are signalling left, for a turning beyond the side road ahead. Tap the moment you would start to slow down.
+</HazardTap>
+
+<Choice id="park-after" skills="signal-timing" why="If parking up, ensure you do not signal before a junction (handbook, p. 39).">
+  You want to park at the kerb just after a side road on your left. When do you signal left?
+  <Option correct because="Once past the side road, your signal can only mean you are pulling in.">Once you have passed the side road</Option>
+  <Option because="Before the side road, your signal says you are turning into it. Someone may pull out, or the car behind may follow you in.">Before the side road, so everyone knows early</Option>
+  <Option because="Pulling in to stop is a change of direction and of speed: MSM, signal included.">Not at all: parking needs no signal</Option>
+</Choice>
+
+<Sort id="timing" skills="signal-timing" bins={["Too early", "In good time", "Too late"]} why="Signal in good time: too late gives the vehicles behind no time to react; too early suggests a turn sooner than the one you mean (handbook, p. 39).">
+  Too early, in good time, or too late? Sort each one.
+  <Item bin="Too early" because="Your signal points at the first turning, not yours.">Signalling for the second turning before you reach the first</Item>
+  <Item bin="In good time" because="Right after the mirrors, and before you slow: everyone has time to read it.">Signalling straight after your mirrors, a few seconds before you slow for the turning</Item>
+  <Item bin="Too late" because="The car behind sees the signal and the brake lights together: no time to react.">Signalling as you brake for the turning</Item>
+  <Item bin="Too late" because="A signal while you are already turning tells nobody anything they can use.">Signalling as you start to turn the wheel</Item>
+</Sort>
+
+<TrueFalse id="no-signal" skills="signal-timing msm" answer="true" because="Signals depend on what the mirrors show. If they change your plan, there may be nothing to signal yet." why="If you notice a hazard in your mirrors you may have to alter your intended route and not apply a signal (handbook, p. 39).">
+  If what you see in the mirrors changes your plan, you may decide not to signal at all.
+</TrueFalse>
+
+<FillBlank id="delay" skills="msm signal-timing" why="It is important that a signal is applied immediately after the mirrors. If there is a delay, the mirror sequence must be repeated (handbook, p. 39).">
+  You checked your mirrors, then had to wait for a gap. Before you signal now, you check the <Blank /> again.
+  <Chip correct>mirrors</Chip>
+  <Chip because="The indicator switch is not what changed. The road behind you did.">indicator switch</Chip>
+  <Chip because="The fuel gauge says nothing about the road behind you.">fuel gauge</Chip>
+</FillBlank>
+
+<Choice id="hand-signal" skills="signal-timing" why="Drivers have hand signals for turning or moving out left, turning or moving out right, and slowing down (handbook, p. 39); an arm may be put out of the vehicle to give a signal (Traffic Rules, r. 80).">
+  Your brake lights have stopped working, and you need to slow down for a junction. How do you tell the driver behind?
+  <Option correct because="The handbook gives drivers an arm signal for slowing down, made out of the window.">Give the hand signal for slowing down</Option>
+  <Option because="Hazard lights mean a hazard or a breakdown, not 'I am slowing for a turn'.">Switch on your hazard lights</Option>
+  <Option because="The horn says you are there, not that you are slowing.">Hoot twice as you start to brake</Option>
+</Choice>
+
+<PredictScene id="read-signal" scene="talk-early-signal" skills="signal-timing predict-hazards" why="Signalling too early can give the impression you are turning sooner than you intend, leading to confusion (handbook, p. 39). A waiting driver reads your signal as a promise.">
+  A driver waits at the mouth of a side road on your left. You are signalling left for a turning further on. What is he most likely to do?
+  <Option correct because="He read your signal as a turn into his road, and pulled out.">Pull out in front of you</Option>
+  <Option because="He would wait if he knew you were going straight on. Your signal said you were not.">Wait until you have passed</Option>
+  <Option because="He wants to go. Your signal looked like room for him.">Reverse back up the side road</Option>
+</PredictScene>
+
+<Choice id="mix-mirror" skills="mirrors" why="Exterior mirrors are convex: vehicles appear smaller and further away than they are (handbook, p. 32).">
+  Before you signal right to pull out, a car in your right door mirror looks far back. What do you keep in mind?
+  <Option correct because="Curved glass makes it look further away than it is.">It is closer than it looks</Option>
+  <Option because="That is the flat centre mirror. The door mirror shrinks things.">It is exactly where it looks</Option>
+  <Option because="A car in the mirror is in the road behind you, wherever it looks.">It cannot reach you before you pull out</Option>
+</Choice>
+
+<Choice id="test-park" skills="signal-timing" why="If parking up, ensure you do not signal before a junction (handbook, p. 39).">
+  When pulling in to park just after a junction, you should:
+  <Option correct>Signal only once you have passed the junction</Option>
+  <Option because="A signal before the junction says you are turning into it.">Signal before the junction, so others know early</Option>
+  <Option because="Pulling in is a change of direction: give a signal, at the right moment.">Not signal at all</Option>
+  <Option because="A right signal says you are moving out to the right, the opposite of what you are doing.">Signal right, to warn the traffic behind you</Option>
+</Choice>
+
+A signal is a promise. Give it in time, and only for the turning you mean. Next: the horn and the headlights.

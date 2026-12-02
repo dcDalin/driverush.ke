@@ -1,0 +1,95 @@
+---
+objective: Read a common fault from its symptom, name its likely cause, and know whether to fix it or get help.
+minutes: 5
+sources:
+  - handbook: 15
+    pages: "57-58"
+  - handbook: 12
+    pages: "48"
+  - handbook: 4
+    pages: "19"
+  - law: Traffic Act
+    part: "s. 53"
+confirm:
+  - "The handbook's fault table (pp. 57 to 58) was copied from a Bahamas instructor manual. Taught: its sound items, with Kenyan examples. Left out: rocking the car in gear to free a jammed starter."
+  - "Push-starting a flat battery (p. 58) works only on a manual car: left out of the answers until confirmed."
+---
+
+<Choice id="hook" predict>
+  A cold morning in Eldoret. You turn the key, and a loud squeal comes from the engine for a few seconds. What do you think it is?
+  <Option because="Yes. A squeal from the engine is the handbook's sign of a loose fan belt.">A loose fan belt</Option>
+  <Option because="Brake trouble shows when you brake: the car pulls, or a warning light comes on.">The brakes</Option>
+  <Option because="A flat battery means the starter does nothing at all. This engine started.">A flat battery</Option>
+</Choice>
+
+<Reveal id="three-faults">
+  Symptom, cause, fix. Turn each one over.
+  <Card title="A squeal from the engine">Cause: a loose fan belt. Fix: adjust it, or replace it.</Card>
+  <Card title="Heavy steering">Cause: a puncture, or a power steering fault. Fix: change the wheel, or get qualified help.</Card>
+  <Card title="Nothing when you turn the key">Cause: a flat battery. Fix: jump-start it, or change the battery.</Card>
+</Reveal>
+
+**Preventive maintenance** catches faults early: inspecting, oiling, adjusting, cleaning, testing, and replacing worn parts. You decide if the car is safe to drive, so learn the common faults: the **symptom**, its likely **cause**, and the **fix** (handbook, p. 57).
+
+<Sort id="where" skills="faults" bins={["Tyres and steering", "Brakes", "Lights", "Engine"]} why="The handbook's table groups faults into tyres and steering, brakes, lights and the engine (handbook, pp. 57 to 58).">
+  Where is the fault? Sort each symptom.
+  <Item bin="Tyres and steering" because="A shake in the steering at certain speeds comes from a tyre or wheel.">The steering shakes at certain speeds</Item>
+  <Item bin="Brakes" because="Pulling to one side as you brake is a brake fault.">The car pulls to one side when you brake</Item>
+  <Item bin="Lights" because="An indicator that flashes irregularly is a lights fault: a fuse or a bulb.">An indicator flashes irregularly</Item>
+  <Item bin="Engine" because="Misfiring is an engine fault: fuel, the electrics or the plugs.">The engine misfires</Item>
+  <Item bin="Lights" because="A dead headlamp is a lights fault.">A headlamp does not light</Item>
+</Sort>
+
+<Choice id="shake" skills="faults" why="Vibration in the steering at specific speeds comes from a bulge in a tyre or a front wheel out of balance: change the tyre or get qualified help (handbook, p. 57).">
+  On the Southern Bypass, the steering wheel shakes at about 80 km/h, and is fine at other speeds. What is the likely cause?
+  <Option correct because="A bulge or an unbalanced front wheel shakes the steering at certain speeds.">A tyre bulge, or an unbalanced front wheel</Option>
+  <Option because="Low brake fluid shows as the brake warning light, not a shake.">The brake fluid is running low</Option>
+  <Option because="A loose fan belt squeals. It does not shake the steering.">The fan belt is loose and slipping</Option>
+  <Option because="A blown fuse stops something electric working. It does not shake the wheel.">A fuse has blown behind the dashboard</Option>
+</Choice>
+
+<Choice id="hose" skills="faults temperature-gauge" why="For overheating from loss of coolant, tape the hose as a temporary repair (handbook, p. 58).">
+  Halfway up the Kikuyu escarpment the temperature gauge climbs. You stop and find coolant dripping from a split hose. What is the handbook's temporary fix?
+  <Option correct because="Tape holds it until a garage can replace the hose.">Tape the hose</Option>
+  <Option because="The fan's fuse is a different cause. Here the coolant is leaking out.">Replace the cooling fan's fuse</Option>
+  <Option because="A jump-start is for a flat battery, not a leaking hose.">Jump-start the car</Option>
+</Choice>
+
+<Choice id="flat-battery" skills="faults" multiple why="If the starter does not operate because the battery is flat: change the battery, or jump-start it (handbook, p. 58).">
+  You left the lights on all night outside a hotel in Naivasha. In the morning nothing happens when you turn the key. What can get you going? Pick all that can.
+  <Option correct>Jump-start it from another car</Option>
+  <Option correct>Change the battery</Option>
+  <Option because="Oil has nothing to do with the starter.">Top up the engine oil</Option>
+  <Option because="Spark plugs cause misfiring. A dead starter is the battery.">Change the spark plugs</Option>
+</Choice>
+
+<FillBlank id="indicator" skills="faults" why="An indicator flashing irregularly comes from a fuse failure or a bulb failure: check and replace it (handbook, p. 58).">
+  An indicator that flashes irregularly usually means a blown <Blank /> or a failing bulb.
+  <Chip correct>fuse</Chip>
+  <Chip because="The fan belt drives the fan. It does not touch the indicators.">fan belt</Chip>
+  <Chip because="Brake pads are part of the brakes, not the lights.">brake pad</Chip>
+  <Chip because="A tyre fault shakes the steering. It does not affect the indicators.">tyre</Chip>
+</FillBlank>
+
+<Order id="puncture" skills="faults" why="With a burst tyre, don't slam on the brakes, slow down gradually, pull to the side and put on the hazard lights (handbook, p. 48). Set the triangles at least 50 m ahead and behind (Traffic Act, s. 53), then change the wheel (handbook, p. 57). Test tip: the handbook says 60 m on p. 19; that is at least 50 m too.">
+  A tyre bursts on the Nairobi to Nakuru highway, and the steering goes heavy. Put what you do in order.
+  <Step because="Don't slam on the brakes. Let the car slow down.">Hold the wheel firmly and let the car slow down gradually</Step>
+  <Step because="Pull to the side once you are going slowly.">Pull to the side of the road</Step>
+  <Step because="Hazard lights on as soon as you have stopped.">Put on the hazard lights</Step>
+  <Step because="Then warn traffic with a triangle at least 50 m behind and ahead.">Set out the warning triangles</Step>
+  <Step because="Last, change the wheel or get help.">Change the wheel, or get help</Step>
+</Order>
+
+<TrueFalse id="mix-fan-belt" skills="temperature-gauge faults" answer="true" because="A snapped fan belt is one of the handbook's three causes of overheating." why="Overheating can come from a blown fuse on the electric cooling fan, a loss of coolant or a snapped fan belt (handbook, p. 58).">
+  A snapped fan belt can make the engine overheat.
+</TrueFalse>
+
+<Choice id="test-pulls" skills="faults" why="A car that pulls to one side when braking has brakes adjusted wrongly or pads worn unevenly: seek qualified assistance (handbook, p. 57).">
+  The car pulls to one side when braking. The likely cause is:
+  <Option correct>Badly adjusted brakes, or worn pads</Option>
+  <Option because="Engine oil does not affect how the car brakes.">The engine oil is low or old</Option>
+  <Option because="A loose fan belt squeals; it does not make the car pull.">A loose fan belt</Option>
+  <Option because="A blown fuse stops something electric. It does not make the car pull under braking.">A blown fuse</Option>
+</Choice>
+
+Symptom, likely cause, then fix it or get help. Next: what a Class B licence lets you carry.

@@ -1,0 +1,95 @@
+---
+objective: Number the roundabout's lanes from the outside in, go round clockwise, and turn an examiner's "lane and angle" into a way out.
+minutes: 5
+sources:
+  - handbook: 3
+    pages: "11-13"
+confirm:
+  - "That an examiner asks for a route as a lane and an angle ('Lane 4, 270') is how schools drill the board (Perez's tutorial, the board trainer's table), not the handbook's words. The angles themselves are the handbook's (p. 13)."
+---
+
+<Choice id="hook" predict>
+  At the board the examiner says: "Lane 4, 270." What do you think he just asked for?
+  <Option because="Yes. Come up in lane 4, beside the island, go once right round it, then turn left. The angle names the way out.">Lane 4, once round the island, then left</Option>
+  <Option because="The board has no distances. 270 is an angle: once round the island, then left.">Drive 270 m in lane 4</Option>
+  <Option because="Exits are not numbered on the board. 270 is an angle: once round, then left.">Lane 4, then the fourth exit</Option>
+</Choice>
+
+**Lanes are numbered from the outside in**: lane 1 is the outermost, lane 4 is beside the island. Keep left and go round **clockwise**.
+
+The angle names the way out: **straight 0°, left 90°, right 90°, back 180°**, and once round then left 270°, or straight 360°.
+
+<Choice id="beside-island" skills="roundabout-lanes" why="Lanes are counted from the outermost lane to the innermost. On a four-lane road the innermost lane, beside the island, is lane 4 (handbook, p. 11).">
+  On a four-lane road at the roundabout, which lane runs beside the traffic island?
+  <Option correct>Lane 4</Option>
+  <Option because="Lane 1 is the outermost lane, furthest from the island.">Lane 1</Option>
+  <Option because="Lane 2 is the second from the outside.">Lane 2</Option>
+</Choice>
+
+<Choice id="which-way-round" skills="roundabout-lanes" why="Keep left and move in a clockwise direction on the roundabout (handbook, p. 11).">
+  Which way do you go round the roundabout on the board?
+  <Option correct>Clockwise, keeping left</Option>
+  <Option because="Anticlockwise is the wrong way round here. You keep left, which takes you round clockwise.">Anticlockwise, keeping right</Option>
+  <Option because="There is one way round for everyone: clockwise.">Whichever way is shorter to your exit</Option>
+</Choice>
+
+<Sort id="angles" skills="exit-angles" bins={["0°", "90°", "180°", "270°", "360°"]} why="Straight 0°, left 90°, right 90°, come back 180°, once round then left 270°, once round then straight 360° (handbook, p. 13).">
+  What angle is each way out? Sort them.
+  <Item bin="0°" because="Straight on, the first time you reach your exit, is 0°.">Straight on</Item>
+  <Item bin="90°" because="A left turn is 90°.">Left</Item>
+  <Item bin="90°" because="A right turn is 90° too. The lane tells you which.">Right</Item>
+  <Item bin="180°" because="Coming back the way you came is 180°.">Back the way you came</Item>
+  <Item bin="270°" because="Once round the island, then left, is 270°.">Once round, then left</Item>
+  <Item bin="360°" because="Once round the island, then straight on, is 360°: a full circle.">Once round, then straight</Item>
+</Sort>
+
+<BoardLanes id="lane-2" lanes={4} lane={2} skills="exit-angles roundabout-lanes" why="Lane 2 has one option: go straight only, 0° (handbook, p. 13).">
+  Lane 2 of a four-lane road has just one way out. Tap it, and watch the angle it makes.
+</BoardLanes>
+
+<Choice id="lane-3-90" skills="exit-angles" why="Lane 3 goes straight, or turns right at 90° (handbook, p. 13). Left at 90° is lane 1's.">
+  "Lane 3, 90." Which way do you go?
+  <Option correct>Right</Option>
+  <Option because="Left at 90° is from lane 1, the outside lane. From lane 3, 90° is right.">Left</Option>
+  <Option because="Straight is 0°, not 90°.">Straight on</Option>
+</Choice>
+
+<FillBlank id="full-circle" skills="exit-angles" why="Lane 4 may go straight 360° after going round the roundabout clockwise (handbook, p. 13).">
+  Once right round the island, then straight on, is <Blank />.
+  <Chip correct>360°</Chip>
+  <Chip because="270° is once round, then left.">270°</Chip>
+  <Chip because="180° is back the way you came.">180°</Chip>
+  <Chip because="0° is straight on the first time you reach the exit, with no circle.">0°</Chip>
+</FillBlank>
+
+<TrueFalse id="no-circle-outer" skills="roundabout-lanes" answer="false" because="Only the innermost lane, lane 4, may make a full circle. Lanes 1, 2 and 3 may not." why="Lanes 3, 2 and 1: drivers on these lanes are not allowed to make a full circle or a 360° angle (handbook, p. 11).">
+  From lane 3 of a four-lane road you may go right round the island and leave straight on (360°).
+</TrueFalse>
+
+<ExaminerAsks id="three-parts" skills="roundabout-lanes" answer="The traffic island (the green centre), the innermost lane (lane 4), and lanes 3, 2 and 1." why="The roundabout is divided into three parts: the traffic island, the innermost lane (lane 4), and lanes 3, 2 and 1 (handbook, p. 11).">
+  The roundabout is divided into three parts. Name them.
+</ExaminerAsks>
+
+<Choice id="mix-one-way" skills="one-way-two-way" why="A one-way road has white lines dividing its lanes; a two-way road has a yellow line down the middle (handbook, p. 10).">
+  On the board, the road leading to the roundabout has white lines between its lanes, and all of them point the same way. What kind of road is it?
+  <Option correct>A one-way road</Option>
+  <Option because="A two-way road has a yellow line down the middle, and traffic in both directions.">A two-way road</Option>
+  <Option because="Parking zones have bays, not lanes leading to the roundabout.">A parking zone</Option>
+</Choice>
+
+<Choice id="mix-sign" skills="sign-shapes" columns why="A triangle is a warning (handbook, p. 8). This one warns of a roundabout ahead.">
+  Which sign warns you that a roundabout is ahead?
+  <Option correct><SignArt slug="roundabout-ahead" label="Triangle, arrows in a circle" /></Option>
+  <Option because="A circle is an order, not a warning. This one is no entry."><SignArt slug="no-entry" label="No entry" /></Option>
+  <Option because="A blue circle is an order: pass on the left. It is not a roundabout warning."><SignArt slug="pass-to-the-left" label="Pass to the left" /></Option>
+</Choice>
+
+<Choice id="test-numbering" skills="roundabout-lanes" why="Lanes are counted from the outermost lane to the innermost lane (handbook, p. 11).">
+  Roundabout lanes are numbered from:
+  <Option correct>The outermost lane (lane 1) to the innermost</Option>
+  <Option because="It is the other way: lane 1 is the outermost.">The innermost lane (lane 1) to the outermost</Option>
+  <Option because="Lanes are numbered across the road, outside to inside, not by exits.">The first exit to the last</Option>
+  <Option because="Lanes are numbered from the outside of the roundabout in.">Right to left as you face the roundabout</Option>
+</Choice>
+
+Lane, then angle, and you know the way out. Next: count each lane's ways out, and "2.1.2.4" falls out.

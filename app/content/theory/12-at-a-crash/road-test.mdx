@@ -1,0 +1,117 @@
+---
+objective: The chapter's road test, in questions of its own on the scene, the call, DR ABC, bleeding, burns, shock and reporting.
+minutes: 6
+sources:
+  - handbook: 18
+    pages: "61-65"
+  - law: Traffic Act
+    part: "s. 53"
+  - law: Traffic Act
+    part: "s. 73"
+  - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines
+    title: "Resuscitation Council UK, Adult basic life support 2025"
+  - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines
+    title: "Resuscitation Council UK, First aid 2025"
+---
+
+<Choice id="rt-first-thing" skills="scene-safety" why="Make the situation safe before approaching: warn and control approaching vehicles to prevent a second collision (handbook, p. 62).">
+  You are first at a crash on an unlit highway at night. Before you go to anyone, what do you do?
+  <Option correct because="A safe scene stops a second crash, which could hit you and the injured.">Stop safely, hazard lights on, triangles out</Option>
+  <Option because="In the dark, traffic may not see the crash or you. Make it safe first.">Run to the cars to see who is hurt</Option>
+  <Option because="Your headlights pointed at oncoming drivers dazzle them. Use hazard lights and triangles.">Turn your car to shine full beam at the traffic</Option>
+</Choice>
+
+<TrueFalse id="rt-triangle-ahead" skills="triangles" answer="true" because="One goes behind and one ahead, so drivers from both directions are warned." why="The driver places two red reflecting triangles, one ahead of the vehicle and one behind it (Traffic Act, s. 53(3)).">
+  On a two-way road, one warning triangle goes behind the crash and another goes ahead of it.
+</TrueFalse>
+
+<FillBlank id="rt-triangle-distance" skills="triangles" why="The triangles go not less than 50 m from the vehicle (Traffic Act, s. 53(3)).">
+  Each warning triangle goes at least <Blank /> from the crash.
+  <Chip correct>50 m</Chip>
+  <Chip because="10 m gives a driver at speed almost no time to react.">10 m</Chip>
+  <Chip because="A car's length away is far too close to warn anyone.">5 m</Chip>
+</FillBlank>
+
+<Sort id="rt-numbers" skills="emergency-call" bins={["Police, fire, ambulance", "Kenya Red Cross", "Not a Kenyan number"]} why="999 and 112 reach the emergency services in Kenya, and 1199 is the Kenya Red Cross. 911 is not Kenya's number (handbook, p. 63; Kenya Red Cross / Resuscitation Council 2025).">
+  Which number is which? Sort them.
+  <Item bin="Police, fire, ambulance" because="999 is Kenya's emergency number.">999</Item>
+  <Item bin="Police, fire, ambulance" because="112 also reaches the emergency services in Kenya.">112</Item>
+  <Item bin="Kenya Red Cross" because="1199 is the Kenya Red Cross.">1199</Item>
+  <Item bin="Not a Kenyan number" because="911 is the American number. Don't rely on it here.">911</Item>
+</Sort>
+
+<Choice id="rt-landmark" skills="emergency-call" why="Give the location of the crash: street name, known landmarks or places (handbook, p. 63).">
+  On the phone to 999, what helps the ambulance most to find you?
+  <Option correct because="A road, a town and a landmark pin down one spot.">The road, nearest town and a landmark</Option>
+  <Option because="The colour of the cars does not tell them where to drive.">The colours of the cars in the crash</Option>
+  <Option because="They come to the crash, not to where you were going.">Where you were driving to that day</Option>
+</Choice>
+
+<Choice id="rt-after-danger" skills="dr-abc" why="After Danger comes Response: shake the casualty gently and talk to him (handbook, p. 62).">
+  The scene is safe. In DR ABC, what do you do next?
+  <Option correct because="R for Response: does he answer you?">Shake his shoulders and ask if he is all right</Option>
+  <Option because="Compressions come only once you know he is not breathing normally.">Start chest compressions straight away</Option>
+  <Option because="Moving him comes only if there is danger, such as fire.">Lift him out of the car onto the ground</Option>
+</Choice>
+
+<Choice id="rt-cpr-depth" skills="cpr" why="Push in the centre of the chest 5 to 6 cm deep, at 100 to 120 a minute (Kenya Red Cross / Resuscitation Council 2025).">
+  How deep do you push on an adult's chest in CPR?
+  <Option correct because="5 to 6 cm is deep enough to squeeze blood out of the heart.">5 to 6 cm</Option>
+  <Option because="1 to 2 cm is too shallow to move any blood.">1 to 2 cm, so as not to hurt them</Option>
+  <Option because="Resting your hands does nothing. You must push hard and fast.">Just rest your hands on the chest</Option>
+</Choice>
+
+<FillBlank id="rt-cpr-rate" skills="cpr" why="Give chest compressions at 100 to 120 a minute (Kenya Red Cross / Resuscitation Council 2025).">
+  Chest compressions go at <Blank /> a minute.
+  <Chip correct>100 to 120</Chip>
+  <Chip because="30 to 40 is far too slow to keep the blood moving.">30 to 40</Chip>
+  <Chip because="Over 200 is too fast: the heart has no time to fill between pushes.">200 to 220</Chip>
+</FillBlank>
+
+<TrueFalse id="rt-finger-sweep" skills="dr-abc" answer="false" because="Blind finger sweeps can push things further down. Tilt the head back and lift the chin." why="Blind finger sweeps are no longer advised (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says to scoop out the mouth with your fingers (p. 62).">
+  To open the airway of someone who does not respond, you sweep your fingers round inside their mouth.
+</TrueFalse>
+
+<Choice id="rt-helmet" skills="moving-casualties" why="Do not remove a motorcyclist's helmet unless it is essential to do so (handbook, p. 61).">
+  A motorcyclist lies still after a crash, breathing normally, with his helmet on. What do you do with the helmet?
+  <Option correct because="Taking it off can hurt his neck. Leave it unless it is essential.">Leave it on</Option>
+  <Option because="He is breathing normally. Removing it can injure his neck.">Take it off to help him breathe</Option>
+  <Option because="Loosening and pulling can still move his neck. Leave it.">Loosen it and pull it halfway off</Option>
+</Choice>
+
+<Choice id="rt-soaking" skills="bleeding" why="If the bleeding does not reduce, press harder (handbook, p. 63). Keep the pressure on (Kenya Red Cross / Resuscitation Council 2025).">
+  Blood soaks through the pad you are pressing on a cut leg. What do you do?
+  <Option correct because="More pressure is what slows the bleeding.">Keep the pad there and press harder</Option>
+  <Option because="Taking the pad off lets it bleed freely again.">Take the pad off to see the wound</Option>
+  <Option because="Releasing the pressure lets the bleeding start again.">Stop pressing for a moment to let it drain</Option>
+</Choice>
+
+<TrueFalse id="rt-butter" skills="burns" answer="false" because="Nothing but clean water and clean dressings goes on a burn. Cool it under running water for 20 minutes." why="Never apply anything but clean water and dressings to wounds (handbook, p. 64). Cool burns under cool running water for 20 minutes (Kenya Red Cross / Resuscitation Council 2025).">
+  Butter or cooking oil on a burn helps it heal.
+</TrueFalse>
+
+<Choice id="rt-shock-drink" skills="shock" why="A casualty should never be given anything to eat or drink. If they are thirsty, moisten their lips with water (handbook, p. 64).">
+  A crash casualty is pale, sweating and thirsty. What may you give him?
+  <Option correct because="Nothing to drink, but wet lips ease the thirst.">Nothing, only water to wet his lips</Option>
+  <Option because="Sugar does not treat shock, and he must have nothing to drink.">A sweet soda to give him energy</Option>
+  <Option because="Never give a casualty medicines.">A painkiller from your first aid kit</Option>
+</Choice>
+
+<Sort id="rt-recovery-or-cpr" skills="recovery-position cpr" bins={["Recovery position", "CPR"]} why="Someone who does not respond but breathes normally goes in the recovery position. Someone who does not respond and is not breathing normally needs CPR (handbook, p. 63; Kenya Red Cross / Resuscitation Council 2025).">
+  Nobody answers you. Recovery position, or CPR?
+  <Item bin="Recovery position" because="Breathing normally: on the side, airway open.">Breathing normally</Item>
+  <Item bin="CPR" because="No breathing: call and start compressions.">Not breathing at all</Item>
+  <Item bin="CPR" because="Gasps now and then are not normal breathing. Start CPR.">Only a slow gasp now and then</Item>
+  <Item bin="Recovery position" because="Breathing normally but has vomited: on the side so it drains out.">Breathing normally, and has vomited</Item>
+</Sort>
+
+<Choice id="rt-cow" skills="reporting-crashes" why="If any person, dog or cattle is injured, the driver must report the accident to the police within 24 hours (Traffic Act, s. 73(3)).">
+  Outside Narok your car hits a cow, which is injured. No person is hurt. Must you report it?
+  <Option correct because="The law names cattle: report it to the police within 24 hours.">Yes, to the police within 24 hours</Option>
+  <Option because="The law covers cattle and dogs, not only people.">No: only crashes that hurt people are reported</Option>
+  <Option because="The duty is the driver's, and it is to the police.">Only if the cow's owner asks you to</Option>
+</Choice>
+
+<TrueFalse id="rt-pull-out" skills="moving-casualties" answer="false" because="Moving an injured person can make an injury worse. Leave them where they are unless there is danger such as fire." why="Do not move injured people from their vehicles unless they are in immediate danger from fire or explosion (handbook, p. 61).">
+  You should pull injured people out of a crashed car as soon as you reach it, even if there is no fire.
+</TrueFalse>

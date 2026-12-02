@@ -46,8 +46,17 @@ import { SegmentedProgress } from "./segmented-progress";
  * glides, and for a moment after it stops (`[data-gliding]` in
  * `lesson-play.css`): a thumb on its way down never lands on whatever slid
  * under it.
+ *
+ * The glide is driven here, a frame at a time, towards where the element
+ * is in that frame: a picture above it that changes size on the way (a 3D
+ * scene settling) moves the target, and the glide follows it. After it
+ * lands, the element is held in place a little longer, until the learner
+ * touches or scrolls the page.
  */
 let glideTimer = 0;
+let glideRun = 0;
+const GLIDE_MS = 420;
+const HOLD_MS = 1200;
 export function glideTo(
   el: Element | null | undefined,
   block: ScrollLogicalPosition,
@@ -56,9 +65,9 @@ export function glideTo(
   if (!el) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const root = document.documentElement;
-  // Where the page should end up, worked out here: the block's top just
-  // under the lesson's header (its own scroll margin), or its foot at the
-  // bottom of the screen. Measured again when needed, never assumed.
+  // Where the page should end up, worked out each time: the block's top
+  // just under the lesson's header (its own scroll margin), or its foot at
+  // the bottom of the screen.
   const target = () => {
     const box = el.getBoundingClientRect();
     if (block === "end") {
@@ -68,74 +77,83 @@ export function glideTo(
     const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
     return Math.max(0, window.scrollY + box.top - margin);
   };
-  const to = target();
   // Already there: nothing moves, so nothing waits (no tap is held back).
-  if (Math.abs(to - window.scrollY) < 2) return;
-  // A page in the background draws no frames: a smooth scroll would wait
-  // there, then run on top of the catch-up below and go twice as far.
-  const glide = smooth && !reduce && document.visibilityState === "visible";
-  window.scrollTo({ top: to, behavior: glide ? "smooth" : "auto" });
+  if (Math.abs(target() - window.scrollY) < 2) return;
+  const run = ++glideRun;
+  const jump = (top: number) =>
+    window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+
   // Only a glide to a new block holds taps: it slides answers under a
   // thumb. One that brings a verdict up from below moves the very button
   // the learner is reaching for, and holding it made their first tap on
   // Continue or Try again do nothing.
-  if (block !== "start") return;
-  root.setAttribute("data-gliding", "");
+  const holds = block === "start";
+  if (holds) root.setAttribute("data-gliding", "");
   window.clearTimeout(glideTimer);
   const release = () => {
+    if (!holds) return;
     window.clearTimeout(glideTimer);
     glideTimer = window.setTimeout(
       () => root.removeAttribute("data-gliding"),
       150,
     );
   };
-  if (!glide) {
-    release();
-    return;
+
+  // The learner takes the page: stop steering it.
+  let taken = false;
+  const take = () => {
+    taken = true;
+  };
+  const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+  for (const e of events) {
+    window.addEventListener(e, take, { passive: true, once: true });
   }
-  // Let go as soon as the page stops moving: `scrollend` where there is
-  // one, else (Safari) the scroll position still for a few frames. A
-  // fixed wait would hold taps for over a second on every phone without
-  // `scrollend`, which is a tap that does nothing.
-  window.addEventListener("scrollend", release, { once: true });
-  let last = window.scrollY;
-  let still = 0;
-  let moved = false;
+  const done = () => {
+    for (const e of events) window.removeEventListener(e, take);
+  };
+
+  // A page in the background draws no frames, and motion can be turned
+  // off: jump, then hold.
+  const glide = smooth && !reduce && document.visibilityState === "visible";
+  const from = window.scrollY;
   const started = performance.now();
-  const watch = () => {
-    if (!root.hasAttribute("data-gliding")) return;
-    const y = window.scrollY;
-    if (Math.abs(y - last) < 0.5) still += 1;
-    else {
-      still = 0;
-      moved = true;
-    }
-    last = y;
-    const took = performance.now() - started;
-    // Still after moving, or never got going, or long enough.
-    if ((moved && still >= 4) || (!moved && took > 250) || took > 1200) {
-      window.removeEventListener("scrollend", release);
+  let landed = glide ? 0 : started;
+  if (!glide) {
+    jump(target());
+    release();
+  }
+  const step = (now: number) => {
+    if (run !== glideRun || taken) {
       release();
+      done();
       return;
     }
-    requestAnimationFrame(watch);
-  };
-  requestAnimationFrame(watch);
-  // No frames at all (a page in the background): let go all the same.
-  glideTimer = window.setTimeout(release, 1300);
-  // A glide that stopped short (a phone dropping frames, something above
-  // changing size): finish the trip at once, to where the block is now.
-  // Not one that never got going: Chrome keeps it queued as a distance
-  // from where it began, and it would run on top of the jump, going twice
-  // as far (to the foot of the page).
-  const from = window.scrollY;
-  window.setTimeout(() => {
-    if (Math.abs(window.scrollY - from) < 1) return;
-    const now = target();
-    if (Math.abs(now - window.scrollY) > 24) {
-      window.scrollTo({ top: now, behavior: "auto" });
+    const goal = target();
+    if (!landed) {
+      const k = Math.min(1, (now - started) / GLIDE_MS);
+      const eased = 1 - (1 - k) ** 3;
+      jump(from + (goal - from) * eased);
+      if (k >= 1) {
+        landed = now;
+        release();
+      }
+    } else if (Math.abs(goal - window.scrollY) > 1) {
+      jump(goal);
     }
-  }, 900);
+    if (landed && now - landed > HOLD_MS) {
+      done();
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  // No frames at all (a page in the background): land and let go.
+  window.setTimeout(() => {
+    if (run !== glideRun || taken || landed) return;
+    jump(target());
+    release();
+    done();
+  }, GLIDE_MS + 600);
 }
 
 /** Focus a block for the keyboard (its section), without scrolling to it. */

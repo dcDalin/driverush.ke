@@ -27,12 +27,13 @@ import { THEORY_COURSE } from "~/content/theory/course";
 import { skillById } from "~/content/theory/skills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
-import { KNOWN_TAGS } from "./block-types";
+import { isSelfRated, KNOWN_TAGS } from "./block-types";
 import { hotspotScene } from "./hotspot-scenes";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
 import { lessonFrontmatterSchema } from "./lesson-frontmatter";
 import { parseLesson } from "./lesson-manifests.server";
 import { isRoadLine } from "./road-lines";
+import { sceneByName } from "./street/scenes";
 
 export const MAX_READ_WORDS = 60;
 export const MIN_ACTION_BLOCKS = 8;
@@ -117,6 +118,43 @@ export function checkLessonSource(
         });
       }
     }
+    if (name === "BoardLanes") {
+      const lanes = Number(attrValue(node, "lanes"));
+      const lane = Number(attrValue(node, "lane"));
+      if (lanes !== 3 && lanes !== 4) say(`<BoardLanes lanes> must be 3 or 4`);
+      else if (!Number.isInteger(lane) || lane < 1 || lane > lanes) {
+        say(`<BoardLanes lane="${String(lane)}"> is not a lane of ${lanes}`);
+      }
+    }
+    if (name === "PredictScene" || name === "HazardTap") {
+      const sceneName = attrValue(node, "scene");
+      const scene =
+        typeof sceneName === "string" ? sceneByName(sceneName) : null;
+      if (!scene)
+        say(`<${name} scene="${String(sceneName)}"> names no street scene`);
+      else if (name === "HazardTap" && !scene.hazard) {
+        say(
+          `<HazardTap scene="${String(sceneName)}">: that scene has no hazard window`,
+        );
+      } else if (name === "PredictScene") {
+        if (!scene.freeze)
+          say(
+            `<PredictScene scene="${String(sceneName)}">: that scene has no freeze`,
+          );
+        walk({ children: node.children }, (option) => {
+          if (option.name !== "Option") return;
+          const outcome = attrValue(option, "outcome");
+          if (
+            typeof outcome === "string" &&
+            !Object.hasOwn(scene.outcomes ?? {}, outcome)
+          ) {
+            say(
+              `<Option outcome="${outcome}"> is not an outcome of ${String(sceneName)}`,
+            );
+          }
+        });
+      }
+    }
     if (name === "SignArt") {
       const slug = attrValue(node, "slug");
       if (typeof slug !== "string" || !signPageBySlug(slug)) {
@@ -161,6 +199,10 @@ export function checkLessonSource(
     for (const block of shaped.blocks) {
       if (!block.scored) {
         say(`${block.id}: a road test asks questions only (no ${block.type})`);
+      } else if (isSelfRated(block.type)) {
+        say(
+          `${block.id}: a road test is marked, not self-rated (no ${block.type})`,
+        );
       }
     }
     for (const block of shaped.elements) {

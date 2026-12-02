@@ -11,6 +11,23 @@ const source = z.union([
     handbook: z.number().int().min(1).max(21),
     pages: z.string().regex(/^\d+(-\d+)?$/),
   }),
+  z.object({
+    /**
+     * Kenyan law: the Traffic Act (Cap 403) or one of its Rules, and the
+     * section or rule ("s. 42", "r. 11(d)"). Where the handbook and the law
+     * differ, lessons teach the law (owner, 2026-12-02).
+     */
+    law: z.enum([
+      "Traffic Act",
+      "Traffic Rules",
+      "Traffic Signs Rules",
+      "Speed Limits Rules",
+      "Minor Offences Rules",
+      "Driving Licences Rules",
+      "Drink-Driving Rules",
+    ]),
+    part: z.string().regex(/^(s|r|Sch)\. /),
+  }),
   z.object({ url: z.url(), title: z.string().min(3) }),
 ]);
 

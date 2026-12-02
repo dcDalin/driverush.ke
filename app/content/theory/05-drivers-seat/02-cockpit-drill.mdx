@@ -1,0 +1,93 @@
+---
+objective: Get the seat, mirrors, doors, belts and hands right before you turn the key.
+minutes: 5
+sources:
+  - handbook: 8
+    pages: "33-35"
+  - handbook: 7
+    pages: "32"
+  - handbook: 4
+    pages: "17"
+  - handbook: 14
+    pages: "55"
+  - law: Traffic Rules
+    part: "r. 22A"
+---
+
+<Choice id="hook" predict>
+  You get into the driving school's car after a tall learner has used it. The seat is far back and the mirrors point at the roof. What do you do first?
+  <Option because="Start the engine last, once you are set up. The handbook puts the seat first.">Start the engine, so it warms up while you sort the rest</Option>
+  <Option because="Yes. The seat comes first: once you sit right, the mirrors can be set for where your eyes are.">Move the seat so you sit right</Option>
+  <Option because="Set the mirrors after the seat. Move the seat later and the mirrors are wrong again.">Set the mirrors</Option>
+</Choice>
+
+<Order id="drill" skills="cockpit-drill" why="Check the car, then adjust the seat, then the mirrors, check the doors, fasten your belt and see that passengers do too, check the instruments, and only then switch on (handbook, p. 33).">
+  Put the drill in order, from walking up to the car to starting the engine.
+  <Step because="First make sure the car is safe to drive: the self-inspection.">Check the car is safe to drive</Step>
+  <Step because="Sit right first: everything else is set from where you sit.">Adjust the seat</Step>
+  <Step because="Mirrors come after the seat, set for where your eyes now are.">Adjust the mirrors</Step>
+  <Step because="Check the doors shut properly before you move.">Check the doors are shut</Step>
+  <Step because="Your belt on, and your passengers' too.">Fasten your belt, and see that passengers do too</Step>
+  <Step because="Check the instruments on the dashboard work before you start.">Check the instruments</Step>
+  <Step because="Only now do you switch on.">Switch on and start the engine</Step>
+</Order>
+
+**The cockpit drill**, before you turn the key: seat, mirrors, doors, belts, instruments. Sit with your back supported and your feet reaching the pedals, your arms neither stretched straight nor tightly bent (handbook, p. 33).
+
+<Choice id="seat" skills="cockpit-drill" why="Your back should get adequate support and your feet should reach the pedals; hold the wheel naturally, not too stretched or too bent (handbook, p. 33).">
+  How do you know your seat is in the right place?
+  <Option correct because="That is the handbook's test: back supported, feet on the pedals, arms comfortable.">Back supported, feet on the pedals, arms slightly bent</Option>
+  <Option because="With straight arms you cannot turn the wheel well. The arms should be neither too stretched nor too bent.">As far back as it goes, so your arms are straight</Option>
+  <Option because="Tightly bent arms are as bad as straight ones, and you need room to work the pedals.">Right up at the wheel, so you see over the bonnet</Option>
+</Choice>
+
+<Choice id="mirror-when" skills="cockpit-drill" why="You should only adjust the interior mirror when the vehicle is stationary (handbook, p. 32).">
+  When do you adjust the rear-view mirror inside the car?
+  <Option correct because="Set it before you move, while the car is still.">Only when the car is stopped</Option>
+  <Option because="Adjusting it while moving takes a hand off the wheel and your eyes off the road.">Whenever traffic builds up behind you</Option>
+  <Option because="Set it every time you drive: someone else may have moved it, or moved the seat.">Once, when you first buy the car</Option>
+</Choice>
+
+<FillBlank id="rear-window" skills="cockpit-drill" why="You should be able to view the whole of the rear window in the interior mirror (handbook, p. 32).">
+  Set the inside mirror so that you can see the whole of the <Blank />.
+  <Chip correct>rear window</Chip>
+  <Chip because="The mirror is for the road behind, not for watching passengers.">back seat</Chip>
+  <Chip because="That is the side mirrors' job.">road beside you</Chip>
+  <Chip because="Seeing yourself means the mirror is not set for the road.">driver's face</Chip>
+</FillBlank>
+
+<TrueFalse id="short-trip" skills="cockpit-drill" answer="false" because="The belt goes on however short the trip, for everyone in a seat that has one." why="All passengers must wear safety belts at all times, no matter how short the trip (handbook, p. 17). Anyone in a seat fitted with a belt must wear it while the car moves (Traffic Rules, r. 22A).">
+  On a short trip to the shops, passengers in the back need not wear their belts.
+</TrueFalse>
+
+<Choice id="hands" skills="hand-position" why="To avoid injury from the airbag, hold the wheel at 9 and 3 (handbook, p. 35). Test tip: the handbook also shows '10 to 2' for driving straight. If the examiner asks, give both, and say 9 and 3 keeps your arms out of the airbag's way.">
+  Where do your hands go on the steering wheel?
+  <Option correct because="9 and 3 keeps your arms clear of the airbag if it goes off.">At 9 and 3, like the hands of a clock</Option>
+  <Option because="10 to 2 is the old way, still in the handbook. With an airbag, 9 and 3 keeps your arms out of its way.">At 10 to 2</Option>
+  <Option because="Both hands stay on the wheel except to change gear or signal.">One hand at the top, the other resting on the gear lever</Option>
+  <Option because="Hands at the bottom give you little control when you need to turn fast.">Both hands at the bottom, near 6</Option>
+</Choice>
+
+<Order id="turning" skills="hand-position" why="To change direction, pull the wheel down in the direction you want to turn, bring it down to meet your other hand, then push it up until the turn is done (handbook, p. 35). Your arms never cross (handbook, p. 55).">
+  You are turning left. Put the steering in order.
+  <Step because="Start by pulling down on the side you are turning to.">Pull the wheel down on the left with your left hand</Step>
+  <Step because="Bring it down until it meets your other hand.">Bring it down to meet your right hand</Step>
+  <Step because="Then push up with the other hand until the turn is done.">Push the wheel up with your right hand until the turn is done</Step>
+</Order>
+
+<FillBlank id="mix-gauge" skills="controls" why="The temperature gauge is used to check the vehicle's temperature, to make sure the engine is not over-heating (handbook, p. 23).">
+  Part of the drill is checking the instruments. The <Blank /> tells you if the engine is overheating.
+  <Chip correct>temperature gauge</Chip>
+  <Chip because="The speedometer shows your speed, not the engine's heat.">speedometer</Chip>
+  <Chip because="The rear-view mirror shows the road behind.">rear-view mirror</Chip>
+</FillBlank>
+
+<Choice id="test-before-start" skills="cockpit-drill" why="Adjust the seat and the mirrors, check the doors, fasten your belt and check the instruments; then switch on (handbook, p. 33).">
+  Before starting the engine, a driver should:
+  <Option correct>Set the seat, then the mirrors, check the doors, belt up, check the instruments</Option>
+  <Option because="Set up before you start, not while driving.">Start the engine, then set the seat and mirrors as you pull away</Option>
+  <Option because="The belt goes on for every trip, in town too.">Set the seat and mirrors, and fasten the belt only for highway trips</Option>
+  <Option because="Seat first, then mirrors: the mirrors are set for where you sit.">Set the mirrors first, then move the seat as far back as it goes</Option>
+</Choice>
+
+Seat, mirrors, doors, belts, instruments, and hands at 9 and 3. Next: a light on the dashboard that you have never seen before.

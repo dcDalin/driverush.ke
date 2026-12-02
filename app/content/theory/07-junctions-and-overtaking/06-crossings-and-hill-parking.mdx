@@ -1,0 +1,103 @@
+---
+objective: Give way to trains at a level crossing, obey its lights and barrier, and leave a parked car so it cannot roll away.
+minutes: 6
+sources:
+  - law: Traffic Signs Rules
+    part: "Sch. W34, W35"
+  - law: Traffic Signs Rules
+    part: "Sch. W31, W32"
+  - law: Traffic Act
+    part: "s. 66"
+  - law: Traffic Rules
+    part: "r. 22(8)"
+  - handbook: 8
+    pages: "33-34"
+  - handbook: 8
+    pages: "37"
+  - handbook: 10
+    pages: "45"
+confirm:
+  - "The level-crossing rules taught are the Traffic Signs Rules' notes to signs W34 and W35 (give way to any train on or near the crossing; stop for flashing red lights until they stop; stop for a lowered barrier until it is raised). General practice the sources do not state, and the lesson does not teach: look and listen both ways at an open crossing, never stop on the rails, cross only when the road beyond has room, no overtaking near a crossing. A source (the Highway Code, which has a level-crossing section) is wanted before adding them."
+  - "Turning the front wheels towards the kerb when parked facing downhill (and away from it facing uphill) is general practice, not in the handbook or the Act. Not taught until a source is found; the lesson teaches only the handbook's handbrake, 1st gear and engine off as the due precautions of the Traffic Act, s. 66(b)."
+  - "The handbook's stopping routine (p. 34) leaves the car in 1st gear; it says nothing of reverse when facing downhill, so the lesson teaches 1st only."
+---
+
+<Choice id="hook" predict>
+  A murram road near Athi River crosses a railway. No gates, no lights, and you cannot see far down the line because of the bush. What do you do?
+  <Option because="Good instinct. Let's see what the law says about trains.">Slow down, and cross only when no train is on or near the crossing</Option>
+  <Option because="Hold that thought. Speed only shortens the time you have to see a train.">Speed up, to spend as little time on the rails as you can</Option>
+  <Option because="Hold that thought. On the rails is the one place you must not wait.">Stop on the rails, where you can see furthest</Option>
+</Choice>
+
+<Choice id="signs" skills="level-crossings" columns why="W31 warns of a railway crossing controlled by a barrier ahead; W32 of an uncontrolled railway crossing ahead (Traffic Signs Rules, Sch., W31, W32).">
+  Which sign warns of a railway crossing with no barrier ahead?
+  <Option correct because="No barrier: nothing will stop you but your own eyes."><SignArt slug="rail-crossing-without-barrier" label="Rail crossing without barrier" /></Option>
+  <Option because="That one warns of a crossing that has a barrier."><SignArt slug="rail-crossing-with-barrier" label="Rail crossing with barrier" /></Option>
+  <Option because="That one warns of a road junction, not a railway."><SignArt slug="road-junction-ahead" label="Road junction ahead" /></Option>
+</Choice>
+
+At a railway crossing **every vehicle gives way to any train on or near it**. Red lights flashing: **stop before the crossing** until they stop. Barrier down: stop before it until it is raised (Traffic Signs Rules, Sch., W34, W35).
+
+<Sort id="wait-or-cross" skills="level-crossings" bins={["Stop and wait", "You may cross"]} why="All vehicles give way to any train on or near the crossing. When the red lights flash, stop and do not cross until they stop flashing. If a barrier is in position, stop and do not go on until it is raised (Traffic Signs Rules, Sch., W34, W35).">
+  At the crossing. Stop and wait, or may you cross?
+  <Item bin="Stop and wait" because="Flashing red means stop, train or no train in sight.">Red lights flashing, no train in sight yet</Item>
+  <Item bin="Stop and wait" because="You wait until the barrier is raised, even once the train has gone.">Barrier still down, the train has just passed</Item>
+  <Item bin="Stop and wait" because="A train near the crossing has the right of way, however slow it is.">No lights or barrier, and a train is coming slowly</Item>
+  <Item bin="You may cross" because="Nothing on or near the crossing, and nothing telling you to stop.">Barrier up, lights off, no train on or near it</Item>
+</Sort>
+
+<TrueFalse id="still-flashing" skills="level-crossings" answer="false" because="You wait until the red lights stop flashing. Another train may be coming." why="When the red lights are flashing, all vehicles stop before the crossing and do not cross until the lights have stopped flashing (Traffic Signs Rules, Sch., W34, W35).">
+  The train has gone but the red lights are still flashing. You may cross now.
+</TrueFalse>
+
+<Choice id="barrier" skills="level-crossings" why="If a road barrier is in position, every vehicle stops before reaching it and does not go on until it has been raised (Traffic Signs Rules, Sch., W34, W35).">
+  The barrier is down, and the train looks far away. What do you do?
+  <Option correct because="A barrier down means stop, and wait until it is raised.">Stop before the barrier and wait until it is raised</Option>
+  <Option because="Going round a lowered barrier is exactly what the rule forbids.">Drive round the barrier while the train is still far</Option>
+  <Option because="You stop before the barrier, not up against the rails.">Stop with your nose at the rails, ready to go</Option>
+</Choice>
+
+<Order id="leave-car" skills="hill-parking" why="When stopping: push the clutch down as the car comes to rest, put the handbrake on, put the gear lever in 1st, switch off the engine, then take your feet off the clutch and the brake (handbook, p. 34).">
+  You have stopped on a slope to park. Put the rest in order.
+  <Step because="The handbrake holds the car before anything else is let go.">Handbrake on</Step>
+  <Step because="Once the handbrake is on, the gear lever goes into first.">Gear lever into first</Step>
+  <Step because="Switch off once the car is held.">Switch off the engine</Step>
+  <Step because="Feet come off last: the clutch, then the brake.">Take your feet off the clutch, then the brake</Step>
+</Order>
+
+Parked on a slope, the law asks you to take **due precautions** so the car cannot move: **handbrake on**, the car **in gear**, engine off. Never leave it with the engine running (Traffic Act, s. 66; handbook, p. 34).
+
+<Choice id="wheels" skills="hill-parking" why="No person may leave a vehicle without taking due precautions against its moving from where it stands (Traffic Act, s. 66(b)). The handbook's stop ends with the handbrake on, the gear lever in 1st and the engine off (handbook, p. 34).">
+  You park facing downhill on a steep street in Nyeri and walk off to a shop. How do you leave the car?
+  <Option correct because="The handbrake and a gear both hold it, and nothing is left running.">Handbrake on, in first gear, engine off</Option>
+  <Option because="Then nothing holds the car but luck. The handbrake goes on every time you leave it.">Handbrake off, in neutral: the kerb will stop it</Option>
+  <Option because="A gear alone can slip. The handbrake is the part built to hold a parked car.">In first gear, with the handbrake off</Option>
+</Choice>
+
+<TrueFalse id="engine-on" skills="hill-parking" answer="false" because="The law forbids leaving a vehicle unattended on a road with the engine running, handbrake or not." why="No person shall leave unattended on a road any motor vehicle with the engine running (Traffic Act, s. 66(a)).">
+  You may leave the engine running while you nip into a duka, as long as the handbrake is on.
+</TrueFalse>
+
+<Choice id="handbrake" skills="hill-parking" why="Every motor vehicle has a braking system that can be set to stop at least two of its wheels turning when it is left (Traffic Rules, r. 22(8)). The handbrake works the two rear brakes (handbook, p. 45).">
+  Which part of the car is built to hold it still once you have left it?
+  <Option correct because="It is set by hand and holds two wheels when you walk away.">The handbrake</Option>
+  <Option because="The footbrake works only while your foot is on it.">The footbrake</Option>
+  <Option because="The clutch joins and parts the engine and the wheels. It holds nothing once you let go.">The clutch</Option>
+</Choice>
+
+<Choice id="mix-downhill" skills="hills" why="When driving downhill, switch to a lower gear so that the engine controls some of the braking; downhill you need a greater stopping distance (handbook, p. 37).">
+  Driving down a long hill, what should you do?
+  <Option correct because="The engine holds you back and saves the brakes.">Use a lower gear so the engine helps you brake</Option>
+  <Option because="Neutral takes the engine's help away. That is coasting.">Use neutral, and the brakes when needed</Option>
+  <Option because="A top gear lets the car run faster and faster.">Use the highest gear to save fuel</Option>
+</Choice>
+
+<Choice id="test-crossing" skills="level-crossings" why="All vehicles must give way to any train on or near the crossing (Traffic Signs Rules, Sch., W34, W35).">
+  At a railway level crossing with no gates or lights, you should:
+  <Option correct>Give way to any train on or near the crossing</Option>
+  <Option because="The law gives the train the right of way, however fast you are.">Cross ahead of a train if you are sure you are faster</Option>
+  <Option because="The horn does not give you the right of way. The train has it.">Hoot to warn the train driver, then cross</Option>
+  <Option because="Speed gives you less time to see what is coming.">Cross at speed to spend less time on the rails</Option>
+</Choice>
+
+Trains always go first. A parked car is held by the handbrake and a gear, never by a running engine. Next: this chapter's road test.

@@ -1,0 +1,86 @@
+---
+objective: Start the engine and move off in a manual car in a safe order, and know the biting point.
+minutes: 5
+sources:
+  - handbook: 8
+    pages: "33-34"
+  - handbook: 9
+    pages: "38"
+  - handbook: 5
+    pages: "21-22"
+confirm:
+  - "'Turn the motor switch ON' (handbook, p. 33) is unclear: on most cars the key turns the ignition on and then starts the engine. Left out of the sequence until confirmed."
+  - "'Wait three seconds' with the clutch down, and a light press on the accelerator to warm the engine (handbook, p. 33): left out of the clean sequence; owner to confirm whether to teach them."
+  - "On a slope, many instructors find the biting point before the handbrake comes off, so the car cannot roll back. The handbook lists the handbrake off first (p. 34), which is sound on level ground. Hill starts not taught until sourced."
+---
+
+<Choice id="hook" predict>
+  Your first morning in the yard at Embakasi. You turn the key, and the car jerks forward and the engine dies. What was missed?
+  <Option because="Yes. In gear, with the clutch up, the engine drives the wheels the moment it fires. Neutral first, clutch down.">The gear lever was not in neutral, and the clutch was not down</Option>
+  <Option because="The handbrake should be on, but a jerk as the engine fires comes from being in gear.">The handbrake was off</Option>
+  <Option because="Check the mirrors before you move off, but missing them does not make the car jerk.">The mirrors were not checked</Option>
+</Choice>
+
+<Order id="start" skills="moving-off" why="Push the clutch fully down, have the handbrake on, then the ignition on, then turn the key and release it when the engine starts (handbook, p. 33). Before starting, the gear lever should be in neutral (handbook, p. 34).">
+  Put the start in order.
+  <Step because="The handbook starts with the clutch pushed fully down.">Push the clutch pedal fully down</Step>
+  <Step because="Then make sure the car cannot move: handbrake on, no gear selected.">Check the handbrake is on and the gear lever is in neutral</Step>
+  <Step because="Switch the ignition on before you start.">Switch the ignition on</Step>
+  <Step because="Turn the key to start, and let go of it once the engine runs.">Turn the key to start, and let go when the engine runs</Step>
+</Order>
+
+**Moving off**: mirrors, signal, first gear, a little accelerator, handbrake off, then let the clutch up to the **biting point**, where the engine note drops slightly. Keep your feet on the clutch and accelerator (handbook, p. 34).
+
+<Order id="move-off" skills="moving-off" why="Check the mirrors, signal, select the gear, raise the engine speed, release the handbrake, then let the clutch rise until the engine speed drops slightly (handbook, p. 34).">
+  The engine is running. Put moving off in order.
+  <Step because="Mirrors first: you need to know what is coming.">Check the mirrors</Step>
+  <Step because="Then tell others what you are about to do.">Signal</Step>
+  <Step because="With the clutch down, choose your gear.">Select first gear</Step>
+  <Step because="A little accelerator, so the engine does not die as the clutch takes up.">Raise the engine speed a little with the accelerator</Step>
+  <Step because="The handbook releases the handbrake before the clutch comes up.">Release the handbrake</Step>
+  <Step because="Last, let the clutch rise until the engine note drops: the car starts to move.">Let the clutch up to the biting point</Step>
+</Order>
+
+<FillBlank id="bite" skills="biting-point" why="Let the clutch pedal rise until the engine speed decreases slightly under the load (handbook, p. 34).">
+  At the biting point, as the clutch comes up, the engine speed <Blank />.
+  <Chip correct>drops slightly</Chip>
+  <Chip because="If the engine stops, the clutch came up too far or too fast: it stalled.">stops</Chip>
+  <Chip because="A rising engine note comes from the accelerator, not the clutch.">rises sharply</Chip>
+  <Chip because="It changes: you hear and feel it drop a little as the clutch takes the load.">stays exactly the same</Chip>
+</FillBlank>
+
+<Choice id="feet" skills="biting-point" why="At the biting point, keep your feet in this position: on the clutch and accelerator pedals (handbook, p. 34).">
+  You have found the biting point. Where are your feet?
+  <Option correct because="Clutch held at the bite, a little accelerator: ready to move.">One on the clutch, one on the accelerator</Option>
+  <Option because="Take your foot off the clutch now and the car leaps forward, or the engine dies.">Left foot off the clutch, resting on the floor</Option>
+  <Option because="The brake stops the car. To move off, your right foot is on the accelerator.">Left on the clutch, right on the brake</Option>
+</Choice>
+
+<TrueFalse id="neutral" skills="moving-off" answer="true" because="No gear selected, so the car cannot move when the engine fires." why="Before starting the engine, the gear should be in the neutral position (handbook, p. 34).">
+  Before you start the engine, the gear lever should be in neutral.
+</TrueFalse>
+
+<TrueFalse id="signal-first" skills="moving-off" answer="false" because="Mirrors and signal come before you move, so others know what you are about to do." why="Check the mirrors and give the proper signal before moving (handbook, p. 34). Use mirror, signal, manoeuvre before moving off (handbook, p. 38).">
+  Pulling away from the kerb, you check the mirrors and signal once the car is already moving.
+</TrueFalse>
+
+<Choice id="mix-gear-pedal" skills="controls" why="The clutch pedal is used to change gears in a manual vehicle (handbook, p. 22).">
+  To select first gear in a manual car, which pedal do you press?
+  <Option correct because="Clutch down, then select the gear.">The clutch</Option>
+  <Option because="The brake slows the car. Changing gear needs the clutch.">The brake</Option>
+  <Option because="The accelerator adds speed. Changing gear needs the clutch.">The accelerator</Option>
+</Choice>
+
+<TrueFalse id="mix-hands" skills="hand-position" answer="true" because="Both hands on the wheel, except while you change gear or signal." why="Both hands should be on the steering wheel at all times except to change gears or to indicate (handbook, p. 21).">
+  Once you have moved off and changed gear, both hands go back on the wheel.
+</TrueFalse>
+
+<Choice id="test-bite" skills="biting-point" why="The biting point: let the clutch rise until the engine speed decreases slightly under the load (handbook, p. 34).">
+  The biting point is:
+  <Option correct>Where the clutch takes the load and the engine note drops slightly</Option>
+  <Option because="That is about the brake. The biting point is about the clutch.">Where the brake pedal first starts to slow the car down</Option>
+  <Option because="The biting point is low down, where the clutch starts to take the load, not the engine's top speed.">The fastest the engine can turn while in first gear</Option>
+  <Option because="You release the handbrake just before. The biting point is where the clutch takes the load.">The moment you let the handbrake off to move away</Option>
+</Choice>
+
+Mirrors, signal, gear, a little gas, handbrake off, clutch to the bite. Next: bringing the car to a stop at the kerb.

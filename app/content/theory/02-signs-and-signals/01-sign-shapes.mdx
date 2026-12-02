@@ -1,0 +1,84 @@
+---
+objective: Tell what a sign wants from its shape alone, long before you can read it.
+minutes: 5
+sources:
+  - handbook: 2
+    pages: "8"
+  - handbook: 3
+    pages: "12"
+  - law: Traffic Signs Rules
+    part: "Sch. Class A and Class B"
+---
+
+<Choice id="hook" predict>
+  You're on the Nakuru road. Far ahead, all you can make out is a white triangle with a red rim, point up. You can't read it yet. What does it want from you?
+  <Option because="Yes. A triangle, point up, warns you that something is ahead. You can get ready before you can read a word of it.">Get ready: something is ahead</Option>
+  <Option because="Orders come on a different shape: a circle. A triangle, point up, is a warning.">Obey an order, such as no entry</Option>
+  <Option because="Information comes on a rectangle. This triangle is a warning.">Read some information, such as a town's name</Option>
+</Choice>
+
+<Reveal id="three-shapes">
+  Three shapes, three jobs. Turn each one over.
+  <Card title="Triangle" art={<SignArt slug="slippery-road" label="Slippery road sign" />}>Warns you. Something is ahead: a slippery road, a bend, children.</Card>
+  <Card title="Circle" art={<SignArt slug="no-entry" label="No entry sign" />}>Gives an order. This one: no entry. You must obey it.</Card>
+  <Card title="Rectangle">Informs. Where a road goes, a bus stop ahead, a hospital nearby.</Card>
+</Reveal>
+
+**Triangle**: a warning. **Circle**: an order. **Rectangle**: information.
+
+Most signs keep to these three shapes, so the shape tells you what a sign wants before you are close enough to read it (handbook, p. 8).
+
+<Sort id="shape-job" skills="sign-shapes" bins={["Warns", "Orders", "Informs"]} why="Triangle: warning. Circle: giving an order. Rectangle: informing (handbook, p. 8).">
+  What does the shape tell you? Sort each one.
+  <Item bin="Warns" because="A triangle, point up, is a warning.">A triangle with a red rim, point up</Item>
+  <Item bin="Orders" because="A circle gives an order. The number in it is a limit you must keep to.">A circle with a red rim and a number in it</Item>
+  <Item bin="Orders" because="A blue circle is an order too. It tells you what you must do.">A blue circle with a white arrow</Item>
+  <Item bin="Informs" because="A rectangle informs. Town names and arrows help you find your way.">A green rectangle with town names</Item>
+  <Item bin="Warns" because="Point up, red rim: a warning, this time of animals on the road.">A triangle with a cow in it</Item>
+</Sort>
+
+<Choice id="which-warns" skills="sign-shapes" columns why="A triangle is a warning; a circle gives an order (handbook, p. 8).">
+  Which of these signs is a warning?
+  <Option correct><SignArt slug="two-way-traffic-ahead" label="Two-way traffic ahead" /></Option>
+  <Option because="A circle gives an order. This one sets a speed you must not go above."><SignArt slug="speed-limit" label="Speed limit" /></Option>
+  <Option because="A blue circle is an order: pass on this side. It is not a warning."><SignArt slug="pass-to-the-left" label="Pass to the left" /></Option>
+</Choice>
+
+<Choice id="circle-is-order" skills="sign-shapes regulatory-signs" why="A circle gives an order (handbook, p. 8). A number in a red ring is a speed limit: no vehicle may go faster (Traffic Signs Rules, Sch., P25).">
+  From its shape alone, what kind of sign is this? <SignArt slug="speed-limit" label="A red ring with 50 in it" size="sm" />
+  <Option correct>An order you must obey</Option>
+  <Option because="A warning is a triangle. A circle is an order.">A warning of something ahead</Option>
+  <Option because="A circle is not advice. It is an order, and breaking it is an offence.">Advice you may follow if you like</Option>
+</Choice>
+
+<TrueFalse id="triangle-exception" skills="sign-shapes give-way-sign" answer="false" because="GIVE WAY is a triangle too, but with its point down, and it is an order: slow down, and stop if you need to." why="Most signs fall within the three shapes, but there are exceptions (handbook, p. 8). GIVE WAY is a red triangle with its point down (handbook, p. 12).">
+  Every triangle on the road is a warning sign.
+</TrueFalse>
+
+<FillBlank id="stop-sides" skills="stop-sign sign-shapes" why="The STOP sign is red and has eight sides (an octagon), with white letters (handbook, p. 12).">
+  The STOP sign is red, with white letters, and has <Blank /> sides.
+  <Chip correct>eight</Chip>
+  <Chip because="Three sides, point down, is GIVE WAY.">three</Chip>
+  <Chip because="Four sides is a rectangle, which informs. STOP is eight-sided.">four</Chip>
+</FillBlank>
+
+<Choice id="mix-give-way" skills="give-way-sign" why="At GIVE WAY you slow down, stop if you need to, and go when it is safe (handbook, p. 12).">
+  At the end of a murram road you meet a red triangle, point down, before the tarmac. A matatu is coming along the main road. What do you do?
+  <Option correct because="It is GIVE WAY, and something is coming: stop, let it pass, then go when it is safe.">Slow down, stop, let the matatu pass, then go</Option>
+  <Option because="Point down is not a warning. It is GIVE WAY, an order, and the matatu goes first.">Carry on: a triangle is only a warning</Option>
+  <Option because="The horn does not give you the right of way.">Hoot, then pull out</Option>
+</Choice>
+
+<ExaminerAsks id="shapes-aloud" skills="sign-shapes" answer="Triangle: a warning. Circle: an order. Rectangle: information. Most signs fall in these three, with exceptions such as GIVE WAY and STOP." why="Traffic signs fall within three broad categories, with exceptions: triangle, warning; circle, giving an order; rectangle, informing (handbook, p. 8).">
+  Name the three shapes of road signs, and what each one tells you.
+</ExaminerAsks>
+
+<Choice id="test-triangle" skills="sign-shapes" why="Triangle: warning (handbook, p. 8).">
+  A triangular sign with its point up gives:
+  <Option correct>A warning</Option>
+  <Option because="An order comes on a circle.">An order</Option>
+  <Option because="Information comes on a rectangle.">Information</Option>
+  <Option because="Directions to towns come on rectangles.">Directions to a town</Option>
+</Choice>
+
+Shape first, words second. Next: the circles, and how to tell an order to do from an order not to.

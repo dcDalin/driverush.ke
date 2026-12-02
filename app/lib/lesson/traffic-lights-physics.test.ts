@@ -26,8 +26,11 @@ describe("the traffic-lights scene's physics", () => {
   );
 
   it("starts the amber at the distance the lesson states", () => {
-    for (const distance of ["far", "close"] as const) {
-      expect((LINE - triggerFront(distance)) / U).toBe(AMBER_AT[distance]);
+    for (const distance of ["far", "close", "tooClose"] as const) {
+      expect((LINE - triggerFront(distance)) / U).toBeCloseTo(
+        AMBER_AT[distance],
+        9,
+      );
       // Within a sample's travel (a thirtieth of a second at 50 km/h).
       expect(
         Math.abs(frontAtEnd(arriveRun(distance)) - triggerFront(distance)),
@@ -43,6 +46,18 @@ describe("the traffic-lights scene's physics", () => {
       expect(run.tracks.matatu).toBeDefined();
     },
   );
+
+  it("from too close, a hard stop ends in the junction, in the matatu's way", () => {
+    const run = amberRun("tooClose", "brake");
+    expect(frontAtEnd(run)).toBeGreaterThan(LINE + 4 * U);
+    expect(run.flag).not.toBeNull();
+  });
+
+  it("from too close, going on clears the junction before the cross road's green", () => {
+    const run = amberRun("tooClose", "go");
+    expect(run.flag).toBeNull();
+    expect(run.tracks.matatu).toBeDefined();
+  });
 
   it("lets the cross road's matatu through in front of a car that stopped", () => {
     const run = amberRun("far", "brake");

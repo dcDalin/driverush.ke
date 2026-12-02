@@ -1,0 +1,84 @@
+---
+objective: Name the features of the model town board and tell its one-way roads from its two-way roads.
+minutes: 5
+sources:
+  - handbook: 3
+    pages: "9-12"
+  - law: Traffic Signs Rules
+    part: "r. 19"
+confirm:
+  - "A picture of the whole board to tap (the yellow kerb, the central reserve, the exit from the main road) is needed; this lesson asks in words."
+---
+
+<Choice id="hook" predict>
+  The examiner taps the board and says: "Name the features of the model town board." How many does the handbook list?
+  <Option because="More than that. The handbook lists eleven, from the roads to the paint on them.">Five</Option>
+  <Option because="Yes: eleven. Learn them as a few groups and they are easy to say.">Eleven</Option>
+  <Option because="Fewer than that. The handbook lists eleven.">Twenty</Option>
+</Choice>
+
+<Reveal id="groups">
+  Eleven features, in five groups. Turn each one over.
+  <Card title="The roads">One-way road, two-way road, and the roundabout.</Card>
+  <Card title="Parking">The parking zones, and the exit from the controlled parking zone.</Card>
+  <Card title="The edges and crossings">The yellow kerb, and the pedestrian crossing.</Card>
+  <Card title="The signs">The STOP sign and the GIVE WAY sign.</Card>
+  <Card title="Ways off and paint">The exit from the main road, and the road markings: arrows, reflectors and delta marks.</Card>
+</Reveal>
+
+**The board's 11 features** (handbook, p. 9): one-way road, two-way road, roundabout, parking zones, yellow kerb, pedestrian crossing, STOP sign, GIVE WAY sign, exit from the main road, exit from the controlled parking zone, and road markings.
+
+<Sort id="one-or-two" skills="one-way-two-way" bins={["One-way road", "Two-way road"]} why="On a one-way road all traffic moves one way, with white lines between the lanes and a central reserve beside it. On a two-way road traffic moves in opposite directions, divided by a yellow line, and the STOP sign stands where you join it (handbook, pp. 10, 12).">
+  One-way road or two-way road? Sort each one.
+  <Item bin="One-way road" because="All the traffic moves in one direction on a one-way road.">All traffic moves the same way</Item>
+  <Item bin="Two-way road" because="A yellow line down the middle divides a two-way road.">A yellow line down the middle</Item>
+  <Item bin="One-way road" because="White lines divide the lanes of a one-way road into equal parts.">White lines between the lanes</Item>
+  <Item bin="One-way road" because="The central reserve separates the one-way roads.">A central reserve beside it</Item>
+  <Item bin="Two-way road" because="Opposite directions: that is the two-way road.">Traffic moves in opposite directions</Item>
+  <Item bin="Two-way road" because="The STOP sign is where you join the two-way road.">The STOP sign where a road joins it</Item>
+</Sort>
+
+<Choice id="reserve-gap" skills="board-features" why="The central reserve separates the one-way roads. A gap in it is an exit from the main road, or a U-turn (handbook, p. 10).">
+  The instructor points at a gap in the central reserve. What is it?
+  <Option correct>An exit from the main road, or a U-turn</Option>
+  <Option because="Parking has its own zones on the board. A gap in the reserve is a way off the main road.">A parking place for one car</Option>
+  <Option because="People cross at the pedestrian crossing, marked on the road. This gap is a way off the main road for cars.">A crossing place for people on foot</Option>
+</Choice>
+
+<FillBlank id="kerb-name" skills="board-features yellow-kerb" why="The green part on the left of the road is the field. The yellow marking that protects it is the yellow kerb: no overlapping, no parking, no waiting, no stopping (handbook, p. 10).">
+  The green field beside the one-way road is edged with a yellow marking that protects it. It is called the <Blank />.
+  <Chip correct>yellow kerb</Chip>
+  <Chip because="The central reserve separates the one-way roads. The field's edge is the yellow kerb.">central reserve</Chip>
+  <Chip because="Delta marks are road markings on the tar, not the edge of the field.">delta mark</Chip>
+</FillBlank>
+
+<Choice id="kerb-answer" skills="yellow-kerb board-features" why="On the board, the yellow kerb means no overlapping, no parking, no waiting and no stopping (handbook, p. 10). Test tip: say those four words. On a real road the law still lets you stop for traffic, to let someone in or out, or to load (Traffic Signs Rules, r. 19).">
+  "What does the yellow kerb mean?" What do you answer on the board?
+  <Option correct>No overlapping, no parking, no waiting, no stopping</Option>
+  <Option because="On the board the yellow kerb allows none of these: no waiting and no stopping either.">No parking, but you may wait or stop</Option>
+  <Option because="Those are rules of the roundabout. The yellow kerb is about stopping and parking beside it.">No overtaking and no changing lanes</Option>
+</Choice>
+
+<Choice id="parking-types" skills="board-features" why="The board has two parking zones: angle (also called controlled) parking, and flush (also called parallel, or uncontrolled) parking (handbook, p. 12).">
+  The board has two kinds of parking zone. Which two?
+  <Option correct>Angle parking and flush parking</Option>
+  <Option because="The board's parking is angle and flush. There is no zone just for lorries.">Car parking and lorry parking</Option>
+  <Option because="The board's two zones are angle and flush. Neither is on the roundabout.">Street parking and roundabout parking</Option>
+</Choice>
+
+<Choice id="mix-stop" skills="stop-sign board-features" why="The STOP sign is placed at a junction where you join a two-way road. Stop, look right, left and right again, and go only if the road is clear (handbook, p. 12).">
+  Your route on the board takes you out of a side road onto the two-way road, past the red eight-sided sign. The road is empty. What does the examiner expect?
+  <Option correct>Stop at the line, look right, left and right again, then go</Option>
+  <Option because="STOP means the wheels stop, even on an empty board.">Slow down, look, and roll on, since it is clear</Option>
+  <Option because="At STOP you look right first, then left, then right again.">Stop, look left once, then go</Option>
+</Choice>
+
+<TrueFalse id="mix-crossing" skills="pedestrian-crossing board-features" answer="true" because="The pedestrian crossing is one of the board's features, and on the board as on the road you slow down and stop for people crossing." why="At a pedestrian crossing the driver needs to slow down and stop so that pedestrians can cross (handbook, p. 10).">
+  On the board, as on a real road, you slow down and stop at the pedestrian crossing to let people cross.
+</TrueFalse>
+
+<ExaminerAsks id="test-features" skills="board-features" answer="One-way road, two-way road, roundabout, parking zones, yellow kerb, pedestrian crossing, STOP sign, GIVE WAY sign, exit from the main road, exit from the controlled parking zone, and road markings (arrows, reflectors, delta marks)." why="The model town board has 11 features (handbook, p. 9).">
+  Name the features of the model town board.
+</ExaminerAsks>
+
+Eleven features, five groups. Next: the roundabout, its lanes, and the angles examiners ask for.

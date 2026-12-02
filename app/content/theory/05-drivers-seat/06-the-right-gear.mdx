@@ -1,0 +1,88 @@
+---
+objective: Pick a sensible gear for your speed, and change down for hills and bends.
+minutes: 5
+sources:
+  - handbook: 8
+    pages: "34-37"
+  - law: Traffic Act
+    part: "s. 42"
+confirm:
+  - "The handbook's gear bands (p. 34: 1st 0 to 30, 3rd 35 to 70, 4th 60 to 110, 5th 80 to 110 km/h, none for 2nd) overlap and leave gaps. Taught as a rough guide only."
+  - "'Which is the strongest gear?' is an examiner question, but the handbook does not answer it. Not taught until sourced."
+---
+
+<Choice id="hook" predict>
+  You are climbing the hill out of Limuru in fourth gear. You are down to 20 km/h and the engine labours and shakes. What helps?
+  <Option because="Yes. A lower gear lets the engine keep up your speed on the climb.">Change down to a lower gear</Option>
+  <Option because="More accelerator in too high a gear still leaves the engine struggling. It needs a lower gear.">Press the accelerator to the floor</Option>
+  <Option because="A higher gear makes the engine labour even more on a climb.">Change up to fifth</Option>
+</Choice>
+
+<Sort id="low-or-high" skills="gears gear-hills" bins={["A lower gear", "A higher gear"]} why="1st to move off, 2nd in slow traffic, lower gears up and down hills and before bends; 5th on highways (handbook, pp. 34, 37).">
+  Lower gear or higher gear? Sort each one.
+  <Item bin="A lower gear" because="First gear is for moving off.">Moving off from a stop</Item>
+  <Item bin="A lower gear" because="Uphill, a lower gear keeps your speed up.">Climbing a steep hill</Item>
+  <Item bin="A lower gear" because="Downhill, a lower gear lets the engine help you brake.">Going down a steep hill</Item>
+  <Item bin="A lower gear" because="Slow down and change down before a bend.">Coming up to a sharp bend</Item>
+  <Item bin="A higher gear" because="Fifth is for highways, where speeds are higher.">Cruising on the highway to Nakuru</Item>
+</Sort>
+
+**Gears**: most cars have five forward, one reverse. Low gears to move off, climb, go downhill and take bends; high gears for speed. Roughly: 1st up to 30 km/h, 3rd 35 to 70, 5th on the highway (handbook, pp. 34, 37).
+
+<Choice id="town" skills="gears" why="The handbook gives 3rd gear for about 35 to 70 km/h (handbook, p. 34). Its bands overlap: treat them as a rough guide. 50 km/h is the limit in towns (Traffic Act, s. 42).">
+  You are driving at 50 km/h through Nyeri town. Roughly which gear does the handbook give for that?
+  <Option correct because="Third covers about 35 to 70 km/h.">3rd</Option>
+  <Option because="First is for moving off, up to about 30 km/h.">1st</Option>
+  <Option because="Fifth is for about 80 to 110 km/h, on highways.">5th</Option>
+</Choice>
+
+<Choice id="steep-descent" skills="gear-hills" why="Going downhill, switch to a lower gear so the engine does some of the braking. This saves your brakes from wear (handbook, p. 37).">
+  You see this sign before a long hill down into the Rift Valley. What do you do before the slope? <SignArt slug="steep-descent-ahead" label="Steep descent ahead" />
+  <Option correct because="In a lower gear the engine helps you brake, and the brakes are spared.">Change to a lower gear</Option>
+  <Option because="In neutral the engine cannot help you brake, so the brakes do all the work.">Change to neutral to save fuel</Option>
+  <Option because="A higher gear lets the car run faster downhill, not slower.">Change up to keep your speed</Option>
+  <Option because="Braking all the way down wears the brakes. Let a lower gear help.">Stay in top gear and brake hard all the way</Option>
+</Choice>
+
+<TrueFalse id="downhill-stop" skills="gear-hills braking-distance" answer="true" because="Going downhill, the car takes longer to stop. Leave more room." why="Downhill, it takes longer for the vehicle to stop, so you need a greater stopping distance (handbook, p. 37).">
+  Going downhill, your stopping distance is longer.
+</TrueFalse>
+
+<Choice id="move-off-downhill" skills="gears gear-hills" why="2nd gear is the ideal gear for moving off downhill from a standstill (handbook, p. 34).">
+  You are parked facing down a slope and want to move off. Which gear does the handbook call ideal?
+  <Option correct because="Downhill the slope helps you, so 2nd is enough.">2nd</Option>
+  <Option because="1st is for moving off, but the handbook names 2nd as the ideal gear downhill.">1st, always</Option>
+  <Option because="In neutral the engine is not driving or holding the wheels: the car just rolls.">Neutral, and let it roll</Option>
+</Choice>
+
+<Choice id="bend" skills="gears" why="Slow down and select a lower gear as you approach the bend. Do not brake as you steer round it (handbook, p. 37).">
+  On the road to Kericho you see this sign before a sharp bend. When do you slow down and change down? <SignArt slug="bend-left" label="Bend to the left" />
+  <Option correct because="Slow down and change gear on the straight, then steer round without braking.">Before the bend</Option>
+  <Option because="Do not brake while you steer round a bend: slow down before it.">In the middle of the bend</Option>
+  <Option because="After the bend is too late: the bend is where too much speed makes you skid.">After the bend</Option>
+</Choice>
+
+<FillBlank id="slow-traffic" skills="gears" why="2nd gear is used in slow-moving traffic because it is more economical (handbook, p. 34).">
+  In slow-moving traffic on Waiyaki Way, the handbook says <Blank /> gear is more economical.
+  <Chip correct>2nd</Chip>
+  <Chip because="5th is for highways at 80 to 110 km/h.">5th</Chip>
+  <Chip because="4th is for 60 to 110 km/h, not crawling traffic.">4th</Chip>
+  <Chip because="In neutral the engine is not driving the wheels at all.">neutral</Chip>
+</FillBlank>
+
+<Choice id="mix-move-off" skills="moving-off" why="Check the mirrors and give the proper signal before moving; then select the gear (handbook, p. 34).">
+  You are about to move off from the kerb. What do you do before you select first gear?
+  <Option correct because="Mirrors and signal come before the gear.">Check the mirrors and signal</Option>
+  <Option because="The handbrake comes off after you have selected the gear and raised the engine speed.">Release the handbrake</Option>
+  <Option because="The clutch comes up to the bite last of all.">Let the clutch up to the biting point</Option>
+</Choice>
+
+<Choice id="test-gear" skills="gears" why="1st gear is used when moving off from a stationary position (handbook, p. 34).">
+  Which gear do you use to move off?
+  <Option correct>First gear</Option>
+  <Option because="The handbook names 2nd only for moving off downhill.">Second gear, always</Option>
+  <Option because="In neutral no gear is selected, so the car cannot drive off.">Neutral</Option>
+  <Option because="Third is for about 35 to 70 km/h, not for moving off.">Third gear, to save fuel</Option>
+</Choice>
+
+Low gears to move off, climb and go down; high gears for the open road. Next: the chapter's road test.

@@ -1,0 +1,81 @@
+---
+objective: Expect a matatu to stop suddenly for a passenger, and to pull out again with no signal; keep the room to stop behind it.
+minutes: 5
+sources:
+  - handbook: 9
+    pages: "39"
+  - handbook: 10
+    pages: "43"
+  - handbook: 11
+    pages: "46"
+  - law: Traffic Rules
+    part: "r. 64"
+---
+
+<PredictScene id="hook" scene="matatu-stops-anywhere" predict>
+  You are following a matatu at 50. Ahead, a woman at the roadside waves at it. What happens next?
+  <Option because="It stopped right there, hard, with no signal. A wave is a fare, and the matatu wants it.">The matatu brakes hard and stops for her</Option>
+  <Option because="Matatus rarely drive past a fare. That wave was the clue.">The matatu drives on to the next stage</Option>
+  <Option because="She is waving it down, not crossing. Watch the matatu.">The woman steps out into the road</Option>
+</PredictScene>
+
+**Matatus stop where the passengers are.** The law says a matatu stops close to the left, and in towns only at a stage (Traffic Rules, r. 64). Expect it to stop anywhere, and to pull out again with no signal.
+
+<PredictScene id="brake" scene="matatu-stops-anywhere" skills="psv-behaviour" why="The higher the speed, the less time to stop; keep a safe following distance (handbook, pp. 43, 46). Seen early, a sudden stop ahead is only a firm brake.">
+  You are following a matatu at 50 km/h. A woman at the roadside waves it down. What do you do?
+  <Option outcome="brake" correct because="You saw the wave, eased off and braked in time, and stopped behind it with room to spare.">Ease off now, ready to brake</Option>
+  <Option outcome="late" because="You waited to see its brake lights, and they came too late. You ran into the back of it.">Keep your speed until its brake lights come on</Option>
+</PredictScene>
+
+<HazardTap id="tap-pull-out" scene="wn-matatu-pulls-out" skills="psv-behaviour predict-hazards" why="Be prepared to alter your speed at the very last moment: other vehicles can be unpredictable, and a good driver tries to predict a potential hazard (handbook, p. 39).">
+  A matatu is stopped at a stage on your side, and you come up behind it. Tap the moment you would start to slow down.
+</HazardTap>
+
+<PredictScene id="pull-out" scene="wn-matatu-pulls-out" skills="psv-behaviour" why="Other vehicles can be unpredictable; be prepared to alter your speed even at the very last moment (handbook, p. 39).">
+  A matatu at a stage on your side has taken on its passengers. You come up behind it to pass. What do you do?
+  <Option outcome="slow" correct because="You slowed down, it pulled out with no signal, and you let it go ahead.">Slow down and let it pull out if it wants to</Option>
+  <Option outcome="keep" because="It pulled out with no signal as you came alongside, into the side of your car.">Keep your speed and pass it before it moves</Option>
+</PredictScene>
+
+<Sort id="clues" skills="psv-behaviour predict-hazards" bins={["About to stop", "About to pull out"]} why="Improve your observation and anticipation: read what the vehicles around you are about to do (handbook, p. 49).">
+  Read the matatu. Which is each clue for?
+  <Item bin="About to stop" because="A wave is a fare. The matatu will stop for it.">Someone at the roadside waves at it</Item>
+  <Item bin="About to stop" because="People waiting at a stage mean it will pull in.">A crowd waiting at a stage ahead</Item>
+  <Item bin="About to pull out" because="Once the last passenger is in, it wants to go.">Its last passenger has just climbed in</Item>
+  <Item bin="About to pull out" because="Wheels turning out mean it is moving, signal or not.">Its front wheels turn out towards the road</Item>
+</Sort>
+
+<Choice id="why-gap" skills="psv-behaviour" why="Maintain a safe following distance (handbook, p. 46); the higher the speed, the less time you have to stop (handbook, p. 43).">
+  Why leave a bigger gap than usual behind a matatu?
+  <Option correct because="It may stop for a fare with no warning, and you need room to stop too.">It may stop suddenly, and you need room to stop</Option>
+  <Option because="A bigger gap is about stopping, not about being seen by the police.">So that the police can see its number plate</Option>
+  <Option because="Close behind it, you would see less of the road, not more.">So that you can overtake it more quickly</Option>
+</Choice>
+
+<TrueFalse id="town-law" skills="psv-behaviour" answer="false" because="In a town, the law lets a matatu pick up and set down only at an authorised stop or terminus. Expect it to stop anywhere anyway." why="A matatu driver shall not pick up or set down passengers in any urban area at a place that is not an authorised bus stop or terminus (Traffic Rules, r. 64).">
+  In a town, a matatu may pick up passengers anywhere along the road.
+</TrueFalse>
+
+<FillBlank id="following" skills="psv-behaviour" why="Maintain a safe following distance between your vehicle and the one ahead (handbook, p. 46).">
+  Following a matatu, you leave enough room to <Blank /> if it stops without warning.
+  <Chip correct>stop safely</Chip>
+  <Chip because="Overtaking on the left is not the plan. The gap is there so you can stop.">pass it on the left</Chip>
+  <Chip because="The horn does not stop your car. Room does.">hoot in time</Chip>
+</FillBlank>
+
+<Choice id="mix-boda" skills="motorcyclists blind-spot" why="Motorcyclists push forward past slowing vehicles to the front of a queue; check the blind spot when they are close (handbook, pp. 31 to 32).">
+  A matatu stops ahead of you and you want to pull out round it. Where may a boda boda be?
+  <Option correct because="Bodas ride the gaps when traffic slows, and the one beside you is in your blind spot.">Coming up beside you, in your blind spot</Option>
+  <Option because="Bodas rarely wait in a queue. When traffic slows, they ride the gaps.">Waiting behind you until you move</Option>
+  <Option because="Some wait at stages, but the one that hurts you is the one coming up beside you as you pull out.">Only ahead, at the stage</Option>
+</Choice>
+
+<Choice id="test-psv" skills="psv-behaviour hidden-hazards" why="Be prepared to alter your speed at the last moment, and watch for passengers getting off (handbook, pp. 14, 39).">
+  A public service vehicle ahead pulls in to a stage. You should:
+  <Option correct>Slow down, and watch for people and for it pulling out</Option>
+  <Option because="Hurrying past is when it pulls out, or when someone steps out in front of it.">Overtake it quickly, before it can pull out again</Option>
+  <Option because="The horn does not stop it pulling out, or stop passengers stepping out.">Hoot to warn it that you are passing</Option>
+  <Option because="Close behind it, you cannot see or stop. Hang back.">Keep close behind it to show you want to pass</Option>
+</Choice>
+
+A matatu stops where the fare is and goes when it is full. Give it room. Next: doors, animals and potholes.

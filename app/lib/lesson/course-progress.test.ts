@@ -99,6 +99,39 @@ describe("the theory path", () => {
     });
   });
 
+  it("keeps a road test taken early inside its own chapter", () => {
+    // Failed with no lessons played: the chapter's first lesson, not two.
+    const failed = courseStops(CHAPTERS, {
+      lessons: {},
+      play: {},
+      roadTests: { one: { best: 40, tries: 1, lastAt: 3 } },
+    });
+    expect(nextStop(failed)).toMatchObject({
+      kind: "lesson",
+      lesson: { id: "a" },
+    });
+    // Passed with a lesson left: that lesson still comes first.
+    const passed = courseStops(CHAPTERS, {
+      lessons: { a: { blocks: {}, doneAt: 1, lastDoneAt: 1 } },
+      play: {},
+      roadTests: { one: { best: 90, tries: 1, lastAt: 3, passedAt: 3 } },
+    });
+    expect(nextStop(passed)).toMatchObject({
+      kind: "lesson",
+      lesson: { id: "b" },
+    });
+    // Failed with every lesson done: the test again.
+    const again = courseStops(CHAPTERS, {
+      lessons: {
+        a: { blocks: {}, doneAt: 1, lastDoneAt: 1 },
+        b: { blocks: {}, doneAt: 2, lastDoneAt: 2 },
+      },
+      play: {},
+      roadTests: { one: { best: 40, tries: 1, lastAt: 3 } },
+    });
+    expect(nextStop(again)?.href).toBe("/theory/one/road-test");
+  });
+
   it("says Continue for a lesson half done, not for one finished before", () => {
     const half = courseStops(CHAPTERS, {
       lessons: {},

@@ -1,0 +1,93 @@
+---
+objective: Stop heavy bleeding with firm pressure, cool a burn under running water for 20 minutes, and spot and treat shock.
+minutes: 5
+sources:
+  - handbook: 18
+    pages: "63-64"
+  - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines
+    title: "Resuscitation Council UK, First aid 2025"
+---
+
+<Choice id="hook" predict>
+  A passenger's forearm is cut deep and blood is pouring out. You have a clean cloth. What do you do?
+  <Option because="Yes. Firm pressure on the wound is what slows the bleeding. And you keep it there.">Press the cloth hard on the wound, and keep pressing</Option>
+  <Option because="Each time you lift it, the bleeding starts again. Press and keep pressing.">Press, and lift the cloth every minute to check</Option>
+  <Option because="Washing can wait. Heavy bleeding comes first: a person can bleed to death in five minutes.">Wash the wound with water first</Option>
+</Choice>
+
+**Bleeding**: press firmly on the wound with a clean pad or your hands, and keep pressing; harder if it does not slow. **Burns**: cool running water for **20 minutes**. **Shock**: lie them down, keep them warm, nothing to eat or drink.
+
+<Choice id="ten-minutes" skills="bleeding" why="Apply firm pressure over the wound, and if the bleeding does not reduce, press harder (handbook, p. 63). Keep the pressure on until help takes over (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says to release the pressure briefly every ten minutes (p. 63). Today's guidance is never to release it.">
+  You have pressed on a bad cut for ten minutes and it has slowed. What now?
+  <Option correct because="Releasing it lets the bleeding start again. Keep pressing until help takes over.">Keep pressing until help takes over</Option>
+  <Option because="That is the handbook's older advice. Releasing the pressure lets the bleeding start again.">Release it briefly so blood reaches the hand</Option>
+  <Option because="Lifting the pad pulls away the clot that is forming. Leave it and keep pressing.">Take the pad off to look at the wound</Option>
+</Choice>
+
+<TrueFalse id="five-minutes" skills="bleeding" answer="true" because="That is why heavy bleeding comes first, before anything except the danger to you." why="A person can bleed to death in five minutes, so it is vital to stop heavy loss of blood (handbook, p. 63).">
+  A person can bleed to death in five minutes.
+</TrueFalse>
+
+<Choice id="burn" skills="burns" why="Cool a burn under cool running water for 20 minutes, then cover it with a clean dressing (Kenya Red Cross / Resuscitation Council 2025). Never apply anything but clean water and dressings to wounds (handbook, p. 64).">
+  A driver has burnt his hand on a hot radiator cap by the road. What do you do?
+  <Option correct because="Cool running water takes the heat out of the skin.">Cool it under running water for 20 minutes</Option>
+  <Option because="Nothing but clean water and clean dressings goes on a wound. Toothpaste and oil keep the heat in.">Put toothpaste or cooking oil on it to soothe it</Option>
+  <Option because="Ice on a burn can hurt the skin more. Use cool running water.">Hold ice on it until it goes numb</Option>
+</Choice>
+
+<FillBlank id="burn-time" skills="burns" why="Cool a burn under cool running water for 20 minutes (Kenya Red Cross / Resuscitation Council 2025). The handbook says only to cool it with cold running water (p. 63).">
+  Cool a burn under running water for <Blank />.
+  <Chip correct>20 minutes</Chip>
+  <Chip because="20 seconds barely touches the heat in the skin. Keep cooling for 20 minutes.">20 seconds</Chip>
+  <Chip because="The pain can ease long before the heat has gone. Cool for the full 20 minutes.">as long as it hurts</Chip>
+</FillBlank>
+
+<Sort id="shock-signs" skills="shock" bins={["A sign of shock", "Not a sign"]} why="The signs of shock are a cold, pale, damp skin; a fast or weak pulse; rapid shallow breathing; feeling sick; yawning or sighing (handbook, p. 64).">
+  A woman from the crash looks unwell. Sort what you see.
+  <Item bin="A sign of shock" because="Cold, pale, damp skin is the classic sign.">Cold, pale, damp skin</Item>
+  <Item bin="A sign of shock" because="The heart races to make up for lost blood.">A fast, weak pulse</Item>
+  <Item bin="A sign of shock" because="Rapid shallow breathing is a sign of shock.">Fast, shallow breathing</Item>
+  <Item bin="A sign of shock" because="It looks harmless, but yawning or sighing is on the handbook's list.">Yawning and sighing</Item>
+  <Item bin="Not a sign" because="Shock makes the skin cold and pale, not warm and pink.">Warm, pink, dry skin</Item>
+</Sort>
+
+<Choice id="shock-care" skills="shock" multiple why="Lay the person down, loosen tight clothing, keep them warm with a blanket, talk to keep them calm, and never give anything to eat or drink (handbook, p. 64). Raise the legs only if they are not injured (Kenya Red Cross / Resuscitation Council 2025).">
+  She is in shock. Pick everything you do.
+  <Option correct because="Lying down helps the blood reach the brain.">Lie her down</Option>
+  <Option correct because="Shock makes people cold. A blanket or coat keeps her warm.">Keep her warm with a blanket or coat</Option>
+  <Option correct because="Loose clothing round the chest helps her breathe.">Loosen tight clothing</Option>
+  <Option correct because="Talking keeps her calm, and you notice if she gets worse.">Stay with her and talk calmly</Option>
+  <Option because="Never give a casualty anything to eat or drink. She may need an operation.">Give her sweet tea or a soda</Option>
+  <Option because="Moving about makes shock worse. Keep her lying still.">Walk her around to get the blood moving</Option>
+</Choice>
+
+<Choice id="thirsty" skills="shock" why="An accident casualty should never be given anything to eat or drink. If they are thirsty, moisten their lips with water. Never give medicines (handbook, p. 64).">
+  He is in shock and begs for water. What do you do?
+  <Option correct because="Nothing to drink, but wet lips ease the thirst.">Nothing to drink; just wet his lips with water</Option>
+  <Option because="Even a little is too much: a casualty may need an operation, and may vomit.">Give him a small cup, since he is thirsty</Option>
+  <Option because="Never give a casualty medicines.">Give him a painkiller for the pain</Option>
+</Choice>
+
+<Choice id="legs" skills="shock" why="Raise the legs of someone in shock only if they are not injured (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says raise the legs slightly, with no exception (p. 64).">
+  A man in shock has a broken leg. Do you raise his legs?
+  <Option correct because="Moving a broken leg hurts and can make the injury worse. Lie him flat instead.">No: legs up only if they are not injured</Option>
+  <Option because="Raising the legs is for uninjured legs only. Keep a broken leg still.">Yes: always raise the legs in shock</Option>
+  <Option because="Sitting up does not help shock. Lie him down.">No: sit him up against the car instead</Option>
+</Choice>
+
+<Choice id="mix-danger" skills="scene-safety dr-abc" why="Assess the danger to yourself, the victims and others before you approach (handbook, p. 62). D for Danger always comes first.">
+  You arrive at a crash and see a man bleeding badly by his car. Before you kneel beside him, what do you check?
+  <Option correct because="D for Danger: you cannot help if you become a casualty too.">That it is safe: traffic, fire, fuel</Option>
+  <Option because="His name can wait. Danger comes first.">His name and where he lives</Option>
+  <Option because="The damage to the cars is for the police later.">How badly the cars are damaged</Option>
+</Choice>
+
+<Choice id="test-shock" skills="shock" why="The signs of shock are a cold, pale, damp skin; a fast or weak pulse; rapid shallow breathing; feeling sick; yawning or sighing (handbook, p. 64).">
+  Signs of shock include:
+  <Option correct>Pale, cold, damp skin; a fast, weak pulse</Option>
+  <Option because="Shock makes the skin cold and the pulse fast, not hot and slow.">Red, hot, dry skin and a slow pulse</Option>
+  <Option because="Shock often comes with feeling sick, not hunger.">Feeling hungry and wanting to eat</Option>
+  <Option because="Breathing in shock is rapid and shallow, not slow and deep.">Slow, deep breathing and a calm manner</Option>
+</Choice>
+
+Press and keep pressing, cool for 20 minutes, keep them warm with nothing to drink. Next: someone breathing but not answering, and reporting the crash.

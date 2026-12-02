@@ -1,0 +1,88 @@
+---
+objective: Name the car's main controls and instruments, and say what each one does, as the examiner asks.
+minutes: 5
+sources:
+  - handbook: 5
+    pages: "21-23"
+confirm:
+  - "The 'six main controls' (steering wheel, gear lever, brakes, clutch, accelerator, mirrors) is the examiners' grouping from Kenyan school notes, not a list printed in the handbook. Each control and its job is on pp. 21 to 23."
+  - "Where the pedals sit (clutch left, brake middle, accelerator right in a manual car) is not in the handbook's text. Not taught until a pedals picture and a source are in."
+---
+
+<Choice id="hook" predict>
+  Your first day with the examiner. She points at the floor of a manual car and asks: "What is the clutch for?" What do you say?
+  <Option because="The clutch is for changing gear. Slowing down is the brake's job.">To slow the car down</Option>
+  <Option because="Right: in a manual car you press the clutch to change gear.">To change gear</Option>
+  <Option because="Holding the car still on a slope is the handbrake's job.">To hold the car still on a hill</Option>
+</Choice>
+
+<Reveal id="six">
+  Six controls the examiner asks about. Turn each one over.
+  <Card title="Steering wheel">Changes your direction, or keeps the one you are on.</Card>
+  <Card title="Gear lever">Changes gear.</Card>
+  <Card title="Brakes">The foot brake slows or stops you. The handbrake keeps the car still, above all on a slope.</Card>
+  <Card title="Clutch">The pedal you use to change gear in a manual car.</Card>
+  <Card title="Accelerator">The pedal that increases your speed.</Card>
+  <Card title="Mirrors">Show what is behind you, and the side mirrors what is beside you too.</Card>
+</Reveal>
+
+**The six main controls**: steering wheel, gear lever, brakes, clutch, accelerator and mirrors. Know each one's name, place and job. Dashboards differ between makes, so learn the car you drive (handbook, pp. 21 to 23).
+
+<Sort id="hands-or-feet" skills="controls" bins={["Your hands", "Your feet"]} why="The steering wheel, gear lever, handbrake, indicator and wiper switch are worked by hand; the clutch, brake and accelerator are pedals (handbook, pp. 21 to 23).">
+  Which do you work it with? Sort each control.
+  <Item bin="Your hands" because="You steer with both hands on the wheel.">Steering wheel</Item>
+  <Item bin="Your hands" because="The handbrake is a lever you pull, not a pedal.">Handbrake</Item>
+  <Item bin="Your hands" because="The indicator is a stalk by the wheel, worked with a finger.">Direction indicator</Item>
+  <Item bin="Your feet" because="The clutch is a pedal.">Clutch</Item>
+  <Item bin="Your feet" because="The foot brake is a pedal, as its name says.">Brake pedal</Item>
+  <Item bin="Your feet" because="The accelerator is the pedal that adds speed.">Accelerator</Item>
+</Sort>
+
+<Choice id="slope" skills="controls six-main-parts" why="The handbrake is used to keep your vehicle stationary, especially on inclines (handbook, p. 22).">
+  You have stopped on a steep street in Westlands and want the car to stay put. Which control holds it there?
+  <Option correct because="The handbrake is made to keep the car still once it has stopped.">The handbrake</Option>
+  <Option because="The foot brake slows and stops you, but only while your foot stays on it. The handbrake holds the car once it has stopped.">The brake pedal</Option>
+  <Option because="The clutch is for changing gear. It does not hold the car.">The clutch</Option>
+  <Option because="The gear lever changes gear. The handbrake is the control made to hold the car still.">The gear lever</Option>
+</Choice>
+
+<Sort id="control-or-instrument" skills="controls" bins={["A control: you work it", "An instrument: it tells you"]} why="The dashboard has instruments and controls used to run the vehicle: the speedometer and the temperature gauge tell you things, the rest you work (handbook, pp. 21, 23).">
+  Control or instrument? Sort each one.
+  <Item bin="An instrument: it tells you" because="The speedometer shows how fast you are going. You read it, you don't work it.">Speedometer</Item>
+  <Item bin="An instrument: it tells you" because="The temperature gauge tells you if the engine is overheating.">Temperature gauge</Item>
+  <Item bin="A control: you work it" because="You switch the wipers on and off, and faster or slower.">Wiper switch</Item>
+  <Item bin="A control: you work it" because="You move the indicator to signal left or right.">Direction indicator</Item>
+  <Item bin="A control: you work it" because="You press the accelerator to go faster.">Accelerator</Item>
+</Sort>
+
+<FillBlank id="clutch" skills="controls six-main-parts" why="The clutch pedal is used to change gears in a manual vehicle (handbook, p. 22).">
+  In a manual car, the clutch is used to <Blank />.
+  <Chip correct>change gear</Chip>
+  <Chip because="Stopping is the brake's job.">stop the car</Chip>
+  <Chip because="Speed comes from the accelerator.">increase speed</Chip>
+  <Chip because="The handbrake does that.">hold the car on a hill</Chip>
+</FillBlank>
+
+<Choice id="side-mirror" skills="controls six-main-parts" why="The rear-view mirror shows vehicles and hazards behind you; the side mirror shows vehicles behind and to your side (handbook, pp. 22 to 23).">
+  You want to see a boda boda coming up beside you on the right. Which mirror shows it?
+  <Option correct because="The side mirror shows what is behind and to your side.">The side mirror on the right door</Option>
+  <Option because="The rear-view mirror inside shows what is behind you, through the rear window, not what is beside you.">The rear-view mirror inside the car</Option>
+  <Option because="The left mirror shows the kerb side, not the right.">The side mirror on the left door</Option>
+</Choice>
+
+<TrueFalse id="both-hands" skills="controls" answer="true" because="Both hands stay on the wheel. You take one off only to change gear or to signal." why="Both hands should be on the steering wheel at all times except to change gears or to indicate (handbook, p. 21).">
+  Both hands stay on the steering wheel, except when you change gear or signal.
+</TrueFalse>
+
+<Choice id="mix-red-amber" skills="light-sequence traffic-lights" columns why="RED and AMBER together also mean STOP. They only alert the driver to get ready (handbook, p. 42).">
+  You are stopped at a red light. Which signal tells you to get ready, but still to wait?
+  <Option correct because="Red and amber together: still stop, but get ready for green."><LightArt show="red amber" label="Red and amber" /></Option>
+  <Option because="Green means go if the road is clear. It comes after red and amber."><LightArt show="green" label="Green" /></Option>
+  <Option because="Amber alone comes after green, to end it. It means stop at the line."><LightArt show="amber" label="Amber" /></Option>
+</Choice>
+
+<ExaminerAsks id="test-six" skills="six-main-parts controls" answer="Steering wheel: changes or keeps your direction. Gear lever: changes gear. Brakes: the foot brake slows or stops you, the handbrake holds the car still. Clutch: used to change gear in a manual car. Accelerator: increases speed. Mirrors: show what is behind and beside you." why="Each control and its job is in the handbook's table (handbook, pp. 21 to 23).">
+  Name the six main controls of a car, and say what each one does.
+</ExaminerAsks>
+
+Six controls, each with one job. Next: what you do in the seat before you turn the key.

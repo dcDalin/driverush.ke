@@ -19,9 +19,7 @@ import {
   crossingMoment,
   crossingRun,
 } from "~/lib/lesson/crossing-physics";
-import { frameOf, FRAMES } from "~/lib/lesson/iso";
 
-import type { IsoName } from "./iso-sprites.gen";
 import {
   Block,
   IsoStage,
@@ -29,8 +27,8 @@ import {
   StageClip,
   Stand,
   Thing,
-  useCamera,
   Vehicle,
+  Walker,
 } from "./iso-stage";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 import {
@@ -180,50 +178,6 @@ function Scene({ play }: { play: ScenePlay<Outcome> }) {
         </SceneFlag>
       ) : null}
     </div>
-  );
-}
-
-/**
- * Someone walking: one picture for each way they turn on their track, all
- * but one hidden (`useTracks` steps them as they turn, as it does a car's).
- */
-function Walker({
-  name,
-  heading,
-  turns,
-  size,
-}: {
-  name: IsoName;
-  heading: number;
-  turns: readonly number[];
-  size?: number;
-}) {
-  const cam = useCamera();
-  const first = frameOf(heading, cam.yaw);
-  const frames = [first];
-  for (const turn of turns) {
-    const f = frameOf(turn, cam.yaw);
-    if (!frames.includes(f)) frames.push(f);
-  }
-  if (frames.length === 1) {
-    return <Thing name={name} heading={heading} size={size} />;
-  }
-  return (
-    <>
-      {frames.map((frame) => (
-        <g
-          key={frame}
-          data-frame={frame}
-          style={{ opacity: frame === first ? 1 : 0 }}
-        >
-          <Thing
-            name={name}
-            heading={(frame * 360) / FRAMES - cam.yaw}
-            size={size}
-          />
-        </g>
-      ))}
-    </>
   );
 }
 

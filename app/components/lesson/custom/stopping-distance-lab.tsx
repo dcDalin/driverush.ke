@@ -263,20 +263,26 @@ export function StoppingDistanceLab({
     save(next);
   };
 
+  // The latest state, for Brake in the footer (saved outside the setter:
+  // saving updates the lesson, which must not happen while rendering).
+  const latestS = React.useRef(s);
+  React.useLayoutEffect(() => {
+    latestS.current = s;
+  });
   const brake = React.useCallback(() => {
     if (sound) playSfx("whoosh");
-    setS((prev) => {
-      const next: LabState = {
-        ...prev,
-        braked: true,
-        runs: (prev.runs ?? 0) + 1,
-        tried: prev.tried.includes(prev.speed)
-          ? prev.tried
-          : [...prev.tried, prev.speed],
-      };
-      save(next);
-      return next;
-    });
+    const prev = latestS.current;
+    const next: LabState = {
+      ...prev,
+      braked: true,
+      runs: (prev.runs ?? 0) + 1,
+      tried: prev.tried.includes(prev.speed)
+        ? prev.tried
+        : [...prev.tried, prev.speed],
+    };
+    latestS.current = next;
+    setS(next);
+    save(next);
   }, [sound, save]);
 
   // Explore and conditions: done once the learner has seen enough.
