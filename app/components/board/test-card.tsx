@@ -64,7 +64,7 @@ function dateToDay(date: Date): string {
  * The test day, picked on a calendar (shadcn's date picker): a button that
  * says the day, and a month to choose it from. Days before today are out.
  */
-function TestDayPicker({
+export function TestDayPicker({
   id,
   describedBy,
   day,
@@ -122,7 +122,7 @@ function TestDayPicker({
 }
 
 /** A daily practice reminder in the learner's own calendar, two ways in. */
-function Reminder({ record, now }: { record: TestRecord; now: string }) {
+export function Reminder({ record, now }: { record: TestRecord; now: string }) {
   const google = googleCalendarUrl(record, now);
   const ics = icsHref(record, now, Date.now());
   if (!google || !ics || !record.date) return null;

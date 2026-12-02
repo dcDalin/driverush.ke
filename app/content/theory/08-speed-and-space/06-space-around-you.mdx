@@ -1,54 +1,68 @@
 ---
-objective: Read a road as open, closed or changing, and keep the space envelope round your car with your speed, your position and your signals.
+objective: Read a road as open, closed in or changing, and keep the space envelope round your car with your speed, your position and your signals.
 minutes: 5
 sources:
   - handbook: 11
     pages: "46-47"
   - handbook: 10
-    pages: "43"
+    pages: "43-45"
   - handbook: 4
     pages: "14"
-  - law: Speed Limits Rules
-    part: "Sch. 1"
+  - handbook: 3
+    pages: "12"
 confirm:
-  - "The handbook's p. 47 is a diagram titled 'Position to see and be seen' with no text. The lesson teaches the title's idea (a place in the lane where you can see ahead and others can see you) and does not teach the common rule 'if you cannot see a lorry's mirrors, its driver cannot see you'."
+  - "The handbook's p. 47 is a diagram titled 'Position to see and be seen' with no text. The lesson teaches the title's idea (a place in the lane where you can see ahead and others can see you), with p. 14's 'ensure that other road users can see you', and does not teach the common rule 'if you cannot see a lorry's mirrors, its driver cannot see you'."
 ---
 
 <Choice id="hook" predict>
   On Mombasa Road behind a lorry, doing 70. Where do you sit?
-  <Option because="Hold that thought. Close behind, all you can see is its tailgate.">Close behind it, so nobody cuts in</Option>
-  <Option because="Good instinct. Let's see what that space buys you.">Well back, where you can see past it</Option>
-  <Option because="Hold that thought. Half in the next lane is in someone else's space.">Half out into the next lane, to see round it</Option>
+  <Option because="Close behind, all you could see was its tailgate. When it braked for a pothole, you had nowhere to go.">Close behind it, so nobody cuts in</Option>
+  <Option because="Well back, you could see past it to the road ahead, and when it braked you had room to slow down.">Well back, where you can see past it</Option>
+  <Option because="Half in the next lane, you were in the oncoming traffic's space. A matatu coming the other way had to swerve.">Half out into the next lane, to see round it</Option>
 </Choice>
 
-<Sort id="open-closed" skills="space-management" bins={["Open", "Closed", "Changing"]} why="Open: a wide, clear view with nothing in the way. Closed: limited space and view, blocked by trees, buildings or vehicles. Changing: the speed limit, the surface, lane width, visibility or traffic flow changes (handbook, p. 46).">
+<Reveal id="three-roads">
+  Every road you drive is one of three kinds. Turn over each card.
+  <Card title="Open">A wide, clear view, nothing in the way. Easy to change speed or lane.</Card>
+  <Card title="Closed in: no view, no room">Trees, buildings or vehicles block what you can see and where you can go.</Card>
+  <Card title="Changing">The speed limit, the surface, the lane width, the light or the traffic is changing.</Card>
+</Reveal>
+
+<Sort id="open-closed" skills="space-management" bins={["Open", "Closed in: no view, no room", "Changing"]} why="Open: a wide, clear view with nothing in the way. Closed: limited space and view, blocked by trees, buildings or vehicles. Changing: the speed limit, the surface, lane width, visibility or traffic flow changes (handbook, p. 46).">
   What kind of road is each one? Sort them.
   <Item bin="Open" because="A wide, clear view and nothing near: an open road.">A straight highway across the plains, nothing near you</Item>
-  <Item bin="Closed" because="Stalls and parked lorries block your view and your space.">A market street lined with stalls and parked lorries</Item>
-  <Item bin="Closed" because="Tall trees on both sides and bends cut off your view.">A road through a forest, trees close on both sides</Item>
+  <Item bin="Closed in: no view, no room" because="Stalls and parked lorries block your view and your space.">A market street lined with stalls and parked lorries</Item>
+  <Item bin="Closed in: no view, no room" because="Tall trees on both sides and bends cut off your view.">A road through a forest, trees close on both sides</Item>
   <Item bin="Changing" because="The lane width changes ahead.">Road works ahead, where the lane narrows</Item>
   <Item bin="Changing" because="The light and the surface are both changing.">Dusk falling, and rain starting</Item>
 </Sort>
 
 The safe space all round your car is your **space envelope**. You keep it with your **speed**, your **lane position** and your **signals**. Go with the flow of traffic and keep your following gap (handbook, p. 46).
 
-<PredictScene id="matatu-stops" scene="matatu-stops-anywhere" skills="space-management four-second-rule" why="Keep a safe following distance as part of the space round your car (handbook, p. 46), about four seconds (p. 43). Matatus stop wherever someone waves.">
+<PredictScene id="matatu-stops" scene="matatu-stops-anywhere" skills="space-management psv-behaviour" why="Keep a safe following distance as part of the space round your car (handbook, p. 46), about four seconds (p. 43). Matatus stop wherever someone waves.">
   You follow a matatu at 50. Ahead, a woman at the roadside waves it down. What do you do?
   <Option outcome="brake" correct because="You slowed as soon as she waved, and had room when the matatu stopped dead.">Slow down now, before it stops</Option>
   <Option outcome="late" because="You waited to see its brake lights. By then the space in front of you was gone.">Keep going until its brake lights come on</Option>
 </PredictScene>
 
-<Choice id="behind-lorry" skills="see-and-be-seen space-management" why="Position your car to see and be seen (handbook, p. 47), and keep a safe following distance (p. 46).">
+<Choice id="behind-lorry" skills="see-and-be-seen space-management" why="Position your car to see and be seen (handbook, p. 47); make sure other road users can see you (p. 14), and keep a safe following distance (p. 46).">
   Behind a slow lorry on a two-way road, where is the best place for your car?
-  <Option correct because="Back from it, you can see past it, and others can see you.">Well back, in your lane, where you can see past it</Option>
-  <Option because="Tucked in close you see only its back, and it sees nothing of you.">Tucked in close behind it, out of the wind</Option>
+  <Option correct because="Back from it, you can see past it, and others can see you.">Well back, in your lane, where you see past it</Option>
+  <Option because="Tucked in close you see only its back, and drivers coming the other way cannot see you at all.">Tucked in close behind it, out of the wind</Option>
   <Option because="Straddling the line puts you in the oncoming lane's space.">Straddling the centre line, to see round it</Option>
+</Choice>
+
+<Choice id="edge-out" skills="see-and-be-seen look-right-left-right" why="Position the vehicle to see and be seen (handbook, p. 47), and make sure other road users can see you (p. 14). At a junction, look right, left and right again and go only if the road is clear (p. 12).">
+  You wait to come out of a side road. A matatu parked at the corner hides the main road to your right. What do you do?
+  <Option correct because="Inching forward, you reach a place where you can see the road, and its drivers can see your nose.">Edge forward slowly until you can see and be seen</Option>
+  <Option because="A hoot tells them you are there, but you still cannot see what is coming.">Hoot, then pull out briskly</Option>
+  <Option because="Waiting for the matatu to leave could take all day, and it shows you nothing meanwhile.">Wait where you are until the matatu moves on</Option>
 </Choice>
 
 <Choice id="narrows" skills="space-management" why="When the space ahead is too short: signal that you are slowing, allow for the size of oncoming vehicles and give them room, but don't reverse; make sure there is space before you cross or join a lane (handbook, p. 46).">
   A narrow road near Kisii. A loaded lorry is coming towards you and there is not room for both side by side. What do you do?
   <Option correct because="Slow down, let others know, and give the lorry room. Do not reverse.">Slow down, signal, and give it room on your side</Option>
-  <Option because="The handbook says do not reverse to make space.">Reverse back to where the road is wider</Option>
+  <Option because="Reversing puts you into the cars behind you, who do not expect a car coming backwards.">Reverse back to where the road is wider</Option>
   <Option because="Holding your speed takes the space the lorry needs.">Keep your speed: you were there first</Option>
 </Choice>
 
@@ -60,19 +74,16 @@ The safe space all round your car is your **space envelope**. You keep it with y
   A shopping street at 40, cars parked on your side. Tap the moment you would slow down.
 </HazardTap>
 
-<Choice id="mix-limit" skills="speed-limits" why="A car on a single carriageway highway may do at most 100 km/h (Speed Limits Rules).">
-  The traffic on a single carriageway highway flows at 105. You are in a saloon car. What is the most you may do?
-  <Option correct because="Going with the flow never goes past the limit: 100 for a car here.">100 km/h</Option>
-  <Option because="The flow does not raise the limit.">105 km/h, with the flow</Option>
-  <Option because="110 is for a dual carriageway.">110 km/h</Option>
-</Choice>
+<ExaminerAsks id="types" skills="brakes" answer="Disc brakes, drum brakes, and the handbrake. Some cars have discs on all four wheels, others discs at the front and drums at the back." why="The types of brakes are disc, drum and the handbrake; some cars have discs all round, others drums at the back (handbook, p. 45).">
+  The examiner asks: name the types of brakes on a car.
+</ExaminerAsks>
 
-<Choice id="test-envelope" skills="space-management" why="The safe space around the vehicle is the space envelope (handbook, p. 46).">
-  The space envelope is:
-  <Option correct>The safe space all round your vehicle</Option>
-  <Option because="That is the following gap, only one side of the envelope.">The gap between you and the vehicle in front</Option>
-  <Option because="Parking space is something else. The envelope moves with you.">The space you need to park</Option>
-  <Option because="The envelope is all round your car, not just its blind spots.">The parts of the road your mirrors cannot show</Option>
+<Choice id="test-squeezed" skills="space-management" why="To manage space, control your speed, your position in the lane and how you communicate; when the space in front gets short, signal so the vehicles round you know you mean to slow down (handbook, p. 46).">
+  A matatu ahead slows for a stage, and a car is following close behind you. What keeps the space round you?
+  <Option correct because="An early signal and a gentle slow-down give the car behind time to slow too.">Signal and slow down early, and gently</Option>
+  <Option because="Braking hard to make a point takes away the space behind you, and invites the crash.">Brake hard, so the car behind backs off</Option>
+  <Option because="Overtaking at a stage, where people cross, is the worst place to use up space.">Overtake the matatu before it stops</Option>
+  <Option because="Holding your speed to the last moment leaves no space in front, and none for the car behind.">Keep your speed until the matatu stops</Option>
 </Choice>
 
 Keep space all round you: ahead, behind and to the sides. Next: this chapter's road test.

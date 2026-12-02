@@ -6,6 +6,7 @@
  * in it has none, and a hazard window holds the moment the hazard shows.
  */
 import { scenes as badConditions } from "./scenes/bad-conditions";
+import { scenes as driversSeat } from "./scenes/drivers-seat";
 import { scenes as junctionsAndOvertaking } from "./scenes/junctions-and-overtaking";
 import { scenes as signsAndSignals } from "./scenes/signs-and-signals";
 import { scenes as talkingToTheRoad } from "./scenes/talking-to-the-road";
@@ -16,6 +17,7 @@ import type { StreetScene } from "./street";
 export const STREET_SCENES = {
   ...signsAndSignals,
   ...whatHappensNext,
+  ...driversSeat,
   ...talkingToTheRoad,
   ...junctionsAndOvertaking,
   ...youTheDriver,

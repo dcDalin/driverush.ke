@@ -10,15 +10,17 @@ sources:
     part: "s. 2"
   - law: Traffic Act
     part: "s. 39"
+  - law: Traffic Act
+    part: "s. 42"
   - law: Traffic Signs Rules
     part: "r. 24"
 ---
 
 <Choice id="hook" predict>
-  Two documents rule Kenya's roads: the Traffic Act and the Highway Code. Which one can get you fined?
-  <Option because="Yes. The Act, and the Rules made under it, set the offences and the fines. But the Code still matters. Let's see how.">The Traffic Act</Option>
-  <Option because="Breaking the Code is not an offence by itself. But it can still count against you in court.">The Highway Code</Option>
-  <Option because="They are not the same kind of document. One is law, the other is guidance a court can use.">Both, in the same way</Option>
+  Two drivers in Thika town. Kamau does 70 km/h where the limit is 50. Otieno parks on a bend, against the Highway Code's advice, and a matatu runs into his car. What happens to each of them?
+  <Option because="Otieno is not fined for ignoring advice. But a court uses the Code against him, and he pays for part of the damage. Kamau is fined: the town limit is law.">Both are fined on the spot</Option>
+  <Option because="Kamau is fined: the 50 km/h town limit is in the Traffic Act. Otieno is not fined for the advice itself, but in court the Code is read out, and he is found partly to blame for the crash.">Kamau is fined; Otieno is blamed in court</Option>
+  <Option because="Kamau broke the Traffic Act, which carries fines. And a court read the Code against Otieno: advice still counts once there is a crash.">Neither: they were only careless</Option>
 </Choice>
 
 **The Traffic Act** is the law: break it, or its Rules, and you can be fined. **The Highway Code** is guidance: breaking it is no offence by itself, but a court can use it to decide who was at fault (Traffic Act, s. 68).
@@ -28,14 +30,14 @@ sources:
   <Item bin="Traffic Act" because="The Act sets out the laws, and penalties and fines for breaking them.">Sets out offences, penalties and fines</Item>
   <Item bin="Highway Code" because="The Code gives guidance to every road user, people on foot and cyclists included.">Advice and guides for drivers, people on foot and cyclists</Item>
   <Item bin="Highway Code" because="The Act itself says the Minister prepares the Code and lays it before the National Assembly.">Prepared by the Minister and laid before Parliament</Item>
-  <Item bin="Highway Code" because="The handbook gives the Code's purpose as safety, responsible behaviour and courtesy.">Its purpose: safety, responsible behaviour and courtesy</Item>
+  <Item bin="Highway Code" because="Its purpose is safety, responsible behaviour and courtesy: guidance, not offences.">Its purpose: safety, responsible behaviour and courtesy</Item>
   <Item bin="Traffic Act" because="Only the law makes something an offence. Breaking the Code alone does not.">Breaking it is an offence</Item>
 </Sort>
 
 <Choice id="in-court" skills="act-vs-code" why="Failing to observe the Highway Code does not by itself make you liable to criminal proceedings, but it may be relied on in any proceedings, civil or criminal, to show or deny liability (Traffic Act, s. 68(3)).">
   You ignore the Highway Code's advice and cause a crash. Nobody charges you for ignoring the advice itself. Can it still count against you?
   <Option correct because="A court can use it to decide who was to blame.">Yes: a court can use it to decide who was at fault</Option>
-  <Option because="The Act says the Code may be relied on in court, civil or criminal.">No: the Code is only advice, so a court cannot use it</Option>
+  <Option because="The Act says the Code may be relied on in court, civil or criminal, so being advice does not keep it out.">No: the Code is only advice, so a court can never use it against you</Option>
   <Option because="Everyone is expected to know the Code. Not reading it is no defence.">Only if you had read the Code</Option>
 </Choice>
 
@@ -45,8 +47,8 @@ sources:
 
 <Choice id="rules-are-law" skills="act-vs-code" why="The Traffic Signs Rules are made under the Traffic Act. Breaking them is an offence: up to KSh 2,000 or 6 months on a first conviction (Traffic Signs Rules, r. 24).">
   "Amber means stop at the line" comes from the Traffic Signs Rules. Is it law?
-  <Option correct because="Rules made under the Traffic Act are law, and breaking them is an offence.">Yes: Rules made under the Traffic Act are law too</Option>
-  <Option because="The Rules carry their own penalties. They are law, not advice.">No: only the Act itself is law; Rules are advice</Option>
+  <Option correct because="Rules made under the Traffic Act are law, and breaking them is an offence.">Yes: Rules made under the Act are law</Option>
+  <Option because="The Rules carry their own penalties. They are law, not advice, even though the Act itself does not spell them out.">No: only the Act itself is law, and the Rules made under it are advice</Option>
   <Option because="The Rules apply everywhere, whether or not anyone is watching.">Only where a police officer is watching</Option>
 </Choice>
 
@@ -56,6 +58,14 @@ sources:
   <Option correct because="A footpath the public can use counts as a road.">A public footpath</Option>
   <Option correct because="Any public road counts, tarmac or not.">A murram road to a village</Option>
   <Option because="The definition is about places the public has access to. Your locked compound is not one.">Your own fenced compound, gate locked</Option>
+  <Option because="Staff only, behind a locked gate: the public has no access, so it is not a road in the Act's sense.">A factory yard behind a locked gate, for staff only</Option>
+</Choice>
+
+<Choice id="mix-town-limit" skills="act-vs-code speed-limits" why="The speed limit is 50 km/h within any trading centre, township, municipality or city, unless a sign says otherwise (Traffic Act, s. 42(3)). It is law, so breaking it is an offence.">
+  Driving through Kitengela town at 50 km/h, you pass a "50" sign. Where does that limit come from?
+  <Option correct because="Section 42 of the Act sets 50 km/h in towns. Break it and you can be fined.">The Traffic Act</Option>
+  <Option because="The Code advises; it does not set limits you can be fined for. The 50 in towns is in the Act.">The Highway Code's advice to drivers in towns</Option>
+  <Option because="Councils put up signs, but the 50 km/h town limit is set in the Act itself.">The county council, for its own town only</Option>
 </Choice>
 
 <FillBlank id="test-covers" skills="act-vs-code" why="Every driving test includes the applicant's knowledge of the rules of the road, road signals and signs, and any authorised road or highway code (Traffic Act, s. 39(2)).">
@@ -74,10 +84,10 @@ sources:
 
 <Choice id="test-code" skills="act-vs-code" why="The Highway Code is information, advice and guides for all road users (handbook, p. 7). Breaking it is not itself an offence, but it may be relied on in court (Traffic Act, s. 68(3)).">
   The Highway Code is:
-  <Option correct>Guidance: no offence alone, but usable in court</Option>
-  <Option because="The Act and its Rules set the fines. The Code is guidance.">A law with a fine for every rule you break</Option>
+  <Option correct>Guidance a court can use</Option>
+  <Option because="The Act and its Rules set the fines. The Code is guidance.">A law with a fine for every rule in it</Option>
   <Option because="It is for every road user, people on foot and cyclists included.">A guide for PSV and matatu drivers only</Option>
-  <Option because="The handbook names them as two different documents.">Another name for the Traffic Act</Option>
+  <Option because="They are two different documents: one is law, the other guidance.">Another name for the Traffic Act</Option>
 </Choice>
 
 The Act fines you; the Code can still be used against you. Next: your provisional licence, and the L plates that go with it.

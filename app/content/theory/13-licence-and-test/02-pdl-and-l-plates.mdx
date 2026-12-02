@@ -10,22 +10,28 @@ sources:
     part: "s. 30"
   - law: Minor Offences Rules
     part: "Sch. instant fines"
+  - law: Traffic Rules
+    part: "r. 22A"
+  - handbook: 3
+    pages: "10"
+  - handbook: 4
+    pages: "17"
 ---
 
 <Choice id="hook" predict>
-  Sunday. Your cousin has had a car licence for years and offers to sit beside you while you practise on the road to Ruiru. You have a PDL. Is it legal?
-  <Option because="Nearly. The car also needs L plates, front and rear. Let's see the full list.">Yes, just as it is</Option>
-  <Option because="Yes. A licensed driver of that class beside you, L plates front and rear, and no paying passengers.">Yes, with L plates on the front and rear</Option>
-  <Option because="The law asks for a licensed driver of that class sitting next to you, not a driving school.">No: learners may only drive with a driving school</Option>
+  Sunday. You have a PDL, and your cousin, who has held a car licence for years, sits beside you on the road to Ruiru. Nobody thought of L plates. Police wave you over at a check. What happens?
+  <Option because="The officer sees no L plates and writes a KSh 1,000 instant fine. Your cousin beside you was right; the missing plates were not.">You drive on: a licensed driver is beside you</Option>
+  <Option because="Not quite: a licensed driver of that class beside you is allowed. The missing plates cost you a KSh 1,000 instant fine.">The car is taken: learners may only drive with a school</Option>
+  <Option because="Yes. A licensed driver beside you was right, but a learner's car shows L plates front and rear. That is a KSh 1,000 instant fine.">You are fined for the missing L plates</Option>
 </Choice>
 
 Your **provisional driving licence (PDL)** lasts **3 months** and can be renewed 3 months at a time. On every drive: a licensed driver for that class **sitting next to you**, **L plates front and rear**, and **no paying passengers** (Traffic Rules, r. 12).
 
 <Choice id="who-sits" skills="pdl" why="The holder of a provisional licence must be accompanied by a person sitting next to him who holds a valid driving licence for the class of vehicle concerned (Traffic Rules, r. 12(1)(a)).">
   Who may sit next to you while you drive on a PDL?
-  <Option correct because="A valid licence, for the class you are learning in.">Anyone licensed for that class of vehicle</Option>
+  <Option correct because="A valid licence, for the class you are learning in.">Anyone licensed for that class</Option>
   <Option because="Being an adult is not enough. They must hold a valid licence for that class.">Any adult, licensed or not</Option>
-  <Option because="Another learner holds a PDL, not a full licence.">Another learner with a PDL</Option>
+  <Option because="Another learner holds a PDL, not a full licence, so neither of you is licensed to supervise.">Another learner who also holds a PDL for cars</Option>
   <Option because="A motorcycle licence is for a different class. It must be the car's class.">A friend with a motorcycle licence only</Option>
 </Choice>
 
@@ -43,7 +49,7 @@ Your **provisional driving licence (PDL)** lasts **3 months** and can be renewe
   <Chip correct>3 months</Chip>
   <Chip because="3 years is the full smart licence, not the PDL.">3 years</Chip>
   <Chip because="6 months is the interim licence you get after passing, not the PDL.">6 months</Chip>
-  <Chip because="A PDL lasts 3 months at a time, not a year.">1 year</Chip>
+  <Chip because="A PDL lasts 3 months at a time, not a year.">1 year</Chip>
 </FillBlank>
 
 <TrueFalse id="free-lift" skills="pdl" answer="true" because="The rule is no passengers for hire or reward. A friend who pays nothing may ride along, as long as your licensed supervisor sits next to you." why="The holder of a provisional licence shall not drive any motor vehicle carrying passengers for hire or reward (Traffic Rules, r. 12(1)(c)).">
@@ -53,27 +59,34 @@ Your **provisional driving licence (PDL)** lasts **3 months** and can be renewe
 <Choice id="runs-out" skills="pdl" why="A PDL may be renewed for further periods of three months (Traffic Act, s. 32(3)). Driving without a valid licence is an offence (Traffic Act, s. 30(1)).">
   Your PDL runs out next week, and your test is in a month. What do you do?
   <Option correct because="It can be renewed for another 3 months, so you keep learning legally.">Renew it before it runs out</Option>
-  <Option because="An expired PDL is no licence at all. Driving without one is an offence.">Keep driving: it is only a PDL</Option>
-  <Option because="A full licence comes only after you pass the test.">Apply for a full licence instead</Option>
+  <Option because="An expired PDL is no licence at all, and driving without one is an offence, learner or not.">Keep driving on it: a PDL is only a learner's paper</Option>
+  <Option because="A full licence comes only after you pass the test, so you cannot apply for one yet.">Apply for a full smart licence instead</Option>
+</Choice>
+
+<Choice id="mix-zebra" skills="pedestrian-crossing" why="At a pedestrian crossing the driver slows down and stops so that people can cross from one side of the road to the other (handbook, p. 10).">
+  A learner drive on Kenyatta Road. A woman steps onto the zebra ahead. Your cousin says, "Go on, she'll wait for you." What do you do?
+  <Option correct because="The crossing is hers. Your supervisor's word does not change it, and you are the one driving.">Slow down and stop for her</Option>
+  <Option because="On a zebra the driver stops so people can cross. A supervisor cannot wave that rule away.">Go on: your supervisor is the licensed driver, and decides</Option>
+  <Option because="Hooting at someone on a crossing scares her, and she still has the right to cross. Stop.">Hoot so she knows you are coming, and go</Option>
+</Choice>
+
+<Choice id="mix-belt" skills="seat-belts" why="All passengers must wear safety belts at all times, however short the distance (handbook, p. 17). Every occupant of a seat with a belt must wear it (Traffic Rules, r. 22A).">
+  Your uncle sits beside you as your supervisor. He leaves his belt off: "I'm only teaching, and it's a short drive." What is true?
+  <Option correct because="Supervisor or not, he is a passenger in a seat with a belt, and the drive's length does not matter.">He must wear it</Option>
+  <Option because="Supervising is not driving, but it does not take him out of the belt rule: every passenger wears one.">Only the learner must wear one</Option>
+  <Option because="Belts are for every trip, however short. A crash at 40 km/h does not care how far you were going.">Only on the highway, not on a short town drive</Option>
 </Choice>
 
 <Choice id="no-plates-fine" skills="l-plates" why="A learner without L plates front and rear: an instant fine of KSh 1,000 (Minor Offences Rules).">
   Police stop you on a learner drive. There is no L plate on the front. What is the instant fine?
   <Option correct because="No L plates front and rear: KSh 1,000.">KSh 1,000</Option>
   <Option because="KSh 10,000 is for offences like a missing number plate, not L plates.">KSh 10,000</Option>
-  <Option because="It is an offence with a fine, not just a warning.">A warning, nothing more</Option>
-</Choice>
-
-<Choice id="mix-rules" skills="act-vs-code pdl" why="The PDL conditions are in the Traffic Rules, made under the Traffic Act (Traffic Rules, r. 12). They are law, not Highway Code advice (Traffic Act, s. 68(3)).">
-  Is driving on a PDL with nobody beside you only a Highway Code matter?
-  <Option correct because="The condition is in the Traffic Rules, which are law.">No: it breaks the Traffic Rules, which are law</Option>
-  <Option because="This one is in the Rules, so it is an offence, not only advice.">Yes: it is advice, so there is no offence</Option>
-  <Option because="The law applies on every road, not only on test day.">Only on the day of your test</Option>
+  <Option because="It is an offence with a fine, not just a warning, even with the back plate on.">A warning, since the back plate was on</Option>
 </Choice>
 
 <Choice id="test-l-plates" skills="l-plates" why="A learner must exhibit L plates on the front and rear of the vehicle, plainly visible to anyone in front or behind (Traffic Rules, r. 12(1)(b)).">
   A learner driver must display L plates:
-  <Option correct>On the front and rear of the vehicle</Option>
+  <Option correct>On the front and rear</Option>
   <Option because="Drivers ahead must see them too: front and rear.">On the rear only</Option>
   <Option because="They go on for every learner drive, not only the test.">Only during the driving test</Option>
   <Option because="Any car a learner drives needs them, not only a school's.">Only on a driving school's car</Option>

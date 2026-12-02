@@ -4,6 +4,8 @@ minutes: 5
 sources:
   - handbook: 8
     pages: "37"
+  - handbook: 4
+    pages: "14"
   - law: Traffic Rules
     part: "r. 73(5)"
   - law: Traffic Rules
@@ -13,26 +15,29 @@ sources:
   - law: Traffic Signs Rules
     part: "Sch. W1"
   - law: Traffic Signs Rules
+    part: "Sch. W4"
+  - law: Traffic Signs Rules
     part: "Sch. W5"
 ---
 
 <Choice id="hook" predict>
-  You are doing 80 on the road down to Naivasha. A sharp bend is ahead, with a lorry in front of you and a hill after it. When do you lose speed for the bend?
-  <Option because="Good instinct. Let's see what else you do before it.">Before it, while the road is still straight</Option>
-  <Option because="Hold that thought. Braking while you steer is when a skid starts.">In the bend, once you see how sharp it is</Option>
-  <Option because="Hold that thought. By then the bend has already decided for you.">After it, when the road straightens</Option>
+  <SignArt slug="bend-left" label="Bend to the left sign" size="stimulus" />
+  You are doing 80 on the road down to Naivasha, and this sign comes up. When do you lose speed for the bend?
+  <Option because="You reached the bend slow and in a lower gear, and steered round it with the tyres doing one job.">Before it, while the road is still straight</Option>
+  <Option because="You braked and steered at once. The tyres could not do both: the back of the car slid wide.">In the bend, once you see how sharp it is</Option>
+  <Option because="You went into the bend at 80. The car ran wide, over the line, towards the oncoming lane.">After it, when the road straightens</Option>
 </Choice>
 
 <Choice id="how-sharp" skills="bends" why="Look out for road signs and markings that show the bend. With no signs, the trees, hedges, buildings and streetlights around it show how sharp it is (handbook, p. 37).">
   There is no sign before a bend on a country road. How can you judge how sharp it is?
-  <Option correct because="The line of trees, hedges, buildings or streetlights shows where the road goes.">From the trees, hedges, buildings and streetlights round it</Option>
+  <Option correct because="The line of trees, hedges, buildings or streetlights shows where the road goes.">From the trees and streetlights round it</Option>
   <Option because="The car in front may be going too fast for it as well.">From how fast the car in front of you takes it</Option>
   <Option because="By the time you are in it, it is too late to slow down safely.">By driving into it and feeling how tight it is</Option>
 </Choice>
 
 Before a bend: **mirrors, signal if needed, slow down and change to a lower gear**. **Do not brake as you steer round it.** As you leave it, check your mirrors and accelerate gently (handbook, p. 37).
 
-<Order id="bend-steps" skills="bends" why="Apply MSM as you approach the bend, slow down and select a lower gear, do not brake as you steer round, and when leaving check your mirrors and gently accelerate (handbook, p. 37).">
+<Order id="bend-steps" skills="bends msm" why="Apply MSM as you approach the bend, slow down and select a lower gear, do not brake as you steer round, and when leaving check your mirrors and gently accelerate (handbook, p. 37).">
   Put a bend in order.
   <Step because="Mirrors first, before you change speed.">Check your mirrors</Step>
   <Step because="Lose the speed while you are still going straight.">Slow down before the bend</Step>
@@ -45,11 +50,21 @@ Before a bend: **mirrors, signal if needed, slow down and change to a lower gear
   The right moment to brake for a bend is while you steer round it.
 </TrueFalse>
 
-<Choice id="sign-bend" skills="bends" why="This warning sign means a sharp bend to the left ahead (Traffic Signs Rules, Sch., W1). Slow down and change down before it (handbook, p. 37).">
-  You see this sign. What do you do? <SignArt slug="bend-left" label="Bend to the left sign" />
-  <Option correct because="A bend to the left is coming: lose speed now, while you are still straight.">Slow down and change down before the bend</Option>
-  <Option because="A bend is the last place to overtake. You cannot see what is coming.">Overtake the slow car ahead before the bend</Option>
-  <Option because="Braking in the bend is what the sign is warning you to avoid.">Keep your speed and brake in the bend</Option>
+<Choice id="blind-bend" skills="bends hidden-hazards" multiple why="Slow down before a bend and adjust your speed to it (handbook, p. 37). Round it may be people walking, carts or animals, or a broken-down vehicle, seen only once you are in it: watch for pedestrians and slow road users (p. 14).">
+  A country road near Narok bends left round a hill, and you cannot see past it. What could be just round the bend? Pick all that could.
+  <Option correct because="People walk along the edge of country roads, often in your lane.">People walking on the edge of the road</Option>
+  <Option correct because="Cattle and goats cross where they please.">Cattle crossing the road</Option>
+  <Option correct because="A broken-down lorry can stand in your lane, out of sight until you are round.">A lorry broken down in your lane</Option>
+  <Option because="Signs warn of the bend, not of what is in it. Anything can be round it.">Nothing, unless a sign warns of it</Option>
+  <Option because="What you meet round a bend can be in your own lane, not only the other one.">Only traffic in the other lane</Option>
+</Choice>
+
+<Choice id="sign-bends" skills="bends overtaking" why="This warning sign means sharp bends ahead, the first one to the right (Traffic Signs Rules, Sch., W4). No vehicle overtakes when rounding a corner (Traffic Rules, r. 73(5)); slow down before a bend (handbook, p. 37).">
+  <SignArt slug="successive-bends-to-the-right" label="Successive bends sign" size="stimulus" />
+  You see this sign, and a slow matatu is in front of you. What do you do?
+  <Option correct because="Bends one after another hide what is coming. Slow down, and stay behind until the road straightens.">Slow down and stay behind it through the bends</Option>
+  <Option because="A bend is the last place to overtake: you cannot see what is coming.">Overtake it quickly, before the first bend</Option>
+  <Option because="The sign warns of several bends. Braking in them is what it is warning you to avoid.">Keep your speed and brake in each bend</Option>
 </Choice>
 
 <Sort id="up-or-down" skills="hills" bins={["Going downhill", "Going uphill"]} why="Downhill, a lower gear lets the engine do some of the braking, and you need a greater stopping distance; you see further ahead. Uphill, a lower gear keeps your speed up, and you see less ahead (handbook, p. 37).">
@@ -60,33 +75,34 @@ Before a bend: **mirrors, signal if needed, slow down and change to a lower gear
   <Item bin="Going uphill" because="The crest hides what is beyond it until you are nearly there.">You see less of what is ahead</Item>
 </Sort>
 
-<Choice id="steep" skills="hills" why="When driving downhill, switch to a lower gear so that the engine controls some of the braking; this protects your brakes from wear (handbook, p. 37). Coasting gives you less control (p. 45).">
-  You see this sign at the top of the escarpment. What do you do? <SignArt slug="steep-descent-ahead" label="Steep descent ahead sign" />
+<Choice id="steep" skills="hills gear-hills" why="When driving downhill, switch to a lower gear so that the engine controls some of the braking; this protects your brakes from wear (handbook, p. 37). Coasting gives you less control (p. 45).">
+  <SignArt slug="steep-descent-ahead" label="Steep descent ahead sign" size="stimulus" />
+  You see this sign at the top of the escarpment. What do you do?
   <Option correct because="The engine holds the car back, so the brakes are not doing all the work.">Change to a lower gear before the slope</Option>
   <Option because="In neutral the engine cannot help you brake, and you have less control. That is coasting.">Slip into neutral and roll, to save fuel</Option>
-  <Option because="Riding the brakes all the way down wears them out. Let the engine help.">Keep your foot on the brake all the way down</Option>
+  <Option because="Riding the brakes all the way down wears them out. Let the engine help.">Stay in top gear and use the brakes all the way</Option>
 </Choice>
 
 <Choice id="narrow-hill" skills="hills" why="Vehicles going up a hill are given the right of way by oncoming vehicles where necessary, and an unladen vehicle gives way to a laden one (Traffic Rules, r. 73(6), r. 73(7)).">
   You are driving down a narrow murram road near Kericho. A loaded pickup is coming up the hill, and there is room for only one. Who gives way?
-  <Option correct because="It is climbing, and loaded. The law asks the driver coming down to let it through.">You do: let the pickup coming up go first</Option>
-  <Option because="Going downhill gives you no right of way. The vehicle climbing gets it.">The pickup: you are going downhill and harder to stop</Option>
+  <Option correct because="It is climbing, and loaded: a stop would leave it struggling to start again on the slope.">You do: let the pickup go first</Option>
+  <Option because="Going downhill gives you no right of way. The vehicle climbing gets it.">The pickup: you are going downhill and are harder to stop</Option>
   <Option because="The law settles it. Whoever hoots first does not.">Whoever hoots first goes first</Option>
 </Choice>
 
 <Choice id="mix-brow" skills="overtaking hills" why="No vehicle overtakes where the road passes over the brow of a hill (Traffic Rules, r. 73(5)). Uphill you see less of what is ahead (handbook, p. 37).">
   You are climbing behind a slow lorry. The line is broken and you are near the top of the hill. Do you overtake?
-  <Option correct because="Over the brow you cannot see what is coming up the other side. Wait until you can.">No: wait until you are over the top and can see</Option>
-  <Option because="A broken line allows overtaking only where you can see the road is clear. Over a brow you cannot.">Yes: the line is broken</Option>
+  <Option correct because="Over the brow you cannot see what is coming up the other side. Wait until you can.">No: wait until you are over the top</Option>
+  <Option because="A broken line allows overtaking only where you can see the road is clear. Over a brow you cannot.">Yes: the line is broken, so it is allowed</Option>
   <Option because="Speed does not let you see over a hill.">Yes, if you change down and go quickly</Option>
 </Choice>
 
-<Choice id="test-brake" skills="bends" why="Slow down and select a lower gear as you approach the bend; do not brake as you steer round it (handbook, p. 37).">
-  When should you brake for a bend?
-  <Option correct>Before the bend, while the car is still going straight</Option>
-  <Option because="Braking while you steer makes a skid more likely.">In the middle of the bend, where it is sharpest</Option>
-  <Option because="Coming out of the bend is when you gently accelerate, not brake.">As you come out of the bend</Option>
-  <Option because="Every bend needs you slow before it, signed or not.">Only if the bend is marked with a sign</Option>
+<Choice id="test-why-before" skills="bends" why="Slow down and select a lower gear as you approach the bend; do not brake as you steer round it. Too fast, you are more likely to skid or lose control (handbook, p. 37).">
+  Why do you lose your speed before a bend, and not in it?
+  <Option correct because="The tyres have only so much grip. Steering and braking at once can use more than they have.">Braking while you steer makes a skid more likely</Option>
+  <Option because="The rule is about grip, not the law. No rule forbids touching the brake in a bend; it is just where a skid starts.">A traffic rule forbids braking on any bend</Option>
+  <Option because="Your brake lights work the same in a bend. The danger is the skid.">Drivers behind cannot see your brake lights in a bend</Option>
+  <Option because="Fuel has nothing to do with it. The danger is losing grip.">You use less fuel if you brake on the straight</Option>
 </Choice>
 
 Slow and low before the bend, steady through it. Low gear down the hill. Next: going backwards, and turning round.

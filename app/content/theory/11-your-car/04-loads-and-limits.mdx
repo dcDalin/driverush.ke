@@ -1,6 +1,6 @@
 ---
 objective: Know what a Class B licence lets you drive, tow and carry, and how to load a car safely.
-minutes: 5
+minutes: 6
 sources:
   - handbook: 4
     pages: "18"
@@ -14,14 +14,14 @@ sources:
     pages: "37"
 confirm:
   - "The Driving Licences Rules 2020 (LN 28/2020) were sent back to Parliament by the High Court in 2022; NTSA and schools still use their categories (B1, B2, B3)."
-  - "The handbook's Category B row leaves the weight blank (p. 18); 3,500 kg is from its B Automatic and B Professional rows and from LN 28/2020."
+  - "The handbook's Category B row leaves the weight blank (p. 18); 3,500 kg is from its B Automatic and B Professional rows and from LN 28/2020."
 ---
 
 <Choice id="hook" predict>
   Graduation day in Nyeri. You hold a Class B licence and drive the family's eight-seater Noah. Seven friends want a lift, you have a small trailer, and someone wants a mattress tied on the roof. What is the problem?
-  <Option because="Yes. Nothing goes on the roof unless the car has a rack made for it. The rest is within Class B.">The mattress on the roof</Option>
-  <Option because="Class B allows up to seven passengers. Seven friends is the limit, not over it.">Seven friends is too many for Class B</Option>
-  <Option because="Class B may tow one light trailer, up to 750 kg.">Class B may not tow a trailer</Option>
+  <Option because="That is it. With no roof rack made for it, a mattress can shift or come off at speed, into the car behind. The rest fits Class B.">The mattress on the roof</Option>
+  <Option because="Seven passengers is Class B's limit, not over it. The trouble is the mattress: with no roof rack, it can shift or come off at speed.">Seven friends is too many for Class B</Option>
+  <Option because="Class B may tow one light trailer, up to 750 kg. The trouble is the mattress: with no roof rack, it can shift or come off at speed.">Class B may not tow a trailer</Option>
 </Choice>
 
 <Sort id="may-or-not" skills="class-b-limits towing" bins={["Class B may", "Class B may not"]} why="Class B: a vehicle of up to 3,500 kg gross weight, one light trailer of up to 750 kg, and not more than seven passengers (handbook, p. 18; Driving Licences Rules 2020).">
@@ -54,9 +54,9 @@ confirm:
 
 <Choice id="load-where" skills="loading" why="Load items as low as possible and as close to the centre of the vehicle as possible (handbook, p. 18).">
   You are loading sacks of maize into the car for the shamba. Where do the heavy sacks go?
-  <Option correct because="Low and central keeps the car stable.">Low down, near the middle of the car</Option>
-  <Option because="Nothing goes on the roof without a rack made for it, and up high is the wrong place for weight.">On the roof, tied down well</Option>
-  <Option because="Heavy things belong low, not stacked up high.">Stacked high at the very back</Option>
+  <Option correct because="Weight low and in the middle keeps the car steady in bends and when you brake.">Low down, near the middle of the car</Option>
+  <Option because="Nothing goes on the roof without a rack made for it, and weight up high makes the car lean and sway.">On the roof, tied down well</Option>
+  <Option because="Heavy things belong low and central, where they unsettle the car least, not piled at one end.">Stacked at the very back, against the tailgate</Option>
 </Choice>
 
 <TrueFalse id="roof" skills="loading" answer="false" because="Only a car with a rack made for luggage may carry things on the roof." why="Do not put items on the roof unless you have a designated luggage compartment for this purpose (handbook, p. 18).">
@@ -66,18 +66,19 @@ confirm:
 <Choice id="tyres" skills="loading exterior-checks" why="Check the tyre pressure so the tyres can handle the weight. When the pressure is too high or too low the vehicle will be unstable (handbook, p. 18).">
   You are about to carry a heavy load to Kisumu. Which check matters most for the weight?
   <Option correct because="Tyres at the wrong pressure make a loaded car unstable.">The tyre pressure</Option>
-  <Option because="The wipers matter in rain, not for the weight.">The wipers</Option>
-  <Option because="The battery starts the car. The tyres carry the weight.">The battery</Option>
+  <Option because="The wipers matter in rain, not for the weight.">The wiper blades and the washer fluid</Option>
+  <Option because="The battery starts the car. The tyres carry the weight.">The battery's charge and its terminals</Option>
 </Choice>
 
 <Choice id="weight-sign" skills="loading" why="This sign forbids entry to all vehicles with a laden weight over the weight shown (Traffic Signs Rules, Sch., P16).">
-  On a murram road near Kitui, this sign stands before a small bridge. Your loaded pick-up weighs more than the figure on it. May you cross? <SignArt slug="no-entry-for-vehicles-exceeding-weight-shown" label="No entry for vehicles over the weight shown" size="sm" />
-  <Option correct because="Loaded, you are over the limit, so you may not go on.">No: vehicles heavier than the weight shown may not enter</Option>
-  <Option because="The sign counts the weight with the load, the laden weight.">Yes: the sign counts the car without its load</Option>
-  <Option because="The limit is for everyone, slow or fast.">Yes, if you cross slowly</Option>
+  <SignArt slug="no-entry-for-vehicles-exceeding-weight-shown" size="stimulus" />
+  On a murram road near Kitui, this sign stands before a small bridge. Your loaded pick-up weighs more than the figure on it. May you cross?
+  <Option correct because="The sign counts laden weight. Loaded, you are over it.">No: loaded, you are over it</Option>
+  <Option because="The sign counts the weight with the load, the laden weight.">Yes: the figure is for the car without its load</Option>
+  <Option because="The limit is for the bridge's sake, slow or fast. You are too heavy for it.">Yes, if you cross slowly and alone on the bridge</Option>
 </Choice>
 
-<Choice id="towing-speed" skills="towing" why="Any motor vehicle drawing one trailer: 65 km/h at most, on any road (Speed Limits Rules, Sch.).">
+<Choice id="towing-speed" skills="towing speed-limits" why="Any motor vehicle drawing one trailer: 65 km/h at most, on any road (Speed Limits Rules, Sch.). A car alone may do 100 km/h on a single carriageway and 110 km/h on a dual carriageway.">
   You are towing a light trailer on the highway to Mombasa. What is your speed limit?
   <Option correct because="Towing a trailer, the limit is 65 km/h on any road.">65 km/h</Option>
   <Option because="100 km/h is for cars on single-carriageway highways, not when towing.">100 km/h</Option>
@@ -91,12 +92,16 @@ confirm:
   <Option because="In neutral the engine is not driving the wheels at all.">Change to neutral</Option>
 </Choice>
 
-<Choice id="test-passengers" skills="class-b-limits" why="Category B: not more than seven passengers (handbook, p. 18).">
-  A Class B licence lets you carry up to:
-  <Option correct>Seven passengers</Option>
-  <Option because="Fourteen is far over the Class B limit of seven.">Fourteen passengers</Option>
-  <Option because="The limit is seven, not four.">Four passengers</Option>
-  <Option because="The licence itself caps it at seven, however many seats the car has.">As many as the seats allow</Option>
+<ExaminerAsks id="ask-class-b" skills="class-b-limits" answer="A light vehicle of up to 3,500 kg gross weight, with one light trailer of up to 750 kg, carrying not more than seven passengers. B1 is automatic only; B2 is manual or automatic." why="Category B: a gross vehicle weight of up to 3,500 kg, one light trailer not exceeding 750 kg, not more than seven passengers (handbook, p. 18; Driving Licences Rules 2020).">
+  What does a Class B licence let you drive, tow and carry?
+</ExaminerAsks>
+
+<Choice id="test-seats" skills="class-b-limits" why="Category B: not more than seven passengers (handbook, p. 18).">
+  You hold a Class B licence. Your Noah has eight passenger seats. How many passengers may you carry?
+  <Option correct>Seven</Option>
+  <Option because="The licence caps it at seven, whatever the seats.">Eight: one for each seat</Option>
+  <Option because="Fourteen is a matatu's load, far beyond Class B.">Fourteen, as in a matatu</Option>
+  <Option because="Class B allows more than four: up to seven.">Four, as in a saloon car</Option>
 </Choice>
 
 Seven passengers, 3,500 kg, a 750 kg trailer, and heavy things low and central. Next: the chapter's road test.

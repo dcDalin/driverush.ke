@@ -56,10 +56,6 @@ confirm:
   You're doing 50. The light turns amber, and the line is still 60 m away. Brake, or keep going?
 </TrafficLights>
 
-<TrafficLights id="amber-close" skills="amber-light" distance="close" why="Amber means stop at the line, unless you are too close to stop safely (Traffic Signs Rules, r. 11(d)). At 50 km/h a car stops in about 24 m, so from 30 m there is still room.">
-  You're doing 50 in town. The light turns amber when you are 30 m from the line. It feels too late to stop. Brake, or keep going?
-</TrafficLights>
-
 <TrafficLights id="amber-too-close" skills="amber-too-close" distance="tooClose" why="The law lets you go on when amber first shows and you are so close you cannot stop safely before the line (Traffic Signs Rules, r. 11(d)). At 50 km/h, 8 m is far less than the 24 m a stop takes.">
   This time the light turns amber when you are only 8 m from the line, at 50. Brake, or keep going?
 </TrafficLights>
@@ -68,7 +64,7 @@ confirm:
   Your light is green, but the traffic ahead is stuck. If you go, you will stop in the middle of the junction. What do you do?
   <Option correct>Wait behind the line until there is room on the other side</Option>
   <Option because="Green means go if the road is clear. It is not: you would block the cross road when its light changes.">Go: green means go, and the queue will move before the lights change</Option>
-  <Option because="The horn does not make room. Wait behind the line.">Hoot until they move</Option>
+  <Option because="Over the line you are in the way of the cross traffic and of anyone crossing on foot. Wait behind it.">Creep over the line, ready to go the moment they move</Option>
 </Choice>
 
 <TrueFalse id="mix-give-way" skills="give-way-sign" answer="false" because="GIVE WAY asks you to slow down, and to stop only if something is coming. STOP is the sign that stops you every time." why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">

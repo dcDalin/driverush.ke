@@ -7,8 +7,15 @@
  * - `mode="explore"`: brake at three speeds of your choice (not scored).
  * - `mode="conditions"`: switch the road to wet and the tyres to worn, and
  *   watch which colour grows (not scored).
+ * - `mode="driver"`: the same speed, braked as an alert driver, after a few
+ *   drinks, tired, or glancing at a phone: only the grey (thinking) part
+ *   grows (not scored; done after three different drivers).
  * - `mode="challenge"`: a wet road and a matatu `hazardAt` metres ahead; pick
  *   a speed, then Brake. Hidden until you commit, so it is a real call.
+ *   `driver` sets who is driving (a challenge after a few drinks).
+ *
+ * Explore and driver keep the last runs as faint bars under the new one,
+ * so speeds (or drivers) sit side by side.
  */
 import "./stopping-distance-lab.css";
 
@@ -18,6 +25,8 @@ import { Slider } from "~/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { trueFalseScore } from "~/lib/lesson/score";
 import {
+  DRIVER_LABEL,
+  type DriverState,
   fastestSafe,
   stoppingDistance,
   type Surface,
@@ -35,7 +44,19 @@ import { GRASS, KERB, PAVEMENT, SceneFlag, TAR, YELLOW } from "./street-art";
 import { usePhone } from "./use-phone";
 import { useTracks } from "./use-tracks";
 
-type Mode = "explore" | "conditions" | "challenge";
+type Mode = "explore" | "conditions" | "driver" | "challenge";
+
+/** A drive already braked, kept as a faint bar beside the next. */
+type Run = {
+  speed: number;
+  surface: Surface;
+  tyres: Tyres;
+  driver: DriverState;
+};
+
+const DRIVERS: readonly DriverState[] = ["alert", "drinks", "tired", "phone"];
+/** How many earlier runs stay on the road. */
+const GHOSTS = 3;
 
 type LabState = {
   speed: number;
@@ -53,6 +74,12 @@ type LabState = {
    * start just after the crash.
    */
   runs?: number;
+  /** Who is driving (driver mode, or a challenge's `driver`). */
+  driver?: DriverState;
+  /** Drivers braked as so far (driver mode). */
+  drivers?: DriverState[];
+  /** Every drive braked, oldest first: the last few stay as faint bars. */
+  history?: Run[];
 };
 
 const SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100];
@@ -226,12 +253,15 @@ function Roadside({ phone }: { phone: boolean }) {
 export function StoppingDistanceLab({
   mode = "explore",
   hazardAt = 30,
+  driver: startDriver = "alert",
   why,
   children,
 }: {
   id: string;
   mode?: Mode;
   hazardAt?: number;
+  /** Who is driving at the start (a challenge after a few drinks). */
+  driver?: DriverState;
   why?: string;
   /**
    * The question, as the four-second lab takes it: so the block reads on
@@ -253,10 +283,12 @@ export function StoppingDistanceLab({
         braked: false,
         misses: 0,
         phase: "trying",
+        driver: startDriver,
       },
   );
   const { active, result, complete, setFooter, save, sound } = block;
-  const stop = stoppingDistance(s.speed, s.surface, s.tyres);
+  const driver = s.driver ?? startDriver;
+  const stop = stoppingDistance(s.speed, s.surface, s.tyres, driver);
   const stopsInTime = stop.total < hazardAt;
   const update = (next: LabState) => {
     setS(next);
@@ -272,6 +304,7 @@ export function StoppingDistanceLab({
   const brake = React.useCallback(() => {
     if (sound) playSfx("whoosh");
     const prev = latestS.current;
+    const who = prev.driver ?? startDriver;
     const next: LabState = {
       ...prev,
       braked: true,
@@ -279,11 +312,23 @@ export function StoppingDistanceLab({
       tried: prev.tried.includes(prev.speed)
         ? prev.tried
         : [...prev.tried, prev.speed],
+      drivers: (prev.drivers ?? []).includes(who)
+        ? prev.drivers
+        : [...(prev.drivers ?? []), who],
+      history: [
+        ...(prev.history ?? []),
+        {
+          speed: prev.speed,
+          surface: prev.surface,
+          tyres: prev.tyres,
+          driver: who,
+        },
+      ],
     };
     latestS.current = next;
     setS(next);
     save(next);
-  }, [sound, save]);
+  }, [sound, save, startDriver]);
 
   // Explore and conditions: done once the learner has seen enough.
   const explored =
@@ -291,7 +336,9 @@ export function StoppingDistanceLab({
       ? s.tried.length >= 3
       : mode === "conditions"
         ? s.changed.length >= 2 && s.braked
-        : false;
+        : mode === "driver"
+          ? (s.drivers?.length ?? 0) >= 3
+          : false;
 
   React.useEffect(() => {
     if (!active || result || mode === "challenge") return;
@@ -300,11 +347,16 @@ export function StoppingDistanceLab({
         { score: 100, tries: s.tried.length, revealed: false },
         {
           tone: "neutral",
-          title: "Look at the two colours.",
+          title:
+            mode === "driver"
+              ? "Look at the grey."
+              : "Look at the two colours.",
           message:
             mode === "explore"
               ? "Both grew as you went faster. Which grew more?"
-              : "The wet road and the worn tyres only stretched one colour.",
+              : mode === "driver"
+                ? "Only the grey grew: the brakes were the same, the driver was slower to use them."
+                : "The wet road and the worn tyres only stretched one colour.",
         },
       );
     } else {
@@ -314,11 +366,22 @@ export function StoppingDistanceLab({
         message:
           mode === "explore"
             ? `Brake at three different speeds (${s.tried.length} of 3).`
-            : "Switch the road and the tyres, then brake.",
+            : mode === "driver"
+              ? `Brake as three different drivers (${s.drivers?.length ?? 0} of 3).`
+              : "Switch the road and the tyres, then brake.",
         primary: { label: "Brake", onClick: () => brakeLatest.current() },
       });
     }
-  }, [active, result, mode, explored, s.tried.length, complete, setFooter]);
+  }, [
+    active,
+    result,
+    mode,
+    explored,
+    s.tried.length,
+    s.drivers?.length,
+    complete,
+    setFooter,
+  ]);
 
   // Challenge: Brake is the check. The car drives the stop out first
   // ("Watch…"); the verdict lands once it has come to rest. A road test
@@ -441,7 +504,26 @@ export function StoppingDistanceLab({
   );
 
   const hitAt = show ? drive.crashAt : null;
-  const hitKey = `${s.speed}-${s.surface}-${s.tyres}-${s.runs ?? 0}`;
+  // The runs before this one, newest first, as faint bars under it.
+  const ghosts =
+    mode === "explore" || mode === "driver"
+      ? (s.history ?? [])
+          .slice(0, show ? -1 : undefined)
+          .slice(-GHOSTS)
+          .reverse()
+          .map((run) => ({
+            run,
+            stop: stoppingDistance(
+              run.speed,
+              run.surface,
+              run.tyres,
+              run.driver,
+            ),
+          }))
+      : [];
+  const ghostName = (run: Run) =>
+    mode === "driver" ? DRIVER_LABEL[run.driver] : `${run.speed} km/h`;
+  const hitKey = `${s.speed}-${s.surface}-${s.tyres}-${driver}-${s.runs ?? 0}`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -488,7 +570,7 @@ export function StoppingDistanceLab({
             {show ? (
               <g>
                 <rect
-                  key={`t-${s.speed}-${s.surface}-${s.tyres}`}
+                  key={`t-${s.speed}-${s.surface}-${s.tyres}-${driver}`}
                   className="lab-bar"
                   x={ORIGIN}
                   y="24"
@@ -499,7 +581,7 @@ export function StoppingDistanceLab({
                   strokeWidth="1.2"
                 />
                 <rect
-                  key={`b-${s.speed}-${s.surface}-${s.tyres}`}
+                  key={`b-${s.speed}-${s.surface}-${s.tyres}-${driver}`}
                   className="lab-bar lab-bar-late"
                   x={ORIGIN + stop.thinking * U}
                   y="24"
@@ -511,6 +593,36 @@ export function StoppingDistanceLab({
                 />
               </g>
             ) : null}
+            {/* the runs before, faint, under the new one */}
+            {ghosts.map(({ run, stop: g }, i) => (
+              <g key={`ghost-${i}`} opacity={0.55 - i * 0.12}>
+                <rect
+                  x={ORIGIN}
+                  y={37 + i * 5}
+                  height="3.5"
+                  width={g.thinking * U}
+                  fill="#c9ced4"
+                />
+                <rect
+                  x={ORIGIN + g.thinking * U}
+                  y={37 + i * 5}
+                  height="3.5"
+                  width={g.braking * U}
+                  fill="#e5484d"
+                />
+                <text
+                  x={ORIGIN + g.total * U + 3}
+                  y={40.5 + i * 5}
+                  fontSize="5"
+                  fontWeight="700"
+                  fill="#ffffff"
+                >
+                  {mode === "driver"
+                    ? DRIVER_LABEL[run.driver]
+                    : `${run.speed}`}
+                </text>
+              </g>
+            ))}
             {/* your car: it drives the stop out along the bars */}
             <g ref={tracks.bind("you")} style={tracks.rest("you")}>
               <g transform={`scale(${SCALE})`}>
@@ -523,6 +635,17 @@ export function StoppingDistanceLab({
           <SceneFlag key={`flag-${hitKey}`} delay={Math.round(hitAt * 1000)}>
             Crash
           </SceneFlag>
+        ) : null}
+        {ghosts.length > 0 ? (
+          <p className="m-0 mt-1 text-[12.5px] font-semibold text-white/75">
+            Before:{" "}
+            {ghosts
+              .map(
+                ({ run, stop: g }) =>
+                  `${ghostName(run)} ${Math.round(g.total)} m`,
+              )
+              .join(" · ")}
+          </p>
         ) : null}
         {/* Two lines kept for it either way, so nothing below moves. */}
         <div className="mt-2 flex min-h-[2.6rem] flex-wrap content-start gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
@@ -579,6 +702,32 @@ export function StoppingDistanceLab({
           }}
         />
       </div>
+
+      {mode === "driver" ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-bold text-ink-2">
+            Who is driving
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            value={driver}
+            disabled={!active}
+            onValueChange={(v) => {
+              if (!v) return;
+              update({ ...s, driver: v as DriverState, braked: false });
+            }}
+            aria-label="Who is driving"
+            className="grid w-full grid-cols-2"
+          >
+            {DRIVERS.map((d) => (
+              <ToggleGroupItem key={d} value={d}>
+                {DRIVER_LABEL[d]}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      ) : null}
 
       {mode === "conditions" ? (
         <div className="grid grid-cols-2 gap-3">

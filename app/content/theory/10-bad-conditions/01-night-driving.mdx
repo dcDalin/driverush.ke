@@ -5,83 +5,97 @@ sources:
   - handbook: 4
     pages: "14"
   - handbook: 10
-    pages: "44"
+    pages: "42-44"
   - handbook: 14
     pages: "52-54"
   - law: Traffic Rules
     part: "r. 23"
 ---
 
-<Choice id="hook" predict>
-  Mombasa Road at night. A lorry comes the other way with its full beam on, and you can't see the road. Where do you look?
-  <Option because="Looking into the lights is what dazzles you. Let's see where to look instead.">Straight at the lights, to judge where the lorry is</Option>
-  <Option because="That is the handbook's answer. Here is why it works.">Up, beyond and slightly to the left of the lights</Option>
-  <Option because="At 80 km/h, one second with your eyes shut is 22 m with nobody watching.">Close your eyes for a second until it passes</Option>
+<PredictScene id="hook" scene="bad-night-walker" predict>
+  An unlit road at night, 50 km/h on dipped lights. The car coming the other way has bright lights, and for a moment you see nothing past them. What do you do?
+  <Option outcome="slow" because="You eased off as the glare hit. When the man in dark clothes stepped out from the verge, you had the room to stop short of him.">Ease off now, and look to the left of its lights</Option>
+  <Option outcome="keep" because="The glare hid a man in dark clothes stepping out from the verge. You passed him 35 cm away at 50 km/h, and never saw him until then.">Hold your speed: the car will be past in a second</Option>
+</PredictScene>
+
+<Choice id="see-40" skills="stopping-distance night-driving" why="Stopping distance is thinking distance plus braking distance (handbook, p. 44). Do not go so fast that your stopping distance is farther than you can see with your headlights (handbook, p. 52).">
+  Your dipped lights show about 40 m of road. At your speed, thinking plus braking takes 53 m. Something lies in the road 45 m ahead, just past your lights. What happens?
+  <Option correct because="You need 53 m to stop, and you only see it at 40 m. You reach it before you can stop.">You see it too late to stop before it</Option>
+  <Option because="Braking does not start when it comes into your lights: you lose the thinking distance first, then need the braking distance.">You stop with a few metres to spare</Option>
+  <Option because="Night does not change how far a car needs to stop. It only changes how much of that road you can see.">You stop sooner than by day, as the road is cooler</Option>
 </Choice>
 
-**Don't overdrive your lights**: at night, go slowly enough to stop within the road they show. **Dip** within 150 m of an oncoming vehicle, and within 60 m of one you follow (handbook, p. 52).
+**Don't overdrive your lights**: at night, go slowly enough to stop within the road they show. **Dip** within 150 m of an oncoming vehicle, and within 60 m of one you follow, so you don't blind its driver (handbook, p. 52).
+
+<HeadlightReach id="beam-lab" mode="explore">
+  Drag the speed and switch the beam. When do you need more road to stop than your lights show?
+</HeadlightReach>
 
 <Choice id="dazzled" skills="dazzle" why="When meeting oncoming vehicles with bright headlights at night, look up and beyond and slightly to the left of the oncoming lights (handbook, p. 52).">
   On a dark stretch near Athi River, oncoming headlights blind you. What do you do?
-  <Option correct because="Ease off, and keep your eyes on your own side of the road, away from the glare.">Slow down and look beyond, to the left of the lights</Option>
-  <Option because="Two blinded drivers are worse than one. Dip, slow down and look to the left.">Flash your full beam back at him so that he dips</Option>
-  <Option because="The centre line runs right beside his lights. Look to the left of them, along your side.">Fix your eyes on the centre line to keep straight</Option>
+  <Option correct because="Ease off, and keep your eyes on your own side of the road, away from the glare.">Slow down and look to the left of the lights</Option>
+  <Option because="Two blinded drivers are worse than one: now neither of you can see the road. Dip, slow down and look left.">Flash your full beam back at him so that he dips his lights</Option>
+  <Option because="The centre line runs right beside his lights, so you stare into the glare. Look to the left of them, along your side.">Fix your eyes on the centre line to keep the car straight</Option>
 </Choice>
 
 <Sort id="dip-or-full" skills="dazzle night-driving" bins={["Low beam", "Full beam"]} why="Use low beam within 150 m of an oncoming vehicle or within 60 m of one you follow. In rural areas, dip at curves and hilltops; if you can't see any headlights, switch to full beam (handbook, p. 52).">
   Low beam or full beam? Sort each one.
-  <Item bin="Low beam" because="Within 150 m of an oncoming vehicle, dip.">A car coming towards you, about 150 m away</Item>
-  <Item bin="Low beam" because="Within 60 m of a vehicle you follow, dip, so you don't dazzle its driver.">Following a matatu 50 m ahead</Item>
-  <Item bin="Full beam" because="No lights in sight on a dark road: full beam lets you see furthest.">An empty, unlit country road with no lights in sight</Item>
-  <Item bin="Low beam" because="Dip at a hilltop: a driver coming up the other side would meet your full beam at the crest.">Coming up to the top of a hill on a rural road</Item>
-  <Item bin="Low beam" because="Dip at a curve on a rural road, for the same reason as at a hilltop.">A bend on a rural road at night</Item>
+  <Item bin="Low beam" because="Within 150 m of an oncoming vehicle, dip, or you blind the driver coming at you.">A car coming towards you, about 150 m away</Item>
+  <Item bin="Low beam" because="Your full beam fills his mirrors and blinds him. Within 60 m of a vehicle you follow, dip.">Following a matatu 50 m ahead</Item>
+  <Item bin="Full beam" because="No lights in sight on a dark road: nobody to dazzle, and full beam shows you the most road.">An empty, unlit country road with no lights in sight</Item>
+  <Item bin="Low beam" because="A driver coming up the other side would meet your full beam right at the crest.">Coming up to the top of a hill on a rural road</Item>
+  <Item bin="Low beam" because="Round a bend, a driver meets your full beam with no warning. Dip at curves.">A bend on a rural road at night</Item>
 </Sort>
 
 <FillBlank id="dip-oncoming" skills="dazzle" why="Use your low beam headlights within 150 m of an oncoming vehicle, or when following a vehicle within 60 m (handbook, p. 52).">
   Switch to low beam when an oncoming vehicle is within <Blank />.
   <Chip correct>150 m</Chip>
-  <Chip because="60 m is for a vehicle you are following. For one coming towards you, 150 m.">60 m</Chip>
+  <Chip because="60 m is for a vehicle you are following. One coming at you closes the gap twice as fast: 150 m.">60 m</Chip>
   <Chip because="25 m is the least the law says dipped lights must still light, not when to dip.">25 m</Chip>
 </FillBlank>
 
-<Choice id="overdrive" skills="night-driving" why="Do not overdrive your headlights: do not go so fast that your stopping distance is farther than you can see with your headlights (handbook, p. 52).">
-  What does "overdriving your headlights" mean?
-  <Option correct because="If you need more road to stop than your lights show, you can't stop for what you can't yet see.">Going too fast to stop within the road your lights show</Option>
-  <Option because="That is dazzling other drivers, not overdriving.">Using full beam when another car is coming towards you</Option>
-  <Option because="Low beam in daylight is fine: the handbook advises it if your car has no daytime running lights (p. 54).">Driving with your lights on in daylight</Option>
-</Choice>
-
-<TrueFalse id="reflective" skills="night-driving" answer="false" because="Reflective roads can mislead you into believing you can see further than you really can." why="Reflective roads can mislead you to believe that you can see further than you really can. Slow down at night, especially on unlit roads (handbook, p. 52).">
+<TrueFalse id="reflective" skills="night-driving" answer="false" because="The studs and signs shine back from far away, but the road between them stays dark. You see less than it seems." why="Reflective roads can mislead you to believe that you can see further than you really can. Slow down at night, especially on unlit roads (handbook, p. 52).">
   On a road with bright reflective signs and studs, you can see further, so you can drive faster at night.
 </TrueFalse>
 
 <Choice id="law" skills="night-driving" why="When a motor vehicle is in motion on a road at night its two front lamps must be lit and, for a vehicle that can do more than 30 km/h, light the road ahead for at least 100 m. They must be dipped for oncoming vehicles and wherever safety needs it (Traffic Rules, r. 23).">
   What does the law say about your headlights when you drive at night?
-  <Option correct because="Two front lamps lit, bright enough to show the road at least 100 m ahead.">They must be on, and light the road at least 100 m ahead</Option>
-  <Option because="The law says they must be dipped for oncoming vehicles, and whenever safety needs it.">They must be on full beam the whole time you drive</Option>
-  <Option because="Lights at night are the law, not only advice.">Nothing: at night, lights are only the handbook's advice</Option>
+  <Option correct because="Two front lamps lit, bright enough to show the road at least 100 m ahead.">On, and lighting at least 100 m ahead</Option>
+  <Option because="The law says they must be dipped for oncoming vehicles, and whenever safety needs it.">They must be on full beam the whole time you are driving</Option>
+  <Option because="Lights at night are the law, not only good advice: two front lamps lit.">Nothing: at night, lights are only good advice</Option>
 </Choice>
 
 <Choice id="sunglasses" skills="night-driving" why="Do not wear sunglasses or tinted visors at night or in conditions of poor visibility (handbook, p. 14).">
-  What should you never wear when you drive at night?
-  <Option correct because="Tinted lenses cut what little light there is.">Sunglasses or tinted glasses</Option>
-  <Option because="If you need glasses to see well, wear them on every drive, day or night.">The glasses you need to see well</Option>
-  <Option because="A hat does not cut your view of the road.">A cap</Option>
+  You drive home at dusk with sunglasses still on, to cut the glare of oncoming lights. What does that do?
+  <Option correct because="Tinted lenses cut the little light there is: the dark road gets darker.">It hides what is in the dark</Option>
+  <Option because="They dim the glare a little, but they dim everything else much more. Take them off at night.">It helps: less glare, and you see better</Option>
+  <Option because="It is not only about comfort: tinted lenses cut what you can see on a dark road.">Nothing, as long as they are good, clean sunglasses</Option>
 </Choice>
 
-<Choice id="mix-stop" skills="stopping-distance night-driving" why="Stopping distance is thinking distance plus braking distance (handbook, p. 44). Your stopping distance must not be farther than you can see with your headlights (p. 52).">
-  At night your dipped lights show about 40 m of road. At your speed, thinking plus braking takes 53 m. What does that mean?
-  <Option correct because="You need 53 m and can see 40 m. Slow down until you can stop in the road you can see.">You are overdriving your lights: slow down</Option>
-  <Option because="Your stopping distance is what you need, and 53 m is more than the 40 m you can see.">Nothing: 13 m is not much</Option>
-  <Option because="Full beam would dazzle anyone coming. Slow down so you stop within your lights.">Switch to full beam and keep your speed, whatever is coming</Option>
+<HeadlightReach id="dipped-speed" mode="challenge" skills="night-driving stopping-distance" why="Do not go so fast that your stopping distance is farther than you can see with your headlights (handbook, p. 52). Stopping distance is thinking plus braking distance (p. 44).">
+  An unlit road, dipped beam, oncoming traffic. Pick the fastest speed at which you still stop inside your lights.
+</HeadlightReach>
+
+<Choice id="mix-walker" skills="pedestrians night-driving" why="Slow down when driving at night, especially on unlit roads (handbook, p. 52). Pedestrians face great risk when vehicles are driven at high speeds (handbook, p. 42).">
+  Dusk on the road out of Kitengela. People are walking home along the edge of the tarmac, and a matatu coming the other way has its lights on. What do you do?
+  <Option correct because="People in dark clothes show only at the last moment. Slower gives you the road to stop in.">Slow down well before you reach them</Option>
+  <Option because="Hooting tells them you are there; it does not show you the one you have not seen yet. Slow down.">Keep your speed and hoot so they step off the road</Option>
+  <Option because="Full beam blinds the matatu driver, who then cannot see the walkers either. Slow down.">Switch to full beam so that you can see them all</Option>
 </Choice>
 
-<Choice id="test-dazzle" skills="dazzle" why="When meeting oncoming vehicles with bright headlights at night, look up and beyond and slightly to the left of the oncoming lights (handbook, p. 52).">
-  When dazzled by the headlights of an oncoming vehicle you should:
-  <Option correct>Slow down; look up, beyond and left of the lights</Option>
-  <Option because="Your full beam only blinds the other driver too.">Switch to full beam so you can see past his lights</Option>
-  <Option because="Staring into the lights keeps you dazzled.">Look straight at the lights to judge where he is</Option>
-  <Option because="Stopped in your lane, you are a hazard to everyone behind you.">Stop in the middle of your lane</Option>
+<Choice id="mix-brake-lights" skills="vehicle-lights night-driving" why="Red lights coming on at the back of a vehicle mean the driver is applying the brakes (handbook, p. 40). At night, lights are often all you can see of the vehicle ahead (handbook, p. 52).">
+  Night, on the road to Ruiru. All you can see of the matatu ahead is its two red tail lights. Suddenly they glow much brighter. What is it doing?
+  <Option because="An indicator blinks amber on one side. Both red lights glowing brighter is braking.">Turning off to the left</Option>
+  <Option correct because="Brake lights are brighter red than tail lights. It is slowing, maybe to stop for someone.">Braking</Option>
+  <Option because="Reversing lights are white. Red lights getting brighter mean the brakes are on.">Getting ready to reverse back towards you</Option>
 </Choice>
 
-See only as far as your lights, and stop within them. Next: rain, and why its first 10 minutes are the worst.
+<Choice id="test-unlit" skills="night-driving" why="Do not go so fast that your stopping distance is farther than you can see with your headlights. Slow down at night, especially on unlit roads (handbook, p. 52).">
+  At night on an unlit road, your dipped lights show about 30 m ahead. You should drive:
+  <Option correct>Slowly enough to stop within 30 m</Option>
+  <Option because="The limit is the most you may do, not a safe speed in the dark.">At the speed limit, as the road is clear</Option>
+  <Option because="Full beam helps only when nobody is coming, and it does not stop you overdriving the lights you have.">On full beam the whole way, so you can keep your speed up</Option>
+  <Option because="Hazard lights are for a stopped car. Moving, they hide your indicators.">With the hazard lights on</Option>
+</Choice>
+
+The man in dark clothes was there all along: only slowing down gave you the road to see him. Next: rain, and why its first 10 minutes are the worst.

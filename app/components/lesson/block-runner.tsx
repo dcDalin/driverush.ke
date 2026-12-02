@@ -222,6 +222,8 @@ export type RunnerOptions = {
     result: BlockResult,
     state: unknown,
     seconds: number,
+    /** What the bar said: a road test keeps a miss's reason for the end. */
+    feedback?: Footer,
   ) => void;
   onDraft?: (id: string, state: unknown) => void;
   /** The last block's Continue (Finish). */
@@ -341,6 +343,7 @@ export function useBlockRunner({
           result,
           states.current.get(id),
           (Date.now() - shownAt.current) / 1000,
+          feedback,
         );
       }
       show();

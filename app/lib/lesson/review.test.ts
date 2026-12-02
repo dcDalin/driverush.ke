@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isSceneItem,
   pickMistakes,
   pickReview,
   pickRoadTest,
@@ -278,5 +279,36 @@ describe("a road test", () => {
     expect(roadTestNeeds(10)).toBe(8);
     expect(roadTestNeeds(7)).toBe(6);
     expect(roadTestNeeds(8)).toBe(7);
+  });
+});
+
+describe("a road test", () => {
+  it("asks at least two of its own scenes when it has them", () => {
+    const own = "road-test-speed-and-space";
+    const index = [
+      ...Array.from({ length: 12 }, (_, i) => ({
+        lesson: own,
+        block: `q${i}`,
+        type: "Choice",
+        weight: 3,
+        hash: `h${i}`,
+        skills: [`s${i}`],
+      })),
+      ...["PredictScene", "HazardTap", "StoppingDistanceLab"].map(
+        (type, i) => ({
+          lesson: own,
+          block: `scene${i}`,
+          type,
+          weight: 5,
+          hash: `hs${i}`,
+          skills: [`s${i}`],
+        }),
+      ),
+    ];
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const picked = pickRoadTest(index, [], seed, 10, "speed-and-space");
+      expect(picked).toHaveLength(10);
+      expect(picked.filter(isSceneItem).length).toBeGreaterThanOrEqual(2);
+    }
   });
 });

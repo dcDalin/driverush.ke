@@ -13,7 +13,7 @@ sources:
 <Choice id="rt-handbrake" skills="controls six-main-parts" why="The handbrake is used to keep your vehicle stationary, especially on inclines (handbook, p. 22).">
   What is the handbrake for?
   <Option correct because="It holds the car still once it has stopped, above all on a slope.">Keeping the car still, especially on a slope</Option>
-  <Option because="Slowing down while you drive is the foot brake's job.">Slowing the car down as you drive along</Option>
+  <Option because="Slowing down while you drive is the foot brake's job.">Slowing the car down when the foot brake is not enough</Option>
   <Option because="Changing gear is the clutch and gear lever's job.">Changing gear, together with the clutch</Option>
 </Choice>
 
@@ -21,7 +21,7 @@ sources:
   Which control increases your speed?
   <Option correct because="Press the accelerator and the car goes faster.">The accelerator</Option>
   <Option because="The clutch is for changing gear in a manual car.">The clutch</Option>
-  <Option because="The gear lever selects a gear. Speed comes from the accelerator.">The gear lever</Option>
+  <Option because="The gear lever selects a gear. Speed comes from the accelerator.">The gear lever, moved up into a higher gear</Option>
 </Choice>
 
 <TrueFalse id="rt-inside-mirror" skills="controls" answer="false" because="The mirror inside shows what is behind you. Beside you is the side mirrors' job." why="The rear-view mirror shows vehicles and hazards behind you; the side mirror shows vehicles behind and to your side (handbook, pp. 22 to 23).">
@@ -56,7 +56,7 @@ sources:
 
 <Choice id="rt-temp-cause" skills="temperature-gauge" why="An engine overheats when the cooling fan's fuse blows, it loses coolant, or the fan belt snaps (handbook, p. 58).">
   Stuck in traffic on a hot afternoon, the temperature gauge climbs high. Which is a likely cause?
-  <Option correct because="Losing coolant is one of the handbook's three causes of overheating.">Coolant has leaked out</Option>
+  <Option correct because="Coolant carries the engine's heat away. Lose it and the engine overheats.">Coolant has leaked out</Option>
   <Option because="Worn brake pads make the car pull when braking. They do not heat the engine.">The brake pads are worn</Option>
   <Option because="A blown bulb is a lights fault.">A brake light bulb has blown</Option>
 </Choice>
@@ -65,7 +65,7 @@ sources:
   The brake warning light comes on. What do you check?
   <Option correct because="Low brake fluid is a cause you can check yourself. If it is not that, get help.">The brake fluid level</Option>
   <Option because="Engine oil does not set off the brake warning light.">The engine oil</Option>
-  <Option because="Tyre pressure matters, but this light is about the brakes.">The tyre pressure</Option>
+  <Option because="Tyre pressure matters, but this light is about the brakes.">The tyre pressures, all four of them</Option>
 </Choice>
 
 <FillBlank id="rt-neutral" skills="moving-off" why="Before starting the engine, the gear should be in the neutral position (handbook, p. 34).">
@@ -79,15 +79,27 @@ sources:
   Moving off: put these four steps in order.
   <Step because="Signal before you select the gear and move.">Signal</Step>
   <Step because="Select the gear with the clutch down.">Select first gear</Step>
-  <Step because="The handbook releases the handbrake before the clutch comes up.">Release the handbrake</Step>
+  <Step because="Handbrake off just before the clutch comes up, so the car can move as it bites.">Release the handbrake</Step>
   <Step because="Last, the clutch comes up until the engine note drops.">Let the clutch up to the biting point</Step>
 </Order>
+
+<PredictScene id="rt-stop-behind" scene="seat-rt-stop" skills="stopping" why="Before stopping, check the rear-view mirrors to make sure it is safe to stop, signal, take your foot off the accelerator and brake gently (handbook, p. 34).">
+  You want to stop at the kerb outside a house just ahead. A car follows close behind you. How do you stop?
+  <Option outcome="msm" correct because="You checked the mirror, signalled and eased off early. The car behind slowed with you.">Mirror, signal, ease off, then brake gently</Option>
+  <Option outcome="sudden" because="You braked hard with no warning. The car behind could not stop in time, and hit your back.">Brake firmly at the house, then signal once you have stopped</Option>
+</PredictScene>
+
+<PredictScene id="rt-pull-round" scene="seat-rt-pull-round" skills="moving-off" why="Check the mirrors and give the proper signal before moving (handbook, p. 34); a signal does not make room for you, so move off only when the road is clear (handbook, p. 38).">
+  You are parked behind another parked car, signal on, ready to pull out round it. A matatu is coming up behind you in your lane. What do you do?
+  <Option outcome="wait" correct because="You let the matatu pass, then pulled out round the parked car into a clear road.">Wait for the matatu to pass, then pull out</Option>
+  <Option outcome="go" because="You pulled out in front of the matatu. It passed within a hand's width of your front corner.">Pull out now: your signal is on, so it has to let you out</Option>
+</PredictScene>
 
 <Choice id="rt-park-clutch" skills="stopping kerb-parking" why="Apply the brake gently and, 5 metres from your intended stop, press the clutch to avoid stalling (handbook, p. 35).">
   Parking at the kerb, when do you push the clutch down?
   <Option correct because="About 5 m before you stop, so the engine does not stall.">About 5 m before you stop</Option>
   <Option because="As soon as you signal is far too early: you would roll a long way with the clutch down.">As soon as you signal</Option>
-  <Option because="After you have stopped, the engine may already have stalled.">Once the car has stopped</Option>
+  <Option because="After you have stopped, the engine may already have stalled.">Once the car has come to a complete stop</Option>
 </Choice>
 
 <TrueFalse id="rt-indicator" skills="kerb-parking" answer="true" because="You have parked: the signal goes off." why="Stop, apply the handbrake and cancel the indicator (handbook, p. 35).">
@@ -98,7 +110,7 @@ sources:
   Why do you change to a lower gear before going down a steep hill?
   <Option correct because="The engine does some of the braking, which spares the brakes.">So the engine helps you brake</Option>
   <Option because="A lower gear does not make the car go faster downhill: it holds it back.">So the car goes faster</Option>
-  <Option because="Downhill you see further, not less. The gear is about braking.">So you can see further ahead</Option>
+  <Option because="A lower gear does not save fuel on the way down. It is there so the engine helps you brake.">To save fuel on the way down the hill</Option>
 </Choice>
 
 <Choice id="rt-bend-brake" skills="gears" why="Slow down and select a lower gear before the bend. Do not brake as you steer round the bend (handbook, p. 37).">
@@ -109,7 +121,7 @@ sources:
 </Choice>
 
 <Choice id="rt-first-band" skills="gears" why="1st gear is for travelling between 0 and 30 km/h (handbook, p. 34), as a rough guide.">
-  Roughly what speeds does the handbook give for first gear?
+  Roughly what speeds is first gear for?
   <Option correct because="First is for moving off, up to about 30 km/h.">0 to 30 km/h</Option>
   <Option because="That is roughly third gear.">35 to 70 km/h</Option>
   <Option because="That is fifth gear, on the highway.">80 to 110 km/h</Option>

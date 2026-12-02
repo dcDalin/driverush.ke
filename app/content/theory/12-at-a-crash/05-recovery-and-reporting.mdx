@@ -3,18 +3,24 @@ objective: Put someone who is breathing but not answering in the recovery positi
 minutes: 5
 sources:
   - handbook: 18
-    pages: "63-65"
+    pages: "61-65"
   - law: Traffic Act
     part: "s. 73"
+  - law: Traffic Act
+    part: "s. 2"
+  - law: Traffic Rules
+    part: "r. 22A"
+  - law: Drink-Driving Rules
+    part: "r. 7"
   - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines
     title: "Resuscitation Council UK, First aid 2025"
 ---
 
 <Choice id="hook" predict>
   A woman from the crash is lying on her back. She is breathing normally but does not answer you. She is not obviously badly hurt. Do you leave her like that?
-  <Option because="On her back, her tongue or vomit could block her airway while she cannot help herself.">Yes: leave her exactly as she is</Option>
-  <Option because="Yes. On her side, her airway stays open. Let's see how to roll her safely.">No: roll her onto her side</Option>
-  <Option because="Someone who does not answer cannot hold herself up, and her head can drop forward and block her airway.">No: sit her up against the car</Option>
+  <Option because="A few minutes later she was sick. Flat on her back, she could not clear it, and it ran back into her throat.">Yes: leave her exactly as she is</Option>
+  <Option because="On her side, when she was sick it drained out of her mouth, and her breathing stayed clear.">No: roll her onto her side</Option>
+  <Option because="Her head dropped forward onto her chest, and her breathing turned to a snore: the airway was half closed.">No: sit her up against the car</Option>
 </Choice>
 
 **The recovery position** is for someone who does not answer but is **breathing normally**. On their side, head tilted back, the tongue or vomit cannot block the airway. Stay with them and keep checking their breathing until help comes.
@@ -31,23 +37,31 @@ sources:
 
 <Choice id="who-recovery" skills="recovery-position cpr" why="If a casualty is unconscious but breathing, put them in the recovery position (handbook, p. 63). Someone not breathing normally needs CPR (Kenya Red Cross / Resuscitation Council 2025).">
   Who goes in the recovery position?
-  <Option correct because="Breathing normally but not answering: on their side keeps the airway open.">Someone who does not answer but is breathing normally</Option>
+  <Option correct because="Breathing normally but not answering: on their side keeps the airway open.">Someone who does not answer but breathes normally</Option>
   <Option because="Not breathing normally means call and start CPR, not the recovery position.">Someone who does not answer and is not breathing normally</Option>
   <Option because="Someone awake and talking can keep their own airway clear. Keep them still and comfortable.">Someone awake and talking, with a sore arm</Option>
 </Choice>
 
-<TrueFalse id="leave-her" skills="recovery-position" answer="false" because="Stay with her and keep checking her breathing. If it stops being normal, roll her onto her back and start CPR." why="Try not to leave the casualty alone (handbook, p. 63). Keep checking the breathing of anyone in the recovery position (Kenya Red Cross / Resuscitation Council 2025).">
-  Once she is in the recovery position, you can leave her and go back to the road.
+<TrueFalse id="stay-with-her" skills="recovery-position" answer="true" because="Her breathing can change. If it stops being normal, she needs to go on her back for CPR, and only someone beside her will notice." why="Try not to leave the casualty alone (handbook, p. 63). Keep checking the breathing of anyone in the recovery position (Kenya Red Cross / Resuscitation Council 2025).">
+  Once she is in the recovery position, you stay with her and keep checking her breathing.
 </TrueFalse>
 
-**Report to the police within 24 hours** if a person, dog or cattle is hurt, or you did not give your details at the scene. At the scene, stop, and give your name, address and number plate if asked (Traffic Act, s. 73).
+<Choice id="mix-stops-breathing" skills="cpr recovery-position" why="If someone stops breathing normally, they need CPR: on their back, call 999 or 112, and start chest compressions (Kenya Red Cross / Resuscitation Council 2025).">
+  She is in the recovery position. Now her breathing stops being normal. What do you do?
+  <Option correct because="Not breathing normally means CPR, and CPR needs her on her back.">On her back, call 999 or 112, start compressions</Option>
+  <Option because="The recovery position cannot help someone who is not breathing normally.">Leave her on her side and wait for the ambulance</Option>
+  <Option because="Never give a drink to someone who does not respond.">Sit her up against the car and give her sips of water</Option>
+</Choice>
 
-<Choice id="must-report" skills="reporting-crashes" multiple why="If a driver does not give his name and address, or if any person, dog or cattle is injured, the driver must report the accident to the police as soon as reasonably possible, and in any case within 24 hours (Traffic Act, s. 73(3)).">
-  By law, which of these crashes must be reported to the police within 24 hours? Pick all.
+**Report to the police within 24 hours** if a person, dog or cattle (goats and sheep count) is hurt, or you did not give your details at the scene. At the scene, stop, and give your name, address and number plate if asked (Traffic Act, ss. 2, 73).
+
+<Choice id="must-report" skills="reporting-crashes" multiple why="If a driver does not give his name and address, or if any person, dog or cattle is injured, the driver must report the accident to the police as soon as reasonably possible, and in any case within 24 hours (Traffic Act, s. 73(3)). 'Cattle' includes sheep and goats (Traffic Act, s. 2).">
+  By law, which of these must be reported to the police within 24 hours? Pick all.
   <Option correct because="A person is hurt: report it.">A boda boda rider is hurt</Option>
-  <Option correct because="The law names cattle and dogs as well as people.">You hit a cow, which is injured</Option>
+  <Option correct because="In the law, cattle includes goats and sheep.">You hit a goat, which limps off injured</Option>
   <Option correct because="You could not give your details at the scene, so you report it.">The other driver drove off before you could give your details</Option>
-  <Option because="Nobody hurt and details given: the law does not make you report it. The handbook still advises telling the police as soon as you can.">A scratched bumper, nobody hurt, details given to the owner</Option>
+  <Option because="Nobody hurt and details given: the law does not make you report it, though you may still tell the police.">A scratched bumper, nobody hurt, details given to the owner</Option>
+  <Option because="Nothing was hit and nobody was hurt: there was no accident to report.">You braked hard for a boda, and nothing touched</Option>
 </Choice>
 
 <FillBlank id="hours" skills="reporting-crashes" why="Report the accident at a police station or to a police officer as soon as reasonably possible, and in any case within 24 hours (Traffic Act, s. 73(3)).">
@@ -62,23 +76,31 @@ sources:
   <Item bin="Do" because="The law says the driver must stop.">Stop at the scene</Item>
   <Item bin="Do" because="If someone with reason asks, you must give them.">Give your name, address and number plate when asked</Item>
   <Item bin="Do" because="Photos or a sketch help the police later, if it is safe to take them.">Take photos or a sketch, if it is safe</Item>
-  <Item bin="Do" because="The handbook says a hired driver also reports to the employer.">Tell your employer, if you drive for work</Item>
+  <Item bin="Do" because="A hired driver also reports to the employer.">Tell your employer, if you drive for work</Item>
   <Item bin="Don't" because="Leaving without giving your details when asked is an offence.">Drive off before giving your details</Item>
 </Sort>
 
-<Choice id="mix-stops-breathing" skills="cpr recovery-position" why="If someone stops breathing normally, they need CPR: on their back, call 999 or 112, and start chest compressions (Kenya Red Cross / Resuscitation Council 2025).">
-  She is in the recovery position. Now her breathing stops being normal. What do you do?
-  <Option correct because="Not breathing normally means CPR, and CPR needs her on her back.">On her back, call 999 or 112, start compressions</Option>
-  <Option because="The recovery position cannot help someone who is not breathing normally.">Leave her on her side and wait for the ambulance</Option>
-  <Option because="Never give a drink to someone who does not respond.">Sit her up against the car and give her sips of water</Option>
+<Choice id="mix-breath" skills="alcohol reporting-crashes" why="Refusing to give a breath, blood or urine specimen when required is an offence in itself (Drink-Driving Rules 2026, r. 7).">
+  After a crash, a police officer asks you to blow into a breathalyser. You had nothing to drink and the crash was not your fault. What do you do?
+  <Option correct because="Refusing is an offence of its own, whoever was to blame.">Give the breath test</Option>
+  <Option because="Blame has nothing to do with it. Refusing the test is an offence in itself.">Refuse: the other driver caused the crash</Option>
+  <Option because="Saying you had nothing is not a test. Refusing the specimen is an offence.">Refuse, and tell the officer you had nothing to drink</Option>
 </Choice>
 
-<Choice id="test-report" skills="reporting-crashes" why="If any person, dog or cattle is injured, or details were not given, report the accident to the police as soon as reasonably possible and in any case within 24 hours (Traffic Act, s. 73(3)). Test tip: the handbook says only 'as soon as possible' (p. 65).">
-  You must report a crash to the police within:
-  <Option correct>24 hours, if anyone is hurt or you gave no details</Option>
-  <Option because="The law gives you 24 hours, not a week.">7 days, if anyone is hurt or you gave no details</Option>
-  <Option because="The law gives 24 hours, not 48.">48 hours</Option>
-  <Option because="It is the driver's duty to report. You do not wait for them.">Only when the police come to find you</Option>
+<TrueFalse id="mix-back-belt" skills="seat-belts" answer="false" because="Every person in a seat fitted with a belt must wear it, front or back. The police note it after a crash." why="No person shall occupy a seat fitted with a seat belt in a moving vehicle without wearing it (Traffic Rules, r. 22A).">
+  A passenger in the back seat need not wear the belt fitted to that seat.
+</TrueFalse>
+
+<ExaminerAsks id="ask-dr-abc" skills="dr-abc" answer="Danger, Response, Airway, Breathing, and C. The handbook's C is Circulation. Today's first aid makes C: call 999 or 112 and start CPR." why="Remember 'Dr A.B.C.': Danger, Response, Airway, Breathing, Circulation (handbook, p. 62). Current first aid puts compressions straight after the breathing check (Kenya Red Cross / Resuscitation Council 2025).">
+  The examiner asks: what does DR ABC stand for?
+</ExaminerAsks>
+
+<Choice id="test-dog" skills="reporting-crashes" why="If any person, dog or cattle is injured, the driver must report the accident to the police as soon as reasonably possible, and in any case within 24 hours (Traffic Act, s. 73(3)).">
+  Driving at night in Nanyuki, you hit a dog. It limps away, and nobody saw. You must:
+  <Option correct because="The law names dogs: report it within 24 hours.">Report it to the police within 24 hours</Option>
+  <Option because="The law names dogs as well as people and cattle.">Do nothing: it was only a dog, and it walked away</Option>
+  <Option because="The duty is to the police, not only to the dog's owner.">Find the dog's owner and pay them; the police need not know</Option>
+  <Option because="The law gives 24 hours, not a week.">Report it within 7 days at any police station</Option>
 </Choice>
 
 On her side if she breathes, CPR if she doesn't, and report within 24 hours. Next: the chapter's road test.

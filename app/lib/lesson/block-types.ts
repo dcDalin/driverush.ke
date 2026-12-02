@@ -126,6 +126,29 @@ export const BLOCK_TYPES = {
     weight: 5,
     required: ["scene", "why"],
   },
+  TriangleLab: {
+    kind: "custom",
+    scored: true,
+    weight: 4,
+    required: ["why"],
+  },
+  CprRhythm: {
+    kind: "custom",
+    scored: true,
+    weight: 4,
+    required: ["why"],
+  },
+  MirrorView: {
+    kind: "custom",
+    scored: true,
+    weight: 3,
+    required: ["at", "why"],
+  },
+  HeadlightReach: {
+    kind: "custom",
+    scored: true,
+    weight: 4,
+  },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;

@@ -6,21 +6,27 @@ sources:
     pages: "14"
   - handbook: 12
     pages: "48-49"
+  - handbook: 2
+    pages: "8"
+  - handbook: 8
+    pages: "37"
+  - law: Traffic Signs Rules
+    part: "r. 21"
 confirm:
-  - "The handbook does not define a hazard. 'Anything that could make you slow down or change direction' is the usual driving-test definition; the handbook only says a good driver tries to predict a potential hazard (p. 39)."
+  - "The handbook does not define a hazard. 'Anything that could make you slow down or change direction' is the usual driving-test definition; the handbook only says a good driver tries to predict a potential hazard (p. 39). Not taught as a definition until confirmed."
 ---
 
 <PredictScene id="hook" scene="ball-between-cars" predict>
   A ball rolls out between the parked cars. What happens next?
-  <Option because="Children run after balls without looking. That ball was the warning.">A child runs out after it</Option>
-  <Option because="Sometimes. But a ball rarely comes out on its own: someone was playing with it.">The ball rolls across, and that is all</Option>
-  <Option because="Nobody is in those cars. Watch the gap the ball came from.">One of the parked cars pulls out</Option>
+  <Option because="A child ran out after it, between the parked cars, without looking. The ball came first.">A child runs out after it</Option>
+  <Option because="A child ran out after it. Someone was playing with that ball.">The ball rolls across, and that is all</Option>
+  <Option because="The cars stayed where they were. A child ran out after the ball, from the gap it came through.">One of the parked cars pulls out</Option>
 </PredictScene>
 
-**A hazard** is anything that could make you slow down or change direction. Good drivers see it coming from a clue: a ball means a child, a stopped matatu means people on foot.
+**Read the clue, not the danger.** The ball came first, the child a second later. A ball means a child; a stopped matatu means people on foot. Slow down when you see the clue, and you have time when the danger comes.
 
-<HazardTap id="tap-ball" scene="ball-between-cars" skills="predict-hazards" why="A ball in the road is a clue that a child may follow it. Watch for children and slow down as soon as you see the clue (handbook, p. 14).">
-  Watch the street. Tap the moment you would start to slow down.
+<HazardTap id="tap-ball" scene="wn-ball-across" skills="predict-hazards" why="A ball in the road is a clue that a child may follow it. Watch for children and slow down as soon as you see the clue (handbook, p. 14).">
+  Another street, cars parked across the road. Tap the moment you would start to slow down.
 </HazardTap>
 
 <Sort id="clues" skills="predict-hazards" bins={["Expect someone", "Nothing to expect"]} why="Keep your eyes moving and look out for children, cyclists, motorcyclists and pedestrians, and for doors opening on parked cars (handbook, p. 14).">
@@ -28,25 +34,21 @@ confirm:
   <Item bin="Expect someone" because="A ball is followed by a child, often without looking.">A ball bounces into the road</Item>
   <Item bin="Expect someone" because="People get off and cross, often in front of it where you can't see them.">A matatu stopped at a stage</Item>
   <Item bin="Expect someone" because="Someone inside may open a door into your path.">A person sitting in a parked car</Item>
-  <Item bin="Expect someone" because="At home time the pavement fills with children.">A school gate at 4 pm</Item>
+  <Item bin="Expect someone" because="At home time the pavement fills with children.">A school gate at 4 pm</Item>
   <Item bin="Nothing to expect" because="Keep looking, but nothing here is about to move into your path.">An empty, straight road with clear verges</Item>
 </Sort>
 
 <PredictScene id="boda" scene="boda-pulls-out" skills="predict-hazards" why="Anything waiting at the mouth of a side road may pull out. Expect it, and be ready to slow down (handbook, pp. 14, 49).">
   A boda boda waits at the mouth of a side road on the right. What is most likely to happen next?
-  <Option correct because="It was waiting for a gap, and saw one in front of you.">It pulls out and cuts across into your lane</Option>
-  <Option because="Bodas rarely wait long. Watch its front wheel: it is about to move.">It waits until you have passed</Option>
+  <Option correct because="It was waiting for a gap, and took the one in front of you.">It pulls out across your lane</Option>
+  <Option because="Bodas rarely wait long. Its front wheel was already turned out: it was about to move.">It waits until you have passed</Option>
   <Option because="It is facing out of the side road, towards you, not turning round.">It turns back up the side road</Option>
 </PredictScene>
 
-<HazardTap id="tap-cows" scene="cows-crossing" skills="predict-hazards" why="Animals by the road can walk out at any moment. Slow down as soon as you see them (handbook, p. 14).">
-  A rural road at 50. Tap the moment you would start to slow down.
-</HazardTap>
-
 <Choice id="eyes" skills="scan-ahead" why="Keep your eyes moving to get a wide view of the road ahead and behind, and check your mirrors often (handbook, p. 14).">
   Where should your eyes be while you drive?
-  <Option correct because="Moving: far ahead, near, to the sides, and the mirrors.">Always moving, from far ahead to the mirrors</Option>
-  <Option because="You would see the car in front and nothing else. Hazards start further away.">Fixed on the car in front of you</Option>
+  <Option correct because="Moving: far ahead, near, to the sides, and the mirrors.">Moving all the time, near, far and mirrors</Option>
+  <Option because="You would see the car in front and nothing else. A hazard starts further away, at the side.">Fixed on the car in front, so you can brake the moment it does</Option>
   <Option because="The road edge tells you little about what is coming.">On the kerb beside you, to keep your line</Option>
 </Choice>
 
@@ -54,19 +56,27 @@ confirm:
   When the road is quiet, you can stop watching so carefully.
 </TrueFalse>
 
+<Choice id="mix-sign" skills="act-early warning-signs" why="A triangle warns of a danger ahead (handbook, p. 8). Look out for the signs that tell you what is coming and adjust your speed (handbook, p. 37); take special care with children (p. 14).">
+  <SignArt slug="children-crossing-ahead" size="stimulus" label="Children crossing ahead" />
+  You pass this sign on the way into Kitengela. Nobody is in the road yet. What do you do?
+  <Option correct because="The sign is a clue, like the ball: act on it before the children are in the road.">Slow down now, and watch for children</Option>
+  <Option because="By the time you see a child in the road, you have lost the time the sign gave you.">Keep your speed until you actually see a child near the road</Option>
+  <Option because="The horn tells them you are there; it does not stop a child running out.">Hoot as you pass the school gate</Option>
+</Choice>
+
 <Choice id="mix-zebra" skills="pedestrian-crossing" why="At a zebra crossing you give way to anyone crossing (Traffic Signs Rules, r. 21).">
   A child steps onto a zebra crossing ahead of you. What must you do?
-  <Option correct because="Anyone on the crossing has the right of way.">Slow down and stop before the crossing</Option>
-  <Option because="The horn does not give you the right of way. They do.">Hoot so they wait for you</Option>
-  <Option because="Stopping on the stripes takes their space. Stop before them.">Stop on the crossing</Option>
+  <Option correct because="Anyone on the crossing has the right of way.">Stop before the stripes and let her cross</Option>
+  <Option because="The horn does not give you the right of way. She has it, on the crossing.">Hoot, so that she waits on the kerb until you have passed</Option>
+  <Option because="Stopping on the stripes takes her space. Stop before them.">Stop on the stripes, so that she can see you have stopped</Option>
 </Choice>
 
 <Choice id="test-ball" skills="predict-hazards" why="A ball in the road is a sign a child may follow. Slow down and be ready to stop (handbook, p. 14).">
-  A ball bounces into the road ahead of you. What should you do?
-  <Option correct>Slow down and be ready to stop</Option>
-  <Option because="The horn won't stop a child running after a ball.">Hoot to warn any children</Option>
-  <Option because="The ball is the clue, not the danger. A child may follow it.">Keep your speed: a ball can't hurt the car</Option>
+  A ball bounces across the road ahead. Nobody comes after it straight away. What should you do?
+  <Option correct>Slow down, ready to stop</Option>
+  <Option because="A child may come a second later, still looking at the ball, not at you.">Carry on at your speed: nobody came after it</Option>
+  <Option because="The horn won't stop a child running after a ball.">Hoot to warn whoever kicked it</Option>
   <Option because="Swerving puts you in the path of whatever else is there.">Swerve round the ball</Option>
 </Choice>
 
-A ball means a child. Read the clue and slow down early. Next: the matatu at the stage, and who steps out from in front of it.
+A ball means a child. Read the clue and slow down early. Next: the matatu at the stage, and who steps out from behind it.

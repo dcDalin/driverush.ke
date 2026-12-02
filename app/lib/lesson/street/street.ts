@@ -315,10 +315,29 @@ function shiftTimes<A extends Partial<Actor>>(a: A, by: number): A {
  */
 export function withLeadIn(scene: StreetScene, lead: number): StreetScene {
   if (lead <= 0) return scene;
+  // How far each actor's path was drawn on backwards, for an outcome that
+  // swaps the path (it is drawn on the same way).
+  const extended = new Map<string, number>();
+  const extendPath = (
+    path: StreetActor["path"],
+    extend: number,
+  ): StreetActor["path"] => {
+    const [p0, p1] = path;
+    if (!p0 || !p1 || extend <= 0) return path;
+    const len = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+    return [
+      {
+        x: p0.x - ((p1.x - p0.x) / len) * extend,
+        y: p0.y - ((p1.y - p0.y) / len) * extend,
+      },
+      ...path,
+    ];
+  };
   const actors = scene.actors.map((a): StreetActor => {
     const moving =
       (a.speed ?? 0) > 0 && a.waitFor === undefined && a.enters === undefined;
-    const timed = shiftTimes(a, lead);
+    // It looks and reacts from the story's start, as it did before.
+    const timed = { ...shiftTimes(a, lead), wakes: (a.wakes ?? 0) + lead };
     if (!moving) {
       // Standing at the start, and setting off at once: it waits instead.
       return a.cruise > 0 && a.waitFor === undefined && a.enters === undefined
@@ -328,16 +347,11 @@ export function withLeadIn(scene: StreetScene, lead: number): StreetScene {
     const back = (a.speed ?? 0) * lead * METRE;
     const from = a.from ?? 0;
     const extend = Math.max(0, back - from) + 20;
-    const [p0, p1] = a.path;
-    if (!p0 || !p1) return timed;
-    const len = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
-    const start = {
-      x: p0.x - ((p1.x - p0.x) / len) * extend,
-      y: p0.y - ((p1.y - p0.y) / len) * extend,
-    };
+    if (a.path.length < 2) return timed;
+    extended.set(a.id, extend);
     return {
       ...timed,
-      path: [start, ...a.path],
+      path: extendPath(a.path, extend),
       from: from + extend - back,
       stops: timed.stops?.map((stop) => ({ ...stop, at: stop.at + extend })),
     };
@@ -367,15 +381,54 @@ export function withLeadIn(scene: StreetScene, lead: number): StreetScene {
             ...o,
             seconds: later(o.seconds, lead),
             change: Object.fromEntries(
-              Object.entries(o.change).map(([id, c]) => [
-                id,
-                shiftTimes(c, lead),
-              ]),
+              Object.entries(o.change).map(([id, c]) => {
+                const shifted = shiftTimes(c, lead);
+                const extend = extended.get(id) ?? 0;
+                if (extend <= 0) return [id, shifted];
+                return [
+                  id,
+                  {
+                    ...shifted,
+                    ...(c.path ? { path: extendPath(c.path, extend) } : {}),
+                    ...(shifted.stops
+                      ? {
+                          stops: shifted.stops.map((stop) => ({
+                            ...stop,
+                            at: stop.at + extend,
+                          })),
+                        }
+                      : {}),
+                  },
+                ];
+              }),
             ),
           },
         ]),
       ),
   };
+}
+
+const ledScenes = new Map<string, { name: string; scene: StreetScene }>();
+
+/**
+ * A scene as `<PredictScene>` plays it: led in so its freeze comes no
+ * sooner than `LEAD_IN` (the learner sees calm motion before the clue, not
+ * a picture that stops as it starts). Its runs are cached under the
+ * returned name.
+ */
+export function predictScene(
+  name: string,
+  scene: StreetScene,
+): { name: string; scene: StreetScene } {
+  const known = ledScenes.get(name);
+  if (known) return known;
+  const lead = Math.max(0, LEAD_IN - (scene.freeze ?? 0));
+  const led =
+    lead > 0
+      ? { name: `${name}:predict`, scene: withLeadIn(scene, lead) }
+      : { name, scene };
+  ledScenes.set(name, led);
+  return led;
 }
 
 /** How long after the window closes the tap clip runs on. */

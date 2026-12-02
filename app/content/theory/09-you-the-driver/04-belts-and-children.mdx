@@ -4,29 +4,38 @@ minutes: 5
 sources:
   - handbook: 4
     pages: "17"
+  - handbook: 8
+    pages: "33"
   - law: Traffic Rules
     part: "r. 22A"
   - url: https://www.who.int/publications/i/item/9789240086517
     title: "WHO Global status report on road safety 2023: Kenya has no child-restraint law"
 confirm:
-  - "The car seat for a baby is from the handbook's picture (p. 17), which shows a car seat and a booster seat; the handbook's words recommend only the booster, for children under 12."
+  - "A car seat for a baby appears only in the handbook's picture (p. 17), which shows a car seat and a booster seat; the handbook's words recommend only the booster, for children under 12. No scored question asks about babies until a source says what a baby should ride in."
   - "Check the WHO 2023 country profile link before launch (Appendix C cites the profile, not a page)."
 ---
 
 <Choice id="hook" predict>
-  Your sister holds her 3-year-old on her lap in the front seat. "It's just to the shops, two minutes away." Is that safe?
-  <Option because="The handbook says belts at all times, however short the trip, and a lap is not a child restraint. Let's see.">Yes: it's short, and she's holding him tight</Option>
-  <Option because="That is the handbook's advice. Here is the rest.">No: he needs a seat of his own, with a restraint</Option>
-  <Option because="A belt is made for one person. Over two, it fits neither.">Only if her belt goes over both of them</Option>
+  Your sister holds her 3-year-old on her lap in the front seat. "It's just to the shops, two minutes away." What happens if a matatu pulls out and you brake hard?
+  <Option because="At the hard stop he was thrown forward out of her arms, towards the dashboard. Arms are not made to hold a child in a crash.">She holds him tight, and he is fine</Option>
+  <Option because="In a seat of his own, held by its own straps or belt, he stayed where he was when you braked.">He is fine only in a seat of his own</Option>
+  <Option because="One belt round two people holds neither: her weight was thrown onto him.">He is fine if her belt goes over both of them</Option>
 </Choice>
-
-**Seat belts**: everyone in a seat fitted with a belt must wear it while the car moves, however short the trip. The fine is KSh 500 (Traffic Rules, r. 22A). Kenya has no child-seat law, but the handbook advises one.
 
 <Choice id="matatu" skills="seat-belts" why="No person shall occupy a seat fitted with a seat belt in a moving vehicle without wearing it. The conductor, or the driver, must keep the belts clean and wearable (Traffic Rules, r. 22A).">
   You sit in a matatu seat that has a belt. The conductor laughs and says nobody wears them. What does the law say?
   <Option correct because="Every seat fitted with a belt, in every vehicle.">You must wear it</Option>
   <Option because="The rule covers every seat that has a belt, front or back.">Belts are only for the front seats</Option>
   <Option because="There is no PSV exception. The conductor must even keep the belts clean and wearable.">Matatu passengers are exempt</Option>
+</Choice>
+
+**Seat belts**: everyone in a seat fitted with a belt must wear it while the car moves, however short the trip. The fine is KSh 500 (Traffic Rules, r. 22A). Kenya has no child-seat law, but a child rides safely only in a seat or booster that makes the belt fit.
+
+<Choice id="mix-matatu-stop" skills="seat-belts psv-behaviour" why="All passengers must wear safety belts at all times no matter how short the trip (handbook, p. 17). Matatus stop wherever someone waves, often hard.">
+  A five-minute matatu ride to town. Why wear the belt even for that?
+  <Option correct because="A matatu brakes hard for anyone who waves. Unbelted, you keep going when it stops.">It can stop dead at any moment</Option>
+  <Option because="The belt is for the sudden stop, which can come on any trip, long or short.">Only because the police may check</Option>
+  <Option because="Length has nothing to do with it. Sudden stops happen on short rides too.">It doesn't matter on a ride that short</Option>
 </Choice>
 
 <FillBlank id="fine" skills="seat-belts" why="A person who does not wear a fitted seat belt is liable to a fine of KSh 500. The owner is fined KSh 1,000 for each seat with no proper belt (Traffic Rules, r. 22A).">
@@ -36,33 +45,33 @@ confirm:
   <Chip because="KSh 1,000 is the owner's fine for each seat with no proper belt fitted.">1,000</Chip>
 </FillBlank>
 
-<TrueFalse id="short-trip" skills="seat-belts" answer="false" because="All passengers wear belts at all times, no matter how short the trip." why="All passengers must wear safety belts at all times no matter how short the distance being travelled (handbook, p. 17).">
-  On a short trip in town, back-seat passengers may leave their belts off.
+<TrueFalse id="driver-checks" skills="seat-belts cockpit-drill" answer="true" because="Before you move off, you fasten your own belt and see that every passenger has done the same." why="In the checks before you start: fasten your seat belt and ensure that all passengers also do so (handbook, p. 33). All passengers wear belts at all times (p. 17).">
+  Before moving off, the driver checks that every passenger has fastened their belt.
 </TrueFalse>
 
-<Sort id="which-seat" skills="child-restraints" bins={["Car seat", "Booster seat", "The adult belt"]} why="Use the right child restraint: the handbook shows a car seat and a booster, and recommends a booster for children under 12 so the adult belt fits (handbook, p. 17).">
-  Which suits each passenger? Sort them.
-  <Item bin="Car seat" because="A baby needs a child seat of its own, like the car seat in the handbook's picture.">A baby</Item>
+<Sort id="which-seat" skills="child-restraints" bins={["Booster seat", "The adult belt"]} why="The handbook recommends a booster seat for children under 12, so that the vehicle's belt fits properly (handbook, p. 17).">
+  Booster seat, or the adult belt on its own? Sort them.
   <Item bin="Booster seat" because="A booster lifts a child so the adult belt fits properly.">A 7-year-old whose belt cuts across his neck</Item>
-  <Item bin="Booster seat" because="The handbook recommends a booster for children under 12.">A 10-year-old who still sits low in the seat</Item>
+  <Item bin="Booster seat" because="Under 12, a booster helps the adult belt fit.">A 10-year-old who still sits low in the seat</Item>
   <Item bin="The adult belt" because="Over 12 and full size, the adult belt fits on its own.">A 15-year-old as tall as her mother</Item>
+  <Item bin="The adult belt" because="A grown passenger wears the belt as it is.">Your grandmother in the back seat</Item>
 </Sort>
 
 <Choice id="booster" skills="child-restraints" why="A booster seat is designed to make sure the vehicle's seat belt fits properly (handbook, p. 17).">
   What is a booster seat for?
-  <Option correct because="It lifts the child so the belt sits where it should.">It lifts the child so the adult belt fits properly</Option>
+  <Option correct because="It lifts the child so the belt sits where it should.">It lifts the child so the adult belt fits</Option>
   <Option because="The child still wears the belt. The booster makes it fit.">It takes the place of the seat belt</Option>
-  <Option because="Kenya has no child-seat law. The booster is the handbook's advice.">The law asks for one for every child under 12</Option>
+  <Option because="Kenya has no child-seat law. The booster is advice, for the belt's sake.">The law asks for one for every child under 12</Option>
 </Choice>
 
-<TrueFalse id="child-law" skills="child-restraints seat-belts" answer="false" because="Kenya has no child-seat law. The booster for under-12s is the handbook's advice; the belt law covers every seat fitted with a belt." why="Kenya has no child-restraint law (WHO, 2023). The handbook recommends a booster seat for children under 12 (handbook, p. 17), and everyone in a belted seat must wear the belt (Traffic Rules, r. 22A).">
+<TrueFalse id="child-law" skills="child-restraints seat-belts" answer="false" because="Kenya has no child-seat law. A booster for under-12s is advice; the belt law covers every seat fitted with a belt." why="Kenya has no child-restraint law (WHO, 2023). The handbook recommends a booster seat for children under 12 (handbook, p. 17), and everyone in a belted seat must wear the belt (Traffic Rules, r. 22A).">
   Kenyan law requires a booster seat for every child under 12.
 </TrueFalse>
 
 <Choice id="fasten" skills="seat-belts" why="You must fasten your safety belt correctly (handbook, p. 17).">
   Your passenger wears his belt with the shoulder strap behind his back, "because it rubs". What do you tell him?
-  <Option correct because="A belt only protects you when it is worn correctly.">Wear it properly, over the shoulder</Option>
-  <Option because="Clicked in is not enough: the handbook says fasten it correctly.">It's fine: it's clicked in</Option>
+  <Option correct because="A belt only holds you when it crosses your chest and shoulder.">Wear it properly, over the shoulder</Option>
+  <Option because="Clicked in is not enough: behind his back, it holds only his hips, and he folds forward in a crash.">It's fine: it's clicked in</Option>
   <Option because="The rule is the same in every seat with a belt.">It's fine, he's in the back</Option>
 </Choice>
 
@@ -73,12 +82,12 @@ confirm:
   <Chip because="80 mg in 100 ml is the blood limit for most drivers, not for school transport.">80 mg in 100 ml of blood</Chip>
 </FillBlank>
 
-<Choice id="test-belt" skills="seat-belts" why="No person shall occupy a seat fitted with a seat belt in a vehicle in motion without wearing it (Traffic Rules, r. 22A). All passengers must wear safety belts at all times (handbook, p. 17).">
-  Who must wear a seat belt?
-  <Option correct>Everyone in a seat fitted with a belt</Option>
-  <Option because="The back seats too, if they have belts.">Only the driver and the front-seat passenger</Option>
-  <Option because="Belts are for every road and every trip, however short.">Only on highways, never on short trips in town</Option>
-  <Option because="Passengers must wear their belts as well.">Only the driver, who is in charge of the car</Option>
+<Choice id="test-taxi-back" skills="seat-belts" why="No person shall occupy a seat fitted with a seat belt in a vehicle in motion without wearing it (Traffic Rules, r. 22A). All passengers must wear safety belts at all times (handbook, p. 17).">
+  You take a taxi across Mombasa at night and sit in the back. The seat has a belt. Must you wear it?
+  <Option correct because="Every seat fitted with a belt, front or back, any vehicle, any trip.">Yes: every seat fitted with a belt</Option>
+  <Option because="The back seats too, if they have belts.">No: only the front seats need belts</Option>
+  <Option because="The rule is the same by day and by night, in town and out.">No: not on short trips in town</Option>
+  <Option because="Passengers must wear their belts as well. The driver is not the only one.">No: only the driver must</Option>
 </Choice>
 
 Every seat with a belt, every trip, every time. Next: when another driver loses his temper.

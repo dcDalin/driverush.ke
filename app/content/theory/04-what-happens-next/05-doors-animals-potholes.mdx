@@ -4,6 +4,12 @@ minutes: 5
 sources:
   - handbook: 4
     pages: "14"
+  - handbook: 2
+    pages: "8"
+  - handbook: 3
+    pages: "10"
+  - handbook: 8
+    pages: "37"
   - handbook: 14
     pages: "53"
   - law: Traffic Rules
@@ -14,13 +20,13 @@ confirm:
 
 <PredictScene id="hook" scene="wn-herd-on-road" predict>
   A herder walks his cows along the verge on your side, towards you. You are doing 50. What happens next?
-  <Option because="The cow at the back wandered out into your lane. Animals go where the grass or the herd goes, not where the traffic is.">One of the cows wanders out into the road</Option>
-  <Option because="Most of them do. But the herder can't hold every cow, and one wandered out.">They all keep to the verge until you have passed</Option>
-  <Option because="Herders rarely turn a whole herd for a car. Watch the cows, not the man.">The herder turns them round, away from the road</Option>
+  <Option because="One cow wandered out into your lane, towards the grass on the other side.">One of the cows wanders out into the road</Option>
+  <Option because="Most of them did. One cow wandered out into your lane, and the herder could not stop it.">They all keep to the verge until you have passed</Option>
+  <Option because="He kept walking them along the verge, and one cow wandered out into your lane.">The herder turns them round, away from the road</Option>
 </PredictScene>
 
 <HazardTap id="tap-cows" scene="cows-crossing" skills="other-road-users predict-hazards" why="Take special care with animals and other non-motorised road users (handbook, p. 14). Cows by the road can walk out at any moment.">
-  A rural road at 50. Tap the moment you would start to slow down.
+  Another rural road at 50, cows grazing ahead. Tap the moment you would start to slow down.
 </HazardTap>
 
 Three clues to read early: **someone in a parked car** (a door may open), **animals by the road** (they wander), and **a puddle** (it can hide a pothole). Slow down when you see the clue, not the danger.
@@ -35,6 +41,7 @@ Three clues to read early: **someone in a parked car** (a door may open), **anim
   <Option correct>It can splash people walking by</Option>
   <Option correct>It can drown the engine, or make the brakes work less well</Option>
   <Option because="Water between the tyres and the road means less grip, not more.">Driving through water helps the tyres grip</Option>
+  <Option because="Speed is how a hidden pothole bursts a tyre, or the engine drowns. Keep out of it instead.">Going through it fast stops you getting stuck</Option>
 </Choice>
 
 <Sort id="what-to-do" skills="other-road-users road-surface" bins={["Slow down and watch", "Pass wide, when it is safe", "Stop and wait"]} why="Watch for animals and other non-motorised users, and for doors opening on parked cars (handbook, p. 14); stay out of puddles (p. 53).">
@@ -53,8 +60,8 @@ Three clues to read early: **someone in a parked car** (a door may open), **anim
   <Option because="Squeezing between the herd and the verge is often the worst side. Pick the safer one.">Only on the left, between them and the verge</Option>
 </Choice>
 
-<TrueFalse id="empty-cars" skills="other-road-users" answer="false" because="An empty-looking car can have someone in it. Watch every parked car for a door or a person stepping out." why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14).">
-  When you pass parked cars, you only need to watch the ones with their engines running.
+<TrueFalse id="empty-cars" skills="other-road-users" answer="true" because="Anyone may be sitting in a parked car, engine off or on. Watch every one for a door or a person stepping out." why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14).">
+  Passing a row of parked cars, you watch every one of them for a door, not only those with the engine running.
 </TrueFalse>
 
 <FillBlank id="pothole" skills="road-surface" why="A puddle can hide a large pothole that can damage your vehicle or its suspension or flatten a tyre (handbook, p. 53).">
@@ -64,14 +71,25 @@ Three clues to read early: **someone in a parked car** (a door may open), **anim
   <Chip because="A crossing is marked on the road, not hidden under water.">zebra crossing</Chip>
 </FillBlank>
 
-<TrueFalse id="mix-matatu" skills="psv-behaviour" answer="false" because="Matatus often stop for a fare with no signal at all. Watch the passengers waving, not the indicator." why="Other vehicles can be unpredictable; a good driver tries to predict a potential hazard (handbook, p. 39).">
-  A matatu always signals before it stops to pick someone up.
-</TrueFalse>
+<Choice id="mix-cattle-sign" skills="act-early warning-signs other-road-users" why="A triangle warns of a danger ahead (handbook, p. 8). Look out for the signs that tell you what is coming and adjust your speed (handbook, p. 37); take special care with animals (p. 14).">
+  <SignArt slug="cattle-crossing-ahead" size="stimulus" label="Cattle crossing ahead" />
+  You see this sign on the road to Narok, at 80. No animals are in sight. What do you do?
+  <Option correct because="The sign is there because the cattle are out of sight. Slow down now, while you have time.">Slow down now and watch the verges</Option>
+  <Option because="By the time you see them on the road, you have lost the time the sign gave you.">Keep your speed until you see cattle, then brake hard if you have to</Option>
+  <Option because="Lights do not move cattle, and you cannot see a herder to flash at yet.">Flash your headlights to warn the herder</Option>
+</Choice>
+
+<Choice id="mix-handcart" skills="safe-overtake centre-line other-road-users" why="A yellow broken line means you can overtake if the road is clear (handbook, p. 10). Take special care with non-motorised road users such as handcarts (handbook, p. 14).">
+  A man pushes a loaded handcart in your lane. The centre line is broken yellow, and a lorry is coming the other way. What do you do?
+  <Option correct because="The broken line lets you pass only when the road is clear. With the lorry coming, it is not.">Stay behind the handcart until the lorry has passed</Option>
+  <Option because="A broken line allows overtaking only when the road is clear, and the lorry fills the other lane.">Pass now: the line is broken, so you may overtake</Option>
+  <Option because="Squeezing past within the lane leaves the man no room, and a handcart wobbles.">Squeeze past inside your lane without crossing the line at all</Option>
+</Choice>
 
 <Choice id="test-animals" skills="other-road-users" why="Take special care with animals and non-motorised road users (handbook, p. 14); animals being led may be passed on whichever side is safer (Traffic Rules, r. 73(3)).">
   There are herded animals on the road ahead. You should:
   <Option correct>Slow down, and give them plenty of room</Option>
-  <Option because="Animals do not move aside on cue. A frightened one can run anywhere, even into your path.">Hoot so that they clear the road</Option>
+  <Option because="Animals do not move aside on cue. A frightened one can run anywhere, even into your path.">Hoot so that they move off the road and clear the way for you</Option>
   <Option because="At speed you have no time to stop if one steps out. Slow down first.">Keep your speed and steer between them</Option>
   <Option because="Lights don't move cattle. Slow down and give them room.">Flash your headlights at the herder</Option>
 </Choice>

@@ -4,15 +4,17 @@ minutes: 5
 sources:
   - handbook: 18
     pages: "63-64"
+  - handbook: 4
+    pages: "14-17"
   - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines
     title: "Resuscitation Council UK, First aid 2025"
 ---
 
 <Choice id="hook" predict>
   A passenger's forearm is cut deep and blood is pouring out. You have a clean cloth. What do you do?
-  <Option because="Yes. Firm pressure on the wound is what slows the bleeding. And you keep it there.">Press the cloth hard on the wound, and keep pressing</Option>
-  <Option because="Each time you lift it, the bleeding starts again. Press and keep pressing.">Press, and lift the cloth every minute to check</Option>
-  <Option because="Washing can wait. Heavy bleeding comes first: a person can bleed to death in five minutes.">Wash the wound with water first</Option>
+  <Option because="The flow slowed within a minute. The cloth went red but stopped soaking through: the pressure let a clot form.">Press the cloth hard on the wound, and keep pressing</Option>
+  <Option because="Each lift pulled away the clot that was forming, and the blood ran again as strong as before.">Press, and lift the cloth every minute to check</Option>
+  <Option because="While you washed, the blood kept pouring. A person can bleed to death in five minutes.">Wash the wound with water first</Option>
 </Choice>
 
 **Bleeding**: press firmly on the wound with a clean pad or your hands, and keep pressing; harder if it does not slow. **Burns**: cool running water for **20 minutes**. **Shock**: lie them down, keep them warm, nothing to eat or drink.
@@ -47,24 +49,24 @@ sources:
   <Item bin="A sign of shock" because="Cold, pale, damp skin is the classic sign.">Cold, pale, damp skin</Item>
   <Item bin="A sign of shock" because="The heart races to make up for lost blood.">A fast, weak pulse</Item>
   <Item bin="A sign of shock" because="Rapid shallow breathing is a sign of shock.">Fast, shallow breathing</Item>
-  <Item bin="A sign of shock" because="It looks harmless, but yawning or sighing is on the handbook's list.">Yawning and sighing</Item>
+  <Item bin="A sign of shock" because="It looks harmless, but yawning or sighing is one of the signs of shock.">Yawning and sighing</Item>
   <Item bin="Not a sign" because="Shock makes the skin cold and pale, not warm and pink.">Warm, pink, dry skin</Item>
 </Sort>
 
 <Choice id="shock-care" skills="shock" multiple why="Lay the person down, loosen tight clothing, keep them warm with a blanket, talk to keep them calm, and never give anything to eat or drink (handbook, p. 64). Raise the legs only if they are not injured (Kenya Red Cross / Resuscitation Council 2025).">
-  She is in shock. Pick everything you do.
+  She is in shock, and her legs are not hurt. Pick everything you do.
   <Option correct because="Lying down helps the blood reach the brain.">Lie her down</Option>
   <Option correct because="Shock makes people cold. A blanket or coat keeps her warm.">Keep her warm with a blanket or coat</Option>
-  <Option correct because="Loose clothing round the chest helps her breathe.">Loosen tight clothing</Option>
   <Option correct because="Talking keeps her calm, and you notice if she gets worse.">Stay with her and talk calmly</Option>
-  <Option because="Never give a casualty anything to eat or drink. She may need an operation.">Give her sweet tea or a soda</Option>
-  <Option because="Moving about makes shock worse. Keep her lying still.">Walk her around to get the blood moving</Option>
+  <Option because="Sitting up keeps blood away from the brain. Lying down is what helps.">Sit her up against the car to help her breathe</Option>
+  <Option because="Nothing to eat or drink, not even water: she may vomit, or need an operation. Wet her lips if she is thirsty.">Give her small sips of water</Option>
+  <Option because="Rubbing does not treat shock, and moving her about makes it worse. Keep her still and warm.">Rub her arms and legs hard to get the blood moving</Option>
 </Choice>
 
 <Choice id="thirsty" skills="shock" why="An accident casualty should never be given anything to eat or drink. If they are thirsty, moisten their lips with water. Never give medicines (handbook, p. 64).">
   He is in shock and begs for water. What do you do?
   <Option correct because="Nothing to drink, but wet lips ease the thirst.">Nothing to drink; just wet his lips with water</Option>
-  <Option because="Even a little is too much: a casualty may need an operation, and may vomit.">Give him a small cup, since he is thirsty</Option>
+  <Option because="Even a little is too much: a casualty may need an operation, and may vomit.">Give him half a cup: a little water can't hurt anyone</Option>
   <Option because="Never give a casualty medicines.">Give him a painkiller for the pain</Option>
 </Choice>
 
@@ -72,22 +74,29 @@ sources:
   A man in shock has a broken leg. Do you raise his legs?
   <Option correct because="Moving a broken leg hurts and can make the injury worse. Lie him flat instead.">No: legs up only if they are not injured</Option>
   <Option because="Raising the legs is for uninjured legs only. Keep a broken leg still.">Yes: always raise the legs in shock</Option>
-  <Option because="Sitting up does not help shock. Lie him down.">No: sit him up against the car instead</Option>
+  <Option because="Sitting up does not help shock. Lie him down.">No: sit him up against the car instead, so he can breathe</Option>
 </Choice>
 
-<Choice id="mix-danger" skills="scene-safety dr-abc" why="Assess the danger to yourself, the victims and others before you approach (handbook, p. 62). D for Danger always comes first.">
-  You arrive at a crash and see a man bleeding badly by his car. Before you kneel beside him, what do you check?
-  <Option correct because="D for Danger: you cannot help if you become a casualty too.">That it is safe: traffic, fire, fuel</Option>
-  <Option because="His name can wait. Danger comes first.">His name and where he lives</Option>
-  <Option because="The damage to the cars is for the police later.">How badly the cars are damaged</Option>
+<Choice id="mix-medicine" skills="drugs-medicine" why="Do not take medicine which causes drowsiness if you intend to drive (handbook, p. 17).">
+  After the crash your hands are shaking. A passer-by offers you a tablet "for the nerves". The packet says it may cause drowsiness, and you still have to drive to Nakuru. What do you do?
+  <Option correct because="Drowsy and behind the wheel is how the next crash starts.">Say no: not if you are going to drive</Option>
+  <Option because="Calm and drowsy is worse than shaky and awake. A drowsy driver reacts late.">Take it: a calm driver is safer than a shaky one</Option>
+  <Option because="Half a tablet that causes drowsiness still causes drowsiness.">Take half, and drive a little slower than usual</Option>
 </Choice>
 
-<Choice id="test-shock" skills="shock" why="The signs of shock are a cold, pale, damp skin; a fast or weak pulse; rapid shallow breathing; feeling sick; yawning or sighing (handbook, p. 64).">
-  Signs of shock include:
-  <Option correct>Pale, cold, damp skin; a fast, weak pulse</Option>
-  <Option because="Shock makes the skin cold and the pulse fast, not hot and slow.">Red, hot, dry skin and a slow pulse</Option>
-  <Option because="Shock often comes with feeling sick, not hunger.">Feeling hungry and wanting to eat</Option>
-  <Option because="Breathing in shock is rapid and shallow, not slow and deep.">Slow, deep breathing and a calm manner</Option>
+<Choice id="mix-door" skills="other-road-users motorcyclists" why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14); watch in particular for cyclists, motorcyclists and pedestrians (p. 14). Your own door is the same danger to them.">
+  You pull up at the roadside to help, and reach for the first aid kit on the back seat. Before you open your door on the road side, what do you do?
+  <Option correct because="A boda filtering past your car meets the door before its rider can stop.">Look in the mirror and over your shoulder for bodas</Option>
+  <Option because="Hazard lights tell drivers you have stopped. They do not stop a boda squeezing past your door.">Nothing: your hazard lights are already on</Option>
+  <Option because="Opening it quickly gives a boda rider even less time. Look first.">Open it quickly, so it is in the way for less time</Option>
+</Choice>
+
+<Choice id="test-late-shock" skills="shock" why="Shock can come on after an injury, and the signs are a cold, pale, damp skin, a fast pulse and rapid shallow breathing. Lay the person down, keep them warm, do not leave them, and give nothing to eat or drink (handbook, p. 64).">
+  A man walked away from a crash saying he was fine. Twenty minutes later he is pale, sweating and breathing fast. You should:
+  <Option correct because="Those are the signs of shock, even this late. Treat it.">Lie him down, keep him warm and stay with him</Option>
+  <Option because="Sweet drinks are still something to drink, and sitting keeps blood from the brain.">Sit him up and give him a sweet tea to settle him</Option>
+  <Option because="Shock can come on late and get worse fast. He must not drive.">Let him drive home now that the first fright has passed</Option>
+  <Option because="Walking makes shock worse. Lie him down.">Walk him around slowly until his colour comes back</Option>
 </Choice>
 
 Press and keep pressing, cool for 20 minutes, keep them warm with nothing to drink. Next: someone breathing but not answering, and reporting the crash.

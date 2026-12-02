@@ -155,4 +155,112 @@ export const scenes = {
     freeze: 1,
     hazard: { actor: "waiting", from: 0.9, to: 1.9 },
   },
+
+  /**
+   * 6.1, scored after the left-turn hook: the same moment on the other
+   * side. You want the side road on your right, a car close behind you.
+   */
+  "talk-right-turn-behind": {
+    label:
+      "You drive at 40 km/h with a car close behind you. You want the side road on your right, just ahead.",
+    layout: { centre: "broken", sideRoad: { x: 300, width: 64, side: "near" } },
+    props: [
+      { name: "shop", x: 100, y: 8, heading: 90 },
+      { name: "block-b", x: 300, y: 6, heading: 90 },
+      { name: "lamp", x: 180, y: 138, heading: 270 },
+      { name: "tree-small", x: 90, y: 160 },
+      { name: "tree-round", x: 370, y: 166, heading: 270 },
+    ],
+    actors: [
+      you(-40, 40, {
+        path: [
+          { x: -400, y: lane.yours },
+          { x: 268, y: lane.yours },
+          { x: 296, y: 104 },
+          { x: 300, y: 400 },
+        ],
+        brakeAt: { t: 1.9, decel: 6.5 },
+      }),
+      {
+        id: "behind",
+        kind: "car",
+        look: { vehicle: "car-silver" },
+        path: [
+          { x: -400, y: lane.yours },
+          { x: 1400, y: lane.yours },
+        ],
+        from: 400 - 215,
+        speed: kmh(40),
+        cruise: kmh(40),
+        headway: 0.8,
+        reaction: 0.75,
+        mark: true,
+      },
+    ],
+    seconds: 6,
+    freeze: 0.3,
+    outcomes: {
+      sudden: { change: {} },
+      msm: {
+        change: {
+          you: {
+            brakeAt: undefined,
+            stops: [{ at: 655, hold: 0.3, rate: 4, after: 0.3 }],
+            then: { t: 4, cruise: kmh(12) },
+          },
+        },
+      },
+    },
+  },
+
+  /**
+   * 6.3, scored after the early-signal hook: the other side of the same
+   * mistake. You wait to pull out of a side road; a car coming from your
+   * right signals left, but its turning is further on, and it drives
+   * straight past your road.
+   */
+  "talk-misleading-signal": {
+    label:
+      "You wait at the mouth of a side road, to turn left onto the main road. A car comes along the main road from your right at 40 km/h, signalling left.",
+    layout: { centre: "broken", sideRoad: { x: 230, width: 60, side: "far" } },
+    props: [
+      { name: "house-b", x: 90, y: 6, heading: 90 },
+      { name: "tree-round", x: 330, y: 12 },
+      { name: "lamp", x: 160, y: 138, heading: 270 },
+      { name: "tree-small", x: 300, y: 166, heading: 270 },
+    ],
+    actors: [
+      you(0, 0, {
+        speed: 0,
+        cruise: 0,
+        path: [
+          { x: 222, y: -200 },
+          { x: 222, y: 18 },
+          { x: 262, y: lane.yours },
+          { x: 1400, y: lane.yours },
+        ],
+        from: 210,
+      }),
+      {
+        id: "signaller",
+        kind: "car",
+        look: { vehicle: "car-red" },
+        path: [
+          { x: -400, y: lane.yours },
+          { x: 1400, y: lane.yours },
+        ],
+        from: 400 - 70,
+        speed: kmh(40),
+        cruise: kmh(40),
+        reaction: 0.75,
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 0.9,
+    outcomes: {
+      go: { change: { you: { then: { t: 1, cruise: kmh(20) } } } },
+      wait: { change: { you: { then: { t: 3.6, cruise: kmh(20) } } } },
+    },
+  },
 } satisfies Record<string, StreetScene>;

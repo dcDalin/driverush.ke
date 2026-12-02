@@ -65,6 +65,15 @@ export const MinusIcon: IconDef = { s: "M5 12h14" };
 export const StarIcon: IconDef = {
   f: "M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9L3.4 9.5l6-.8z",
 };
+/** A streak: days in a row. */
+export const FlameIcon: IconDef = {
+  s: "M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.4 2.6-5.3 3.6-8.4.4 1.9 1.4 3 2.5 3.6.3-2.9 1.6-5.3 3.4-6.6-.3 2.6.7 4.6 2 6.3 1 1.4 1.5 3 1.5 4.9 0 3.6-2.6 6.3-6.5 6.3z",
+  b: "M12 21c-1.9 0-3.2-1.3-3.2-3.1 0-1.7 1.3-2.8 2-4.3.5 1.2 1.3 1.8 2 2.1.2-1 .7-1.8 1.4-2.4.4 1 1 1.9 1 3 0 2.5-1.4 4.7-3.2 4.7z",
+};
+/** A streak freeze: a missed day kept. */
+export const FreezeIcon: IconDef = {
+  s: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5",
+};
 export const RefreshIcon: IconDef = {
   s: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M18 3.5v4h-4",
 };

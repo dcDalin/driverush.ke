@@ -5,7 +5,9 @@ sources:
   - handbook: 8
     pages: "33-35"
   - handbook: 7
-    pages: "32"
+    pages: "31-32"
+  - handbook: 4
+    pages: "14"
   - handbook: 4
     pages: "17"
   - handbook: 14
@@ -16,9 +18,9 @@ sources:
 
 <Choice id="hook" predict>
   You get into the driving school's car after a tall learner has used it. The seat is far back and the mirrors point at the roof. What do you do first?
-  <Option because="Start the engine last, once you are set up. The handbook puts the seat first.">Start the engine, so it warms up while you sort the rest</Option>
-  <Option because="Yes. The seat comes first: once you sit right, the mirrors can be set for where your eyes are.">Move the seat so you sit right</Option>
-  <Option because="Set the mirrors after the seat. Move the seat later and the mirrors are wrong again.">Set the mirrors</Option>
+  <Option because="The engine runs while you still can't reach the pedals properly. Then you move the seat, and set the mirrors all over again.">Start the engine, so it warms up while you sort the rest</Option>
+  <Option because="Sitting right, your eyes are where they will be as you drive, so the mirrors can now be set for them. Nothing needs doing twice.">Move the seat so you sit right</Option>
+  <Option because="Then you move the seat, your eyes move with it, and the mirrors are wrong again.">Set the mirrors</Option>
 </Choice>
 
 <Order id="drill" skills="cockpit-drill" why="Check the car, then adjust the seat, then the mirrors, check the doors, fasten your belt and see that passengers do too, check the instruments, and only then switch on (handbook, p. 33).">
@@ -36,8 +38,8 @@ sources:
 
 <Choice id="seat" skills="cockpit-drill" why="Your back should get adequate support and your feet should reach the pedals; hold the wheel naturally, not too stretched or too bent (handbook, p. 33).">
   How do you know your seat is in the right place?
-  <Option correct because="That is the handbook's test: back supported, feet on the pedals, arms comfortable.">Back supported, feet on the pedals, arms slightly bent</Option>
-  <Option because="With straight arms you cannot turn the wheel well. The arms should be neither too stretched nor too bent.">As far back as it goes, so your arms are straight</Option>
+  <Option correct because="Supported, able to reach the pedals, arms comfortable: you can steer and brake fully.">Back supported, feet on the pedals, arms slightly bent</Option>
+  <Option because="With straight arms you cannot turn the wheel well. The arms should be neither too stretched nor too bent.">As far back as it goes, so your arms are straight and relaxed</Option>
   <Option because="Tightly bent arms are as bad as straight ones, and you need room to work the pedals.">Right up at the wheel, so you see over the bonnet</Option>
 </Choice>
 
@@ -75,19 +77,26 @@ sources:
   <Step because="Then push up with the other hand until the turn is done.">Push the wheel up with your right hand until the turn is done</Step>
 </Order>
 
-<FillBlank id="mix-gauge" skills="controls" why="The temperature gauge is used to check the vehicle's temperature, to make sure the engine is not over-heating (handbook, p. 23).">
-  Part of the drill is checking the instruments. The <Blank /> tells you if the engine is overheating.
-  <Chip correct>temperature gauge</Chip>
-  <Chip because="The speedometer shows your speed, not the engine's heat.">speedometer</Chip>
-  <Chip because="The rear-view mirror shows the road behind.">rear-view mirror</Chip>
-</FillBlank>
-
-<Choice id="test-before-start" skills="cockpit-drill" why="Adjust the seat and the mirrors, check the doors, fasten your belt and check the instruments; then switch on (handbook, p. 33).">
-  Before starting the engine, a driver should:
-  <Option correct>Set the seat, then the mirrors, check the doors, belt up, check the instruments</Option>
-  <Option because="Set up before you start, not while driving.">Start the engine, then set the seat and mirrors as you pull away</Option>
-  <Option because="The belt goes on for every trip, in town too.">Set the seat and mirrors, and fasten the belt only for highway trips</Option>
-  <Option because="Seat first, then mirrors: the mirrors are set for where you sit.">Set the mirrors first, then move the seat as far back as it goes</Option>
+<Choice id="mix-scan" skills="scan-ahead cockpit-drill" why="Keep your eyes moving; get a wide view of what is ahead and behind you; make use of all mirrors (handbook, p. 14).">
+  Your mirrors are set. Once you are driving, how often do you look in them?
+  <Option correct because="The mirrors are part of keeping your eyes moving: a glance often, not only before you turn.">Often, as part of keeping your eyes moving</Option>
+  <Option because="By the time you turn, a boda or a matatu may have been behind you for a while. Keep glancing at them.">Only just before you turn or change lanes</Option>
+  <Option because="Set right, they still only show what is there when you look. The road behind changes all the time.">Hardly at all, once they are set properly before you leave</Option>
 </Choice>
 
-Seat, mirrors, doors, belts, instruments, and hands at 9 and 3. Next: a light on the dashboard that you have never seen before.
+<Choice id="mix-boda-mirror" skills="motorcyclists cockpit-drill" why="Motorcyclists and cyclists push forward past slowing vehicles to the front of a queue; use all the mirrors to find them (handbook, p. 31). The side mirror shows vehicles behind and to your side (p. 23).">
+  You set your left door mirror before you move off. In slow traffic, what will it help you find above all?
+  <Option correct because="Bodas ride up the gap by the kerb. The left mirror shows them coming.">Boda bodas coming up between you and the kerb</Option>
+  <Option because="Oncoming traffic is in front of you, through the windscreen.">Traffic coming towards you</Option>
+  <Option because="The inside mirror is for the road straight behind. The door mirror shows the side.">The car straight behind you, through the back window</Option>
+</Choice>
+
+<Choice id="test-last-check" skills="cockpit-drill" why="Adjust the seat and the mirrors, check the doors, fasten your belt, check all the instruments on the dashboard; then turn on the ignition (handbook, p. 33).">
+  Seat set, mirrors set, doors shut, belt on. What is the last check before you turn the key?
+  <Option correct>The instruments on the dashboard</Option>
+  <Option because="The tyres are part of the walk-around, before you get in.">The tyres, from the driver's seat</Option>
+  <Option because="The seat comes first in the drill, not last. It is already done.">The seat, one more time, to be sure it is right</Option>
+  <Option because="The mirrors are set after the seat, earlier in the drill.">The door mirrors</Option>
+</Choice>
+
+Seat, mirrors, doors, belts, instruments, and hands at 9 and 3. Next: a needle on the dashboard that starts to climb.

@@ -1,29 +1,31 @@
 ---
-objective: Carry people and goods within the rules, know hazardous materials and driving hours, and treat every road user with courtesy.
+objective: Carry people and goods for a living within the rules, from hazardous loads to the 8-hour limit, and treat passengers with courtesy.
 minutes: 5
 sources:
-  - handbook: 16
-    pages: "58"
   - handbook: 17
     pages: "59-60"
   - handbook: 19
     pages: "66-67"
   - handbook: 20
     pages: "68-70"
+  - handbook: 10
+    pages: "44"
   - handbook: 4
-    pages: "18"
+    pages: "17"
+  - handbook: 7
+    pages: "31"
   - law: Traffic Act
     part: "s. 66A"
 ---
 
 <Choice id="hook" predict>
-  Your uncle wants a lift to Machakos: five people, a goat, and a gas cylinder for his kitchen. What is the thing to think about?
-  <Option because="Five passengers is within Class B's limit of seven.">Too many people</Option>
-  <Option because="Yes. Cooking gas is one of the 9 classes of hazardous materials. Let's see what that means.">The gas cylinder is a hazardous material</Option>
-  <Option because="There is one: the gas. Let's see why.">Nothing at all</Option>
+  A Saturday job: KSh 4,000 to take a load to a shop in Machakos in your pick-up. Two drums of petrol, ten sacks of maize. What is the risk?
+  <Option because="Maize is an ordinary load: low, central and tied down, it travels well. The drums are the risk: in a crash or near a spark, petrol burns, and you are sitting in front of it.">The sacks of maize</Option>
+  <Option because="Yes. Petrol burns from one spark, and in a crash the drums can split open. Carrying it for pay needs a licence for hazardous goods, which you do not hold.">The drums of petrol</Option>
+  <Option because="One trip is all a fire needs. Petrol is a hazardous load, and carrying it for pay needs its own licence.">Nothing: it is only one trip</Option>
 </Choice>
 
-**Hazardous materials** can harm people, property or the environment: they may be **flammable, corrosive, reactive or toxic**. There are **9 classes**, from explosives and gases to corrosives. Carrying them as a job needs the right licence.
+**Hazardous materials** can harm people, property or the environment: they may be **flammable, corrosive, reactive or toxic**. There are **9 classes**, from explosives and gases to corrosives. Carrying them needs its own licence, and the right equipment.
 
 <Sort id="hazardous" skills="hazmat" bins={["Hazardous material", "Ordinary load"]} why="The 9 classes include explosives, gases, flammable liquids and solids, oxidising, toxic and infectious substances, radioactive material, corrosives and miscellaneous dangerous goods (handbook, p. 59).">
   Hazardous or ordinary? Sort each load.
@@ -35,51 +37,57 @@ sources:
   <Item bin="Ordinary load" because="Bottled drinks are an ordinary load.">Crates of soda</Item>
 </Sort>
 
-<Choice id="corrosive" skills="hazmat" why="Flammable: burns easily. Corrosive: rusts or decomposes. Reactive: can explode. Toxic: poisonous (handbook, p. 59).">
-  A drum is marked "corrosive". What does that mean?
-  <Option correct because="Corrosive things rust or eat away what they touch.">It rusts or eats away what it touches</Option>
-  <Option because="That is flammable.">It catches fire and burns easily</Option>
-  <Option because="That is reactive.">It can react and explode</Option>
-  <Option because="That is toxic.">It is poisonous to breathe or swallow</Option>
+<Choice id="gas-job" skills="hazmat carrying-goods" why="Before handling hazardous material, the driver needs legal approval, special equipment and changes to the vehicle. Do not handle hazardous material unless you have the appropriate licence; KEBS, NEMA and NTSA coordinate the licensing (handbook, pp. 59 to 60).">
+  A gas dealer offers you KSh 6,000 a week to deliver full LPG cylinders to shops in your pick-up. You hold a Class B licence. What do you need first?
+  <Option correct because="Gas is a hazardous load. The licence, the equipment and a vehicle made fit for it come first.">A hazardous goods licence</Option>
+  <Option because="Class B covers the vehicle's size, not what it carries. Gas needs a hazardous goods licence of its own.">Nothing: a pick-up is within Class B</Option>
+  <Option because="A cover keeps off the sun, not the law. Gas is hazardous, and carrying it for pay needs its own licence.">Only a tarpaulin to cover the cylinders</Option>
 </Choice>
 
-<Choice id="petrol-job" skills="hazmat" why="Do not handle hazardous material unless you have the appropriate licence. KEBS, NEMA and NTSA coordinate licensing for transporting hazardous goods (handbook, p. 60).">
-  A friend offers you KSh 5,000 to deliver drums of petrol to his shop in your pick-up. What does the handbook say?
-  <Option correct because="Carrying hazardous goods needs its own licence, and the right equipment.">Don't, unless you hold the licence to carry hazardous goods</Option>
-  <Option because="A closed drum is still a hazardous load. The licence is what matters.">Fine, as long as the drums are closed</Option>
-  <Option because="A Class B licence says nothing about hazardous goods. They need their own licence.">Fine: a pick-up is a light vehicle, so Class B covers it</Option>
+<Choice id="goods-docs" skills="carrying-goods" why="If the journey involves goods, collect the documentation: the sender's name, address, phone and directions, the times for collecting and delivering, the requirements for securing the load (for example if it is fragile), and any legal requirements for hazardous goods (handbook, p. 66).">
+  A shop in Nakuru gives you panes of glass to deliver to Eldoret. What do you get before you set off?
+  <Option correct because="Who sent it, when it is due, and how it must be secured: fragile goods travel by those rules.">How to secure it, when it is due, who sent it</Option>
+  <Option because="A receipt for your fee is your business. The load needs its own details: how to secure it, when it is due and who sent it.">A receipt for your fee, and nothing else</Option>
+  <Option because="The buyer's word is not enough. Glass needs securing as the sender says, and you need the sender's details and times.">Nothing: the buyer will tell you on arrival</Option>
 </Choice>
+
+<TrueFalse id="goods-limit" skills="carrying-goods" answer="false" because="Room in the back is not the limit. Know your vehicle's weight limit and stay under it: an overloaded vehicle needs more road to stop." why="Know the weight restrictions of your vehicle and do not exceed them; do not carry more goods than you are legally allowed (handbook, p. 69). An overloaded vehicle has a longer braking distance (handbook, p. 44).">
+  If a load fits in the back of your pick-up, it is within the legal weight.
+</TrueFalse>
 
 <Choice id="hours" skills="driving-hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)).">
   A matatu driver starts at 5 am. By law, how long may he drive in any 24 hours?
-  <Option correct because="8 hours in total, in any 24 hours.">8 hours in total</Option>
-  <Option because="The law sets 8 hours, not 12.">12 hours in total</Option>
-  <Option because="There is a limit for PSV and commercial drivers: 8 hours in 24.">As long as he feels awake</Option>
+  <Option correct because="8 hours in total, in any 24 hours.">8 hours</Option>
+  <Option because="The law sets 8 hours in total, not 12, however early he starts.">12 hours, if he starts early</Option>
+  <Option because="There is a limit for PSV and commercial drivers: 8 hours in 24. Feeling awake is not the test.">As long as he feels awake enough to drive</Option>
 </Choice>
 
-<TrueFalse id="force-hours" skills="driving-hours" answer="true" because="Forcing a PSV driver past the legal hours is illegal, as well as driving past them." why="It is illegal to force a PSV driver to drive beyond the legal hours (handbook, p. 67; Traffic Act, s. 66A).">
-  It is illegal for a matatu owner to make a driver drive beyond the legal hours.
-</TrueFalse>
+<Choice id="mix-tired" skills="driving-hours fatigue" why="Do not start a journey when you are tired; if you feel tired, stop and rest (handbook, p. 66). Work only within the legally stipulated hours, so that you, your passengers and goods are safe from crashes caused by fatigue (handbook, p. 70; Traffic Act, s. 66A).">
+  A lorry driver has driven seven hours from Mombasa. He yawns, and the white lines blur. The depot is two hours away. What does he do?
+  <Option correct because="Tired is a reason to stop now. And two more hours would also take him past 8 in 24.">Stop somewhere safe and rest</Option>
+  <Option because="Air on his face keeps him awake for minutes, not two hours. And two more hours takes him past the legal 8.">Open the window and push on</Option>
+  <Option because="Speed shortens nothing that matters: a tired driver going faster has less time to react.">Drive faster, to get there before he is too tired</Option>
+</Choice>
 
-<Choice id="courtesy" skills="customer-care" why="Communication has three elements: patience, attitude and language. Courtesy is all three together (handbook, p. 68).">
-  The handbook says courtesy is three things together. Which three?
-  <Option correct because="Patience, attitude and language, together.">Patience, attitude and language</Option>
-  <Option because="Those make a confident driver, not a courteous one.">Speed, skill and confidence</Option>
+<Choice id="mix-medicine" skills="drugs-medicine" why="Do not take medicine which causes drowsiness if you intend to use the road, and do not drive if you are unwell (handbook, p. 17).">
+  A delivery driver has a bad cold before a night run to Nyeri. The packet of his cold medicine says "may cause drowsiness". What should he do?
+  <Option correct because="Drowsy medicine and a night drive add up to a driver who nods off.">Not take it and drive</Option>
+  <Option because="Coffee does not cancel a drowsy medicine. He may still nod off at the wheel.">Take it with strong coffee</Option>
+  <Option because="Half a dose can still make him drowsy, and he is unwell too.">Take half the dose and drive slowly</Option>
+</Choice>
+
+<Choice id="courtesy" skills="customer-care" why="Communication has three elements: patience, attitude and language. Courtesy is applying all three together (handbook, p. 68).">
+  A matatu driver keeps his passengers calm and his trips smooth. Courtesy is three things together. Which three?
+  <Option correct because="Patience, a positive attitude and the right words: together, they are courtesy.">Patience, attitude and language</Option>
+  <Option because="Those make a confident driver, not a courteous one. Courtesy is how you deal with people.">Speed, skill and confidence</Option>
   <Option because="Hooting and flashing are signals, and often the opposite of courtesy.">Hooting, waving and flashing lights</Option>
 </Choice>
 
-<Choice id="insult" skills="customer-care" why="Take responsibility, do not take the law into your own hands, and report to the police (handbook, p. 69).">
-  A passenger shouts at you over the fare. What does the handbook say?
-  <Option correct because="Stay courteous, and leave the law to the police.">Stay calm and courteous; report him if needed</Option>
-  <Option because="Leaving someone on a highway is taking the law into your own hands, and puts them in danger.">Stop and make him get out on the highway</Option>
-  <Option because="Shouting back ends courtesy and helps nobody.">Shout back so he knows who is in charge</Option>
-</Choice>
-
-<Choice id="mix-seven" skills="licence-classes carrying-goods" why="A Class B light vehicle may carry not more than seven passengers. Do not carry more than the legally allowed number of passengers or weight of goods (handbook, p. 18).">
-  How many passengers may a Class B vehicle carry?
-  <Option correct because="Up to 7, plus the driver.">Up to 7</Option>
-  <Option because="14 is a matatu, beyond Class B.">Up to 14</Option>
-  <Option because="The limit is set by law, not by how many fit.">As many as can fit safely</Option>
+<Choice id="mix-alight" skills="customer-care motorcyclists" why="Give passengers enough time to board and get off; be patient and do not rush them (handbook, p. 69). Motorcyclists push forward past slowing vehicles, as they reach them (handbook, p. 31).">
+  Your matatu stops at a stage in Kangemi. An old woman is slow to get down. A boda boda is coming up on your left. What do you do?
+  <Option correct because="She is not rushed, and the boda filtering on the left does not hit her as she steps down.">Wait for the boda to pass, then let her down slowly</Option>
+  <Option because="Rushing her is how a passenger falls, and the boda on the left would reach her as she steps down.">Tell her to hurry before the boda comes</Option>
+  <Option because="Pulling away with a passenger half out is how she falls under the wheels.">Pull forward a little, so the boda can pass</Option>
 </Choice>
 
 <Choice id="test-psv-hours" skills="driving-hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)).">
@@ -90,4 +98,4 @@ sources:
   <Option because="There is a legal limit: 8 hours in 24.">No limit, if he takes breaks</Option>
 </Choice>
 
-Know your load, know your hours, keep your manners. Next: test day, and the questions the examiner asks.
+Know your load, know your hours, keep your manners. Next: test day, and the questions the examiner asks out loud.

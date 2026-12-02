@@ -56,6 +56,11 @@ const LOADERS = {
   HazardTap: () =>
     withCars(import("./custom/street-scene")).then((m) => m.HazardTap),
   Hotspot: () => withCars(import("./kit/hotspot")).then((m) => m.Hotspot),
+  TriangleLab: () => import("./custom/triangle-lab").then((m) => m.TriangleLab),
+  CprRhythm: () => import("./custom/cpr-rhythm").then((m) => m.CprRhythm),
+  MirrorView: () => import("./custom/mirror-view").then((m) => m.MirrorView),
+  HeadlightReach: () =>
+    import("./custom/headlight-reach").then((m) => m.HeadlightReach),
   LineArt: () => import("./kit/line-art").then((m) => m.LineArt),
   SignArt: () => import("./kit/sign-art").then((m) => m.SignArt),
 } satisfies Record<string, () => Promise<Piece>>;

@@ -12,15 +12,17 @@ sources:
     part: "Sch. P25, P30"
   - handbook: 10
     pages: "43"
+  - handbook: 4
+    pages: "14"
 confirm:
-  - "The speeding fines are the Traffic (Minor Offences) Rules 2016 (LN 161/2016), as read in secondary sources that agree (Kenyans.co.ke, March 2026); Kenya Law lists the Rules as current. The digital instant-fine system was challenged in court in 2026, so the lesson says the fines are in law and that collecting them is disputed. Check the case's outcome before launch."
+  - "The speeding fines (Traffic (Minor Offences) Rules 2016, LN 161/2016) are verified as law (research Appendix C, item 2). What is open is their collection: the digital instant-fine system was challenged in court in 2026, so the lesson teaches the fines and says nothing of how they are collected. Check the case's outcome before launch."
 ---
 
 <Choice id="hook" predict>
-  You drive into a trading centre on the way to Kitale. Kiosks, a matatu stage, no speed sign in sight. What is the limit?
-  <Option because="Good guess. Let's see where the law says so.">50 km/h</Option>
-  <Option because="Hold that thought. 80 is a number from the highway, and not for cars.">80 km/h</Option>
-  <Option because="Hold that thought. You do drive to the conditions, but there is a number too.">Whatever feels safe</Option>
+  You drive into a trading centre on the way to Kitale. Kiosks, a matatu stage, no speed sign in sight. How fast do you go through?
+  <Option because="At 50 you cross about 14 m of road every second, past the kiosks and the stage. A man stepping off a matatu has about a second to see you.">50 km/h</Option>
+  <Option because="At 80 you cross about 22 m every second. You were past the stage before anyone stepping off it had looked up.">80 km/h</Option>
+  <Option because="What feels safe from the driver's seat is not what feels safe to the woman crossing to the kiosk. You were going faster than you thought.">Whatever feels safe</Option>
 </Choice>
 
 <Choice id="dual" skills="speed-limits" why="Motor cars on a dual carriageway highway may do at most 110 km/h; on a single carriageway highway, 100 km/h (Speed Limits Rules).">
@@ -55,8 +57,16 @@ confirm:
   <Option because="That one sets a minimum speed, not the end of a limit."><SignArt slug="compulsory-minimum-speed" label="Compulsory minimum speed" /></Option>
 </Choice>
 
-<Sort id="fines" skills="speeding-fines" bins={["Warning", "KSh 500", "KSh 3,000", "KSh 10,000"]} why="Under the Traffic (Minor Offences) Rules: 1 to 5 km/h over the limit, a warning; 6 to 10 over, KSh 500; 11 to 15 over, KSh 3,000; 16 to 20 over, KSh 10,000 (Minor Offences Rules). The fines are law; collecting them through the instant-fine system was challenged in court in 2026.">
-  A camera catches each driver. Which fine?
+<Reveal id="bands">
+  Over the limit, the instant fine grows with how far over you are. Turn over each card.
+  <Card title="1 to 5 km/h over">A warning.</Card>
+  <Card title="6 to 10 km/h over">KSh 500.</Card>
+  <Card title="11 to 15 km/h over">KSh 3,000.</Card>
+  <Card title="16 to 20 km/h over">KSh 10,000.</Card>
+</Reveal>
+
+<Sort id="fines" skills="speeding-fines" bins={["Warning", "KSh 500", "KSh 3,000", "KSh 10,000"]} why="Under the Traffic (Minor Offences) Rules: 1 to 5 km/h over the limit, a warning; 6 to 10 over, KSh 500; 11 to 15 over, KSh 3,000; 16 to 20 over, KSh 10,000 (Minor Offences Rules).">
+  A camera catches each driver. First work out the limit, then the fine.
   <Item bin="Warning" because="4 over the 50 limit: 1 to 5 over is a warning.">A car at 54 in town</Item>
   <Item bin="KSh 500" because="8 over the 50 limit: 6 to 10 over is KSh 500.">A car at 58 in town</Item>
   <Item bin="KSh 3,000" because="13 over the 100 limit: 11 to 15 over is KSh 3,000.">A car at 113 on a single carriageway</Item>
@@ -68,26 +78,23 @@ confirm:
   A speed limit is a target: on an empty road you should drive right at it.
 </TrueFalse>
 
-<Choice id="painted-80" skills="speed-limits" why="Vehicles with a speed limit of their own, except motor cars, motorcycles and private hire vehicles, show their maximum speed in km/h on the back, near the number plate (Traffic Act, s. 42(2); Speed Limits Rules, r. 3).">
-  Why does the back of a lorry have "80" painted on it?
-  <Option correct because="It shows the lorry's own top speed, so anyone behind can see it.">It shows the most that lorry may do, in km/h</Option>
-  <Option because="It is the lorry's own top speed, not a warning to you.">It tells you to keep at least 80 m back</Option>
-  <Option because="Loads are shown in other ways. This number is a speed.">It shows the weight of its load in tonnes</Option>
-</Choice>
+<HazardTap id="tap-boda" scene="boda-pulls-out" skills="motorcyclists predict-hazards" why="Watch other road users, motorcyclists in particular (handbook, p. 14). Choose your speed by the road conditions and the traffic, not only by the limit (p. 43).">
+  A trading centre at 40, under the limit. A side road joins from the right. Tap the moment you would start to slow down.
+</HazardTap>
 
 <Choice id="mix-zebra" skills="pedestrian-crossing" why="Every vehicle approaching a zebra crossing gives way to any pedestrian crossing on it (Traffic Signs Rules, r. 21).">
   You are doing 50 in town. A woman steps onto a zebra crossing ahead. What do you do?
   <Option correct because="On the stripes, she has the right of way. Slow and stop before them.">Slow down and stop before the crossing</Option>
   <Option because="Being within the limit does not give you the crossing. She has it.">Keep going: you are within the limit</Option>
-  <Option because="The horn does not give you the right of way.">Hoot so she waits</Option>
+  <Option because="The horn does not give you the right of way.">Hoot so she waits for you to pass</Option>
 </Choice>
 
-<Choice id="test-town" skills="speed-limits" why="No one may drive at more than 50 km/h on any road within a trading centre, township, municipality or city (Traffic Act, s. 42(3)).">
-  Unless a sign shows otherwise, the speed limit in a town is:
-  <Option correct>50 km/h</Option>
+<Choice id="test-town-psv" skills="speed-limits" why="No one may drive at more than 50 km/h on any road within a trading centre, township, municipality or city (Traffic Act, s. 42(3)). The 80 km/h limit for PSVs is for the open road (Speed Limits Rules).">
+  Unless a sign shows otherwise, the most a matatu may do through a town is:
+  <Option correct because="The town limit is for every vehicle: 50.">50 km/h</Option>
+  <Option because="80 is the matatu's limit on the open road. In town it is 50, like everyone else.">80 km/h</Option>
   <Option because="30 is the limit for vehicles without pneumatic tyres, not for towns.">30 km/h</Option>
-  <Option because="80 is the limit for matatus, buses and lorries on the open road.">80 km/h</Option>
-  <Option because="100 is for cars on a single carriageway highway, not in town.">100 km/h</Option>
+  <Option because="65 is for a vehicle towing a trailer.">65 km/h</Option>
 </Choice>
 
-Fifty in town, a hundred or a hundred and ten on the highway for a car, eighty for the big ones. Next: why 30 and 50 are not as close as they sound.
+Fifty in town for everyone, a hundred or a hundred and ten on the highway for a car, eighty for the big ones. Next: why 30 and 50 are not as close as they sound.

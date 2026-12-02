@@ -19,7 +19,7 @@ import { roadTestId } from "~/content/theory/course";
 import { skillById } from "~/content/theory/skills";
 import { isDue } from "~/lib/pelican-progress";
 
-import type { BlockName } from "./block-types";
+import { BLOCK_TYPES, type BlockName } from "./block-types";
 import type { LessonRecord, Mistakes, SkillBoxes } from "./theory-store";
 
 /** A question a review may ask (`review-blocks.gen.ts`). */
@@ -170,6 +170,16 @@ export function reviewCounts(
 /** A chapter's road test (the checkpoint): its share right first time to pass. */
 export const ROAD_TEST_PASS = 0.8;
 export const ROAD_TEST_SIZE = 10;
+/** Scenes and labs a road test asks, at the least, when it has them. */
+export const MIN_ROAD_TEST_SCENES = 2;
+
+/** A question played on a scene, a lab or a picture: not words alone. */
+export function isSceneItem(b: Pick<ReviewBlock, "type">): boolean {
+  const type = (BLOCK_TYPES as Record<string, { kind: string } | undefined>)[
+    b.type
+  ];
+  return type?.kind === "custom" || b.type === "BoardLanes";
+}
 
 /**
  * The questions of a chapter's road test, up to 10, in an order that changes
@@ -211,6 +221,20 @@ export function pickRoadTest(
       if (q && picked.length < size) picked.push(q);
     }
     if (picked.length === before) break;
+  }
+
+  // A road test is a boss, not a quiz: at least `MIN_ROAD_TEST_SCENES` of
+  // its own scenes and labs, swapped in for its last plain questions.
+  let scenes = picked.filter(isSceneItem).length;
+  for (const extra of own.filter(
+    (b) => isSceneItem(b) && !picked.includes(b),
+  )) {
+    if (scenes >= MIN_ROAD_TEST_SCENES) break;
+    let at = picked.length - 1;
+    while (at >= 0 && isSceneItem(picked[at]!)) at -= 1;
+    if (at < 0) break;
+    picked[at] = extra;
+    scenes += 1;
   }
 
   const ours = (b: ReviewBlock) =>

@@ -179,7 +179,7 @@ export function skillsOf(element: JsxElement): string[] {
 }
 
 /** Modes in which a scored block only explores: a guess, a sandbox. */
-const EXPLORING_MODES = new Set(["explore", "conditions", "watch"]);
+const EXPLORING_MODES = new Set(["explore", "conditions", "driver", "watch"]);
 
 function unscored(element: MdxJsxFlowElement): boolean {
   const mode = attrValue(element, "mode");

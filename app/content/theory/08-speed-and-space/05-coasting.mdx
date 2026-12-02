@@ -8,15 +8,17 @@ sources:
     pages: "34"
   - handbook: 8
     pages: "37"
+  - law: Traffic Rules
+    part: "r. 76"
 confirm:
   - "The handbook (p. 45) lists changing gear among the moments drivers coast; the lesson leaves gear changes out, as the clutch is pressed for a moment there by design."
 ---
 
 <Choice id="hook" predict>
-  Coming down the hill into Limuru, you push the clutch down and roll all the way to the junction to save fuel. Good idea?
-  <Option because="Hold that thought. Let's see where the fuel goes.">Yes: the engine is not working, so it uses no fuel</Option>
-  <Option because="Good instinct. Let's see what it costs you.">No: it saves nothing and you lose control</Option>
-  <Option because="Hold that thought. Downhill is where it costs you most.">Only on a hill, where the car rolls anyway</Option>
+  Coming down the hill into Limuru, you push the clutch down and roll all the way to the junction to save fuel. What happens?
+  <Option because="The engine kept idling the whole way, burning fuel to stay running. You saved nothing.">You use no fuel: the engine is not working</Option>
+  <Option because="With nothing holding the car back, it ran faster and faster down the hill, and only the brakes could slow it.">The car speeds up, and only the brakes can hold it</Option>
+  <Option because="On the hill it rolled faster than you planned. At the junction you needed power to get out of the way, and had none.">Nothing much: the car rolls gently anyway</Option>
 </Choice>
 
 <TrueFalse id="fuel" skills="coasting" answer="false" because="With the engine idling it still burns fuel, so coasting saves none. And you give up the engine's help." why="Coasting gives no fuel saving: the engine still uses fuel to idle (handbook, p. 45).">
@@ -34,14 +36,14 @@ confirm:
 </Sort>
 
 <StoppingDistanceLab id="faster" mode="explore" hazardAt={60}>
-  Coasting downhill, the car gathers speed with nothing holding it back. A matatu waits 60 m ahead. Brake from 50, then from 70, and compare.
+  Coasting downhill, the car gathers speed with nothing holding it back. A matatu waits 60 m ahead. Brake from 50, then from 70, then from one more speed of your choice, and compare.
 </StoppingDistanceLab>
 
 <Choice id="creep" skills="coasting stopping-distance" why="As speed increases, so does the braking distance, and the thinking distance too (handbook, p. 44). Coasting gives you less control (p. 45).">
   Coasting down a hill, your speed creeps up from 50 to 70 without you noticing. What happens to your stopping distance?
-  <Option correct because="Faster, you cover more road while you react and the brakes need more road too.">It gets longer: both thinking and braking</Option>
+  <Option correct because="Faster, you cover more road while you react and the brakes need more road too.">It gets longer: both parts grow</Option>
   <Option because="The brakes are the same, but faster they need more road to stop you.">It stays the same: the brakes have not changed</Option>
-  <Option because="Faster never means a shorter stop.">It gets shorter, as the engine is not pulling</Option>
+  <Option because="Faster never means a shorter stop.">It gets shorter, as the engine is not pulling the car</Option>
 </Choice>
 
 <Choice id="handbrake-wheels" skills="brakes" why="The handbrake works the two rear brakes (handbook, p. 45).">
@@ -58,30 +60,27 @@ confirm:
   <Option because="The weight shift makes the front ones matter more.">All four equally</Option>
 </Choice>
 
-<ExaminerAsks id="types" skills="brakes" answer="Disc brakes, drum brakes, and the handbrake. Some cars have discs on all four wheels, others discs at the front and drums at the back." why="The types of brakes are disc, drum and the handbrake; some cars have discs all round, others drums at the back (handbook, p. 45).">
-  The examiner asks: name the types of brakes on a car.
-</ExaminerAsks>
+<Choice id="mix-turn" skills="coasting turning-left" why="Drivers often coast when turning at junctions; coasting reduces your control, as the engine is not engaged, and stops you accelerating out of trouble (handbook, p. 45). Turning left, keep close to the left of each road (Traffic Rules, r. 76).">
+  You turn left into a side road with the clutch held down all the way round. Halfway round, a boda boda comes out of the side road. What has coasting cost you?
+  <Option correct because="With the engine out, the car runs on as it likes, and you cannot pull away from trouble.">Control: no engine to hold the car or pull it clear</Option>
+  <Option because="Coasting burns what an idling engine burns, no more. What it cost you here is control.">Extra fuel, burnt while the clutch is down</Option>
+  <Option because="The steering is not locked by the clutch. What you lost is the engine's hold on the car.">The steering, which is heavy with the clutch down</Option>
+</Choice>
 
-<Choice id="mix-downhill" skills="hills coasting" why="Going downhill, switch to a lower gear so the engine controls some of the braking and the brakes are spared wear (handbook, p. 37).">
+<Choice id="mix-downhill" skills="hills gear-hills coasting" why="Going downhill, switch to a lower gear so the engine controls some of the braking and the brakes are spared wear (handbook, p. 37).">
   A long, steep road down the escarpment. Which keeps you most in control?
   <Option correct because="In a low gear the engine holds the car back, and the brakes stay ready.">A low gear, with the brakes used as needed</Option>
   <Option because="Neutral is coasting: no engine to hold you back, and the brakes take it all.">Neutral, with the brakes used as needed</Option>
   <Option because="A high gear lets the car run on faster and faster.">The highest gear, to save fuel</Option>
 </Choice>
 
-<Choice id="mix-gap" skills="four-second-rule" why="When the vehicle in front passes a landmark, count one thousand and one to one thousand and four; if you pass it before you finish, you are too close (handbook, p. 43).">
-  You count from a road sign as the matatu ahead passes it. You reach the sign at "one thousand and three". What now?
-  <Option correct because="Short of four, you are too close. Ease off.">Ease off and let the gap grow</Option>
-  <Option because="Three is short of the four the rule asks for.">Nothing: three seconds is plenty</Option>
-  <Option because="Speeding up only shrinks the gap.">Speed up so you count faster</Option>
-</Choice>
-
-<Choice id="test-coasting" skills="coasting" why="Freewheeling, or coasting, is moving without engine power, with the clutch pedal down (handbook, p. 45).">
-  Coasting means:
-  <Option correct>Moving with the clutch down or the gear in neutral</Option>
-  <Option because="That is engine braking, which is the opposite: the engine is joined to the wheels.">Using a low gear to slow down on a long hill</Option>
-  <Option because="Cruising in top gear is still driving: the engine is joined to the wheels.">Driving steadily in top gear on a highway</Option>
-  <Option because="Braking gently and early is progressive braking, the safe way to slow down.">Braking gently and early before a junction</Option>
+<Choice id="test-risks" skills="coasting" multiple why="Coasting reduces your control, stops you accelerating out of danger, puts more work and wear on the brakes, and saves no fuel (handbook, p. 45).">
+  Which of these are risks of coasting? Pick all that are.
+  <Option correct because="With the engine out, it is not holding the car back.">You have less control of the car</Option>
+  <Option correct because="With no gear in, the accelerator cannot pull you clear.">You cannot accelerate out of danger</Option>
+  <Option correct because="The engine is not helping to slow you, so the brakes do it all.">The brakes wear faster</Option>
+  <Option because="The steering lock comes with the key, not the clutch. You can still steer while coasting.">The steering wheel locks</Option>
+  <Option because="The gearbox does not jam in neutral. The risks are control and the brakes.">The gearbox can jam in neutral</Option>
 </Choice>
 
 Keep the car in gear and brake early. Next: the space around your car, and how you keep it.

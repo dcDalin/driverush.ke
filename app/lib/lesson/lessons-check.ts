@@ -24,7 +24,7 @@ import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
 import { parse as parseYaml } from "yaml";
 
 import { THEORY_COURSE } from "~/content/theory/course";
-import { skillById } from "~/content/theory/skills";
+import { skillById, THEORY_SKILLS } from "~/content/theory/skills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
 import { isSelfRated, KNOWN_TAGS } from "./block-types";
@@ -32,12 +32,26 @@ import { hotspotScene } from "./hotspot-scenes";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
 import { lessonFrontmatterSchema } from "./lesson-frontmatter";
 import { parseLesson } from "./lesson-manifests.server";
+import {
+  checkCourseQuality,
+  type QualityFile,
+  thinSkills,
+} from "./lessons-quality";
 import { isRoadLine } from "./road-lines";
 import { sceneByName } from "./street/scenes";
 
 export const MAX_READ_WORDS = 60;
 export const MIN_ACTION_BLOCKS = 8;
 export const MIN_ROAD_TEST_QUESTIONS = 12;
+
+/** Where `<MirrorView at>` may put the boda (`custom/mirror-view.tsx`). */
+const MIRROR_SPOTS = new Set([
+  "behind",
+  "right-behind",
+  "left-behind",
+  "right-blind",
+  "left-blind",
+]);
 
 /** Parts that are answers: a wrong one must say why it is wrong. */
 const ANSWER_PARTS = new Set(["Option", "Chip", "Spot"]);
@@ -102,6 +116,12 @@ export function checkLessonSource(
       const kind = attrValue(node, "kind");
       if (typeof kind !== "string" || !isRoadLine(kind)) {
         say(`<LineArt kind="${String(kind)}"> names no line`);
+      }
+    }
+    if (name === "MirrorView") {
+      const at = attrValue(node, "at");
+      if (typeof at !== "string" || !MIRROR_SPOTS.has(at)) {
+        say(`<MirrorView at="${String(at)}"> is not a place beside the car`);
       }
     }
     if (name === "Hotspot") {
@@ -274,16 +294,41 @@ export function checkLessons(appDir: string): string[] {
   for (const file of listed.keys()) {
     if (!files.includes(file)) problems.push(`course: no file ${file}`);
   }
+  const order = THEORY_COURSE.chapters.map((c: { id: string }) => c.id);
+  const quality: QualityFile[] = [];
   for (const file of files) {
     if (!listed.has(file)) {
       problems.push(`${file}: not in app/content/theory/course.ts`);
       continue;
     }
+    const source = readFileSync(join(contentDir, file), "utf8");
     problems.push(
-      ...checkLessonSource(readFileSync(join(contentDir, file), "utf8"), file, {
-        roadTest: roadTests.has(file),
-      }),
+      ...checkLessonSource(source, file, { roadTest: roadTests.has(file) }),
     );
+    const chapter = THEORY_COURSE.chapters.find(
+      (c: { lessons: readonly { file: string }[]; roadTestFile: string }) =>
+        c.roadTestFile === file || c.lessons.some((l) => l.file === file),
+    );
+    if (!chapter) continue;
+    try {
+      quality.push({
+        file,
+        chapter: chapter.id,
+        chapterIndex: order.indexOf(chapter.id),
+        roadTest: roadTests.has(file),
+        tree: parseLesson(source),
+        source,
+      });
+    } catch {
+      // Already said: it does not parse.
+    }
   }
+  problems.push(
+    ...checkCourseQuality(quality, order),
+    ...thinSkills(
+      quality,
+      THEORY_SKILLS.map((s) => s.id),
+    ),
+  );
   return problems;
 }

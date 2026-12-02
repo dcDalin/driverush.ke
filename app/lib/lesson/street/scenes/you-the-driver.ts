@@ -2,8 +2,8 @@
  * The street scenes of the "you-the-driver" chapter (`street.ts` says how one is
  * written; `helpers.ts` has your car, parked cars and people walking).
  */
-import { lane, you } from "../helpers";
-import { kmh, type StreetScene } from "../street";
+import { lane, walk, you } from "../helpers";
+import { alongYours, kmh, type StreetScene } from "../street";
 
 export const scenes = {
   /**
@@ -56,6 +56,112 @@ export const scenes = {
     ],
     seconds: 4,
     freeze: 1,
+  },
+
+  /**
+   * The road test's phone (a variant of 9.2's matatu, so the test is not
+   * the lesson again): you follow a pickup through a trading centre; a man
+   * steps off the far pavement to cross, and the pickup stops for him.
+   * Eyes up, you stop behind it; a glance at the phone, and you are late.
+   */
+  "you-phone-pickup": {
+    label:
+      "A two-way road through a trading centre. You follow a pickup at 50 km/h. Your phone buzzes on the seat. Ahead, a man stands at the kerb on your side.",
+    layout: { centre: "broken" },
+    props: [
+      { name: "shop", x: 60, y: 8, heading: 90 },
+      { name: "tree-round", x: 190, y: 12 },
+      { name: "block-b", x: 300, y: 6, heading: 90 },
+      { name: "lamp", x: 120, y: 138, heading: 270 },
+      { name: "bush", x: 250, y: 158 },
+    ],
+    actors: [
+      you(-120, 50, { looks: false, brakeAt: { t: 1.5, decel: 6.5 } }),
+      {
+        id: "pickup",
+        kind: "car",
+        look: { vehicle: "pickup" },
+        path: [
+          { x: -400, y: lane.yours },
+          { x: 1400, y: lane.yours },
+        ],
+        from: alongYours(0),
+        speed: kmh(50),
+        cruise: kmh(50),
+        reaction: 0.3,
+        stops: [{ at: alongYours(260), hold: Infinity, rate: 6.5, after: 1.3 }],
+        looks: false,
+        mark: true,
+      },
+      walk(
+        "man",
+        "man",
+        [
+          { x: 378, y: 28 },
+          { x: 378, y: 152 },
+        ],
+        1.3,
+        1.2,
+      ),
+    ],
+    seconds: 5,
+    freeze: 1.4,
+    outcomes: {
+      brake: { change: {} },
+      late: { change: { you: { brakeAt: { t: 2.3, decel: 6.5 } } } },
+    },
+  },
+
+  /**
+   * The road test's temper (a variant of `you-cut-off`): a matatu
+   * overtakes you, cuts in close in front to reach a stage, and stops
+   * there. Drop back and you stop with room; close up to make a point,
+   * and you have almost none.
+   */
+  "you-matatu-cuts-in": {
+    label:
+      "A busy road in town at 40 km/h, a matatu stage ahead on your side. A matatu overtakes you, cuts in just in front of you and brakes for the stage.",
+    layout: { centre: "broken", stage: { from: 250, to: 340 } },
+    props: [
+      { name: "block-a", x: 80, y: 6, heading: 90 },
+      { name: "woman-stand", x: 300, y: 28, heading: 180 },
+      { name: "man-stand", x: 320, y: 30, heading: 180 },
+      { name: "tree-round", x: 380, y: 12 },
+      { name: "lamp", x: 180, y: 138, heading: 270 },
+      { name: "bush", x: 280, y: 156 },
+    ],
+    actors: [
+      you(-60, 40, { then: { t: 1.4, cruise: kmh(20) } }),
+      {
+        id: "matatu",
+        kind: "matatu",
+        look: { vehicle: "matatu" },
+        path: [
+          { x: -400, y: lane.oncoming },
+          { x: 0, y: lane.oncoming },
+          { x: 110, y: lane.yours },
+          { x: 1400, y: lane.yours },
+        ],
+        from: 400 + 40,
+        speed: kmh(50),
+        cruise: kmh(50),
+        looks: false,
+        then: { t: 0.6, cruise: kmh(20) },
+        brakeAt: { t: 2.6, decel: 6 },
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 1.4,
+    outcomes: {
+      back: { change: {} },
+      close: { change: { you: { then: { t: 1.4, cruise: kmh(55) } } } },
+    },
+    // What the physics gives: about 4 m to spare, or about 1 m.
+    flags: {
+      back: { text: "4 m to spare", at: 4.8 },
+      close: { text: "1 m to spare", at: 4.4 },
+    },
   },
 
   /**

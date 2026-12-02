@@ -8,48 +8,50 @@ sources:
     pages: "18"
   - handbook: 8
     pages: "33"
+  - handbook: 9
+    pages: "40"
   - handbook: 10
     pages: "44"
 confirm:
   - "The legal minimum tread depth is not in the handbook or the Act we hold. Not taught until sourced."
 ---
 
-<Choice id="hook" predict>
-  You borrow your uncle's Probox for a trip to Machakos. He drove it yesterday. What do you look at before you set off?
-  <Option because="Fuel gets you there. It does not tell you if a tyre is soft or a light is dead.">Just the fuel</Option>
-  <Option because="Yes. A walk round the car finds the problems before the road does.">Walk round it: tyres, lights, mirrors, wipers, windows, the body</Option>
-  <Option because="Yesterday is not today. A tyre can go soft overnight, and you are the one driving it now.">Nothing: he drove it yesterday</Option>
-</Choice>
+<PredictScene id="hook" scene="car-no-brake-lights" predict>
+  You borrowed your uncle's Probox and set off without walking round it. Its brake lights have stopped working. A woman waits at the zebra ahead, and a matatu follows close behind you. You stop for her. What happens behind you?
+  <Option because="That is what happened. With no red lights at your back, the matatu driver saw you slowing only as the gap shrank, a second late, and stopped 0.9 m from your bumper.">The matatu stops a hand's width from your bumper</Option>
+  <Option because="It stopped 0.9 m from you. With no brake lights, its driver had no warning that you were braking until the gap shrank.">The matatu stops well back, as it always would</Option>
+  <Option because="Your own brakes were fine: you stopped short of the zebra. The danger was behind you, from lights nobody had checked.">You can't stop in time for the woman</Option>
+</PredictScene>
 
 <Reveal id="round-the-car">
   The walk-around, outside the car. Turn each one over.
   <Card title="Tyres">Tread, pressure, no stones stuck in the tread, wheels fastened, a good spare.</Card>
-  <Card title="Lights and reflectors">Headlights, indicators and hazard lights work. Ask someone to watch the reverse lights.</Card>
+  <Card title="Lights and reflectors">Headlights, indicators and hazard lights work. Ask someone to watch the brake and reverse lights.</Card>
   <Card title="Mirrors, wipers, windows">Mirrors there and clean; wipers work on every setting, with washer fluid; windows open and shut.</Card>
   <Card title="Body and cleanliness">No new damage; the windscreen, windows and mirrors clean.</Card>
   <Card title="Belts and emergency kit">Belts click and hold; the triangle, fire extinguisher, first aid kit, tools and spare are there.</Card>
   <Card title="Paperwork">A licence for this car; the car roadworthy, registered and insured.</Card>
 </Reveal>
 
-**Self-inspection** is checking the car is safe before a trip, and again at the end so repairs can be planned. It has two parts: the **outside** (exterior) and the **inside** (interior) (handbook, p. 28).
+**Self-inspection** is checking the car before a trip, so a fault shows up in your compound and not on the road, and again at the end, so repairs can be planned. It has two parts: the **outside** (exterior) and the **inside** (interior) (handbook, p. 28).
 
 <Sort id="drive-or-fix" skills="exterior-checks" bins={["Ready to go", "Sort it out first"]} why="Check tread condition and pressure, remove stones from the tread, make sure the lights and wipers work and there is a good spare (handbook, pp. 28 to 29).">
   You walk round the car. Ready to go, or sort it out first?
-  <Item bin="Sort it out first" because="Worn tread means poor grip. Replace ageing tyres.">The front tyres are worn smooth</Item>
-  <Item bin="Sort it out first" because="A stone wedged in the tread can cause problems later. Take it out.">A stone is wedged in the tread</Item>
-  <Item bin="Sort it out first" because="Wipers must work on every setting, and you need washer fluid.">The wipers smear and the washer bottle is empty</Item>
-  <Item bin="Sort it out first" because="Carry a spare in good condition: a flat one is no help.">The spare tyre is flat</Item>
-  <Item bin="Ready to go" because="That is what you want from the mirrors.">The mirrors are clean and set</Item>
-  <Item bin="Ready to go" because="Belts whose clasps work are what the check asks for.">Every belt clicks in and holds</Item>
+  <Item bin="Sort it out first" because="Worn tread grips less, so you need more road to brake and to turn. Replace ageing tyres.">The front tyres are worn smooth</Item>
+  <Item bin="Sort it out first" because="A stone wedged in the tread can work into the tyre later. Take it out.">A stone is wedged in the tread</Item>
+  <Item bin="Sort it out first" because="Smeared glass in the first shower means driving half blind. Wipers must work on every setting, with washer fluid.">The wipers smear and the washer bottle is empty</Item>
+  <Item bin="Sort it out first" because="A flat spare is no help when a tyre bursts far from a garage.">The spare tyre is flat</Item>
+  <Item bin="Ready to go" because="Clean, set mirrors are what you want before you move off.">The mirrors are clean and set</Item>
+  <Item bin="Ready to go" because="Belts whose clasps click and hold are ready to do their job.">Every belt clicks in and holds</Item>
 </Sort>
 
-<Choice id="tyre-checks" skills="exterior-checks" multiple why="Check the tread, the pressure, that the wheels are securely fastened and that you have a good spare (handbook, p. 28).">
-  Which of these are tyre checks before a trip? Pick all that are.
-  <Option correct>The tread is in good condition</Option>
-  <Option correct>The pressure is right</Option>
-  <Option correct>The wheels are securely fastened</Option>
-  <Option correct>The spare is in good condition</Option>
-  <Option because="The handbook asks for tread, pressure, secure wheels and a spare. The brand is not a safety check.">The tyres are all one brand</Option>
+<Choice id="tyre-checks" skills="exterior-checks" multiple why="Check the tread, the pressure, that there are no stones in the tread and the wheels are securely fastened, and that you have a good spare. Under- and over-inflated tyres are both harmful (handbook, p. 28).">
+  Which of these belong in your tyre check before a trip? Pick all that do.
+  <Option correct because="Good tread is what grips the road when you brake and turn.">The tread is in good condition</Option>
+  <Option correct because="Pressure too low or too high makes the car unstable.">The pressure is right</Option>
+  <Option correct because="A small stone in the tread can cause trouble later.">No stones are wedged in the tread</Option>
+  <Option because="Too much air is as harmful as too little: both make the car unstable. Pump them to the right pressure.">Pumped hard, well above normal, so they last the trip</Option>
+  <Option because="A spare left at home strands you at the first puncture. A spare in good condition is part of the check.">The spare is left at home to save weight</Option>
 </Choice>
 
 <TrueFalse id="over-inflated" skills="exterior-checks" answer="false" because="Too much air is as harmful as too little. Both make the car less stable." why="Underinflated and overinflated tyres are both harmful (handbook, p. 28); pressure too high or too low makes the vehicle unstable (handbook, p. 18).">
@@ -58,36 +60,47 @@ confirm:
 
 <Choice id="reverse-lights" skills="exterior-checks" why="Ask for help checking the reverse lights, since they only come on when the vehicle is reversing (handbook, p. 29).">
   You want to check that the reverse lights work. What works best?
-  <Option correct because="They only come on in reverse, so someone has to watch from behind.">Have someone watch from behind as you select reverse</Option>
-  <Option because="The reverse lights come on only in reverse, not with the headlights.">Switch on the headlights and walk round the car</Option>
-  <Option because="Hazard lights are the indicators flashing together. They tell you nothing about the reverse lights.">Switch on the hazard lights and look at the back</Option>
+  <Option correct because="They come on only in reverse, so someone has to watch from behind.">Ask someone to watch from behind</Option>
+  <Option because="The reverse lights come on only when you select reverse, not with the headlights.">Switch on the headlights and walk round to look at the back</Option>
+  <Option because="Hazard lights are the indicators flashing together. They tell you nothing about the reverse lights.">Put the hazard lights on, then look at the back of the car</Option>
 </Choice>
 
 <Sort id="kit-or-papers" skills="exterior-checks" bins={["Emergency equipment", "Paperwork"]} why="Emergency equipment: the reflector triangle, fire extinguisher, first aid kit, tools, spare tyre and survival gear. Paperwork: a licence for the car, and its registration and insurance (handbook, pp. 29 to 30).">
   Emergency equipment or paperwork? Sort each one.
   <Item bin="Emergency equipment" because="The reflector triangle warns traffic if you stop on the road.">Reflector triangle</Item>
-  <Item bin="Emergency equipment" because="A fire extinguisher is part of the emergency kit.">Fire extinguisher</Item>
+  <Item bin="Emergency equipment" because="A small fire put out early stays small.">Fire extinguisher</Item>
   <Item bin="Emergency equipment" because="The first aid kit is part of the emergency kit.">First aid kit</Item>
   <Item bin="Paperwork" because="You need a licence that lets you drive this car.">Your driving licence</Item>
-  <Item bin="Paperwork" because="The car must be insured.">Insurance</Item>
+  <Item bin="Paperwork" because="The car must be insured before it goes on the road.">Insurance</Item>
 </Sort>
+
+<Choice id="mix-brake-lights" skills="vehicle-lights exterior-checks" why="Red lights coming on at the back of a vehicle mean the driver is applying the brakes (handbook, p. 40). Check that the lights work before you drive (handbook, p. 29).">
+  On the walk-around, a friend presses the brake pedal while you watch the back. Why does the driver behind you need those red lights?
+  <Option correct because="Red at the back says you are slowing, the moment you brake.">They say you are slowing, before the gap shrinks</Option>
+  <Option because="That is the reverse lights, which are white. Brake lights are red, and say you are braking.">They light up the road behind you when you reverse at night</Option>
+  <Option because="Side and tail lights show your car at night. Brake lights come on only when you brake.">They show other drivers how wide your car is</Option>
+</Choice>
+
+<Choice id="mix-worn" skills="braking-distance exterior-checks" why="Worn tyres increase braking distance (handbook, p. 44). Tyres in good condition let the driver brake properly (handbook, p. 28).">
+  Your front tyres are worn smooth. On the road to Machakos, a boy runs out after a goat. Compared with good tyres, your stop takes:
+  <Option correct because="Worn tyres grip less, so the brakes need more road, and the boy may be inside it.">More road, so you may not stop in time</Option>
+  <Option because="The brakes slow the wheels, but only the tyres' grip on the road stops the car. Less grip, more road.">The same road: the brakes do the stopping, not the tyres</Option>
+  <Option because="Smooth rubber grips less, not more, especially on a damp or dusty road.">Less road, because smooth tyres touch more of the road</Option>
+</Choice>
 
 <Choice id="mix-seat" skills="cockpit-drill" why="Once you are certain the vehicle is safe, adjust your seat, then the mirrors (handbook, p. 33).">
   The walk-around is done and you get in. What comes next?
-  <Option correct because="Seat first, then the mirrors for where you sit.">Adjust the seat</Option>
-  <Option because="Start the engine last, once you are set up.">Start the engine</Option>
-  <Option because="Mirrors come after the seat.">Adjust the mirrors</Option>
+  <Option correct because="Seat first, then the mirrors for where you now sit.">Adjust the seat</Option>
+  <Option because="Start the engine once you are set up, not before.">Start the engine</Option>
+  <Option because="Mirrors set before the seat are wrong as soon as the seat moves.">Adjust the mirrors</Option>
 </Choice>
 
-<Choice id="mix-worn" skills="braking-distance exterior-checks" why="Worn tyres increase braking distance (handbook, p. 44).">
-  Your tyres are worn smooth. What happens to your braking distance?
-  <Option correct because="Worn tyres grip less, so the brakes need more road.">It gets longer</Option>
-  <Option because="Worn tyres grip less, so you need more road to stop, not the same.">It stays the same</Option>
-  <Option because="Less grip never shortens a stop.">It gets shorter</Option>
+<Choice id="test-exterior" skills="exterior-checks" why="The exterior inspection covers tyres, reflectors and lights, mirrors, windshield wipers, windows, the body, cleanliness, safety belts, emergency equipment and paperwork. Oil, brakes and gears are interior checks (handbook, pp. 28, 30).">
+  Which of these is part of the exterior inspection of a vehicle?
+  <Option correct>The safety belts</Option>
+  <Option because="The oil level is an inside check, to see the car is mechanically sound.">The engine oil level</Option>
+  <Option because="You test the brakes from the seat, with the engine on: an inside check.">The brakes</Option>
+  <Option because="Selecting every gear is done from the seat: an inside check.">The gears</Option>
 </Choice>
-
-<ExaminerAsks id="test-outside" skills="exterior-checks" answer="Tyres, reflectors and lights, mirrors, wipers, windows, the body, cleanliness, the safety belts, the emergency equipment and the paperwork." why="The exterior inspection covers tyres, reflectors and lights, mirrors, windshield wipers, windows, the body, cleanliness, safety belts, emergency equipment and paperwork (handbook, p. 28).">
-  Name the checks you make outside the car before a journey.
-</ExaminerAsks>
 
 Walk round before you drive, and again when you get back. Next: the checks from the seat, and under the bonnet.

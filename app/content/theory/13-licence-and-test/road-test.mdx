@@ -1,17 +1,21 @@
 ---
 objective: The chapter's road test, in questions of its own on the law, the PDL, licence classes, fines, carrying people and goods, and test day.
-minutes: 6
+minutes: 7
 sources:
   - handbook: 2
     pages: "7"
-  - handbook: 4
-    pages: "18"
+  - handbook: 3
+    pages: "13"
   - handbook: 17
     pages: "59-60"
+  - handbook: 19
+    pages: "66"
   - handbook: 20
     pages: "68-69"
   - law: Traffic Act
     part: "s. 68"
+  - law: Traffic Act
+    part: "s. 2"
   - law: Traffic Act
     part: "s. 32"
   - law: Traffic Rules
@@ -24,23 +28,32 @@ sources:
     part: "s. 66A"
   - url: https://new.kenyalaw.org/akn/ke/act/ln/2020/28/eng@2022-12-31
     title: "Traffic (Driving Schools, Driving Instructors and Driving Licences) Rules, LN 28/2020"
+  - url: https://www.kenyans.co.ke/news/114795-how-pass-ntsa-driving-test-kenya-model-town-board-highway-code-explained
+    title: "Kenyans.co.ke, How to pass the NTSA driving test (2025)"
 ---
 
 <TrueFalse id="rt-code-in-court" skills="act-vs-code" answer="true" because="Breaking the Code is not itself an offence, but a court may rely on it to decide who was at fault." why="A failure to observe the Highway Code may be relied upon in any proceedings, civil or criminal, as tending to establish or deny liability (Traffic Act, s. 68(3)).">
   After a crash, a court may use the Highway Code to help decide who was at fault.
 </TrueFalse>
 
+<Choice id="rt-car-park" skills="definitions" why="A 'road' includes any car park on which vehicles can travel and to which the public has access (Traffic Act, s. 2).">
+  You reverse fast across a busy supermarket car park in Nakuru, phone in hand. Does the Traffic Act apply there?
+  <Option correct because="A car park the public can use is a road in the Act's sense, so its rules and fines apply.">Yes: it counts as a road</Option>
+  <Option because="The Act's 'road' includes car parks the public can reach, not only streets with a name.">No: only public streets are roads under the Act</Option>
+  <Option because="The Act does not care who owns it, only whether the public has access, and shoppers do.">No: the supermarket owns it, so its own rules apply</Option>
+</Choice>
+
 <Choice id="rt-sets-fines" skills="act-vs-code" why="The Traffic Act sets out the laws on road use, including penalties and fines (handbook, p. 7). Breaking the Highway Code is not itself an offence (Traffic Act, s. 68(3)).">
   Which sets out traffic offences and their fines?
-  <Option correct because="The Act, and the Rules made under it, are the law with penalties.">The Traffic Act and the Rules made under it</Option>
-  <Option because="The Code is guidance. Breaking it alone is not an offence.">The Highway Code, laid before Parliament</Option>
-  <Option because="The handbook is a study guide for learners, not law.">The NTSA learner driver handbook</Option>
+  <Option correct because="The Act, and the Rules made under it, are the law with penalties.">The Traffic Act and its Rules</Option>
+  <Option because="The Code is guidance laid before Parliament. Breaking it alone is not an offence.">The Highway Code, laid before Parliament</Option>
+  <Option because="The handbook is a study guide for learners, not law, however official it looks.">The NTSA learner driver handbook</Option>
 </Choice>
 
 <Choice id="rt-pdl-companion" skills="pdl" why="A learner must be accompanied by a person sitting next to him who holds a valid driving licence for the class of vehicle concerned (Traffic Rules, r. 12(1)(a)).">
   You drive on a PDL. Who must be in the seat next to you?
-  <Option correct because="A valid licence for the class of car you are driving.">Someone licensed for that class of vehicle</Option>
-  <Option because="Sitting in the back does not count. The law says next to you.">A licensed driver, in any seat of the car</Option>
+  <Option correct because="A valid licence for the class of car you are driving.">Someone licensed for that class</Option>
+  <Option because="Sitting in the back does not count. The law says next to you, where they can reach and see.">A licensed driver, in any seat of the car</Option>
   <Option because="Age is not the test. A valid licence for that class is.">Any passenger over 18</Option>
 </Choice>
 
@@ -57,8 +70,8 @@ sources:
 
 <Choice id="rt-pdl-fare" skills="pdl" why="The holder of a provisional licence shall not drive any motor vehicle carrying passengers for hire or reward (Traffic Rules, r. 12(1)(c)).">
   You are learning on a PDL. A colleague offers KSh 300 for a lift home. What do you do?
-  <Option correct because="A learner may not carry passengers for hire or reward.">Say no: a learner may not carry paying passengers</Option>
-  <Option because="Any money for the ride is reward. The law forbids it on a PDL.">Take it: KSh 300 is only fuel money</Option>
+  <Option correct because="A learner may not carry passengers for hire or reward.">Say no</Option>
+  <Option because="Any money for the ride is reward, whatever it is called. The law forbids it on a PDL.">Take it: KSh 300 is only fuel money</Option>
   <Option because="Your supervisor beside you does not change the rule on paying passengers.">Take it, as long as your supervisor sits beside you</Option>
 </Choice>
 
@@ -70,21 +83,21 @@ sources:
   <Item bin="B3" because="B3 starts at 21.">The class you cannot hold until 21</Item>
 </Sort>
 
-<Choice id="rt-trailer" skills="licence-classes" why="Class B: a light vehicle of up to 3,500 kg gross weight with one light trailer of not more than 750 kg (handbook, p. 18; Driving Licences Rules 2020).">
-  With a Class B licence, a trailer may weigh up to:
-  <Option correct because="750 kg is Class B's trailer limit.">750 kg</Option>
-  <Option because="3,500 kg is the limit for the vehicle itself, not the trailer.">3,500 kg</Option>
-  <Option because="Class B has a trailer limit: 750 kg.">Any weight the car can pull</Option>
+<Choice id="rt-luggage" skills="carrying-goods" why="Store luggage away in the boot (handbook, p. 69).">
+  You drive four guests from a wedding in Nyeri to Nairobi. Where do their bags go?
+  <Option correct because="In the boot, a bag cannot fly forward when you brake, or block your view.">In the boot</Option>
+  <Option because="A bag on the back shelf flies forward in a hard stop, and blocks the rear window.">On the shelf behind the back seat</Option>
+  <Option because="On laps, a bag is thrown forward in a crash with the passenger behind it.">On the passengers' laps</Option>
 </Choice>
 
 <Choice id="rt-licence-home" skills="documents instant-fines" why="Carry your licence and produce it on demand (Traffic Act, s. 36). Not carried or not produced: an instant fine of KSh 1,000 (Minor Offences Rules).">
   Your licence is at home when police stop you. Under the Minor Offences Rules, the instant fine is:
   <Option correct because="Licence not carried or produced: KSh 1,000.">KSh 1,000</Option>
-  <Option because="KSh 5,000 is for driving with no licence at all, not leaving it at home.">KSh 5,000</Option>
+  <Option because="KSh 5,000 is a fine for driving on a footpath, not leaving your licence at home.">KSh 5,000</Option>
   <Option because="It is an offence, not a warning.">A warning</Option>
 </Choice>
 
-<Choice id="rt-phone-fine" skills="instant-fines" why="Using a mobile phone while driving: an instant fine of KSh 2,000 (Minor Offences Rules).">
+<Choice id="rt-phone-fine" skills="instant-fines phone-law" why="Using a mobile phone while driving: an instant fine of KSh 2,000 (Minor Offences Rules; Traffic Rules, r. 59A).">
   The instant fine for using a phone while driving is:
   <Option correct because="A phone while driving: KSh 2,000.">KSh 2,000</Option>
   <Option because="KSh 500 is the seat belt fine.">KSh 500</Option>
@@ -104,21 +117,38 @@ sources:
 
 <Choice id="rt-commercial-hours" skills="driving-hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)).">
   A lorry driver hauling goods from Mombasa: how long may he drive in any 24 hours?
-  <Option correct because="Commercial drivers have the same limit as PSV drivers: 8 hours in 24.">8 hours in total</Option>
-  <Option because="The 8-hour limit covers commercial vehicles as well as PSVs.">No limit: the rule is only for matatus</Option>
-  <Option because="The limit is 8 hours, not 16.">16 hours in total</Option>
+  <Option correct because="Commercial drivers have the same limit as PSV drivers: 8 hours in 24.">8 hours</Option>
+  <Option because="The 8-hour limit covers commercial vehicles as well as PSVs, lorries included.">No limit: the rule is only for matatus</Option>
+  <Option because="The limit is 8 hours, not 16, however long the road is.">16 hours, on a long route</Option>
 </Choice>
+
+<PredictScene id="rt-tired-driver" scene="you-drift-off" skills="driving-hours fatigue" why="Do not start a journey tired; if you feel tired, stop and rest (handbook, p. 66). PSV and commercial drivers may drive at most 8 hours in any 24, because fatigue causes crashes (Traffic Act, s. 66A; handbook, p. 70).">
+  You deliver goods in your company's car, and today you have already driven ten hours. On a long, straight road a lorry comes the other way. Your eyes close for a moment. What happens next?
+  <Option correct because="Nobody was steering. The car drifted over the centre line as the lorry came, and missed it by a hand's width.">The car drifts across the centre line</Option>
+  <Option because="A car left alone wanders off its line. It drifted into the lorry's lane.">The car keeps to its lane on its own</Option>
+  <Option because="Asleep, your foot stays where it was. The car kept its speed all the way.">Your foot lifts, and the car slows safely</Option>
+</PredictScene>
+
+<BoardLanes id="rt-board" lanes={3} lane={3} skills="three-lane-options test-day" why="On a three-lane road, lane 3 has five options: it does lane 4's work as well (handbook, p. 13). Today's test opens with questions on the model town board (Kenyans.co.ke, 2025).">
+  The examiner puts a toy car in lane 3 of a three-lane road on the model town board and asks where it may go. Tap every legal way out.
+</BoardLanes>
+
+<PredictScene id="rt-cut-off" scene="you-cut-off" skills="customer-care road-rage" why="Courtesy is patience, attitude and language together (handbook, p. 68). If provoked, do not retaliate (handbook, p. 17).">
+  You drive staff for a living. A white car overtakes you, cuts in close and brakes. Your passengers shout at him. What do you do?
+  <Option outcome="back" correct because="He braked again and stopped dead. Patience kept your gap: you stopped with about 4 m to spare.">Drop back and let him go</Option>
+  <Option outcome="close" because="He stopped dead, and you stopped about 1 m from his bumper, with your passengers inside. Anger chose the gap.">Close up behind him, as they want</Option>
+</PredictScene>
 
 <Choice id="rt-test-parts" skills="test-day" why="Today's Class B test is an oral examination with the model town board, then the yard, then the road (LN 28/2020; Kenyans.co.ke, 2025).">
   Today's driving test for Class B is made up of:
-  <Option correct because="Oral questions and the board first, then yard, then road.">Oral questions and the board, then yard, then road</Option>
-  <Option because="A computer test is planned, not yet in use.">A computer test of 50 questions, then the road</Option>
+  <Option correct because="Oral questions and the board first, then yard, then road.">Board questions, the yard, the road</Option>
+  <Option because="A computer test is planned, not yet in use. Today the questions are asked out loud, with the board.">A computer test of 50 questions, then a drive on the road</Option>
   <Option because="The test opens with questions and the board before you drive.">The road drive only</Option>
 </Choice>
 
-<Choice id="rt-courtesy" skills="customer-care" why="Courtesy is patience, attitude and language together (handbook, p. 68).">
-  The handbook says courtesy is:
-  <Option correct because="All three elements of communication together.">Patience, attitude and language, together</Option>
-  <Option because="Hooting is a warning, not courtesy.">Hooting to thank other drivers</Option>
-  <Option because="Speed is not part of courtesy.">Getting passengers there as fast as possible</Option>
+<Choice id="rt-courtesy" skills="customer-care" why="Courtesy is applying all the elements of good communication: patience, attitude and language (handbook, p. 68).">
+  Courtesy on the road is:
+  <Option correct because="All three elements of communication together.">Patience, attitude and language</Option>
+  <Option because="Hooting is a warning, not courtesy, and a hoot of thanks can startle someone.">Hooting to thank other drivers who let you in</Option>
+  <Option because="Speed is not part of courtesy, and a rushed passenger is how people fall.">Getting passengers there as fast as possible</Option>
 </Choice>

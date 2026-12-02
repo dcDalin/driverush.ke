@@ -21,6 +21,7 @@ import { sceneByName, STREET_SCENES } from "~/lib/lesson/street/scenes";
 import {
   cutAt,
   firstSeen,
+  predictScene,
   STREET,
   type StreetActor,
   type StreetRun,
@@ -461,17 +462,21 @@ export function PredictScene({
   why?: string;
   children?: React.ReactNode;
 }) {
-  const scene = useScene(name);
+  const written = useScene(name);
+  // Led in: calm motion before the freeze, never a picture that stops as
+  // it starts (`predictScene`).
+  const led = predictScene(name, written);
+  const scene = led.scene;
   const freeze = scene.freeze ?? 0;
   const runOf = (outcome: string) =>
-    streetRun(name, scene, outcome === STORY ? null : outcome);
+    streetRun(led.name, scene, outcome === STORY ? null : outcome);
   return (
     <SceneChoice<string>
       predict={predict}
       why={why}
       fallbackOutcome={STORY}
       scene={(play) => (
-        <PredictStage name={name} scene={scene} play={play} runOf={runOf} />
+        <PredictStage name={led.name} scene={scene} play={play} runOf={runOf} />
       )}
       momentOf={(outcome) => Math.max(0.6, runOf(outcome).moment - freeze)}
     >
@@ -491,9 +496,13 @@ function PredictStage({
   play: ScenePlay<string>;
   runOf: (outcome: string) => StreetRun;
 }) {
+  const block = useBlock();
   const freeze = scene.freeze ?? 0;
   const story = streetRun(name, scene, null);
-  // Deciding: the story up to the freeze, held there.
+  // Deciding: the story up to the freeze, held there. It waits for Watch,
+  // so the words are read first; it can be watched again before answering.
+  const [watched, setWatched] = React.useState(0);
+  const [playing, setPlaying] = React.useState(false);
   const lead = React.useMemo(
     () => ({
       ...story,
@@ -505,12 +514,51 @@ function PredictStage({
     }),
     [story, freeze],
   );
+  React.useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(
+      () => setPlaying(false),
+      Math.round(freeze * 1000) + 100,
+    );
+    return () => window.clearTimeout(timer);
+  }, [playing, watched, freeze]);
   if (play.outcome === null) {
+    const waiting = !block.preview && watched === 0;
+    const watch = () => {
+      setWatched((n) => n + 1);
+      setPlaying(true);
+    };
     return (
-      <StreetStage
-        scene={scene}
-        play={{ run: lead, key: `lead-${play.run}`, quiet: true }}
-      />
+      <div className="relative">
+        <StreetStage
+          scene={scene}
+          play={{
+            run: lead,
+            key: `lead-${play.run}-${watched}`,
+            quiet: true,
+            paused: waiting,
+            finished: block.preview,
+          }}
+        />
+        {waiting ? (
+          <Button
+            size="lg"
+            onClick={watch}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-md"
+          >
+            Watch
+          </Button>
+        ) : !playing && !block.preview ? (
+          <Button
+            size="sm"
+            variant="paper"
+            onClick={watch}
+            className="absolute right-2 bottom-2 shadow-sm"
+          >
+            Watch again
+          </Button>
+        ) : null}
+      </div>
     );
   }
   return (

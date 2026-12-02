@@ -4,6 +4,8 @@ minutes: 5
 sources:
   - handbook: 2
     pages: "8"
+  - handbook: 3
+    pages: "10"
   - handbook: 21
     pages: "72-74"
   - law: Traffic Signs Rules
@@ -14,13 +16,13 @@ sources:
 
 <Choice id="hook" columns predict>
   Two round signs, each with a number. Which one sets a speed you must not go above?
-  <Option because="Right. A red ring forbids: no vehicle may go faster than the number in it."><SignArt slug="speed-limit" label="A red ring with 50" /></Option>
-  <Option because="This one is the opposite. A blue circle tells you what you must do: here, keep to at least 30."><SignArt slug="compulsory-minimum-speed" label="A blue circle with 30" /></Option>
+  <Option because="Under this one, a driver doing 60 breaks nothing, and one crawling up the hill at 20 does. It sets the slowest you may go: at least 30."><SignArt slug="compulsory-minimum-speed" label="A blue circle with 30" /></Option>
+  <Option because="Under this one, a driver doing 60 breaks the law, and one doing 40 does not. It sets the fastest you may go: no more than 50."><SignArt slug="speed-limit" label="A red ring with 50" /></Option>
 </Choice>
 
 **A red ring** is an order not to: no left turn, no U-turn, no faster than 50.
 
-**A blue circle** is an order to do: go straight on, pass on the left, keep to at least 30. Both are orders. Breaking either one is an offence (Traffic Signs Rules, r. 24).
+**A blue circle** is an order to do: go straight on, pass on the left, keep to at least 30. Both are orders. Breaking either one is an offence.
 
 <Sort id="must-or-not" skills="mandatory-vs-prohibitory" bins={["Must", "Must not"]} why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
   An order to do, or an order not to? Sort each sign.
@@ -31,29 +33,33 @@ sources:
   <Item bin="Must not" because="Red ring, two cars side by side: no overtaking."><SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="sm" /></Item>
 </Sort>
 
-<Choice id="pass-left" skills="mandatory-vs-prohibitory regulatory-signs" why="This sign requires all vehicles to pass to the left of it (Traffic Signs Rules, Sch., M5). The handbook calls it Keep Left (p. 72).">
-  On a traffic island in the middle of the road stands this sign. What must you do? <SignArt slug="pass-to-the-left" label="Blue circle, arrow pointing down to the left" size="sm" />
+<Choice id="pass-left" skills="mandatory-vs-prohibitory regulatory-signs" why="This sign requires all vehicles to pass to the left of it (Traffic Signs Rules, Sch., M5). Test tip: the handbook calls it Keep Left (p. 72).">
+  <SignArt slug="pass-to-the-left" label="Blue circle, arrow pointing down to the left" size="stimulus" />
+  This sign stands on a traffic island in the middle of the road. What must you do?
   <Option correct>Pass to the left of it</Option>
   <Option because="The arrow points down at the side to pass on. A turn at a junction has its own sign, an arrow that bends.">Turn left at the next junction</Option>
   <Option because="Blue is an order, not a choice. You pass on the left whether or not anything is coming.">Pass on the left only if traffic is coming</Option>
 </Choice>
 
-<Choice id="min-speed" skills="mandatory-vs-prohibitory" why="A blue circle with a number requires motor vehicles to travel at that speed or faster (Traffic Signs Rules, Sch., M10).">
-  On a long climb you pass a blue circle with 30 in it. What does it tell you?
-  <Option correct>Keep to at least 30 km/h</Option>
-  <Option because="A speed you must not go above comes in a red ring. Blue says what you must do.">Do not go faster than 30 km/h</Option>
-  <Option because="Blue circles are orders, not advice.">30 km/h is the speed advised for the climb</Option>
+<Choice id="foot-path" skills="mandatory-vs-prohibitory regulatory-signs" why="This sign means pedestrians must keep to the track it governs, and all vehicles are forbidden to enter it (Traffic Signs Rules, Sch., M8).">
+  <SignArt slug="compulsory-pedestrian-foot-path" label="Blue circle, an adult and a child walking" size="stimulus" />
+  The road into Rongai is jammed. Beside it runs a path with this sign at its start. May you drive along the path to get past the jam?
+  <Option correct>No: the path is for people on foot only</Option>
+  <Option because="Empty or not, no vehicle may enter it. Someone may step onto it from a gate at any moment.">Yes, slowly, while nobody is walking on it</Option>
+  <Option because="A blue circle is an order, not advice. This one keeps every vehicle off the path.">Yes: a blue sign is only a suggestion</Option>
 </Choice>
 
 <Choice id="road-closed" skills="regulatory-signs mandatory-vs-prohibitory" why="A plain red-ringed circle means the road is closed to all vehicles (Traffic Signs Rules, Sch., P2).">
-  A white circle with a red ring and nothing inside it. What does it mean? <SignArt slug="road-closed" label="A plain red ring" size="sm" />
+  <SignArt slug="road-closed" label="A plain red ring" size="stimulus" />
+  A white circle with a red ring and nothing inside it. What does it mean?
   <Option correct>The road is closed to all vehicles</Option>
   <Option because="An empty circle still has its red ring, and a red ring forbids. Here it forbids every vehicle.">Nothing: the sign has been left empty</Option>
   <Option because="The end of a restriction has black stripes across it. This is a plain red ring.">All limits and orders end here</Option>
 </Choice>
 
-<Choice id="end-of-limit" skills="regulatory-signs" why="A sign with black stripes across it marks the end of a speed limit or other restriction (Traffic Signs Rules, Sch., P30; handbook, p. 73).">
-  You pass this sign leaving a town. What does it tell you? <SignArt slug="end-of-speed-limit" label="A 40 with black stripes across it" size="sm" />
+<Choice id="end-of-limit" skills="regulatory-signs" why="A sign with black stripes across it marks the end of a speed limit or other restriction (Traffic Signs Rules, Sch., P30; handbook, p. 73). The general limit for the road applies again.">
+  <SignArt slug="end-of-speed-limit" label="A 40 with black stripes across it" size="stimulus" />
+  You pass this sign leaving a town. What does it tell you?
   <Option correct>The 40 km/h limit ends here</Option>
   <Option because="A limit that starts is a red ring with the number. Stripes across mean it ends.">A 40 km/h limit starts here</Option>
   <Option because="The stripes cancel the 40, not every rule of the road. The general limits still apply.">No speed limit at all from here</Option>
@@ -63,23 +69,25 @@ sources:
   A blue circle is only advice. The red ones are the real orders.
 </TrueFalse>
 
-<Choice id="mix-shape" skills="sign-shapes" why="A triangle is a warning (handbook, p. 8).">
-  From its shape alone, what kind of sign is this? <SignArt slug="roundabout-ahead" label="A triangle with arrows in a circle" size="sm" />
-  <Option correct>A warning: something is ahead</Option>
-  <Option because="An order comes on a circle. This is a triangle, point up.">An order: go round</Option>
-  <Option because="Information comes on a rectangle.">Information about the road's name</Option>
+<Choice id="mix-overtake-sign" skills="regulatory-signs centre-line safe-overtake" why="This sign prohibits the overtaking of any four-wheeled motor vehicle by another (Traffic Signs Rules, Sch., P23), and failing to comply with a sign is an offence (r. 24). A broken yellow line allows overtaking if the road is clear (handbook, p. 10), but it does not cancel the sign.">
+  <SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="stimulus" />
+  You pass this sign on the road to Narok. The centre line is broken yellow, a slow lorry is ahead, and nothing is coming. May you overtake?
+  <Option correct>No: the sign forbids it until it ends</Option>
+  <Option because="The line allows it, but the sign forbids it. You obey both, so you stay behind.">Yes: a broken line means you may overtake if clear</Option>
+  <Option because="Quick or slow, passing the lorry is overtaking, and the sign forbids it.">Yes, if you are quick and back in lane before a bend</Option>
 </Choice>
 
 <TrueFalse id="mix-give-way" skills="give-way-sign regulatory-signs" answer="true" because="GIVE WAY is a regulatory sign: if traffic is coming, you stop unless you can go on without danger to it." why="GIVE WAY is a Class A regulatory sign: if traffic is approaching, stop unless it is possible to go on without danger or inconvenience to it (Traffic Signs Rules, Sch., R2).">
   GIVE WAY is an order, not a warning, even though it is a triangle.
 </TrueFalse>
 
-<Choice id="test-blue" skills="mandatory-vs-prohibitory" why="Blue circular signs require something of all vehicles: go this way, pass this side, keep at least this speed (Traffic Signs Rules, Sch., M1 to M10).">
-  A blue circular sign gives:
-  <Option correct>An order to do something</Option>
-  <Option because="An order not to do something is a red ring.">An order not to do something</Option>
-  <Option because="A warning is a triangle.">A warning</Option>
-  <Option because="Information is a rectangle.">Information</Option>
+<Choice id="test-cycle-track" skills="mandatory-vs-prohibitory" why="A blue circle with a bicycle means bicycles must keep to the track it governs; all other vehicles, cattle and pedestrians are forbidden to enter it (Traffic Signs Rules, Sch., M7).">
+  <SignArt slug="compulsory-cycle-track" label="Blue circle with a bicycle" size="stimulus" />
+  This sign gives:
+  <Option correct>An order: this track is for bicycles</Option>
+  <Option because="A warning comes on a triangle. This is a blue circle: an order.">A warning: cyclists may be on the road ahead</Option>
+  <Option because="An order not to cycle would be a red ring. Blue says what must be done.">An order: no bicycles on this road</Option>
+  <Option because="Information comes on a rectangle.">Information: a cycle shop nearby</Option>
 </Choice>
 
 Red ring: must not. Blue circle: must. Next: the triangles, and what to do the moment you see one.

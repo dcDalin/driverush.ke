@@ -8,6 +8,10 @@ sources:
     pages: "38"
   - handbook: 5
     pages: "21-22"
+  - handbook: 3
+    pages: "12"
+  - handbook: 7
+    pages: "31"
 confirm:
   - "'Turn the motor switch ON' (handbook, p. 33) is unclear: on most cars the key turns the ignition on and then starts the engine. Left out of the sequence until confirmed."
   - "'Wait three seconds' with the clutch down, and a light press on the accelerator to warm the engine (handbook, p. 33): left out of the clean sequence; owner to confirm whether to teach them."
@@ -16,14 +20,14 @@ confirm:
 
 <Choice id="hook" predict>
   Your first morning in the yard at Embakasi. You turn the key, and the car jerks forward and the engine dies. What was missed?
-  <Option because="Yes. In gear, with the clutch up, the engine drives the wheels the moment it fires. Neutral first, clutch down.">The gear lever was not in neutral, and the clutch was not down</Option>
-  <Option because="The handbrake should be on, but a jerk as the engine fires comes from being in gear.">The handbrake was off</Option>
-  <Option because="Check the mirrors before you move off, but missing them does not make the car jerk.">The mirrors were not checked</Option>
+  <Option because="The instructor checks: the car was left in first gear, clutch up. The engine turned the wheels the moment it fired.">The gear lever was not in neutral, and the clutch was not down</Option>
+  <Option because="The instructor checks: the handbrake was on. The car was left in first gear, clutch up, so the engine turned the wheels as it fired.">The handbrake was off</Option>
+  <Option because="The mirrors don't move the car. The instructor finds it was left in first gear, clutch up.">The mirrors were not checked</Option>
 </Choice>
 
 <Order id="start" skills="moving-off" why="Push the clutch fully down, have the handbrake on, then the ignition on, then turn the key and release it when the engine starts (handbook, p. 33). Before starting, the gear lever should be in neutral (handbook, p. 34).">
   Put the start in order.
-  <Step because="The handbook starts with the clutch pushed fully down.">Push the clutch pedal fully down</Step>
+  <Step because="Clutch fully down first, so nothing can drive the wheels as the engine fires.">Push the clutch pedal fully down</Step>
   <Step because="Then make sure the car cannot move: handbrake on, no gear selected.">Check the handbrake is on and the gear lever is in neutral</Step>
   <Step because="Switch the ignition on before you start.">Switch the ignition on</Step>
   <Step because="Turn the key to start, and let go of it once the engine runs.">Turn the key to start, and let go when the engine runs</Step>
@@ -37,7 +41,7 @@ confirm:
   <Step because="Then tell others what you are about to do.">Signal</Step>
   <Step because="With the clutch down, choose your gear.">Select first gear</Step>
   <Step because="A little accelerator, so the engine does not die as the clutch takes up.">Raise the engine speed a little with the accelerator</Step>
-  <Step because="The handbook releases the handbrake before the clutch comes up.">Release the handbrake</Step>
+  <Step because="Handbrake off just before the clutch comes up, so the car can move as it bites.">Release the handbrake</Step>
   <Step because="Last, let the clutch rise until the engine note drops: the car starts to move.">Let the clutch up to the biting point</Step>
 </Order>
 
@@ -56,6 +60,12 @@ confirm:
   <Option because="The brake stops the car. To move off, your right foot is on the accelerator.">Left on the clutch, right on the brake</Option>
 </Choice>
 
+<PredictScene id="pull-away" scene="seat-move-off" skills="moving-off safe-gap" why="Check the mirrors and signal before moving (handbook, p. 34), and go only when the road is clear (handbook, p. 12). A signal tells others what you want; it does not make room for you.">
+  You are parked at the kerb, signal on, ready to move off. Your mirror shows a car coming up behind you, not far back. What do you do?
+  <Option outcome="wait" correct because="You let it pass, then moved off into a clear road.">Wait for it to pass, then move off</Option>
+  <Option outcome="go" because="You pulled out in front of it. It passed within a hand's width of your front corner.">Move off now: your signal is on, so it will let you out</Option>
+</PredictScene>
+
 <TrueFalse id="neutral" skills="moving-off" answer="true" because="No gear selected, so the car cannot move when the engine fires." why="Before starting the engine, the gear should be in the neutral position (handbook, p. 34).">
   Before you start the engine, the gear lever should be in neutral.
 </TrueFalse>
@@ -64,23 +74,23 @@ confirm:
   Pulling away from the kerb, you check the mirrors and signal once the car is already moving.
 </TrueFalse>
 
-<Choice id="mix-gear-pedal" skills="controls" why="The clutch pedal is used to change gears in a manual vehicle (handbook, p. 22).">
-  To select first gear in a manual car, which pedal do you press?
-  <Option correct because="Clutch down, then select the gear.">The clutch</Option>
-  <Option because="The brake slows the car. Changing gear needs the clutch.">The brake</Option>
-  <Option because="The accelerator adds speed. Changing gear needs the clutch.">The accelerator</Option>
+<Choice id="mix-boda" skills="motorcyclists moving-off" why="Motorcyclists and cyclists push forward past slower vehicles, close to the kerb and between cars (handbook, p. 31). Check the mirrors before moving off (p. 34).">
+  You are about to move off from the kerb in a busy town. Who is most likely to come up close beside you, fast?
+  <Option correct because="Bodas ride the gap by the kerb and between cars. Look for one before you pull out.">A boda boda riding along the kerb</Option>
+  <Option because="A matatu coming the other way is in the other lane, in front of you where you can see it.">A matatu coming the other way, on the far side</Option>
+  <Option because="People on the pavement are beside you, but they are not in the road you are pulling out into.">Someone walking past on the pavement</Option>
 </Choice>
 
 <TrueFalse id="mix-hands" skills="hand-position" answer="true" because="Both hands on the wheel, except while you change gear or signal." why="Both hands should be on the steering wheel at all times except to change gears or to indicate (handbook, p. 21).">
   Once you have moved off and changed gear, both hands go back on the wheel.
 </TrueFalse>
 
-<Choice id="test-bite" skills="biting-point" why="The biting point: let the clutch rise until the engine speed decreases slightly under the load (handbook, p. 34).">
-  The biting point is:
-  <Option correct>Where the clutch takes the load and the engine note drops slightly</Option>
-  <Option because="That is about the brake. The biting point is about the clutch.">Where the brake pedal first starts to slow the car down</Option>
-  <Option because="The biting point is low down, where the clutch starts to take the load, not the engine's top speed.">The fastest the engine can turn while in first gear</Option>
-  <Option because="You release the handbrake just before. The biting point is where the clutch takes the load.">The moment you let the handbrake off to move away</Option>
+<Choice id="test-no-bite" skills="biting-point" why="Let the clutch pedal rise until the engine speed decreases slightly under the load: that is the biting point (handbook, p. 34).">
+  Moving off on level ground, you raise the clutch a little. The engine note does not change and the car does not move. What is happening?
+  <Option correct>The clutch has not reached the biting point yet</Option>
+  <Option because="The handbrake holds the car, but the engine note would still dip as the clutch took up. Nothing has taken up yet.">The handbrake is still on, so the car cannot move at all</Option>
+  <Option because="A stall stops the engine. Yours is still running at the same note.">The engine has stalled</Option>
+  <Option because="In a gear, the note would dip as the clutch bites. Here the clutch has not come up far enough.">You are in too high a gear to move off</Option>
 </Choice>
 
-Mirrors, signal, gear, a little gas, handbrake off, clutch to the bite. Next: bringing the car to a stop at the kerb.
+Mirrors, signal, gear, a little gas, handbrake off, clutch to the bite, and go only into a clear road. Next: bringing the car to a stop at the kerb.

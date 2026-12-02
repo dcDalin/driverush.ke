@@ -4,31 +4,33 @@ minutes: 5
 sources:
   - handbook: 10
     pages: "43-45"
+  - handbook: 4
+    pages: "14"
+  - law: Traffic Signs Rules
+    part: "r. 11"
 confirm:
-  - "The handbook's chart (p. 44) prints the UK Highway Code's pairs (thinking + braking: 6 + 6, 15 + 38, 18 + 55, 21 + 75 m, for 20, 50, 60 and 70 mph); its speed labels are in the picture. In km/h that is about 12 m at 30, 53 m at 80, 73 m at 100 and 96 m at 110 (rounded speeds). The lab's model (0.75 s to react, 7 m/s2 dry, 4.5 wet; worn tyres 30% longer) gives 12, 52, 75 and 92 m: within 4 m. Read the speed labels off the printed page before quoting the handbook's own numbers."
+  - "The handbook's chart (p. 44) prints the UK Highway Code's pairs (thinking + braking: 6 + 6, 15 + 38, 18 + 55, 21 + 75 m, for 20, 50, 60 and 70 mph); its speed labels are in the picture. In km/h that is about 12 m at 30, 53 m at 80, 73 m at 100 and 96 m at 110 (rounded speeds). The lab's model (0.75 s to react, 7 m/s2 dry, 4.5 wet; worn tyres 30% longer) gives 12, 52, 75 and 92 m: within 4 m. Read the speed labels off the printed page before quoting the handbook's own numbers. Until then the lesson names the lab's figure (about 52 m at 80) only as the lab's, and scores only what the chart shows without its labels: braking grows far faster than thinking."
 ---
 
 <Choice id="hook" predict>
   A matatu stops suddenly 30 m ahead of you. You're doing 80. Can you stop in time?
-  <Option because="Hold that thought. We'll find out.">Yes</Option>
-  <Option because="Hold that thought. We'll find out.">No</Option>
-  <Option because="Good instinct to wonder. We'll find out.">Not sure</Option>
+  <Option because="Keep your guess. In the lab below you brake from 80 with the matatu 30 m ahead.">Yes</Option>
+  <Option because="Keep your guess. In the lab below you brake from 80 with the matatu 30 m ahead.">No</Option>
+  <Option because="Fair. In the lab below you brake from 80 with the matatu 30 m ahead, and find out.">Not sure</Option>
 </Choice>
 
-Stopping happens in two parts. Drag the speed and press **Brake**: grey is the road you cover while you react, red is the road you cover while the brakes work.
-
-<StoppingDistanceLab id="explore" mode="explore" hazardAt={30} />
+<StoppingDistanceLab id="explore" mode="explore" hazardAt={30}>
+  The matatu is 30 m ahead. Drag the speed and press **Brake**: try 80, then two other speeds. Watch the two colours the road is painted in.
+</StoppingDistanceLab>
 
 <Choice id="grey-part" skills="thinking-distance" why="Your reaction takes about the same time at any speed, but the faster you go, the more road you cover in that time (handbook, p. 44).">
-  As your speed goes up, what happens to your thinking distance, the road you cover while you react?
+  The grey part is the road you cover while you react. As your speed goes up, what happens to it?
   <Option correct because="Your reaction takes about the same time, but faster you cover more road in it.">It gets longer</Option>
   <Option because="It feels as if it should, because your reaction takes the same time. But faster, you cover more road in that time.">It stays the same</Option>
   <Option because="Faster means more road covered in the same reaction time, not less.">It gets shorter</Option>
 </Choice>
 
-**Stopping distance** = **thinking distance** + **braking distance**.
-
-Thinking distance is the road you cover while you react. Braking distance is the road you cover while the brakes slow you to a stop.
+**Stopping distance** = **thinking distance** (grey: the road you cover while you react) + **braking distance** (red: the road you cover while the brakes work). The matatu 30 m ahead at 80? No: in the lab you need about 52 m, and you hit it with the brakes still on.
 
 <StoppingDistanceLab id="conditions" mode="conditions" hazardAt={30} />
 
@@ -47,31 +49,37 @@ Thinking distance is the road you cover while you react. Braking distance is the
   <Item bin="Braking" because="A heavier car takes more road to stop.">An overloaded car</Item>
 </Sort>
 
-Back to the matatu, 30 m ahead. Now it's raining. Pick a speed you could stop from in time, then brake.
+<StoppingDistanceLab id="challenge" skills="braking-distance stopping-distance" mode="challenge" hazardAt={30} why="On a wet road the braking distance is longer, so you need a lower speed to stop in the same space (handbook, p. 44).">
+  Back to the matatu, 30 m ahead. Now it's raining. Pick a speed you could stop from in time, then brake.
+</StoppingDistanceLab>
 
-<StoppingDistanceLab id="challenge" skills="braking-distance stopping-distance" mode="challenge" hazardAt={30} why="On a wet road the braking distance is longer, so you need a lower speed to stop in the same space (handbook, p. 44)." />
-
-<Choice id="mix-pedestrians" skills="speed-and-pedestrians" why="The handbook warns that people on foot face great risk when vehicles are driven fast (p. 43).">
-  Who is most at risk when cars go fast in town?
-  <Option correct>People on foot</Option>
-  <Option because="Drivers are at risk too, but people on foot have nothing around them.">The drivers</Option>
-  <Option because="Speed puts everyone at risk, people on foot most of all.">Nobody, if the road is wide</Option>
+<Choice id="mix-amber" skills="amber-too-close stopping-distance" why="Amber means stop at the line, except for a vehicle so close to it when amber first shows that it cannot safely stop (Traffic Signs Rules, r. 11(d)). Whether you can stop safely is your stopping distance (handbook, p. 44).">
+  The light turns amber when you are closer to the line than your stopping distance. What do you do?
+  <Option correct because="You could not stop before the line without braking so hard that you skid or get hit from behind. The law lets you go on.">Go on, carefully: you cannot stop safely before the line</Option>
+  <Option because="Braking that hard puts you over the line anyway, or someone into your boot. The law lets you go on when you are this close.">Brake as hard as you can: amber always means stop</Option>
+  <Option because="Speeding up to beat the red makes the stop you might need even longer.">Speed up so you are through before it turns red</Option>
 </Choice>
 
-<Choice id="chart-80" skills="stopping-distance" why="On a dry road at about 80 km/h a car needs about 53 m to stop: about 15 m while you react and 38 m while the brakes work (handbook chart, p. 44, in km/h).">
-  You're doing 80 on a dry road and a hazard appears. About how much road do you need to stop?
-  <Option because="That is about what you need at 30, not at 80.">About 12 m</Option>
-  <Option correct because="About 15 m while you react, then about 38 m of braking.">About 53 m</Option>
-  <Option because="That is about what you need at 110.">About 96 m</Option>
+<Choice id="mix-hidden" skills="hidden-hazards thinking-distance" why="Give special attention to children (handbook, p. 14). Thinking distance is the road covered before you brake, and it grows with speed (p. 44).">
+  You drive at 50 past a row of parked cars where children play. If one runs out, you cover the grey part of your stop before your foot even reaches the brake. What makes that part shortest?
+  <Option correct because="Slower, you cover less road in the same reaction time.">Slowing down before you reach the cars</Option>
+  <Option because="Watching hard helps you see sooner, but at 50 the car still covers about 14 m every second you take to react.">Holding 50 and watching the gaps hard</Option>
+  <Option because="A hoot warns, but it does not shorten your stop. Only a lower speed does.">Hooting as you drive past the cars</Option>
 </Choice>
 
-<Choice id="test-sum" skills="stopping-distance" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">
-  Stopping distance is the sum of:
-  <Option correct>Thinking distance and braking distance</Option>
-  <Option because="Following distance is the gap you keep. It is not part of the stop.">Following distance and braking distance</Option>
-  <Option because="Those change the stop, but its two parts are thinking and braking.">Reaction time and speed</Option>
+<Choice id="bigger-part" skills="stopping-distance braking-distance" why="As the vehicle's speed increases, so does the braking distance (handbook, p. 44). The handbook's chart shows it: at the lowest speed 6 m thinking and 6 m braking, at the highest 21 m thinking and 75 m braking.">
+  At highway speed, which part of your stopping distance is the bigger one?
+  <Option correct because="At high speed the brakes need several times the road you cover while reacting.">The braking distance, by far</Option>
+  <Option because="Thinking distance grows with speed, but braking grows much faster.">The thinking distance, by far</Option>
+  <Option because="They are about equal only at low speed. At highway speed braking is far bigger.">They are about the same size</Option>
 </Choice>
 
-Fast, tired, distracted, wet, worn: every one of them makes the stop longer.
+<Choice id="test-new-brakes" skills="stopping-distance thinking-distance" why="Stopping distance is the thinking distance and the braking distance added together; thinking distance is the road covered after the driver decides to brake and before the brakes are pressed (handbook, p. 44).">
+  A driver says: "My brakes are brand new, so I can stop in a few metres." What has he forgotten?
+  <Option correct because="New brakes shorten only the red part. The grey part, before his foot moves, is still there.">The road he covers before he even brakes</Option>
+  <Option because="New brakes do work better. What he forgot is the road covered before they start.">That new brakes take time to wear in</Option>
+  <Option because="Weather matters, but even on a dry road he forgot the part of the stop before braking.">That the road could be wet</Option>
+  <Option because="The handbrake is not the stopping brake. He forgot the road covered while reacting.">That the handbrake works only on two wheels</Option>
+</Choice>
 
-Next in this chapter: the 4-second rule, which keeps that stop in front of you.
+Fast, tired, distracted, wet, worn: every one of them makes the stop longer. Next: the 4-second rule, which keeps that stop in front of you.

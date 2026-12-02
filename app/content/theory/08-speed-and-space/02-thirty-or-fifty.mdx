@@ -9,35 +9,35 @@ sources:
   - law: Traffic Act
     part: "s. 42(3)"
 confirm:
-  - "The figures are the stopping lab's illustration (lesson 8.3's model: 0.75 s to react, brakes at 7 m/s2 on a dry road, 4.5 wet), not the handbook's: from 30 km/h a car stops in about 11 m, from 50 in about 24 m, and from 50 it is still doing about 40 km/h when it has covered 15 m. Wet, from 30 it stops in about 14 m, from 40 in about 22 m."
-  - "The lesson does not quote pedestrian survival rates at 30 and 50 km/h; add them from a checked source (WHO) if wanted."
+  - "The figures are the stopping lab's illustration (lesson 8.3's model: 0.75 s to react, brakes at 7 m/s2 on a dry road, 4.5 wet), not the handbook's: from 30 km/h a car stops in about 11 m, from 50 in about 24 m, and from 50 it is still doing about 40 km/h when it has covered 15 m. They are shown in the lab and named as the lab's in the reading; no scored question asks them."
+  - "The lesson does not quote pedestrian survival rates at 30 and 50 km/h; add them from a checked source (WHO) if wanted."
 ---
 
 <Choice id="hook" predict>
   A child runs out 15 m ahead of you on an estate road in Kayole. Once you are doing 30, once 50. What happens at 50?
-  <Option because="Hold that thought. At 30 you would. Let's try 50.">You stop just in time</Option>
-  <Option because="Hold that thought. Let's see how much speed is left after 15 m.">You hit the child, but only gently</Option>
-  <Option because="Let's see if you are right.">You hit the child at nearly full speed</Option>
+  <Option because="Keep your guess. In the lab below you brake from both speeds, 15 m from the same child.">You stop just in time</Option>
+  <Option because="Keep your guess. In the lab below you brake from both speeds, and see how much speed is left at 15 m.">You hit the child, but only gently</Option>
+  <Option because="Keep your guess. In the lab below you brake from both speeds, and see what is left at 15 m.">You hit the child at nearly full speed</Option>
 </Choice>
 
 <StoppingDistanceLab id="explore" mode="explore" hazardAt={15}>
-  Something stops 15 m ahead. Brake from 30, then from 50, and see where each stop ends.
+  Something stops 15 m ahead. Brake from 30, then from 50, then from one more speed of your choice, and see where each stop ends.
 </StoppingDistanceLab>
 
-<Choice id="at-50" skills="speed-and-pedestrians stopping-distance" why="The faster you go, the more road you cover while you react, and the more road the brakes need (handbook, p. 44). In the lab's model a car needs about 24 m to stop from 50 on a dry road.">
-  On a dry road, about how much road does a car need to stop from 50 km/h?
-  <Option correct because="About 10 m while you react, then about 14 m of braking.">About 24 m</Option>
-  <Option because="That is about what you need from 30.">About 11 m</Option>
-  <Option because="That is far more than 50 needs on a dry road. It is nearer what 80 needs.">About 50 m</Option>
+<Choice id="grew-most" skills="stopping-distance speed-and-pedestrians" why="Thinking distance grows with speed, and as speed increases so does the braking distance (handbook, p. 44). The handbook's chart shows the braking part growing far faster than the thinking part: 6 m and 6 m at the lowest speed, 15 m and 38 m at a higher one.">
+  From 30 to 50, which part of the stop grew the most?
+  <Option correct because="The red part, the brakes' road, grows much faster than the speed.">The red part, while the brakes work</Option>
+  <Option because="The grey part grew too, but only as fast as the speed. The red part grew far more.">The grey part, while you react</Option>
+  <Option because="Both grew, but not by the same amount: braking grew far more.">Both grew by the same amount</Option>
 </Choice>
 
-From 30 you stop in about 11 m. From 50 you need about 24 m, and after 15 m you are **still doing about 40**. Faster means **less time to stop** and a **worse crash** (handbook, pp. 43-44).
+The child 15 m ahead: in the lab, from 30 you stop short of her. From 50 you reach her **still doing about 40**. Faster means **less time to stop** and a **worse crash** (handbook, pp. 43-44).
 
 <StoppingDistanceLab id="wet-15" skills="speed-and-pedestrians stopping-distance" mode="challenge" hazardAt={15} why="On a wet road the braking distance is longer (handbook, p. 44), so close to people you need a low speed to stop in the space you have. People on foot are at great risk from speeding (p. 43).">
   It is raining on a busy estate road. A matatu stops 15 m ahead: it could as easily be a child. Pick a speed you could stop from, then brake.
 </StoppingDistanceLab>
 
-<Sort id="slow-where" skills="speed-and-pedestrians" bins={["Well below 50", "Up to 50, if clear"]} why="Your speed should depend on the legal limit and on the road conditions; people on foot are at great risk (handbook, p. 43). Look out for children and pedestrians (p. 14). 50 km/h is the most allowed in a town (Traffic Act, s. 42(3)).">
+<Sort id="slow-where" skills="speed-and-pedestrians" bins={["Well below 50", "Up to 50, if clear"]} why="Your speed should depend on the legal limit and on the road conditions; people on foot are at great risk (handbook, p. 43). Give special attention to children (p. 14). 50 km/h is the most allowed in a town (Traffic Act, s. 42(3)).">
   Each place is in town, where the limit is 50. How fast?
   <Item bin="Well below 50" because="Children come out of a school gate fast and without looking.">Past a school gate at home time</Item>
   <Item bin="Well below 50" because="People walk in the road on market day, and step out between stalls.">Through a market on market day</Item>
@@ -45,7 +45,7 @@ From 30 you stop in about 11 m. From 50 you need about 24 m, and after 15 m y
   <Item bin="Up to 50, if clear" because="Wide, clear and quiet: the limit may suit it, if nothing changes.">A wide town road with clear pavements and light traffic</Item>
 </Sort>
 
-<TrueFalse id="little-longer" skills="speed-and-pedestrians stopping-distance" answer="false" because="Both parts of the stop grow with speed, and braking grows fastest. From 50 you need more than twice the road you need from 30." why="Thinking distance grows with speed, and as speed increases, so does the braking distance (handbook, p. 44). In the lab's model, about 11 m from 30 and about 24 m from 50.">
+<TrueFalse id="little-longer" skills="speed-and-pedestrians stopping-distance" answer="false" because="Both parts of the stop grow with speed, and braking grows fastest. The stop from 50 is far longer than the stop from 30." why="Thinking distance grows with speed, and as speed increases, so does the braking distance (handbook, p. 44).">
   Driving at 50 instead of 30 makes your stopping distance only a little longer.
 </TrueFalse>
 
@@ -53,7 +53,7 @@ From 30 you stop in about 11 m. From 50 you need about 24 m, and after 15 m y
   A residential street at 30, cars parked along it. Tap the moment you would start to slow down.
 </HazardTap>
 
-<PredictScene id="stage" scene="matatu-stage" skills="speed-and-pedestrians predict-hazards" why="People getting off a matatu often cross in front of it, where you cannot see them. Slow down as you pass (handbook, pp. 14, 43).">
+<PredictScene id="stage" scene="matatu-stage" skills="speed-and-pedestrians pedestrians" why="People getting off a matatu often cross in front of it, where you cannot see them. Slow down as you pass (handbook, pp. 14, 43).">
   A matatu has stopped at a stage on your side and its passengers have got off. You are doing 40. What do you do?
   <Option outcome="slow" correct because="You slowed, so when the man stepped out from in front of it you had room to stop.">Slow right down as you pass it</Option>
   <Option outcome="pass" because="He stepped out from in front of the matatu, and at 40 you had no room to stop.">Pass it at 40: you are under the limit</Option>

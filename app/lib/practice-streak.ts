@@ -2,6 +2,10 @@
  * Days in a row a learner has practised, shared by both trainers. Any grade in
  * either trainer counts as practice for that day.
  *
+ * Streak freezes (as Duolingo's): every 7 days in a row earns one, up to
+ * `MAX_FREEZES`. A missed day is covered by a freeze, used up when the
+ * learner next practises, so a busy day does not wipe a long streak.
+ *
  * Kept under its own localStorage key rather than in a trainer store, so adding
  * it never bumps a store's persist version (which would wipe progress).
  */
@@ -15,7 +19,24 @@ export type PracticeStreak = {
   best: number;
   /** Local calendar day, `YYYY-MM-DD`. */
   lastDay: string;
+  /** Freezes saved up, each covering one missed day. */
+  freezes?: number;
+  /** Freezes the last practice day used (to say so once). */
+  frozen?: number;
 };
+
+/** A freeze is earned every this many days in a row. */
+export const FREEZE_EVERY = 7;
+export const MAX_FREEZES = 2;
+
+/** Whole calendar days from one `YYYY-MM-DD` to another. */
+function daysFrom(from: string, to: string): number {
+  const at = (d: string) => {
+    const [y, m, day] = d.split("-").map(Number) as [number, number, number];
+    return new Date(y, m - 1, day, 12).getTime();
+  };
+  return Math.round((at(to) - at(from)) / 86_400_000);
+}
 
 export function dayKey(time: number): string {
   const d = new Date(time);
@@ -37,8 +58,26 @@ export function recordPracticeDay(
 ): PracticeStreak {
   const today = dayKey(now);
   if (state?.lastDay === today) return state;
-  const days = state?.lastDay === yesterdayKey(now) ? state.days + 1 : 1;
-  return { days, best: Math.max(days, state?.best ?? 0), lastDay: today };
+  let freezes = state?.freezes ?? 0;
+  let frozen = 0;
+  let days = 1;
+  if (state) {
+    const missed = daysFrom(state.lastDay, today) - 1;
+    if (missed === 0) days = state.days + 1;
+    else if (missed > 0 && missed <= freezes) {
+      days = state.days + 1;
+      freezes -= missed;
+      frozen = missed;
+    }
+  }
+  if (days % FREEZE_EVERY === 0) freezes = Math.min(MAX_FREEZES, freezes + 1);
+  return {
+    days,
+    best: Math.max(days, state?.best ?? 0),
+    lastDay: today,
+    freezes,
+    frozen,
+  };
 }
 
 /**
@@ -48,15 +87,33 @@ export function recordPracticeDay(
 export function liveStreak(
   state: PracticeStreak | null,
   now = Date.now(),
-): { days: number; practisedToday: boolean } {
-  if (!state) return { days: 0, practisedToday: false };
+): {
+  days: number;
+  practisedToday: boolean;
+  /** Freezes saved up. */
+  freezes: number;
+  /** Freezes practising today would use (days missed since). */
+  frozenDays: number;
+} {
+  if (!state)
+    return { days: 0, practisedToday: false, freezes: 0, frozenDays: 0 };
+  const freezes = state.freezes ?? 0;
   if (state.lastDay === dayKey(now)) {
-    return { days: state.days, practisedToday: true };
+    return { days: state.days, practisedToday: true, freezes, frozenDays: 0 };
   }
   if (state.lastDay === yesterdayKey(now)) {
-    return { days: state.days, practisedToday: false };
+    return { days: state.days, practisedToday: false, freezes, frozenDays: 0 };
   }
-  return { days: 0, practisedToday: false };
+  const missed = daysFrom(state.lastDay, dayKey(now)) - 1;
+  if (missed > 0 && missed <= freezes) {
+    return {
+      days: state.days,
+      practisedToday: false,
+      freezes,
+      frozenDays: missed,
+    };
+  }
+  return { days: 0, practisedToday: false, freezes, frozenDays: 0 };
 }
 
 export function parseStreak(raw: string | null): PracticeStreak | null {
@@ -66,7 +123,13 @@ export function parseStreak(raw: string | null): PracticeStreak | null {
     if (typeof v.days !== "number" || typeof v.lastDay !== "string") {
       return null;
     }
-    return { days: v.days, best: v.best ?? v.days, lastDay: v.lastDay };
+    return {
+      days: v.days,
+      best: v.best ?? v.days,
+      lastDay: v.lastDay,
+      freezes: typeof v.freezes === "number" ? v.freezes : 0,
+      frozen: typeof v.frozen === "number" ? v.frozen : 0,
+    };
   } catch {
     return null;
   }

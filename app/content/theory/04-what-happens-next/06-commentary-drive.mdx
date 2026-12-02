@@ -2,19 +2,27 @@
 objective: "Talk through a drive in three parts (I see, it might, so I) to find hazards early and plan for each one."
 minutes: 6
 sources:
+  - handbook: 4
+    pages: "14"
   - handbook: 9
     pages: "39"
+  - handbook: 9
+    pages: "42"
   - handbook: 12
     pages: "49"
+  - law: Traffic Signs Rules
+    part: "r. 11"
+  - law: Traffic Signs Rules
+    part: "r. 21"
   - url: "https://researchcommons.waikato.ac.nz/bitstream/handle/10289/3926/Isler%20et%20al%20Road%20commentary.pdf;sequence=2"
     title: "Isler et al.: road commentary training for young drivers (University of Waikato)"
 ---
 
 <PredictScene id="hook" scene="wn-trading-centre" predict>
   A trading centre at 30. A pickup is parked on your side, then a matatu at its stage. A boda boda waits at the side road on the right. What happens next?
-  <Option because="The child stepped out between the pickup and the matatu, from a gap you could hardly see into.">A child steps out between the pickup and the matatu</Option>
-  <Option because="It might, and it was worth watching. This time the hazard came from the gap on your left.">The boda boda pulls out of the side road</Option>
-  <Option because="It might, later. This time the danger came from the gap behind it.">The matatu pulls away from the stage</Option>
+  <Option because="A child stepped out between the pickup and the matatu, from a gap you could hardly see into.">A child steps out between the pickup and the matatu</Option>
+  <Option because="The boda stayed at the side road. A child stepped out between the pickup and the matatu.">The boda boda pulls out of the side road</Option>
+  <Option because="The matatu stayed at the stage. A child stepped out between it and the pickup.">The matatu pulls away from the stage</Option>
 </PredictScene>
 
 **Commentary** is saying out loud what you see as you drive, in three parts: **I see** (the clue), **it might** (what could happen), **so I** (what you will do). It trains your eyes to find hazards early.
@@ -26,8 +34,8 @@ sources:
   <Step because="Last, what you will do about it.">So I slow down and cover the brake.</Step>
 </Order>
 
-<HazardTap id="tap-centre" scene="wn-trading-centre" skills="commentary predict-hazards" why="Keep your eyes moving, and watch for pedestrians, children above all (handbook, p. 14). The gap between two parked vehicles is where a child appears.">
-  Say your commentary out loud as it plays. Tap the moment you would start to slow down.
+<HazardTap id="tap-centre" scene="wn-trading-centre-boda" skills="commentary motorcyclists" why="Keep your eyes moving, and watch for motorcyclists (handbook, p. 14). Anything waiting at the mouth of a side road may pull out (p. 49).">
+  A trading centre at 30, a boda boda waiting at a side road. Say your commentary out loud as it plays. Tap the moment you would start to slow down.
 </HazardTap>
 
 <Sort id="which-part" skills="commentary" bins={["I see", "It might", "So I"]} why="A good driver tries to predict a potential hazard, and is ready to change speed at the last moment (handbook, p. 39).">
@@ -39,18 +47,18 @@ sources:
   <Item bin="So I" because="Another plan, for the cows.">Slow right down and give them room</Item>
 </Sort>
 
-<PredictScene id="boda-might" scene="boda-pulls-out" skills="commentary predict-hazards" why="Anything waiting at the mouth of a side road may pull out; anticipate it (handbook, p. 49).">
-  Finish the commentary. "I see a boda boda waiting at the side road on the right. It might..."
-  <Option correct because="It was waiting for a gap, and took the one in front of you.">pull out across into my lane</Option>
-  <Option because="A boda facing out of a side road is about to come out, not turn round.">turn round and go back up the side road</Option>
-  <Option because="Bodas rarely wait for an empty road. It saw a gap.">wait until the road is empty</Option>
-</PredictScene>
+<Choice id="lorry-might" skills="commentary hidden-hazards" why="Take special care with children and watch for people stepping out around stopped vehicles (handbook, p. 14).">
+  Finish the commentary. "I see a lorry parked across the road, with people beside it. Someone might..."
+  <Option correct because="A big vehicle hides whoever is about to cross from beyond it.">step out from beyond it, where I can't see</Option>
+  <Option because="A parked lorry with nobody in the cab is not about to move. The people around it are.">pull the lorry out in front of me</Option>
+  <Option because="People beside a parked vehicle are the ones who cross. Expect it.">stay on the pavement and wait for me to pass first</Option>
+</Choice>
 
 <Choice id="so-i" skills="commentary" why="Be prepared to alter your speed even at the very last moment; cyclists, pedestrians and other vehicles can be unpredictable (handbook, p. 39).">
   "I see a man sitting in the driver's seat of a parked car. His door might open. So I..."
   <Option correct because="Room and a lower speed give you time if the door opens.">slow down and leave room for the door</Option>
   <Option because="The horn tells him you are there; it does not stop the door. Room and speed do.">hoot and keep my speed</Option>
-  <Option because="Getting past fast means passing close at speed: the worst moment for the door to open.">speed up to get past before he moves</Option>
+  <Option because="Getting past fast means passing close at speed: the worst moment for the door to open.">speed up a little, to get past before he has time to open it</Option>
 </Choice>
 
 <Order id="cows-commentary" skills="commentary other-road-users" why="Take special care with animals and other non-motorised road users (handbook, p. 14).">
@@ -60,18 +68,28 @@ sources:
   <Step because="Then your plan.">So I ease off, and get ready to stop.</Step>
 </Order>
 
-<HazardTap id="tap-runner" scene="wn-crosses-to-matatu" skills="commentary pedestrians" why="Watch other road users, in particular pedestrians (handbook, p. 14). Someone looking at a matatu across the road may run for it.">
-  Say your commentary out loud as it plays. Tap the moment you would start to slow down.
-</HazardTap>
+<Choice id="mix-amber" skills="amber-too-close commentary" why="Amber means stop at the line, unless it first shows when you are so close that you cannot stop safely (Traffic Signs Rules, r. 11(d)). Test tip: the handbook prints only 'AMBER means STOP at the line' (p. 42).">
+  "I see the light turn amber just as I reach the line, far too close to stop safely. So I..."
+  <Option correct because="Too close to stop when amber first shows: the law lets you go on, with care.">carry on through, with care</Option>
+  <Option because="Braking hard at the line stops you in the junction, or puts the car behind into your boot.">brake as hard as I can, and stop wherever the car comes to rest</Option>
+  <Option because="Speeding up to beat red is never the plan. Too close to stop, you go on at your speed.">speed up, to get through before it turns red</Option>
+</Choice>
 
-<TrueFalse id="mix-mirror" skills="blind-spot motorcyclists" answer="false" because="A boda can sit beside your back door, where no mirror shows it. Look over your shoulder too." why="The blind spot is the area the driver cannot directly observe; check it when motorcyclists are close (handbook, pp. 31 to 32).">
-  Before turning left in a queue, your left door mirror shows you any boda boda beside you.
-</TrueFalse>
+<Choice id="mix-zebra" skills="pedestrian-crossing commentary" why="At a zebra crossing every vehicle gives way to anyone crossing (Traffic Signs Rules, r. 21). A good driver tries to predict a potential hazard (handbook, p. 39).">
+  "I see two women waiting at the edge of a zebra crossing. One might step onto it. So I..."
+  <Option correct because="Ready to stop, you can give way the moment she steps on.">slow down, ready to stop</Option>
+  <Option because="She has the right of way the moment she is on the crossing. Get there first and you take it from her.">keep my speed, to be past before they step out</Option>
+  <Option because="The horn does not take the crossing from them. Slow down instead.">hoot so that they wait</Option>
+</Choice>
 
-<PredictScene id="test-scene" scene="wn-child-behind-matatu" skills="pedestrians hidden-hazards" why="Take special care with children, and watch for passengers getting off a stopped vehicle (handbook, p. 14).">
-  A matatu has stopped across the road, and its passengers are getting off. What should you do?
-  <Option outcome="slow" correct because="You slowed and stopped short of the child who ran out from behind it.">Slow down and be ready to stop</Option>
-  <Option outcome="keep" because="A child ran out from behind the matatu. She froze a step from your car.">Keep your speed: it is on the other side of the road</Option>
+<ExaminerAsks id="name-care" skills="pedestrians" answer="Children, elderly people and persons with disabilities; and non-motorised road users such as cyclists, handcarts, donkey carts and wheelchairs." why="Take special care with vulnerable and non-motorised road users (handbook, p. 14).">
+  The examiner asks: which road users need special care?
+</ExaminerAsks>
+
+<PredictScene id="test-scene" scene="wn-school-run" skills="pedestrians hidden-hazards" why="Take special care with children, and watch for people stepping out from between parked vehicles (handbook, p. 14).">
+  You drive past a school at home time, at 30. Cars are parked along your side. What should you do?
+  <Option outcome="slow" correct because="You slowed, and stopped short of the boy who ran out between the parked cars.">Slow down and be ready to stop</Option>
+  <Option outcome="keep" because="A boy ran out between the parked cars. He stopped a step from your car.">Keep your speed: nobody is in the road</Option>
 </PredictScene>
 
 I see, it might, so I. Say it on every drive, and your eyes start doing it alone. Next: the chapter's road test.

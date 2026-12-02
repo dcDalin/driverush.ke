@@ -4,72 +4,71 @@ minutes: 5
 sources:
   - handbook: 2
     pages: "8"
+  - handbook: 3
+    pages: "10-12"
   - handbook: 21
-    pages: "72-79"
+    pages: "74-78"
   - law: Traffic Signs Rules
     part: "Sch. Class A"
   - law: Traffic Signs Rules
-    part: "r. 5"
-confirm:
-  - "The colours of direction signs (green for main roads, white with a blue edge for local roads, brown for tourist places and services) are read from the handbook's pictures on p. 79, not stated in its words. Check against the Ministry of Roads signs manual before teaching it as a rule."
-  - "The chart has no information or guidance signs, so this lesson describes them in words. Pictures of them are needed."
-  - "The colours of the no-through-road and priority-over-oncoming-traffic rectangles are not given in the handbook's words (p. 78 has captions only), so the lesson leaves their colour out."
+    part: "r. 19"
 ---
 
 <Choice id="hook" predict>
-  At a junction near Thika there are two signs. A big green rectangle: Nakuru to the right, Nairobi to the left. And a NO ENTRY sign with a small white plate under it: 06:00 to 09:00. Which one is an order?
-  <Option because="The green rectangle only tells you where the roads go. You choose your road.">The green rectangle</Option>
-  <Option because="Yes. NO ENTRY is the order, and the plate under it is part of it: it says when. Before 06:00 and after 09:00, the order does not apply.">The NO ENTRY sign, with its plate</Option>
-  <Option because="One of them is an order: the NO ENTRY sign, and the plate under it says when it applies.">Neither: both just give information</Option>
+  <SignArt slug="no-entry" label="No entry" size="stimulus" />
+  This sign stands at the mouth of a short cut in Thika. A small plate under it reads 06:00 to 09:00. It is 07:30. What do you do?
+  <Option because="At 07:30 the order is on: the plate says when, and this is when. The whole street was coming towards you.">Take the short cut: a plate is only information</Option>
+  <Option because="You kept out while the order ran. After 09:00 the same street is open to you.">Stay on the main road</Option>
+  <Option because="At 07:30 the order is on, whoever is watching. The whole street was coming towards you.">Take it, if no officer is at the corner</Option>
 </Choice>
-
-<Reveal id="kinds">
-  Rectangles do different jobs. Turn each one over.
-  <Card title="Green, town names">Directions on main roads: Nakuru, Thika A2, Kiambu C63, with arrows.</Card>
-  <Card title="White, blue edge">Directions on local roads, to a place nearby.</Card>
-  <Card title="Brown">Tourist places and services: a camp, a hospital, fuel, food.</Card>
-  <Card title="A small plate under a sign">Says when, how far, or for which vehicles the order above it applies.</Card>
-</Reveal>
-
-A **rectangle** informs or guides: where roads go, what is ahead, a service nearby. You choose what to do with it.
 
 A **small plate under an order** is part of that order. It says when it applies, over what distance, or to which vehicles.
 
-<Choice id="no-through" skills="information-signs" why="A rectangle with a white T and a red bar across its top means no through road ahead (handbook, p. 78).">
-  A rectangular sign shows a white T with a red bar across the top of it. What does it tell you?
-  <Option correct>The road ahead has no way through</Option>
-  <Option because="A junction ahead is warned of on a triangle. The red bar on this T says the road ahead is closed off at its end.">A T-junction ahead: turn left or right</Option>
-  <Option because="A hospital sign is brown with a white H. This is a T with a red bar.">A hospital ahead</Option>
-</Choice>
+A **rectangle** on its own informs or guides: where roads go, what is ahead, a service nearby. You choose what to do with it.
 
-<Choice id="narrow-bridge" skills="information-signs regulatory-signs" columns why="A red-ringed sign with arrows says you must not go on unless you can do so without danger or inconvenience to oncoming traffic (Traffic Signs Rules, Sch., P28). The rectangle with a big white arrow and a small red one is its opposite: oncoming vehicles must give way to you (handbook, p. 78).">
-  You come to a narrow bridge on a murram road. Which sign means you must let oncoming traffic go first?
-  <Option correct><SignArt slug="priority-for-on-coming-traffic" label="Priority for oncoming traffic" /></Option>
-  <Option because="That is the opposite sign: oncoming vehicles must give way to you. And a rectangle informs: here, that you have the priority.">A rectangle with a big white arrow up and a small red arrow down</Option>
-</Choice>
-
-<Choice id="plate-time" skills="information-signs regulatory-signs" why="A no-parking order may be limited to a period of time by a rectangular plate under it (Traffic Signs Rules, r. 5(2) and Sch., P32; handbook, p. 74).">
-  This sign has a small plate under it: 08:00 to 16:00. <SignArt slug="parking-prohibited" label="No parking" size="sm" /> It is 18:00. May you park here?
+<Choice id="plate-time" skills="information-signs regulatory-signs" why="A no-parking order may be limited to a period of time by a rectangular plate under it (Traffic Signs Rules, Sch., P32; handbook, p. 74).">
+  <SignArt slug="parking-prohibited" label="No parking" size="stimulus" />
+  This sign has a small plate under it: 08:00 to 16:00. It is 18:00. May you park here?
   <Option correct>Yes: the ban runs only from 08:00 to 16:00</Option>
   <Option because="The plate is part of the order: it says the ban runs only from 08:00 to 16:00.">No: a no-parking sign bans parking at all hours</Option>
   <Option because="It is the other way round: the ban is only during those hours.">No: you may park only from 08:00 to 16:00</Option>
 </Choice>
 
 <Choice id="plate-distance" skills="information-signs" why="A plate showing a distance tells you how far the order above it applies (handbook, p. 74).">
-  Under a 50 km/h limit sign hangs a plate: 0-5km. What does it tell you?
+  <SignArt slug="speed-limit" label="A 50 speed limit" size="stimulus" />
+  Under this sign hangs a plate: 0-5km. What does it tell you?
   <Option correct>The 50 limit runs for the next 5 km</Option>
-  <Option because="The plate says how far the limit applies, not where it starts.">The 50 limit starts 5 km from here</Option>
+  <Option because="The plate says how far the limit applies, starting here.">The 50 limit starts 5 km further on</Option>
   <Option because="The plate is about the limit above it, not about a town.">The next town is 5 km away</Option>
 </Choice>
 
-<Sort id="colours" skills="information-signs" bins={["Main road", "Local road", "Tourist or service"]} why="The handbook pictures its direction signs: green on main roads, white with a blue edge on local roads, brown for tourist places and services such as a hospital, fuel or food (handbook, p. 79).">
-  Which kind of sign is it? Sort each one.
-  <Item bin="Main road" because="Green, with a road number: a main road's direction sign.">Green: Thika A2, with an arrow</Item>
-  <Item bin="Local road" because="White with a blue edge: a local road's direction sign.">White with a blue edge: a nearby estate, with an arrow</Item>
-  <Item bin="Tourist or service" because="Brown: a tourist place.">Brown: a tent and the name of a camp</Item>
-  <Item bin="Tourist or service" because="Brown with a white H: a service, here a hospital.">Brown: a white H</Item>
-  <Item bin="Main road" because="Green, pointing the way to a town: a main road sign.">Green, shaped like an arrow: Turbo</Item>
-</Sort>
+<Choice id="no-through-end" skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
+  You turn into a road marked as a no through road. What will you find at its end?
+  <Option correct>No way on: you turn round and come back</Option>
+  <Option because="A junction ahead is warned of on a triangle. No through road means there is no way on at the far end.">A T-junction where you turn left or right</Option>
+  <Option because="You may drive in. It is only that there is no way out at the far end.">A closed road: you may not drive in at all</Option>
+</Choice>
+
+<Choice id="narrow-bridge-wait" skills="regulatory-signs" why="Priority for oncoming traffic: drivers must not go on unless they can do so without danger or inconvenience to any oncoming traffic (Traffic Signs Rules, Sch., P28).">
+  <SignArt slug="priority-for-on-coming-traffic" label="Priority for oncoming traffic" size="stimulus" />
+  This sign stands before a narrow bridge on a murram road. A pickup is coming the other way. What do you do?
+  <Option correct>Wait, and let the pickup cross first</Option>
+  <Option because="Being first counts for nothing here. The sign gives the oncoming traffic priority.">Cross first: you reached the bridge first</Option>
+  <Option because="The bridge is too narrow for two. Wait until the pickup is off it.">Cross together, keeping well left</Option>
+</Choice>
+
+<JunctionScene id="mix-stop-boda" sign="stop" boda skills="stop-sign safe-gap" why="At a STOP sign you stop, look right, left and right again, and go only if the road is clear (handbook, p. 12). A boda boda can hide behind a bigger vehicle until it is close.">
+  You follow a sign for Kiambu down a side road. At its end is a STOP sign. A matatu is far off on your right. What do you do?
+  <Option outcome="roll" because="A boda boda was hidden behind the matatu. Rolling on, you met it in the junction.">Roll on slowly: the matatu is far away</Option>
+  <Option outcome="stop" correct because="You stopped, looked right, left and right again, let the hidden boda boda pass, and then went.">Stop at the line, look, then go</Option>
+</JunctionScene>
+
+<Choice id="mix-kerb-hospital" skills="yellow-kerb" why="A yellow kerb line means no stopping, except while traffic holds you, to let someone get in or out, or to load or unload (Traffic Signs Rules, r. 19). Test tip: on the model town board, the answer is no overlapping, no parking, no waiting, no stopping (handbook, p. 10).">
+  A rectangle points you to the hospital. Outside its gate the kerb is painted yellow. You are bringing your grandmother. May you stop there?
+  <Option correct>Yes, while she gets out</Option>
+  <Option because="The law lets you stop beside it to let someone in or out. Not to park, and not to wait.">No: you may not stop beside it at all</Option>
+  <Option because="Waiting is not allowed. Let her out, then park somewhere else.">Yes, and wait there until she is done</Option>
+</Choice>
 
 <Choice id="mix-red-blue" skills="mandatory-vs-prohibitory" columns why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73).">
   Which of these is an order to do something, not an order not to?
@@ -77,10 +76,6 @@ A **small plate under an order** is part of that order. It says when it applies,
   <Option because="A red ring forbids: no right turn."><SignArt slug="no-right-turn" label="Red ring, right turn crossed out" /></Option>
   <Option because="A red ring forbids: no parking."><SignArt slug="parking-prohibited" label="No parking" /></Option>
 </Choice>
-
-<TrueFalse id="mix-shape" skills="sign-shapes" answer="false" because="A circle gives an order. Information comes on a rectangle." why="Triangle: warning. Circle: giving an order. Rectangle: informing (handbook, p. 8).">
-  A round sign is most likely to give you information.
-</TrueFalse>
 
 <Choice id="test-rectangle" skills="information-signs sign-shapes" why="Rectangle: informing (handbook, p. 8).">
   A rectangular sign is usually used to:

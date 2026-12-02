@@ -40,4 +40,19 @@ describe("the stopping-distance model", () => {
     expect(safe).not.toBeNull();
     expect(safe).toBeLessThan(80);
   });
+
+  it("stretches only the thinking part for a slower driver", () => {
+    const alert = stoppingDistance(50, "dry", "good", "alert");
+    for (const state of ["drinks", "tired", "phone"] as const) {
+      const slow = stoppingDistance(50, "dry", "good", state);
+      expect(slow.thinking).toBeGreaterThan(alert.thinking);
+      expect(slow.braking).toBeCloseTo(alert.braking);
+    }
+    // A 2 s glance at 50 km/h: about 28 m more before braking starts.
+    expect(
+      Math.round(
+        stoppingDistance(50, "dry", "good", "phone").thinking - alert.thinking,
+      ),
+    ).toBe(28);
+  });
 });

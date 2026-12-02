@@ -1,11 +1,15 @@
 ---
-objective: Know how the driving test runs today, and answer the examiner's quick-fire questions from the whole course out loud.
-minutes: 8
+objective: Know how the driving test runs today, what to bring, and answer the examiner's quick-fire questions out loud.
+minutes: 7
 sources:
-  - handbook: 21
-    pages: "71"
   - law: Traffic Act
     part: "s. 39"
+  - law: Traffic Act
+    part: "s. 36"
+  - law: Traffic Rules
+    part: "r. 12"
+  - law: Traffic Act
+    part: "s. 42"
   - url: https://new.kenyalaw.org/akn/ke/act/ln/2020/28/eng@2022-12-31
     title: "Traffic (Driving Schools, Driving Instructors and Driving Licences) Rules, LN 28/2020"
   - url: https://www.kenyans.co.ke/news/114795-how-pass-ntsa-driving-test-kenya-model-town-board-highway-code-explained
@@ -13,32 +17,27 @@ sources:
   - url: https://www.businessdailyafrica.com/bd/economy/drivers-to-sit-written-test-in-ntsa-changes-2273620
     title: "Business Daily, Drivers to sit written test in NTSA changes (2019)"
   - handbook: 2
-    pages: "7-8"
-  - handbook: 3
-    pages: "10-13"
-  - handbook: 5
-    pages: "21-23"
+    pages: "8"
+  - handbook: 7
+    pages: "31"
+  - handbook: 18
+    pages: "61-63"
   - law: Traffic Act
     part: "s. 2"
   - law: Traffic Act
-    part: "s. 36"
-  - law: Traffic Act
-    part: "s. 42"
-  - law: Traffic Rules
-    part: "r. 73"
+    part: "s. 53"
   - law: Traffic Signs Rules
-    part: "r. 2"
+    part: "r. 11"
 confirm:
-  - "The six main controls: schools teach slightly different lists (some name the mirrors, some the handbrake). The answer here gives the handbook's pedals, lever and wheel and says so; check against two Kenyan schools' notes."
-  - "Carriageway is not defined in the Traffic Act. The answer uses how the Traffic Signs Rules use the word (lines placed 'on the carriageway of a road', r. 2)."
-  - "Fees (test KSh 1,000, 1,050 on eCitizen; smart licence KSh 3,000, 3,050 on eCitizen; interim licence 6 months) are from LN 28/2020 and NTSA as of 2026-12. Recheck before launch."
+  - "Fees (test KSh 1,000, 1,050 on eCitizen; smart licence KSh 3,000, 3,050 on eCitizen; PDL KSh 600, 650 on eCitizen) are from LN 28/2020 and NTSA as of 2026-12. Taught unscored only; recheck before launch."
+  - "LN 28/2020's 80% pass mark and its 21-day wait before a retest are in suspended rules: not taught until NTSA's current practice is confirmed."
 ---
 
 <Choice id="hook" predict>
-  It is 7:30. Your test is at 8. What comes first?
-  <Option because="The road drive comes last, once you have passed the questions and the yard.">The drive on the road</Option>
-  <Option because="Yes. Today the test opens with the examiner's questions and the model town board. Then the yard, then the road.">The examiner's questions, with the model town board</Option>
-  <Option because="A written test is planned, but not yet in use. Today the questions are asked out loud.">A written multiple-choice test on a computer</Option>
+  Your test is at 8. All week you practised the yard: reversing, parking, the hill start. You never practised answering questions out loud. What happens at 8?
+  <Option because="The test opens with the examiner's questions and a toy car on the model town board. You meet the part you skipped first, before you touch a car.">You drive the yard first, the part you practised</Option>
+  <Option because="That is what happened. The questions and the board come first, and a learner who freezes there may never reach the yard.">The examiner's questions come first, out loud</Option>
+  <Option because="A written test is planned, but not in use. Today the questions are asked out loud, and they come first.">You sit a written test on a computer</Option>
 </Choice>
 
 <Order id="parts" skills="test-day" why="Today's Class B test is an oral examination with the model town board, then the yard, then the road (LN 28/2020; Kenyans.co.ke, 2025). By law it covers the rules of the road, signs and the Highway Code (Traffic Act, s. 39(2)).">
@@ -50,62 +49,49 @@ confirm:
 
 Today the test opens **out loud**: Highway Code and sign questions, and a car moved on the **model town board**. Then the yard, then the road. The 2020 Rules' written test is not in use yet, so practise your answers aloud.
 
-<Choice id="fee" skills="test-day" why="The driving test costs KSh 1,000 (KSh 1,050 on eCitizen). The smart licence is KSh 3,000 (KSh 3,050), and a PDL KSh 600 (KSh 650) (Driving Licences Rules 2020).">
-  How much is the driving test fee?
-  <Option correct because="KSh 1,000, or KSh 1,050 paid on eCitizen.">KSh 1,000 (KSh 1,050 on eCitizen)</Option>
-  <Option because="KSh 3,000 is the smart licence, after you pass.">KSh 3,000</Option>
-  <Option because="KSh 600 is the PDL.">KSh 600</Option>
+<Choice id="fee" predict>
+  Guess: how much does the driving test itself cost?
+  <Option because="KSh 3,000 is the smart licence you pay for after you pass. The test is KSh 1,000, or KSh 1,050 on eCitizen.">KSh 3,000</Option>
+  <Option because="Close: KSh 1,000, or KSh 1,050 paid on eCitizen. The PDL was KSh 600, and the smart licence after you pass is KSh 3,000.">KSh 1,000</Option>
+  <Option because="KSh 600 is the PDL. The test is KSh 1,000, or KSh 1,050 on eCitizen.">KSh 600</Option>
+</Choice>
+
+<Choice id="bring" skills="documents l-plates" why="Carry your driving licence or provisional licence and produce it on demand (Traffic Act, s. 36(1)). A learner's car shows L plates on the front and rear (Traffic Rules, r. 12(1)(b)).">
+  Test morning. You drive your school's car to the testing ground with your instructor beside you. What must be with you?
+  <Option correct because="You are still a learner: the PDL in your pocket, the plates on the car.">Your PDL, and L plates front and rear</Option>
+  <Option because="An ID shows who you are, not that you may drive. A learner on the road carries the PDL, and the car shows L plates.">Your national ID; the school brings the rest</Option>
+  <Option because="Your instructor's licence lets him supervise; it does not stand in for yours. Carry your PDL, and show L plates.">Nothing: your instructor's licence covers you</Option>
+</Choice>
+
+<Choice id="mix-move-off" skills="blind-spot test-day" why="Motorcyclists and cyclists push forward past slowing vehicles; use all the mirrors to find them, and checking the blind spot is extremely important (handbook, p. 31).">
+  In the yard the examiner says, "Move off when ready." A boda boda is parked behind you, its rider on it. What does the examiner want to see before you pull out?
+  <Option correct because="Mirrors first, then a look over your shoulder: the boda may already be moving into the space the mirrors miss.">Mirrors, then a look over your shoulder</Option>
+  <Option because="An indicator tells others what you plan. It does not tell you whether the boda is already coming.">Your indicator on, then pull out at once</Option>
+  <Option because="The mirrors miss the blind spot beside the car, which is where a boda pulling out would be.">A quick look in the rear-view mirror only</Option>
+</Choice>
+
+<Choice id="mix-town-speed" skills="speed-limits test-day" why="The speed limit is 50 km/h within any trading centre, township, municipality or city, unless a sign says otherwise (Traffic Act, s. 42(3)).">
+  On the road part, the examiner takes you through a trading centre with no speed sign. What is the most you may do?
+  <Option correct because="50 km/h in any town or trading centre, sign or no sign.">50 km/h</Option>
+  <Option because="80 km/h is the limit for PSVs and commercial vehicles on the open road, not a car in a trading centre.">80 km/h</Option>
+  <Option because="Without a sign, the law still sets 50 km/h in any trading centre.">Whatever the last sign said</Option>
 </Choice>
 
 <Choice id="after-pass" skills="test-day" why="After passing, you get an interim licence valid for 6 months while the 3-year smart licence is made (Driving Licences Rules 2020).">
-  You pass. What lets you drive straight away?
+  After you pass the driving test, you may drive at once on:
   <Option correct because="It covers you until the smart licence is ready.">An interim licence, valid for 6 months</Option>
-  <Option because="You need not wait. The interim licence covers you meanwhile.">Nothing: you wait for the smart card</Option>
+  <Option because="You need not wait: the interim licence covers you meanwhile.">Nothing until the smart card comes</Option>
   <Option because="The PDL is for learners. You have passed.">Your PDL, renewed</Option>
 </Choice>
+
+Now the questions themselves. Say each answer **out loud** before you turn the card, as you will to the examiner.
 
 <ExaminerAsks id="ask-road" skills="definitions oral-practice" answer="Any public road, and any other road or way, car park, footpath or bridle path that vehicles can use and the public can reach." why="'Road' means any public road, and includes any other road or way, wharf, car park, footpath or bridle path on which vehicles can travel and to which the public has access (Traffic Act, s. 2).">
   What is a road?
 </ExaminerAsks>
 
-<ExaminerAsks id="ask-carriageway" skills="definitions oral-practice" answer="The part of the road that vehicles drive on, where the lines are painted. A single carriageway is a two-way road with a yellow line down the middle; a dual carriageway has a central reserve between its two directions." why="Lines are placed 'on the carriageway of a road' (Traffic Signs Rules, r. 2). A two-way road is a single carriageway; the central reserve separates the one-way sides (handbook, p. 10). Test tip: the handbook heads its one-way road 'Dual Carriage Way'.">
-  What is a carriageway? And a dual carriageway?
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-controls" skills="oral-practice" answer="The steering wheel, the accelerator, the brake pedal, the clutch, the gear lever and the handbrake. Some schools also count the mirrors." why="The handbook names the steering wheel, gear lever, handbrake, brake pedal, accelerator and clutch among the car's controls, with the mirrors and indicators (handbook, pp. 21 to 22).">
-  Name the six main controls of a car.
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-documents" skills="documents oral-practice" answer="My driving licence, or my PDL, to show a police officer when asked. And before I drive, the car must be registered and insured." why="Carry your driving licence and produce it on demand (Traffic Act, s. 36). Make sure the vehicle is roadworthy, correctly registered and insured (handbook, p. 30).">
-  What documents must you carry when you drive?
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-no-overtake" skills="oral-practice" answer="On a bend, at a junction, on the brow of a hill or a hump-backed bridge, anywhere I cannot see far enough ahead, over a continuous line, and on a roundabout." why="No overtaking when rounding a corner, where roads meet or fork, over the brow of a hill or a hump-backed bridge, or where you cannot see far enough ahead (Traffic Rules, r. 73(5)). No overtaking over a continuous line, or on a roundabout (handbook, pp. 10 to 11).">
-  When must you not overtake?
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-shapes" skills="oral-practice" answer="A triangle warns. A circle gives an order. A rectangle informs." why="Triangle: warning. Circle: giving an order. Rectangle: informing (handbook, p. 8).">
+<ExaminerAsks id="ask-shapes" skills="sign-shapes oral-practice" answer="A triangle warns. A circle gives an order. A rectangle informs." why="Triangle: warning. Circle: giving an order. Rectangle: informing (handbook, p. 8).">
   What do the three sign shapes mean?
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-codes" skills="four-lane-options oral-practice" answer="2.1.2.4 on a four-lane road, and 2.1.5 on a three-lane road: the number of ways out of each lane, from lane 1 outside to the inside lane." why="Four lanes: lane 1 has 2 options, lane 2 has 1, lane 3 has 2, lane 4 has 4. Three lanes: 2, 1 and 5 (handbook, p. 13).">
-  What are the lane codes on the model town board?
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-stop" skills="stop-sign oral-practice" answer="Stop at the line, every time. Look right, left and right again, and go only when the road is clear." why="At a STOP sign, stop, look right, left and right again, and go only if the road is clear (handbook, p. 12).">
-  What do you do at a STOP sign?
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-town-speed" skills="oral-practice" answer="50 km/h in any town, trading centre or city, unless a sign says lower." why="The speed limit is 50 km/h within any trading centre, township, municipality or city (Traffic Act, s. 42(3)).">
-  What is the speed limit in a town?
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-give-way" skills="oral-practice" answer="Police cars, fire engines and ambulances with sirens or flashing lights, the presidential motorcade, and anyone a police officer or marshal tells me to give way to." why="Give right of way to police vehicles, emergency vehicles sounding a siren or flashing lights, the presidential motorcade, and anyone a police officer or traffic marshal directs (handbook, p. 8).">
-  Which vehicles must you give way to?
-</ExaminerAsks>
-
-<ExaminerAsks id="ask-horn" skills="oral-practice" answer="Only while moving, to warn others I am there. Never when stopped, never in anger, and never where there is a No Hooting sign or near hospitals and schools." why="Use the horn only while moving, to warn others of your presence; not when stationary, not aggressively, and not at No Hooting signs, hospitals or schools (handbook, p. 7).">
-  When may you use the horn?
 </ExaminerAsks>
 
 <ExaminerAsks id="ask-amber" skills="amber-light oral-practice" answer="Stop at the line, unless I am so close when it comes on that I cannot stop safely." why="Amber alone means stop at the line, unless you are so close when it first shows that you cannot stop safely (Traffic Signs Rules, r. 11(d)). Test tip: the handbook prints only 'stop at the line' (p. 42).">
@@ -120,4 +106,4 @@ Today the test opens **out loud**: Highway Code and sign questions, and a car mo
   What number do you call after a crash?
 </ExaminerAsks>
 
-Say it out loud until it comes without thinking. That is the course. Next: this chapter's road test, then a full mock test.
+Say it out loud until it comes without thinking. That is the course. Next: this chapter's road test, then Review, which brings back what you missed.

@@ -5,7 +5,7 @@ sources:
   - handbook: 2
     pages: "7"
   - handbook: 4
-    pages: "17"
+    pages: "14-17"
   - handbook: 20
     pages: "68-69"
   - law: Traffic Act
@@ -22,35 +22,31 @@ confirm:
   <Option outcome="close" because="He braked again and stopped dead, and you stopped about 1 m from his bumper. Your temper chose your gap.">Close right up behind him to show him</Option>
 </PredictScene>
 
-**Road rage** is anger at another road user, turned into driving. The handbook's rule: be courteous, and if provoked, do not retaliate. Never use the horn aggressively, even when they are at fault (handbook, pp. 7, 17).
+**Road rage** is anger at another road user, turned into driving. Answering him with your car or your horn only adds a second angry driver to the road: be courteous, and if provoked, do not retaliate, even when he is in the wrong (handbook, pp. 7, 17).
 
-<Sort id="let-go" skills="road-rage" bins={["Lets it go", "Retaliates"]} why="Be courteous on the road, and if another road user provokes you, do not retaliate (handbook, p. 17).">
+<Sort id="let-go" skills="road-rage" bins={["Lets it go", "Retaliates"]} why="Be courteous on the road, and if another road user provokes you, do not retaliate (handbook, p. 17). Do not use the horn aggressively, even when the other road user is at fault (p. 7).">
   A driver has just cut you up. Sort what you might do next.
   <Item bin="Lets it go" because="Room in front of you is safety, whoever took it.">Ease off and give him room</Item>
   <Item bin="Retaliates" because="Flashing and tailgating is answering him with the car.">Flash your lights and sit on his bumper</Item>
   <Item bin="Retaliates" because="Cutting in and braking is the very thing that made you angry.">Overtake him and brake in front of him</Item>
-  <Item bin="Retaliates" because="The handbook says never use the horn aggressively, even when the other driver is at fault.">Hoot long and hard at him</Item>
+  <Item bin="Retaliates" because="A long hard blast is the horn used in anger, and it tells him nothing he can use.">Hoot long and hard at him</Item>
   <Item bin="Lets it go" because="Your own speed, your own gap: that is not letting him drive for you.">Take a breath and keep to your own speed</Item>
   <Item bin="Retaliates" because="Following him to have a word turns a moment into a fight.">Follow him to the next junction to have a word</Item>
 </Sort>
 
-<Choice id="horn" skills="road-rage courtesy" why="Use the horn only when the vehicle is moving and you need to warn others of your presence. Do not use it aggressively, even when the other road user is at fault (handbook, p. 7).">
+<Choice id="horn" skills="road-rage horn" why="Use the horn only when the vehicle is moving and you need to warn others of your presence. Do not use it aggressively, even when the other road user is at fault (handbook, p. 7).">
   A boda boda cuts across in front of you. He is clearly in the wrong. How do you use the horn?
   <Option correct because="A horn is for warning, not for telling someone off.">Only to warn him you are there</Option>
-  <Option because="Never use the horn aggressively, even when the other road user is at fault.">A long blast, so that he learns his lesson</Option>
+  <Option because="A blast in anger warns nobody of anything. The horn is for warning.">A long blast, so that he learns his lesson</Option>
   <Option because="Hooting on and on is using the horn in anger.">Hoot and keep hooting until he moves over</Option>
 </Choice>
 
-<Choice id="hooted-at" skills="road-rage" why="Within a town the limit is 50 km/h (Traffic Act, s. 42). If another road user provokes you, do not retaliate (handbook, p. 17).">
+<Choice id="hooted-at" skills="road-rage speed-limits" why="Within a town the limit is 50 km/h (Traffic Act, s. 42). If another road user provokes you, do not retaliate (handbook, p. 17).">
   You're keeping to 50 km/h through town. A matatu behind you hoots and flashes its lights. What do you do?
   <Option correct because="You keep the law and let him go: his hurry is not your problem.">Keep to the limit, and let him pass when it is safe</Option>
   <Option because="Braking to teach him a lesson is retaliation, and it invites the crash.">Brake sharply in front of him to teach him a lesson</Option>
   <Option because="His horn does not change the limit. In a town it is 50 km/h.">Speed up past the limit so he stops hooting</Option>
 </Choice>
-
-<ExaminerAsks id="three-elements" skills="courtesy" answer="Patience, a positive attitude and appropriate language." why="Courtesy involves applying all the elements of good communication: patience, a positive attitude and appropriate language (handbook, p. 68).">
-  Name the three elements of courtesy on the road.
-</ExaminerAsks>
 
 <Choice id="bumped" skills="road-rage" why="If you are involved in an accident, do not take the law into your own hands. Report the matter to the police (handbook, p. 69).">
   Another car bumps yours at a junction in Kisumu and drives off. What do you do?
@@ -59,7 +55,7 @@ confirm:
   <Option because="Confronting him yourself is taking the law into your own hands. Report it.">Find him later and have it out with him yourself</Option>
 </Choice>
 
-<TrueFalse id="courtesy-weak" skills="courtesy" answer="false" because="Courtesy is what the handbook asks of every road user, and it keeps everyone safer." why="Be courteous on the road (handbook, p. 17). Courtesy is patience, a positive attitude and appropriate language (p. 68).">
+<TrueFalse id="courtesy-weak" skills="courtesy" answer="false" because="Courtesy keeps everyone calmer and safer, you first. Patience is not weakness." why="Be courteous on the road (handbook, p. 17). Courtesy is patience, a positive attitude and appropriate language (p. 68).">
   Letting another driver in ahead of you is a sign of weakness, and only invites more of it.
 </TrueFalse>
 
@@ -67,12 +63,16 @@ confirm:
   In a matatu, a passenger in a seat fitted with a belt must wear it.
 </TrueFalse>
 
-<Choice id="test-hoot" skills="road-rage courtesy" why="If another road user provokes you, do not retaliate, and never use the horn aggressively (handbook, pp. 7, 17).">
-  Another driver hoots at you aggressively. You should:
-  <Option correct>Stay calm, not retaliate, and let him go</Option>
-  <Option because="Answering a horn with a horn is retaliation, and the handbook says never use it aggressively.">Hoot back so he knows you're not scared</Option>
-  <Option because="A sudden brake to make a point can cause the crash.">Brake suddenly to make him back off</Option>
-  <Option because="Getting out to argue turns his bad moment into a fight.">Stop and get out to talk to him</Option>
+<ExaminerAsks id="three-elements" skills="courtesy" answer="Patience, a positive attitude and appropriate language." why="Courtesy involves applying all the elements of good communication: patience, a positive attitude and appropriate language (handbook, p. 68).">
+  The examiner asks: name the three elements of courtesy on the road.
+</ExaminerAsks>
+
+<Choice id="test-patience" skills="courtesy pedestrians" why="Courtesy is patience, a positive attitude and appropriate language (handbook, p. 68). Give special attention to vulnerable road users such as the elderly (p. 14).">
+  An old man with a stick crosses slowly in front of your car at a junction in town. Which of these is courtesy?
+  <Option correct because="Patience is the first part of courtesy, and he needs the time.">Waiting patiently until he is across</Option>
+  <Option because="A hoot hurries and frightens him, and gives him no more room.">A short hoot to help him hurry along</Option>
+  <Option because="Creeping at him tells him to hurry, and leaves him less room.">Edging forward so he knows you are waiting</Option>
+  <Option because="A flash of the lights is easy to misread, and it tells him to hurry.">Flashing your lights to say he should go faster</Option>
 </Choice>
 
 Let him win the race. You win the trip home. Next: the chapter's road test.

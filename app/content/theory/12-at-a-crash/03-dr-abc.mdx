@@ -4,6 +4,8 @@ minutes: 6
 sources:
   - handbook: 18
     pages: "61-63"
+  - handbook: 4
+    pages: "14"
   - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines
     title: "Resuscitation Council UK, Adult basic life support 2025"
   - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines
@@ -12,9 +14,9 @@ sources:
 
 <Choice id="hook" predict>
   A car has gone into a ditch outside Naivasha. The driver is slumped over the wheel. The engine is off and there is no smoke. What do you do first?
-  <Option because="Pulling him out could hurt his neck or back. And did you check it was safe for you first?">Pull him out and lay him on the road</Option>
-  <Option because="Yes: D for Danger comes first. Then you find out if he answers. Let's build the order.">Check it is safe for you to go near</Option>
-  <Option because="Not before you know he needs it. He may be breathing.">Start pressing on his chest</Option>
+  <Option because="If his neck is hurt, that pull can injure his spine for life. And you climbed into a ditch beside a highway without looking at the traffic.">Pull him out and lay him on the road</Option>
+  <Option because="You looked first: lorries pass a metre from the ditch. Hazard lights and a triangle out, and now you can help without becoming the second casualty.">Check it is safe for you to go near</Option>
+  <Option because="He groaned as you pushed: he was breathing all along. Pushing on the chest of someone breathing hurts him and helps nothing.">Start pressing on his chest</Option>
 </Choice>
 
 <Order id="dr-abc" skills="dr-abc" why="Remember DR ABC: Danger, Response, Airway, Breathing (handbook, p. 62). Today's C is to call 999 or 112 and start CPR for anyone not breathing normally (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook's C is Circulation, a pulse check at the neck.">
@@ -28,10 +30,14 @@ sources:
 
 **DR ABC**: Danger, Response, Airway, Breathing, then **CPR**. No answer, not breathing normally? Call 999 or 112 on speaker, then push hard and fast in the centre of the chest: 5 to 6 cm deep, 100 to 120 a minute.
 
+<CprRhythm id="feel-the-beat" predict>
+  Push the chest 30 times along with the beat. Feel how fast that is.
+</CprRhythm>
+
 <Choice id="gasping" skills="cpr dr-abc" why="Someone who does not respond and is not breathing normally needs CPR now. Slow, occasional gasps are not normal breathing (Kenya Red Cross / Resuscitation Council 2025).">
   He does not answer. With his head tilted back, you see a slow gasp every few seconds. Is he breathing normally?
   <Option correct because="Gasps now and then are not normal breathing. Treat it as no breathing.">No: call and start chest compressions</Option>
-  <Option because="Gasps now and then are a sign the heart may have stopped. The recovery position is for normal breathing.">Yes: put him in the recovery position</Option>
+  <Option because="Gasps now and then are a sign the heart may have stopped. The recovery position is for normal breathing.">Yes: he is breathing, so put him in the recovery position</Option>
   <Option because="Every minute without CPR lowers his chance of living. Act now.">Wait a minute and check again</Option>
 </Choice>
 
@@ -39,7 +45,7 @@ sources:
   How do you open his airway?
   <Option correct because="This lifts the tongue off the back of the throat.">Tilt his head back and lift his chin</Option>
   <Option because="A finger sweep you cannot see into can push something further down. Today's first aid has dropped it.">Sweep your fingers round inside his mouth</Option>
-  <Option because="That is the handbook's older wording. Tilt the head back and lift the chin.">Turn his head to one side</Option>
+  <Option because="That is the handbook's older wording. Tilting the head back and lifting the chin is what lifts the tongue clear.">Turn his head to one side</Option>
 </Choice>
 
 <FillBlank id="ratio" skills="cpr" why="If you are trained in rescue breaths, give 30 chest compressions, then 2 breaths, and repeat. If not, give compressions only, without stopping (Kenya Red Cross / Resuscitation Council 2025).">
@@ -65,11 +71,15 @@ sources:
   <Item bin="Don't" because="Gentle pushes do not move the blood. Push hard and fast, 5 to 6 cm deep.">Push gently, so as not to hurt them</Item>
 </Sort>
 
+<CprRhythm id="push-rhythm" skills="cpr" why="Push in the centre of the chest, 5 to 6 cm deep, at 100 to 120 a minute, and keep going until help takes over (Kenya Red Cross / Resuscitation Council 2025). About two pushes a second.">
+  No beat to follow this time. Give 30 compressions at the right rhythm.
+</CprRhythm>
+
 <Choice id="move-him" skills="moving-casualties" why="Do not move injured people from their vehicles unless they are in immediate danger from fire or explosion. Possible spinal injuries should not be moved unless it is essential (handbook, pp. 61, 63).">
   No fire, no fuel leak, and the traffic has stopped. A passenger is awake and says his neck hurts. Do you pull him out of the car?
   <Option correct because="Keeping him still protects his neck. Help is coming.">No: keep him still, talk to him, and wait for help</Option>
   <Option because="Moving someone with a hurt neck can injure the spine. Move him only if there is danger such as fire.">Yes: everyone out of the wreck, to be safe</Option>
-  <Option because="Walking can make a neck injury worse. Keep him still.">Yes, if he says he can walk</Option>
+  <Option because="Standing and walking can make a neck injury worse. Keep him still.">Yes: help him out and walk him to the verge, if he says he can stand</Option>
 </Choice>
 
 <Choice id="helmet" skills="moving-casualties" why="Do not remove a motorcyclist's helmet unless it is essential to do so (handbook, p. 61).">
@@ -79,16 +89,19 @@ sources:
   <Option because="Finding out who he is can wait. Leave the helmet on.">Take it off to see who he is</Option>
 </Choice>
 
-<Choice id="mix-speaker" skills="emergency-call cpr" why="If you are alone, call with your phone on speaker so you can start CPR at once, and stay on the line (Kenya Red Cross / Resuscitation Council 2025; handbook, p. 63).">
-  You are doing CPR on your own. Where should your phone be?
-  <Option correct because="The operator can talk you through it while you push.">On speaker beside you, with the call to 999 still open</Option>
-  <Option because="Stopping CPR to look for help costs the casualty time.">In your pocket, until you finish and can call</Option>
-  <Option because="Hanging up loses the operator who can guide you.">Hung up, so the line is free</Option>
+<Choice id="mix-hidden" skills="hidden-hazards scene-safety" why="When passing a stopped vehicle, watch for people stepping out from in front of it: it hides them, and them from you (handbook, p. 14). D for Danger: assess the danger to yourself before you approach (handbook, p. 62).">
+  A matatu has stopped where it hit a man at a stage. To reach him, you will walk out past the matatu's front into the road. What do you do first?
+  <Option correct because="The matatu hides you from traffic, and the traffic from you, until you step out.">Look past its front before you step out</Option>
+  <Option because="Drivers coming along see the matatu, not the person stepping out from in front of it.">Hurry out: traffic can see there has been a crash</Option>
+  <Option because="Every second counts, but a second casualty helps nobody. Look first.">Run straight to him: he may not be breathing</Option>
 </Choice>
 
-<ExaminerAsks id="ask-dr-abc" skills="dr-abc" answer="Danger, Response, Airway, Breathing, and C. The handbook's C is Circulation. Today's first aid makes C: call 999 or 112 and start CPR." why="Remember 'Dr A.B.C.': Danger, Response, Airway, Breathing, Circulation (handbook, p. 62). Current first aid puts compressions straight after the breathing check (Kenya Red Cross / Resuscitation Council 2025).">
-  What does DR ABC stand for?
-</ExaminerAsks>
+<Choice id="mix-slow-early" skills="pedestrians predict-hazards" why="Look well ahead for clues, and watch for people on foot, who may step out without looking (handbook, p. 14). People at a crash are watching it, not the road (handbook, p. 62).">
+  You are doing 80 on the Nakuru road. Ahead, a car is in the ditch and people are running along the verge towards it. What do you do?
+  <Option correct because="People running to a crash look at the crash, not at you. Slower, you have time when one steps out.">Slow down early and watch the people on foot</Option>
+  <Option because="Holding your speed past people on foot leaves you no time if one runs across.">Keep your speed so you are past before anyone steps out</Option>
+  <Option because="A hoot does not make someone running to a crash look your way, and you are still at 80.">Hoot to warn them and keep going at 80</Option>
+</Choice>
 
 <Choice id="test-not-breathing" skills="cpr dr-abc" why="Someone unresponsive and not breathing normally: call 999 or 112 with the phone on speaker and start chest compressions (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook gives two rescue breaths first, then a pulse check (p. 62). If the examiner asks for the handbook's steps, give them, then say today's order.">
   Someone at a crash does not respond and is not breathing normally. You should:
@@ -98,4 +111,4 @@ sources:
   <Option because="A long pulse check wastes time. Start compressions.">Feel for a pulse at the neck for a full minute</Option>
 </Choice>
 
-Danger, Response, Airway, Breathing, then CPR. Next: heavy bleeding, a burnt hand, and the quiet danger called shock.
+Danger, Response, Airway, Breathing, then CPR. The driver in the ditch? Danger first, then the questions. Next: heavy bleeding, a burnt hand, and the quiet danger called shock.

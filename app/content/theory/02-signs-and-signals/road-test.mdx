@@ -4,6 +4,8 @@ minutes: 6
 sources:
   - handbook: 2
     pages: "8"
+  - handbook: 8
+    pages: "37"
   - handbook: 9
     pages: "39-42"
   - handbook: 21
@@ -14,9 +16,6 @@ sources:
     part: "r. 11(c)"
   - law: Traffic Signs Rules
     part: "r. 23"
-confirm:
-  - "The hand-signal questions describe the arm movements from the handbook's pictures (pp. 39 to 42), which have captions only."
-  - "That brown signs show services such as a hospital is read from the handbook's pictures (p. 79), not its words; see lesson 2.4's confirm."
 ---
 
 <Choice id="rt-order-shape" skills="sign-shapes" columns why="Triangle: warning. Circle: giving an order (handbook, p. 8).">
@@ -31,14 +30,16 @@ confirm:
 </TrueFalse>
 
 <Choice id="rt-turn-right" skills="mandatory-vs-prohibitory regulatory-signs" why="A blue circle with an arrow bending right requires all vehicles to turn right at the next junction (Traffic Signs Rules, Sch., M3).">
-  You meet this sign before a junction in Kisumu. What must you do? <SignArt slug="vehicles-turn-right-junction" label="Blue circle, arrow bending right" size="sm" />
+  <SignArt slug="vehicles-turn-right-junction" label="Blue circle, arrow bending right" size="stimulus" />
+  You meet this sign before a junction in Kisumu. What must you do?
   <Option correct>Turn right at the junction</Option>
   <Option because="A blue circle is an order to do something, here to turn right. It does not forbid it.">You must not turn right there</Option>
   <Option because="Blue circles are orders, not advice. You must turn right.">Go straight or right, as you choose</Option>
 </Choice>
 
 <Choice id="rt-no-overtaking" skills="regulatory-signs mandatory-vs-prohibitory" why="This sign prohibits the overtaking of any four-wheeled motor vehicle by another four-wheeled motor vehicle (Traffic Signs Rules, Sch., P23).">
-  On the road to Mombasa you pass this sign. What does it forbid? <SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="sm" />
+  <SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="stimulus" />
+  On the road to Mombasa you pass this sign. What does it forbid?
   <Option correct>Overtaking other four-wheeled vehicles</Option>
   <Option because="Two cars side by side in a red ring is no overtaking. Driving two abreast is not what it shows.">Driving side by side with another car</Option>
   <Option because="A red ring forbids. It is not a warning of two-way traffic, which is a triangle.">Nothing: it warns of two-way traffic</Option>
@@ -53,10 +54,11 @@ confirm:
 </Sort>
 
 <Choice id="rt-barrier" skills="warning-signs" why="If a road barrier is in position, every vehicle must stop before it and not go on until it has been raised (Traffic Signs Rules, Sch., W34 and W35).">
-  You pass this sign, then reach the crossing. The barrier is down, but you can't see a train. What do you do? <SignArt slug="rail-crossing-with-barrier" label="A railway crossing with a barrier" size="sm" />
+  <SignArt slug="rail-crossing-with-barrier" label="A railway crossing with a barrier" size="stimulus" />
+  You pass this sign, then reach the crossing. The barrier is down, but you can't see a train. What do you do?
   <Option correct>Stop before the barrier and wait until it is raised</Option>
   <Option because="The barrier is down for a reason. You wait until it has been raised.">Go round the barrier with care, since no train is in sight</Option>
-  <Option because="Nobody needs to wave you on. You wait for the barrier to go up.">Hoot for the gatekeeper to let you through</Option>
+  <Option because="If a barrier is in position you may not go on until it has been raised for you. A train may be closer than it looks.">Lift the barrier yourself, if no gatekeeper is there</Option>
 </Choice>
 
 <Choice id="rt-road-works" skills="warning-signs act-early" why="A warning sign tells you of a danger ahead (handbook, p. 8): adjust your speed for it (handbook, p. 37).">
@@ -66,12 +68,17 @@ confirm:
   <Option because="Road works signs warn; they do not close the road. Slow down and go through with care.">Turn back: the road ahead is closed</Option>
 </Choice>
 
-<Choice id="rt-brown-h" skills="information-signs" why="Brown signs show services and attractions, such as a hospital, first aid or police (handbook, p. 79).">
-  A brown rectangle with a white H on it. What does it tell you?
-  <Option correct>A hospital is nearby</Option>
-  <Option because="Stopping orders come on circles or octagons. This brown sign points you to a service.">No stopping</Option>
-  <Option because="A helicopter would not be shown this way. The H on a brown sign is a hospital.">A helicopter landing place</Option>
-</Choice>
+<PredictScene id="rt-zebra-sign" scene="signs-zebra-ahead" skills="act-early warning-signs" why="This sign warns of a crossing for pedestrians ahead (Traffic Signs Rules, Sch., W17). Adjust your speed when you see a warning sign (handbook, p. 37), and at a crossing slow down and stop so people can cross (handbook, p. 10).">
+  <SignArt slug="pedestrian-crossing" label="Pedestrian crossing ahead" size="stimulus" />
+  You have just passed this sign at 50 km/h. A woman waits at the far end of the zebra ahead. What do you do?
+  <Option outcome="keep" because="She stepped out as you came, and stopped a step out, only just. The sign was your warning to ease off.">Keep 50: she will wait for you to pass</Option>
+  <Option outcome="slow" correct because="You eased off at the sign. When she stepped onto the zebra, you stopped before it with room to spare.">Ease off now, ready to stop before the stripes</Option>
+</PredictScene>
+
+<HazardTap id="rt-tap-school" scene="signs-school-ahead" skills="act-early" why="This sign warns of a section of road used by children (Traffic Signs Rules, Sch., W18). A warning sign tells you of a danger before you see it: slow down and look out for it (handbook, pp. 8, 37). A child turning to run across is the moment to brake.">
+  <SignArt slug="children-crossing-ahead" label="Children crossing ahead" size="stimulus" />
+  Past this sign, children walk home along the pavement across the road. Tap the moment one of them becomes a danger to you.
+</HazardTap>
 
 <Choice id="rt-plate-distance" skills="information-signs regulatory-signs" why="A plate under a sign may show the distance over which the order applies (handbook, p. 74; Traffic Signs Rules, r. 5(2)).">
   Under a NO OVERTAKING sign is a plate: 0-12km. What does it mean?
@@ -111,4 +118,11 @@ confirm:
   <Option correct>Make room for it to pass, when it is safe</Option>
   <Option because="It has the right of way. Speeding up only puts you in its way for longer.">Speed up to keep well ahead of it</Option>
   <Option because="Stopping dead in your lane can leave it nowhere to go. Make room for it to pass, safely.">Stop at once, right where you are</Option>
+</Choice>
+
+<Choice id="rt-marshal-stop" skills="marshal-signals" why="A marshal holding the round STOP sign upright, facing the road, with the other arm out, means all vehicles must stop (handbook, p. 42).">
+  Outside a school in Eldoret, a marshal in a bright coat holds the round STOP sign upright, facing the road, with her other arm out. What does it mean?
+  <Option correct>All vehicles must stop</Option>
+  <Option because="Children ready to cross is a different signal: the sign held out on a slant. Upright and facing you, it means stop now.">Be ready to stop: children are about to cross</Option>
+  <Option because="The sign faces the road, at the drivers. It is for you.">It is for the children, not for drivers</Option>
 </Choice>

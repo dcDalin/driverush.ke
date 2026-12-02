@@ -18,19 +18,19 @@ sources:
   <Option outcome="stop" correct because="Stopped at the line, looked right, left and right again, and went. That is what STOP asks, even late at night.">Stop at the line, look right, left and right, then go</Option>
 </JunctionScene>
 
-<Choice id="rt-give-way-boda" skills="give-way-sign" why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
+<Choice id="rt-give-way-boda" skills="give-way-sign safe-gap" why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
   You reach a GIVE WAY sign. A boda boda is coming along the main road, close to the junction. What do you do?
   <Option correct because="Something is coming, so you stop and let it pass. Then you go when it is safe.">Stop, let the boda boda pass, then go when it is safe</Option>
   <Option because="GIVE WAY lets you roll on only when nothing is coming. The boda boda is coming.">Keep rolling slowly, as GIVE WAY never makes you stop</Option>
-  <Option because="The horn does not give you the right of way. At GIVE WAY, traffic on the main road goes first.">Hoot to warn the rider, then pull out ahead of it</Option>
+  <Option because="A boda boda on the main road goes first, and a rider hit by a car has nothing round him. Let it pass.">Pull out: a boda boda will swerve round a car</Option>
 </Choice>
 
 <TrueFalse id="rt-give-way-clear" skills="give-way-sign" answer="true" because="At GIVE WAY you stop only if you need to. With nothing coming, you slow down, look, and go." why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
   At a GIVE WAY sign with nothing coming either way, you may go on without stopping.
 </TrueFalse>
 
-<TrueFalse id="rt-look-first" skills="look-right-left-right" answer="false" because="We drive on the left, so the nearest traffic comes from your right. You look right first, then left, then right again." why="At a STOP sign you look right, left and right again (handbook, p. 12). We drive on the left, so the nearest traffic comes from your right.">
-  We drive on the left in Kenya, so at a junction you look left first.
+<TrueFalse id="rt-look-right-first" skills="look-right-left-right" answer="true" because="We drive on the left, so the nearest traffic comes from your right. You look right first, then left, then right again." why="At a STOP sign you look right, left and right again (handbook, p. 12). We drive on the left, so the nearest traffic comes from your right.">
+  At a junction you look right first, because the nearest traffic comes from your right.
 </TrueFalse>
 
 <Choice id="rt-after-green" skills="light-sequence" columns why="The signals show in one order: red, red and amber, green, amber, then red again (Traffic Signs Rules, r. 10; handbook, p. 42).">
@@ -44,11 +44,15 @@ sources:
   When red and amber show together, you may move off, since green comes next.
 </TrueFalse>
 
+<TrueFalse id="rt-amber-close" skills="amber-too-close amber-light" answer="true" because="Amber means stop at the line, unless it came on when you were so close that you cannot stop safely. Then you go on." why="Amber means stop at the stop line, unless the vehicle is so close to it when amber first shows that it cannot safely be stopped before the line (Traffic Signs Rules, r. 11(d)).">
+  The light turns amber when you are only a car's length from the line, at 50. Braking hard would leave you in the junction. You may go on.
+</TrueFalse>
+
 <Choice id="rt-green-crossing" skills="traffic-lights" why="GREEN means you may go on if the road is clear (handbook, p. 42). Someone still crossing means it is not.">
   Your light turns green, but a man is still crossing the road in front of you. What do you do?
   <Option correct because="Green lets you go only when the road is clear. Let him reach the other side.">Wait for him to cross, then go</Option>
   <Option because="Green means go only if the road is clear, and it is not.">Go now: the green light is yours</Option>
-  <Option because="The horn does not clear the road. Wait for him to reach the other side.">Hoot so that he hurries across</Option>
+  <Option because="He may stop, or step back. Wait until he has reached the other side.">Go slowly round behind him</Option>
 </Choice>
 
 <FillBlank id="rt-amber-where" skills="amber-light" why="AMBER means STOP at the line (handbook, p. 42).">

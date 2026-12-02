@@ -19,6 +19,7 @@ import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 import { PracticeCards } from "../lesson/practice-cards";
+import { TheoryToday } from "../lesson/theory-today";
 
 export function HomeTheory() {
   const { ready, stops, next, done, total } = useTheoryProgress();
@@ -89,6 +90,7 @@ export function HomeTheory() {
           </Link>
         </Button>
       </div>
+      <TheoryToday lessonsDone={done} lessonsTotal={total} className="mt-4" />
       <PracticeCards />
     </section>
   );

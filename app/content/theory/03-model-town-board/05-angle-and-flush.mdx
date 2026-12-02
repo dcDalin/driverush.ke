@@ -4,12 +4,14 @@ minutes: 5
 sources:
   - handbook: 3
     pages: "9-12"
+  - law: Traffic Signs Rules
+    part: "r. 19"
 ---
 
 <Choice id="hook" predict>
-  The examiner sends your car into the angle parking zone on the board, where the bays slant off the road. Two bays are free. Do you drive in forwards, or reverse in?
-  <Option because="Yes. In angle parking you drive in forwards, and leave in reverse. And you take the bay at the far end.">Drive in forwards</Option>
-  <Option because="Reversing in is for flush parking, along the kerb. In angle parking you drive in forwards, and leave in reverse.">Reverse in</Option>
+  The examiner sends your car into the angle parking zone on the board, where the bays slant off the road the way the traffic flows. Two bays are free. Do you drive in forwards, or reverse in?
+  <Option because="To back into a bay that slants with the flow, you had to swing out across the zone's one-way lane first. The bays are slanted for a car going in nose first.">Reverse in</Option>
+  <Option because="You turned straight in, nose first, the way the bays slant. Leaving, you backed out into the zone's one-way flow.">Drive in forwards</Option>
 </Choice>
 
 **Angle parking** (controlled): small cars only. Far end first, in forwards, out in reverse.
@@ -40,7 +42,7 @@ sources:
   On the board, a lorry needs to park. Where may it go?
   <Option correct>The flush parking zone</Option>
   <Option because="Angle parking is strictly for small cars, saloons.">The angle parking zone</Option>
-  <Option because="The yellow kerb means no parking, for any vehicle.">Along the yellow kerb</Option>
+  <Option because="The yellow kerb means no parking, for any vehicle, quick or not.">Along the yellow kerb, if it is quick</Option>
 </Choice>
 
 <TrueFalse id="first-bay" skills="angle-parking" answer="false" because="You park from the far end: the free bay furthest along, not the first one you reach." why="Park from the farthest end (handbook, p. 12).">
@@ -54,30 +56,31 @@ sources:
   <Option because="Flush parking has one way in: by reverse.">Either way, as long as you fit</Option>
 </Choice>
 
-<Choice id="uncontrolled" skills="flush-parking" why="Flush parking is found on the left side of the road. It has no security, so it is an uncontrolled parking zone (handbook, p. 12).">
-  Why is flush parking called uncontrolled?
-  <Option correct>It has no security</Option>
-  <Option because="Speed is not what the name is about. Flush parking has no security.">There is no speed limit in it</Option>
-  <Option because="It has an entry and you must leave room for the exit. Uncontrolled means it has no security.">It has no entrance or exit</Option>
-</Choice>
-
 <Choice id="mix-kerb" skills="yellow-kerb board-features" why="On the board, the yellow kerb means no overlapping, no parking, no waiting and no stopping (handbook, p. 10).">
   Both parking zones are full. The yellow kerb along the field is right there. May you park beside it, just for the test?
   <Option correct>No: the yellow kerb means no parking</Option>
-  <Option because="On the board the yellow kerb means no parking and no waiting, for any length of time.">Yes, for a short time</Option>
-  <Option because="The yellow kerb means no parking for every vehicle, small cars too.">Yes, if it is a small car</Option>
+  <Option because="On the board the yellow kerb means no parking and no waiting, for any length of time.">Yes, for a few minutes, with the engine running</Option>
+  <Option because="The yellow kerb means no parking for every vehicle, small cars too.">Yes, if it is a small car and the zones are full</Option>
+</Choice>
+
+<Choice id="mix-exit-gap" skills="safe-gap" why="Go only when the road is clear (handbook, p. 12). A car close enough to have to brake for you means it is not.">
+  You leave the parking zone by its exit onto the road. Cars are coming along the lane you will join. When do you go?
+  <Option correct>When the gap lets you in without making anyone brake</Option>
+  <Option because="Nobody has to stop for a car leaving the parking. You wait for a safe gap.">At once: traffic must let a parked car out</Option>
+  <Option because="A flash of the lights can mean anything, and the car behind it may not have seen you. Judge the gap yourself.">When the nearest driver flashes his headlights at you</Option>
+  <Option because="The next car may be too close to stop for you. Wait for a gap you can join safely.">As soon as one car passes, however close the next</Option>
 </Choice>
 
 <BoardLanes id="mix-lane-3" lanes={4} lane={3} skills="four-lane-options" why="Lane 3 has two options: straight (0°) or right (90°) (handbook, p. 13).">
   On your way to the parking, you come up to the roundabout in lane 3 of a four-lane road. Tap every legal way out.
 </BoardLanes>
 
-<Choice id="test-angle" skills="angle-parking" why="In angle parking you park by forward gear, from the far end (handbook, p. 12).">
-  In angle parking you enter:
-  <Option correct>Forwards</Option>
-  <Option because="Reversing in is flush parking.">In reverse</Option>
-  <Option because="You park from the far end, not the nearest bay.">Forwards, into the nearest free bay</Option>
-  <Option because="Angle bays slant off the road. You drive straight in forwards.">Sideways, along the kerb</Option>
+<Choice id="test-angle-who" skills="angle-parking" why="Angle parking is strictly for small cars only (saloons) (handbook, p. 12).">
+  Which of these vehicles may park in the angle parking zone on the model town board?
+  <Option correct>A saloon car</Option>
+  <Option because="Angle parking is strictly for small cars, saloons. A matatu goes to the flush zone.">A matatu</Option>
+  <Option because="A trailer may not use either zone, and angle parking is for saloons only.">A pickup with a trailer</Option>
+  <Option because="Angle parking is strictly for small cars. A lorry goes to the flush zone.">A lorry</Option>
 </Choice>
 
 Angle: forwards in, reverse out. Flush: reverse in, forwards out. Both from the far end. Next: shortest, longest, and the parking as a last resort.

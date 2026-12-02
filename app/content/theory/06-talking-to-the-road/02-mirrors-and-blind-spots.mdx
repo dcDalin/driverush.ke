@@ -6,22 +6,24 @@ sources:
     pages: "31-32"
   - handbook: 9
     pages: "38-39"
+  - handbook: 3
+    pages: "10"
 ---
 
 <Choice id="hook" predict>
   A boda boda is riding beside your back door, on the left. Which mirror shows it?
-  <Option because="The centre mirror looks out of the back window. Beside your back door is out of its view.">The centre mirror</Option>
-  <Option because="The door mirror looks back along the side of the car. Right beside your back door, it shows nothing.">The left door mirror</Option>
-  <Option because="Right: none of them. That patch beside you is the blind spot, and only a look over your shoulder shows it.">None of them</Option>
+  <Option because="You look: the centre mirror shows the back window and the road behind. Beside your back door, nothing.">The centre mirror</Option>
+  <Option because="You look: the door mirror shows the road behind, along the side of the car. Right beside your back door, it shows nothing.">The left door mirror</Option>
+  <Option because="You look in all three, and the boda is in none of them. Only a turn of your head over your left shoulder finds it.">None of them</Option>
 </Choice>
 
-<PredictScene id="turn-left" scene="boda-on-your-left" skills="blind-spot mirrors" why="The blind spot is the area around the vehicle the driver cannot directly observe; check it before changing direction when motorcyclists are close (handbook, pp. 31 to 32).">
+<PredictScene id="turn-left" scene="boda-on-your-left" skills="blind-spot mirrors motorcyclists" why="The blind spot is the area around the vehicle the driver cannot directly observe; check it before changing direction when motorcyclists are close (handbook, pp. 31 to 32).">
   You are about to turn left into a side road from slow traffic. Your left door mirror was clear a moment ago. What do you do now?
   <Option outcome="wait" correct because="Over your shoulder you saw the boda boda in the blind spot, and let it pass.">Look over your left shoulder, and turn once it is clear</Option>
   <Option outcome="turn" because="The boda boda was in the blind spot, where the mirror could not show it. You turned into it.">Turn: the mirror was clear</Option>
 </PredictScene>
 
-The **centre mirror** is flat: it shows true size and distance. The **door mirrors** are curved (convex): a wider view, but vehicles look **smaller and further away** than they are. No mirror shows the **blind spot**.
+The **centre mirror** is flat: it shows true size and distance. The **door mirrors** are curved (convex): a wider view, but vehicles look **smaller and further away** than they are. No mirror shows the **blind spot**, and it changes with the vehicle and the driver.
 
 <Sort id="which-mirror" skills="mirrors" bins={["Centre mirror", "Door mirrors"]} why="The interior mirror has flat glass and shows the whole rear window; adjust it only when stationary. The exterior mirrors are convex, make vehicles look smaller and further away, and should show the horizon across the middle (handbook, p. 32).">
   Which mirror is it? Sort each one.
@@ -32,6 +34,10 @@ The **centre mirror** is flat: it shows true size and distance. The **door mirro
   <Item bin="Centre mirror" because="Set right, the interior mirror frames the whole back window.">Should show the whole rear window</Item>
   <Item bin="Door mirrors" because="Set the door mirrors with the horizon across the middle.">The horizon should sit across its middle</Item>
 </Sort>
+
+<MirrorView id="which-shows-car" at="right-behind" hazard="car" skills="mirrors" why="The door mirrors show behind and to the side; the interior mirror shows what is behind through the rear window (handbook, pp. 22 to 23, 32).">
+  Tap each mirror to see what it shows. Which one shows the car?
+</MirrorView>
 
 <Choice id="closer" skills="mirrors" why="In convex mirrors vehicles appear smaller and further away than they actually are, so speed and position are harder to judge (handbook, p. 32).">
   A matatu in your right door mirror looks well back. You want to move out. What is true?
@@ -47,18 +53,22 @@ The **centre mirror** is flat: it shows true size and distance. The **door mirro
   <Chip because="The interior mirror is the one inside, above the windscreen.">interior</Chip>
 </FillBlank>
 
-<ExaminerAsks id="what-blind-spot" skills="blind-spot" answer="The area around the vehicle that the driver cannot see directly, or in the mirrors. It changes with the vehicle and the driver." why="The blind spot is the area around the vehicle that the driver cannot directly observe while driving; it varies with the vehicle and the driver (handbook, p. 31).">
-  What is a blind spot?
-</ExaminerAsks>
+<TrueFalse id="varies" skills="blind-spot" answer="true" because="A lorry hides far more beside and behind it than a small car does, and a driver's seat and height change it too." why="The blind spot is the area around the vehicle that the driver cannot directly observe; it varies with the type of vehicle and the driver (handbook, p. 31).">
+  The blind spot of a lorry is not the same as the blind spot of a small car.
+</TrueFalse>
 
 <HazardTap id="tap-kerb" scene="talk-pull-out-boda" skills="blind-spot" why="Check the blind spot before changing direction when motorcyclists or cyclists are close (handbook, p. 32).">
   You are parked at the kerb, about to move off. Tap the moment you see what means you must wait.
 </HazardTap>
 
+<MirrorView id="boda-beside" at="left-blind" skills="blind-spot motorcyclists" why="The blind spot is the area around the vehicle the driver cannot directly observe; check it with a look over your shoulder before changing direction when motorcyclists are close (handbook, pp. 31 to 32).">
+  You are about to turn left. Which mirror shows the boda beside you?
+</MirrorView>
+
 <Sort id="when-check" skills="blind-spot" bins={["Check the blind spot", "Mirrors are enough"]} why="Check the blind spot before changing direction when motorcyclists or cyclists are close, when overtaking on a dual carriageway, when changing lanes, and when a hazard could be hidden there (handbook, p. 32).">
   As well as the mirrors, do you need to look over your shoulder? Sort each one.
-  <Item bin="Check the blind spot" because="Changing lanes is on the handbook's list.">Changing lanes</Item>
-  <Item bin="Check the blind spot" because="Overtaking on a dual carriageway is on the list.">Overtaking on a dual carriageway</Item>
+  <Item bin="Check the blind spot" because="Changing lanes moves you into the space beside you: look there first.">Changing lanes</Item>
+  <Item bin="Check the blind spot" because="On a dual carriageway, a car in the next lane can sit right beside your back door.">Overtaking on a dual carriageway</Item>
   <Item bin="Check the blind spot" because="With two-wheelers close, one may be beside you.">Turning with bodas and cyclists about</Item>
   <Item bin="Mirrors are enough" because="You are not changing direction, so the mirrors are what you need.">Easing off gently on a straight road, nobody close</Item>
 </Sort>
@@ -66,6 +76,13 @@ The **centre mirror** is flat: it shows true size and distance. The **door mirro
 <TrueFalse id="adjust" skills="mirrors" answer="false" because="Set the centre mirror before you move off. Fiddling with it on the move takes your eyes off the road." why="You should only adjust the interior mirror when the vehicle is stationary (handbook, p. 32).">
   You may adjust the centre mirror while driving, as long as you are careful.
 </TrueFalse>
+
+<Choice id="mix-white-line" skills="lane-lines blind-spot" why="A white continuous line means no changing lanes or overtaking; a broken one means you can change lanes if the road is clear (handbook, p. 10).">
+  Your mirrors are clear and a look over your shoulder shows nobody beside you. A continuous white line separates you from the next lane. May you move over?
+  <Option correct because="A continuous white line means no changing lanes, however clear it is.">No: not across a continuous white line</Option>
+  <Option because="A clear lane does not change the line. Continuous white means you stay in your lane.">Yes: the mirrors and your blind spot are both clear</Option>
+  <Option because="A signal does not change the line either. Continuous white means no changing lanes.">Yes, as long as you signal for long enough first</Option>
+</Choice>
 
 <Choice id="mix-order" skills="msm mirrors" why="Check the centre interior mirror first, followed by the door mirror of the direction you are going (handbook, p. 38).">
   You are about to turn right. Which mirrors do you check, and in what order?
@@ -78,7 +95,7 @@ The **centre mirror** is flat: it shows true size and distance. The **door mirro
   Objects seen in the exterior (side) mirrors appear:
   <Option correct>Smaller and further away than they really are</Option>
   <Option because="Curved glass shrinks the picture, so they look further, not nearer.">Bigger and closer than they really are</Option>
-  <Option because="That is the flat interior mirror. The side mirrors are curved.">Exactly as they really are</Option>
+  <Option because="That is the flat interior mirror. The side mirrors are curved.">Exactly as they really are, at their true size and distance</Option>
 </Choice>
 
 Mirrors show most of the road, never all of it. Look over your shoulder for the rest. Next: when to signal.

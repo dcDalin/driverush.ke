@@ -6,8 +6,8 @@ sources:
     pages: "34-35"
   - handbook: 3
     pages: "10"
-  - handbook: 4
-    pages: "14"
+  - handbook: 9
+    pages: "42"
   - law: Traffic Signs Rules
     part: "r. 19"
 confirm:
@@ -15,12 +15,12 @@ confirm:
   - "p. 35 says to 'select neutral to cancel the indicator': taught as cancelling the indicator; selecting neutral does not cancel it."
 ---
 
-<Choice id="hook" predict>
-  You want to stop outside a duka in Kitengela, behind a parked pick-up. A matatu is close behind you. What do you do first?
-  <Option because="The matatu gets no warning, and you don't know how close it is. Look first.">Brake, then signal</Option>
-  <Option because="Yes. Look first, so you know what the matatu is doing, then tell it.">Check the mirror, then signal</Option>
-  <Option because="Signalling blind tells the matatu, but you still don't know where it is. Mirror first.">Signal and stop at once</Option>
-</Choice>
+<PredictScene id="hook" scene="seat-stop-at-duka" predict>
+  You want to stop outside a duka in Kitengela, behind the parked pickup. A matatu is close behind you. What do you do first?
+  <Option outcome="sudden" because="With no warning, you stopped hard. The matatu could not stop in time, and hit your back.">Brake, then signal</Option>
+  <Option outcome="msm" because="You saw the matatu close behind, signalled, and eased off early. It slowed with you, and you stopped at the kerb.">Check the mirror, then signal</Option>
+  <Option outcome="sudden" because="The signal came as you stopped: no time for the matatu to react. It ran into your back.">Signal and stop at once</Option>
+</PredictScene>
 
 <Order id="stop" skills="stopping" why="To stop: check the mirrors, signal, take your foot off the accelerator, brake as needed, push the clutch down as the car comes to rest, then the handbrake on (handbook, p. 34).">
   Put the stop in order.
@@ -42,13 +42,12 @@ confirm:
   <Chip because="In a manual car the engine stalls if the clutch stays up as you stop.">never: the brake is enough</Chip>
 </FillBlank>
 
-<Hotspot id="where" skills="kerb-parking yellow-kerb" scene="shop-street" why="Find a parking space that is legal and convenient (handbook, p. 35). Not beside a yellow kerb line (Traffic Signs Rules, r. 19), on a crossing, or on the verge (handbook, p. 10).">
-  You need to leave the car for half an hour on this street. Tap where you park.
-  <Spot at="bay" correct because="The bay is the one place here made for parking.">In the parking bay</Spot>
-  <Spot at="kerb" because="A yellow kerb means no stopping, except briefly for traffic, to let people on or off, or to load.">Beside the yellow kerb</Spot>
-  <Spot at="crossing" because="A crossing is for people on foot. Never park on it.">On the pedestrian crossing</Spot>
-  <Spot at="verge" because="The grass is what the yellow kerb protects. Not a place to park.">Up on the grass</Spot>
-</Hotspot>
+<Choice id="mix-yellow" skills="yellow-kerb kerb-parking" why="A yellow kerb line means no stopping, except as long as traffic holds you, or to let someone get in or out, or to load or unload (Traffic Signs Rules, r. 19). Find a parking space that is legal (handbook, p. 35). Test tip: on the model town board the answer is the handbook's: no overlapping, no parking, no waiting, no stopping (p. 10).">
+  You pull in beside a yellow kerb to let your mother out at the market. What may you do there?
+  <Option correct because="Letting someone out is one of the few stops a yellow kerb allows. Then move on.">Stop just long enough for her to get out</Option>
+  <Option because="Waiting is not allowed beside a yellow kerb, engine on or off. Find a legal place to park.">Park, and wait there with the engine running until she comes back</Option>
+  <Option because="A yellow kerb allows a stop to let someone in or out. You need not go past her stop.">Nothing: you may not stop beside it even to let her out</Option>
+</Choice>
 
 <Choice id="covering" skills="kerb-parking" why="Slow down the vehicle by covering the brake and the clutch (handbook, p. 35).">
   You have signalled and are slowing down to park. Where are your feet?
@@ -74,16 +73,19 @@ confirm:
   <Option because="Hazard lights warn others of a hazard, such as a burst tyre. Parked at the kerb, you just cancel the indicator.">Switch to the hazard lights</Option>
 </Choice>
 
-<HazardTap id="mix-door" scene="door-side" skills="predict-hazards" why="Beware of doors opening on parked cars, and of people getting out (handbook, p. 14).">
-  You drive along a row of parked cars, looking for a space. Tap the moment you would start to slow down.
-</HazardTap>
+<Choice id="mix-amber" skills="amber-light stopping" why="Amber means stop at the line (handbook, p. 42), unless you are so close when it first shows that you cannot stop safely (Traffic Signs Rules, r. 11(d)). Check the mirrors to make sure it is safe to stop, and brake gently (handbook, p. 34).">
+  The light ahead turns amber. You are well back from the line, with time to stop, and a matatu close behind you. What do you do?
+  <Option correct because="You have room to stop, so amber means stop. A glance in the mirror and a smooth, early brake give the matatu time too.">Check the mirror and stop at the line, braking smoothly</Option>
+  <Option because="Amber with room to stop means stop. The matatu behind does not change that; braking early and gently does.">Speed up and go through, so the matatu does not hit you</Option>
+  <Option because="You have room to stop, so stop smoothly. Braking hard at the last moment is what makes the matatu hit you.">Keep going, then brake hard at the line if it turns red</Option>
+</Choice>
 
-<Choice id="test-first" skills="stopping" why="Before stopping, check the rear-view mirrors to make sure it is safe to stop, then signal (handbook, p. 34).">
-  Before stopping at the side of the road, you should first:
+<Choice id="test-slow-first" skills="stopping" why="Use MSM before any change in speed, most of all when slowing or stopping (handbook, p. 38); before stopping, check the rear-view mirrors first (handbook, p. 34).">
+  A speed bump is coming up, and you will have to slow right down for it. What do you do first?
   <Option correct>Check your mirrors</Option>
-  <Option because="Braking before you look can surprise whoever is behind you.">Brake firmly</Option>
-  <Option because="Signal comes second: first know who is behind before you tell them.">Signal left</Option>
-  <Option because="The clutch goes down near the end, about 5 m before you stop.">Push the clutch down</Option>
+  <Option because="Braking before you look can surprise whoever is close behind you.">Brake firmly, then look</Option>
+  <Option because="Slowing for a bump is a change of speed: the driver behind needs to know, and you need to know who is there.">Nothing special: a bump is not a stop</Option>
+  <Option because="Changing down comes once you have looked and started to slow.">Change down a gear</Option>
 </Choice>
 
 Mirror, signal, ease off, brake, clutch, handbrake. Next: which gear for which speed, and for the hills.

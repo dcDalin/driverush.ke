@@ -4,6 +4,8 @@ minutes: 5
 sources:
   - handbook: 5
     pages: "21-23"
+  - handbook: 9
+    pages: "39-42"
 confirm:
   - "The 'six main controls' (steering wheel, gear lever, brakes, clutch, accelerator, mirrors) is the examiners' grouping from Kenyan school notes, not a list printed in the handbook. Each control and its job is on pp. 21 to 23."
   - "Where the pedals sit (clutch left, brake middle, accelerator right in a manual car) is not in the handbook's text. Not taught until a pedals picture and a source are in."
@@ -11,9 +13,9 @@ confirm:
 
 <Choice id="hook" predict>
   Your first day with the examiner. She points at the floor of a manual car and asks: "What is the clutch for?" What do you say?
-  <Option because="The clutch is for changing gear. Slowing down is the brake's job.">To slow the car down</Option>
-  <Option because="Right: in a manual car you press the clutch to change gear.">To change gear</Option>
-  <Option because="Holding the car still on a slope is the handbrake's job.">To hold the car still on a hill</Option>
+  <Option because="She shakes her head. Slowing down is the brake's job; the clutch is for changing gear.">To slow the car down</Option>
+  <Option because="She nods and moves on. In a manual car you press the clutch to change gear.">To change gear</Option>
+  <Option because="She shakes her head. Holding the car still is the handbrake's job; the clutch is for changing gear.">To hold the car still on a hill</Option>
 </Choice>
 
 <Reveal id="six">
@@ -75,14 +77,25 @@ confirm:
 </TrueFalse>
 
 <Choice id="mix-red-amber" skills="light-sequence traffic-lights" columns why="RED and AMBER together also mean STOP. They only alert the driver to get ready (handbook, p. 42).">
-  You are stopped at a red light. Which signal tells you to get ready, but still to wait?
+  You are stopped at a red light, in first gear with the clutch down. Which signal tells you to get ready, but still to wait?
   <Option correct because="Red and amber together: still stop, but get ready for green."><LightArt show="red amber" label="Red and amber" /></Option>
   <Option because="Green means go if the road is clear. It comes after red and amber."><LightArt show="green" label="Green" /></Option>
   <Option because="Amber alone comes after green, to end it. It means stop at the line."><LightArt show="amber" label="Amber" /></Option>
 </Choice>
 
-<ExaminerAsks id="test-six" skills="six-main-parts controls" answer="Steering wheel: changes or keeps your direction. Gear lever: changes gear. Brakes: the foot brake slows or stops you, the handbrake holds the car still. Clutch: used to change gear in a manual car. Accelerator: increases speed. Mirrors: show what is behind and beside you." why="Each control and its job is in the handbook's table (handbook, pp. 21 to 23).">
-  Name the six main controls of a car, and say what each one does.
-</ExaminerAsks>
+<Choice id="mix-arm" skills="hand-signals controls" why="The direction indicator signals a turn (handbook, p. 21). Drivers have hand signals for turning right, turning left and slowing down: for a right turn, the right arm held straight out (handbook, p. 39).">
+  Your direction indicator has stopped working, and you want to turn right. How do you tell the driver behind?
+  <Option correct because="An arm held straight out to the right says you are turning or moving out right.">Hold your right arm straight out of the window</Option>
+  <Option because="Hazard lights flash both sides: they warn of a hazard, and say nothing about which way you are going.">Switch on your hazard lights while you turn right</Option>
+  <Option because="The horn says you are there, not that you are turning.">Hoot twice before you turn</Option>
+</Choice>
 
-Six controls, each with one job. Next: what you do in the seat before you turn the key.
+<Choice id="test-indicator" skills="controls" why="The direction indicator is used to show you wish to turn: it signals turning left or right (handbook, p. 21).">
+  Which control tells other road users that you wish to turn?
+  <Option correct>The direction indicator</Option>
+  <Option because="The horn warns others that you are there. It does not say which way you are going.">The horn</Option>
+  <Option because="Hazard lights warn of a hazard or a breakdown, not of a turn.">The hazard light switch</Option>
+  <Option because="Flashing your headlights says you are there, not which way you are going.">The headlight flasher</Option>
+</Choice>
+
+Six controls, each with one job, and the indicator to say where you are going. Next: what you do in the seat before you turn the key.

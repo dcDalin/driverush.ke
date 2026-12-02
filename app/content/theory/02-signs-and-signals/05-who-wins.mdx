@@ -1,5 +1,5 @@
 ---
-objective: Know who to obey when they disagree, starting with a police officer in uniform, and who you always give way to.
+objective: Know that a police officer in uniform comes before the lights, the signs and the lines, and who you always give way to.
 minutes: 5
 sources:
   - handbook: 2
@@ -11,35 +11,28 @@ sources:
   - law: Traffic Act
     part: "s. 52"
 confirm:
-  - "The full order (officer, then light signals, then signs, then road markings) is how it is usually taught. The law sets out only the officer's place at the top: a green light is subject to the directions of a police officer in uniform (Traffic Signs Rules, r. 11(c)), a driver must obey an officer's directions (Traffic Act, s. 52(1)(a)), and road markings do not bind a driver following an officer's direction (r. 23(1)(d)). That working lights come before a sign at the same junction, and signs before markings, is not stated in the Rules: check before teaching it as law."
-  - "That an officer's wave takes you past a red light rests on the Traffic Act, s. 52(1)(a) (obey any direction of a police officer in uniform); no rule says it about red in those words."
+  - "Schools teach a full order (officer, then light signals, then signs, then road markings). The law sets out only the officer's place at the top: a green light is subject to the directions of a police officer in uniform (Traffic Signs Rules, r. 11(c)), a driver must obey an officer's directions (Traffic Act, s. 52(1)(a)), and road markings do not bind a driver following an officer's direction (r. 23(1)(d)). That working lights come before a sign, and signs before markings, is not stated in the Rules, so the lesson does not teach it."
+  - "That an officer's wave takes you past a red light rests on the Traffic Act, s. 52(1)(a) (obey any direction of a police officer in uniform); no rule says it about red in those words. The hook leaves it as a guess."
 ---
 
 <Choice id="hook" predict>
+  <LightArt show="red" label="A red light" size="lg" />
   The light ahead of you is red. A traffic police officer in uniform stands in the junction, looks straight at you, and waves you on. What do you do?
-  <Option because="The officer is directing the junction now, and you must obey his directions. Go when he waves you on, with care.">Go, with care, as the officer waves</Option>
-  <Option because="It feels safe, but the officer is directing the junction, and the law says obey him. The cars behind are waiting on you.">Wait for green: red means stop</Option>
-  <Option because="The horn tells nobody anything here. The officer has told you what to do: go, with care.">Hoot, to check that he means you</Option>
+  <Option because="You sat at red while he waved again, then walked over to you. Nobody behind you could move until you did.">Wait for green: red means stop</Option>
+  <Option because="You went, with care, on his wave. He was holding the cross traffic for you.">Go, with care, as the officer waves</Option>
+  <Option because="He waved again, harder. The cross traffic he was holding waited on you.">Hoot, to check that he means you</Option>
 </Choice>
 
 <Choice id="green-palm" skills="signal-precedence police-signals" why="A green light lets you cross only subject to the directions of any police officer in uniform engaged in regulating traffic (Traffic Signs Rules, r. 11(c)).">
   Your light is green. An officer in uniform turns to face you and raises his palm. What do you do?
-  <Option correct>Stop: the officer's signal comes before the light</Option>
+  <Option correct>Stop: his signal comes before the light</Option>
   <Option because="Green is always subject to an officer's directions. His raised palm means stop.">Go: green is yours, and the officer is for the others</Option>
   <Option because="Slowing is not enough. His raised palm means stop.">Slow down and go round him</Option>
 </Choice>
 
-**A police officer in uniform comes first.** Green lets you go only subject to the officer's directions, and you must obey any direction an officer in uniform gives you (Traffic Signs Rules, r. 11(c); Traffic Act, s. 52).
+**A police officer in uniform comes first.** Green lets you go only subject to his directions, and you must obey any direction an officer in uniform gives you, by word or by signal.
 
-After the officer come the lights, then signs, then the lines on the road.
-
-<Order id="who-first" skills="signal-precedence" why="An officer in uniform comes first (Traffic Signs Rules, r. 11(c); Traffic Act, s. 52). Road markings give way to an officer's direction (Traffic Signs Rules, r. 23(1)(d)). Then lights, then signs, then markings, as schools teach it.">
-  They all say different things. Put them in the order you obey them, the strongest first.
-  <Step because="The officer in uniform comes before everything else.">A police officer in uniform</Step>
-  <Step because="Working lights come next, after the officer.">Traffic light signals</Step>
-  <Step because="Signs come after the officer and the lights.">Road signs</Step>
-  <Step because="Lines on the road come last: an officer's direction overrides them.">Road markings</Step>
-</Order>
+His direction comes before the lines on the road too.
 
 <Choice id="line-officer" skills="signal-precedence lane-lines" why="A road marking's requirement does not apply to anything done to comply with a direction of a police officer in uniform (Traffic Signs Rules, r. 23(1)(d)).">
   A lorry has broken down in your lane, beside a continuous white line. An officer in uniform waves you across the line to pass it. May you?
@@ -53,13 +46,6 @@ After the officer come the lights, then signs, then the lines on the road.
   <Option correct>Follow the officer's signals</Option>
   <Option because="Taking turns is for dead lights with nobody directing. Here an officer is, and he comes first.">Stop, then go when you know the others have stopped</Option>
   <Option because="Dead lights give you no right of way. The officer decides who goes.">Go, as the main road has the right of way</Option>
-</Choice>
-
-<Choice id="sign-light" skills="signal-precedence" why="GREEN means you may go on if the road is clear (handbook, p. 42), and GIVE WAY asks you to stop only if you need to (handbook, p. 12). On green with a clear road, both let you go.">
-  A junction has traffic lights and, beside them, a GIVE WAY sign. The lights are working, and yours is green. The road is clear. What do you do?
-  <Option correct>Go: the light is green and the road is clear</Option>
-  <Option because="The road is clear, so there is nobody to give way to. GIVE WAY asks you to stop only if something is coming.">Stop and wait, as the GIVE WAY sign says</Option>
-  <Option because="That is what a STOP sign asks. Green with a clear road lets you go.">Stop, look right, left and right, then go</Option>
 </Choice>
 
 <TrueFalse id="marshal" skills="signal-precedence marshal-signals" answer="false" because="A traffic marshal is someone authorised to direct traffic. When one signals you to give way, you give way." why="Give right of way when asked to do so by a police officer or a traffic marshal (handbook, p. 8). Green is subject to the directions of any police officer in uniform or other authorised person regulating traffic (Traffic Signs Rules, r. 11(c)).">
@@ -77,19 +63,26 @@ After the officer come the lights, then signs, then the lines on the road.
   Your light turns green. An ambulance with its siren on is coming across the junction from your right, against its red. What do you do?
   <Option correct>Wait, and let the ambulance through first</Option>
   <Option because="An ambulance with its siren on gets the right of way, whatever your light says.">Go: the green light means it is your turn</Option>
-  <Option because="The horn won't clear its path. Stay where you are and let it through.">Hoot to warn it that your light is green</Option>
+  <Option because="Moving into the junction puts you in its path. Stay where you are until it has passed.">Pull forward into the junction to make room</Option>
+</Choice>
+
+<Choice id="motorcade" skills="priority-vehicles signal-precedence" why="Give right of way to the presidential motorcade (handbook, p. 8), and obey the directions of a police officer in uniform (Traffic Act, s. 52(1)(a)). A green light is subject to them (Traffic Signs Rules, r. 11(c)).">
+  On Uhuru Highway, police outriders hold the traffic for the presidential motorcade. Your light turns green. What do you do?
+  <Option correct>Wait until the police let traffic go</Option>
+  <Option because="Green is subject to the police directing the road. The motorcade has the right of way.">Go: your light is green and the road ahead is clear</Option>
+  <Option because="Nobody may join the motorcade. Wait until the police let the traffic go.">Follow the motorcade closely to get through fast</Option>
 </Choice>
 
 <TrueFalse id="mix-red-amber" skills="light-sequence traffic-lights" answer="false" because="Red and amber together still mean stop. They only tell you green is coming." why="Red and amber shown together mean the light will change from red to green, but do not change the order to stop (Traffic Signs Rules, r. 11(b)).">
   Red and amber are showing together, and the driver behind you hoots. Now you may move off.
 </TrueFalse>
 
-<Choice id="test-officer" skills="signal-precedence" why="Green is subject to the directions of a police officer in uniform (Traffic Signs Rules, r. 11(c)), and a driver must obey an officer's directions given by signal (Traffic Act, s. 52(1)(a)).">
-  If a police officer's signal conflicts with a traffic light, you should:
-  <Option correct>Obey the officer</Option>
-  <Option because="The light comes after the officer. When they disagree, the officer wins.">Obey the light</Option>
-  <Option because="It is not about which you saw first. The officer always comes first.">Obey whichever you saw first</Option>
-  <Option because="It is not your choice. The officer comes first, even when he stops you on a green.">Obey whichever lets you go</Option>
+<Choice id="test-officer-stop" skills="signal-precedence police-signals" why="A driver must stop on being required to by a police officer in uniform, and obey any direction an officer gives by word or signal (Traffic Act, s. 52(1)(a) and (c)).">
+  When a police officer in uniform signals you to stop, and no light or sign is there, you should:
+  <Option correct>Stop where he shows you</Option>
+  <Option because="His signal is a direction you must obey, the first time.">Slow down, and go on if he does not signal again</Option>
+  <Option because="The law asks you to stop when an officer in uniform requires it, not only when you broke a rule.">Stop only if you have broken a rule</Option>
+  <Option because="An officer in uniform comes before the lights and signs. His signal stops you on its own.">Go on: only a light or a sign can stop you</Option>
 </Choice>
 
-The officer first, then the lights, then signs, then the lines. Next: what an officer's arms, and everyone else's, are telling you.
+The officer in uniform first, and the ambulance, the fire engine and the motorcade through. Next: what an officer's arms, and everyone else's, are telling you.

@@ -3,14 +3,17 @@ objective: Work out every way out of each lane of a three-lane road at the round
 minutes: 5
 sources:
   - handbook: 3
-    pages: "11-13"
+    pages: "10-13"
 confirm:
-  - "Which lane of the road out each of lane 3's two right turns ends in (lane 3, or lane 4) is the board trainer's table (Perez's tutorial); the handbook says only that one of them enters lane 4 (p. 13)."
+  - "Which lane of the road out each of lane 3's two right turns ends in (lane 3, or lane 4) is the board trainer's table (Perez's tutorial); the handbook says only 'Turn right' and 'Turn right, stay on lane 3, enter on lane 4 at 90°' (p. 13). The Sort here leaves the two right turns out."
 ---
 
-<BoardLanes id="hook" lanes={3} lane={3} predict why="Lane 3 of a three-lane road has five options (handbook, p. 13).">
-  A three-lane road meets the roundabout, which has four lanes round the island. You are in lane 3, the inside lane. Tap every way out you think it may take.
-</BoardLanes>
+<Choice id="hook" predict>
+  A three-lane road meets the roundabout, which has four lanes round the island. There is no lane 4 to come in from. Who takes lane 4's long ways out: back at 180°, and once round then left at 270°?
+  <Option because="Then nobody coming off this road could ever turn back the way they came. Someone has to take them.">Nobody: those ways out are closed from this road</Option>
+  <Option because="Lane 1 takes the first exits, straight or left. The long ways round go from the inside, beside the island.">Lane 1, the outside lane</Option>
+  <Option because="Lane 3 is the inside lane here, beside the island, so it does lane 4's work as well as its own.">Lane 3, the inside lane</Option>
+</Choice>
 
 On a three-lane road there is no lane 4 to come in from, so **lane 3 does lane 4's work as well**. Lanes 1 and 2 are just as on a four-lane road.
 
@@ -24,44 +27,36 @@ That is why lane 3 has **five** options, and the code is 2.1.5.
   Three-lane road, lane 2. Tap every legal way out.
 </BoardLanes>
 
-<BoardLanes id="lane-3" lanes={3} lane={3} skills="three-lane-options" why="Lane 3 has five options: straight (0°), right into lane 3 of the road out, right into lane 4, back (180°), and once round then left (270°) (handbook, p. 13).">
+<BoardLanes id="lane-3" lanes={3} lane={3} skills="three-lane-options" why="Lane 3 has five options: straight (0°), right, right staying in lane 3 and entering lane 4, back (180°), and once round then left (270°) (handbook, p. 13).">
   Three-lane road, lane 3. Tap every legal way out. There are two ways to turn right.
 </BoardLanes>
 
-<FillBlank id="code" skills="three-lane-options" why="Lane 1 has 2 options, lane 2 has 1, lane 3 has 5. The system is (2, 1, 5) (handbook, p. 13).">
-  Count the options of lanes 1, 2 and 3, in order. The code is <Blank />.
-  <Chip correct>2.1.5</Chip>
-  <Chip because="2.1.2.4 is the four-lane road. Here there are only three lanes.">2.1.2.4</Chip>
-  <Chip because="Lane 3 also takes the right turn into lane 4, back at 180° and left at 270°: five in all.">2.1.2</Chip>
-  <Chip because="Lane 2 has only one option: straight.">2.2.5</Chip>
-</FillBlank>
-
-<Sort id="whose-option" skills="three-lane-options" bins={["Lane 3 on a four-lane road", "Lane 4 on a four-lane road"]} why="On a four-lane road, lane 3 goes straight or right, and lane 4 goes right, back at 180°, 270° or 360°. On a three-lane road, lane 3 takes both sets, except the full circle (handbook, p. 13).">
-  Lane 3 of a three-lane road does the work of two lanes of a four-lane road. Where does each of its options come from?
-  <Item bin="Lane 3 on a four-lane road" because="Straight on is lane 3's own, as on a four-lane road.">Straight (0°)</Item>
-  <Item bin="Lane 4 on a four-lane road" because="Coming back is lane 4's on a four-lane road. With no lane 4, lane 3 takes it.">Back (180°)</Item>
-  <Item bin="Lane 4 on a four-lane road" because="Once round then left is lane 4's on a four-lane road. Here lane 3 does it.">Once round, then left (270°)</Item>
-  <Item bin="Lane 3 on a four-lane road" because="Right, going round in the roundabout's lane 3, is lane 3's own turn, as on a four-lane road.">Right, going round in lane 3</Item>
-  <Item bin="Lane 4 on a four-lane road" because="Right, going round beside the island, is lane 4's turn. Lane 3 takes it here.">Right, going round in lane 4, beside the island</Item>
+<Sort id="lane-3-sources" skills="three-lane-options" bins={["Lane 3's own", "Taken from lane 4", "Not from lane 3"]} why="On a four-lane road, lane 3 goes straight or right, and lane 4 goes right, back at 180°, 270° or 360°. On a three-lane road, lane 3 takes lane 4's ways out, except the full circle; left at 90° stays lane 1's (handbook, pp. 11, 13).">
+  Lane 3 of a three-lane road does its own work and most of lane 4's. Where does each way out belong?
+  <Item bin="Lane 3's own" because="Straight on is lane 3's own, as on a four-lane road.">Straight (0°)</Item>
+  <Item bin="Taken from lane 4" because="Coming back is lane 4's on a four-lane road. With no lane 4, lane 3 takes it.">Back (180°)</Item>
+  <Item bin="Taken from lane 4" because="Once round then left is lane 4's on a four-lane road. Here lane 3 does it.">Once round, then left (270°)</Item>
+  <Item bin="Not from lane 3" because="The full circle is only for lane 4 of a four-lane road. From a three-lane road, 270° is the furthest round you go.">Once round, then straight (360°)</Item>
+  <Item bin="Not from lane 3" because="Left at 90° is lane 1's, from the outside, on every road.">Left (90°)</Item>
 </Sort>
-
-<TrueFalse id="no-360" skills="three-lane-options" answer="false" because="The full circle (360°) is only for lane 4 of a four-lane road. From a three-lane road, 270° is the furthest round you go." why="Lane 4 is the only lane that allows a full circle, 360°, from a four-lane road, and the only lane allowing 270° from a three-lane road (handbook, p. 11). Lane 3's five options have no 360° (p. 13).">
-  From lane 3 of a three-lane road you may go once round and leave straight on (360°).
-</TrueFalse>
-
-<ExaminerAsks id="say-it" skills="three-lane-options" answer="2, 1, 5. Lane 1: straight or left. Lane 2: straight only. Lane 3: straight, right (into lane 3), right (into lane 4), back at 180°, and left at 270° after going once round." why="On a three-lane road the system is (2, 1, 5) (handbook, p. 13).">
-  What are the lane options on a three-lane road at the roundabout?
-</ExaminerAsks>
 
 <BoardLanes id="mix-four-lane-4" lanes={4} lane={4} skills="four-lane-options" why="Lane 4 has four options: right (90°), back (180°), and once round then left (270°) or straight (360°) (handbook, p. 13).">
   Back on a four-lane road: lane 4, beside the island. Tap every legal way out.
 </BoardLanes>
 
-<Choice id="mix-lane-1" skills="roundabout-lanes" why="Lanes are counted from the outermost lane to the innermost (handbook, p. 11).">
-  On a three-lane road, which is lane 1?
-  <Option correct>The outermost lane</Option>
-  <Option because="The lane beside the island is the innermost: lane 3 on this road.">The lane nearest the island</Option>
-  <Option because="Lanes are numbered across the road, from the outside in, not by which is fastest.">The fastest lane</Option>
+<Choice id="mix-sign-board" skills="give-way-sign sign-shapes safe-gap" why="GIVE WAY is a red triangle with its point down: slow down, stop if necessary, and go only if it is safe (handbook, p. 12). A gap that makes the other car brake for you is not safe.">
+  <SignArt slug="give-way" label="GIVE WAY sign" size="stimulus" />
+  On the board, your route joins a road at this sign. A car is coming along that road, close. What do you do?
+  <Option correct>Stop, let it pass, then go</Option>
+  <Option because="Point down, it is GIVE WAY: an order. Something is coming, so you stop.">Go: a triangle is only a warning</Option>
+  <Option because="At GIVE WAY the traffic on the road you join goes first. Making it brake for you is not a safe gap.">Pull out ahead of it: it will slow down for you</Option>
+</Choice>
+
+<Choice id="mix-crossing-board" skills="pedestrian-crossing" why="At a pedestrian crossing the driver needs to slow down and stop so that pedestrians can cross from one side of the road to the other (handbook, p. 10).">
+  Your route from the roundabout takes you over the board's pedestrian crossing. A person is waiting at its edge. What do you do?
+  <Option correct>Slow down and stop before the crossing</Option>
+  <Option because="On the board as on the road, someone waiting to cross means you stop for them.">Go on: on the board the crossing is only paint</Option>
+  <Option because="Stop before the stripes, not on them: the crossing is their space.">Stop on the crossing, so they can see you</Option>
 </Choice>
 
 <Choice id="test-system" skills="three-lane-options" why="Directions on a three-lane road when approaching the roundabout: the system is (2, 1, 5) (handbook, p. 13).">

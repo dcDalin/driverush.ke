@@ -3,7 +3,7 @@ objective: Brake hard the right way with ABS (plant and steer) and without it (t
 minutes: 5
 sources:
   - handbook: 10
-    pages: "45"
+    pages: "44-45"
   - handbook: 13
     pages: "50"
   - handbook: 14
@@ -14,70 +14,66 @@ sources:
 
 <Choice id="hook" predict>
   A wet road through Kawangware at 40 km/h. A child runs out from behind a parked matatu. You stamp on the brake, and the pedal starts to shudder and buzz under your foot. Your car has ABS. What do you do?
-  <Option because="The shudder is ABS doing its job. Lifting off throws away your best stop.">Lift off: something is broken</Option>
-  <Option because="That is plant and steer. Here is why it works.">Keep pressing hard, and steer round the child</Option>
-  <Option because="Pumping the pedal works against ABS. Hold it down and steer.">Pump the brake, on and off</Option>
+  <Option because="You lifted off, and the car stopped braking for a moment. That moment was a metre or two closer to the child.">Lift off: something is broken</Option>
+  <Option because="You held it down and steered. The buzzing was the brakes letting each wheel turn a little, so the steering still worked and the car went round the child.">Keep pressing hard, and steer round the child</Option>
+  <Option because="Each time you let go, the brakes stopped working. Pumping threw away the stop the car was already doing for you.">Pump the brake, on and off</Option>
 </Choice>
 
-**ABS** stops the wheels locking when you brake hard, so you can still steer. Use **plant and steer**: press hard, keep pressing, and steer. A pulsing pedal is normal. Don't lift off, and don't pump (handbook, p. 55).
-
-<Choice id="pulse" skills="abs" why="If you apply pressure and the wheels lock momentarily, you might feel the brake pedal pulse back against your foot. This is normal: hold the brake pedal down and steer (handbook, p. 55).">
-  You brake hard in a car with ABS and the pedal pulses back against your foot. This means:
-  <Option correct because="The pulsing is ABS working. Keep pressing.">ABS is working: keep pressing and steer</Option>
-  <Option because="Pumping the pedal works against ABS. Hold it down.">The brakes are failing: pump them</Option>
-  <Option because="Don't lift your foot. Hold the pedal down and steer.">You are braking too hard: ease off</Option>
-</Choice>
+**ABS** stops the wheels locking when you brake hard. A wheel that still turns can still steer. So with ABS: **plant and steer**. Press hard, keep pressing, and steer. The pulsing pedal is ABS at work: don't lift off, don't pump (handbook, p. 55).
 
 <Sort id="abs-or-not" skills="abs threshold-braking" bins={["With ABS", "Without ABS"]} why="With ABS use plant and steer: hold the pedal down, don't pump, a pulsing pedal is normal. Without ABS use threshold braking: heel on the floor, firm steady pressure to the edge of locking; if the wheels lock, ease off slightly and reapply (handbook, p. 55).">
   An emergency stop on a slippery road. Which car is each one for? Sort them.
-  <Item bin="With ABS" because="Plant and steer is the ABS method.">Press hard, hold it down, and steer</Item>
-  <Item bin="Without ABS" because="Threshold braking is for a car without ABS.">Heel on the floor, firm steady pressure just short of locking</Item>
-  <Item bin="Without ABS" because="Easing off when the wheels lock is threshold braking. ABS does it for you.">If the wheels lock, ease off a little, then press again</Item>
-  <Item bin="With ABS" because="A pulsing pedal is ABS at work. Keep your foot down.">A pulsing pedal is normal: keep your foot down</Item>
+  <Item bin="With ABS" because="ABS keeps the wheels turning for you, so you just press and steer.">Press hard, hold it down, and steer</Item>
+  <Item bin="Without ABS" because="With no ABS, you have to keep the wheels turning yourself: firm pressure, just short of locking.">Heel on the floor, firm steady pressure just short of locking</Item>
+  <Item bin="Without ABS" because="Locked wheels can't steer. Without ABS, you free them yourself, then press again.">If the wheels lock, ease off a little, then press again</Item>
+  <Item bin="With ABS" because="A pulsing pedal is ABS freeing each wheel in turn. Keep your foot down.">A pulsing pedal is normal: keep your foot down</Item>
 </Sort>
 
 <Choice id="heel" skills="threshold-braking" why="Keep the heel of your foot on the floor and use the ball of your foot. If your heel leaves the floor, control passes from your ankle to your thigh muscles, which cannot give the fine control needed, and the wheels may lock (handbook, p. 55).">
   Threshold braking in a car without ABS: where is your heel?
-  <Option correct because="Heel down, ball of the foot on the pedal: your ankle gives the fine control.">On the floor, pressing with the ball of your foot</Option>
+  <Option correct because="Your ankle gives the fine control that keeps the wheels just short of locking.">On the floor</Option>
   <Option because="With the heel up, your thigh takes over. It is too strong for fine control, and the wheels lock.">Lifted off the floor, so your whole leg can push</Option>
-  <Option because="The heel stays on the floor; the ball of the foot does the pressing.">Resting on the brake pedal with the whole foot</Option>
+  <Option because="Pressing with the whole foot lifts the heel off the floor, and your thigh takes over.">Up on the pedal, under the ball of your foot</Option>
 </Choice>
 
 <Choice id="locked" skills="threshold-braking" why="If the wheels lock, release pressure on the pedal by one or two degrees, then immediately reapply slight pressure (handbook, p. 55).">
-  In a car without ABS you brake hard on a wet road. The wheels lock and the car slides. What now?
-  <Option correct because="Ease off just enough for the wheels to turn, then press again.">Ease off the pedal a little, then press again</Option>
-  <Option because="Locked wheels are already past their grip. Pressing harder can't help.">Press harder until the car stops sliding</Option>
-  <Option because="Ease off only slightly, then reapply: you still need the brakes to stop.">Take your foot off the brake altogether</Option>
+  In a car without ABS you brake hard on a wet road. The wheels lock and the car slides straight on, though you are steering. What now?
+  <Option correct because="A wheel that turns again can grip and steer. Then press again, just short of locking.">Ease off a little, then press again</Option>
+  <Option because="Locked wheels are already past their grip. Pressing harder can't help them steer.">Press harder until the car stops sliding</Option>
+  <Option because="Ease off only slightly, then press again: you still need the brakes to stop the car.">Take your foot right off the brake and steer instead</Option>
 </Choice>
 
 <FillBlank id="steer-speed" skills="evasive-steering" why="Steering around an obstacle is preferred to braking at speeds above 30 km/h, because less distance is required to steer around an object than to brake to a stop (handbook, pp. 54 to 55).">
   Above <Blank />, steering round an obstacle needs less road than braking to a stop.
   <Chip correct>30 km/h</Chip>
-  <Chip because="Much lower: the handbook says above 30 km/h.">80 km/h</Chip>
-  <Chip because="The handbook's figure is 30 km/h, well below the highway limit.">110 km/h</Chip>
+  <Chip because="Much lower: braking distance grows fast with speed, so steering wins from 30 km/h.">80 km/h</Chip>
+  <Chip because="Far lower than the highway limit: from 30 km/h.">110 km/h</Chip>
 </FillBlank>
 
-<ExaminerAsks id="two-methods" skills="evasive-steering" answer="Push-pull: the hands shuffle and never cross the line from 12 to 6 o'clock. Fixed-hand: a fast 180° turn, but the arms can lock together past 180°." why="There are two acceptable methods of emergency steering: push-pull, and fixed-hand (handbook, p. 55).">
-  Name the two methods of emergency steering, and say what each is good or bad at.
-</ExaminerAsks>
+<Choice id="push-pull" skills="evasive-steering" why="Push-pull steering is done by shuffling the hands so neither crosses the line between 12 and 6 o'clock; since the arms never cross, you can keep adjusting either way. Fixed-hand steering is fast, but the arms can lock together past 180° (handbook, p. 55).">
+  You swerve round a goat on the Mai Mahiu road using push-pull steering. Why is it good in an emergency?
+  <Option because="Fixed-hand is the faster turn. Push-pull wins on control.">It turns the wheel faster than any other way</Option>
+  <Option correct because="Your hands never cross, so you can keep correcting either way.">Your arms never cross, so you can keep correcting</Option>
+  <Option because="Push-pull uses both hands, shuffling. One hand can't correct fast enough.">It lets you steer with one hand and brake with the other</Option>
+</Choice>
+
+<StoppingDistanceLab id="mix-wet-stop" skills="braking-distance stopping-distance" mode="challenge" hazardAt={25} why="On a wet road the braking distance is longer (handbook, p. 44). Stopping on a slippery surface requires more distance (handbook, p. 55). Stopping distance is thinking distance plus braking distance (p. 44).">
+  A wet road in Kawangware. Children often run out from between the matatus, about 25 m ahead of you. Pick the fastest speed at which you could still stop in time, then brake.
+</StoppingDistanceLab>
 
 <Choice id="mix-look" skills="scan-ahead" why="On a slippery surface, focus your attention as far ahead as possible, at least 20 to 30 seconds (handbook, p. 55). Keep your eyes moving and get a wide view (p. 14).">
   On a slippery road, how far ahead should your eyes be?
-  <Option correct because="Far ahead gives you time to brake gently, not hard.">At least 20 to 30 seconds ahead</Option>
-  <Option because="Four seconds is your gap to the car in front. Your eyes go much further.">Four seconds ahead, on the car in front</Option>
-  <Option because="Just past the bonnet is far too late to plan anything.">Just past the bonnet</Option>
+  <Option correct because="Seeing trouble early lets you slow gently, not stamp on the brake.">At least 20 to 30 seconds</Option>
+  <Option because="Four seconds is your gap to the car in front. Your eyes go much further.">Four seconds ahead, on the car right in front</Option>
+  <Option because="Just past the bonnet is far too late to plan anything gently.">Just past the bonnet, where the road is wettest</Option>
 </Choice>
 
-<TrueFalse id="mix-skid" skills="skids" answer="true" because="Sudden, hard braking is one of the causes of a skid." why="Skids are caused by driving too fast for the conditions, sudden hard braking, turning too fast or accelerating too quickly (handbook, p. 50).">
-  Sudden, hard braking can cause a skid.
-</TrueFalse>
-
-<Choice id="test-abs" skills="abs" why="Use the plant and steer method with ABS: do not remove your foot from the brake or pump the pedal; hold it down and steer (handbook, p. 55). The handbrake applies only the two rear brakes (p. 45).">
-  In a car with ABS, in an emergency you should:
-  <Option correct>Press the brake firmly, keep it down, and steer</Option>
-  <Option because="Pumping the pedal works against ABS.">Pump the brake pedal quickly, on and off</Option>
-  <Option because="In an emergency, brake hard. ABS keeps the wheels from locking.">Brake gently, to avoid a skid</Option>
-  <Option because="The handbrake works only the two rear brakes. The footbrake and ABS do the stopping.">Pull the handbrake</Option>
+<Choice id="test-abs" skills="abs" why="ABS prevents the wheels from locking and keeps steering control during panic braking. Use plant and steer: do not lift off or pump the pedal (handbook, p. 55).">
+  The main advantage of ABS in an emergency stop is that:
+  <Option correct>You can still steer while braking hard</Option>
+  <Option because="ABS keeps the wheels turning; it does not give the tyres more grip than the road allows. Keep your gap.">It always stops the car in a much shorter distance</Option>
+  <Option because="You still brake firmly and hold it down. ABS does not do the braking for you.">You no longer need to press the brake firmly</Option>
+  <Option because="ABS works on any surface, and is most useful on slippery ones.">It works only on dry roads</Option>
 </Choice>
 
-ABS: plant and steer. No ABS: squeeze to the edge of locking. Next: when the brakes themselves fail.
+The shudder under your foot was the car still steering for you. Next: when the brakes themselves fail.

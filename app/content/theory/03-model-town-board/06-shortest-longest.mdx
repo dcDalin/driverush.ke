@@ -3,20 +3,19 @@ objective: Plan the shortest and the longest correct route on the board, use the
 minutes: 5
 sources:
   - handbook: 3
-    pages: "11-13"
+    pages: "10-13"
 confirm:
-  - "What to do once you find yourself in the wrong lane on the roundabout (stay in it and leave by that lane's own way out) follows from the rule of no changing lanes (p. 11); ask a school how examiners want it handled."
-  - "A board route block (drawing a route on the board's own engine) is needed to practise whole routes; this lesson asks in words."
+  - "What to do once you find yourself in the wrong lane on the roundabout (stay in it and leave by that lane's own way out) follows from the rule of no changing lanes (p. 11); ask a school how examiners want it handled. The lesson asks it only as a guess."
 ---
 
 <Choice id="hook" predict>
   The examiner says: "Take the longest correct route to the bank." What does he want?
-  <Option because="Yes. Longest, but still correct: the right lanes, the right angles, no rule broken, and no parking zone used as a road.">The longest way that breaks no rule, without using the parking</Option>
-  <Option because="Going round and round is not a correct route: only lane 4 may go right round, to leave at 270° or 360°. Longest means the longest correct route.">Go round the roundabout as many times as you can</Option>
-  <Option because="The parking is a route only when there is no other. Longest means the longest correct route on the roads.">Drive through the parking zones to make it longer</Option>
+  <Option because="You went round and round, and he marked it wrong: only lane 4 may go right round, and only to leave at 270° or 360°.">Go round the roundabout as many times as you can</Option>
+  <Option because="He marked the parking wrong: it is a route only when there is no other way.">Drive through the parking zones to make it longer</Option>
+  <Option because="He nodded: the right lanes, the right angles, no rule broken, and no parking zone used as a road.">The longest way that breaks no rule, without using the parking</Option>
 </Choice>
 
-Three route rules (handbook, p. 12):
+Three route rules:
 
 1. The **shortest** correct route, without using the parking.
 2. The **longest** correct route, without using the parking.
@@ -31,60 +30,58 @@ Three route rules (handbook, p. 12):
 
 <Choice id="last-resort" skills="route-rules" why="Only use the parking zone as a route as a last option, if there is no other route (handbook, p. 12).">
   When may your route on the board go through a parking zone?
-  <Option correct>Only when there is no other way to get there</Option>
+  <Option correct>Only when there is no other way</Option>
   <Option because="Shorter is not enough. The parking is a route only when there is no other.">Whenever it makes the route shorter</Option>
   <Option because="Longer is not enough either. The parking is a last resort.">Whenever the examiner asks for the longest route</Option>
 </Choice>
 
-<Sort id="on-the-roundabout" skills="roundabout-rules" bins={["Allowed", "Not allowed"]} why="Rules of the roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting. Keep left and move clockwise (handbook, p. 11).">
-  On the roundabout: allowed, or not? Sort each one.
-  <Item bin="Not allowed" because="No stopping on the roundabout.">Stopping</Item>
-  <Item bin="Not allowed" because="No changing lanes: you leave in the lane you went round in.">Changing lanes</Item>
-  <Item bin="Not allowed" because="No overtaking on the roundabout.">Overtaking</Item>
-  <Item bin="Not allowed" because="No waiting on the roundabout.">Waiting for a gap</Item>
-  <Item bin="Allowed" because="Clockwise, keeping left: that is the way round.">Going round clockwise</Item>
-  <Item bin="Allowed" because="Keeping to your lane all the way to your exit is just what the rules ask.">Keeping to your lane until your exit</Item>
-</Sort>
+**On the roundabout**: no stopping, no changing lanes, no parking, no overtaking, no waiting. Keep left and go round clockwise. Each one keeps the cars beside and behind you from meeting you.
 
-<BoardLanes id="longest-lane-4" lanes={4} lane={4} skills="four-lane-options route-rules" why="Lane 4 is the only lane that may go round and make a full circle (360°) from a four-lane road. Its options: right (90°), back (180°), once round then left (270°) or straight (360°) (handbook, pp. 11, 13).">
-  A long route may take you once round the island. Lane 4 of a four-lane road: tap every legal way out.
-</BoardLanes>
-
-<Choice id="wrong-lane" skills="roundabout-rules" why="No changing lanes on the roundabout (handbook, p. 11). Changing lanes and leaving in the wrong lane are common mistakes (p. 11).">
-  Halfway round, you see you are in lane 2 and your exit needed lane 3. What do you do?
-  <Option correct>Stay in lane 2 and take its own way out</Option>
-  <Option because="Changing lanes on the roundabout breaks its rules, and it is a common mistake examiners watch for.">Move across into lane 3 when it is clear</Option>
-  <Option because="No stopping and no waiting on the roundabout.">Stop, and wait for a gap into lane 3</Option>
+<Choice id="wrong-lane" predict>
+  Halfway round, you see you are in lane 2 and your exit needed lane 3. What do you think the examiner wants?
+  <Option because="The car in lane 3 beside you had nowhere to go. Changing lanes on the roundabout breaks one of its rules.">Move across into lane 3 when it is clear</Option>
+  <Option because="The car behind you had to brake hard. There is no stopping and no waiting on the roundabout.">Stop, and wait for a gap into lane 3</Option>
+  <Option because="You kept your lane and left by lane 2's own way out, then found your way back. Schools teach this; ask yours how examiners want it.">Stay in lane 2 and take its own way out</Option>
 </Choice>
 
 <Choice id="mistakes" skills="roundabout-rules" why="Common mistakes: approaching in the wrong lane, exiting in the wrong lane, changing lanes on the roundabout, and misreading the traffic lights (handbook, p. 11).">
-  Which of these is one of the common roundabout mistakes the handbook lists?
-  <Option correct>Leaving the roundabout in the wrong lane</Option>
+  Which of these is a common mistake at the board's roundabout?
+  <Option correct>Leaving in the wrong lane</Option>
   <Option because="Going round clockwise is right, not a mistake.">Going round the island clockwise</Option>
   <Option because="Lane 1 is the lane for a left turn. That is right, not a mistake.">Turning left at 90° from lane 1</Option>
 </Choice>
 
-<ExaminerAsks id="rules-aloud" skills="roundabout-rules" answer="No stopping, no changing lanes, no parking, no overtaking, no waiting." why="Rules of the roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting (handbook, p. 11).">
-  What are the rules of the roundabout?
-</ExaminerAsks>
+<Choice id="mix-overtake-board" skills="centre-line safe-overtake" why="A yellow continuous line means you stick to your side: no overtaking (handbook, p. 10).">
+  On a long route you follow a slow car along the board's two-way road. The yellow centre line is continuous. May you overtake?
+  <Option correct>No: stay behind it</Option>
+  <Option because="A continuous yellow line means stick to your side, however clear the road.">Yes, if nothing is coming the other way</Option>
+  <Option because="Short or long, it is still overtaking, and the continuous line forbids it.">Yes, if you are back in lane before the crossing</Option>
+</Choice>
 
-<Choice id="mix-flush" skills="flush-parking" why="In flush parking you park by reverse, and leave by driving forwards (handbook, p. 12).">
+<Choice id="mix-stop-gap" skills="stop-sign safe-gap" why="At a STOP sign, stop and look right, left and right again, and only proceed if the road is clear (handbook, p. 12). A car close enough to have to brake for you means it is not.">
+  Your route joins the two-way road at the STOP sign. You have stopped and looked. A car is coming from your right, close. What now?
+  <Option correct>Wait for it to pass, then go when clear</Option>
+  <Option because="Stopping is half of it. You go only when the road is clear, and a car is close.">Go now: you stopped, as the sign asks</Option>
+  <Option because="Making it brake for you is not a safe gap. Wait until it has passed.">Pull out slowly, so it can slow down for you</Option>
+</Choice>
+
+<Choice id="mix-flush" skills="flush-parking" why="In flush parking you park from the far end, by reverse, and leave by driving forwards (handbook, p. 12).">
   Your route ends in the flush parking zone. How do you park?
   <Option correct>From the far end, reversing in</Option>
   <Option because="Driving in forwards is angle parking.">Driving in forwards, in the first space</Option>
   <Option because="Flush parking fills from the far end, and you reverse in.">In the first space, reversing in</Option>
 </Choice>
 
-<BoardLanes id="mix-three-lane-1" lanes={3} lane={1} skills="three-lane-options" why="Lane 1 has two options: straight (0°) or left (90°) (handbook, p. 13).">
-  On a three-lane road the shortest route turns left at the roundabout. You are in lane 1. Tap every legal way out of it.
-</BoardLanes>
+<ExaminerAsks id="rules-aloud" skills="roundabout-rules" answer="No stopping, no changing lanes, no parking, no overtaking, no waiting." why="Rules of the roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting (handbook, p. 11).">
+  What are the rules of the roundabout?
+</ExaminerAsks>
 
-<Choice id="test-must-not" skills="roundabout-rules" why="Rules of the roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting (handbook, p. 11).">
-  On a roundabout you must not:
-  <Option correct>Stop, change lanes, park, overtake or wait</Option>
-  <Option because="Clockwise is the way round. It is required, not forbidden.">Go round clockwise</Option>
-  <Option because="Keeping left is required on the roundabout.">Keep left</Option>
-  <Option because="Coming back at 180° from lane 4 is one of its options.">Come back the way you came from lane 4</Option>
+<Choice id="test-keep-lane" skills="roundabout-rules" why="Rules of the roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting (handbook, p. 11).">
+  While driving round a roundabout, a driver should:
+  <Option correct>Keep to their lane until they leave</Option>
+  <Option because="No stopping on the roundabout.">Stop to let a joining vehicle in</Option>
+  <Option because="No overtaking on the roundabout.">Overtake slow vehicles on the inside</Option>
+  <Option because="No waiting on the roundabout.">Wait in the roundabout if their exit is busy</Option>
 </Choice>
 
-Shortest or longest, the route must be correct, and the parking is the last resort. Now drive it on the board.
+Shortest or longest, the route must be correct, and the parking is the last resort. Next: the chapter's road test.

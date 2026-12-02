@@ -86,6 +86,51 @@ export const scenes = {
   },
 
   /**
+   * The road test's turn right (a variant of `jo-cut-the-corner`, so the
+   * test is not the lesson's hook again): the same corner, a car waiting
+   * at the side road's mouth in place of the boda boda.
+   */
+  "jo-car-at-the-side-road": {
+    label:
+      "A two-way road with a side road going off to the right, by a petrol station. You are about to turn right into it at 20 km/h. A blue car waits at the side road's mouth, on its left, to come out.",
+    layout: {
+      centre: "broken",
+      sideRoad: { x: SIDE_ROAD.x, width: SIDE_ROAD.width, side: "near" },
+    },
+    props: [
+      { name: "block-a", x: 80, y: 6, heading: 90 },
+      { name: "tree-palm", x: 210, y: 12 },
+      { name: "shop", x: 350, y: 8, heading: 90 },
+      { name: "bush", x: 140, y: 158 },
+      { name: "man-stand", x: 330, y: 142, heading: 270 },
+      { name: "tree-round", x: 385, y: 162 },
+    ],
+    actors: [
+      you(100, 20, { path: SQUARE_TURN, from: 500, looks: false }),
+      {
+        id: "car",
+        kind: "car",
+        look: { vehicle: "car-blue" },
+        path: [
+          { x: OUT_LANE, y: 400 },
+          { x: OUT_LANE, y: -200 },
+        ],
+        from: 400 - 152,
+        speed: 0,
+        cruise: 0,
+        looks: false,
+        mark: true,
+      },
+    ],
+    seconds: 5,
+    freeze: 0.5,
+    outcomes: {
+      square: { change: {} },
+      cut: { change: { you: { path: CUT_TURN } } },
+    },
+  },
+
+  /**
    * 7.1: you turn left into a side road. A woman walks along the
    * pavement across its mouth; she is crossing the road you are turning
    * into.

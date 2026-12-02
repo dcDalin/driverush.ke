@@ -12,14 +12,17 @@ sources:
     pages: "74-78"
   - law: Traffic Signs Rules
     part: "Sch. Class B"
+  - law: Traffic Signs Rules
+    part: "r. 11"
 confirm:
-  - "The children scene's numbers (50 km/h, slowing to 25 km/h, a child stepping out about 30 m on) are an illustration, played by the street physics."
+  - "The children and cattle scenes' numbers (50 km/h, slowing to 25 km/h, a child or a cow stepping out about 30 m on) are an illustration, played by the street physics."
 ---
 
 <PredictScene id="hook" scene="signs-children-ahead" predict>
-  You have just passed this sign, at 50 km/h. <SignArt slug="children-crossing-ahead" label="Children crossing ahead" size="sm" /> You can't see any children in the road. What do you do now?
-  <Option outcome="slow" because="You eased off at the sign, so when a child ran out you had room and time. That is what the sign was for.">Slow down now, and look for children</Option>
-  <Option outcome="keep" because="You held 50 until a child was in the road. She stopped a step out, and only just. The sign gave you the warning: it only works if you act on it.">Keep 50 until I actually see a child</Option>
+  <SignArt slug="children-crossing-ahead" label="Children crossing ahead" size="stimulus" />
+  You have just passed this sign, at 50 km/h. You can't see any children in the road. What do you do now?
+  <Option outcome="keep" because="You held 50 until a child was in the road. She stopped a step out, and only just.">Keep 50 until I actually see a child</Option>
+  <Option outcome="slow" because="You eased off at the sign, so when a child ran out you had room and time to stop.">Slow down now, and look for children</Option>
 </PredictScene>
 
 A **warning sign** is a triangle with a red rim, point up. It stands well before the danger, while you still can't see it.
@@ -36,27 +39,22 @@ So act when you see the sign: ease off, look for what it shows, and be ready to 
   <Item bin="Animals" because="Wild animals: they may cross without warning."><SignArt slug="wild-animals" label="Wild animals" size="sm" /></Item>
 </Sort>
 
-<Order id="bend-steps" skills="act-early" why="Look out for road signs that show the bend, adjust your speed, use the mirrors, slow down and select a lower gear, do not brake as you steer round, then check the mirrors and accelerate gently as you leave (handbook, p. 37).">
-  You see this sign on the road down to Naivasha. <SignArt slug="bend-left" label="Bend to the left" size="sm" /> Put what you do in order.
-  <Step because="First the mirrors: someone may be close behind you before you slow down.">Check your mirrors</Step>
-  <Step because="Slow down and change down before the bend, not in it.">Slow down and select a lower gear</Step>
-  <Step because="Braking while you steer can make the car skid. The slowing is done already.">Steer round the bend without braking</Step>
-  <Step because="Only as you leave the bend do you check the mirrors and build speed again.">Check the mirrors, then accelerate gently out of it</Step>
-</Order>
-
-<HazardTap id="tap-children" scene="signs-children-ahead" skills="act-early" why="A warning sign tells you of a danger ahead before you can see it. Slow down as you pass it, and look out for children (handbook, pp. 8, 43).">
-  You pass a children crossing sign at 50 km/h, outside a school. Tap the moment you would start to slow down.
+<HazardTap id="tap-cattle" scene="signs-cattle-ahead" skills="act-early warning-signs" why="This sign warns of a place where cattle cross (Traffic Signs Rules, Sch., W20). A warning sign tells you of a danger before you can see it: slow down and look out for it (handbook, pp. 8, 37). A cow walking towards the road is the moment to brake.">
+  <SignArt slug="cattle-crossing-ahead" label="Cattle crossing ahead" size="stimulus" />
+  This sign warned you of cattle near Narok. Now cows graze at the verge ahead. Tap the moment one of them becomes a danger to you.
 </HazardTap>
 
 <Choice id="rail" skills="warning-signs" why="At a railway crossing, all vehicles must give way to any train on or near the crossing (Traffic Signs Rules, Sch., W34 and W35).">
-  You see this sign on a road outside Nakuru. <SignArt slug="rail-crossing-without-barrier" label="A railway crossing with no barrier" size="sm" /> What will you have to do at the crossing?
+  <SignArt slug="rail-crossing-without-barrier" label="A railway crossing with no barrier" size="stimulus" />
+  You see this sign on a road outside Nakuru. What will you have to do at the crossing?
   <Option correct>Give way to any train on or near the crossing</Option>
   <Option because="A train can't stop or swerve for you. You give way to it, always.">Cross fast, before any train can reach it</Option>
   <Option because="This sign warns of a crossing with no barrier. Nothing will come down to stop you, so it is up to you.">Stop only if a barrier comes down</Option>
 </Choice>
 
-<Choice id="bump" skills="warning-signs act-early" why="A warning sign tells you of a danger ahead, here a severe bump (handbook, pp. 8, 74 to 77). Slow down before you reach it.">
-  What does this sign warn you of, and when do you slow down? <SignArt slug="severe-bump-ahead" label="A triangle with a hump in it" size="sm" />
+<Choice id="bump" skills="warning-signs act-early" why="A warning sign tells you of a danger ahead, here a severe bump (Traffic Signs Rules, Sch., W12; handbook, p. 8). Slow down before you reach it.">
+  <SignArt slug="severe-bump-ahead" label="A triangle with a hump in it" size="stimulus" />
+  What does this sign warn you of, and when do you slow down?
   <Option correct>A severe bump: slow down before it</Option>
   <Option because="A hill has its own signs, with a slope and a car on it. This is a hump across the road.">A steep hill: change down at the top</Option>
   <Option because="By the time you see the bump it is too late to slow down for it. That is why the sign comes first.">A bump: slow down once you see it</Option>
@@ -66,26 +64,30 @@ So act when you see the sign: ease off, look for what it shows, and be ready to 
   If you can't see the danger yet, you can wait until you do before you slow down.
 </TrueFalse>
 
-<Choice id="mix-shape" skills="sign-shapes" why="Triangle: warning. Circle: giving an order (handbook, p. 8).">
-  Far ahead you can see a red rim, but not yet what is inside. The sign is round, not a triangle. What is it?
-  <Option correct>An order</Option>
-  <Option because="A warning is a triangle. A round sign gives an order.">A warning</Option>
-  <Option because="Information is on a rectangle.">Information</Option>
+<Choice id="mix-lights" skills="amber-light act-early" why="This sign warns of a junction controlled by traffic lights ahead (Traffic Signs Rules, Sch., W23). Amber means stop at the line, unless you are so close when it first shows that you cannot stop safely (r. 11(d)). The faster you come, the further out that point is, so ease off at the sign.">
+  <SignArt slug="traffic-light-signals-ahead" label="Traffic light signals ahead" size="stimulus" />
+  You pass this sign at 80 km/h on the highway near Thika. Why ease off now, before you can even see the lights?
+  <Option correct>To be able to stop when amber shows</Option>
+  <Option because="The sign says lights control the junction ahead. It says nothing about whether they work.">Because the lights ahead are not working</Option>
+  <Option because="Only a red ring sets a limit. A triangle warns: you choose a speed that lets you stop.">Because a triangle sets a lower speed limit</Option>
+  <Option because="Amber means stop at the line, unless you are already too close to stop safely. It is not a signal to hurry.">No need: amber is the signal to hurry through</Option>
 </Choice>
 
-<Choice id="mix-crossing" skills="pedestrian-crossing warning-signs" why="At a pedestrian crossing, slow down and stop to let pedestrians cross (handbook, p. 10).">
-  You passed a pedestrian crossing sign. At the crossing, a woman with a child is waiting at the edge. What do you do?
+<Choice id="mix-crossing" skills="pedestrian-crossing warning-signs" why="This sign warns of a crossing for pedestrians ahead (Traffic Signs Rules, Sch., W17). At a pedestrian crossing, slow down and stop to let pedestrians cross (handbook, p. 10).">
+  <SignArt slug="pedestrian-crossing" label="Pedestrian crossing ahead" size="stimulus" />
+  You passed this sign. At the crossing, a woman with a child is waiting at the edge. What do you do?
   <Option correct because="They are about to cross. Slow down and stop before the stripes.">Slow down and stop before the crossing</Option>
   <Option because="People about to cross count too. The sign warned you, and here they are.">Keep going: nobody is on the stripes yet</Option>
-  <Option because="The horn gives you no right of way. Stop and let them cross.">Hoot, so they wait for you</Option>
+  <Option because="They are waiting for you to stop. Stop before the stripes and let them cross.">Slow down, and go on if they wait for you</Option>
 </Choice>
 
-<Choice id="test-warning" skills="warning-signs act-early" why="Warning signs tell you of a danger ahead (handbook, p. 8). Adjust your speed when you see them (handbook, p. 37).">
-  On seeing a warning sign you should:
-  <Option correct>Slow down and be ready for the danger it shows</Option>
-  <Option because="Speed gives you less time to react to whatever the sign warned of.">Speed up to get past the danger quickly</Option>
-  <Option because="A warning sign is not a STOP. Slow down and look, and stop only if you need to.">Stop at the sign</Option>
-  <Option because="The danger is real even if you can't see it yet. Act on the sign.">Carry on as before until you see the danger</Option>
+<Choice id="test-rocks" skills="warning-signs act-early" why="This sign warns of falling and fallen rocks ahead (Traffic Signs Rules, Sch., W16). On seeing a warning sign, adjust your speed for the danger it shows (handbook, pp. 8, 37).">
+  <SignArt slug="danger-of-falling-and-fallen-rocks-ahead" label="Falling rocks ahead" size="stimulus" />
+  On the road down the escarpment you pass this sign. You should:
+  <Option correct>Slow down and look for rocks on the road</Option>
+  <Option because="Faster, a rock round the next bend leaves you no room to stop.">Speed up to get past before more rocks fall</Option>
+  <Option because="A warning sign is not a STOP. Slow down, look, and stop only if you need to.">Stop at the sign until the road is clear</Option>
+  <Option because="By the time you see a rock, the time the sign gave you is gone.">Keep your speed until you see a rock</Option>
 </Choice>
 
 A triangle buys you time. Spend it slowing down. Next: the rectangles, and the signs that tell you where you are.

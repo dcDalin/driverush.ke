@@ -45,6 +45,10 @@ export const BLOCK_COMPONENTS = {
   CrossingScene: LAZY_PIECES.CrossingScene,
   PredictScene: LAZY_PIECES.PredictScene,
   HazardTap: LAZY_PIECES.HazardTap,
+  TriangleLab: LAZY_PIECES.TriangleLab,
+  CprRhythm: LAZY_PIECES.CprRhythm,
+  MirrorView: LAZY_PIECES.MirrorView,
+  HeadlightReach: LAZY_PIECES.HeadlightReach,
 } as const;
 
 const markdown = {

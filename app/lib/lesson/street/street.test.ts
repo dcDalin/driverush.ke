@@ -5,6 +5,7 @@ import {
   cutAt,
   LEAD_IN,
   outcomesOf,
+  predictScene,
   STREET,
   streetRun,
   type StreetScene,
@@ -152,4 +153,36 @@ describe("the clip a learner taps on", () => {
       expect(streetRun(`${name}:led`, led, null).flag?.text).not.toBe("Crash");
     },
   );
+});
+
+describe("a scene as a prediction plays it", () => {
+  it.each(scenes.filter(([, s]) => s.freeze !== undefined))(
+    "%s: calm motion before the freeze, and every outcome the story up to it",
+    (name, scene) => {
+      const led = predictScene(name, scene);
+      const freeze = led.scene.freeze!;
+      expect(freeze).toBeGreaterThanOrEqual(LEAD_IN - 1e-9);
+      const story = streetRun(led.name, led.scene, null);
+      expect(story.flag?.text).not.toBe("Crash");
+      for (const outcome of outcomesOf(led.scene)) {
+        const run = streetRun(led.name, led.scene, outcome);
+        for (const [id, track] of Object.entries(story.tracks)) {
+          const a = cutAt(track, freeze);
+          const b = cutAt(run.tracks[id]!, freeze);
+          b.forEach((k, i) => {
+            expect(Math.abs(k.x - a[i]!.x)).toBeLessThan(0.5);
+          });
+        }
+      }
+    },
+  );
+
+  it("teaches the same lessons led in", () => {
+    const { name, scene } = predictScene(
+      "matatu-stage",
+      STREET_SCENES["matatu-stage"],
+    );
+    expect(streetRun(name, scene, "pass").flag?.text).toBe("Near miss");
+    expect(streetRun(name, scene, "slow").flag).toBeNull();
+  });
 });

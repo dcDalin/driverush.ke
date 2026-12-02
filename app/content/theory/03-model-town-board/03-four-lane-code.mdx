@@ -3,7 +3,7 @@ objective: Work out every legal way out of each lane of a four-lane road at the 
 minutes: 5
 sources:
   - handbook: 3
-    pages: "11-13"
+    pages: "10-13"
 ---
 
 <BoardLanes id="hook" lanes={4} lane={1} predict why="Lane 1, the outside lane, goes straight (0°) or turns left (90°) (handbook, p. 13).">
@@ -11,10 +11,6 @@ sources:
 </BoardLanes>
 
 On a four-lane road, **lane 1 is the outside lane** and lane 4 is beside the island. Traffic goes round **clockwise**, so the outside lane takes the first exits and the inside lane the long ways round.
-
-<BoardLanes id="lane-1" lanes={4} lane={1} skills="four-lane-options" why="Lane 1 has two options: straight (0°) or left (90°). It keeps to lane 1 to exit (handbook, p. 13).">
-  Lane 1. Tap every legal way out.
-</BoardLanes>
 
 <BoardLanes id="lane-2" lanes={4} lane={2} skills="four-lane-options" why="Lane 2 has one option: straight (0°) (handbook, p. 13).">
   Lane 2. Tap every legal way out.
@@ -51,15 +47,26 @@ On a four-lane road, **lane 1 is the outside lane** and lane 4 is beside the isl
   <Item bin="Lane 4" because="Once round and straight on: only lane 4 goes fully round.">360°</Item>
 </Sort>
 
-<Choice id="mix-stop" skills="stop-sign" why="At a STOP sign you stop at the line, look right, left and right again, and go only when it is clear (handbook, p. 12).">
+<Choice id="mix-stop" skills="stop-sign look-right-left-right" why="At a STOP sign you stop at the line, look right, left and right again, and go only when it is clear (handbook, p. 12). The nearest traffic comes from your right, so your last look is there.">
   On the board you stop at the STOP sign, look right, then look left. Nothing is coming. What do you do before you go?
   <Option correct>Look right once more</Option>
   <Option because="Right, left and right again: things change while you look left.">Nothing: the road was clear both ways</Option>
-  <Option because="The horn is not part of a STOP. The last look is to the right.">Hoot to warn anyone coming</Option>
+  <Option because="The nearest traffic comes from your right, so your last look is to the right, not the left.">Look left once more, then go</Option>
 </Choice>
 
-<ExaminerAsks id="test-code" skills="four-lane-options" answer="2.1.2.4. Lane 1: straight or left. Lane 2: straight. Lane 3: straight or right. Lane 4: right, back, 270° and 360°." why="The four-lane options are 2.1.2.4 (handbook, p. 13).">
-  What are the lane options on a four-lane road at the roundabout?
-</ExaminerAsks>
+<Choice id="mix-keep-left" skills="keep-left one-way-two-way" why="On a two-way road, a yellow line divides the road into two equal parts, and all drivers keep left unless overtaking (handbook, p. 10).">
+  You leave the roundabout at 90° onto the board's two-way road, with its yellow centre line. Where do you drive?
+  <Option correct>On the left of the yellow line</Option>
+  <Option because="Traffic comes the other way on a two-way road. Keep left unless overtaking.">In whichever half is empty</Option>
+  <Option because="The yellow line divides the road in two. You drive on your own side of it, the left.">Along the yellow line, until the road is clear</Option>
+</Choice>
+
+<Choice id="test-turn-right" skills="four-lane-options" why="On a four-lane road, lane 3 goes straight or right (90°), and lane 4 goes right (90°), back, 270° or 360° (handbook, p. 13).">
+  Approaching the roundabout on a four-lane road, you want to turn right (90°). Which lanes may you use?
+  <Option correct>Lane 3 or lane 4</Option>
+  <Option because="Lane 3 may turn right at 90° too.">Lane 4 only</Option>
+  <Option because="Lane 4 may turn right at 90° too.">Lane 3 only</Option>
+  <Option because="Lane 2 goes straight only.">Lane 2 or lane 3</Option>
+</Choice>
 
 2.1.2.4 is just the count of each lane's ways out. Next: the three-lane road, where lane 3 has five.

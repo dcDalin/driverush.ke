@@ -18,11 +18,11 @@ sources:
   A rural road at dusk, at 50. Tap the moment you would start to slow down.
 </HazardTap>
 
-<PredictScene id="rt-dusk-next" scene="wn-dusk-walker" skills="pedestrians predict-hazards" why="A good driver tries to predict a potential hazard: pedestrians can be unpredictable (handbook, p. 39).">
-  At dusk, a man in dark clothes walks along the verge on your side, his back to you. Two people wait by the road on the other side. What is he most likely to do next?
-  <Option correct because="They are who he is going to. He turns and crosses, without looking back at you.">Turn and cross the road to them</Option>
-  <Option because="People on foot change their minds. The two waiting across the road were the clue.">Keep walking along the verge</Option>
-  <Option because="He has his back to you and has not seen you. He will not wait for you.">Stop and wait for you to pass</Option>
+<PredictScene id="rt-dusk-child" scene="wn-dusk-child" skills="pedestrians predict-hazards" why="Give special attention to children (handbook, p. 14); pedestrians can be unpredictable, and a good driver tries to predict a potential hazard (p. 39).">
+  A rural road at dusk. A child stands on the verge across the road. On your side, a woman waits by a gate. What is the child most likely to do next?
+  <Option correct because="She is who he is going to. He ran straight across to her, without looking at you.">Run across the road to her</Option>
+  <Option because="Children rarely wait for a car when someone they know is across the road. He ran across.">Wait on the verge until you have passed</Option>
+  <Option because="Nothing pulls him away from the road. The woman across it is the clue.">Walk off along the verge, away from her</Option>
 </PredictScene>
 
 <HazardTap id="rt-overtaker" scene="wn-oncoming-overtaker" skills="predict-hazards" why="Get a wide view of what is ahead, and be ready to alter your speed at the last moment (handbook, pp. 14, 39). A car tucked in behind a lorry may pull out to pass it.">
@@ -33,13 +33,6 @@ sources:
   A town road at 40, a car parked on your side ahead. Tap the moment you would start to slow down.
 </HazardTap>
 
-<PredictScene id="rt-wrong-way-next" scene="wn-boda-wrong-way" skills="motorcyclists predict-hazards" why="Motorcyclists can be unpredictable; a good driver tries to predict a potential hazard (handbook, p. 39).">
-  A boda boda is coming the wrong way along your side of the road, close to the kerb, towards a parked car. What does it do next?
-  <Option correct because="The parked car is in its way, so it swings out round it, into your lane.">Swings out round the parked car, into your lane</Option>
-  <Option because="Bodas rarely stop when they can ride round. Expect it to come out.">Stops behind the parked car and waits for you</Option>
-  <Option because="Nothing shows it turning. It is heading for the gap round the car.">Turns round and rides back the way it came</Option>
-</PredictScene>
-
 <HazardTap id="rt-stage" scene="matatu-stage" skills="hidden-hazards pedestrians" why="When passing a stopped vehicle, watch out for exiting passengers (handbook, p. 14).">
   You come up at 40 behind a matatu stopped at its stage on your side. Tap the moment you would start to slow down.
 </HazardTap>
@@ -48,7 +41,7 @@ sources:
   A rural road at 50, with a herder and his cows on the verge ahead. Tap the moment you would start to slow down.
 </HazardTap>
 
-<PredictScene id="rt-boda-left" scene="boda-on-your-left" skills="motorcyclists blind-spot" why="Motorcyclists push forward past slowing vehicles, so check the mirrors and the blind spot before you turn (handbook, pp. 31 to 32).">
+<PredictScene id="rt-boda-left" scene="boda-on-your-left" skills="motorcyclists" why="Motorcyclists push forward past slowing vehicles to reach the front of a queue, so look for them before you turn (handbook, pp. 31 to 32).">
   You are in slow traffic, about to turn left into a side road. A boda boda is coming up between your car and the kerb. What do you do?
   <Option outcome="wait" correct because="You let the boda boda pass on your left, then turned.">Wait for it to pass, then turn</Option>
   <Option outcome="turn" because="You turned across its path, and it hit your side.">Turn now: you were there first</Option>
@@ -64,7 +57,7 @@ sources:
 <Choice id="rt-school" skills="pedestrians hidden-hazards" why="Take special care with children, and watch for people stepping out from between parked vehicles (handbook, p. 14).">
   You drive past a school at home time. Cars are parked along your side. Where is the greatest danger?
   <Option correct because="A small child between parked cars is hidden until he is in the road.">A child stepping out from between the parked cars</Option>
-  <Option because="Oncoming traffic is in view. The danger is the child you cannot see yet.">The traffic coming the other way</Option>
+  <Option because="Oncoming traffic is in view, and you can react to it. The danger is the child you cannot see yet.">Oncoming traffic, squeezed into the middle by the parked cars</Option>
   <Option because="A parked car is not moving. Watch the gaps between them.">One of the parked cars rolling forward</Option>
 </Choice>
 
@@ -89,7 +82,7 @@ sources:
 <Choice id="rt-puddle" skills="road-surface" why="Stay out of puddles: one can hide a large pothole, and the water can make your brakes less effective (handbook, p. 53).">
   After rain, a wide puddle covers your lane on a murram road. The other lane is clear. What is the safest thing to do?
   <Option correct because="Out of the puddle, and only while the other lane stays clear.">Slow down and steer round it, if the other lane stays clear</Option>
-  <Option because="Speed through water is how a hidden pothole bursts a tyre, or the engine drowns.">Drive through it fast so that you do not get stuck</Option>
+  <Option because="Speed through water is how a hidden pothole bursts a tyre, or the engine drowns.">Drive through it fast, so the car does not sink and get stuck in the mud</Option>
   <Option because="You cannot see the bottom. A puddle can hide a deep pothole.">Drive through it in your lane: puddles are shallow</Option>
 </Choice>
 

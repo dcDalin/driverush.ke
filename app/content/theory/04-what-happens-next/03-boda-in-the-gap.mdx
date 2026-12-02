@@ -1,26 +1,30 @@
 ---
-objective: Expect boda bodas to filter up beside a queue, and check the blind spot before you turn or change lanes.
+objective: Expect boda bodas to filter up beside a queue and to pull out without looking, and look for them before you turn, pull out or change lanes.
 minutes: 5
 sources:
   - handbook: 7
     pages: "31-32"
   - handbook: 9
     pages: "38-39"
+  - handbook: 3
+    pages: "10"
+  - handbook: 3
+    pages: "12"
   - law: Traffic Rules
     part: "r. 78"
 ---
 
 <PredictScene id="hook" scene="boda-on-your-left" predict>
   The traffic is slow. You checked your mirror a moment ago and it was clear, and you are about to turn left into the side road. What do you do?
-  <Option outcome="turn" because="A boda boda had come up between you and the kerb, beside your back door. The mirror had not shown it. Let's see why.">Turn now: the mirror was clear</Option>
-  <Option outcome="wait" because="You looked over your left shoulder, saw the boda boda beside you, and let it pass. Let's see where it came from.">Look over your left shoulder first</Option>
+  <Option outcome="turn" because="A boda boda had come up between you and the kerb, beside your back door. The mirror had not shown it, and you turned across it.">Turn now: the mirror was clear</Option>
+  <Option outcome="wait" because="You looked over your left shoulder, saw the boda boda beside you, and let it pass before you turned.">Look over your left shoulder first</Option>
 </PredictScene>
 
-**Boda bodas filter.** In slow traffic they ride up the gaps to the front: between the queue and the kerb, or down the middle. Before you turn or change lanes, check the mirrors, then **look over your shoulder** into the blind spot.
+**Boda bodas filter.** In slow traffic they ride up the gaps to the front: between the queue and the kerb, or down the middle. Before you turn, pull out or change lanes, look for them: the mirrors first, then over your shoulder.
 
-<PredictScene id="right-turn" scene="wn-boda-filtering" skills="motorcyclists blind-spot" why="Motorcyclists push forward past slowing vehicles to reach the front of a queue, so use all the mirrors and check the blind spot (handbook, pp. 31 to 32).">
+<PredictScene id="right-turn" scene="wn-boda-filtering" skills="motorcyclists" why="Motorcyclists push forward past slowing vehicles to reach the front of a queue, so use all the mirrors to find them before you change direction (handbook, pp. 31 to 32).">
   You are stopped in a slow queue, waiting to turn right into the side road. The other lane is clear. What do you do?
-  <Option outcome="wait" correct because="A boda boda was coming up the middle. You saw it over your right shoulder, let it pass, and then turned.">Check the mirror and over your shoulder first</Option>
+  <Option outcome="wait" correct because="A boda boda was coming up the middle. You saw it, let it pass, and then turned.">Look in the mirror and over your shoulder first</Option>
   <Option outcome="turn" because="A boda boda was filtering up the middle of the road, and you turned across its path.">Turn now: nothing is coming the other way</Option>
 </PredictScene>
 
@@ -29,50 +33,50 @@ sources:
   <Option correct>Between your car and the kerb</Option>
   <Option correct>Down the middle, between you and the other lane</Option>
   <Option because="Bodas rarely wait their turn in a queue: they ride the gaps to the front.">Only behind you, waiting its turn in the queue</Option>
+  <Option because="Some come the other way, but in a queue the ones that hit you are coming up beside you.">Only in the other lane, coming towards you</Option>
 </Choice>
 
-<HazardTap id="tap-boda" scene="boda-pulls-out" skills="motorcyclists predict-hazards" why="Watch other road users, in particular motorcyclists (handbook, p. 14). A boda waiting at a side road may pull out at any moment.">
-  A trading centre at 40. Tap the moment you would start to slow down.
+<HazardTap id="tap-boda" scene="wn-boda-at-stage" skills="motorcyclists predict-hazards" why="Watch other road users, in particular motorcyclists (handbook, p. 14). A boda waiting at a stage may pull out at any moment, without looking back.">
+  A boda boda waits at a stage on your side, ahead. Tap the moment you would start to slow down.
 </HazardTap>
 
-<TrueFalse id="clear-mirror" skills="blind-spot" answer="false" because="The blind spot is the area no mirror shows. A boda boda can sit there, beside your back door, with every mirror clear." why="The blind spot is the area around the vehicle the driver cannot directly observe (handbook, p. 31). Check it before changing direction when motorcyclists are close (p. 32).">
-  If both your mirrors are clear, nothing can be beside you.
-</TrueFalse>
-
-<Order id="left-turn" skills="blind-spot motorcyclists" why="Centre mirror first, then the door mirror of the side you are going; signal straight after; and check the blind spot again before you commit, when motorcyclists may be close (handbook, pp. 31, 38 to 39).">
+<Order id="left-turn" skills="motorcyclists" why="Centre mirror first, then the door mirror of the side you are going; signal straight after; and look again before you commit when motorcyclists may be close (handbook, pp. 31, 38 to 39).">
   You are in a slow queue and want to turn left into a side road. Put what you do in order.
   <Step because="Start with the centre mirror: it shows what is behind you.">Look in the centre mirror</Step>
   <Step because="Then the door mirror on the side you are turning to: the left.">Look in the left door mirror</Step>
   <Step because="Signal straight after the mirrors, so it matches what you saw.">Signal left</Step>
-  <Step because="Just before you turn, look over your left shoulder: a boda may be in the blind spot.">Look over your left shoulder</Step>
+  <Step because="Just before you turn, look over your left shoulder: a boda may be right beside you.">Look over your left shoulder</Step>
   <Step because="Turn only once the gap beside you is clear.">Turn when it is clear</Step>
 </Order>
 
-<Sort id="when-shoulder" skills="blind-spot" bins={["Look over your shoulder", "Mirrors are enough"]} why="Check the blind spot before changing direction when motorcyclists or cyclists are close, when you change lanes, and when a hazard could be hidden there (handbook, p. 32).">
-  Do you need to look over your shoulder as well as in the mirrors? Sort each one.
-  <Item bin="Look over your shoulder" because="Changing lanes is a change of direction: a boda may be in the gap.">Changing lanes in a Nairobi jam</Item>
-  <Item bin="Look over your shoulder" because="A boda that has just passed may have friends behind it.">Turning left just after a boda went past you</Item>
-  <Item bin="Look over your shoulder" because="Pulling out is a change of direction, and with bodas about one may be beside you.">Pulling out to pass a parked car, bodas about</Item>
-  <Item bin="Mirrors are enough" because="You are not changing direction, so the mirrors tell you what you need.">Driving straight on in your lane, nobody close</Item>
-</Sort>
-
-<Choice id="change-lane" skills="motorcyclists blind-spot" why="No vehicle may move from one lane to another unless the driver has first made sure it will not inconvenience traffic in that lane (Traffic Rules, r. 78).">
+<Choice id="change-lane" skills="motorcyclists" why="No vehicle may move from one lane to another unless the driver has first made sure it will not inconvenience traffic in that lane (Traffic Rules, r. 78).">
   You want to move into the next lane. Your mirror shows a gap, but bodas keep weaving through. What does the law ask of you?
-  <Option correct because="It is on you to make sure the lane is clear, bodas included.">Make sure you will not get in the way of anyone in that lane</Option>
-  <Option because="Your signal asks; it does not clear the lane. Make sure first.">Signal, then move: they will see you and slow down</Option>
+  <Option correct because="It is on you to make sure the lane is clear, bodas included.">Make sure the lane is clear, bodas too</Option>
+  <Option because="Your signal asks; it does not clear the lane. Make sure first.">Signal, then move across: once they see your signal, they will slow down for you</Option>
   <Option because="The law asks the same of you whoever is in the lane, a boda or a lorry.">Move across: a boda has to keep out of your way</Option>
+</Choice>
+
+<TrueFalse id="mix-yellow" skills="centre-line motorcyclists" answer="true" because="A continuous yellow line means you keep to your side. A boda crossing it is breaking the rule, not showing you the way." why="A yellow continuous line means stick to your side: no crossing it and no overtaking (handbook, p. 10).">
+  A boda boda crosses the continuous yellow line to pass the queue. You stay on your side of the line.
+</TrueFalse>
+
+<Choice id="mix-gap" skills="safe-gap motorcyclists" why="Go only when the road is clear (handbook, p. 12). Motorcyclists push forward past slower vehicles (handbook, p. 31), so a gap between cars may already have a boda in it.">
+  You wait to pull out of a side road. A gap opens in the cars coming from your right, but a boda boda is riding up between them. What do you do?
+  <Option correct because="The boda is in the gap. Pull out now and it has nowhere to go.">Wait: the gap has a boda in it</Option>
+  <Option because="A boda has no room to swerve round you. A gap with a boda in it is not a gap.">Go: the boda is small, it can swerve round you</Option>
+  <Option because="Hooting does not make the gap yours. He keeps coming, and you are in his path.">Hoot so that the boda knows you are coming out, then go</Option>
 </Choice>
 
 <TrueFalse id="mix-stage" skills="hidden-hazards pedestrians" answer="false" because="Passengers cross in front of a stopped matatu too, hidden by it until they step into your lane." why="When passing a stopped vehicle, watch out for exiting passengers (handbook, p. 14).">
   People getting off a matatu at a stage only ever cross behind it, never in front of it.
 </TrueFalse>
 
-<Choice id="test-left-turn" skills="motorcyclists blind-spot" why="Motorcyclists and cyclists push forward past slowing vehicles, so check the mirrors and the blind spot (handbook, p. 31).">
+<Choice id="test-left-turn" skills="motorcyclists" why="Motorcyclists and cyclists push forward past slowing vehicles to reach the front of a queue (handbook, p. 31).">
   Before turning left in slow-moving traffic, you should look out for:
   <Option correct>Motorcyclists and cyclists coming up on your left</Option>
   <Option because="Oncoming traffic matters for a right turn. On a left turn, the danger is beside you.">Only vehicles coming the other way</Option>
-  <Option because="Slow traffic is exactly when bodas filter up the gaps.">Nothing: the traffic is too slow to be dangerous</Option>
+  <Option because="Slow traffic is exactly when bodas filter up the gaps.">Nothing much: in traffic this slow, nobody can come up fast enough to hurt you</Option>
   <Option because="Pedestrians matter, but a left turn cuts across the gap where bodas ride.">Pedestrians on the right-hand pavement</Option>
 </Choice>
 
-Mirrors first, then a look over your shoulder: that is where the boda hides. Next: the matatu that stops anywhere.
+Bodas ride the gaps and pull out without looking. Look for them before every move. Next: the matatu that stops anywhere.

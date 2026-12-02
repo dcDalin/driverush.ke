@@ -16,6 +16,7 @@ import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { OfflineNote } from "~/components/lesson/offline-note";
 import { PracticeCards } from "~/components/lesson/practice-cards";
 import { ProgressRing } from "~/components/lesson/progress-ring";
+import { TheoryToday } from "~/components/lesson/theory-today";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
@@ -136,6 +137,11 @@ export default function TheoryPage() {
               />
             </div>
           )}
+          <TheoryToday
+            lessonsDone={done}
+            lessonsTotal={total}
+            className="mt-4"
+          />
           {/* On a phone these come after the road: they appear once
               progress is read, and above it they pushed the road down. */}
           <OfflineNote className="mt-3 hidden lg:flex" />

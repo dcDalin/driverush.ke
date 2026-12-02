@@ -16,20 +16,23 @@ sources:
     part: "r. 59A"
   - law: Drink-Driving Rules
     part: "r. 7"
+  - handbook: 11
+    pages: "46"
 confirm:
+  - "The matatu scene's gaps (about 4 m to spare easing off, about 1 m staying close) are what the physics gives at 40 km/h in town; they illustrate, they are not handbook figures, and the answer does not rest on them."
   - "The alcohol limits are from the Traffic (Drink-Driving) Rules 2026, LN 12/2026, as read in the Parliament library copy; recheck the gazetted text before launch."
 ---
 
 <Sort id="rt-fatigue-causes" skills="fatigue" bins={["A cause of tiredness", "Not a cause"]} why="Fatigue is caused by insufficient sleep or rest, a long time at the same task, sleep disorders and other illnesses, and driving when you usually sleep (handbook, p. 15).">
   Sort each one: is it a cause of tiredness at the wheel?
-  <Item bin="A cause of tiredness" because="Driving when you would usually be asleep is a cause the handbook names.">Driving through the small hours of the morning</Item>
+  <Item bin="A cause of tiredness" because="Driving when your body expects to be asleep brings tiredness on.">Driving through the small hours of the morning</Item>
   <Item bin="A cause of tiredness" because="Hours on end at the same task tire you, even sitting still.">Five hours on a straight highway with no break</Item>
   <Item bin="Not a cause" because="A good night's sleep is how you prevent fatigue.">A full night's sleep before you set off</Item>
   <Item bin="A cause of tiredness" because="Illness is one of the causes of fatigue.">A bout of flu that kept you up</Item>
   <Item bin="Not a cause" because="Regular stops on a long trip help prevent tiredness.">A stop for tea halfway to Eldoret</Item>
 </Sort>
 
-<TrueFalse id="rt-sleepy-stop" skills="fatigue" answer="true" because="Stopping at a safe place to rest is exactly what the handbook asks." why="If you feel tired, stop at a safe place and rest (handbook, p. 15).">
+<TrueFalse id="rt-sleepy-stop" skills="fatigue" answer="true" because="Only rest cures tiredness, and a safe place keeps you out of everyone's way while you get it." why="If you feel tired, stop at a safe place and rest (handbook, p. 15).">
   If you keep yawning at the wheel, the right thing is to stop at a safe place and rest.
 </TrueFalse>
 
@@ -86,20 +89,36 @@ confirm:
   <Item bin="Drive" because="You are well and nothing you took makes you drowsy.">Feeling well, no medicine and a good night's sleep</Item>
 </Sort>
 
+<PredictScene id="rt-phone" scene="you-phone-pickup" skills="distractions" why="A distraction is anything that reduces your ability to respond as quickly as you should in an emergency; switch the phone off or put it out of reach (handbook, p. 15).">
+  You follow a pickup through a trading centre at 50 km/h. Your phone buzzes on the seat beside you. What do you do?
+  <Option outcome="late" because="As you looked down, a man stepped off the kerb and the pickup stopped for him. You looked up too late.">Glance at the screen to see who it is</Option>
+  <Option outcome="brake" correct because="Your eyes stayed on the road: the man stepped out, the pickup stopped, and so did you, with room.">Leave it, and keep your eyes on the road</Option>
+</PredictScene>
+
+<PredictScene id="rt-cut-in" scene="you-matatu-cuts-in" skills="road-rage" why="If another road user provokes you, do not retaliate (handbook, p. 17). Keep space in front of you, whoever took it (p. 46).">
+  A matatu overtakes you, cuts in close in front and brakes for a stage. What do you do?
+  <Option outcome="back" correct because="You eased off and let the gap grow. When it stopped at the stage, you had about 4 m to spare.">Ease off and let the gap open up again</Option>
+  <Option outcome="close" because="You stayed on its bumper to make a point, and stopped about 1 m from it. Your temper chose your gap.">Stay right behind it, so it learns a lesson</Option>
+</PredictScene>
+
+<TrueFalse id="rt-bhang" skills="drugs-medicine" answer="false" because="Drugs affect your driving as alcohol does: the effect is in you, not in the smoking. Do not drive." why="Alcohol and certain drugs affect your driving; only accept a lift from someone who has not been drinking or using other drugs (handbook, p. 16).">
+  Bhang smoked an hour before you drive does not affect your driving, as long as you are not smoking at the wheel.
+</TrueFalse>
+
 <TrueFalse id="rt-back-belt" skills="seat-belts" answer="false" because="Every person in a seat fitted with a belt must wear it, front or back." why="No person shall occupy a seat fitted with a seat belt in a vehicle in motion without wearing it (Traffic Rules, r. 22A).">
   Only people in the front seats must wear a seat belt.
 </TrueFalse>
 
 <Choice id="rt-booster" skills="child-restraints" why="A booster seat is recommended for children under 12, so that the seat belt fits properly (handbook, p. 17). It is advice: Kenya has no child-restraint law.">
-  For which children does the handbook recommend a booster seat?
-  <Option correct because="Under 12, so the adult belt fits properly.">Children under 12</Option>
-  <Option because="Babies need a car seat. The booster is for older children, under 12.">Babies only</Option>
-  <Option because="The handbook's age is under 12, not under 5.">Children under 5</Option>
+  A booster seat is advised for which children?
+  <Option correct because="Under 12, a child sits too low for the adult belt to fit. The booster lifts them.">Children under 12</Option>
+  <Option because="Older children too sit too low for the belt. The advice is under 12.">Only children under 5</Option>
+  <Option because="Front or back, a child under 12 needs the belt to fit. The seat they sit in does not change that.">Only children in the front seat</Option>
 </Choice>
 
 <Choice id="rt-provoked" skills="road-rage" why="If another road user provokes you, do not retaliate (handbook, p. 17).">
   A driver squeezes past you on a narrow road and shouts at you. What do you do?
-  <Option correct because="Not retaliating is the handbook's rule.">Let him go, and don't answer back</Option>
+  <Option correct because="Answering back turns his bad moment into a fight on the road. Let him go.">Let him go, and don't answer back</Option>
   <Option because="Chasing him is retaliation.">Follow him and shout back at the next stop</Option>
   <Option because="Blocking him is retaliation, and it can cause a crash.">Pull out to block him when he tries to pass again</Option>
 </Choice>
@@ -108,7 +127,7 @@ confirm:
   Even when another road user is at fault, never use the horn <Blank />.
   <Chip correct>aggressively</Chip>
   <Chip because="A short warning hoot while moving is what the horn is for.">to warn of your presence</Chip>
-  <Chip because="The horn may be used while moving, to warn. The handbook's ban is on using it in anger.">while moving</Chip>
+  <Chip because="The horn is for warning while you are moving. What is banned is using it in anger.">while moving</Chip>
 </FillBlank>
 
 <Choice id="rt-name-effects" skills="alcohol" why="Alcohol slows the brain, worsens judgement of speed and distance, gives false confidence, makes it harder to concentrate, and affects balance (handbook, p. 16).">
