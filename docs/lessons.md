@@ -47,8 +47,10 @@ colours (owner, 2026-12-02; it replaced Gonasi's growing page):
   live step's main button as a full pill (Check, Lock it in, Try again,
   Continue), Show me beside it; a verdict turns the bar green or red with
   its title, message and "Why?" (`dr-rise`, `dr-shake`).
-- **The bar on top** is one rounded bar that fills in Kenya green, with a
-  flame and the count once three are right first time in a row.
+- **The bar on top** is split into sections, one per step, as wide as the
+  step's weight: a done section fills (green right first time, amber after
+  a miss, grey for a guess or an answer shown), the current one breathes;
+  a flame and the count show once three are right first time in a row.
 - **The authoring preview** (`?preview=1`) keeps every block stacked, with
   each block's buttons under it, so a whole lesson can be read at once.
 

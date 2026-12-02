@@ -712,7 +712,6 @@ export function PlayerFrame({
                 active={cursor}
                 activeDone={activeAnswered}
                 outcomes={runner.outcomes}
-                continuous={paged}
               />
               {paged && actions.streak >= 3 ? (
                 <span

@@ -15,7 +15,6 @@ export function SegmentedProgress({
   active,
   activeDone,
   outcomes = {},
-  continuous = false,
 }: {
   blocks: readonly BlockInfo[];
   active: number;
@@ -27,35 +26,8 @@ export function SegmentedProgress({
    * then shown, is amber; shown by Show me, or a guess, is "seen" (grey).
    */
   outcomes?: Readonly<Record<string, Outcome>>;
-  /**
-   * One step on screen (Brilliant's way): one rounded bar that fills in
-   * Kenya green as the lesson goes, not a segment per block.
-   */
-  continuous?: boolean;
 }) {
   const done = Math.min(blocks.length, active + (activeDone ? 1 : 0));
-  if (continuous) {
-    const total = blocks.reduce((sum, b) => sum + b.weight, 0) || 1;
-    const filled = blocks.slice(0, done).reduce((sum, b) => sum + b.weight, 0);
-    return (
-      <div
-        role="progressbar"
-        aria-label="Lesson progress"
-        aria-valuemin={0}
-        aria-valuemax={blocks.length}
-        aria-valuenow={done}
-        className="relative h-3.5 min-w-0 flex-1 overflow-hidden rounded-full bg-state-todo"
-      >
-        <span
-          className="absolute inset-y-0 left-0 rounded-full bg-state-done transition-[width] duration-500 ease-snap"
-          style={{ width: `${(filled / total) * 100}%` }}
-        >
-          {/* A highlight along its top, as a raised thing has. */}
-          <span className="absolute inset-x-2 top-[3px] h-[3px] rounded-full bg-white/30" />
-        </span>
-      </div>
-    );
-  }
   return (
     <div
       role="progressbar"
@@ -63,7 +35,7 @@ export function SegmentedProgress({
       aria-valuemin={0}
       aria-valuemax={blocks.length}
       aria-valuenow={done}
-      className="flex h-2.5 min-w-0 flex-1 gap-1"
+      className="flex h-3 min-w-0 flex-1 gap-1.5"
     >
       {blocks.map((b, i) => (
         <span
