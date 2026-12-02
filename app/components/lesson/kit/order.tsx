@@ -2,8 +2,10 @@
  * `<Order>`: put the steps in order. Steps are written in the right order
  * and shown shuffled; the learner taps them into place (tap a placed one, it
  * wears an ×, to take it back), then Check. The steps still to place keep
- * their places: one taken leaves its gap, so the next is where it was. A miss marks the first step out of place and
- * says its `because`; Try again keeps the steps that were right.
+ * their order. The answer is kept by slot: a step taken back leaves its
+ * slot empty, and the next goes in the first empty one. A miss marks the
+ * first step out of place and says its `because`; Try again keeps every
+ * step that is in its right slot, wherever it is.
  *
  *     <Order id="looks" why="...">
  *       At a STOP line, in what order do you look?
@@ -32,9 +34,17 @@ export function Step(_: StepProps) {
   return null;
 }
 
+/** One slot per step: the step put there, or null while it is empty. */
+type Slots = (number | null)[];
+
 /** Where the order first goes wrong, or -1 when it is right. */
-function firstWrong(seq: readonly number[]): number {
+function firstWrong(seq: Slots): number {
   return seq.findIndex((v, i) => v !== i);
+}
+
+/** An answer as one slot per step (one saved as a plain list included). */
+function slotsOf(answer: Slots | null, size: number): Slots {
+  return Array.from({ length: size }, (_, i) => answer?.[i] ?? null);
 }
 
 export function Order({
@@ -60,10 +70,11 @@ export function Order({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, steps.length]);
 
-  const q = useQuestion<number[]>({
+  const q = useQuestion<Slots>({
     block,
     why,
-    ready: (a) => (a?.length ?? 0) === steps.length,
+    ready: (a) =>
+      (a?.length ?? 0) === steps.length && (a ?? []).every((v) => v !== null),
     judge: (seq) => {
       const at = firstWrong(seq);
       if (at === -1) return { right: true };
@@ -94,23 +105,28 @@ export function Order({
     ),
   });
 
-  // Try again keeps the right start of the order.
-  const kept = React.useRef<number[] | null>(null);
+  // Try again keeps every step that sits in its right slot.
+  const kept = React.useRef<Slots | null>(null);
   const { phase, answer, setAnswer } = q;
   React.useEffect(() => {
     if (phase === "wrong" && answer) {
-      const at = firstWrong(answer);
-      kept.current = answer.slice(0, Math.max(0, at));
+      kept.current = slotsOf(answer, steps.length).map((v, i) =>
+        v === i ? v : null,
+      );
     }
     if (phase === "answering" && answer === null && kept.current) {
       const keep = kept.current;
       kept.current = null;
-      setAnswer(keep);
+      if (keep.some((v) => v !== null)) setAnswer(keep);
     }
-  }, [phase, answer, setAnswer]);
+  }, [phase, answer, setAnswer, steps.length]);
 
-  const seq = q.showAnswer ? steps.map((_, i) => i) : (q.answer ?? []);
+  const seq: Slots = q.showAnswer
+    ? steps.map((_, i) => i)
+    : slotsOf(q.answer, steps.length);
   const wrongAt = q.phase === "wrong" ? firstWrong(seq) : -1;
+  const placed = new Set(seq.filter((v): v is number => v !== null));
+  const left = pool.filter((i) => !placed.has(i));
 
   return (
     <div className="flex flex-col gap-4">
@@ -118,7 +134,7 @@ export function Order({
       <ol className="m-0 flex list-none flex-col gap-2 p-0">
         {steps.map((_, slot) => {
           const at = seq[slot];
-          const step = at === undefined ? undefined : steps[at];
+          const step = at === undefined || at === null ? undefined : steps[at];
           return (
             <li key={slot} className="flex items-center gap-3">
               <span className="w-6 shrink-0 text-right text-[15px] font-bold text-ink-2">
@@ -136,7 +152,7 @@ export function Order({
                   }
                   onClick={() => {
                     feel("tap");
-                    q.setAnswer(seq.filter((v) => v !== at));
+                    q.setAnswer(seq.map((v) => (v === at ? null : v)));
                   }}
                   className={cn(
                     "h-auto min-h-12 min-w-0 flex-1 shrink justify-between gap-3 border-2 px-3 py-2.5 text-left text-[15.5px] whitespace-normal select-none disabled:opacity-100",
@@ -144,9 +160,7 @@ export function Order({
                       "border-success-line bg-success-soft text-success-strong",
                     slot === wrongAt &&
                       "dr-shake border-danger-line bg-danger-soft text-danger-strong",
-                    q.phase === "wrong" &&
-                      slot < wrongAt &&
-                      "border-success-line",
+                    q.phase === "wrong" && at === slot && "border-success-line",
                   )}
                 >
                   <span className="min-w-0">{step.props.children}</span>
@@ -165,27 +179,32 @@ export function Order({
           );
         })}
       </ol>
-      {/* Kept while answering, even with every step placed (as gaps), so
-          Check does not jump up under the thumb as the last one goes. */}
+      {/* The steps still to place, packed (no gaps). With all placed, a
+          line of the same height keeps Check from jumping up. */}
       {!q.showAnswer ? (
         <div
           role="group"
-          className="flex flex-wrap gap-2.5 border-t border-line pt-4"
+          aria-label="Steps to place"
+          className="flex min-h-[4.25rem] flex-wrap content-start gap-2.5 border-t border-line pt-4"
         >
-          {pool.map((i) => {
-            // Placed: its gap stays, so no other step moves under a thumb.
-            const gone = seq.includes(i);
-            return (
+          {left.length === 0 ? (
+            <p className="m-0 self-center text-[14.5px] text-ink-2">
+              All placed. Tap a step to take it back.
+            </p>
+          ) : (
+            left.map((i) => (
               <Button
                 key={i}
                 type="button"
                 variant="paper"
-                disabled={q.locked || gone}
-                aria-hidden={gone || undefined}
-                tabIndex={gone ? -1 : undefined}
+                disabled={q.locked}
                 onClick={() => {
                   feel("tap");
-                  q.setAnswer([...seq, i]);
+                  const next = [...seq];
+                  const free = next.indexOf(null);
+                  if (free === -1) return;
+                  next[free] = i;
+                  q.setAnswer(next);
                 }}
                 // A step is never struck out: one in the wrong place is
                 // still a step of the order. The slot it was wrong in is
@@ -193,13 +212,12 @@ export function Order({
                 className={cn(
                   "lesson-press h-auto min-h-12 max-w-full min-w-0 shrink border-2 px-3 py-2 text-left text-[15px] whitespace-normal select-none disabled:opacity-100",
                   q.locked && "opacity-60",
-                  gone && "invisible",
                 )}
               >
                 {steps[i]?.props.children}
               </Button>
-            );
-          })}
+            ))
+          )}
         </div>
       ) : null}
     </div>

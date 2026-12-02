@@ -14,7 +14,11 @@ import "./scenes.css";
 
 import type * as React from "react";
 
-import { CROSSING, crossingRun } from "~/lib/lesson/crossing-physics";
+import {
+  CROSSING,
+  crossingMoment,
+  crossingRun,
+} from "~/lib/lesson/crossing-physics";
 import { frameOf, FRAMES } from "~/lib/lesson/iso";
 
 import type { IsoName } from "./iso-sprites.gen";
@@ -58,6 +62,7 @@ export function CrossingScene({
       predict={predict}
       why={why}
       scene={(play) => <Scene play={play} />}
+      momentOf={crossingMoment}
     >
       {children}
     </SceneChoice>
@@ -90,6 +95,12 @@ export const PICTURES = picturesOf(YAW, {
 
 const W = 400;
 const H = 170;
+/**
+ * The child, drawn a third bigger (about an adult's height): at life size
+ * she was a few pixels on a phone, and the whole scene is about her. The
+ * marker over her head says she is the one to watch.
+ */
+const CHILD_SIZE = 1.3;
 const ROAD = { top: 40, bottom: 130, middle: 85 } as const;
 /** The crossing and your stop line: the physics' own numbers. */
 const ZEBRA = CROSSING.zebra;
@@ -114,12 +125,13 @@ function Scene({ play }: { play: ScenePlay<Outcome> }) {
     <g ref={move.bind("walker")} style={move.rest("walker")}>
       <Walker
         name={play.outcome ? "child-walk" : "child-stand"}
+        size={CHILD_SIZE}
         {...move.facing("walker")}
       />
       {/* a marker over the child's head: the one to watch */}
       <Stand>
         <path
-          d="M-5.5 -27 L5.5 -27 L0 -20 Z"
+          d="M-6.5 -34 L6.5 -34 L0 -26 Z"
           fill="#ffb224"
           stroke="#7a4a00"
           strokeWidth="1.2"
@@ -136,6 +148,9 @@ function Scene({ play }: { play: ScenePlay<Outcome> }) {
         height={H}
         yaw={YAW}
         top={56}
+        // On a phone, in closer: the road's ends are cut further, keeping
+        // the car's start and the crossing.
+        trim={0.9}
         label="A two-way road with a pedestrian crossing. Your car is coming up to it, and a child stands at the kerb about to cross."
       >
         <CrossingRoad />
@@ -176,10 +191,12 @@ function Walker({
   name,
   heading,
   turns,
+  size,
 }: {
   name: IsoName;
   heading: number;
   turns: readonly number[];
+  size?: number;
 }) {
   const cam = useCamera();
   const first = frameOf(heading, cam.yaw);
@@ -188,7 +205,9 @@ function Walker({
     const f = frameOf(turn, cam.yaw);
     if (!frames.includes(f)) frames.push(f);
   }
-  if (frames.length === 1) return <Thing name={name} heading={heading} />;
+  if (frames.length === 1) {
+    return <Thing name={name} heading={heading} size={size} />;
+  }
   return (
     <>
       {frames.map((frame) => (
@@ -197,7 +216,11 @@ function Walker({
           data-frame={frame}
           style={{ opacity: frame === first ? 1 : 0 }}
         >
-          <Thing name={name} heading={(frame * 360) / FRAMES - cam.yaw} />
+          <Thing
+            name={name}
+            heading={(frame * 360) / FRAMES - cam.yaw}
+            size={size}
+          />
         </g>
       ))}
     </>

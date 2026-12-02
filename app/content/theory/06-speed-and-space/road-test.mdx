@@ -1,0 +1,83 @@
+---
+objective: The chapter's road test, in questions of its own on stopping distance and the 4-second rule.
+minutes: 6
+sources:
+  - handbook: 10
+    pages: "43-45"
+confirm:
+  - "The stopping challenge's figures are the illustration of lesson 6.2 (0.75 s to react; brakes at 4.5 m/s2 on a wet road): from 60 km/h it stops in about 43 m, from 70 in about 57."
+---
+
+<FillBlank id="rt-two-parts" skills="stopping-distance" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">
+  Stopping distance is your thinking distance plus your <Blank /> distance.
+  <Chip correct>braking</Chip>
+  <Chip because="Following distance is the gap you keep. It is not part of the stop.">following</Chip>
+  <Chip because="Overtaking has nothing to do with the stop. Its two parts are thinking and braking.">overtaking</Chip>
+</FillBlank>
+
+<Choice id="rt-faster-both" skills="thinking-distance braking-distance" why="The faster you go, the more road you cover while you react, and as speed increases, so does the braking distance (handbook, p. 44).">
+  You speed up from 50 to 80 km/h. Which part of your stopping distance gets longer?
+  <Option correct because="Faster, you cover more road while you react, and the brakes need more road too.">Both the thinking and the braking distance</Option>
+  <Option because="You react in about the same time, but faster you cover more road in it. Both parts grow.">Only the braking distance, as you react as fast</Option>
+  <Option because="Faster, the brakes need more road as well. Both parts grow.">Only the thinking distance, as the brakes are the same</Option>
+</Choice>
+
+<Sort id="rt-what-grows" skills="thinking-distance braking-distance" bins={["Thinking", "Braking"]} why="Thinking distance grows with speed, tiredness and distraction. Braking distance grows with speed, poor or wet roads, worn tyres, poor brakes and overloading (handbook, p. 44).">
+  Which part of the stop does each one make longer?
+  <Item bin="Thinking" because="A night without sleep slows your reaction, so you cover more road before you brake.">Driving after a night without sleep</Item>
+  <Item bin="Thinking" because="Your eyes are off the road, so you react later.">Reading a message on your phone</Item>
+  <Item bin="Braking" because="Brakes that need work take more road to stop the car.">Brakes that need servicing</Item>
+  <Item bin="Braking" because="A poor road surface gives the tyres less grip, so the brakes need more road.">A road full of loose gravel and potholes</Item>
+  <Item bin="Braking" because="A heavier car takes more road to stop.">A pickup loaded past its limit</Item>
+</Sort>
+
+<TrueFalse id="rt-rain-thinking" skills="thinking-distance braking-distance" answer="false" because="Rain changes how well the tyres grip, not how fast you react. It is the braking distance that grows." why="On a wet road the braking distance increases (handbook, p. 44). Thinking distance depends on you: your speed, tiredness and distraction.">
+  On a wet road your thinking distance gets longer.
+</TrueFalse>
+
+<StoppingDistanceLab id="rt-rain-stop" skills="braking-distance stopping-distance" mode="challenge" hazardAt={45} why="On a wet road the braking distance is longer, so you need a lower speed to stop in the same space (handbook, p. 44).">
+  It is raining. A matatu has stopped 45 m ahead of you. Pick a speed you could stop from in time, then brake.
+</StoppingDistanceLab>
+
+<Choice id="rt-market" skills="speed-and-pedestrians" why="People on foot face great risk when vehicles are driven fast (handbook, p. 43), and the slower you go, the shorter your stop (p. 44).">
+  You drive past a busy market where people walk at the edge of the road. What keeps them safest?
+  <Option correct because="Slower, you stop in less road if someone steps out.">Driving slowly, so you can stop quickly</Option>
+  <Option because="The horn warns, but it does not shorten your stop. Speed does.">Hooting often, so that they step aside</Option>
+  <Option because="Closer to the edge is closer to them. Slowing down is what protects them.">Keeping to the edge, so that they see you</Option>
+</Choice>
+
+<TrueFalse id="rt-fog-three" skills="gap-in-rain-and-fog" answer="false" because="Four seconds is the minimum in rain or fog. Three is too close." why="Keep about four seconds behind the vehicle in front, and never less in rain or fog (handbook, pp. 43-44).">
+  In thick fog, three seconds behind the vehicle in front is enough.
+</TrueFalse>
+
+<Choice id="rt-landmark" skills="four-second-rule" why="When the vehicle in front passes a landmark such as a sign or a bridge, count one thousand and one to one thousand and four (handbook, p. 43).">
+  Which of these makes a good landmark for the 4-second count?
+  <Option correct because="A sign stays where it is, so the count from it is true.">A road sign at the side of the road</Option>
+  <Option because="It moves with you, so you cannot count a gap from it.">The car beside you in the next lane</Option>
+  <Option because="You count from where the vehicle in front passes a fixed point, not from your own car.">The front bumper of your own car</Option>
+</Choice>
+
+<Choice id="rt-count-two" skills="four-second-rule" why="If you pass the landmark before you finish counting, you are too close and should increase your distance from the vehicle in front (handbook, p. 43).">
+  You start counting as the lorry ahead passes a bridge, and you reach the bridge at "one thousand and two". What does that tell you?
+  <Option correct because="You passed the landmark before you finished counting four: drop back.">You are too close, so ease off and drop back</Option>
+  <Option because="The rule is about four seconds, not two. You reached the bridge too soon.">You are far enough back on a clear, dry day</Option>
+  <Option because="Speeding up shrinks the gap even more. You need to drop back.">You should speed up to keep up with the lorry</Option>
+</Choice>
+
+<TrueFalse id="rt-same-metres" skills="four-second-rule" answer="true" because="Faster, you cover the same metres in less time, so you reach the landmark sooner. To count four again, drop back." why="The rule counts seconds, so the gap it gives grows with your speed. It needs to: as the vehicle's speed increases, so does the braking distance (handbook, pp. 43-44).">
+  You speed up and stay the same number of metres behind a lorry. Your 4-second count gets shorter.
+</TrueFalse>
+
+<Choice id="rt-why-seconds" skills="four-second-rule" why="The rule counts seconds, so the gap it gives grows with your speed. As the vehicle's speed increases, so does the braking distance (handbook, pp. 43-44).">
+  Why does the rule count seconds rather than metres?
+  <Option correct because="At a higher speed the same four seconds cover more road, which is the room a faster stop needs.">Seconds grow the gap as your speed grows</Option>
+  <Option because="Counting does not need you to see anything far off. What matters is that the gap grows with speed.">Seconds are easier to see on a busy road</Option>
+  <Option because="A metre is a metre in any weather. The rule counts seconds so the gap grows with speed.">Metres change with the weather on the road</Option>
+</Choice>
+
+<Choice id="rt-night-rain" skills="gap-in-rain-and-fog four-second-rule" why="Keep about four seconds behind the vehicle in front, and never less in rain or fog (handbook, pp. 43-44).">
+  It is raining at night and you are behind a lorry. How far back do you stay?
+  <Option correct because="Four seconds is the minimum in rain. More only gives you more room to stop.">At least four seconds, counted from a landmark</Option>
+  <Option because="Two seconds is too close on any road, and rain makes the stop longer still.">Two seconds, since its lights are easy to see</Option>
+  <Option because="Close enough to follow its lights is far too close to stop behind it.">Close enough to follow its lights through rain</Option>
+</Choice>

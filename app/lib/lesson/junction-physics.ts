@@ -197,3 +197,13 @@ export function junctionRun(
   runs.set(key, run);
   return run;
 }
+
+/**
+ * When a car joining from the line is in its lane (seconds): its turn all
+ * but done. The gap task's verdict lands then, not as it pulls away.
+ */
+export function joinedAt(): number {
+  const you = junctionRun("join", { boda: false, traffic: false }).tracks.you;
+  const end = you.at(-1)!;
+  return you.find((k) => Math.abs((k.r ?? 0) - (end.r ?? 0)) < 12)?.t ?? 2;
+}

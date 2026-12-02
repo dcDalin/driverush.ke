@@ -35,7 +35,7 @@ import {
   PER_METRE,
   START,
 } from "~/lib/lesson/following-physics";
-import { camera, round } from "~/lib/lesson/iso";
+import { round } from "~/lib/lesson/iso";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { stoppingDistance, type Surface } from "~/lib/lesson/stopping";
 import { cn } from "~/lib/utils";
@@ -52,6 +52,7 @@ import {
   useCamera,
   Vehicle,
 } from "./iso-stage";
+import { PHONE_YAW, roadView } from "./lab-frame";
 import {
   GRASS,
   KERB,
@@ -61,6 +62,7 @@ import {
   TAR,
   YELLOW,
 } from "./street-art";
+import { usePhone } from "./use-phone";
 import { headingsOf, useTracks } from "./use-tracks";
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six"];
@@ -74,15 +76,25 @@ const LANE = 45;
 
 const YAW = 0;
 const FLAT = { x: -160, y: -60, w: 760, h: 176 };
-const VIEW = (() => {
-  const cam = camera(YAW);
-  const [x0, y0] = cam.project(-4 - FLAT.x, 0 - FLAT.y);
-  const [x1, y1] = cam.project(404 - FLAT.x, FLAT.h);
-  return { x: x0, y: y0 - 46, w: x1 - x0, h: y1 + 12 - (y0 - 46) };
-})();
+
+/** On a phone the road turns into the picture over a deeper flat (`lab-frame.ts`). */
+const PHONE_FLAT = { x: -160, y: -300, w: 760, h: 660 };
+
+const FRAMES = {
+  wide: {
+    yaw: YAW,
+    flat: FLAT,
+    view: roadView(YAW, FLAT, [-4, 404], [0, 116]),
+  },
+  phone: {
+    yaw: PHONE_YAW,
+    flat: PHONE_FLAT,
+    view: roadView(PHONE_YAW, PHONE_FLAT, [-4, 404], [20, 100]),
+  },
+};
 
 /** Everything the lab draws, to fetch before it shows. */
-export const PICTURES = picturesOf(YAW, {
+const USES = {
   // Every way the physics turns them (a car that hits the crate may slew).
   you: runHeadings("you"),
   lorry: runHeadings("lorry"),
@@ -92,7 +104,10 @@ export const PICTURES = picturesOf(YAW, {
   "tree-round": undefined,
   bush: undefined,
   lamp: [90],
-});
+};
+export const PICTURES = [
+  ...new Set([...picturesOf(YAW, USES), ...picturesOf(PHONE_YAW, USES)]),
+];
 
 function runHeadings(id: "you" | "lorry"): number[] {
   const seen = new Set<number>([0]);
@@ -128,18 +143,18 @@ function Car({ front }: { front: number }) {
 }
 
 /** The flat: grass, the road, raised pavements (the centre line is the caller's). */
-function Ground({ wet }: { wet?: boolean }) {
-  const left = FLAT.x;
+function Ground({ flat, wet }: { flat: typeof FLAT; wet?: boolean }) {
+  const left = flat.x;
   return (
     <g>
-      <rect x={left} y={FLAT.y} width={FLAT.w} height={FLAT.h} fill={GRASS} />
-      <rect x={left} y="30" width={FLAT.w} height="60" fill={TAR} />
+      <rect x={left} y={flat.y} width={flat.w} height={flat.h} fill={GRASS} />
+      <rect x={left} y="30" width={flat.w} height="60" fill={TAR} />
       {wet ? (
         // A wet road's sheen.
         <rect
           x={left}
           y="30"
-          width={FLAT.w}
+          width={flat.w}
           height="60"
           fill="#9cc7ff"
           opacity="0.12"
@@ -148,7 +163,7 @@ function Ground({ wet }: { wet?: boolean }) {
       <Block
         x={left}
         y={20}
-        w={FLAT.w}
+        w={flat.w}
         h={10}
         z={2}
         fill={PAVEMENT}
@@ -157,7 +172,7 @@ function Ground({ wet }: { wet?: boolean }) {
       <Block
         x={left}
         y={90}
-        w={FLAT.w}
+        w={flat.w}
         h={10}
         z={2}
         fill={PAVEMENT}
@@ -168,7 +183,13 @@ function Ground({ wet }: { wet?: boolean }) {
 }
 
 /** Houses and trees along the road, far side and near, from `from` on. */
-function Roadside({ from = -160 }: { from?: number }) {
+function Roadside({
+  from = -160,
+  phone = false,
+}: {
+  from?: number;
+  phone?: boolean;
+}) {
   const things = [];
   for (let x = from, i = 0; x < 820; x += 92, i += 1) {
     const far = i % 3;
@@ -192,6 +213,27 @@ function Roadside({ from = -160 }: { from?: number }) {
         size={i % 2 === 0 ? 1 : 0.7}
       />,
     );
+  }
+  if (phone) {
+    // What the turned view shows beyond the first rows.
+    for (let x = from + 30, i = 0; x < 820; x += 120, i += 1) {
+      things.push(
+        <Thing
+          key={`b${x}`}
+          name={i % 2 === 0 ? "tree-large" : "house-b"}
+          x={x}
+          y={-70}
+          size={i % 2 === 0 ? 0.8 : 0.62}
+        />,
+        <Thing
+          key={`v${x}`}
+          name={i % 2 === 0 ? "tree-round" : "bush"}
+          x={x + 60}
+          y={170}
+          size={i % 2 === 0 ? 0.7 : 1}
+        />,
+      );
+    }
   }
   return <g>{things}</g>;
 }
@@ -255,6 +297,8 @@ type ExploreState = { gap: number; counted: number[] };
 
 function Explore({ children }: { children?: React.ReactNode }) {
   const block = useBlock();
+  const phone = usePhone();
+  const shot = phone ? FRAMES.phone : FRAMES.wide;
   const [s, setS] = React.useState<ExploreState>(
     () =>
       (block.savedState as ExploreState | undefined) ?? {
@@ -342,19 +386,19 @@ function Explore({ children }: { children?: React.ReactNode }) {
       <Prompt>{children}</Prompt>
       <div className="rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
         <IsoStage
-          width={FLAT.w}
-          height={FLAT.h}
-          yaw={YAW}
-          crop={VIEW}
+          width={shot.flat.w}
+          height={shot.flat.h}
+          yaw={shot.yaw}
+          crop={shot.view}
           label={`Your car is ${Math.round(gapMetres(s.gap))} metres behind a lorry at ${FOLLOW_KMH} km/h.`}
         >
-          <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
-            <Ground />
+          <g transform={`translate(${-shot.flat.x} ${-shot.flat.y})`}>
+            <Ground flat={shot.flat} />
             <g className={cn("gap-dashes", !active && "gap-dashes-still")}>
               <line
-                x1={FLAT.x}
+                x1={shot.flat.x}
                 y1="60"
-                x2={FLAT.x + FLAT.w + 48}
+                x2={shot.flat.x + shot.flat.w + 48}
                 y2="60"
                 stroke={YELLOW}
                 strokeWidth="2"
@@ -363,7 +407,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
             </g>
             {/* the houses and trees go by with the post */}
             <g ref={scenery}>
-              <Roadside />
+              <Roadside phone={phone} />
             </g>
             {/* the post beside the road: the fixed mark you count from */}
             <g ref={post} transform={`translate(${POST_FROM} 0)`}>
@@ -525,6 +569,8 @@ function Challenge({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
+  const phone = usePhone();
+  const shot = phone ? FRAMES.phone : FRAMES.wide;
   const [s, setS] = React.useState<ChallengeState>(
     () =>
       (block.savedState as ChallengeState | undefined) ?? {
@@ -697,10 +743,10 @@ function Challenge({
       <div className="relative rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
         <IsoStage
           key={run}
-          width={FLAT.w}
-          height={FLAT.h}
-          yaw={YAW}
-          crop={VIEW}
+          width={shot.flat.w}
+          height={shot.flat.h}
+          yaw={shot.yaw}
+          crop={shot.view}
           wet={surface === "wet"}
           label={
             played
@@ -708,18 +754,18 @@ function Challenge({
               : `Your car is ${s.gap} seconds behind a lorry on a wet road.`
           }
         >
-          <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
-            <Ground wet={surface === "wet"} />
+          <g transform={`translate(${-shot.flat.x} ${-shot.flat.y})`}>
+            <Ground flat={shot.flat} wet={surface === "wet"} />
             <line
-              x1={FLAT.x}
+              x1={shot.flat.x}
               y1="60"
-              x2={FLAT.x + FLAT.w}
+              x2={shot.flat.x + shot.flat.w}
               y2="60"
               stroke={YELLOW}
               strokeWidth="2"
               strokeDasharray="14 10"
             />
-            <Roadside />
+            <Roadside phone={phone} />
             {/* the road you used: grey while you react, red while you brake */}
             {played ? (
               <g>

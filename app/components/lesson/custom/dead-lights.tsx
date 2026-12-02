@@ -22,6 +22,7 @@ import {
   goodMoment,
   JUNCTION,
   PERIOD,
+  YAW,
   YOU,
   YOUR_LINE,
 } from "~/lib/lesson/dead-lights";
@@ -100,9 +101,6 @@ const LEFT = cx - HALF;
 const RIGHT = cx + HALF;
 const TOP = cy - HALF;
 const BOTTOM = cy + HALF;
-
-/** The camera's turn: your arm comes at you from the front left. */
-const YAW = -22.5;
 
 /** Everything the scene draws, to fetch before it shows. */
 export const PICTURES = picturesOf(YAW, {
@@ -378,7 +376,7 @@ function names(list: readonly { name: string }[]): string {
 
 /**
  * In the "Why?" sheet: the same junction, stopped, with a slider through
- * its twelve seconds. Dragging it shows who is still moving at each moment,
+ * its fourteen seconds. Dragging it shows who is still moving at each moment,
  * and so when the rule says go.
  */
 function GoMoments() {

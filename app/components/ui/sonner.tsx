@@ -30,8 +30,10 @@ function Toaster({ ...props }: ToasterProps) {
   return (
     <Sonner
       position={upright ? "top-center" : "bottom-right"}
-      // Below a notch or the status bar of the installed app.
-      mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
+      // Below the header (65px under a notch or the installed app's status
+      // bar), never over it: a toast must not cover Sign in or the
+      // lesson's bar.
+      mobileOffset={{ top: "calc(env(safe-area-inset-top) + 73px)" }}
       // Project default: ink panel, paper text, rush stamp shadow. Per-toast
       // overrides still work via the `style`/`className` props on toast().
       toastOptions={{

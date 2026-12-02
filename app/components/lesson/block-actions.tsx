@@ -155,8 +155,14 @@ export function BlockActions({
       aria-live={mine ? "polite" : undefined}
       // A new verdict is a new band: it rises or shakes again.
       key={`${tone}|${footer.title ?? ""}`}
+      // On a phone, the block being answered keeps its main button in
+      // reach: the strip (only buttons, or a short neutral line) rides at
+      // the foot of the screen while its block is on it, so a tall scene
+      // and its question never push Check under the fold.
+      data-pinned={mine && !banded && primary ? "" : undefined}
       className={cn(
         "mt-5 flex scroll-mb-6 flex-col gap-3",
+        mine && !banded && primary && (card ? "bg-surface" : "bg-paper"),
         banded && "px-4 py-3.5",
         banded && card && "-mx-4 -mb-5 sm:rounded-b-soft",
         banded && !card && "rounded-soft",

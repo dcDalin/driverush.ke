@@ -12,7 +12,7 @@
 import * as React from "react";
 
 import { closestPass, judgeGo } from "~/lib/lesson/junction-gap";
-import { junctionRun } from "~/lib/lesson/junction-physics";
+import { joinedAt, junctionRun } from "~/lib/lesson/junction-physics";
 import { pickScore, trueFalseScore } from "~/lib/lesson/score";
 
 import { Option } from "../kit/choice";
@@ -183,7 +183,8 @@ function ChooseTask({
 
 type GapState = {
   misses: number;
-  phase: "waiting" | "wrong" | "done";
+  /** `joining`: a good Go, the car turning in before the verdict (not saved). */
+  phase: "waiting" | "joining" | "wrong" | "done";
   /** A road test's one go went too soon. */
   failed?: boolean;
 };
@@ -213,6 +214,8 @@ function GapTask({
   const [settled, setSettled] = React.useState(false);
   const strip = React.useRef<SVGGElement>(null);
   const started = React.useRef(0);
+  const joining = React.useRef(0);
+  React.useEffect(() => () => window.clearTimeout(joining.current), []);
   const { active, result, complete, setFooter, save, sound } = block;
 
   React.useEffect(() => {
@@ -234,22 +237,33 @@ function GapTask({
     const now = stripSeconds();
     const judged = judgeGo(now);
     if (judged.good) {
-      cue(sound, "correct");
-      const next = { ...s, phase: "done" as const };
-      setS(next);
-      save(next);
-      complete(
-        {
-          score: trueFalseScore(s.misses),
-          tries: s.misses + 1,
-          revealed: false,
+      // The car pulls out and turns in; the verdict lands once it is in
+      // its lane, so the learner sees the gap was good.
+      setS({ ...s, phase: "joining" });
+      setFooter({ tone: "neutral", title: "Watch…" });
+      window.clearTimeout(joining.current);
+      joining.current = window.setTimeout(
+        () => {
+          cue(sound, "correct");
+          const next = { ...s, phase: "done" as const };
+          setS(next);
+          save(next);
+          complete(
+            {
+              score: trueFalseScore(s.misses),
+              tries: s.misses + 1,
+              revealed: false,
+            },
+            {
+              tone: "right",
+              title: "Good gap.",
+              message:
+                "You waited until nothing near was coming from your right.",
+              why: block.test ? undefined : why,
+            },
+          );
         },
-        {
-          tone: "right",
-          title: "Good gap.",
-          message: "You waited until nothing near was coming from your right.",
-          why: block.test ? undefined : why,
-        },
+        block.preview ? 0 : Math.round(joinedAt() * 1000),
       );
     } else if (block.test) {
       // A road test: one go, then on. The traffic still goes by.
@@ -280,7 +294,17 @@ function GapTask({
       save(next);
     }
     // `stripSeconds` reads the strip's own animation when pressed.
-  }, [s, sound, save, complete, why, settled, block.test]);
+  }, [
+    s,
+    sound,
+    save,
+    complete,
+    why,
+    settled,
+    block.test,
+    block.preview,
+    setFooter,
+  ]);
   // The footer's button is set once per phase; it always presses with the
   // latest picture (a stage that settled after the footer was set).
   const goLatest = React.useRef(go);
@@ -344,13 +368,14 @@ function GapTask({
         outcome={
           s.failed
             ? "lurch"
-            : s.phase === "done" || block.settled
+            : s.phase === "done" || s.phase === "joining" || block.settled
               ? "join"
               : s.phase === "wrong"
                 ? "lurch"
                 : "wait"
         }
-        runKey={`gap-${run}-${s.phase}`}
+        // Joining and then done is one drive: the verdict must not restart it.
+        runKey={`gap-${run}-${s.phase === "joining" ? "done" : s.phase}`}
         convoy={{
           paused: !settled,
           run: settled ? run + 1000 : run,

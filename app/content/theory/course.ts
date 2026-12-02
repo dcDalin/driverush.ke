@@ -23,6 +23,11 @@ export type TheoryChapter = {
   /** NTSA Learner Driver Handbook units it covers. */
   handbookUnits: readonly number[];
   lessons: readonly TheoryLesson[];
+  /**
+   * The road test's own questions (MDX in this folder): asked first in
+   * the chapter's road test, then in Review and Mistakes like any other.
+   */
+  roadTestFile: string;
 };
 
 export const THEORY_COURSE = {
@@ -61,6 +66,7 @@ export const THEORY_COURSE = {
           file: "01-reading-the-road/05-crossings-and-yellow-kerbs.mdx",
         },
       ],
+      roadTestFile: "01-reading-the-road/road-test.mdx",
     },
     {
       id: "speed-and-space",
@@ -79,6 +85,7 @@ export const THEORY_COURSE = {
           file: "06-speed-and-space/03-four-second-rule.mdx",
         },
       ],
+      roadTestFile: "06-speed-and-space/road-test.mdx",
     },
   ],
 } as const satisfies {
@@ -132,6 +139,27 @@ export const roadTestId = (chapter: { id: string }) =>
   `road-test-${chapter.id}`;
 export const roadTestPath = (chapter: { id: string }) =>
   `/theory/${chapter.id}/road-test`;
+
+/** The chapter whose road test has this id. */
+export function chapterByRoadTest(levelId: string): TheoryChapter | null {
+  return (
+    THEORY_COURSE.chapters.find(
+      (c: TheoryChapter) => roadTestId(c) === levelId,
+    ) ?? null
+  );
+}
+
+/**
+ * The file a question is written in, by the id it is saved under: a
+ * lesson's, or a road test's own questions (`roadTestFile`).
+ */
+export function questionFile(levelId: string): string | null {
+  return (
+    lessonById(levelId)?.lesson.file ??
+    chapterByRoadTest(levelId)?.roadTestFile ??
+    null
+  );
+}
 
 export function chapterById(
   chapterId: string | undefined,

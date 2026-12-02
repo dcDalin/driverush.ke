@@ -15,19 +15,17 @@ export function SegmentedProgress({
   active,
   activeDone,
   outcomes = {},
-  test = false,
 }: {
   blocks: readonly BlockInfo[];
   active: number;
   /** The active block is answered (its segment fills before Continue). */
   activeDone: boolean;
   /**
-   * How each answered block went: one shown by Show me, or a guess, is
-   * "seen" (grey, not green); one missed with its answer then shown is
-   * amber, as is, in a road test, one not right first time.
+   * How each answered block went, one rule for every kind of block: right
+   * first time is green; right after a miss, or missed with the answer
+   * then shown, is amber; shown by Show me, or a guess, is "seen" (grey).
    */
   outcomes?: Readonly<Record<string, Outcome>>;
-  test?: boolean;
 }) {
   const done = Math.min(blocks.length, active + (activeDone ? 1 : 0));
   return (
@@ -53,8 +51,7 @@ export function SegmentedProgress({
                 ? // Grey, but a grey that shows on the empty track in
                   // both themes (the locked grey is the track's own).
                   "bg-neutral-strong"
-                : outcomes[b.id] === "missed" ||
-                    (test && outcomes[b.id] === "later")
+                : outcomes[b.id] === "missed" || outcomes[b.id] === "later"
                   ? "bg-state-next"
                   : "bg-state-done",
               i < done ? "scale-x-100" : "scale-x-0",

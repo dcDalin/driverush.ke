@@ -223,6 +223,57 @@ describe("a road test", () => {
     expect(next.slice().sort()).toEqual(one.slice().sort());
   });
 
+  it("asks the chapter's own questions first, every skill in turn", () => {
+    const own = Array.from({ length: 12 }, (_, n) =>
+      q("road-test-speed-and-space", `rt-${n}`, [`s${n % 4}`]),
+    );
+    const lessons = Array.from({ length: 6 }, (_, n) =>
+      q("l", `${n}`, ["four-second-rule"]),
+    );
+    const picked = pickRoadTest(
+      [...lessons, ...own],
+      ["l"],
+      3,
+      10,
+      "speed-and-space",
+    );
+    expect(picked).toHaveLength(10);
+    expect(picked.every((b) => b.lesson === "road-test-speed-and-space")).toBe(
+      true,
+    );
+    // 12 questions over 4 skills: ten asked, every skill two or three times.
+    for (let n = 0; n < 4; n += 1) {
+      const count = picked.filter((b) => b.skills[0] === `s${n}`).length;
+      expect(count).toBeGreaterThanOrEqual(2);
+      expect(count).toBeLessThanOrEqual(3);
+    }
+    // Never another chapter's own questions.
+    const other = pickRoadTest(
+      [...own, q("road-test-reading-the-road", "x", ["stop-sign"])],
+      [],
+      3,
+      20,
+      "speed-and-space",
+    );
+    expect(other.map((b) => b.block)).not.toContain("x");
+  });
+
+  it("fills from the lessons when its own questions are too few", () => {
+    const own = [q("road-test-speed-and-space", "rt-0", ["four-second-rule"])];
+    const lessons = Array.from({ length: 12 }, (_, n) =>
+      q("l", `${n}`, ["four-second-rule"]),
+    );
+    const picked = pickRoadTest(
+      [...lessons, ...own],
+      ["l"],
+      5,
+      10,
+      "speed-and-space",
+    );
+    expect(picked).toHaveLength(10);
+    expect(picked.map((b) => b.block)).toContain("rt-0");
+  });
+
   it("passes at 80% right first time, rounded up", () => {
     expect(roadTestNeeds(10)).toBe(8);
     expect(roadTestNeeds(7)).toBe(6);

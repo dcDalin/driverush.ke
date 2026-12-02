@@ -16,7 +16,6 @@ import * as React from "react";
 
 import { Slider } from "~/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
-import { camera } from "~/lib/lesson/iso";
 import { trueFalseScore } from "~/lib/lesson/score";
 import {
   fastestSafe,
@@ -31,7 +30,9 @@ import { Prompt } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { Block, IsoStage, picturesOf, Thing, Vehicle } from "./iso-stage";
+import { PHONE_YAW, roadView } from "./lab-frame";
 import { GRASS, KERB, PAVEMENT, SceneFlag, TAR, YELLOW } from "./street-art";
+import { usePhone } from "./use-phone";
 import { useTracks } from "./use-tracks";
 
 type Mode = "explore" | "conditions" | "challenge";
@@ -46,6 +47,12 @@ type LabState = {
   braked: boolean;
   misses: number;
   phase: "trying" | "watching" | "wrong" | "done";
+  /**
+   * Brake presses so far: one drive per press. The verdict landing (a
+   * miss counted) must not restart the drive, or the car jumps back to the
+   * start just after the crash.
+   */
+  runs?: number;
 };
 
 const SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100];
@@ -117,15 +124,25 @@ function driveOut(
  */
 const YAW = 0;
 const FLAT = { x: -160, y: -70, w: 720, h: 150 };
-const VIEW = (() => {
-  const cam = camera(YAW);
-  const [x0, y0] = cam.project(-4 - FLAT.x, 0 - FLAT.y);
-  const [x1, y1] = cam.project(404 - FLAT.x, FLAT.h);
-  return { x: x0, y: y0 - 46, w: x1 - x0, h: y1 + 12 - (y0 - 46) };
-})();
+
+/**
+ * On a phone the road turns into the picture over a deeper flat
+ * (`lab-frame.ts`). Its view is the road's first 330 units (about 93 m,
+ * every stop the lab draws).
+ */
+const PHONE_FLAT = { x: -160, y: -240, w: 720, h: 500 };
+
+const FRAMES = {
+  wide: { yaw: YAW, flat: FLAT, view: roadView(YAW, FLAT, [-4, 404], [0, 80]) },
+  phone: {
+    yaw: PHONE_YAW,
+    flat: PHONE_FLAT,
+    view: roadView(PHONE_YAW, PHONE_FLAT, [-4, 330], [0, 80]),
+  },
+};
 
 /** Everything the lab draws, to fetch before it shows. */
-export const PICTURES = picturesOf(YAW, {
+const USES = {
   you: [0],
   matatu: [0],
   "house-a": [90],
@@ -134,19 +151,22 @@ export const PICTURES = picturesOf(YAW, {
   "tree-small": undefined,
   bush: undefined,
   lamp: [90],
-});
+};
+export const PICTURES = [
+  ...new Set([...picturesOf(YAW, USES), ...picturesOf(PHONE_YAW, USES)]),
+];
 
 /** The flat: grass, the road, raised pavements, the centre line. */
-function Ground() {
-  const left = FLAT.x;
+function Ground({ flat }: { flat: typeof FLAT }) {
+  const left = flat.x;
   return (
     <g>
-      <rect x={left} y={FLAT.y} width={FLAT.w} height={FLAT.h} fill={GRASS} />
-      <rect x={left} y="18" width={FLAT.w} height="34" fill={TAR} />
+      <rect x={left} y={flat.y} width={flat.w} height={flat.h} fill={GRASS} />
+      <rect x={left} y="18" width={flat.w} height="34" fill={TAR} />
       <Block
         x={left}
         y={8}
-        w={FLAT.w}
+        w={flat.w}
         h={10}
         z={2}
         fill={PAVEMENT}
@@ -155,7 +175,7 @@ function Ground() {
       <Block
         x={left}
         y={52}
-        w={FLAT.w}
+        w={flat.w}
         h={10}
         z={2}
         fill={PAVEMENT}
@@ -164,7 +184,7 @@ function Ground() {
       <line
         x1={left}
         y1="35"
-        x2={left + FLAT.w}
+        x2={left + flat.w}
         y2="35"
         stroke={YELLOW}
         strokeDasharray="12 10"
@@ -175,7 +195,7 @@ function Ground() {
 }
 
 /** Houses and trees behind the road, a bush or two in front. */
-function Roadside() {
+function Roadside({ phone }: { phone: boolean }) {
   return (
     <g>
       <Thing name="tree-large" x={-10} y={-8} size={0.8} />
@@ -187,6 +207,18 @@ function Roadside() {
       <Thing name="house-a" x={384} y={-14} size={0.62} />
       <Thing name="bush" x={90} y={70} />
       <Thing name="bush" x={300} y={72} />
+      {phone ? (
+        // What the turned view shows beyond the first row: a row behind
+        // the houses, and verge in front.
+        <>
+          <Thing name="tree-small" x={150} y={-70} size={0.85} />
+          <Thing name="house-c" x={250} y={-80} size={0.62} />
+          <Thing name="tree-large" x={330} y={-60} size={0.8} />
+          <Thing name="tree-large" x={20} y={110} size={0.8} />
+          <Thing name="bush" x={150} y={120} />
+          <Thing name="tree-small" x={230} y={150} size={0.85} />
+        </>
+      ) : null}
     </g>
   );
 }
@@ -208,6 +240,8 @@ export function StoppingDistanceLab({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
+  const phone = usePhone();
+  const frame = phone ? FRAMES.phone : FRAMES.wide;
   const [s, setS] = React.useState<LabState>(
     () =>
       (block.savedState as LabState | undefined) ?? {
@@ -235,6 +269,7 @@ export function StoppingDistanceLab({
       const next: LabState = {
         ...prev,
         braked: true,
+        runs: (prev.runs ?? 0) + 1,
         tried: prev.tried.includes(prev.speed)
           ? prev.tried
           : [...prev.tried, prev.speed],
@@ -285,7 +320,7 @@ export function StoppingDistanceLab({
   const watching = React.useRef(0);
   React.useEffect(() => () => window.clearTimeout(watching.current), []);
   const judge = React.useCallback(() => {
-    const next = { ...s, braked: true };
+    const next = { ...s, braked: true, runs: (s.runs ?? 0) + 1 };
     const total = Math.round(stop.total);
     const run = driveOut(s.speed, stop.thinking, stop.braking, hazardAt);
     const wait = block.preview
@@ -394,23 +429,23 @@ export function StoppingDistanceLab({
     { you: show ? drive.track : PARKED },
     {
       duration: show ? drive.seconds : 1,
-      run: `${s.speed}-${s.surface}-${s.tyres}-${show}-${s.tried.length}-${s.misses}`,
+      run: `${s.speed}-${s.surface}-${s.tyres}-${show}-${s.runs ?? 0}`,
       finished: block.settled && !s.braked,
     },
   );
 
   const hitAt = show ? drive.crashAt : null;
-  const hitKey = `${s.speed}-${s.surface}-${s.tyres}-${s.tried.length}-${s.misses}`;
+  const hitKey = `${s.speed}-${s.surface}-${s.tyres}-${s.runs ?? 0}`;
 
   return (
     <div className="flex flex-col gap-4">
       {children ? <Prompt>{children}</Prompt> : null}
       <div className="relative rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
         <IsoStage
-          width={FLAT.w}
-          height={FLAT.h}
-          yaw={YAW}
-          crop={VIEW}
+          width={frame.flat.w}
+          height={frame.flat.h}
+          yaw={frame.yaw}
+          crop={frame.view}
           wet={s.surface === "wet"}
           label={
             show
@@ -418,9 +453,9 @@ export function StoppingDistanceLab({
               : "The road ahead, with a matatu stopped on it."
           }
         >
-          <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
-            <Ground />
-            <Roadside />
+          <g transform={`translate(${-frame.flat.x} ${-frame.flat.y})`}>
+            <Ground flat={frame.flat} />
+            <Roadside phone={phone} />
             {/* the matatu, `hazardAt` metres beyond your nose */}
             {mode === "challenge" || hazardAt ? (
               <g

@@ -455,8 +455,10 @@ function Road({
           </g>
 
           {/* the near side */}
-          <Thing name="woman-stand" x={232} y={111} />
-          <Thing name="man-walk" x={120} y={112} heading={180} />
+          {/* on the pavement, at its back: by the kerb they read as in
+              the road, the road showing behind them */}
+          <Thing name="woman-stand" x={232} y={115} />
+          <Thing name="man-walk" x={120} y={115} heading={180} />
           <Thing name="tree-round" x={60} y={140} />
           <Thing name="bush" x={180} y={134} />
           <Thing name="tree-large" x={380} y={140} />

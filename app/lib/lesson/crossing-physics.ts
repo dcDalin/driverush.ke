@@ -197,3 +197,18 @@ export function crossingRun(outcome: CrossingOutcome | null): CrossingRun {
   runs.set(key, run);
   return run;
 }
+
+/**
+ * When an answer's moment comes (seconds): the near miss and the jump
+ * back, the stop on the stripes, or the car at rest at its line. The
+ * verdict waits for it, so the learner sees it happen before reading why.
+ */
+export function crossingMoment(outcome: CrossingOutcome): number {
+  const run = crossingRun(outcome);
+  if (run.flag) return run.flag.at;
+  const you = run.tracks.you;
+  const rest = you.find(
+    (k, i) => i > 0 && k.t > 0.3 && Math.abs(k.x - you[i - 1]!.x) < 0.05,
+  );
+  return rest?.t ?? 1;
+}

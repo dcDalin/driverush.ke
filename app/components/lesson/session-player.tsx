@@ -14,13 +14,13 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { RefreshIcon } from "~/components/brand/icons";
+import { CheckIcon, RefreshIcon } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import {
   chapterById,
-  lessonById,
   MISTAKES_PATH,
+  questionFile,
   roadTestId,
   THEORY_PATH,
   type TheoryChapter,
@@ -50,6 +50,7 @@ import {
 import { bumpPracticeStreak } from "~/lib/practice-streak";
 import { useActiveTime } from "~/lib/progress/events/active-time";
 import { BUZZ, buzz, playSfx } from "~/lib/sounds";
+import { cn } from "~/lib/utils";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
 import { ChapterPlate } from "./chapter-plate";
@@ -158,10 +159,11 @@ function Session({
     let live = true;
     void Promise.all(
       ids.flatMap((id) => {
-        const place = lessonById(id);
-        return place
+        // A lesson's file, or a road test's own questions.
+        const file = questionFile(id);
+        return file
           ? [
-              loadLesson(place.lesson.file).then(async (m) => {
+              loadLesson(file).then(async (m) => {
                 // Its scenes too, so none pops in mid-session.
                 await preloadLesson(m).catch(() => {});
                 return [id, m] as const;
@@ -196,7 +198,8 @@ function Session({
 type Summary = {
   right: number;
   total: number;
-  stronger: string[];
+  /** Every topic the session practised, and how its review box moved. */
+  practised: { title: string; change: "up" | "held" | "down" }[];
   streak: number | null;
   /** A road test's outcome. */
   passed?: boolean;
@@ -269,8 +272,22 @@ function SessionRun({
       if (sound) playSfx("complete");
       buzz(BUZZ.done);
       const after = store().skills;
-      const stronger = [...new Set(items.flatMap((b) => b.skills))].filter(
-        (id) => (after[id]?.box ?? 0) > (before.current[id]?.box ?? 0),
+      // Every topic practised, not only those whose box moved up: one
+      // already at the top, or practised again today, still counts.
+      const practised = [...new Set(items.flatMap((b) => b.skills))].map(
+        (id) => {
+          const now = after[id]?.box ?? 0;
+          const was = before.current[id]?.box ?? 0;
+          return {
+            title: skillById(id)?.title ?? id,
+            change:
+              now > was
+                ? ("up" as const)
+                : now < was
+                  ? ("down" as const)
+                  : ("held" as const),
+          };
+        },
       );
       let road: Pick<Summary, "passed" | "firstPass"> = {};
       if (kind === "road_test" && chapter) {
@@ -292,7 +309,7 @@ function SessionRun({
       setSummary({
         right: right.current,
         total: items.length,
-        stronger: stronger.map((id) => skillById(id)?.title ?? id),
+        practised,
         streak: bumpPracticeStreak()?.days ?? null,
         ...road,
       });
@@ -363,14 +380,41 @@ function SessionDone({
         <h1 className="m-0 font-display text-[32px] leading-tight font-semibold text-ink">
           {summary.right} of {summary.total} right first time
         </h1>
-        {summary.stronger.length > 0 ? (
-          <div className="w-full rounded-soft border border-success-line bg-success-soft p-4 text-left">
-            <p className="m-0 text-[13px] font-bold tracking-wide text-success-strong uppercase">
-              Getting stronger
+        {summary.practised.length > 0 ? (
+          <div className="w-full rounded-soft border border-line bg-surface p-4 text-left">
+            <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+              {summary.practised.every((t) => t.change === "up")
+                ? "Getting stronger"
+                : "What you practised"}
             </p>
-            <ul className="m-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-[15.5px] text-success-strong">
-              {summary.stronger.map((title) => (
-                <li key={title}>{title}</li>
+            <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-[15.5px] text-ink">
+              {summary.practised.map((topic) => (
+                <li key={topic.title} className="flex items-start gap-2">
+                  <span
+                    className={cn(
+                      "mt-1 grid size-4 shrink-0 place-items-center rounded-full",
+                      topic.change === "up" &&
+                        "bg-success text-success-foreground",
+                      topic.change === "held" && "bg-neutral-strong",
+                      topic.change === "down" &&
+                        "bg-state-next text-state-next-foreground",
+                    )}
+                  >
+                    {topic.change === "up" ? (
+                      <Icon icon={CheckIcon} size={11} />
+                    ) : null}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {topic.title}
+                    <span className="ml-1.5 text-[13.5px] text-ink-2">
+                      {topic.change === "up"
+                        ? "stronger"
+                        : topic.change === "held"
+                          ? "kept"
+                          : "worth another look"}
+                    </span>
+                  </span>
+                </li>
               ))}
             </ul>
           </div>

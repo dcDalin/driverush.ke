@@ -135,7 +135,10 @@ export function AnswerButton({
       ) : (
         <>
           <span className="min-w-0 flex-1">{children}</span>
-          {mark}
+          {/* The tick or cross has its room from the start: one coming in
+              must not narrow the words, wrap them and push the answers
+              below down under a thumb. */}
+          {mark ?? <span aria-hidden className="size-[18px] shrink-0" />}
         </>
       )}
     </Button>

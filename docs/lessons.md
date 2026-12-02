@@ -450,11 +450,26 @@ one never loads every lesson.
 ## Road tests
 
 Each chapter ends in its road test (`/theory/:chapter/road-test`), its
-checkpoint: the chapter's scored questions together (up to 10, every lesson
-in turn, a new order each try; a question a lesson mixes in from another
-chapter is left out), 80% right first time to pass. Every scored question
-must read on its own (no "the same lorry"), as road tests, Review and
-Mistakes ask it without the blocks around it. A pass earns
+checkpoint: 10 questions, 80% right first time to pass. They are the
+chapter's own road-test questions, written apart from its lessons so the
+test is not a replay of them: one file per chapter, named in `course.ts`
+(`roadTestFile`, e.g.
+`app/content/theory/01-reading-the-road/road-test.mdx`). A test takes them
+one skill after another, in a new order each try. Only if a chapter has
+too few does it fill up from the lessons' scored questions (every lesson in
+turn; a question a lesson mixes in from another chapter is left out).
+
+A road-test file is written like a lesson (frontmatter, the same blocks,
+handbook pages in `why`), and `lessons:check` holds it to its own rules:
+questions only (no reading blocks or reveals), no guesses, at least 12 so
+a test changes from one try to the next. Its questions are blocks of the
+road test's level in the catalog (`road-test-<chapter>`), so a miss goes to
+Mistakes and a question met comes back in Review like any other; the
+session player loads the file by that id (`questionFile` in `course.ts`).
+
+Every scored question, a lesson's or a road test's, must read on its own
+(no "the same lorry"), as road tests, Review and Mistakes ask it without
+the blocks around it. A pass earns
 the chapter's plate (`chapter-plate.tsx`) and is a level of kind
 `road_test` in the catalog (`road-test-<chapter>`), sent as
 `level_completed`; misses go to Mistakes, and it can be taken again any

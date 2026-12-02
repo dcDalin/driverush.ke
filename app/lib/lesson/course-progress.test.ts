@@ -19,6 +19,7 @@ const CHAPTERS: TheoryChapter[] = [
       { id: "a", title: "A", file: "a.mdx" },
       { id: "b", title: "B", file: "b.mdx" },
     ],
+    roadTestFile: "one-test.mdx",
   },
   {
     id: "two",
@@ -26,6 +27,7 @@ const CHAPTERS: TheoryChapter[] = [
     title: "Two",
     handbookUnits: [2],
     lessons: [{ id: "c", title: "C", file: "c.mdx" }],
+    roadTestFile: "two-test.mdx",
   },
 ];
 

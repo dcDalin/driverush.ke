@@ -30,10 +30,14 @@ export const HOTSPOT_SCENES = {
     label:
       "A two-way street from above. On the far side is a shop behind a strip of grass with a yellow kerb. Further along are a pedestrian crossing and a parking bay.",
     spots: {
-      verge: { x: 86, y: 58, w: 76, h: 32 },
-      kerb: { x: 86, y: 93, w: 76, h: 43 },
-      crossing: { x: 214, y: 93, w: 48, h: 88 },
-      bay: { x: 300, y: 60, w: 80, h: 32 },
+      // The whole grass strip on the pavement (drawn 60 to 202, 58 to 89),
+      // and under it the far lane along the yellow kerb, edge to edge:
+      // neither covers the other.
+      verge: { x: 62, y: 56, w: 138, h: 35 },
+      kerb: { x: 62, y: 94, w: 138, h: 41 },
+      // The stripes, kerb to kerb, and the painted bay.
+      crossing: { x: 216, y: 92, w: 44, h: 90 },
+      bay: { x: 296, y: 60, w: 88, h: 32 },
     },
   },
   /**
@@ -46,9 +50,11 @@ export const HOTSPOT_SCENES = {
     label:
       "A two-way road from above with a broken yellow line down the middle. A car waits at a petrol station's exit below the road, about to turn towards the town, which is to the left of the picture.",
     spots: {
-      far: { x: 60, y: 46, w: 200, h: 46 },
-      middle: { x: 60, y: 95, w: 200, h: 30 },
-      near: { x: 60, y: 128, w: 200, h: 46 },
+      // The two lanes (40 to 110, 110 to 180), split by a band on the
+      // centre line.
+      far: { x: 60, y: 44, w: 200, h: 52 },
+      middle: { x: 60, y: 97, w: 200, h: 26 },
+      near: { x: 60, y: 124, w: 200, h: 52 },
     },
   },
   /**
@@ -62,7 +68,7 @@ export const HOTSPOT_SCENES = {
       "A two-way road from above with a pedestrian crossing. Past the crossing a queue of traffic has stopped. Your car is coming up to the crossing.",
     spots: {
       before: { x: 160, y: 42, w: 60, h: 40 },
-      on: { x: 228, y: 42, w: 48, h: 40 },
+      on: { x: 232, y: 42, w: 40, h: 41 },
       beside: { x: 286, y: 88, w: 96, h: 40 },
     },
   },

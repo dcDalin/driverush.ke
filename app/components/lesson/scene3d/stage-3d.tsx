@@ -529,6 +529,10 @@ function Things({
     store.list,
     store.list,
   );
+  const blocks = React.useMemo(
+    () => items.filter((item) => item.kind === "block"),
+    [items],
+  );
   const ground = groundRef.current;
   if (!ground) return null;
   // Signs turn their faces to the camera's side of the road: the
@@ -545,6 +549,7 @@ function Things({
           tier={tier}
           facing={facing}
           wet={wet}
+          blocks={blocks}
         />
       ))}
     </>
@@ -557,18 +562,22 @@ function Thing3D({
   tier,
   facing,
   wet,
+  blocks,
 }: {
   item: Upright;
   ground: SVGGElement;
   tier: BoardTier;
   facing: number;
   wet: boolean;
+  blocks: readonly Upright[];
 }) {
   switch (item.kind) {
     case "vehicle":
       return <Vehicle3D item={item} ground={ground} tier={tier} />;
     case "model":
-      return <Model3D item={item} ground={ground} tier={tier} />;
+      return (
+        <Model3D item={item} ground={ground} tier={tier} blocks={blocks} />
+      );
     case "boda":
       return <Boda3D item={item} ground={ground} tier={tier} />;
     case "sign":

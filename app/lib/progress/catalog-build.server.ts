@@ -28,7 +28,10 @@ import { BOARD_CHALLENGES, type BoardChallenge } from "~/lib/board/challenges";
 import { formerIds, type Level, UNITS } from "~/lib/board/curriculum";
 import { routeDemoById } from "~/lib/board/route-demos";
 import type { BlockName } from "~/lib/lesson/block-types";
-import { lessonManifests } from "~/lib/lesson/lesson-manifests.server";
+import {
+  lessonManifests,
+  roadTestManifests,
+} from "~/lib/lesson/lesson-manifests.server";
 
 export type CatalogCourse = { id: string; title: string; position: number };
 export type CatalogUnit = {
@@ -203,6 +206,9 @@ function theoryCatalog(previous: Catalog | null) {
   const levels: CatalogLevel[] = [];
   const blocks: CatalogBlock[] = [];
   const manifests = lessonManifests(APP_DIR);
+  const roadTests = new Map(
+    roadTestManifests(APP_DIR).map((m) => [m.chapter.id, m]),
+  );
   let n = 0;
   manifests.forEach(({ chapter, lesson, blocks: manifest }, i) => {
     const hash = hashOf(
@@ -236,19 +242,22 @@ function theoryCatalog(previous: Catalog | null) {
         hash: b.hash,
       });
     });
-    // After a chapter's last lesson, its road test: the chapter's scored
-    // questions, asked together (`app/lib/lesson/review.ts`).
+    // After a chapter's last lesson, its road test: its own questions
+    // (`roadTestFile`, blocks of the road test's level), then the lessons'
+    // when there are too few (`app/lib/lesson/review.ts`).
     if (manifests[i + 1]?.chapter.id !== chapter.id) {
       const id = roadTestId(chapter);
-      const testHash = hashOf(
-        manifests
+      const own = roadTests.get(chapter.id)?.blocks ?? [];
+      const testHash = hashOf([
+        ...own.map((b) => [id, b.id, b.hash, b.weight, b.skills]),
+        ...manifests
           .filter((m) => m.chapter.id === chapter.id)
           .flatMap((m) =>
             m.blocks
               .filter((b) => b.scored)
               .map((b) => [m.lesson.id, b.id, b.hash]),
           ),
-      );
+      ]);
       n += 1;
       levels.push({
         id,
@@ -263,6 +272,19 @@ function theoryCatalog(previous: Catalog | null) {
         lesson: null,
         revision: nextRevision(prevLevel.get(id), testHash),
         hash: testHash,
+      });
+      own.forEach((b, position) => {
+        blocks.push({
+          level: id,
+          id: b.id,
+          position: position + 1,
+          type: b.type,
+          scored: b.scored,
+          weight: b.weight,
+          skills: b.skills,
+          revision: nextRevision(prevBlock.get(`${id}/${b.id}`), b.hash),
+          hash: b.hash,
+        });
       });
     }
   });
@@ -405,11 +427,14 @@ export function buildCatalog(
 
 /**
  * Every theory question a review may ask (`app/lib/lesson/review.ts`): the
- * scored blocks of live lessons, in course order, with their skills.
+ * scored blocks of live lessons and road tests (their own questions), in
+ * course order, with their skills.
  */
 export function reviewBlocks(catalog: Pick<Catalog, "levels" | "blocks">) {
   const live = catalog.levels
-    .filter((l) => l.kind === "lesson" && !l.retired)
+    .filter(
+      (l) => (l.kind === "lesson" || l.kind === "road_test") && !l.retired,
+    )
     .sort((a, b) => a.position - b.position);
   return live.flatMap((level) =>
     (catalog.blocks ?? [])

@@ -12,7 +12,11 @@
  */
 import { judgedAt } from "./reaction";
 
-export const PERIOD = 12;
+/**
+ * The loop's length. Everyone is stopped from about 8 to 12.3: a window
+ * of about four seconds to see it and press Go (two was too tight to read).
+ */
+export const PERIOD = 14;
 
 /** The crossroads: two 80-wide roads crossing at the middle of the picture. */
 export const JUNCTION = {
@@ -22,6 +26,9 @@ export const JUNCTION = {
   cy: 150,
   road: 80,
 } as const;
+
+/** The camera's turn: your arm comes at you from the front left. */
+export const YAW = -22.5;
 
 /** Lane middles. Kenya drives on the left. */
 export const LANES = {
@@ -108,12 +115,12 @@ export const ACTORS: readonly Actor[] = [
       { t: 0, x: LANES.south, y: -40 },
       { t: 5, x: LANES.south, y: -40, ease: "ease-out" },
       { t: 7, x: LANES.south, y: 62 },
-      { t: 10.4, x: LANES.south, y: 62, ease: "ease-in" },
+      { t: 12.4, x: LANES.south, y: 62, ease: "ease-in" },
       { t: PERIOD, x: LANES.south, y: 350 },
     ],
     moving: [
       { from: 5, to: 7 },
-      { from: 10.4, to: PERIOD },
+      { from: 12.4, to: PERIOD },
     ],
   },
   {
@@ -125,12 +132,12 @@ export const ACTORS: readonly Actor[] = [
       { t: 0, x: 440, y: LANES.west },
       { t: 6, x: 440, y: LANES.west, ease: "ease-out" },
       { t: 8, x: 262, y: LANES.west },
-      { t: 10.8, x: 262, y: LANES.west, ease: "ease-in" },
+      { t: 12.8, x: 262, y: LANES.west, ease: "ease-in" },
       { t: PERIOD, x: -70, y: LANES.west },
     ],
     moving: [
       { from: 6, to: 8 },
-      { from: 10.8, to: PERIOD },
+      { from: 12.8, to: PERIOD },
     ],
   },
 ];

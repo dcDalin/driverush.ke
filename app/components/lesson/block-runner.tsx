@@ -260,10 +260,20 @@ export function useBlockRunner({
     latest.current = { answeredBefore, onAnswer, onDraft, onFinish };
   });
 
-  const setFooter = React.useCallback((id: string, f: Footer | null) => {
-    if (id !== activeRef.current) return;
-    setFooterState(f ? { id, footer: f } : null);
-  }, []);
+  // A road test: the reasons wait for the end, for every kind of block
+  // (a Why? on some verdicts and not others would give answers away).
+  const quiet = React.useCallback(
+    (f: Footer): Footer => (test && f.why ? { ...f, why: undefined } : f),
+    [test],
+  );
+
+  const setFooter = React.useCallback(
+    (id: string, f: Footer | null) => {
+      if (id !== activeRef.current) return;
+      setFooterState(f ? { id, footer: quiet(f) } : null);
+    },
+    [quiet],
+  );
 
   const saveState = React.useCallback((id: string, state: unknown) => {
     states.current.set(id, state);
@@ -278,7 +288,7 @@ export function useBlockRunner({
         if (id === activeRef.current) {
           setFeedbacks((all) => ({
             ...all,
-            [id]: feedback ?? { tone: "neutral" },
+            [id]: quiet(feedback ?? { tone: "neutral" }),
           }));
         }
       };
@@ -317,7 +327,7 @@ export function useBlockRunner({
       }
       show();
     },
-    [blocks, preview],
+    [blocks, preview, quiet],
   );
 
   const runtime = React.useMemo<LessonRuntime>(
@@ -591,7 +601,6 @@ export function PlayerFrame({
                 active={cursor}
                 activeDone={activeAnswered}
                 outcomes={runner.outcomes}
-                test={runtime.test ?? false}
               />
               <Button
                 type="button"

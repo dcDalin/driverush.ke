@@ -1,5 +1,5 @@
 {
-  "hash": "92bbc7a54ff9f1c4",
+  "hash": "b774319a3249e7e1",
   "courses": [
     {
       "id": "board",
@@ -1072,8 +1072,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 2,
-      "hash": "ca92966b9ba17bd7"
+      "revision": 3,
+      "hash": "d1117d6eec1b66a4"
     },
     {
       "id": "red-amber-green",
@@ -1086,8 +1086,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 3,
-      "hash": "3b960247b180297f"
+      "revision": 4,
+      "hash": "15923eb5f4445ec1"
     },
     {
       "id": "lights-are-dead",
@@ -1100,8 +1100,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 2,
-      "hash": "30087122c3a50eae"
+      "revision": 3,
+      "hash": "9066cc1dc4c0a3b1"
     },
     {
       "id": "keep-left-and-lines",
@@ -1128,8 +1128,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 2,
-      "hash": "ddf726aa35c71248"
+      "revision": 3,
+      "hash": "af59b755df08c2a6"
     },
     {
       "id": "road-test-reading-the-road",
@@ -1142,8 +1142,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "3769e7c06fa4c9bb"
+      "revision": 6,
+      "hash": "54422e471e4b755d"
     },
     {
       "id": "stopping-distance",
@@ -1170,8 +1170,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "cf8c9637abd70015"
+      "revision": 5,
+      "hash": "c7a9fc569ecb5752"
     },
     {
       "id": "road-test-speed-and-space",
@@ -1184,8 +1184,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "1707d65a76b3eb51"
+      "revision": 6,
+      "hash": "43b43514f5e92cb1"
     }
   ],
   "aliases": [
@@ -1809,8 +1809,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["give-way-sign"],
-      "revision": 2,
-      "hash": "d8ce6bf5dd16"
+      "revision": 3,
+      "hash": "66135dc2bad7"
     },
     {
       "level": "stop-or-give-way",
@@ -1930,8 +1930,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["traffic-lights"],
-      "revision": 2,
-      "hash": "3eba13a686ed"
+      "revision": 3,
+      "hash": "9ff3c941a83e"
     },
     {
       "level": "red-amber-green",
@@ -2128,8 +2128,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["dead-lights"],
-      "revision": 1,
-      "hash": "e0b7a07a42ef"
+      "revision": 2,
+      "hash": "740b687fd6e4"
     },
     {
       "level": "lights-are-dead",
@@ -2161,8 +2161,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["dead-lights"],
-      "revision": 2,
-      "hash": "bc517c2068d1"
+      "revision": 3,
+      "hash": "ee4b99e772e6"
     },
     {
       "level": "lights-are-dead",
@@ -2370,8 +2370,8 @@
       "scored": true,
       "weight": 4,
       "skills": ["pedestrian-crossing"],
-      "revision": 1,
-      "hash": "f40e1eac30ac"
+      "revision": 2,
+      "hash": "e9cd4986100e"
     },
     {
       "level": "crossings-and-kerbs",
@@ -2449,6 +2449,171 @@
       "skills": [],
       "revision": 2,
       "hash": "a924e03ba685"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-stop-clear",
+      "position": 1,
+      "type": "JunctionScene",
+      "scored": true,
+      "weight": 5,
+      "skills": ["stop-sign"],
+      "revision": 1,
+      "hash": "926fdbcd623a"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-give-way-boda",
+      "position": 2,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["give-way-sign"],
+      "revision": 1,
+      "hash": "a7fa892207df"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-give-way-clear",
+      "position": 3,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["give-way-sign"],
+      "revision": 1,
+      "hash": "9b20e6586420"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-look-first",
+      "position": 4,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["look-right-left-right"],
+      "revision": 1,
+      "hash": "f829bf7ceb0b"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-after-green",
+      "position": 5,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["light-sequence"],
+      "revision": 1,
+      "hash": "ccabd413af39"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-red-amber",
+      "position": 6,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["traffic-lights", "light-sequence"],
+      "revision": 1,
+      "hash": "2bc13773ebc9"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-green-crossing",
+      "position": 7,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["traffic-lights"],
+      "revision": 1,
+      "hash": "ce3da3592f73"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-amber-where",
+      "position": 8,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["amber-light"],
+      "revision": 1,
+      "hash": "e0534d88590e"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-dead-cyclist",
+      "position": 9,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "367f43fd16eb"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-dead-biggest",
+      "position": 10,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["dead-lights"],
+      "revision": 1,
+      "hash": "9706cf49ed74"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-keep-left",
+      "position": 11,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["keep-left"],
+      "revision": 1,
+      "hash": "c49e852bae44"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-white-stay",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["lane-lines"],
+      "revision": 1,
+      "hash": "f4bbbc63aa43"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-broken-oncoming",
+      "position": 13,
+      "type": "OvertakeScene",
+      "scored": true,
+      "weight": 5,
+      "skills": ["safe-overtake", "centre-line"],
+      "revision": 1,
+      "hash": "6cb6621a7941"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-drop-off",
+      "position": 14,
+      "type": "Hotspot",
+      "scored": true,
+      "weight": 3,
+      "skills": ["yellow-kerb", "pedestrian-crossing"],
+      "revision": 1,
+      "hash": "a50a5e75a5d5"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-crossing-waiting",
+      "position": 15,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["pedestrian-crossing"],
+      "revision": 1,
+      "hash": "cfc45d9233b3"
     },
     {
       "level": "stopping-distance",
@@ -2700,8 +2865,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["thinking-distance"],
-      "revision": 1,
-      "hash": "305f83ec15c0"
+      "revision": 2,
+      "hash": "671469a30626"
     },
     {
       "level": "four-second-rule",
@@ -2711,8 +2876,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["four-second-rule"],
-      "revision": 2,
-      "hash": "f7e61e214a48"
+      "revision": 3,
+      "hash": "e2b585cd04a9"
     },
     {
       "level": "four-second-rule",
@@ -2724,6 +2889,138 @@
       "skills": [],
       "revision": 3,
       "hash": "0226988bd0b2"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-two-parts",
+      "position": 1,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stopping-distance"],
+      "revision": 1,
+      "hash": "600943f22198"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-faster-both",
+      "position": 2,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["thinking-distance", "braking-distance"],
+      "revision": 1,
+      "hash": "cba976428545"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-what-grows",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["thinking-distance", "braking-distance"],
+      "revision": 1,
+      "hash": "90c71338ed0b"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-rain-thinking",
+      "position": 4,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["thinking-distance", "braking-distance"],
+      "revision": 1,
+      "hash": "fd7ce7ba883e"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-rain-stop",
+      "position": 5,
+      "type": "StoppingDistanceLab",
+      "scored": true,
+      "weight": 5,
+      "skills": ["braking-distance", "stopping-distance"],
+      "revision": 1,
+      "hash": "7cbfa4e1f5cd"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-market",
+      "position": 6,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["speed-and-pedestrians"],
+      "revision": 1,
+      "hash": "144cece87c4b"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-fog-three",
+      "position": 7,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["gap-in-rain-and-fog"],
+      "revision": 1,
+      "hash": "5e438af7b638"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-landmark",
+      "position": 8,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "4a42c5cefbfd"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-count-two",
+      "position": 9,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "6c295f9acea6"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-same-metres",
+      "position": 10,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "5afbd41b084b"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-why-seconds",
+      "position": 11,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "f94a69cbf2af"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-night-rain",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["gap-in-rain-and-fog", "four-second-rule"],
+      "revision": 1,
+      "hash": "eb66ac1de613"
     },
     {
       "level": "stopping-distance",

@@ -10,7 +10,7 @@
  * - The question (`chooseRun`): what happens when everyone goes, or
  *   everyone stops first. Going plays out: someone brakes as hard as the
  *   tyres allow, or there is a crash; the flag says which.
- * - The Go task's twelve-second loop (`goLoop`): the rules in
+ * - The Go task's fourteen-second loop (`goLoop`): the rules in
  *   `dead-lights.ts` (who moves when, which the press is judged on) are
  *   the timetable. Each actor arrives so as to be moving in its window and
  *   leaves its line when its window says. Physics cannot leave a line and
@@ -25,7 +25,8 @@
  */
 import type { Track } from "~/components/lesson/custom/use-tracks";
 
-import { JUNCTION, PERIOD, YOU, YOUR_LINE } from "./dead-lights";
+import { JUNCTION, PERIOD, YAW, YOU, YOUR_LINE } from "./dead-lights";
+import { camera } from "./iso";
 import { type Actor, simulate } from "./sim/drive";
 
 const { width: W, height: H } = JUNCTION;
@@ -239,7 +240,7 @@ function cycle(k: number): Actor[] {
           // The back of the queue, just past the slab's edge (its nose at
           // x 365, the slab ends at 360): it waits there out of sight, and
           // comes into view as the queue moves.
-          stops: [{ at: sWest(365), hold: 0, until: o - PERIOD + 11.4 }],
+          stops: [{ at: sWest(365), hold: 0, until: o - 0.6 }],
         },
     {
       // From your left, straight through: at the slab's edge at 2.2.
@@ -267,7 +268,7 @@ function cycle(k: number): Actor[] {
       stops: [{ at: 108 + 6, hold: Infinity }],
     },
     {
-      // The car facing you: in, stopped at its line by 7, away at 10.4.
+      // The car facing you: in, stopped at its line by 7, away at 12.4.
       id: tag("car"),
       kind: "car",
       path: SOUTH_THEN_LEFT,
@@ -277,10 +278,10 @@ function cycle(k: number): Actor[] {
       cruise: 9,
       reaction: 0.7,
       sees: "path",
-      stops: [{ at: LINE.ahead, hold: 0, until: o + 10.4 }],
+      stops: [{ at: LINE.ahead, hold: 0, until: o + 12.4 }],
     },
     {
-      // The lorry from your right: stopped at its line by 8, away at 10.8.
+      // The lorry from your right: stopped at its line by 8, away at 12.8.
       id: tag("lorry"),
       kind: "lorry",
       path: WEST_THEN_LEFT,
@@ -291,7 +292,7 @@ function cycle(k: number): Actor[] {
       cruise: 7,
       reaction: 0.9,
       sees: "path",
-      stops: [{ at: LINE.right, hold: 0, until: o + 10.8, rate: 2.4 }],
+      stops: [{ at: LINE.right, hold: 0, until: o + 12.8, rate: 2.4 }],
     },
   ];
 }
@@ -314,6 +315,29 @@ const offSlab = (k: { x: number; y: number }) =>
     Math.max(0, -25 - k.x, k.x - (W + 25)),
     Math.max(0, -25 - k.y, k.y - (H + 25)),
   );
+
+/**
+ * Whether a point is in the part of the picture every screen shows: on a
+ * phone the picture's two ends are cut (`phoneTrim`, about 14% each side
+ * at this turn), so a matatu just coming on at the right is not in view
+ * there. Only what is in view counts as seen.
+ */
+const IN_VIEW = (() => {
+  const cam = camera(YAW);
+  const xs = [
+    cam.project(0, 0)[0],
+    cam.project(W, 0)[0],
+    cam.project(0, H)[0],
+    cam.project(W, H)[0],
+  ].sort((p, q) => p - q);
+  const tip = Math.min(xs[1]! - xs[0]!, xs[3]! - xs[2]!);
+  const cut = Math.min(0.2 * (xs[3]! - xs[0]!), tip * 0.55);
+  return { from: xs[0]! + cut, to: xs[3]! - cut, cam };
+})();
+const inView = (k: { x: number; y: number }) => {
+  const [px] = IN_VIEW.cam.project(k.x, k.y);
+  return px >= IN_VIEW.from && px <= IN_VIEW.to;
+};
 
 let loop: Record<LoopId, Track> | null = null;
 let loopRaw: ReturnType<typeof simulate> | null = null;
@@ -370,7 +394,8 @@ function placeAt(track: Track, t: number) {
 
 /**
  * Who the learner can SEE moving at `seconds` into the Go task's loop: on
- * the slab, and going faster than a walk's shuffle, a breath either side.
+ * the slab and in view on any screen (`inView`), and going faster than a
+ * walk's shuffle, a breath either side.
  * The Go press is judged on this (`dead-lights.tsx`): the picture is the
  * rule, so the verdict names only someone moving in it.
  */
@@ -382,7 +407,7 @@ export function seenMoving(seconds: number): LoopId[] {
     const moving = [-0.15, 0, 0.15].some((dt) => {
       const here = placeAt(track, seconds + dt);
       const next = placeAt(track, seconds + dt + 0.1);
-      const onSlab = offSlab(here) === 0;
+      const onSlab = offSlab(here) === 0 && inView(here);
       const speed = Math.hypot(next.x - here.x, next.y - here.y) / 0.1;
       return onSlab && speed > 6;
     });

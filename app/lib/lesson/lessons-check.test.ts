@@ -80,4 +80,15 @@ sources:
     expect(problems).toMatch(/frontmatter objective/);
     expect(problems).toMatch(/names no sign/);
   });
+
+  it("holds a road test's own questions to its rules", () => {
+    const problems = checkLessonSource(
+      `${front}\nRead this.\n\n${actions}\n\n<Choice id="g" predict>\n  Q\n  <Option>A</Option>\n</Choice>\n`,
+      "x",
+      { roadTest: true },
+    ).join("\n");
+    expect(problems).toMatch(/asks questions only \(no Read\)/);
+    expect(problems).toMatch(/g: a road test has no guesses/);
+    expect(problems).toMatch(/a road test needs 12/);
+  });
 });

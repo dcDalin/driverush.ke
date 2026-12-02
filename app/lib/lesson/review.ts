@@ -15,6 +15,7 @@
  * Only questions still in the course count (`REVIEW_BLOCKS`, from the
  * catalog); a question the learner never met is never asked in a review.
  */
+import { roadTestId } from "~/content/theory/course";
 import { skillById } from "~/content/theory/skills";
 import { isDue } from "~/lib/pelican-progress";
 
@@ -73,13 +74,20 @@ export function isBlockDue(
   return b.skills.some((id) => isDue(skills[id], now));
 }
 
-/** Spreads questions so two from one lesson rarely come in a row. */
-function interleave(items: ReviewBlock[]): ReviewBlock[] {
+/**
+ * Spreads questions so two alike (from one lesson, or with one skill)
+ * rarely come in a row.
+ */
+function interleave(
+  items: ReviewBlock[],
+  kind: (b: ReviewBlock) => string = (b) => b.lesson,
+): ReviewBlock[] {
   const out: ReviewBlock[] = [];
   const left = [...items];
   while (left.length > 0) {
-    const last = out.at(-1)?.lesson;
-    const at = left.findIndex((b) => b.lesson !== last);
+    const previous = out.at(-1);
+    const last = previous ? kind(previous) : undefined;
+    const at = left.findIndex((b) => kind(b) !== last);
     out.push(...left.splice(at === -1 ? 0 : at, 1));
   }
   return out;
@@ -164,10 +172,11 @@ export const ROAD_TEST_PASS = 0.8;
 export const ROAD_TEST_SIZE = 10;
 
 /**
- * The questions of a chapter's road test: the chapter's scored questions
- * (met or not: it is the chapter's exam), up to 10, as many lessons as
- * possible in turn, in an order that changes each try (`seed`) but is the
- * same for one try.
+ * The questions of a chapter's road test, up to 10, in an order that changes
+ * each try (`seed`) but is the same for one try. First its own questions
+ * (`roadTestFile`, saved under the road test's id), one skill after another
+ * so the test covers the chapter; then, only if there are too few, the
+ * lessons' scored questions, as many lessons as possible in turn.
  */
 export function pickRoadTest(
   index: readonly ReviewBlock[],
@@ -175,12 +184,35 @@ export function pickRoadTest(
   seed: number,
   size = ROAD_TEST_SIZE,
   /**
-   * The chapter whose test it is: a question a lesson mixes in from
-   * another chapter (its skills all taught elsewhere) is left out, so a
-   * chapter's test only asks what the chapter teaches.
+   * The chapter whose test it is: its own questions are the road test's,
+   * and a question a lesson mixes in from another chapter (its skills all
+   * taught elsewhere) is left out, so a chapter's test only asks what the
+   * chapter teaches.
    */
   chapterId?: string,
 ): ReviewBlock[] {
+  const ownId = chapterId ? roadTestId({ id: chapterId }) : null;
+  const own = shuffled(
+    index.filter((b) => b.lesson === ownId),
+    `${seed}:own`,
+  );
+  // Round the skills: each skill's next question in turn.
+  const bySkill = new Map<string, ReviewBlock[]>();
+  for (const b of own) {
+    const key = b.skills[0] ?? "";
+    bySkill.set(key, [...(bySkill.get(key) ?? []), b]);
+  }
+  const picked: ReviewBlock[] = [];
+  const skillQueues = [...bySkill.values()];
+  for (let round = 0; picked.length < size; round += 1) {
+    const before = picked.length;
+    for (const questions of skillQueues) {
+      const q = questions[round];
+      if (q && picked.length < size) picked.push(q);
+    }
+    if (picked.length === before) break;
+  }
+
   const ours = (b: ReviewBlock) =>
     !chapterId ||
     b.skills.length === 0 ||
@@ -191,7 +223,6 @@ export function pickRoadTest(
       `${seed}:${id}`,
     ),
   );
-  const picked: ReviewBlock[] = [];
   for (let round = 0; picked.length < size; round += 1) {
     const before = picked.length;
     for (const questions of byLesson) {
@@ -200,8 +231,10 @@ export function pickRoadTest(
     }
     if (picked.length === before) break;
   }
-  return interleave(shuffled(picked, `${seed}:order`));
+  return interleave(shuffled(picked, `${seed}:order`), firstSkill);
 }
+
+const firstSkill = (b: ReviewBlock) => b.skills[0] ?? b.lesson;
 
 /** How many right first time a pass needs, of `total`. */
 export const roadTestNeeds = (total: number) =>

@@ -202,16 +202,46 @@ function KeepLeft() {
       {/* the petrol station's forecourt and its way out */}
       <rect x="296" y="180" width="72" height="70" fill="#4a4d55" />
       <rect x="300" y="186" width="2" height="60" fill={WHITE} opacity="0.7" />
-      <Block
-        x={376}
-        y={196}
-        w={18}
-        h={46}
-        z={14}
-        fill="#e04a33"
-        side="#a8301f"
-        rx={1}
-      />
+      {/* the canopy over the pumps, behind your car, and its pump island */}
+      <Block x={306} y={186} w={52} h={6} z={3} fill="#d9dce1" side="#9ca3ad" />
+      <Board x={332} y={190} w={70} h={10} legs={22}>
+        <rect width="70" height="10" rx="1.5" fill="#f4f4f1" />
+        <rect y="7" width="70" height="3" fill="#d2452f" />
+        <text
+          x="35"
+          y="6.6"
+          textAnchor="middle"
+          fontSize="6.4"
+          fontWeight="800"
+          fill="#d2452f"
+          fontFamily="system-ui, sans-serif"
+          letterSpacing="1.2"
+        >
+          PETROL
+        </text>
+      </Board>
+      {/* the price sign at the road */}
+      <Board x={385} y={238} w={16} h={26} legs={6}>
+        <rect width="16" height="26" rx="2" fill="#d2452f" />
+        <path
+          d="M4 6 h5 v9 h-5 z M9 8 l2.5 1.5 v6 a1 1 0 0 0 2 0 v-5"
+          fill="#fff"
+          stroke="#fff"
+          strokeWidth="0.8"
+          strokeLinejoin="round"
+        />
+        <text
+          x="8"
+          y="23"
+          textAnchor="middle"
+          fontSize="5.2"
+          fontWeight="800"
+          fill="#fff"
+          fontFamily="system-ui, sans-serif"
+        >
+          FUEL
+        </text>
+      </Board>
       <Block
         x={270}
         y={204}

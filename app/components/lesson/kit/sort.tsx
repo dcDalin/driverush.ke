@@ -3,6 +3,11 @@
  * wrong bin shakes, says why (the item's `because`) and the item stays to be
  * sorted again; the block is done when every item is in its bin.
  *
+ * In a road test it is one go, as every block there: an item goes where it
+ * is put, with no sound, reason or second try; at the end each shows right
+ * or wrong (the wrong ones say their bin), and the reasons wait for the
+ * test's end.
+ *
  *     <Sort id="stop-or-yield" bins={["STOP", "GIVE WAY"]} why="...">
  *       Which sign is it?
  *       <Item bin="STOP" because="...">Wheels must stop</Item>
@@ -11,7 +16,7 @@
 import * as React from "react";
 
 import { Icon } from "~/components/brand/icon";
-import { CheckIcon } from "~/components/brand/icons";
+import { CheckIcon, CloseIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
 import { itemsScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
@@ -40,6 +45,8 @@ type SortState = {
   ruled?: string[];
   /** This attempt's own order of the items (kept with the answers). */
   seed?: string;
+  /** A road test: the bin each item was put in, right or wrong. */
+  picks?: Record<number, string>;
 };
 
 export function Sort({
@@ -94,13 +101,20 @@ export function Sort({
           revealed: false,
         },
         {
-          tone: state.mistakes === 0 ? "right" : "neutral",
+          tone:
+            state.mistakes === 0 ? "right" : block.test ? "wrong" : "neutral",
           title:
-            state.mistakes === 0 ? "All sorted, first time." : "All sorted.",
+            state.mistakes === 0
+              ? "All sorted, first time."
+              : block.test
+                ? "Not this time."
+                : "All sorted.",
           message:
             state.mistakes === 0
               ? undefined
-              : `${Math.max(0, firstTime)} of ${items.length} in the right bin first time.`,
+              : block.test
+                ? `${Math.max(0, firstTime)} of ${items.length} in the right bin.`
+                : `${Math.max(0, firstTime)} of ${items.length} in the right bin first time.`,
           // A road test: the reasons wait for the end.
           why: block.test
             ? undefined
@@ -127,6 +141,7 @@ export function Sort({
         message: `${state.placed.length} of ${items.length} sorted`,
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, result, current, state, items.length, complete, setFooter, why]);
 
   const place = (bin: string) => {
@@ -134,7 +149,17 @@ export function Sort({
     const item = items[current];
     if (!item) return;
     let next: SortState;
-    if (item.props.bin === bin) {
+    if (block.test) {
+      // One go: it stays where it was put, and nothing says yet.
+      next = {
+        ...state,
+        placed: [...state.placed, current],
+        mistakes: state.mistakes + (item.props.bin === bin ? 0 : 1),
+        picks: { ...state.picks, [current]: bin },
+        lastMiss: null,
+        ruled: [],
+      };
+    } else if (item.props.bin === bin) {
       cue(sound, "correct");
       next = {
         ...state,
@@ -242,9 +267,13 @@ export function Sort({
         )}
       >
         {bins.map((bin) => {
-          const inBin = (settled ? order : state.placed).filter(
-            (i) => items[i]?.props.bin === bin,
-          );
+          // A road test shows each item where it was put; a lesson, where it
+          // belongs (it only gets there once right).
+          const binOf = (i: number) =>
+            (block.test ? state.picks?.[i] : undefined) ?? items[i]?.props.bin;
+          const shown =
+            settled && !(block.test && state.picks) ? order : state.placed;
+          const inBin = shown.filter((i) => binOf(i) === bin);
           return (
             <div
               key={bin}
@@ -253,23 +282,43 @@ export function Sort({
               <span className="text-[12px] font-bold tracking-wide text-ink-2 uppercase">
                 {bin}
               </span>
-              {inBin.map((i) => (
-                <span
-                  key={i}
-                  className="dr-pop flex items-start gap-1.5 rounded-sm bg-success-soft px-2 py-1 text-[14px] text-success-strong"
-                >
-                  <Icon
-                    icon={CheckIcon}
-                    size={14}
-                    className="mt-0.5 shrink-0"
-                  />
-                  {/* A picture keeps its size; the words wrap under it in
-                      a narrow bin. */}
-                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 [&>svg]:shrink-0">
-                    {items[i]?.props.children}
+              {inBin.map((i) => {
+                const belongs = items[i]?.props.bin;
+                // A road test still going: put, not judged.
+                const open = block.test && current !== undefined;
+                const wrong = !open && belongs !== bin;
+                return (
+                  <span
+                    key={i}
+                    className={cn(
+                      "dr-pop flex items-start gap-1.5 rounded-sm px-2 py-1 text-[14px]",
+                      open
+                        ? "bg-surface text-ink"
+                        : wrong
+                          ? "bg-danger-soft text-danger-strong"
+                          : "bg-success-soft text-success-strong",
+                    )}
+                  >
+                    {open ? null : (
+                      <Icon
+                        icon={wrong ? CloseIcon : CheckIcon}
+                        size={14}
+                        className="mt-0.5 shrink-0"
+                      />
+                    )}
+                    {/* A picture keeps its size; the words wrap under it in
+                        a narrow bin. */}
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 [&>svg]:shrink-0">
+                      {items[i]?.props.children}
+                      {wrong ? (
+                        <span className="font-semibold">
+                          (goes in {belongs})
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
-                </span>
-              ))}
+                );
+              })}
             </div>
           );
         })}

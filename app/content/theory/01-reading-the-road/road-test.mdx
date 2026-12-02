@@ -1,0 +1,98 @@
+---
+objective: The chapter's road test, in questions of its own on signs, lights, lines, kerbs and crossings.
+minutes: 6
+sources:
+  - handbook: 3
+    pages: "10-12"
+  - handbook: 9
+    pages: "42"
+---
+
+<JunctionScene id="rt-stop-clear" skills="stop-sign" sign="stop" why="At a STOP sign, vehicles are required to stop, look right, left and right again, and only proceed if the road is clear (handbook, p. 12).">
+  It is late at night. You reach a STOP sign and the road looks clear both ways. What do you do?
+  <Option outcome="roll" because="The sign asks for a stop every time, however clear the road looks. Rolling through is what GIVE WAY allows, not STOP.">Slow right down and roll on, since you can see it is clear</Option>
+  <Option outcome="stop" correct because="Stopped at the line, looked right, left and right again, and went. That is what STOP asks, even late at night.">Stop at the line, look right, left and right, then go</Option>
+</JunctionScene>
+
+<Choice id="rt-give-way-boda" skills="give-way-sign" why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
+  You reach a GIVE WAY sign. A boda boda is coming along the main road, close to the junction. What do you do?
+  <Option correct because="Something is coming, so you stop and let it pass. Then you go when it is safe.">Stop, let the boda boda pass, then go when it is safe</Option>
+  <Option because="GIVE WAY lets you roll on only when nothing is coming. The boda boda is coming.">Keep rolling slowly, as GIVE WAY never makes you stop</Option>
+  <Option because="The horn does not give you the right of way. At GIVE WAY, traffic on the main road goes first.">Hoot to warn the rider, then pull out ahead of it</Option>
+</Choice>
+
+<TrueFalse id="rt-give-way-clear" skills="give-way-sign" answer="true" because="At GIVE WAY you stop only if you need to. With nothing coming, you slow down, look, and go." why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
+  At a GIVE WAY sign with nothing coming either way, you may go on without stopping.
+</TrueFalse>
+
+<TrueFalse id="rt-look-first" skills="look-right-left-right" answer="false" because="We drive on the left, so the nearest traffic comes from your right. You look right first, then left, then right again." why="At a STOP sign you look right, left and right again (handbook, p. 12). We drive on the left, so the nearest traffic comes from your right.">
+  We drive on the left in Kenya, so at a junction you look left first.
+</TrueFalse>
+
+<Choice id="rt-after-green" skills="light-sequence" columns why="The signals show in one order: red, red and amber, green, amber, then red again (handbook, p. 42).">
+  The light has been green for a while. Which signal comes next?
+  <Option correct because="Amber alone comes after green, to end it."><LightArt show="amber" label="Amber" /></Option>
+  <Option because="Red and amber come before green, not after it."><LightArt show="red amber" label="Red and amber" /></Option>
+  <Option because="Green never turns straight to red: amber comes between them."><LightArt show="red" label="Red" /></Option>
+</Choice>
+
+<TrueFalse id="rt-red-amber" skills="traffic-lights light-sequence" answer="false" because="Red and amber together still mean stop. They tell you green is next, so get ready, but stay behind the line." why="RED and AMBER together also mean STOP. They only alert the driver to get ready (handbook, p. 42).">
+  When red and amber show together, you may move off, since green comes next.
+</TrueFalse>
+
+<Choice id="rt-green-crossing" skills="traffic-lights" why="GREEN means you may go on if the road is clear (handbook, p. 42). Someone still crossing means it is not.">
+  Your light turns green, but a man is still crossing the road in front of you. What do you do?
+  <Option correct because="Green lets you go only when the road is clear. Let him reach the other side.">Wait for him to cross, then go</Option>
+  <Option because="Green means go only if the road is clear, and it is not.">Go now: the green light is yours</Option>
+  <Option because="The horn does not clear the road. Wait for him to reach the other side.">Hoot so that he hurries across</Option>
+</Choice>
+
+<FillBlank id="rt-amber-where" skills="amber-light" why="AMBER means STOP at the line (handbook, p. 42).">
+  When amber shows alone, you stop <Blank />.
+  <Chip correct>at the stop line</Chip>
+  <Chip because="Amber means stop at the line, whether or not an officer is there.">only if police are there</Chip>
+  <Chip because="Amber means stop before the junction, at the line, not after it.">once past the junction</Chip>
+</FillBlank>
+
+<Choice id="rt-dead-cyclist" skills="dead-lights" why="If the traffic lights are not working, stop at the intersection, and proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped (handbook, p. 42).">
+  The lights are dead and you have stopped at the junction. A cyclist is still riding towards it from your left. What now?
+  <Option correct because="Bicycles count too. You go once you know everyone coming has stopped.">Wait until the cyclist has stopped as well</Option>
+  <Option because="The rule names bicycles as well as vehicles and people on foot. Wait for him to stop.">Go: only cars and lorries count at dead lights</Option>
+  <Option because="Nobody has a turn at dead lights. You go once you know the others have stopped.">Go: you stopped first, so it is your turn</Option>
+</Choice>
+
+<TrueFalse id="rt-dead-biggest" skills="dead-lights" answer="false" because="A vehicle's size gives it no right of way. Everyone stops, and each driver goes once they know the others have stopped." why="If the traffic lights are not working, stop at the intersection, and proceed when you know the others have stopped (handbook, p. 42).">
+  When the traffic lights are not working, the biggest vehicle at the junction goes first.
+</TrueFalse>
+
+<TrueFalse id="rt-keep-left" skills="keep-left" answer="false" because="Keep left unless overtaking, however empty the road. Traffic coming the other way can appear at any moment." why="All drivers need to obey the rules of the roads in Kenya: keep left unless overtaking (handbook, p. 10).">
+  On an empty two-way road you may drive along the middle, as long as nothing is coming.
+</TrueFalse>
+
+<Choice id="rt-white-stay" skills="lane-lines" columns why="On a one-way traffic road, white lines divide the lanes. A continuous white line means no changing lanes and no overtaking (handbook, p. 10).">
+  On a road where both lanes go your way, which line between them means you must stay in your lane?
+  <Option correct because="Continuous white: no changing lanes, no overtaking."><LineArt kind="white-continuous" /></Option>
+  <Option because="Broken white lets you change lanes when it is clear and safe."><LineArt kind="white-broken" /></Option>
+  <Option because="Yellow goes down the middle of a two-way road, not between lanes going the same way."><LineArt kind="yellow-broken" /></Option>
+</Choice>
+
+<OvertakeScene id="rt-broken-oncoming" skills="safe-overtake centre-line" line="yellow-broken" oncoming why="A yellow broken line means you can overtake if the road is clear (handbook, p. 10). A vehicle coming towards you means it is not.">
+  You are behind a slow lorry. The yellow line down the middle is broken, and a matatu is coming towards you. Do you pass?
+  <Option outcome="overtake" because="The broken line lets you pass only when the road is clear. With the matatu coming, it was not.">Pass now, since the broken line allows it</Option>
+  <Option outcome="wait" correct because="The line allowed it, but the road did not. You waited for the matatu to go by.">Stay behind until the road ahead is clear</Option>
+</OvertakeScene>
+
+<Hotspot id="rt-drop-off" skills="yellow-kerb pedestrian-crossing" scene="shop-street" why="Yellow kerb means no overlapping, no parking, no waiting and no stopping. The pedestrian crossing is the marked area for people to cross (handbook, p. 10).">
+  You are dropping a friend at the shop. Tap the one place on this street where you may stop.
+  <Spot at="bay" correct because="The parking bay is made for stopping. It is a short walk, and it blocks nobody.">The parking bay</Spot>
+  <Spot at="kerb" because="Dropping someone off is stopping, and a yellow kerb means no stopping.">Beside the yellow kerb</Spot>
+  <Spot at="crossing" because="The crossing is for people on foot. Stopped on it, you take their space.">On the pedestrian crossing</Spot>
+  <Spot at="verge" because="The yellow kerb protects that grass. Leaving the road there is overlapping.">Up on the grass</Spot>
+</Hotspot>
+
+<Choice id="rt-crossing-waiting" skills="pedestrian-crossing" why="A pedestrian crossing is a safe and marked area where the driver needs to slow down and stop, so as to enable pedestrians to cross (handbook, p. 10).">
+  An old man is waiting at the edge of a pedestrian crossing ahead. Nobody is on the stripes yet. What do you do?
+  <Option correct because="He is about to cross. Slow down and stop before the stripes, so he can.">Slow down, and stop before the crossing</Option>
+  <Option because="Someone about to cross counts. Stop before the crossing and let him go.">Keep your speed, since nobody is on it yet</Option>
+  <Option because="Stop before the stripes, not on them: the crossing is his space.">Stop on the stripes, so that he can see you</Option>
+</Choice>

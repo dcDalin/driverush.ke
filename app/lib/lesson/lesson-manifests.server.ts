@@ -13,6 +13,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 
 import {
+  roadTestId,
   THEORY_COURSE,
   type TheoryChapter,
   type TheoryLesson,
@@ -52,4 +53,26 @@ export function lessonManifests(appDir: string): LessonManifest[] {
       };
     }),
   );
+}
+
+export type RoadTestManifest = {
+  chapter: TheoryChapter;
+  /** The road test's id (`roadTestId`), what its questions are saved under. */
+  id: string;
+  file: string;
+  blocks: BlockInfo[];
+};
+
+/** Every chapter's road-test questions (`roadTestFile`), in course order. */
+export function roadTestManifests(appDir: string): RoadTestManifest[] {
+  const dir = theoryDir(appDir);
+  return THEORY_COURSE.chapters.map((chapter: TheoryChapter) => {
+    const source = readFileSync(join(dir, chapter.roadTestFile), "utf8");
+    return {
+      chapter,
+      id: roadTestId(chapter),
+      file: chapter.roadTestFile,
+      blocks: shapeLesson(parseLesson(source), source).blocks,
+    };
+  });
 }

@@ -12,7 +12,9 @@
  * - a lesson reads like one: no two reading blocks in a row, none over
  *   60 words, at least 8 blocks that ask for an action;
  * - every scored block names its skills, and they exist;
- * - signs, lines, pictures and their places named exist; no em dashes.
+ * - signs, lines, pictures and their places named exist; no em dashes;
+ * - a chapter's road-test questions (`roadTestFile`) are all questions:
+ *   scored, none a guess, at least 12 so a test of 10 changes each try.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -34,6 +36,7 @@ import { isRoadLine } from "./road-lines";
 
 export const MAX_READ_WORDS = 60;
 export const MIN_ACTION_BLOCKS = 8;
+export const MIN_ROAD_TEST_QUESTIONS = 12;
 
 /** Parts that are answers: a wrong one must say why it is wrong. */
 const ANSWER_PARTS = new Set(["Option", "Chip", "Spot"]);
@@ -57,8 +60,15 @@ function mdxFiles(dir: string): string[] {
   });
 }
 
-/** Problems in one lesson's source, each starting with where. */
-export function checkLessonSource(source: string, where: string): string[] {
+/**
+ * Problems in one lesson's source, each starting with where. `roadTest`:
+ * a chapter's road-test questions, held to their own rules.
+ */
+export function checkLessonSource(
+  source: string,
+  where: string,
+  { roadTest = false }: { roadTest?: boolean } = {},
+): string[] {
   const problems: string[] = [];
   const say = (p: string) => problems.push(`${where}: ${p}`);
 
@@ -147,6 +157,25 @@ export function checkLessonSource(source: string, where: string): string[] {
     }
   }
 
+  if (roadTest) {
+    for (const block of shaped.blocks) {
+      if (!block.scored) {
+        say(`${block.id}: a road test asks questions only (no ${block.type})`);
+      }
+    }
+    for (const block of shaped.elements) {
+      if (attrValue(block, "predict") !== undefined) {
+        say(`${String(attrValue(block, "id"))}: a road test has no guesses`);
+      }
+    }
+    if (shaped.blocks.length < MIN_ROAD_TEST_QUESTIONS) {
+      say(
+        `has ${shaped.blocks.length} questions; a road test needs ${MIN_ROAD_TEST_QUESTIONS}`,
+      );
+    }
+    return problems;
+  }
+
   let previous = "";
   let actions = 0;
   shaped.blocks.forEach((block, i) => {
@@ -178,6 +207,7 @@ export function checkLessons(appDir: string): string[] {
   const problems: string[] = [];
   const contentDir = join(appDir, "content", "theory");
   const listed = new Map<string, string>();
+  const roadTests = new Set<string>();
   const ids = new Set<string>();
   const chapterIds = new Set<string>();
 
@@ -191,6 +221,11 @@ export function checkLessons(appDir: string): string[] {
       ids.add(lesson.id);
       listed.set(lesson.file, lesson.id);
     }
+    if (listed.has(chapter.roadTestFile)) {
+      problems.push(`course: ${chapter.roadTestFile} listed twice`);
+    }
+    listed.set(chapter.roadTestFile, `road test of ${chapter.id}`);
+    roadTests.add(chapter.roadTestFile);
   }
 
   const files = mdxFiles(contentDir).map((f) => relative(contentDir, f));
@@ -203,7 +238,9 @@ export function checkLessons(appDir: string): string[] {
       continue;
     }
     problems.push(
-      ...checkLessonSource(readFileSync(join(contentDir, file), "utf8"), file),
+      ...checkLessonSource(readFileSync(join(contentDir, file), "utf8"), file, {
+        roadTest: roadTests.has(file),
+      }),
     );
   }
   return problems;

@@ -358,14 +358,49 @@ export function Vehicle3D({
 
 // ---- Kenney's people, trees, houses and street things ----------------------------
 
+/**
+ * How high the ground is at a spot on the flat: the top of the highest
+ * raised block (a pavement, an island) it is on, else 0. A person drawn on
+ * a pavement stands on it, not sunk in it at road level.
+ */
+function groundHeightAt(
+  blocks: readonly Upright[],
+  ground: SVGGElement,
+  x: number,
+  y: number,
+): number {
+  let top = 0;
+  for (const block of blocks) {
+    if (block.kind !== "block") continue;
+    const m = flatMatrix(block.el, ground);
+    if (!m) continue;
+    const xs = [block.x, block.x + block.w];
+    const ys = [block.y, block.y + block.h];
+    const px = xs.flatMap((bx) => ys.map((by) => m.a * bx + m.c * by + m.e));
+    const py = xs.flatMap((bx) => ys.map((by) => m.b * bx + m.d * by + m.f));
+    if (
+      x >= Math.min(...px) &&
+      x <= Math.max(...px) &&
+      y >= Math.min(...py) &&
+      y <= Math.max(...py)
+    ) {
+      top = Math.max(top, block.z);
+    }
+  }
+  return top;
+}
+
 export function Model3D({
   item,
   ground,
   tier,
+  blocks = [],
 }: {
   item: Extract<Upright, { kind: "model" }>;
   ground: SVGGElement;
   tier: BoardTier;
+  /** The stage's raised blocks, to stand on (`groundHeightAt`). */
+  blocks?: readonly Upright[];
 }) {
   const spec = MODELS[item.name as keyof typeof MODELS] as
     | {
@@ -376,7 +411,15 @@ export function Model3D({
       }
     | undefined;
   if (!spec?.src) return null;
-  return <KitModel spec={spec} item={item} ground={ground} tier={tier} />;
+  return (
+    <KitModel
+      spec={spec}
+      item={item}
+      ground={ground}
+      tier={tier}
+      blocks={blocks}
+    />
+  );
 }
 
 function KitModel({
@@ -384,11 +427,13 @@ function KitModel({
   item,
   ground,
   tier,
+  blocks,
 }: {
   spec: { src: string; tall: number; clip?: string; recolor?: Recolor };
   item: Extract<Upright, { kind: "model" }>;
   ground: SVGGElement;
   tier: BoardTier;
+  blocks: readonly Upright[];
 }) {
   const gltf = useGltf(spec.src);
   const made = React.useMemo(() => {
@@ -450,7 +495,11 @@ function KitModel({
         turnBetween(facing.current, item.heading * DEG) *
         (1 - Math.exp(-step * 4));
     }
-    made.group.position.set(at.x, 0, at.y);
+    made.group.position.set(
+      at.x,
+      groundHeightAt(blocks, ground, at.x, at.y),
+      at.y,
+    );
     // Kenney's models face +z: towards you at heading 90.
     made.group.rotation.y = Math.PI / 2 - facing.current;
     if (made.mixer) {

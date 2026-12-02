@@ -372,3 +372,21 @@ html[data-gliding] {
     transform: none;
   }
 }
+
+/*
+ * On a phone the strip of the block being answered (its main button, no
+ * verdict yet) stays at the foot of the screen while the block is in view
+ * (`block-actions.tsx`): a tall scene and its question never push Check or
+ * "Lock it in" under the fold. It goes back to its place under the block
+ * once there is room, and a verdict (a band) is never pinned.
+ */
+@media (max-width: 639px) {
+  [data-pinned] {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    margin-inline: -1rem;
+    padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));
+    border-top: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+  }
+}

@@ -37,11 +37,17 @@ export function SceneChoice<Outcome extends string>({
   predict,
   why,
   scene,
+  momentOf,
   children,
 }: {
   predict?: boolean;
   why?: string;
   scene: (play: ScenePlay<Outcome>) => React.ReactNode;
+  /**
+   * When an outcome's moment comes, in seconds (a near miss, a stop): the
+   * verdict waits until just after it, never less than `REVEAL_AFTER`.
+   */
+  momentOf?: (outcome: Outcome) => number;
   children?: React.ReactNode;
 }) {
   const block = useBlock();
@@ -59,8 +65,13 @@ export function SceneChoice<Outcome extends string>({
     block,
     predict,
     why,
-    // The scene plays the choice out before the verdict lands.
-    revealAfter: REVEAL_AFTER,
+    // The scene plays the choice out before the verdict lands: past its
+    // moment, where the scene says when that is.
+    revealAfter: (i) => {
+      const outcome = options[i]?.props.outcome as Outcome | undefined;
+      const moment = outcome && momentOf ? momentOf(outcome) : 0;
+      return Math.max(REVEAL_AFTER, Math.round((moment + 0.4) * 1000));
+    },
     choices: options.length,
     ready: (a) => a !== null,
     judge: (i) => ({

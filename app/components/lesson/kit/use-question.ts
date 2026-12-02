@@ -169,7 +169,9 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
             tone: "right",
             title: praiseFor(o.block.id),
             message: verdict.message,
-            why: sheet(o),
+            // A road test: the reasons wait for the end, right or wrong
+            // (a Why? on right answers only would give the verdict away).
+            why: o.block.test ? undefined : sheet(o),
           },
         );
         return;
@@ -193,9 +195,19 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
         );
         return;
       }
-      // Two answers: the other one is right, so say so rather than offer
-      // a second try that cannot be wrong.
-      if ((o.choices ?? 3) <= 2) {
+      // Two answers, or every answer but one tried: the one left is
+      // right, so say so rather than offer a try that cannot be wrong.
+      // One pick is a number, or a list of one (a `<Choice>`).
+      const one = (a: unknown) =>
+        typeof a === "number"
+          ? a
+          : Array.isArray(a) && a.length === 1 && typeof a[0] === "number"
+            ? (a[0] as number)
+            : null;
+      const picks = missed.map(one);
+      const tried = picks.every((p) => p !== null) ? new Set(picks).size : 0;
+      const left = (o.choices ?? Number.POSITIVE_INFINITY) - tried;
+      if ((o.choices ?? 3) <= 2 || left <= 1) {
         finish(
           { ...s, phase: "revealed", misses: s.misses + 1, missed },
           { score: o.score(s.misses + 1), revealed: true },
@@ -256,7 +268,10 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
           tries: s.misses + 1,
           revealed: false,
         },
-        { tone: o.predict ? "neutral" : "right", why: sheet(o) },
+        {
+          tone: o.predict ? "neutral" : "right",
+          why: o.block.test ? undefined : sheet(o),
+        },
       );
     } else if (s.phase === "revealed") {
       o.block.complete(
@@ -265,7 +280,7 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
         {
           tone:
             !s.shown && (s.missed ?? EMPTY).length > 0 ? "wrong" : "neutral",
-          why: sheet(o),
+          why: o.block.test ? undefined : sheet(o),
         },
       );
     }

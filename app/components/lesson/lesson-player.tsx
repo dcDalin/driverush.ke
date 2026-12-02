@@ -41,7 +41,7 @@ import {
   useTheoryStore,
 } from "~/lib/lesson/theory-store";
 import { bumpPracticeStreak } from "~/lib/practice-streak";
-import { useActiveTime } from "~/lib/progress/events/active-time";
+import { ActiveTime, useActiveTime } from "~/lib/progress/events/active-time";
 import { cn } from "~/lib/utils";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
@@ -99,6 +99,8 @@ type Finished = {
   stars: number;
   score: number;
   seconds: number;
+  /** The best stars, kept, when this run earned fewer (else 0). */
+  kept: number;
   streak: number | null;
   /** Mistakes to fix in the whole course, and of them in this lesson. */
   mistakes: number;
@@ -140,6 +142,37 @@ function Player({
   React.useEffect(() => lessonOpened(), []);
   // Time on this lesson goes to the day's practice (not in a preview).
   useActiveTime("theory", { enabled: !preview && !finished });
+  // The end card's time: this run's play only (taps and keys, each gap up
+  // to 2 minutes, nothing while the page is hidden), not the hours since
+  // the attempt was first opened.
+  const played = React.useRef({ counter: new ActiveTime(120_000), total: 0 });
+  React.useEffect(() => {
+    if (preview || finished) return;
+    const clock = played.current;
+    const touch = () => clock.counter.touch(Date.now());
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        touch();
+        clock.total += clock.counter.take();
+      } else touch();
+    };
+    touch();
+    window.addEventListener("pointerdown", touch, { passive: true });
+    window.addEventListener("keydown", touch);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pointerdown", touch);
+      window.removeEventListener("keydown", touch);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [preview, finished]);
+  const playedSeconds = () => {
+    const clock = played.current;
+    clock.counter.touch(Date.now());
+    const seconds = clock.total + clock.counter.take();
+    played.current = { counter: new ActiveTime(120_000), total: 0 };
+    return seconds;
+  };
 
   const runner = useBlockRunner({
     blocks,
@@ -160,9 +193,11 @@ function Player({
     },
     onFinish: () => {
       feel("done", sound);
+      const bestBefore = store().lessons[lessonId]?.stars ?? 0;
+      const seconds = playedSeconds();
       const result = preview
         ? { stars: 0, score: 0, seconds: 0 }
-        : store().finish(lessonId, blocks);
+        : { ...store().finish(lessonId, blocks), seconds };
       if (!preview) {
         lessonFinished(lessonId);
         analytics.theoryLessonCompleted({
@@ -174,6 +209,8 @@ function Player({
       }
       setFinished({
         ...result,
+        // A replay that did less well: the road keeps the best, and says so.
+        kept: preview ? 0 : bestBefore > result.stars ? bestBefore : 0,
         streak: preview ? null : (bumpPracticeStreak()?.days ?? null),
         ...(() => {
           const all = pickMistakes(REVIEW_BLOCKS, store(), Infinity);
@@ -245,6 +282,7 @@ function LessonDone({
   stars,
   score,
   seconds,
+  kept,
   streak,
   next,
   exitTo,
@@ -256,6 +294,7 @@ function LessonDone({
   stars: number;
   score: number;
   seconds: number;
+  kept: number;
   streak: number | null;
   mistakes: number;
   mistakesHere: number;
@@ -327,6 +366,12 @@ function LessonDone({
             </div>
           }
         />
+        {kept > 0 ? (
+          <p className="m-0 -mt-2 text-[15px] text-ink-2">
+            Your best, {kept} {kept === 1 ? "star" : "stars"}, is kept on the
+            road.
+          </p>
+        ) : null}
         <dl className="m-0 grid w-full grid-cols-3 gap-3">
           <Stat label="Score" value={`${score}%`} />
           <Stat
@@ -341,10 +386,19 @@ function LessonDone({
               this card, the road and the top bar agree. Back to the road
               under it: the car drives on there. */}
           {upNext ? (
-            <Button asChild size="lg" variant="ink">
+            <Button
+              asChild
+              size="lg"
+              variant="ink"
+              // A long title wraps inside the button, with room at its
+              // sides, rather than running edge to edge on a phone.
+              className="h-auto min-h-12 px-6 py-3 whitespace-normal"
+            >
               <Link to={upNext.href} replace>
-                Next: {upNext.title}
-                <Icon icon={ArrowRightIcon} size={18} />
+                <span className="min-w-0 text-balance">
+                  Next: {upNext.title}
+                </span>
+                <Icon icon={ArrowRightIcon} size={18} className="shrink-0" />
               </Link>
             </Button>
           ) : null}
