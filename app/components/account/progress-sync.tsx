@@ -5,7 +5,7 @@
  *   - signed out after being signed in: clears the phone and reloads, so the
  *     next person starts clean;
  *   - a guest: once per visit, a quiet toast that their progress lasts
- *     the visit (never during a lesson: it waits for the road),
+ *     the visit (never during a lesson: it waits for the course page),
  *     the first time they make some (or at once if progress from before
  *     accounts is waiting), with a button that opens the sign-in sheet.
  */
@@ -120,7 +120,7 @@ export function ProgressSync() {
       if (snapshot() === start) return;
       // Never in the middle of a lesson, a review or a road test: it would
       // cover the lesson's bar at the first moment of delight. It waits
-      // for the road, or any other page.
+      // for the course page, or any other page.
       if (/^\/theory\/./.test(window.location.pathname)) return;
       window.clearInterval(timer);
       // True to the rule (`guest-visit.ts`): a guest's progress lasts the

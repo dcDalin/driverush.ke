@@ -1,0 +1,99 @@
+/*
+ * The course tree's motion (`course-tree.tsx`), Gonasi's beats in CSS:
+ * rows rise in one after another, the next stop's Play badge wobbles, the
+ * chapter being played pulses its Play, a chapter landed on nudges its
+ * title. Transform and opacity only; all of it off with reduced motion.
+ */
+
+/* The path's zig-zag: each row swings by its share (--swing, -1..1). */
+.course-row {
+  transform: translateX(calc(var(--swing, 0) * min(5.5rem, 18vw)));
+  animation: course-row-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes course-row-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+/* The next stop's ring breathes, so it reads as the one to tap. */
+.course-next {
+  animation: course-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes course-breathe {
+  50% {
+    box-shadow: 0 0 0 8px
+      color-mix(in oklab, var(--color-rush) 14%, transparent);
+  }
+}
+
+/* Gonasi's next-lesson badge: a small wobble, over and over. */
+.course-wobble {
+  animation: course-wobble 1.2s ease-in-out infinite;
+}
+
+@keyframes course-wobble {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
+  }
+  20% {
+    transform: translateX(-2px) scale(1.01);
+  }
+  40% {
+    transform: translateX(2px) scale(1.015);
+  }
+  60% {
+    transform: translateX(-2px) scale(1.01);
+  }
+  80% {
+    transform: translateX(2px) scale(1);
+  }
+}
+
+.course-pulse {
+  animation: course-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes course-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* A chapter landed on from a lesson shakes its title once. */
+.course-nudge {
+  animation: course-nudge 600ms ease-out 350ms;
+}
+
+@keyframes course-nudge {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
+  }
+  20% {
+    transform: translateX(-4px) scale(1.03);
+  }
+  40% {
+    transform: translateX(4px) scale(1.05);
+  }
+  60% {
+    transform: translateX(-2px) scale(1.03);
+  }
+  80% {
+    transform: translateX(2px) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course-row,
+  .course-next,
+  .course-wobble,
+  .course-pulse,
+  .course-nudge {
+    animation: none;
+  }
+}

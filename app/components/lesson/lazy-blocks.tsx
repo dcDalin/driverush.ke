@@ -6,8 +6,8 @@
  *
  * Nothing waits on them in play. The build lists the tags each lesson
  * writes (`uses`, `remark-lesson-blocks.ts`); the player fetches exactly
- * those before it shows the lesson (`preloadLesson`), and the road fetches
- * them with the lesson it warms (`warmLessonWhole`). A piece that is here
+ * those before it shows the lesson (`preloadLesson`), and the course page
+ * fetches them with the lesson it warms (`warmLessonWhole`). A piece that is here
  * renders at once; one that somehow is not suspends its own block only.
  */
 import * as React from "react";

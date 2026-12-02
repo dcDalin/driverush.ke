@@ -81,8 +81,8 @@ function offlineList(
 /**
  * The lesson scenes' pictures (vehicles, people, trees, buildings, by the
  * scenes' camera), as the scenes ask for them (with their `?v=`): the list
- * `npm run build:lesson-offline` keeps (every picture a scene, the course
- * road or a course cover can show), and the ground's tiles. Saved with the
+ * `npm run build:lesson-offline` keeps (every picture a scene or a
+ * course cover can show), and the ground's tiles. Saved with the
  * course, so a scene has its cars with no connection.
  */
 function lessonPictures(): string[] {

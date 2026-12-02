@@ -93,8 +93,6 @@ export type SponsorPlace =
   | "board_page"
   /** The home page's row of schools. */
   | "home"
-  /** The theory course's road: the car that drives it wears the school. */
-  | "path"
   /** The board course's start card: the car in its picture, named under it. */
   | "course";
 

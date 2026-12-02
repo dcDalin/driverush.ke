@@ -52,12 +52,16 @@ test("the signs' page opens on one Start button, with the two trainers under it"
   ).toBeVisible();
 });
 
-test("the theory page opens on one Start button beside its road", async ({
+test("the theory page opens on one Start button beside its lessons", async ({
   page,
 }) => {
   const response = await page.goto("/theory");
   test.skip(response?.status() === 404, "theory is off in this build");
-  await say(page, "Guest", "Opens the theory page: one button, then the road");
+  await say(
+    page,
+    "Guest",
+    "Opens the theory page: one button, then the lessons",
+  );
   await expect(
     page.getByRole("heading", { level: 1, name: /Driving theory/ }),
   ).toBeVisible();
@@ -65,4 +69,25 @@ test("the theory page opens on one Start button beside its road", async ({
     page.getByRole("link", { name: "Start: Stop or give way?" }),
   ).toBeVisible();
   await expect(page.getByText("0 of 7 lessons")).toBeVisible();
+
+  // Every chapter is open, its lessons as a path: the first one is next.
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { level: 2, name: "Reading the road" }),
+  ).toBeVisible();
+  const first = main.getByRole("link", {
+    name: "Stop or give way?, up next",
+  });
+  await expect(first).toHaveAttribute("aria-current", "step");
+  await expect(first).toHaveAttribute(
+    "href",
+    /\/theory\/reading-the-road\/stop-or-give-way/,
+  );
+
+  await say(page, "Guest", "Switches to the course as cards");
+  await main.getByRole("radio", { name: "Columns" }).click();
+  await expect(page).toHaveURL(/view=columns/);
+  await expect(
+    main.getByRole("link", { name: "Stop or give way?, up next" }),
+  ).toContainText("Lesson 1");
 });

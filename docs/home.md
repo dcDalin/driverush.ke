@@ -27,9 +27,9 @@ and the driving schools on the board.
 **A learner who has begun** gets their own page, again with one thing to do:
 Continue, in the course they are in the middle of.
 
-- Theory begun: its road and Continue (`home-theory.tsx`).
+- Theory begun: Continue and the chapter being played (`home-theory.tsx`).
 - Only the board played: the board's card (`home-hero.tsx`).
-- Both: the road, then the board's card with its day's drive and test date.
+- Both: the chapter, then the board's card with its day's drive and test date.
 - Every other course is a tile under that, with how far they are
   (`home-your-courses.tsx`), and what an account keeps.
 
@@ -69,8 +69,9 @@ Everything else on the page sits under that card.
 - **The signs**: the signs, "Start 10 signs" into the chart, signs known.
   The two trainers are rows under it ("Two ways to practise"), not two
   more buttons.
-- **Theory**: no picture in the card, because the road beside it is the
-  picture. The button, the ring of lessons and plates, then the road.
+- **Theory**: no picture in the card, because the chapters beside it are
+  the picture. The button, the ring of lessons and plates, then every
+  chapter and its lessons (Gonasi's course page, `docs/lessons.md`).
 
 The board guides' "Practise it on the board" card carries the same picture.
 

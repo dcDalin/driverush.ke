@@ -1,24 +1,22 @@
 /**
- * `/theory`: the driving theory course as a road (`theory-road.tsx`): each
- * chapter a stretch under its gantry, lessons as stops, the road test at
- * its end, and a car in a driving school's livery that drives to the next
- * stop when the learner comes back from finishing one. On a phone the road
- * runs under Continue and the practice cards; on a wide screen it runs
- * beside them, and they stay in view. Behind `VITE_THEORY`.
+ * `/theory`: the driving theory course, Gonasi's way (owner, 2026-12-02):
+ * Continue and how far the learner is, then every chapter with its
+ * lessons and road test (`course-tree/`), as a path or as cards. On a
+ * phone the chapters run under Continue and the practice cards; on a wide
+ * screen they run beside them, and those stay in view. Behind
+ * `VITE_THEORY`.
  */
 import * as React from "react";
 import { data } from "react-router";
 
 import { SiteNav } from "~/components/brand/site-nav";
 import { CourseStart } from "~/components/course/course-start";
+import { CourseTree } from "~/components/lesson/course-tree/course-tree";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { OfflineNote } from "~/components/lesson/offline-note";
 import { PracticeCards } from "~/components/lesson/practice-cards";
-import { ProgressRing } from "~/components/lesson/road/progress-ring";
-import { SchoolCarCard } from "~/components/lesson/road/school-car-card";
-import { TheoryRoad } from "~/components/lesson/road/theory-road";
+import { ProgressRing } from "~/components/lesson/progress-ring";
 import { THEORY_COURSE } from "~/content/theory/course";
-import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 
@@ -47,10 +45,9 @@ export function meta(_: Route.MetaArgs) {
 
 export default function TheoryPage() {
   const { ready, stops, next, done, total } = useTheoryProgress();
-  const sponsor = useVisitSponsor();
 
   // The stop Continue opens is the likely next tap: have its lesson here,
-  // once the road itself is in (the page loaded, a few seconds gone, the
+  // once the page itself is in (the page loaded, a few seconds gone, the
   // tab on screen and the phone idle), so it never competes with it.
   const nextFile = next?.kind === "lesson" ? next.lesson.file : undefined;
   React.useEffect(() => {
@@ -97,7 +94,7 @@ export default function TheoryPage() {
             {THEORY_COURSE.title} <em>you play.</em>
           </h1>
           {/* Kept for everyone: the page is drawn as a new guest first, and
-              taking this away once progress is read pushed the road up and
+              taking this away once progress is read pushed the lessons up and
               down on a phone. */}
           <p className="m-0 mt-4 max-w-xl font-serif text-[clamp(17px,2.2vw,20px)] leading-snug text-ink-2">
             Short lessons on what the NTSA test asks, one decision at a time.
@@ -143,22 +140,13 @@ export default function TheoryPage() {
               progress is read, and above it they pushed the road down. */}
           <OfflineNote className="mt-3 hidden lg:flex" />
           <PracticeCards className="mt-6 hidden lg:grid lg:grid-cols-1" />
-          <SchoolCarCard sponsor={sponsor} className="mt-6 hidden lg:block" />
         </div>
 
         <div className="mt-8 lg:mt-0">
-          <TheoryRoad
+          <CourseTree
             chapters={THEORY_COURSE.chapters}
             stops={stops}
             ready={ready}
-            follow
-          />
-          <OfflineNote className="mx-auto mt-5 max-w-[30rem] lg:hidden" />
-          <PracticeCards className="mx-auto mt-5 max-w-[30rem] lg:hidden" />
-          {/* On a phone the school's card comes after the road. */}
-          <SchoolCarCard
-            sponsor={sponsor}
-            className="mx-auto mt-5 max-w-[30rem] lg:hidden"
           />
         </div>
       </main>

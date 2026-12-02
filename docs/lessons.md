@@ -107,9 +107,10 @@ focal subject, one support layer, one accent system.
 - The medal of a road test passed: the tick is the subject. It draws as
   the medal reaches full size, pops once, and the same gold sparks leave
   the medal's edge on that beat.
-- The confetti of a chapter finished on the road: the one effect on its
-  own, because the road under it is the subject. Two bursts from the
-  bottom corners, a beat apart, over inside 45 frames.
+- The confetti of a chapter finished, played once over the course page
+  when a learner comes back from its last lesson: the one effect on its
+  own. Two bursts from the bottom corners, a beat apart, over inside 45
+  frames.
 
 Its other rules, kept in the generator: 60 frames a second, state
 feedback of 30 to 75 frames that settles on a pose that can stay, only
@@ -345,16 +346,7 @@ moves, and anything wrong (no WebGL, data saver, a model that would not
 load offline) leaves the drawing showing, which is also what shows while
 the 3D loads. `?scene=2d` turns it off, to compare. The models are copied
 from the kits by `npm run build:lesson-models` into
-`public/assets/lesson/models/` (listed in `scene3d/models.gen.ts`). The
-course road is 3D as well (`scene3d/road-3d.tsx`): one canvas the height
-of the screen rides down the road as the page scrolls, its camera the road
-drawing's own, so the stops, labels and signs in HTML stay where they are.
-Its tar, red murram shoulders and grass are photographed surfaces with
-their bumps and shine (`npm run build:road-textures`), its lines are
-painted along the road's own curve, its gantries stand over it, the trees,
-lamps and houses come from one list shared with the drawing
-(`app/lib/lesson/road-scenery.ts`), and the car is the board's saloon in
-the visiting school's livery and roof board.
+`public/assets/lesson/models/` (listed in `scene3d/models.gen.ts`).
 
 ### How the traffic moves: physics
 
@@ -486,52 +478,43 @@ in `docs/home.md`; in short:
   from it (`app/components/home/home-landing.tsx`). The answer is carried
   into the lesson (`app/lib/lesson/home-demo.ts`).
 - **A learner who has begun** gets one Continue, in the course they are in
-  the middle of: theory's road (`home-theory.tsx`), or the board's card for
-  a learner who has only played the board. The other courses are tiles
-  under it, saying how far they are (`home-your-courses.tsx`).
-- **The road** (`app/components/lesson/road/theory-road.tsx`) is the course
-  seen from in front and above, by the scenes' camera (yaw 0), in the Model
-  Town Board's own paint: black tar with
-  yellow edges and a broken white centre line on the board's green, each
-  chapter under a green gantry, lessons as stops beside the road, the road
-  test on a chequered band at the end, road works where the written
-  chapters stop. Its geometry is pure and tested (`app/lib/lesson/road.ts`).
-  Home shows the current chapter; `/theory` shows them all (beside Continue
-  on a wide screen). Where a learner is comes from
-  `app/lib/lesson/course-progress.ts`. All of it is SVG, CSS and the
-  scenes' pictures: trees, lamps and houses stand beside it, gantries stand
-  over it, and the stops are plinths.
-- **How it is used** follows level maps in games, read up on 2026-12-01
-  (Duolingo's own posts on its path, at
-  blog.duolingo.com/new-duolingo-home-screen-design, and Mimo's on its
-  path): tapping a stop opens a small card with its name and one button,
-  rather than starting it at once; the page opens at the learner's car; a
-  "My car" button brings them back when they scroll away; a chip says which
-  chapter is on screen; only the stop to play and the car move; a done stop
-  turns green, keeps its stars and can be played again. Stops are 56px and
-  more (Android asks 48, Apple 44).
-- **The car** (`road/livery-car.tsx`) is the board's own saloon, a picture of
-  the real model from each of 16 headings (`npm run build:lesson-iso`), in
-  the body colour of the school on the board this visit, with its name
-  board on the roof. As it drives, the picture for its heading is swapped
-  in (`placeCar`). It is
-  parked at the learner's stop; after a lesson's Continue it drives to the
-  next one (`road/use-car-drive.ts`: 2 s at most, a tap skips it), the page
-  following, and that stop's card opens. Crossing into a new chapter throws
-  confetti. The next stop is the first not done after the one last finished
-  (`course-progress.ts`), so a learner who starts at chapter 6 carries on
-  there; the road's Start, the header and the car all use it. Where the car was
-  last seen is kept on the phone only. (A school's wrap is not on it yet:
-  that needs the pictures made with each livery.)
-- **The school on the road**: the school whose car it is has a billboard
-  beside every chapter's sign (`road/school-billboard.tsx`: its logo, its
-  colour, "Book lessons" to its site) and a card with its real car
-  (`road/school-car-card.tsx`: "Your car today", or "Your school" on a
-  school's pass). They are counted as the `path` place (`sponsorShown`,
-  `sponsorLinkClicked`), so a school can be shown what the course sent it.
-  Only schools go on billboards: never NTSA's name or mark.
-- **Progress** on `/theory` is a ring (`road/progress-ring.tsx`): lessons
-  done and plates earned. No points, leagues or shop.
+  the middle of: theory's current chapter (`home-theory.tsx`), or the
+  board's card for a learner who has only played the board. The other
+  courses are tiles under it, saying how far they are
+  (`home-your-courses.tsx`).
+- **The course page** (`/theory`) is Gonasi's learner course page (owner,
+  2026-12-02, after a drawn road with a school's car driving it, then the
+  same road in 3D, were dropped as looking bad). Beside Continue and the
+  progress ring (`app/components/lesson/progress-ring.tsx`: lessons done
+  and plates earned) runs `app/components/lesson/course-tree/course-tree.tsx`:
+  - every chapter open, under a header that sticks while its lessons
+    scroll ("Chapter n · x of y done", its title); the chapter being
+    played has a red band at its left and a pulsing Play;
+  - two views, kept in the address (`?view=columns`): **Path**, the
+    default, round nodes in a gentle zig-zag (`lesson-node.tsx`; a fixed
+    wave, `pathOffset`, so the server and the browser agree), and
+    **Columns**, a card per stop (`lesson-card.tsx`) with its status and
+    kind as badges;
+  - a done stop is green with a tick and its stars, the next one is red
+    with a wobbling Play badge, a lesson that needs a pass shows a lock
+    (and opens `LessonWall`), the road test is a node with its chapter's
+    plate. On a pointer a hover card gives the stop's status; a tap opens
+    it at once, as on Gonasi. The nodes are flat (a fill and a ring), not
+    Gonasi's thick lower edge: the house buttons carry no stamp;
+  - a finished lesson's "Back to the course" and a road test's close go
+    to `/theory?chapter=<id>` (`chapterReturn`): the page scrolls to that
+    chapter and nudges its title, and a chapter whose lessons are now all
+    done throws its confetti once (kept on the phone,
+    `driverush:theory-chapters-celebrated`). A learner who has begun
+    otherwise lands on their next stop.
+    Home shows only the chapter being played, as a path (`compact`). The
+    outline, words and offsets are pure and tested
+    (`app/lib/lesson/course-tree.ts`); where a learner is comes from
+    `app/lib/lesson/course-progress.ts`. Motion is CSS
+    (`course-tree.css`), off with reduced motion. No school branding on the
+    course page for now (owner, 2026-12-02).
+- **Progress** is lessons done and plates earned. No points, leagues or
+  shop.
 - **The tab bar** is Home, Theory, Board, Signs; reading pages light Theory,
   and Guides stay in the footer (`siteTabs`, `activeTab` in `app/lib/nav.ts`).
 

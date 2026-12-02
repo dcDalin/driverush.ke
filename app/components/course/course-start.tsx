@@ -5,8 +5,8 @@
  * action; everything else on the page is quieter.
  *
  * On a phone the picture is a banner across the top; from `sm` up it sits
- * beside the button. The theory page has no picture here: its road, right
- * beside this card, is its picture.
+ * beside the button. The theory page has no picture here: its chapters,
+ * right beside this card, are its picture.
  */
 import { Link } from "react-router";
 

@@ -28,6 +28,7 @@ import {
 import { skillById } from "~/content/theory/skills";
 import { analytics } from "~/lib/analytics";
 import type { BlockInfo } from "~/lib/lesson/block-types";
+import { chapterReturn } from "~/lib/lesson/course-tree";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
 import {
@@ -344,7 +345,11 @@ function SessionRun({
               : `${items.length} ${items.length === 1 ? "question" : "questions"} you got wrong. Right first time on two different days puts each one right.`}
         </p>
       }
-      exitTo={THEORY_PATH}
+      exitTo={
+        kind === "road_test" && chapter
+          ? chapterReturn(THEORY_PATH, chapter.id)
+          : THEORY_PATH
+      }
       closeLabel={copy.close}
       sound={sound}
       onSound={() => store().setSound(!sound)}
@@ -514,7 +519,9 @@ function RoadTestDone({
             {summary.passed ? "Take it again" : "Try again"}
           </Button>
           <Button asChild size="lg" variant={summary.passed ? "ink" : "paper"}>
-            <Link to={THEORY_PATH}>Back to the course</Link>
+            <Link to={chapterReturn(THEORY_PATH, chapter.id)}>
+              Back to the course
+            </Link>
           </Button>
         </div>
       </div>

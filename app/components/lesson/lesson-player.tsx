@@ -381,10 +381,10 @@ function LessonDone({
           <Stat label="Days in a row" value={streak ? String(streak) : "1"} />
         </dl>
         <div className="flex w-full flex-col gap-3">
-          {/* The one thing to do next: the road's own next stop (the
+          {/* The one thing to do next: the course's own next stop (the
               first not done, wherever the learner has been playing), so
-              this card, the road and the top bar agree. Back to the road
-              under it: the car drives on there. */}
+              this card, the course page and the top bar agree. Back to the
+              course under it: it opens at this lesson's chapter. */}
           {upNext ? (
             <Button
               asChild
@@ -404,7 +404,7 @@ function LessonDone({
           ) : null}
           <Button asChild size="lg" variant={upNext ? "paper" : "ink"}>
             <Link to={exitTo} replace>
-              Back to the road
+              Back to the course
               {upNext ? null : <Icon icon={ArrowRightIcon} size={18} />}
             </Link>
           </Button>
