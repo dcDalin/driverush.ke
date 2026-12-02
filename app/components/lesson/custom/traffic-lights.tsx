@@ -19,6 +19,10 @@ import "./traffic-lights.css";
 
 import * as React from "react";
 
+import {
+  SignalHeadArt,
+  TrafficSignal,
+} from "~/components/brand/traffic-loader";
 import { camera, round } from "~/lib/lesson/iso";
 import {
   AMBER_AT,
@@ -26,7 +30,6 @@ import {
   type AmberCall,
   type AmberDistance,
   type Lamp,
-  LAMP_ORDER,
   nextSignal,
   parseLamps,
   type Signal,
@@ -67,7 +70,10 @@ import { headingsOf, useTracks } from "./use-tracks";
 
 // ---- the signal head ------------------------------------------------------
 
-/** A signal head: three lamps, the lit ones glowing. */
+/**
+ * A signal head: the house traffic light (the loader's, `TrafficSignal`),
+ * its lit lamps glowing. Sized by height; the width follows.
+ */
 export function SignalHead({
   lamps,
   size = "md",
@@ -88,26 +94,14 @@ export function SignalHead({
         label ?? (signal ? `${SIGNALS[signal].name} light` : "Traffic light")
       }
       className={cn(
-        "tl-head inline-flex flex-col items-center align-middle",
-        size === "sm" && "gap-1 rounded-[8px] p-1.5",
-        size === "md" && "gap-1.5 rounded-[10px] p-2",
-        size === "lg" && "gap-2 rounded-[14px] p-2.5",
+        "tl-head inline-block shrink-0 align-middle",
+        size === "sm" && "h-16",
+        size === "md" && "h-28",
+        size === "lg" && "h-40",
         className,
       )}
     >
-      {LAMP_ORDER.map((lamp) => (
-        <span
-          key={lamp}
-          data-lamp={lamp}
-          data-on={lamps.includes(lamp)}
-          className={cn(
-            "tl-lamp block rounded-full",
-            size === "sm" && "size-4",
-            size === "md" && "size-7",
-            size === "lg" && "size-11",
-          )}
-        />
-      ))}
+      <TrafficSignal lit={lamps} className="h-full w-auto" />
     </span>
   );
 }
@@ -196,50 +190,23 @@ function runHeadings(id: "you" | "matatu"): number[] {
 }
 
 /** The light on its post, its lamps to you. */
-/** Each lamp's light, as `traffic-lights.css` colours it. */
-const LAMP_FILL: Record<Lamp, string> = {
-  red: "#ff4d4f",
-  amber: "#ffb224",
-  green: "#3dd68c",
-};
+const POST_HEAD = 13 / 64;
 
 function Post({ lamps }: { lamps: readonly Lamp[] }) {
   const cam = useCamera();
   const tall = 34 * cam.rise;
+  // The house signal head, the loader's, scaled to the post: its casing
+  // (64 by 134 in its own units) about 13 by 28 here. Its lamps are lit by
+  // attributes, not page CSS: the 3D picture draws this as an image.
+  const uid = `tl-post-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <Stand x={LINE - 2} y={37}>
       <ellipse cx="3" cy="0.5" rx="5" ry="2" fill="#050608" opacity="0.3" />
       <rect x="-1.4" y={-tall} width="2.8" height={tall} fill="#3a3d44" />
-      <g transform={`translate(-6.5 ${round(-tall - 26, 2)})`}>
-        <rect width="13" height="28" rx="3" fill="#16181c" />
-        <rect x="11" width="2" height="28" rx="1" fill="#0b0c0e" />
-        {LAMP_ORDER.map((lamp, i) => {
-          const on = lamps.includes(lamp);
-          // The colour is on the lamp itself, not only in CSS: the 3D
-          // picture draws this as an image, where page CSS does not reach.
-          return (
-            <g key={lamp}>
-              {on ? (
-                <circle
-                  cx="6.5"
-                  cy={5.5 + i * 8.5}
-                  r="5.4"
-                  fill={LAMP_FILL[lamp]}
-                  opacity="0.35"
-                />
-              ) : null}
-              <circle
-                cx="6.5"
-                cy={5.5 + i * 8.5}
-                r="3.2"
-                fill={on ? LAMP_FILL[lamp] : "#3a3d44"}
-                className="tl-lamp"
-                data-lamp={lamp}
-                data-on={on}
-              />
-            </g>
-          );
-        })}
+      <g
+        transform={`translate(-6.5 ${round(-tall - 27, 2)}) scale(${POST_HEAD}) translate(-8 -6)`}
+      >
+        <SignalHeadArt uid={uid} lit={lamps} />
       </g>
     </Stand>
   );

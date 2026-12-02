@@ -93,8 +93,13 @@ export function useBlock() {
   // The player keeps these three stable, so a block's effects only run when
   // what they show changes.
   const { complete, setFooter, saveState } = lesson;
-  const done = lesson.saved?.blocks[id];
   const info = lesson.blocks[scope.index];
+  // A saved answer counts only for the block as it is now: a question
+  // rewritten since is asked again (the runner says so too, and a block
+  // that showed its old answer with no Continue left the learner stuck).
+  const kept = lesson.saved?.blocks[id];
+  // The same test as the runner's `activeAnswered`.
+  const done = kept && kept.hash === info?.hash ? kept : undefined;
   return {
     id,
     status,

@@ -1,34 +1,8 @@
 /*
- * Traffic lights (`traffic-lights.tsx`): the lamps and the "!". The cars
+ * Traffic lights (`traffic-lights.tsx`): the "!" and the light you set. The
+ * signal heads are the house one (`brand/traffic-loader`). The cars
  * move by the physics' tracks (`use-tracks.ts`), not here.
  */
-.tl-head {
-  background: #16181c;
-}
-.tl-lamp {
-  background: #3a3d44;
-  fill: #3a3d44;
-  transition:
-    background-color 140ms ease-out,
-    fill 140ms ease-out,
-    box-shadow 140ms ease-out;
-}
-.tl-lamp[data-on="true"][data-lamp="red"] {
-  background: #ff4d4f;
-  fill: #ff4d4f;
-  box-shadow: 0 0 10px 1px rgb(255 77 79 / 0.65);
-}
-.tl-lamp[data-on="true"][data-lamp="amber"] {
-  background: #ffb224;
-  fill: #ffb224;
-  box-shadow: 0 0 10px 1px rgb(255 178 36 / 0.65);
-}
-.tl-lamp[data-on="true"][data-lamp="green"] {
-  background: #3dd68c;
-  fill: #3dd68c;
-  box-shadow: 0 0 10px 1px rgb(61 214 140 / 0.65);
-}
-
 /* The "!" where it went wrong. */
 .tl-alert {
   transform-box: fill-box;
@@ -60,30 +34,15 @@
 }
 
 /* The lamps the learner sets (`set-lights.tsx`): big enough for a thumb. */
-.tl-set {
-  background: #16181c;
-}
+/* Build the light: the lens buttons sit over the house signal head; a
+   press dips the lens. */
 .tl-set-lamp {
-  background: #3a3d44;
   transition:
     background-color 140ms ease-out,
-    box-shadow 140ms ease-out,
-    transform 120ms ease-out;
+    scale 120ms ease-out;
 }
 .tl-set-lamp:active:not(:disabled) {
-  transform: scale(0.94);
-}
-.tl-set-lamp[aria-pressed="true"][data-lamp="red"] {
-  background: #ff4d4f;
-  box-shadow: 0 0 18px 2px rgb(255 77 79 / 0.6);
-}
-.tl-set-lamp[aria-pressed="true"][data-lamp="amber"] {
-  background: #ffb224;
-  box-shadow: 0 0 18px 2px rgb(255 178 36 / 0.6);
-}
-.tl-set-lamp[aria-pressed="true"][data-lamp="green"] {
-  background: #3dd68c;
-  box-shadow: 0 0 18px 2px rgb(61 214 140 / 0.6);
+  scale: 0.94;
 }
 
 @media (prefers-reduced-motion: reduce) {

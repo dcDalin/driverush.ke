@@ -333,3 +333,18 @@
     opacity: 0.6;
   }
 }
+
+/* The same head held still (`TrafficSignal`, `SignalHeadArt` with `lit`):
+   a lamp switching on or off fades as a real one does. */
+.dr-signal {
+  display: block;
+  overflow: visible;
+}
+.dr-signal-lamp {
+  transition: opacity 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dr-signal-lamp {
+    transition: none;
+  }
+}
