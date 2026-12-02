@@ -420,6 +420,13 @@ is stored and counted: `docs/progress.md`, section 11.
   scored block naming none or an unknown one.
 - With `VITE_PASSES=on`, chapters 1 to 3 and the first lesson of every other
   chapter are free; the rest need a pass (`app/lib/lesson/theory-paywall.ts`).
+- How far through each lesson, chapter and the course a learner is, is
+  Gonasi's progress: block weight answered, of all
+  (`docs/progress.md`, section 11). The course page shows it: a chapter's
+  share in its header, a part-played lesson's ring on the path and bar on
+  its card, and the course's share in the ring beside Continue. A signed-in
+  learner's figures come from the phone and the database, the higher of
+  the two.
 - A guest plays every free lesson, but keeps nothing beyond the tab it was
   played in (`app/lib/progress/guest-visit.ts`). Every lesson, review,
   mistakes and road-test page says so under its top bar, with Sign in

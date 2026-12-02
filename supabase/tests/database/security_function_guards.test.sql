@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(133);
+select plan(134);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -41,11 +41,13 @@ insert into probed values
   ('school_student_history'), ('school_activity'),
   ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite'),
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
-  ('set_notification_preference'), ('set_notification_scope');
+  ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
   'anon cannot ask for an entitlement');
+select is(tests.sqlstate_as('anon', 'select * from public.my_theory_progress()'), '42501',
+  'anon cannot ask for theory progress');
 select is(tests.sqlstate_as('anon', format('select public.school_add_student(%L, %L)', pg_temp.w('a1'), 'x@y.test')), '42501',
   'anon cannot add a student');
 select is(tests.sqlstate_as('anon', $$select public.admin_create_school('New School', 'new-school', 'o@x.test')$$), '42501',

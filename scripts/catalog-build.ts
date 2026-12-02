@@ -6,6 +6,8 @@
  *   supabase/catalog/catalog.json              the catalog (committed)
  *   supabase/seeds/catalog.sql                 loads it on `db:reset`
  *   app/lib/progress/catalog-revisions.gen.ts  each level's revision, for events
+ *   app/lib/lesson/review-blocks.gen.ts        the questions a review may ask
+ *   app/lib/lesson/lesson-blocks.gen.ts        each lesson's blocks and weights
  *
  * Run it after changing a level, a driving task or a sign, and commit all
  * three. `catalog.test.ts` fails until you do.
@@ -16,6 +18,7 @@ import { join } from "node:path";
 import {
   buildCatalog,
   type Catalog,
+  lessonBlocks,
   reviewBlocks,
 } from "../app/lib/progress/catalog-build.server";
 
@@ -66,6 +69,25 @@ writeFileSync(
     "",
     `export const REVIEW_BLOCKS: readonly ReviewBlock[] = ${JSON.stringify(
       reviewBlocks(catalog),
+      null,
+      2,
+    )};`,
+    "",
+  ].join("\n"),
+);
+
+// Every lesson's blocks (id, words' hash, weight), so the phone counts how
+// far through a lesson a learner is as the database does
+// (`app/lib/lesson/course-progress.ts`).
+writeFileSync(
+  join(root, "app/lib/lesson/lesson-blocks.gen.ts"),
+  [
+    "// Written by `npm run catalog:build` from supabase/catalog/catalog.json.",
+    "// Every live lesson's blocks: id, words' hash, weight. Never edit by hand.",
+    "export type LessonBlock = { id: string; hash: string; weight: number };",
+    "",
+    `export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = ${JSON.stringify(
+      lessonBlocks(catalog),
       null,
       2,
     )};`,

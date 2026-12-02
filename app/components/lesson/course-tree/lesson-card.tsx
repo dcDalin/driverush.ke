@@ -10,6 +10,7 @@ import { Icon } from "~/components/brand/icon";
 import { BookIcon, LockIcon } from "~/components/brand/icons";
 import { ChapterPlate } from "~/components/lesson/chapter-plate";
 import { Badge } from "~/components/ui/badge";
+import { Progress } from "~/components/ui/progress";
 import type { Stop } from "~/lib/lesson/course-progress";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
@@ -69,6 +70,20 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
           </h3>
         </div>
       </div>
+      {stop.kind === "lesson" && !s.done && stop.percent > 0 ? (
+        <div className="flex items-center gap-2.5">
+          <Progress
+            value={stop.percent}
+            tone="green"
+            showTicks={false}
+            className="h-1.5 flex-1"
+            aria-label={`${stop.percent}% played`}
+          />
+          <span className="text-[12px] font-semibold text-ink-2 tabular-nums">
+            {stop.percent}%
+          </span>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {stop.kind === "lesson" ? (
           <Stars stars={stop.stars} className="mr-auto" />

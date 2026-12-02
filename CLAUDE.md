@@ -106,7 +106,11 @@ missing backticked path, a broken link or an em dash in the docs.
   one row per track and store, merged across phones (`merge.ts`); every
   moment of practice is also an event (`app/lib/progress/events/`: emit, an
   IndexedDB outbox, flush triggers) the database builds progress tables
-  from, which schools and staff read. Guide: `docs/progress.md`. The course
+  from, which schools and staff read. Theory also keeps Gonasi's lesson,
+  chapter and course progress (block weight answered; owner, 2026-12-02):
+  `learner_{lesson,chapter,course}_progress`, recomputed with every summary
+  refresh, read by the learner through `my_theory_progress()`; the phone
+  counts the same way offline. Guide: `docs/progress.md`. The course
   catalog is built from code (`npm run catalog:build`). Guests' progress lasts one visit, and a
   visit is one tab (owner, 2026-12-02: "no keeping guest progress"): the
   head script in `guest-visit.ts` clears it in a new tab or visit;

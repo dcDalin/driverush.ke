@@ -17,6 +17,7 @@ import { OfflineNote } from "~/components/lesson/offline-note";
 import { PracticeCards } from "~/components/lesson/practice-cards";
 import { ProgressRing } from "~/components/lesson/progress-ring";
 import { THEORY_COURSE } from "~/content/theory/course";
+import { weightPercent } from "~/lib/lesson/course-progress";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 
@@ -44,7 +45,9 @@ export function meta(_: Route.MetaArgs) {
 }
 
 export default function TheoryPage() {
-  const { ready, stops, next, done, total } = useTheoryProgress();
+  const { ready, stops, next, done, total } = useTheoryProgress({
+    server: true,
+  });
 
   // The stop Continue opens is the likely next tap: have its lesson here,
   // once the page itself is in (the page loaded, a few seconds gone, the
@@ -114,6 +117,7 @@ export default function TheoryPage() {
               <ProgressRing
                 done={done}
                 total={total}
+                percent={weightPercent(stops)}
                 plates={
                   stops.filter(
                     (s) => s.kind === "road_test" && s.state === "done",
@@ -127,6 +131,7 @@ export default function TheoryPage() {
               <ProgressRing
                 done={done}
                 total={total}
+                percent={weightPercent(stops)}
                 plates={
                   stops.filter(
                     (s) => s.kind === "road_test" && s.state === "done",

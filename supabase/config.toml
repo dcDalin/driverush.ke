@@ -92,6 +92,7 @@ schema_paths = [
   './schemas/progress/tables/catalog.sql',
   './schemas/progress/tables/learner_events.sql',
   './schemas/progress/tables/learner_derived.sql',
+  './schemas/progress/tables/learner_theory_progress.sql',
   './schemas/progress/tables/platform_daily_stats.sql',
 
   # ledger: double-entry books for DriveRush and each school (accrual)
@@ -128,6 +129,7 @@ schema_paths = [
   './schemas/billing/functions/passes.sql',
   './schemas/billing/functions/school_passes.sql',
   './schemas/progress/functions/catalog_sync.sql',
+  './schemas/progress/functions/theory_progress.sql',
   './schemas/progress/functions/progress_derive.sql',
   './schemas/progress/functions/record_learner_events.sql',
   './schemas/progress/functions/progress_blob_merge.sql',

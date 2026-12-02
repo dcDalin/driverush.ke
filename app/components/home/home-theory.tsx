@@ -21,7 +21,9 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { PracticeCards } from "../lesson/practice-cards";
 
 export function HomeTheory() {
-  const { ready, stops, next, done, total } = useTheoryProgress();
+  const { ready, stops, next, done, total } = useTheoryProgress({
+    server: true,
+  });
   const session = useSession();
   const name =
     session.status === "signed-in" ? whoIs(session.user).firstName : null;

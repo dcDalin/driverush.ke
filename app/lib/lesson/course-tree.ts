@@ -5,7 +5,7 @@
  */
 import type { TheoryChapter } from "~/content/theory/course";
 
-import type { Stop } from "./course-progress";
+import { type Stop, weightPercent } from "./course-progress";
 
 export type ChapterGroup = {
   chapter: TheoryChapter;
@@ -14,6 +14,8 @@ export type ChapterGroup = {
   /** Lessons done, of how many. */
   done: number;
   total: number;
+  /** Played, by block weight, 0 to 100 (Gonasi's chapter progress). */
+  percent: number;
   /** Every lesson is done (the road test is its own moment). */
   complete: boolean;
   /** The stop to play next is in it. */
@@ -33,6 +35,7 @@ export function chapterGroups(
       stops: own,
       done,
       total: lessons.length,
+      percent: weightPercent(own),
       complete: lessons.length > 0 && done === lessons.length,
       current: own.some((s) => s.state === "next"),
     };

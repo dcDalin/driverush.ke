@@ -9,11 +9,13 @@ import {
   theoryLessons,
 } from "~/content/theory/course";
 import { ALL_LEVELS } from "~/lib/board/curriculum";
+import { LESSON_BLOCKS } from "~/lib/lesson/lesson-blocks.gen";
 import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
 
 import {
   buildCatalog,
   type Catalog,
+  lessonBlocks,
   reviewBlocks,
   stableJson,
 } from "./catalog-build.server";
@@ -52,6 +54,10 @@ describe("the course catalog", () => {
 
   it("lists every scored theory question for review, as the catalog has them", () => {
     expect(REVIEW_BLOCKS).toEqual(reviewBlocks(committed));
+  });
+
+  it("lists every lesson's blocks and weights, as the catalog has them", () => {
+    expect(LESSON_BLOCKS).toEqual(lessonBlocks(committed));
   });
 
   it("lists every theory lesson, with its blocks and the skills they test", () => {

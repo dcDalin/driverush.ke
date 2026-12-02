@@ -534,6 +534,153 @@ export type Database = {
           },
         ];
       };
+      learner_chapter_progress: {
+        Row: {
+          completed_at: string | null;
+          completed_lessons: number;
+          completed_weight: number;
+          is_completed: boolean;
+          progress_percentage: number;
+          road_test_passed: boolean;
+          total_lessons: number;
+          total_weight: number;
+          track_id: string;
+          unit_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_at?: string | null;
+          completed_lessons?: number;
+          completed_weight?: number;
+          is_completed?: boolean;
+          progress_percentage?: number;
+          road_test_passed?: boolean;
+          total_lessons?: number;
+          total_weight?: number;
+          track_id: string;
+          unit_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          completed_at?: string | null;
+          completed_lessons?: number;
+          completed_weight?: number;
+          is_completed?: boolean;
+          progress_percentage?: number;
+          road_test_passed?: boolean;
+          total_lessons?: number;
+          total_weight?: number;
+          track_id?: string;
+          unit_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_chapter_progress_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "learner_chapter_progress_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_units";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      learner_course_progress: {
+        Row: {
+          completed_at: string | null;
+          completed_blocks: number;
+          completed_chapters: number;
+          completed_lessons: number;
+          completed_weight: number;
+          continue_level_id: string | null;
+          course_id: string;
+          is_completed: boolean;
+          progress_percentage: number;
+          road_tests_passed: number;
+          road_tests_total: number;
+          total_blocks: number;
+          total_chapters: number;
+          total_lessons: number;
+          total_weight: number;
+          track_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_at?: string | null;
+          completed_blocks?: number;
+          completed_chapters?: number;
+          completed_lessons?: number;
+          completed_weight?: number;
+          continue_level_id?: string | null;
+          course_id: string;
+          is_completed?: boolean;
+          progress_percentage?: number;
+          road_tests_passed?: number;
+          road_tests_total?: number;
+          total_blocks?: number;
+          total_chapters?: number;
+          total_lessons?: number;
+          total_weight?: number;
+          track_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          completed_at?: string | null;
+          completed_blocks?: number;
+          completed_chapters?: number;
+          completed_lessons?: number;
+          completed_weight?: number;
+          continue_level_id?: string | null;
+          course_id?: string;
+          is_completed?: boolean;
+          progress_percentage?: number;
+          road_tests_passed?: number;
+          road_tests_total?: number;
+          total_blocks?: number;
+          total_chapters?: number;
+          total_lessons?: number;
+          total_weight?: number;
+          track_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_course_progress_continue_level_id_fkey";
+            columns: ["continue_level_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_levels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_course_progress_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_course_progress_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       learner_daily_activity: {
         Row: {
           attempts: number;
@@ -657,6 +804,80 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "learner_tracks";
             referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      learner_lesson_progress: {
+        Row: {
+          completed_at: string | null;
+          completed_blocks: number;
+          completed_weight: number;
+          is_completed: boolean;
+          last_at: string | null;
+          level_id: string;
+          progress_percentage: number;
+          score: number | null;
+          total_blocks: number;
+          total_weight: number;
+          track_id: string;
+          unit_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_at?: string | null;
+          completed_blocks?: number;
+          completed_weight?: number;
+          is_completed?: boolean;
+          last_at?: string | null;
+          level_id: string;
+          progress_percentage?: number;
+          score?: number | null;
+          total_blocks?: number;
+          total_weight?: number;
+          track_id: string;
+          unit_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          completed_at?: string | null;
+          completed_blocks?: number;
+          completed_weight?: number;
+          is_completed?: boolean;
+          last_at?: string | null;
+          level_id?: string;
+          progress_percentage?: number;
+          score?: number | null;
+          total_blocks?: number;
+          total_weight?: number;
+          track_id?: string;
+          unit_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_lesson_progress_level_id_fkey";
+            columns: ["level_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_levels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_lesson_progress_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "learner_lesson_progress_unit_id_fkey";
+            columns: ["unit_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_units";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -2979,6 +3200,20 @@ export type Database = {
           slug: string;
           status: Database["public"]["Enums"]["school_status"];
           unread: number;
+        }[];
+      };
+      my_theory_progress: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          completed_at: string;
+          completed_weight: number;
+          is_completed: boolean;
+          last_at: string;
+          level_id: string;
+          progress_percentage: number;
+          score: number;
+          total_weight: number;
+          unit_id: string;
         }[];
       };
       my_tracks: {
