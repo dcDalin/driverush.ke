@@ -13,6 +13,11 @@ const SAVED = JSON.stringify({ days: 4, best: 6, lastDay: "2026-11-25" });
 test("a guest's progress lasts the visit and is gone on the next", async ({
   context,
 }) => {
+  // A visit spans every tab of it and ends once all have been closed for
+  // half an hour (`guest-visit.ts`): the clock is ours, to skip that wait.
+  const start = Date.now();
+  await context.clock.install({ time: start });
+
   const first = await context.newPage();
   await say(
     first,
@@ -29,12 +34,27 @@ test("a guest's progress lasts the visit and is gone on the next", async ({
     SAVED,
   );
 
-  // A new tab is a new visit.
+  // A second tab while the first is open is the same visit.
   await say(
     null,
     "Guest",
-    "Comes back in a new tab: a new visit, the progress is gone",
+    "Opens a second tab: the same visit, the progress is still there",
   );
+  const second = await context.newPage();
+  await second.goto("/guides");
+  expect(
+    await second.evaluate((key) => localStorage.getItem(key), STREAK),
+  ).toBe(SAVED);
+
+  // Every tab closed, and back more than half an hour later: a new visit.
+  await say(
+    null,
+    "Guest",
+    "Closes every tab and comes back later: a new visit, the progress is gone",
+  );
+  await first.close();
+  await second.close();
+  await context.clock.setSystemTime(start + 31 * 60 * 1000);
   const next = await context.newPage();
   await next.goto("/guides");
   expect(
