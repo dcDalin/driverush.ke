@@ -116,7 +116,7 @@ export function HomeAccount({
     return (
       <Link
         to="/pass"
-        className={`${row} no-underline transition-colors outline-none hover:bg-paper-2 focus-visible:bg-paper-2`}
+        className={`${row} raised no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2`}
       >
         <Icon icon={StarIcon} size={18} className="shrink-0 text-amber" />
         <span className="min-w-0 flex-1 text-[14px]">

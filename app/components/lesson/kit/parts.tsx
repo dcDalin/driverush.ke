@@ -40,7 +40,7 @@ export function promptOf(
 export function Prompt({ children }: { children?: React.ReactNode }) {
   if (React.Children.count(children) === 0) return null;
   return (
-    <div className="lesson-prose text-[19px] leading-snug font-semibold text-ink">
+    <div className="lesson-prose text-[20px] leading-snug font-semibold text-ink">
       {children}
     </div>
   );
@@ -98,15 +98,17 @@ export function AnswerButton({
         onClick();
       }}
       className={cn(
-        "h-auto min-h-13 w-full justify-start gap-3 border-2 px-4 py-3 text-left text-[16px] leading-snug font-semibold whitespace-normal disabled:opacity-100",
+        // A tile: raised on its edge, which takes each state's darker shade.
+        "h-auto min-h-14 w-full justify-start gap-3 border-2 bg-tile px-4 py-3 text-left text-[16.5px] leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
         state === "ruled" &&
           "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
-        state === "picked" && "border-state-now bg-state-now-soft",
+        state === "picked" &&
+          "border-state-now bg-tile-picked lip-tile-picked hover:bg-tile-picked",
         // How each state moves is `lesson-play.css`, by `data-answer`.
         state === "right" &&
-          "border-success-line bg-success-soft text-success-strong",
+          "border-success-line bg-tile-right text-success-strong lip-tile-right hover:bg-tile-right",
         state === "wrong" &&
-          "border-danger-line bg-danger-soft text-danger-strong",
+          "border-danger-line bg-tile-wrong text-danger-strong lip-tile-wrong hover:bg-tile-wrong",
         state === "missed" && "border-dashed border-success-line",
         picture && "relative justify-center px-3",
         className,

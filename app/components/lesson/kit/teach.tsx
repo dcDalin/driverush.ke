@@ -44,18 +44,20 @@ export function Teach({
   }, [active, result, complete]);
 
   return (
-    <article className="flex flex-col gap-4 rounded-soft border-2 border-ink/15 bg-surface p-5">
+    // On its own screen (one step at a time) the step is the card: open on
+    // the page, its picture large, its points in a tinted box.
+    <article className="flex flex-col gap-5">
       <p className="m-0 text-[12.5px] font-bold tracking-wide text-ink-2 uppercase">
         Learn
       </p>
-      <h2 className="m-0 font-display text-[24px] leading-tight font-semibold text-ink">
+      <h2 className="m-0 font-display text-[28px] leading-tight font-semibold text-ink">
         {title}
       </h2>
-      <div className="lesson-prose flex flex-col gap-3 text-[17.5px] leading-relaxed text-ink">
+      <div className="lesson-prose flex flex-col gap-4 text-[18px] leading-relaxed text-ink">
         {body}
       </div>
       {keys.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-2 rounded-soft bg-paper-2 p-4">
+        <ul className="m-0 flex list-none flex-col gap-2.5 rounded-2xl bg-paper-2 p-4">
           {keys.map((k, i) => (
             <li
               key={i}

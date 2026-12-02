@@ -15,7 +15,7 @@ import * as React from "react";
 import { useNavigate } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { CloseIcon, SoundIcon } from "~/components/brand/icons";
+import { CloseIcon, FlameIcon, SoundIcon } from "~/components/brand/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +40,7 @@ import {
   type LessonRuntime,
 } from "./lesson-runtime";
 import { SegmentedProgress } from "./segmented-progress";
+import { StepBar } from "./step-bar";
 
 /**
  * Scrolls the page to an element and holds taps on the blocks back while it
@@ -243,6 +244,10 @@ export function useBlockRunner({
   onFinish,
 }: RunnerOptions) {
   const [cursor, setCursor] = React.useState(initialCursor);
+  // A finished step looked at again (Back), or null for the live one.
+  const [view, setView] = React.useState<number | null>(null);
+  const shownIndex = view ?? cursor;
+  const paged = !preview;
   const [footer, setFooterState] = React.useState<{
     id: string;
     footer: Footer;
@@ -395,8 +400,19 @@ export function useBlockRunner({
     // The new block is the active one from now: its footer, set as it
     // renders (a layout effect, before this runner's own), must land.
     activeRef.current = blocks[cursor + 1]?.id ?? "";
+    setView(null);
     setCursor((c) => c + 1);
   }, [cursor, blocks, sound]);
+
+  /** Back a step, to look at one already finished. */
+  const back = React.useCallback(() => {
+    setWhyOpen(false);
+    setView((v) => Math.max(0, (v ?? cursor) - 1));
+  }, [cursor]);
+  /** On a step, towards the live one. */
+  const forward = React.useCallback(() => {
+    setView((v) => (v === null || v + 1 >= cursor ? null : v + 1));
+  }, [cursor]);
 
   /** Back to the first block, nothing answered (play it again). */
   const reset = React.useCallback(() => {
@@ -406,6 +422,7 @@ export function useBlockRunner({
     setFeedbacks({});
     setFooterState(null);
     activeRef.current = blocks[0]?.id ?? "";
+    setView(null);
     setCursor(0);
   }, [blocks]);
 
@@ -419,11 +436,22 @@ export function useBlockRunner({
     if (sound) warmLessonSounds();
   }, [sound]);
 
-  // Bring the new block to the top of the screen, under the bar (Gonasi's
-  // scroll: the block's start, smoothly; the room under the last block is
-  // what lets it get there).
+  // One step on screen: a new step starts at the top of the page, and the
+  // keyboard starts on it.
+  const shownBefore = React.useRef(shownIndex);
+  React.useEffect(() => {
+    if (!paged || shownBefore.current === shownIndex) return;
+    shownBefore.current = shownIndex;
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    const id = blocks[shownIndex]?.id;
+    if (id) focusBlock(id);
+  }, [paged, shownIndex, blocks]);
+
+  // The authoring preview (every block stacked): bring the new block to
+  // the top of the screen, under the bar (Gonasi's scroll).
   const scrolledTo = React.useRef<number | null>(null);
   React.useEffect(() => {
+    if (paged) return;
     // The same block again (React running the effect twice): nothing to do.
     if (scrolledTo.current === cursor) return;
     const resuming = scrolledTo.current === null;
@@ -446,7 +474,7 @@ export function useBlockRunner({
       resuming ? 250 : 16,
     );
     return () => window.clearTimeout(timer);
-  }, [cursor, blocks]);
+  }, [paged, cursor, blocks]);
 
   // What the active block's action strip shows now.
   const shown = React.useMemo<Footer | null>(
@@ -474,10 +502,21 @@ export function useBlockRunner({
     ],
   );
 
-  // Enter presses the main button (not while typing or in a sheet).
+  // Enter presses the main button (not while typing or in a sheet); on a
+  // finished step looked at again, it goes on. Alt+Left goes back.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (paged && e.altKey && e.key === "ArrowLeft" && shownIndex > 0) {
+        e.preventDefault();
+        back();
+        return;
+      }
       if (e.key !== "Enter" || whyOpen) return;
+      if (view !== null) {
+        e.preventDefault();
+        forward();
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (target?.closest("button, a, input, textarea, [role=slider]")) return;
       const primary = shown?.primary;
@@ -488,7 +527,7 @@ export function useBlockRunner({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [shown, whyOpen]);
+  }, [shown, whyOpen, paged, shownIndex, view, back, forward]);
 
   // Where the keyboard goes back to when the sheet closes: the "Why?" that
   // opened it (Radix only returns focus to its own trigger).
@@ -525,8 +564,29 @@ export function useBlockRunner({
       last: cursor >= blocks.length - 1,
       streak,
       openWhy,
+      step: {
+        index: shownIndex,
+        total: blocks.length,
+        viewing: view !== null,
+        paged,
+        back,
+        forward,
+      },
     }),
-    [activeId, shown, feedbacks, cursor, blocks.length, streak, openWhy],
+    [
+      activeId,
+      shown,
+      feedbacks,
+      cursor,
+      blocks.length,
+      streak,
+      openWhy,
+      shownIndex,
+      view,
+      paged,
+      back,
+      forward,
+    ],
   );
 
   return {
@@ -587,6 +647,26 @@ export function PlayerFrame({
   // Close should not throw away five minutes.
   const [leaving, setLeaving] = React.useState(false);
   const played = cursor + (activeAnswered ? 1 : 0);
+  const paged = actions.step.paged;
+  const shownIndex = actions.step.index;
+  // A new step slides in: from the right going on, from the left going back.
+  const stepRef = React.useRef<HTMLDivElement>(null);
+  const lastShown = React.useRef(shownIndex);
+  React.useEffect(() => {
+    const was = lastShown.current;
+    lastShown.current = shownIndex;
+    const el = stepRef.current;
+    if (!paged || was === shownIndex || !el?.animate) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const from = shownIndex > was ? 28 : -28;
+    el.animate(
+      [
+        { transform: `translateX(${from}px)`, opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+    );
+  }, [paged, shownIndex]);
   const close = () => {
     if (played >= 2 && !runtime.preview) setLeaving(true);
     else navigate(exitTo);
@@ -606,8 +686,18 @@ export function PlayerFrame({
           >
             Skip to the lesson
           </a>
-          <header className="sticky top-0 z-20 border-b border-line bg-paper">
-            <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2.5">
+          <header
+            className={cn(
+              "sticky top-0 z-20 bg-paper",
+              !paged && "border-b border-line",
+            )}
+          >
+            <div
+              className={cn(
+                "mx-auto flex items-center gap-3 px-4 py-2.5",
+                paged ? "max-w-3xl" : "max-w-2xl",
+              )}
+            >
               <Button
                 type="button"
                 variant="ghost"
@@ -622,7 +712,17 @@ export function PlayerFrame({
                 active={cursor}
                 activeDone={activeAnswered}
                 outcomes={runner.outcomes}
+                continuous={paged}
               />
+              {paged && actions.streak >= 3 ? (
+                <span
+                  className="dr-pop flex items-center gap-1 text-[14px] font-bold text-rush"
+                  aria-label={`${actions.streak} right in a row`}
+                >
+                  <Icon icon={FlameIcon} size={18} />
+                  {actions.streak}
+                </span>
+              ) : null}
               <Button
                 type="button"
                 variant="ghost"
@@ -637,23 +737,50 @@ export function PlayerFrame({
             </div>
           </header>
 
-          {/* Room below, so the newest block can always reach the top. */}
-          <main
-            id="lesson-main"
-            tabIndex={-1}
-            className="mx-auto flex max-w-2xl scroll-mt-16 flex-col gap-8 px-4 pt-6 pb-[80vh] outline-none"
-          >
-            <div className="order-first">
-              <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
-                {eyebrow}
-              </p>
-              <h1 className="m-0 mt-1 font-display text-[30px] leading-tight font-semibold text-ink">
-                {title}
-              </h1>
-              {note}
-            </div>
-            {children}
-          </main>
+          {paged ? (
+            // One step on screen: centred in the room between the top bar
+            // and the bar at the foot, scrolling only when it is taller.
+            <main
+              id="lesson-main"
+              tabIndex={-1}
+              className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-xl flex-col px-4 pt-2 pb-48 outline-none"
+            >
+              <div ref={stepRef} className="my-auto flex flex-col gap-6 py-4">
+                {shownIndex === 0 ? (
+                  <div className="order-first">
+                    <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+                      {eyebrow}
+                    </p>
+                    <h1 className="m-0 mt-1 font-display text-[28px] leading-tight font-semibold text-ink">
+                      {title}
+                    </h1>
+                    {note}
+                  </div>
+                ) : null}
+                {children}
+              </div>
+            </main>
+          ) : (
+            // The authoring preview: every block stacked, room below so
+            // the newest block can always reach the top.
+            <main
+              id="lesson-main"
+              tabIndex={-1}
+              className="mx-auto flex max-w-2xl scroll-mt-16 flex-col gap-8 px-4 pt-6 pb-[80vh] outline-none"
+            >
+              <div className="order-first">
+                <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+                  {eyebrow}
+                </p>
+                <h1 className="m-0 mt-1 font-display text-[30px] leading-tight font-semibold text-ink">
+                  {title}
+                </h1>
+                {note}
+              </div>
+              {children}
+            </main>
+          )}
+          {paged ? <StepBar /> : null}
 
           {whyAsked ? (
             <React.Suspense fallback={null}>

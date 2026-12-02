@@ -49,7 +49,7 @@ function Slider({
       <SliderPrimitive.Track
         data-slot="slider-track"
         className={cn(
-          "relative h-2 w-full grow overflow-hidden rounded-full bg-paper-2",
+          "relative h-2.5 w-full grow overflow-hidden rounded-full bg-paper-2",
           // Tick gradient — matches the speedometer feel.
           "",
         )}
@@ -72,7 +72,7 @@ function Slider({
           className={cn(
             // A 20px dot to see, a 44px target for a thumb (the ring of
             // empty space around it, `before:`).
-            "relative block size-5 rounded-full border-2 border-rush bg-surface shadow-sm",
+            "relative block size-6 rounded-full border-2 border-rush bg-surface shadow-[0_3px_0_0_var(--color-rush-lip)]",
             "before:absolute before:-inset-3 before:rounded-full before:content-['']",
             "transition-shadow duration-100 ease-snap outline-none",
             "focus-visible:ring-4 focus-visible:ring-rush/15",

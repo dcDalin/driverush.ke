@@ -210,7 +210,7 @@ export function Sort({
             className={cn(
               // Room for two lines always: a card that wraps does not push
               // the buttons under it.
-              "flex min-h-[5.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-xs",
+              "flex min-h-[5.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]",
               state.lastMiss === current
                 ? "dr-shake border-danger-line"
                 : "dr-pop",

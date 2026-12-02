@@ -55,6 +55,19 @@ export type BlockActionsState = {
   streak: number;
   /** Open the sheet; `from` (the button) gets the keyboard back on close. */
   openWhy: (why: React.ReactNode, from?: HTMLElement | null) => void;
+  /**
+   * One step on screen at a time (Brilliant's way): the step shown, and
+   * the way back to finished steps and on again. `viewing` is a finished
+   * step looked at again; the live step is the cursor.
+   */
+  step: {
+    index: number;
+    total: number;
+    viewing: boolean;
+    paged: boolean;
+    back: () => void;
+    forward: () => void;
+  };
 };
 
 export const ActionsContext = React.createContext<BlockActionsState | null>(

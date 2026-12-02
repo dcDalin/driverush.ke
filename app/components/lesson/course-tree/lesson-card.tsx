@@ -30,7 +30,7 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
       data-state={s.done ? "done" : s.next ? "next" : "todo"}
       data-stop={test ? "road-test" : stop.lesson.id}
       className={cn(
-        "group relative grid gap-3 rounded-soft border border-t-4 border-line bg-surface p-4 transition-colors duration-300 outline-none hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+        "group relative grid raised gap-3 rounded-soft border border-t-4 border-line bg-surface p-4 outline-none lip-tile hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
         s.walled
           ? "border-t-state-locked/40"
           : s.next

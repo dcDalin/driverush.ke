@@ -49,7 +49,7 @@ export function CourseTile({
       onClick={() => analytics.homeCourseClicked({ course, started, surface })}
       className={cn(
         "group flex gap-3 overflow-hidden rounded-soft border border-ink/20 bg-surface p-2.5 text-ink no-underline outline-none",
-        "transition-[border-color,transform] duration-150 hover:border-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush active:translate-y-px",
+        "raised lip-tile hover:border-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush",
         "md:flex-col md:gap-0 md:p-0",
         className,
       )}

@@ -6,7 +6,8 @@ import { cn } from "~/lib/utils";
 
 const badgeVariants = cva(
   [
-    "inline-flex items-center gap-1.5 rounded-full border border-transparent",
+    // A badge stands on a hair of an edge, as a tile does.
+    "inline-flex items-center gap-1.5 rounded-full border border-transparent shadow-[inset_0_-2px_0_0_rgb(0_0_0/0.12)]",
     "text-[12px] leading-none font-medium",
     "px-2 py-1 whitespace-nowrap select-none",
     "[&_svg]:size-3 [&_svg]:shrink-0",

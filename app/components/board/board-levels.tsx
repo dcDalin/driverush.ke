@@ -251,7 +251,7 @@ export function BoardLevels({ className }: { className?: string }) {
                   prefetch={linkPrefetch()}
                   to={`${BOARD_LEVELS_PATH}#unit-${unit.id}`}
                   className={cn(
-                    "flex h-full min-h-16 items-center gap-3 rounded-soft border px-4 py-3 text-ink no-underline transition-colors outline-none hover:bg-paper-2 focus-visible:bg-paper-2",
+                    "flex h-full min-h-16 raised items-center gap-3 rounded-soft border px-4 py-3 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2",
                     state === "done"
                       ? "border-success-line bg-state-done-soft"
                       : state === "current"
@@ -317,7 +317,7 @@ export function BoardLevels({ className }: { className?: string }) {
       <Link
         prefetch={linkPrefetch()}
         to={BOARD_PLAY_PATH}
-        className="flex min-h-16 items-center gap-3 border border-ink/25 bg-surface px-4 py-3 text-ink no-underline transition-colors outline-none hover:bg-paper-2 focus-visible:bg-paper-2"
+        className="flex min-h-16 raised items-center gap-3 rounded-soft border border-ink/25 bg-surface px-4 py-3 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2"
       >
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[16px] leading-tight font-extrabold tracking-tight uppercase">

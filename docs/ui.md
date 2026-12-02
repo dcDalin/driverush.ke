@@ -3,12 +3,33 @@
 Every control is a shadcn component from `app/components/ui/`, in the house
 look: house icons (`~/components/brand/icon` + `icons.ts`, never an icon
 pack), house colour tokens (`bg-{voice}` with `text-{voice}-foreground`),
-flat buttons, the traffic-light loader for a page or section that waits (a button that waits shows shadcn's spinner, `ui/spinner`), 44 px touch targets.
+raised buttons and tiles (see Depth), the traffic-light loader for a page or section that waits (a button that waits shows shadcn's spinner, `ui/spinner`), 44 px touch targets.
 
 A traffic light anywhere else (a lesson's scene, an answer, the light a
 learner sets) is the loader's own signal head, held still:
 `TrafficSignal` (or `SignalHeadArt` inside an SVG) from
 `app/components/brand/traffic-loader.tsx`, with the lamps to light.
+
+## Depth
+
+What can be pressed stands up; what you type into or read lies flat
+(owner, 2026-12-02, replacing the flat buttons of 2026-11-11).
+
+- **Raised:** buttons (every filled and outlined `Button` variant), answer
+  tiles (`AnswerButton`, toggle items, Sort bins, Order and FillBlank
+  chips), and cards you tap (`Item` as a link or button, the course tree's
+  cards, home's course tiles, the board's level tiles). They stand on a lip
+  in a darker shade of their own colour and sink onto it when pressed: the
+  `raised` utility with a `lip-*` colour (`lip-rush`, `lip-ink`,
+  `lip-green`, `lip-amber`, `lip-gold`, `lip-paper`, `lip-game`, `lip-tile`,
+  `lip-tile-picked`, `lip-tile-right`, `lip-tile-wrong`) and `lip-sm` or
+  `lip-lg` for the height, all in `app/app.css`.
+- **Resting:** a `Card` stands on a 2px edge of `--paper-lip`, not pressed.
+- **Flat:** inputs, textareas, selects (a 2px border, rush on focus), text
+  buttons (`ghost`, `link`, `quiet`, `quiet-rush`, `game-link`), and
+  everything that is only read.
+- A lip is always darker than what it holds up, in both themes. `cn`
+  knows the `lip-*` and `rounded-soft` names, so a later one wins.
 
 ## Adding a component
 
@@ -18,20 +39,20 @@ Swap its icons for house ones and its colours for house tokens.
 
 ## What to reach for
 
-| Need                                | Use                                                                                                                                                                                                                                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any button                          | `Button` (`rush`, `ink`, `paper`, `ghost`, `amber`, `green`, `link`, `quiet`, `quiet-rush`, `game-gold`, `game`, `game-outline`, `game-link`; sizes up to `icon`, `stamp`). `isLoading` while its action runs: disabled, with a spinner (`Spinner`, `app/components/ui/spinner.tsx`). |
-| A button shaped like something else | `asChild` on `Button`, `Item` or `Card` with one child.                                                                                                                                                                                                                               |
-| A form field                        | The field kit, `~/components/ui/forms/server` (route actions) or `/client` (browser forms): `InputField`, `TextareaField`, `SelectField`, `CheckboxField`, `CheckboxGroupField`, `SwitchField`, `OtpField`. Label, error and description are wired for screen readers.                |
-| A one-time code                     | `OtpField` (shadcn input-otp).                                                                                                                                                                                                                                                        |
-| A list row                          | `Item` (`game`, `game-ghost` in the game).                                                                                                                                                                                                                                            |
-| A panel                             | `Card`.                                                                                                                                                                                                                                                                               |
-| On/off, pick one                    | `Toggle`, `ToggleGroup`, `Switch`.                                                                                                                                                                                                                                                    |
-| A menu                              | `DropdownMenu`.                                                                                                                                                                                                                                                                       |
-| Tabs                                | `Tabs`.                                                                                                                                                                                                                                                                               |
-| A confirm                           | `AlertDialog`.                                                                                                                                                                                                                                                                        |
-| A side panel                        | `Sheet`.                                                                                                                                                                                                                                                                              |
-| A message after an action           | `toast` (sonner); from an action, remix-toast's `dataWithSuccess` / `dataWithError`.                                                                                                                                                                                                  |
+| Need                                | Use                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any button                          | `Button` (`rush`, `ink`, `paper`, `ghost`, `amber`, `green`, `link`, `quiet`, `quiet-rush`, `game-gold`, `game`, `game-outline`, `game-link`; sizes up to `icon`, `stamp`, and `xl`, the full-width pill at the foot of a lesson step). `isLoading` while its action runs: disabled, with a spinner (`Spinner`, `app/components/ui/spinner.tsx`). |
+| A button shaped like something else | `asChild` on `Button`, `Item` or `Card` with one child.                                                                                                                                                                                                                                                                                           |
+| A form field                        | The field kit, `~/components/ui/forms/server` (route actions) or `/client` (browser forms): `InputField`, `TextareaField`, `SelectField`, `CheckboxField`, `CheckboxGroupField`, `SwitchField`, `OtpField`. Label, error and description are wired for screen readers.                                                                            |
+| A one-time code                     | `OtpField` (shadcn input-otp).                                                                                                                                                                                                                                                                                                                    |
+| A list row                          | `Item` (`game`, `game-ghost` in the game).                                                                                                                                                                                                                                                                                                        |
+| A panel                             | `Card`.                                                                                                                                                                                                                                                                                                                                           |
+| On/off, pick one                    | `Toggle`, `ToggleGroup`, `Switch`.                                                                                                                                                                                                                                                                                                                |
+| A menu                              | `DropdownMenu`.                                                                                                                                                                                                                                                                                                                                   |
+| Tabs                                | `Tabs`.                                                                                                                                                                                                                                                                                                                                           |
+| A confirm                           | `AlertDialog`.                                                                                                                                                                                                                                                                                                                                    |
+| A side panel                        | `Sheet`.                                                                                                                                                                                                                                                                                                                                          |
+| A message after an action           | `toast` (sonner); from an action, remix-toast's `dataWithSuccess` / `dataWithError`.                                                                                                                                                                                                                                                              |
 
 ## Kept custom on purpose
 

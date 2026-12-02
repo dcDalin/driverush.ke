@@ -13,7 +13,7 @@ import {
 import { cn } from "~/lib/utils";
 
 const alertVariants = cva(
-  "grid grid-cols-[48px_1fr_auto] items-center gap-3.5 rounded-xl border border-line px-4 py-3.5",
+  "grid grid-cols-[48px_1fr_auto] items-center gap-3.5 rounded-2xl border border-line px-4 py-3.5",
   {
     variants: {
       variant: {

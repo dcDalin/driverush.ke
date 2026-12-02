@@ -32,29 +32,25 @@ git.
 
 ## How a lesson plays
 
-The player follows Gonasi's (`apps/web` in the gonasi repo, the lesson-play
-route), read closely on 2026-12-01:
+One step on screen at a time, in Brilliant's manner and DriveRush's
+colours (owner, 2026-12-02; it replaced Gonasi's growing page):
 
-- **One growing page.** Blocks answered stay above, as they were answered,
-  not dimmed. The block being played is the last one.
-- **No bar fixed to the bottom.** Each block carries its own buttons at its
-  foot (`block-actions.tsx`): the one main button (Check, Go, Try again,
-  Continue), sliding in a moment after the block. A reading's Continue sits
-  under its words; a question's buttons sit to the right.
-- **Feedback stays with the block.** A right answer's band rises under the
-  question, a wrong one's shakes, with "Why?" beside the button. Once the
-  block is passed the band stays, without the buttons.
-- **Try again keeps what was learnt.** A wrong pick stays crossed out and
-  cannot be picked again; after two misses Show me appears.
-- **Continue brings the next block to the top of the screen**, under the
-  bar, with room below it (the page keeps most of a screen of space under
-  the last block so that it can). A verdict that lands below the screen is
-  scrolled into view.
-- **A reading lies flat; anything that asks for an action is a card**, edge
-  to edge on a phone.
-- **The bar on top** is one segment per block, as wide as the block's
-  weight: a done segment fills with a small spring, the current one
-  breathes.
+- **One step per screen.** The step sits centred in the room between the
+  top bar and the bar at the foot, and scrolls only when it is taller.
+  Steps already reached stay mounted but hidden (`LessonBlock`), so a pick
+  not yet checked is still there on the way back. A new step slides in
+  from the right, a step back from the left (`PlayerFrame`).
+- **Back to any finished step.** The round Back in the bar (or Alt+Left)
+  shows the step before, as it was answered; Next (or Enter) goes on
+  towards the live step (`step` in `useBlockRunner`).
+- **The bar at the foot** (`step-bar.tsx`, `BlockActions` with `bar`): the
+  live step's main button as a full pill (Check, Lock it in, Try again,
+  Continue), Show me beside it; a verdict turns the bar green or red with
+  its title, message and "Why?" (`dr-rise`, `dr-shake`).
+- **The bar on top** is one rounded bar that fills in Kenya green, with a
+  flame and the count once three are right first time in a row.
+- **The authoring preview** (`?preview=1`) keeps every block stacked, with
+  each block's buttons under it, so a whole lesson can be read at once.
 
 - **Guided retry in every block.** What was tried and found wrong is
   ruled out on the next try: a wrong answer, word or place is crossed out; a

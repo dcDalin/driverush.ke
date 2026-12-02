@@ -51,7 +51,12 @@ export function LessonBlock({
   if (index === -1 || (status === "ahead" && !lesson.preview)) return null;
 
   const info = lesson.blocks[index];
-  const card = info?.type !== "Read";
+  // One step on screen at a time (not in the authoring preview): a step
+  // already reached but not shown stays mounted, hidden, so what it holds
+  // (a pick not yet checked) is still there on the way back.
+  const paged = actions?.step.paged ?? false;
+  const offscreen = paged && index !== actions?.step.index;
+  const card = info?.type !== "Read" && !paged;
   // A question's own teaching, read off the block as written: its hint
   // before an answer, its reason (`why`) after one. A road test holds both.
   const own = React.Children.toArray(children)[0];
@@ -95,6 +100,7 @@ export function LessonBlock({
       style={{ order: index }}
       data-status={status}
       data-judged={judged || undefined}
+      hidden={offscreen || undefined}
       aria-current={status === "active" ? "step" : undefined}
       // Clear of the bar on top when Continue brings it up. The scroll
       // measures this element, so what moves as it arrives is the frame
@@ -107,7 +113,7 @@ export function LessonBlock({
       <BlockContext value={blockScope}>
         <div
           className={cn(
-            status === "active" && !openedOn && "lesson-block-in",
+            status === "active" && !openedOn && !paged && "lesson-block-in",
             card &&
               "-mx-4 border-y border-line bg-surface px-4 py-5 sm:mx-0 sm:rounded-soft sm:border",
           )}
@@ -118,13 +124,17 @@ export function LessonBlock({
             <div inert={status === "done"}>{children}</div>
           </React.Suspense>
           {hint ? <Hint text={hint} /> : null}
-          <BlockActions
-            id={key}
-            active={status === "active"}
-            card={card}
-            scored={info?.scored ?? false}
-            result={lesson.saved?.blocks[key]}
-          />
+          {/* One step on screen: its buttons are the bar at the foot of
+              the screen (`StepBar`), not a strip under it. */}
+          {paged ? null : (
+            <BlockActions
+              id={key}
+              active={status === "active"}
+              card={card}
+              scored={info?.scored ?? false}
+              result={lesson.saved?.blocks[key]}
+            />
+          )}
           {explain ? <Explanation text={explain} /> : null}
         </div>
       </BlockContext>
