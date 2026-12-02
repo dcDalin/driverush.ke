@@ -24,20 +24,10 @@ confirm:
   <Option because="You pulled into the junction on red, into the path of the cross traffic, and the ambulance was still stuck.">Drive through the red light to get out of its way</Option>
 </Choice>
 
-<Teach id="who-goes-first" title="Who goes first, and why">
-  A few road users go first by law. **Police vehicles**, and **ambulances and fire engines** with a siren or flashing lights, go first because a life may be waiting on them. The **presidential motorcade** goes first too. A **police officer** or **traffic marshal** directing the road decides who goes: when they say give way, you do. And anyone on a **zebra crossing** goes before you.
-
-  Size gives no right of way, and nor does hooting or flashing. For a siren, make way at once: mirrors, signal, pull to the left, and stop if need be until it has passed. At a red light, ease left only where safe, never into the junction.
+<Teach id="who-goes-first" title="Some go first by law">
+  A few road users go first by law. **Police vehicles**, and **ambulances and fire engines** with a siren or flashing lights, go first, because a life may be waiting on them. So does the **presidential motorcade**. When a **police officer** or **traffic marshal** tells you to give way, you do. Size gives no right of way, and nor does hooting.
   <Key>Give way to police, to sirens and flashing lights, to the motorcade, and when an officer or marshal says so.</Key>
-  <Key>Siren: mirrors, signal left, pull left and stop if need be, wait until it passes.</Key>
 </Teach>
-
-<WorkedExample id="watch-siren" title="A siren behind you on Mombasa Road">
-  <Step>I hear a siren and check the centre mirror: an ambulance, two cars back, lights flashing.</Step>
-  <Step>Then the left door mirror: the kerb side is clear, no boda.</Step>
-  <Step>I signal left, pull over to the left and stop, leaving it the whole lane.</Step>
-  <Step>I wait until it has passed. Then mirrors again, a signal, and I move off.</Step>
-</WorkedExample>
 
 <Sort id="give-way-or-not" skills="give-way-to emergency-vehicles priority-vehicles" hint="Ask whether the law gives them the road, or whether they are only big or loud." bins={["Give way", "No special right of way"]} why="Give right of way to police cars, to fire engines and ambulances sounding a siren or with flashing lights, to the presidential motorcade, and when a police officer or traffic marshal asks you to (handbook, p. 8).">
   Must you give way? Sort each one.
@@ -49,6 +39,22 @@ confirm:
   <Item bin="No special right of way" because="Size gives no right of way.">A lorry, because it is bigger than you</Item>
 </Sort>
 
+<TrueFalse id="marshal" skills="give-way-to" answer="false" because="When a marshal or police officer tells you to give way, you give way, whatever you can see." why="Give right of way when asked to do so by a police officer or traffic marshal (handbook, p. 8).">
+  A traffic marshal signals you to stop at a school. You may carry on if no child is in the road yet.
+</TrueFalse>
+
+<Teach id="make-way-for-a-siren" title="Make way for a siren">
+  For a siren, make way at once. Check your mirrors, signal, pull to the left, and stop if need be until it has passed. At a red light, ease left only where it is safe, never into the junction.
+  <Key>Siren: mirrors, signal left, pull left and stop if need be, wait until it passes.</Key>
+</Teach>
+
+<WorkedExample id="watch-siren" title="A siren behind you on Mombasa Road">
+  <Step>I hear a siren and check the centre mirror: an ambulance, two cars back, lights flashing.</Step>
+  <Step>Then the left door mirror: the kerb side is clear, no boda.</Step>
+  <Step>I signal left, pull over to the left and stop, leaving it the whole lane.</Step>
+  <Step>I wait until it has passed. Then mirrors again, a signal, and I move off.</Step>
+</WorkedExample>
+
 <Choice id="siren" skills="emergency-vehicles" why="On hearing the siren of a police vehicle, ambulance or fire engine, give it right of way at once and, if necessary, pull to the nearside of the road and stop until it has passed (Traffic Rules, r. 83).">
   You hear a siren behind you on a two-way road. What does the law ask?
   <Option correct because="Give it way at once: to the left, and stopped if need be, until it is past.">Pull left, and stop if need be until it passes</Option>
@@ -57,17 +63,6 @@ confirm:
   <Option because="It needs the road now, not when it gets the chance. Make way.">Carry on at your speed: it can overtake you when it gets the chance</Option>
 </Choice>
 
-<CrossingScene id="zebra" skills="pedestrian-crossing give-way-to" why="At a zebra crossing every vehicle gives way to any pedestrian crossing (Traffic Signs Rules, r. 21).">
-  A woman reaches the zebra crossing ahead of you and steps onto it. Who goes first?
-  <Option outcome="stop" correct because="She did: you slowed, stopped before the stripes, and let her cross.">She does: you slow down and stop before the crossing</Option>
-  <Option outcome="through" because="On a zebra the person crossing has the right of way, not the car. She had to jump back.">You do: you are moving and she is on foot</Option>
-  <Option outcome="on" because="You let her go, but stopped on the stripes, in her way. Stop before them.">She does, so you stop wherever you are, on the stripes if need be</Option>
-</CrossingScene>
-
-<TrueFalse id="marshal" skills="give-way-to" answer="false" because="When a marshal or police officer tells you to give way, you give way, whatever you can see." why="Give right of way when asked to do so by a police officer or traffic marshal (handbook, p. 8).">
-  A traffic marshal signals you to stop at a school. You may carry on if no child is in the road yet.
-</TrueFalse>
-
 <Order id="mix-msm" skills="msm emergency-vehicles" why="Use MSM before any change of speed, especially slowing or stopping (handbook, p. 38); on hearing a siren, pull to the nearside and stop until it has passed (Traffic Rules, r. 83).">
   An ambulance with its siren on comes up behind you. Put what you do in order.
   <Step because="Mirrors first: see where it is, and what else is behind you.">Check the centre mirror and the left door mirror</Step>
@@ -75,6 +70,18 @@ confirm:
   <Step because="Then the move: to the left, and stop if you need to.">Pull to the left and stop</Step>
   <Step because="Only once it is past do you move off again.">Wait until it has passed</Step>
 </Order>
+
+<Teach id="zebra-and-hill" title="The zebra, and the hill">
+  Anyone on a **zebra crossing** goes before you: stop before the stripes, not on them. And on a narrow hill road with room for only one, the vehicle going **up** the hill has the right of way, so the one coming down gives way.
+  <Key>On a zebra, the person crossing goes first. On a narrow hill, the one going up.</Key>
+</Teach>
+
+<CrossingScene id="zebra" skills="pedestrian-crossing give-way-to" why="At a zebra crossing every vehicle gives way to any pedestrian crossing (Traffic Signs Rules, r. 21).">
+  A woman reaches the zebra crossing ahead of you and steps onto it. Who goes first?
+  <Option outcome="stop" correct because="She did: you slowed, stopped before the stripes, and let her cross.">She does: you slow down and stop before the crossing</Option>
+  <Option outcome="through" because="On a zebra the person crossing has the right of way, not the car. She had to jump back.">You do: you are moving and she is on foot</Option>
+  <Option outcome="on" because="You let her go, but stopped on the stripes, in her way. Stop before them.">She does, so you stop wherever you are, on the stripes if need be</Option>
+</CrossingScene>
 
 <Choice id="hill" skills="give-way-to" why="Vehicles going up a hill shall, where necessary, be given the right of way by oncoming vehicles (Traffic Rules, r. 73(7)).">
   On a narrow hill road, there is room for only one to pass. You are going down, and a loaded lorry is coming up. Who gives way?

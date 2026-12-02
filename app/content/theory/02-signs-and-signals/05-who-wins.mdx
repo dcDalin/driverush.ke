@@ -24,15 +24,18 @@ confirm:
   <Option because="He waved again, harder. The cross traffic he was holding waited on you.">Hoot, to check that he means you</Option>
 </Choice>
 
-<Teach id="officer-first" title="The person in uniform comes first">
+<Teach id="officer-first" title="The officer comes before the light">
   <LightArt show="green" label="A green light" size="lg" />
-  A traffic light runs on a timer. It can't see a crash in the junction, a blocked lane or an ambulance coming. An officer standing there can, so the law puts **his directions above the light**: green lets you go only if he does not stop you, and his wave can take you across a line. The uniform is how you know he has that power. A stranger's wave changes nothing.
-
-  Some vehicles go through whatever the lights say: police cars, ambulances and fire engines with a siren or flashing lights, and the presidential motorcade. For them, seconds count.
-  <Key>An officer in uniform, or a marshal: obey his signal first.</Key>
+  A traffic light runs on a timer. It can't see a crash in the junction, a blocked lane or an ambulance coming. An officer standing there can. So the law puts **his directions above the light**. Green lets you go only if he does not stop you, and his wave can take you across a line.
   <Key>Green means go only if no officer stops you.</Key>
-  <Key>Siren or flashing lights: make way, and wait until it has passed.</Key>
 </Teach>
+
+<Choice id="green-palm" hint="Who can see what the light can't?" skills="signal-precedence police-signals" why="A green light lets you cross only subject to the directions of any police officer in uniform engaged in regulating traffic (Traffic Signs Rules, r. 11(c)).">
+  Your light is green. An officer in uniform turns to face you and raises his palm. What do you do?
+  <Option correct>Stop: his signal comes before the light</Option>
+  <Option because="Green is always subject to an officer's directions. His raised palm means stop.">Go: green is yours, and the officer is for the others</Option>
+  <Option because="Slowing is not enough. His raised palm means stop.">Slow down and go round him</Option>
+</Choice>
 
 <WorkedExample id="watch-officer" title="Green, but an officer says stop">
   A busy junction in Westlands, with a traffic officer in uniform standing in it.
@@ -49,16 +52,10 @@ confirm:
   <Option because="His wave is a direction, and the law lets you follow it across the line. No permit is needed.">Only with a written permit from the police</Option>
 </Choice>
 
-<Choice id="green-palm" skills="signal-precedence police-signals" why="A green light lets you cross only subject to the directions of any police officer in uniform engaged in regulating traffic (Traffic Signs Rules, r. 11(c)).">
-  Your light is green. An officer in uniform turns to face you and raises his palm. What do you do?
-  <Option correct>Stop: his signal comes before the light</Option>
-  <Option because="Green is always subject to an officer's directions. His raised palm means stop.">Go: green is yours, and the officer is for the others</Option>
-  <Option because="Slowing is not enough. His raised palm means stop.">Slow down and go round him</Option>
-</Choice>
-
-<TrueFalse id="marshal" skills="signal-precedence marshal-signals" answer="false" because="A traffic marshal is someone authorised to direct traffic. When one signals you to give way, you give way." why="Give right of way when asked to do so by a police officer or a traffic marshal (handbook, p. 8). Green is subject to the directions of any police officer in uniform or other authorised person regulating traffic (Traffic Signs Rules, r. 11(c)).">
-  A school crossing marshal can only ask. You need not stop for one.
-</TrueFalse>
+<Teach id="uniform" title="A uniform, or a marshal">
+  The uniform is how you know an officer has that power. A traffic marshal, such as the one at a school crossing, is there to direct traffic too, so obey his signal. A stranger's wave changes nothing: the light still holds.
+  <Key>An officer in uniform, or a marshal: obey his signal first.</Key>
+</Teach>
 
 <Choice id="plain-clothes" skills="signal-precedence" why="The law asks you to obey the directions of a police officer in uniform (Traffic Act, s. 52(1)(a)), or of a person authorised to regulate traffic (Traffic Signs Rules, r. 11(c)).">
   A man in ordinary clothes steps into the road and waves you through a red light. Nobody in uniform is there. What do you do?
@@ -66,6 +63,15 @@ confirm:
   <Option because="The law gives that power to an officer in uniform, or someone authorised to direct traffic. A stranger's wave does not change the light.">Go: anyone waving you on is directing traffic</Option>
   <Option because="Creeping past a red light is still crossing it.">Creep forward slowly while he waves</Option>
 </Choice>
+
+<TrueFalse id="marshal" skills="signal-precedence marshal-signals" answer="false" because="A traffic marshal is someone authorised to direct traffic. When one signals you to give way, you give way." why="Give right of way when asked to do so by a police officer or a traffic marshal (handbook, p. 8). Green is subject to the directions of any police officer in uniform or other authorised person regulating traffic (Traffic Signs Rules, r. 11(c)).">
+  A school crossing marshal can only ask. You need not stop for one.
+</TrueFalse>
+
+<Teach id="sirens" title="Sirens go through">
+  Some vehicles go through whatever the lights say: police cars, ambulances and fire engines with a siren or flashing lights, and the presidential motorcade. For them, seconds count. Make way for them, and wait until they have passed.
+  <Key>Siren or flashing lights: make way, and wait until it has passed.</Key>
+</Teach>
 
 <Choice id="ambulance" skills="priority-vehicles" why="Give right of way to police cars, to emergency vehicles such as fire engines and ambulances sounding a siren or with flashing lights, and to the presidential motorcade (handbook, p. 8).">
   Your light turns green. An ambulance with its siren on is coming across the junction from your right, against its red. What do you do?

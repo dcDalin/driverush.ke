@@ -11,13 +11,27 @@ sources:
   You are in lane 1, the left lane, coming up to the roundabout. Tap every way out you think lane 1 may take.
 </BoardLanes>
 
-<Teach id="why-2124" title="Why the code is 2.1.2.4">
-  A roundabout lets cars go many ways **without crossing each other's path**. That only works if the lanes share out the exits. Clockwise, the left road comes first, at the outside; the right road and the way back come later, nearer the island.
-
-  So **lane 1**, outside, may go straight or take the first exit, left: 2 ways. **Lane 2** has a lane on each side, and any turn would cut across one, so it goes straight only: 1 way. **Lane 3** may go straight, or turn right: 2 ways. **Lane 4**, beside the island, has nobody inside it, so it gets the long ways: right, back at 180°, and once round to 270° or 360°: 4 ways. Count them: 2, 1, 2, 4.
+<Teach id="why-2124" title="The outside lanes: 1 and 2">
+  A roundabout lets cars go many ways **without crossing each other's path**. That only works if the lanes share out the exits. Going clockwise, the left road comes first, at the outside. So **lane 1**, outside, may go straight or take the first exit, left: 2 ways. **Lane 2** has a lane on each side, and any turn would cut across one. So it goes straight only: 1 way.
   <Key>Lane 1: straight or left. Lane 2: straight only.</Key>
+</Teach>
+
+<BoardLanes id="lane-2" hint="Lane 2 has a lane on each side of it. Which way out crosses neither?" lanes={4} lane={2} skills="four-lane-options" why="Lane 2 has one option: straight (0°) (handbook, p. 13).">
+  Lane 2. Tap every legal way out.
+</BoardLanes>
+
+<Teach id="inside-lanes" title="The inside lanes: 3 and 4">
+  The right road and the way back come later, nearer the island. **Lane 3** may go straight, or turn right: 2 ways. **Lane 4**, beside the island, has nobody inside it. So it gets the long ways: right, back at 180°, and once round to 270° or 360°: 4 ways.
   <Key>Lane 3: straight or right. Lane 4: right, back, 270°, 360°.</Key>
 </Teach>
+
+<BoardLanes id="lane-3" lanes={4} lane={3} skills="four-lane-options" why="Lane 3 has two options: straight (0°) or right (90°) (handbook, p. 13).">
+  Lane 3. Tap every legal way out.
+</BoardLanes>
+
+<BoardLanes id="lane-4" lanes={4} lane={4} skills="four-lane-options" why="Lane 4 has four options: right (90°), back (180°), and once round then left (270°) or straight (360°). Only lane 4 may go right round (handbook, pp. 11, 13).">
+  Lane 4, beside the island. Tap every legal way out.
+</BoardLanes>
 
 <WorkedExample id="turn-right" title="One car's route: turn right">
   On a four-lane road the examiner says: "Turn right at the roundabout." Follow one learner's thinking.
@@ -27,17 +41,10 @@ sources:
   <Step>I pass the left road, then the road ahead, and leave at the right road, still in my lane. Nobody's path was crossed.</Step>
 </WorkedExample>
 
-<BoardLanes id="lane-2" hint="Lane 2 has a lane on each side of it. Which way out crosses neither?" lanes={4} lane={2} skills="four-lane-options" why="Lane 2 has one option: straight (0°) (handbook, p. 13).">
-  Lane 2. Tap every legal way out.
-</BoardLanes>
-
-<BoardLanes id="lane-3" lanes={4} lane={3} skills="four-lane-options" why="Lane 3 has two options: straight (0°) or right (90°) (handbook, p. 13).">
-  Lane 3. Tap every legal way out.
-</BoardLanes>
-
-<BoardLanes id="lane-4" lanes={4} lane={4} skills="four-lane-options" why="Lane 4 has four options: right (90°), back (180°), and once round then left (270°) or straight (360°). Only lane 4 may go right round (handbook, pp. 11, 13).">
-  Lane 4, beside the island. Tap every legal way out.
-</BoardLanes>
+<Teach id="count-2124" title="Count them: 2.1.2.4">
+  Count each lane's ways out, from lane 1 to lane 4: 2, 1, 2, 4. That count is the code examiners ask for. The outside lane takes the near exit and the inside lane the long ways round, so nobody's path is crossed.
+  <Key>Four lanes: 2.1.2.4.</Key>
+</Teach>
 
 <FillBlank id="code" skills="four-lane-options" why="Count each lane's options: lane 1 has 2, lane 2 has 1, lane 3 has 2, lane 4 has 4. That is 2.1.2.4 (handbook, p. 13).">
   Count the options of lanes 1, 2, 3 and 4, in order. The code is <Blank />.

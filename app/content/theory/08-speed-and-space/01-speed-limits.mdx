@@ -24,22 +24,25 @@ confirm:
   <Option because="What feels safe from the driver's seat is not what feels safe to the woman crossing to the kiosk. You were going faster than you thought.">Whatever feels safe</Option>
 </Choice>
 
-<Teach id="limits" title="Limits follow the people and the weight">
+<Teach id="limits" title="50 in town, for everyone">
   <SignArt slug="speed-limit" size="stimulus" />
-  In a town or trading centre people walk, cross and step off matatus, so **every vehicle** is held to **50**, sign or no sign. At 50 you still cross 14 m of road every second.
-
-  Out of town the limit depends on what you drive and the road. A **car** may do **100** with one lane each way, and **110** on a dual carriageway, where a central reserve keeps oncoming traffic away. **Matatus, buses and lorries** are heavier and need more road to stop: **80**. Anything **towing a trailer**: **65**. A limit is the most the law allows, not a speed to aim for.
+  In a town or trading centre, people walk, cross the road and step off matatus. So **every vehicle** is held to **50 km/h** there, sign or no sign: cars, matatus, buses and lorries. Even at 50 you cross 14 m of road every second.
   <Key>50 in any town or trading centre, for every vehicle.</Key>
+</Teach>
+
+<Choice id="test-town-psv" hint="Remember who the town limit is for, and whether a matatu is any different there." skills="speed-limits" why="No one may drive at more than 50 km/h on any road within a trading centre, township, municipality or city (Traffic Act, s. 42(3)). The 80 km/h limit for PSVs is for the open road (Speed Limits Rules).">
+  Unless a sign shows otherwise, the most a matatu may do through a town is:
+  <Option correct because="The town limit is for every vehicle: 50.">50 km/h</Option>
+  <Option because="80 is the matatu's limit on the open road. In town it is 50, like everyone else.">80 km/h</Option>
+  <Option because="30 is the limit for vehicles without pneumatic tyres, not for towns.">30 km/h</Option>
+  <Option because="65 is for a vehicle towing a trailer.">65 km/h</Option>
+</Choice>
+
+<Teach id="open-road" title="Out of town: by vehicle and road">
+  Out of town, the limit depends on what you drive and on the road. A **car** may do **100** on a road with one lane each way, and **110** on a dual carriageway, where a central reserve keeps oncoming traffic away. **Matatus, buses and lorries** are heavier and need more road to stop: **80**. Anything **towing a trailer**: **65**.
   <Key>A car: 100 on a single carriageway, 110 on a dual one.</Key>
   <Key>Matatus, buses and lorries: 80. Towing a trailer: 65.</Key>
 </Teach>
-
-<WorkedExample id="watch-drive" title="Nairobi to Nakuru in a saloon">
-  <Step>Still in town, I keep to 50. People cross here, and the town limit is the same for every vehicle.</Step>
-  <Step>Out on the dual carriageway, a central reserve between me and the oncoming lanes: my saloon may do 110.</Step>
-  <Step>Where it narrows to one lane each way, I come down to 100. The matatu ahead may do only 80, so I expect to catch it.</Step>
-  <Step>A trading centre: kiosks, a stage, no sign. For the law it is a town, so it is 50 at most, and less past the stage.</Step>
-</WorkedExample>
 
 <Choice id="dual" hint="Ask what you drive, then what kind of road it is." skills="speed-limits" why="Motor cars on a dual carriageway highway may do at most 110 km/h; on a single carriageway highway, 100 km/h (Speed Limits Rules).">
   Your saloon is on a dual carriageway highway, two lanes each way with a central reserve. What is the most you may do?
@@ -57,13 +60,12 @@ confirm:
   <Item bin="80" because="Lorries are commercial vehicles: 80, however wide the road.">A lorry on a dual carriageway</Item>
 </Sort>
 
-<Choice id="test-town-psv" skills="speed-limits" why="No one may drive at more than 50 km/h on any road within a trading centre, township, municipality or city (Traffic Act, s. 42(3)). The 80 km/h limit for PSVs is for the open road (Speed Limits Rules).">
-  Unless a sign shows otherwise, the most a matatu may do through a town is:
-  <Option correct because="The town limit is for every vehicle: 50.">50 km/h</Option>
-  <Option because="80 is the matatu's limit on the open road. In town it is 50, like everyone else.">80 km/h</Option>
-  <Option because="30 is the limit for vehicles without pneumatic tyres, not for towns.">30 km/h</Option>
-  <Option because="65 is for a vehicle towing a trailer.">65 km/h</Option>
-</Choice>
+<WorkedExample id="watch-drive" title="Nairobi to Nakuru in a saloon">
+  <Step>Still in town, I keep to 50. People cross here, and the town limit is the same for every vehicle.</Step>
+  <Step>Out on the dual carriageway, a central reserve between me and the oncoming lanes: my saloon may do 110.</Step>
+  <Step>Where it narrows to one lane each way, I come down to 100. The matatu ahead may do only 80, so I expect to catch it.</Step>
+  <Step>A trading centre: kiosks, a stage, no sign. For the law it is a town, so it is 50 at most, and less past the stage.</Step>
+</WorkedExample>
 
 <Reveal id="bands">
   Over the limit, the instant fine grows with how far over you are. Turn over each card.
@@ -81,6 +83,11 @@ confirm:
   <Item bin="KSh 10,000" because="18 over the matatu limit of 80: 16 to 20 over is KSh 10,000.">A matatu at 98 on the highway</Item>
   <Item bin="Warning" because="5 over the 110 limit: still a warning, but only just.">A car at 115 on a dual carriageway</Item>
 </Sort>
+
+<Teach id="ceiling" title="A limit is not a target">
+  A limit is the most the law allows, not a speed to aim for. Your speed must also suit the road, the weather and the people about. So you can be under the limit and still too fast: near a side road, a stage or a school, slow down for what might come out.
+  <Key>Never over the limit, and often well under it.</Key>
+</Teach>
 
 <TrueFalse id="target" skills="speed-limits" answer="false" because="The limit is the most the law allows. Your speed also has to suit the road, the weather and the people about." why="Your speed should depend on the legal limit and on the road conditions (handbook, p. 43).">
   A speed limit is a target: on an empty road you should drive right at it.

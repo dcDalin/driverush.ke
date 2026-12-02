@@ -20,26 +20,21 @@ confirm:
 
 <Teach id="nobody-green" title="Nobody has a green">
   <LightArt label="A dead light: no lamp lit" size="lg" />
-  When the lights die, nobody has the turn. Every driver coming up sees the same dark lights, and if you take them as yours, so may the matatu driver on your right. So the rule makes everyone do the same thing: **stop at the junction**, as at a STOP sign, however empty it looks.
-
-  Then **go only when you know the others have stopped**: every vehicle, bicycle and person on foot turning or coming towards the junction. Bicycles and people on foot are the easiest to miss, so look for them on purpose. No size, speed or horn gives anyone the right to go first.
+  When the lights die, nobody has the turn. Every driver coming up sees the same dark lights. If you take them as yours, so may the matatu driver on your right. So the rule makes everyone do the same thing: **stop at the junction**, as at a STOP sign, however empty it looks.
   <Key>Dead lights: stop at the junction, every time.</Key>
-  <Key>Go only once you know everyone else turning or coming has stopped.</Key>
-  <Key>Vehicles, bicycles and people on foot all count.</Key>
 </Teach>
-
-<WorkedExample id="watch-dead" title="A power cut at a busy junction">
-  <Step>The lights ahead are dark. Nobody has a green, me included, and every driver coming here sees the same dark lights.</Step>
-  <Step>So I stop at the junction, though my side looks clear.</Step>
-  <Step>I look at everyone turning or coming: a matatu slowing on my right, a cyclist rolling in from the left, a woman crossing ahead.</Step>
-  <Step>The matatu stops, the cyclist stops, the woman reaches the pavement. Now I know they have all stopped, so I go.</Step>
-</WorkedExample>
 
 <DeadLights id="looks-empty" skills="dead-lights" quiet hint="Think about the other drivers: they see the same dark lights you do." why="If the traffic lights are not working, stop at the intersection, however clear it looks (handbook, p. 42).">
   You reach a junction whose lights are dead. It looks empty, and you are late. What do you do?
   <Option outcome="through" because="The matatu was closer than it looked, and its driver thought the same as you. Stop first, every time.">Drive through: nothing is coming</Option>
   <Option outcome="stop" correct because="You stopped, the matatu you had not seen stopped too, and then you went.">Stop anyway, look, then go</Option>
 </DeadLights>
+
+<Teach id="wait-for-all" title="Wait until they have stopped">
+  Once you have stopped, **go only when you know the others have stopped**. That means every vehicle, bicycle and person on foot turning or coming towards the junction. Bicycles and people on foot are the easiest to miss, so look for them on purpose. Size, speed or a horn gives nobody the right to go first.
+  <Key>Go only once you know everyone else turning or coming has stopped.</Key>
+  <Key>Vehicles, bicycles and people on foot all count.</Key>
+</Teach>
 
 <Order id="steps" skills="dead-lights" why="Stop at the intersection, and proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped (handbook, p. 42).">
   The lights are dead as you reach the junction. Put what you do in order.
@@ -52,6 +47,13 @@ confirm:
 <DeadLights id="go" skills="dead-lights" mode="go" why="Proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped (handbook, p. 42).">
   You have stopped at a junction whose lights are dead. Others are still coming. Press **Go** when you know everyone else has stopped.
 </DeadLights>
+
+<WorkedExample id="watch-dead" title="A power cut at a busy junction">
+  <Step>The lights ahead are dark. Nobody has a green, me included, and every driver coming here sees the same dark lights.</Step>
+  <Step>So I stop at the junction, though my side looks clear.</Step>
+  <Step>I look at everyone turning or coming: a matatu slowing on my right, a cyclist rolling in from the left, a woman crossing ahead.</Step>
+  <Step>The matatu stops, the cyclist stops, the woman reaches the pavement. Now I know they have all stopped, so I go.</Step>
+</WorkedExample>
 
 <Sort id="wait-or-go" skills="dead-lights" bins={["Wait", "Go"]} why="You proceed only when the other vehicles, bicycles and pedestrians turning or coming towards the junction have stopped (handbook, p. 42).">
   You are stopped at dead lights. Wait, or go?

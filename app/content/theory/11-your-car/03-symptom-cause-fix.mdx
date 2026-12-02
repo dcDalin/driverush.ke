@@ -24,21 +24,9 @@ confirm:
 </Choice>
 
 <Teach id="read-the-warning" title="The car warns you first">
-  Parts wear slowly, and most faults give a warning before they leave you stranded: a sound, a shake, a light on the dashboard, a needle climbing. Read it early and a small job stays small; leave it, and a slipping belt snaps.
-
-  So think like a mechanic. What is the **symptom**? Where does it come from: tyres and steering, brakes, lights, or the engine? What is the likely **cause**, and is the **fix** one you can do, or a job for qualified help? **Preventive maintenance** works one step earlier: checks, oiling, adjusting and new parts on the schedule in the maker's guide, before any warning.
-  <Key>You decide whether the car is safe to drive, so learn what its warnings mean.</Key>
+  Most faults give a warning before they leave you stranded: a sound, a shake, a light on the dashboard, a needle climbing. Read it early and a small job stays small. So think like a mechanic. What is the **symptom**? Where does it come from: the tyres and steering, the brakes, the lights or the engine? What is the likely **cause**? Is the **fix** one you can do, or a job for qualified help?
   <Key>Symptom, then likely cause, then fix it or get help.</Key>
-  <Key>Service each part when the maker's guide says, not when it starts to make a noise.</Key>
 </Teach>
-
-<WorkedExample id="heavy-steering" title="The steering goes heavy">
-  On the way home along Ngong Road, a driver feels something change.
-  <Step>The steering suddenly feels heavy. That is the symptom, and it comes from the tyres and steering.</Step>
-  <Step>The likely causes are a puncture or a power steering fault. I pull over somewhere safe and look: the front left tyre is soft.</Step>
-  <Step>A puncture is a fix I can do. Hazard lights on, triangles out, and I change the wheel.</Step>
-  <Step>Had the tyres been fine, it would be the power steering: a job for a mechanic, not for me at the roadside.</Step>
-</WorkedExample>
 
 <Sort id="where" hint="Ask where you feel or see it: in the steering wheel, when you brake, on a lamp, or from the engine." skills="faults" bins={["Tyres and steering", "Brakes", "Lights", "Engine"]} why="Common faults fall into tyres and steering, brakes, lights and the engine (handbook, pp. 57 to 58).">
   Where is the fault? Sort each symptom.
@@ -57,6 +45,14 @@ confirm:
   <Option because="A blown fuse stops something electric working. It does not shake the wheel.">A fuse has blown behind the dashboard</Option>
 </Choice>
 
+<WorkedExample id="heavy-steering" title="The steering goes heavy">
+  On the way home along Ngong Road, a driver feels something change.
+  <Step>The steering suddenly feels heavy. That is the symptom, and it comes from the tyres and steering.</Step>
+  <Step>The likely causes are a puncture or a power steering fault. I pull over somewhere safe and look: the front left tyre is soft.</Step>
+  <Step>A puncture is a fix I can do. Hazard lights on, triangles out, and I change the wheel.</Step>
+  <Step>Had the tyres been fine, it would be the power steering: a job for a mechanic, not for me at the roadside.</Step>
+</WorkedExample>
+
 <Choice id="hose" skills="faults temperature-gauge" why="Overheating from loss of coolant: tape the hose as a temporary repair (handbook, p. 58).">
   Halfway up the Kikuyu escarpment the temperature gauge climbs. You stop and find coolant dripping from a split hose. What gets you to a garage?
   <Option correct because="Tape holds it for now; the garage replaces the hose.">Tape the hose</Option>
@@ -71,6 +67,11 @@ confirm:
   <Option because="A battery drained all night stays flat. Jump-start it, or change it.">Wait an hour for the battery to recover by itself</Option>
   <Option because="Spark plugs cause misfiring. A starter that does nothing is the battery.">Change the spark plugs</Option>
 </Choice>
+
+<Teach id="service-early" title="Service before the warning">
+  You decide whether your car is safe to drive. **Preventive maintenance** works one step before any warning: checks, oiling, adjusting, and new parts for worn ones, so faults are found and fixed before they get out of hand. Each part has its own schedule, and the maker's guide for your car says how often.
+  <Key>Service each part when the maker's guide says, not when it starts to make a noise.</Key>
+</Teach>
 
 <Choice id="pm-what" skills="preventive-maintenance" why="Preventive maintenance is the work that keeps the vehicle in good condition so problems are found and fixed before they get out of hand; it includes repairing and replacing worn-out parts (handbook, p. 57).">
   Wanjiru's car runs fine. Her mechanic says the brake pads are worn thin and should be replaced now. Is that preventive maintenance?

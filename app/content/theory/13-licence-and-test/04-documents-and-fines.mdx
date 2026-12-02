@@ -26,23 +26,11 @@ confirm:
   <Option because="The car stayed with you. Not carrying your licence cost a KSh 1,000 instant fine.">The car is taken to the police yard</Option>
 </Choice>
 
-<Teach id="the-check" title="What a police check is for">
+<Teach id="the-check" title="Carry your licence">
   <SignArt slug="stop-at-control-post" size="stimulus" label="Stop at the police control post" />
-  At a check, the officer needs to know that you may drive this car. Only your **licence or PDL** shows that. So carry it on every drive.
-
-  Small offences have **instant fines**, so they are settled without a day in court. You get a **Notification of Traffic Offence**: admit it and pay, or deny it, and the traffic court named on it decides.
-  <Key>No seat belt: KSh 500.</Key>
-  <Key>Licence not carried, or a learner with no L plates: KSh 1,000.</Key>
-  <Key>A phone in your hand: KSh 2,000. Ignoring a sign: KSh 3,000.</Key>
-  <Key>Speeding: 6 to 10 km/h over KSh 500, 11 to 15 over KSh 3,000, 16 to 20 over KSh 10,000.</Key>
+  At a check, the officer needs to know that you may drive this car. Only your **licence or PDL** shows that: your ID shows who you are, not that you may drive. So carry it on every drive, and produce it when an officer asks. Not carrying it is an offence for every driver. The car itself must be registered and insured.
+  <Key>Carry your licence or PDL, and produce it when asked.</Key>
 </Teach>
-
-<WorkedExample id="waiyaki-check" title="A check on Waiyaki Way, done right">
-  <Step>Before I set off: my licence in my wallet, and the car insured and registered.</Step>
-  <Step>The officer waves me over and asks for my licence. I hand it over: carried, and produced when asked.</Step>
-  <Step>He says I did 58 in a 50 town. That is 8 over, and 6 to 10 over is a KSh 500 instant fine.</Step>
-  <Step>I am sure I was at 50 behind a lorry. So I do not pay: I deny it, and the traffic court on the notice decides.</Step>
-</WorkedExample>
 
 <Choice id="carry-what" hint="Ask what proves you may drive, not just who you are." skills="documents" why="Any person driving a motor vehicle on a road shall carry his driving licence or provisional licence, and produce it to a police officer on demand (Traffic Act, s. 36(1)).">
   Which document must you carry every time you drive?
@@ -50,6 +38,22 @@ confirm:
   <Option because="Your ID shows who you are, not that you may drive. Carry your licence.">Your national ID card, and nothing else</Option>
   <Option because="The law asks for your licence, not the car's logbook, which can stay safe at home.">The car's logbook, to prove it is yours</Option>
 </Choice>
+
+<Choice id="test-produce" skills="documents" why="Any person driving shall carry his driving licence and produce it on demand to a police officer. Failing to is an offence, with a fine of up to KSh 10,000 in the Act (Traffic Act, s. 36) or an instant fine of KSh 1,000 (Minor Offences Rules).">
+  Failing to produce your driving licence when a police officer asks is:
+  <Option correct>An offence for every driver</Option>
+  <Option because="The law asks you to produce it when asked, not within a week.">That is all right, as long as you show it within a week</Option>
+  <Option because="It applies to every driver, not only PSV drivers.">An offence only for PSV drivers</Option>
+  <Option because="An ID is not a licence. Carry your licence.">Not an offence if you have your ID</Option>
+</Choice>
+
+<Teach id="instant-fines" title="The common instant fines">
+  Small offences have **instant fines**: they are settled at the roadside, without a day in court.
+  <Key>No seat belt: KSh 500.</Key>
+  <Key>Licence not carried, or a learner with no L plates: KSh 1,000.</Key>
+  <Key>A phone in your hand: KSh 2,000.</Key>
+  <Key>Ignoring a sign: KSh 3,000.</Key>
+</Teach>
 
 <Sort id="fines" skills="instant-fines" bins={["KSh 500", "KSh 1,000", "KSh 2,000", "KSh 3,000"]} why="Instant fines under the Minor Offences Rules: no seat belt KSh 500; speeding 6 to 10 km/h over KSh 500; no L plates KSh 1,000; licence not carried or produced KSh 1,000; using a phone while driving KSh 2,000; ignoring a traffic sign KSh 3,000; triangles not displayed KSh 3,000 (not carried KSh 2,000; Traffic Act, s. 53(3)); driving on a footpath KSh 5,000 (Traffic Act, s. 45A).">
   What is the instant fine? Sort each offence.
@@ -61,6 +65,13 @@ confirm:
   <Item bin="KSh 500" because="6 to 10 km/h over the limit is KSh 500.">8 km/h over the speed limit</Item>
 </Sort>
 
+<Teach id="speeding-bands" title="Speeding: count how far over">
+  For speeding, take your speed away from the limit. In a town the limit is 50 km/h, sign or no sign. So 64 in town is 14 over.
+  <Key>1 to 5 over: a warning.</Key>
+  <Key>6 to 10 over: KSh 500. 11 to 15 over: KSh 3,000.</Key>
+  <Key>16 to 20 over: KSh 10,000.</Key>
+</Teach>
+
 <Choice id="speeding" skills="instant-fines speed-limits" why="The limit in a town is 50 km/h (Traffic Act, s. 42(3)). Speeding 11 to 15 km/h over the limit: an instant fine of KSh 3,000. 1 to 5 over is a warning, 6 to 10 over KSh 500, and 16 to 20 over KSh 10,000 (Minor Offences Rules).">
   Police clock you at 64 km/h through Ongata Rongai town, where no sign gives another limit. What is the instant fine?
   <Option correct because="The town limit is 50, so you were 14 over: 11 to 15 over is KSh 3,000.">KSh 3,000</Option>
@@ -69,12 +80,24 @@ confirm:
   <Option because="Towns are 50 km/h by law, sign or no sign. You were 14 over.">Nothing: there was no sign</Option>
 </Choice>
 
+<Teach id="pay-or-deny" title="Pay, or deny it">
+  With an instant fine you get a **Notification of Traffic Offence**. It gives you two choices. Admit the offence and pay. Or deny it, and the traffic court named on the notice decides. Ignoring it is not one of the choices.
+  <Key>Admit it and pay, or deny it and go to court.</Key>
+</Teach>
+
 <Choice id="deny" skills="instant-fines" why="Police issue a Notification of Traffic Offence. You either admit the offence and pay, or deny it and go to the traffic court named on it (Minor Offences Rules).">
   You are given a Notification of Traffic Offence, but you believe you did nothing wrong. What can you do?
   <Option correct because="You may deny it and have the court decide.">Deny it, and go to court</Option>
   <Option because="Paying is one choice. Denying it and going to the court named on the notice is the other.">Nothing: you must pay it on the spot, right or wrong</Option>
   <Option because="Ignoring it is not a choice the notice gives you: it names a court for anyone who denies it.">Ignore it: nobody follows up a notification</Option>
 </Choice>
+
+<WorkedExample id="waiyaki-check" title="A check on Waiyaki Way, done right">
+  <Step>Before I set off: my licence in my wallet, and the car insured and registered.</Step>
+  <Step>The officer waves me over and asks for my licence. I hand it over: carried, and produced when asked.</Step>
+  <Step>He says I did 58 in a 50 town. That is 8 over, and 6 to 10 over is a KSh 500 instant fine.</Step>
+  <Step>I am sure I was at 50 behind a lorry. So I do not pay: I deny it, and the traffic court on the notice decides.</Step>
+</WorkedExample>
 
 <Choice id="paperwork" skills="documents" multiple why="Make sure you have the right licence for the car, and that the vehicle is roadworthy, correctly registered and insured (handbook, p. 30).">
   Before you drive, what paperwork should be right? Pick all.
@@ -85,12 +108,4 @@ confirm:
   <Option because="Your ID shows who you are. It is not a licence, and the check asks for a licence for this car.">Your national ID in place of a licence</Option>
 </Choice>
 
-<Choice id="test-produce" skills="documents" why="Any person driving shall carry his driving licence and produce it on demand to a police officer. Failing to is an offence, with a fine of up to KSh 10,000 in the Act (Traffic Act, s. 36) or an instant fine of KSh 1,000 (Minor Offences Rules).">
-  Failing to produce your driving licence when a police officer asks is:
-  <Option correct>An offence for every driver</Option>
-  <Option because="The law asks you to produce it when asked, not within a week.">Fine, as long as you show it within a week</Option>
-  <Option because="It applies to every driver, not only PSV drivers.">An offence only for PSV drivers</Option>
-  <Option because="An ID is not a licence. Carry your licence.">Not an offence if you have your ID</Option>
-</Choice>
-
-Your licence is your proof you may drive, so it rides with you. In the hook, the licence in the other jacket did not count: you were driving without it, and that is a KSh 1,000 instant fine. With any notice, pay it, or deny it and let the court decide. Next: carrying people and goods.
+Your licence is your proof you may drive, so it rides with you. At the start, the licence in the other jacket did not count: you were driving without it, and that is a KSh 1,000 instant fine. With any notice, pay it, or deny it and let the court decide. Next: carrying people and goods.

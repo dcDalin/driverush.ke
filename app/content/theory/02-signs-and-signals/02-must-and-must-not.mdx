@@ -24,20 +24,9 @@ sources:
 <Teach id="red-and-blue" title="Red forbids, blue commands">
   <SignArt slug="no-left-turn" label="Red ring, left turn crossed out" size="stimulus" />
   Every circle is an order, and its colour tells you which kind. A **red ring** marks what is forbidden here: no left turn, no U-turn, no faster than 50. Everything else stays allowed. A **blue circle** shows the one thing you must do: go straight on, pass on the left, keep to at least 30.
-
-  Both bind you the same. They stand where a mistake would be dangerous or block the road, often before you can see why. So both are the law, and breaking either is an offence. Black stripes across a sign mean its order ends there.
   <Key><SignArt slug="no-u-turn" label="Red ring" size="sm" /> Red ring: you must not.</Key>
   <Key><SignArt slug="vehicles-travel-straight" label="Blue circle" size="sm" /> Blue circle: you must.</Key>
-  <Key><SignArt slug="end-of-speed-limit" label="Stripes across" size="sm" /> Black stripes across: the order ends here.</Key>
 </Teach>
-
-<WorkedExample id="watch-circles" title="Two circles on one road">
-  Driving through Nakuru early on a Sunday, the roads empty.
-  <Step>Before a junction I see a circle, so this is an order, not a warning.</Step>
-  <Step>Its rim is red, with a right turn crossed out. Right is forbidden; left and straight on are still open to me.</Step>
-  <Step>Past the junction, a blue circle with an arrow pointing up. Blue tells me what I must do: go straight on.</Step>
-  <Step>Turning would be quicker, and nobody is about. Empty or not, the order stands, so I go straight.</Step>
-</WorkedExample>
 
 <Sort id="must-or-not" skills="mandatory-vs-prohibitory" hint="Look at the colour first: a red ring, or a blue circle?" bins={["Must", "Must not"]} why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
   An order to do, or an order not to? Sort each sign.
@@ -56,14 +45,6 @@ sources:
   <Option because="Blue is an order, not a choice. You pass on the left whether or not anything is coming.">Pass on the left only if traffic is coming</Option>
 </Choice>
 
-<Choice id="foot-path" skills="mandatory-vs-prohibitory regulatory-signs" why="This sign means pedestrians must keep to the track it governs, and all vehicles are forbidden to enter it (Traffic Signs Rules, Sch., M8).">
-  <SignArt slug="compulsory-pedestrian-foot-path" label="Blue circle, an adult and a child walking" size="stimulus" />
-  The road into Rongai is jammed. Beside it runs a path with this sign at its start. May you drive along the path to get past the jam?
-  <Option correct>No: the path is for people on foot only</Option>
-  <Option because="Empty or not, no vehicle may enter it. Someone may step onto it from a gate at any moment.">Yes, slowly, while nobody is walking on it</Option>
-  <Option because="A blue circle is an order, not advice. This one keeps every vehicle off the path.">Yes: a blue sign is only a suggestion</Option>
-</Choice>
-
 <Choice id="road-closed" skills="regulatory-signs mandatory-vs-prohibitory" why="A plain red-ringed circle means the road is closed to all vehicles (Traffic Signs Rules, Sch., P2).">
   <SignArt slug="road-closed" label="A plain red ring" size="stimulus" />
   A white circle with a red ring and nothing inside it. What does it mean?
@@ -72,6 +53,36 @@ sources:
   <Option because="The end of a restriction has black stripes across it. This is a plain red ring.">All limits and orders end here</Option>
 </Choice>
 
+<Teach id="both-the-law" title="Both are the law">
+  A red ring and a blue circle bind you the same. They stand where a mistake would be dangerous or block the road, often before you can see why. So both are the law, even on an empty road, and breaking either one is an offence.
+  <Key>Red or blue, the order stands, even on an empty road.</Key>
+</Teach>
+
+<WorkedExample id="watch-circles" title="Two circles on one road">
+  Driving through Nakuru early on a Sunday, the roads empty.
+  <Step>Before a junction I see a circle, so this is an order, not a warning.</Step>
+  <Step>Its rim is red, with a right turn crossed out. Right is forbidden; left and straight on are still open to me.</Step>
+  <Step>Past the junction, a blue circle with an arrow pointing up. Blue tells me what I must do: go straight on.</Step>
+  <Step>Turning would be quicker, and nobody is about. Empty or not, the order stands, so I go straight.</Step>
+</WorkedExample>
+
+<Choice id="foot-path" skills="mandatory-vs-prohibitory regulatory-signs" why="This sign means pedestrians must keep to the track it governs, and all vehicles are forbidden to enter it (Traffic Signs Rules, Sch., M8).">
+  <SignArt slug="compulsory-pedestrian-foot-path" label="Blue circle, an adult and a child walking" size="stimulus" />
+  The road into Rongai is jammed. Beside it runs a path with this sign at its start. May you drive along the path to get past the jam?
+  <Option correct>No: the path is for people on foot only</Option>
+  <Option because="Empty or not, no vehicle may enter it. Someone may step onto it from a gate at any moment.">Yes, slowly, while nobody is walking on it</Option>
+  <Option because="A blue circle is an order, not advice. This one keeps every vehicle off the path.">Yes: a blue sign is only a suggestion</Option>
+</Choice>
+
+<TrueFalse id="blue-is-advice" skills="mandatory-vs-prohibitory regulatory-signs" answer="false" because="A blue circle is an order to do something. It binds you as much as a red ring does." why="Both red-ringed and blue circular signs are Class A regulatory signs, and failing to comply with one is an offence (Traffic Signs Rules, r. 24).">
+  A blue circle is only advice. The red ones are the real orders.
+</TrueFalse>
+
+<Teach id="order-ends" title="Black stripes: the order ends">
+  An order lasts until a sign ends it. **Black stripes** across a sign mean its order ends there. A 40 with stripes across it means the 40 km/h limit stops here.
+  <Key><SignArt slug="end-of-speed-limit" label="Stripes across" size="sm" /> Black stripes across: the order ends here.</Key>
+</Teach>
+
 <Choice id="end-of-limit" skills="regulatory-signs" why="A sign with black stripes across it marks the end of a speed limit or other restriction (Traffic Signs Rules, Sch., P30; handbook, p. 73). The general limit for the road applies again.">
   <SignArt slug="end-of-speed-limit" label="A 40 with black stripes across it" size="stimulus" />
   You pass this sign leaving a town. What does it tell you?
@@ -79,9 +90,5 @@ sources:
   <Option because="A limit that starts is a red ring with the number. Stripes across mean it ends.">A 40 km/h limit starts here</Option>
   <Option because="The stripes cancel the 40, not every rule of the road. The general limits still apply.">No speed limit at all from here</Option>
 </Choice>
-
-<TrueFalse id="blue-is-advice" skills="mandatory-vs-prohibitory regulatory-signs" answer="false" because="A blue circle is an order to do something. It binds you as much as a red ring does." why="Both red-ringed and blue circular signs are Class A regulatory signs, and failing to comply with one is an offence (Traffic Signs Rules, r. 24).">
-  A blue circle is only advice. The red ones are the real orders.
-</TrueFalse>
 
 At the start, the red ring with 50 set the fastest you may go, and the blue circle with 30 the slowest. Red forbids, blue commands, and both are the law. Next: the triangles, and what to do the moment you see one.

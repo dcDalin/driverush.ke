@@ -49,7 +49,15 @@ export const MIN_ACTION_BLOCKS = 4;
  * question, and asks no more than this many scored questions.
  */
 export const MAX_SCORED_BLOCKS = 6;
-export const MAX_TEACH_WORDS = 150;
+export const MAX_TEACH_WORDS = 90;
+/**
+ * Teaching comes in short cards, each followed by a question on it (owner,
+ * 2026-12-02: "split them"): at least this many cards, never two in a row,
+ * and no more than `MAX_SCORED_RUN` scored questions without teaching
+ * between them.
+ */
+export const MIN_TEACH_CARDS = 2;
+export const MAX_SCORED_RUN = 3;
 export const MIN_ROAD_TEST_QUESTIONS = 12;
 
 /** Where `<MirrorView at>` may put the boda (`custom/mirror-view.tsx`). */
@@ -252,20 +260,35 @@ export function checkLessonSource(
   let previous = "";
   let actions = 0;
   let taught = false;
+  let cards = 0;
+  let run = 0;
+  let longest = 0;
   let scored = 0;
   let hinted = 0;
   shaped.blocks.forEach((block, i) => {
     const element = shaped.elements[i];
     if (block.type === "Teach") {
+      if (previous === "Teach") {
+        say(
+          `${block.id}: two cards in a row; ask about the first before the next`,
+        );
+      }
+      cards += 1;
       taught = true;
       const words = textOf(element).split(/\s+/).filter(Boolean).length;
       if (words > MAX_TEACH_WORDS) {
         say(
-          `${block.id} is ${words} words; keep teaching to ${MAX_TEACH_WORDS} (split the idea, or show it)`,
+          `${block.id} is ${words} words; keep a card to ${MAX_TEACH_WORDS} (split it into two cards with a question between)`,
         );
       }
     }
     // A self-rated card (`ExaminerAsks`) is practice, not a question.
+    if (block.scored && !isSelfRated(block.type)) {
+      run += 1;
+      longest = Math.max(longest, run);
+    } else if (block.type !== "Read") {
+      run = 0;
+    }
     if (block.scored && !isSelfRated(block.type)) {
       scored += 1;
       if (!taught) {
@@ -275,6 +298,8 @@ export function checkLessonSource(
       }
       if (element && typeof attrValue(element, "hint") === "string") {
         hinted += 1;
+      } else if (scored === 1) {
+        say(`${block.id}: the first question after the teaching has a hint`);
       }
     }
     if (block.type === "Read") {
@@ -299,6 +324,15 @@ export function checkLessonSource(
   }
   if (!shaped.blocks.some((b) => b.type === "Teach")) {
     say("has no <Teach>: a lesson explains its idea before it asks");
+  } else if (cards < MIN_TEACH_CARDS) {
+    say(
+      `has ${cards} teaching card; split it into ${MIN_TEACH_CARDS} or more short cards, each followed by a question`,
+    );
+  }
+  if (longest > MAX_SCORED_RUN) {
+    say(
+      `asks ${longest} scored questions in a row; put a card (or a worked example) between them, at most ${MAX_SCORED_RUN} in a row`,
+    );
   }
   if (!shaped.blocks.some((b) => b.type === "WorkedExample")) {
     say("has no <WorkedExample>: show a good driver at it before the practice");

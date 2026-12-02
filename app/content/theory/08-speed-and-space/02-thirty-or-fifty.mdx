@@ -1,6 +1,6 @@
 ---
 objective: See why a few km/h more in town turns a stop into a crash, and slow down where people are about.
-idea: Braking road grows with the square of your speed, so 50 needs more than twice the road of 30. Where people are, slow down.
+idea: Twice as fast needs four times the braking road, so 50 needs more than twice the road of 30. Where people are, slow down.
 minutes: 5
 sources:
   - handbook: 10
@@ -23,36 +23,30 @@ confirm:
 </Choice>
 
 <Teach id="square" title="A little more speed, a lot more road">
-  <SignArt slug="children-crossing-ahead" size="stimulus" />
-  Every stop takes two lots of road. While you see the child and move your foot, the car runs on at full speed: that part grows **in step** with speed, so 50 covers almost twice the road of 30.
-
-  Then the brakes have to soak up the car's movement, and that grows with the **square** of the speed. Twice as fast takes four times the braking road. So from 50 the whole stop is **more than twice** as long as from 30. Where the stop runs out, the speed you still have is what hits the person.
-  <Key>Thinking road grows with speed; braking road grows with speed times speed.</Key>
-  <Key>From 50, a stop needs more than twice the road it needs from 30.</Key>
-  <Key>50 is the most allowed in town. Where people are, drive well under it.</Key>
+  Every stop takes two lots of road. First, while you see the child and move your foot, the car runs on at full speed. Twice as fast, twice that road. Then the brakes slow the car down. Twice as fast, **four times** the braking road. So from 50, the whole stop needs **more than twice** the road it needs from 30.
+  <Key>Twice as fast: twice the thinking road, four times the braking road.</Key>
 </Teach>
-
-<WorkedExample id="watch-school" title="Past a school at home time" scene="wn-school-run" outcome="slow">
-  <Step at={0.6}>A school at home time, cars parked all along my side. I am already down to 30.</Step>
-  <Step at={1.4}>A child could step out between those cars, and I would see them late. At 30 my stop is short.</Step>
-  <Step at={2.2}>There: a child steps out. My foot is already over the brake, so I stop at once.</Step>
-  <Step at={3.2}>I stop with room to spare. At 50 the same stop would have needed more than twice the road.</Step>
-</WorkedExample>
 
 <StoppingDistanceLab id="explore" mode="explore" hazardAt={15}>
   Something stops 15 m ahead. Brake from 30, then from 50, then from one more speed of your choice, and see where each stop ends.
 </StoppingDistanceLab>
 
-<Choice id="grew-most" hint="Think about which part grows with speed times speed." skills="stopping-distance speed-and-pedestrians" why="Thinking distance grows with speed, and as speed increases so does the braking distance (handbook, p. 44). The handbook's chart shows the braking part growing far faster than the thinking part: 6 m and 6 m at the lowest speed, 15 m and 38 m at a higher one.">
+<Choice id="grew-most" hint="Twice as fast: which part needs four times the road?" skills="stopping-distance speed-and-pedestrians" why="Thinking distance grows with speed, and as speed increases so does the braking distance (handbook, p. 44). The handbook's chart shows the braking part growing far faster than the thinking part: 6 m and 6 m at the lowest speed, 15 m and 38 m at a higher one.">
   From 30 to 50, which part of the stop grew the most?
   <Option correct because="The red part, the brakes' road, grows much faster than the speed.">The red part, while the brakes work</Option>
   <Option because="The grey part grew too, but only as fast as the speed. The red part grew far more.">The grey part, while you react</Option>
   <Option because="Both grew, but not by the same amount: braking grew far more.">Both grew by the same amount</Option>
 </Choice>
 
-<StoppingDistanceLab id="wet-15" skills="speed-and-pedestrians stopping-distance" mode="challenge" hazardAt={15} why="On a wet road the braking distance is longer (handbook, p. 44), so close to people you need a low speed to stop in the space you have. People on foot are at great risk from speeding (p. 43).">
-  It is raining on a busy estate road. A matatu stops 15 m ahead: it could as easily be a child. Pick a speed you could stop from, then brake.
-</StoppingDistanceLab>
+<TrueFalse id="little-longer" skills="speed-and-pedestrians stopping-distance" answer="false" because="Both parts of the stop grow with speed, and braking grows fastest. The stop from 50 is far longer than the stop from 30." why="Thinking distance grows with speed, and as speed increases, so does the braking distance (handbook, p. 44).">
+  Driving at 50 instead of 30 makes your stopping distance only a little longer.
+</TrueFalse>
+
+<Teach id="where-people-are" title="Where people are, slow down">
+  <SignArt slug="children-crossing-ahead" size="stimulus" />
+  If your stop runs out of road, the speed you still have is what hits the person. 50 is the most allowed in town, not a safe speed everywhere. At a school gate, a market or a matatu stage, people step out without looking. There, drive well under 50, so your stop is short.
+  <Key>50 is the most in town. Where people are, drive well under it.</Key>
+</Teach>
 
 <Sort id="slow-where" skills="speed-and-pedestrians" bins={["Well below 50", "Up to 50, if clear"]} why="Your speed should depend on the legal limit and on the road conditions; people on foot are at great risk (handbook, p. 43). Give special attention to children (p. 14). 50 km/h is the most allowed in a town (Traffic Act, s. 42(3)).">
   Each place is in town, where the limit is 50. How fast?
@@ -62,13 +56,20 @@ confirm:
   <Item bin="Up to 50, if clear" because="Wide, clear and quiet: the limit may suit it, if nothing changes.">A wide town road with clear pavements and light traffic</Item>
 </Sort>
 
-<TrueFalse id="little-longer" skills="speed-and-pedestrians stopping-distance" answer="false" because="Both parts of the stop grow with speed, and braking grows fastest. The stop from 50 is far longer than the stop from 30." why="Thinking distance grows with speed, and as speed increases, so does the braking distance (handbook, p. 44).">
-  Driving at 50 instead of 30 makes your stopping distance only a little longer.
-</TrueFalse>
-
 <HazardTap id="tap-ball" scene="ball-between-cars" skills="predict-hazards speed-and-pedestrians" why="A ball in the road warns that a child may follow it. Slow down as soon as you see the clue (handbook, p. 14); the slower you are, the shorter your stop (p. 44).">
   A residential street at 30, cars parked along it. Tap the moment you would start to slow down.
 </HazardTap>
+
+<WorkedExample id="watch-school" title="Past a school at home time" scene="wn-school-run" outcome="slow">
+  <Step at={0.6}>A school at home time, cars parked all along my side. I am already down to 30.</Step>
+  <Step at={1.4}>A child could step out between those cars, and I would see them late. At 30 my stop is short.</Step>
+  <Step at={2.2}>There: a child steps out. My foot is already over the brake, so I stop at once.</Step>
+  <Step at={3.2}>I stop with room to spare. At 50 the same stop would have needed more than twice the road.</Step>
+</WorkedExample>
+
+<StoppingDistanceLab id="wet-15" skills="speed-and-pedestrians stopping-distance" mode="challenge" hazardAt={15} why="On a wet road the braking distance is longer (handbook, p. 44), so close to people you need a low speed to stop in the space you have. People on foot are at great risk from speeding (p. 43).">
+  It is raining on a busy estate road. A matatu stops 15 m ahead: it could as easily be a child. Pick a speed you could stop from, then brake.
+</StoppingDistanceLab>
 
 <PredictScene id="stage" scene="matatu-stage" skills="speed-and-pedestrians pedestrians" why="People getting off a matatu often cross in front of it, where you cannot see them. Slow down as you pass (handbook, pp. 14, 43).">
   A matatu has stopped at a stage on your side and its passengers have got off. You are doing 40. What do you do?
@@ -76,4 +77,4 @@ confirm:
   <Option outcome="pass" because="He stepped out from in front of the matatu, and at 40 you had no room to stop.">Pass it at 40: you are under the limit</Option>
 </PredictScene>
 
-The child 15 m ahead in Kayole: in the lab, from 30 you stop short of her; from 50 you reach her still doing about 40. Braking road grows with the square of your speed, so a few km/h cost a lot of road. Next: the two parts of every stop.
+The child 15 m ahead in Kayole: in the lab, from 30 you stop short of her; from 50 you reach her still doing about 40. Twice as fast needs four times the braking road, so a few km/h cost a lot of road. Next: the two parts of every stop.

@@ -25,13 +25,56 @@ confirm:
 </PredictScene>
 
 <Teach id="find-it-first" title="Find it in the compound, not on the road">
-  From the driver's seat you cannot see your own tyres, your brake lights or the spare in the boot. A fault there stays hidden until the road finds it: a worn tyre in the first shower, a dead brake light when you stop in front of a matatu. A walk round the car shows what the seat hides, while a fix still costs minutes.
-
-  Walk round before every trip, and again at the end, so the repairs it needs are planned before the next one. Go round in the same order each time, and nothing gets missed.
+  From the driver's seat you cannot see your tyres, your brake lights or the spare in the boot. A fault there stays hidden until the road finds it. So walk round the car before every trip, in the same order each time, and again at the end. Start with the tyres. Too much air is as harmful as too little: both make the car unstable.
   <Key>Tyres: tread, pressure, no stones in the tread, wheels fastened, a good spare.</Key>
-  <Key>Lights you can't see from the seat: ask someone to watch the brake and reverse lights.</Key>
+</Teach>
+
+<Choice id="tyre-checks" hint="Ask of each one: does it find a tyre problem in the compound, before the road does?" skills="exterior-checks" multiple why="Check the tread, the pressure, that there are no stones in the tread and the wheels are securely fastened, and that you have a good spare. Under- and over-inflated tyres are both harmful (handbook, p. 28).">
+  Which of these belong in your tyre check before a trip? Pick all that do.
+  <Option correct because="Good tread is what grips the road when you brake and turn.">The tread is in good condition</Option>
+  <Option correct because="Pressure too low or too high makes the car unstable.">The pressure is right</Option>
+  <Option correct because="A small stone in the tread can cause trouble later.">No stones are wedged in the tread</Option>
+  <Option because="Too much air is as harmful as too little: both make the car unstable. Pump them to the right pressure.">Pumped hard, well above normal, so they last the trip</Option>
+  <Option because="A spare left at home strands you at the first puncture. A spare in good condition is part of the check.">The spare is left at home to save weight</Option>
+</Choice>
+
+<TrueFalse id="over-inflated" skills="exterior-checks" answer="false" because="Too much air is as harmful as too little. Both make the car less stable." why="Underinflated and overinflated tyres are both harmful (handbook, p. 28); pressure too high or too low makes the vehicle unstable (handbook, p. 18).">
+  A tyre with too much air is safer than one with too little.
+</TrueFalse>
+
+<Teach id="lights-need-a-helper" title="Lights need a helper">
+  You can't see your own brake lights or reverse lights from the seat, and the reverse lights come on only when you select reverse. So ask someone to stand behind the car and watch while you press the brake and select reverse. A dead brake light gives the driver behind no warning that you are stopping.
+  <Key>Ask someone to watch the brake and reverse lights.</Key>
+</Teach>
+
+<Choice id="reverse-lights" skills="exterior-checks" why="Ask for help checking the reverse lights, since they only come on when the vehicle is reversing (handbook, p. 29).">
+  You want to check that the reverse lights work. What works best?
+  <Option correct because="They come on only in reverse, so someone has to watch from behind.">Ask someone to watch from behind</Option>
+  <Option because="The reverse lights come on only when you select reverse, not with the headlights.">Switch on the headlights and walk round to look at the back</Option>
+  <Option because="Hazard lights are the indicators flashing together. They tell you nothing about the reverse lights.">Put the hazard lights on, then look at the back of the car</Option>
+</Choice>
+
+<Teach id="kit-and-papers" title="Glass, belts, kit and papers">
+  Then the rest of the outside: the mirrors, the wipers on every setting with washer fluid, the windows, the body and the belts. Last come the emergency kit and the paperwork. The kit is the reflector triangle, the fire extinguisher, the first aid kit, tools and the spare. The paperwork is your licence and the car's registration and insurance.
   <Key>Mirrors, wipers, windows, body and belts; then the emergency kit and the paperwork.</Key>
 </Teach>
+
+<Sort id="kit-or-papers" skills="exterior-checks" bins={["Emergency equipment", "Paperwork"]} why="Emergency equipment: the reflector triangle, fire extinguisher, first aid kit, tools, spare tyre and survival gear. Paperwork: a licence for the car, and its registration and insurance (handbook, pp. 29 to 30).">
+  Emergency equipment or paperwork? Sort each one.
+  <Item bin="Emergency equipment" because="The reflector triangle warns traffic if you stop on the road.">Reflector triangle</Item>
+  <Item bin="Emergency equipment" because="A small fire put out early stays small.">Fire extinguisher</Item>
+  <Item bin="Emergency equipment" because="The first aid kit is part of the emergency kit.">First aid kit</Item>
+  <Item bin="Paperwork" because="You need a licence that lets you drive this car.">Your driving licence</Item>
+  <Item bin="Paperwork" because="The car must be insured before it goes on the road.">Insurance</Item>
+</Sort>
+
+<Choice id="test-exterior" skills="exterior-checks" why="The exterior inspection covers tyres, reflectors and lights, mirrors, windshield wipers, windows, the body, cleanliness, safety belts, emergency equipment and paperwork. Oil, brakes and gears are interior checks (handbook, pp. 28, 30).">
+  Which of these is part of the exterior inspection of a vehicle?
+  <Option correct>The safety belts</Option>
+  <Option because="The oil level is an inside check, to see the car is mechanically sound.">The engine oil level</Option>
+  <Option because="You test the brakes from the seat, with the engine on: an inside check.">The brakes</Option>
+  <Option because="Selecting every gear is done from the seat: an inside check.">The gears</Option>
+</Choice>
 
 <WorkedExample id="walk-round" title="A walk round the Probox">
   Before a trip to Machakos, a careful driver goes round the car once, in order.
@@ -50,42 +93,5 @@ confirm:
   <Item bin="Ready to go" because="Clean, set mirrors are what you want before you move off.">The mirrors are clean and set</Item>
   <Item bin="Ready to go" because="Belts whose clasps click and hold are ready to do their job.">Every belt clicks in and holds</Item>
 </Sort>
-
-<Choice id="tyre-checks" skills="exterior-checks" multiple why="Check the tread, the pressure, that there are no stones in the tread and the wheels are securely fastened, and that you have a good spare. Under- and over-inflated tyres are both harmful (handbook, p. 28).">
-  Which of these belong in your tyre check before a trip? Pick all that do.
-  <Option correct because="Good tread is what grips the road when you brake and turn.">The tread is in good condition</Option>
-  <Option correct because="Pressure too low or too high makes the car unstable.">The pressure is right</Option>
-  <Option correct because="A small stone in the tread can cause trouble later.">No stones are wedged in the tread</Option>
-  <Option because="Too much air is as harmful as too little: both make the car unstable. Pump them to the right pressure.">Pumped hard, well above normal, so they last the trip</Option>
-  <Option because="A spare left at home strands you at the first puncture. A spare in good condition is part of the check.">The spare is left at home to save weight</Option>
-</Choice>
-
-<TrueFalse id="over-inflated" skills="exterior-checks" answer="false" because="Too much air is as harmful as too little. Both make the car less stable." why="Underinflated and overinflated tyres are both harmful (handbook, p. 28); pressure too high or too low makes the vehicle unstable (handbook, p. 18).">
-  A tyre with too much air is safer than one with too little.
-</TrueFalse>
-
-<Choice id="reverse-lights" skills="exterior-checks" why="Ask for help checking the reverse lights, since they only come on when the vehicle is reversing (handbook, p. 29).">
-  You want to check that the reverse lights work. What works best?
-  <Option correct because="They come on only in reverse, so someone has to watch from behind.">Ask someone to watch from behind</Option>
-  <Option because="The reverse lights come on only when you select reverse, not with the headlights.">Switch on the headlights and walk round to look at the back</Option>
-  <Option because="Hazard lights are the indicators flashing together. They tell you nothing about the reverse lights.">Put the hazard lights on, then look at the back of the car</Option>
-</Choice>
-
-<Sort id="kit-or-papers" skills="exterior-checks" bins={["Emergency equipment", "Paperwork"]} why="Emergency equipment: the reflector triangle, fire extinguisher, first aid kit, tools, spare tyre and survival gear. Paperwork: a licence for the car, and its registration and insurance (handbook, pp. 29 to 30).">
-  Emergency equipment or paperwork? Sort each one.
-  <Item bin="Emergency equipment" because="The reflector triangle warns traffic if you stop on the road.">Reflector triangle</Item>
-  <Item bin="Emergency equipment" because="A small fire put out early stays small.">Fire extinguisher</Item>
-  <Item bin="Emergency equipment" because="The first aid kit is part of the emergency kit.">First aid kit</Item>
-  <Item bin="Paperwork" because="You need a licence that lets you drive this car.">Your driving licence</Item>
-  <Item bin="Paperwork" because="The car must be insured before it goes on the road.">Insurance</Item>
-</Sort>
-
-<Choice id="test-exterior" skills="exterior-checks" why="The exterior inspection covers tyres, reflectors and lights, mirrors, windshield wipers, windows, the body, cleanliness, safety belts, emergency equipment and paperwork. Oil, brakes and gears are interior checks (handbook, pp. 28, 30).">
-  Which of these is part of the exterior inspection of a vehicle?
-  <Option correct>The safety belts</Option>
-  <Option because="The oil level is an inside check, to see the car is mechanically sound.">The engine oil level</Option>
-  <Option because="You test the brakes from the seat, with the engine on: an inside check.">The brakes</Option>
-  <Option because="Selecting every gear is done from the seat: an inside check.">The gears</Option>
-</Choice>
 
 The matatu stopped a hand's width from your bumper because your brake lights were dead, and nobody can see their own brake lights from the seat. A walk-around, with someone watching the back, finds that in the compound. Walk round before every trip, and again when you get back. Next: the checks from the seat.

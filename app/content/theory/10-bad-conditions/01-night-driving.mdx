@@ -20,24 +20,13 @@ sources:
 </PredictScene>
 
 <Teach id="inside-your-lights" title="Drive inside your lights">
-  At night you see only the road your headlights show. Dipped beam lights perhaps 40 m of it. The faster you go, the more road you need to think and then brake, and at some speed that is more than your lights show. Then anything waiting just past them is hit before you can stop. That is **overdriving your lights**.
-
-  Full beam shows more road, but it blinds the driver it shines at, and a blinded driver sees nobody. So dip for others. When their lights dazzle you, you are driving blind: ease off, and look to the left of the glare.
+  At night you see only the road your headlights show. Dipped beam shows about 40 m of it. The faster you go, the more road you need to think and then to brake. At some speed, that is more than your lights show. Then you hit anything just past them before you can stop. That is **overdriving your lights**.
   <Key>Drive slowly enough to stop inside the road your lights show.</Key>
-  <Key>Dip within 150 m of a car coming at you, and within 60 m of one you follow.</Key>
-  <Key>Dazzled? Ease off, and look to the left of the lights.</Key>
 </Teach>
 
 <HeadlightReach id="beam-lab" mode="explore">
   Drag the speed and switch the beam. When do you need more road to stop than your lights show?
 </HeadlightReach>
-
-<WorkedExample id="watch-glare" title="Meeting bright lights on an unlit road" scene="bad-night-walker" outcome="slow">
-  <Step at={0.4}>An unlit road, 50 km/h on dipped beam. A car is coming, and my lights show only a short stretch of my side.</Step>
-  <Step at={1.3}>Its lights fill my windscreen and I can't see past them. I'm driving blind, so I ease off and brake, and look to the left of the glare, along my edge.</Step>
-  <Step at={2.5}>Slower now, my lights catch a man in dark clothes turning off the verge into the road.</Step>
-  <Step at={4.2}>I've stopped well short of him. At 50, I'd have passed him a hand's width away without ever seeing him.</Step>
-</WorkedExample>
 
 <Choice id="see-40" hint="Compare the road your lights show with the road you need to stop." skills="stopping-distance night-driving" why="Stopping distance is thinking distance plus braking distance (handbook, p. 44). Do not go so fast that your stopping distance is farther than you can see with your headlights (handbook, p. 52).">
   Your dipped lights show about 40 m of road. At your speed, thinking plus braking takes 53 m. Something lies in the road 45 m ahead, just past your lights. What happens?
@@ -45,6 +34,11 @@ sources:
   <Option because="Braking does not start when it comes into your lights: you lose the thinking distance first, then need the braking distance.">You stop with a few metres to spare</Option>
   <Option because="Night does not change how far a car needs to stop. It only changes how much of that road you can see.">You stop sooner than by day, as the road is cooler</Option>
 </Choice>
+
+<Teach id="dip-for-others" title="Dip for others">
+  Full beam shows more road, but it blinds the driver it shines at. A blinded driver sees nobody. So dip your lights for a car coming towards you. Dip for a car you follow too: your lights fill its mirrors. On a rural road, dip at bends and at the top of a hill, where you meet a driver with no warning.
+  <Key>Dip within 150 m of a car coming at you, and within 60 m of one you follow.</Key>
+</Teach>
 
 <Sort id="dip-or-full" skills="dazzle night-driving" bins={["Low beam", "Full beam"]} why="Use low beam within 150 m of an oncoming vehicle or within 60 m of one you follow. In rural areas, dip at curves and hilltops; if you can't see any headlights, switch to full beam (handbook, p. 52).">
   Low beam or full beam? Sort each one.
@@ -55,12 +49,24 @@ sources:
   <Item bin="Low beam" because="Round a bend, a driver meets your full beam with no warning. Dip at curves.">A bend on a rural road at night</Item>
 </Sort>
 
+<Teach id="dazzled-card" title="When lights dazzle you">
+  When oncoming lights dazzle you, you cannot see past them. For those seconds you are driving blind. So ease off, and look to the left of the glare, along your own edge of the road. Things the lights hide, like a person in dark clothes, are there all the same.
+  <Key>Dazzled? Ease off, and look to the left of the lights.</Key>
+</Teach>
+
 <Choice id="dazzled" skills="dazzle" why="When meeting oncoming vehicles with bright headlights at night, look up and beyond and slightly to the left of the oncoming lights (handbook, p. 52).">
   On a dark stretch near Athi River, oncoming headlights blind you. What do you do?
   <Option correct because="Ease off, and keep your eyes on your own side of the road, away from the glare.">Slow down and look to the left of the lights</Option>
   <Option because="Two blinded drivers are worse than one: now neither of you can see the road. Dip, slow down and look left.">Flash your full beam back at him so that he dips his lights</Option>
   <Option because="The centre line runs right beside his lights, so you stare into the glare. Look to the left of them, along your side.">Fix your eyes on the centre line to keep the car straight</Option>
 </Choice>
+
+<WorkedExample id="watch-glare" title="Meeting bright lights on an unlit road" scene="bad-night-walker" outcome="slow">
+  <Step at={0.4}>An unlit road, 50 km/h on dipped beam. A car is coming, and my lights show only a short stretch of my side.</Step>
+  <Step at={1.3}>Its lights fill my windscreen and I can't see past them. I'm driving blind, so I ease off and brake, and look to the left of the glare, along my edge.</Step>
+  <Step at={2.5}>Slower now, my lights catch a man in dark clothes turning off the verge into the road.</Step>
+  <Step at={4.2}>I've stopped well short of him. At 50, I'd have passed him a hand's width away without ever seeing him.</Step>
+</WorkedExample>
 
 <TrueFalse id="reflective" skills="night-driving" answer="false" because="The studs and signs shine back from far away, but the road between them stays dark. You see less than it seems." why="Reflective roads can mislead you to believe that you can see further than you really can. Slow down at night, especially on unlit roads (handbook, p. 52).">
   On a road with bright reflective signs and studs, you can see further, so you can drive faster at night.

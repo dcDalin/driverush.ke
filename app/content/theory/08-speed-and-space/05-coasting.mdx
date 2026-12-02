@@ -20,22 +20,11 @@ confirm:
   <Option because="On the hill it rolled faster than you planned. At the junction you needed power to get out of the way, and had none.">Nothing much: the car rolls gently anyway</Option>
 </Choice>
 
-<Teach id="in-gear" title="Keep the engine joined to the wheels">
-  <SignArt slug="steep-descent-ahead" size="stimulus" />
-  **Coasting** is rolling with the clutch down or in neutral: nothing joins the engine to the wheels. The engine still idles, so it burns fuel and saves none. Downhill nothing holds the car back, so it gathers speed and needs more road to stop. You cannot accelerate out of trouble, and the brakes do all the work, and wear.
-
-  In gear, foot off the accelerator, the engine holds the car back for you. The footbrake works all four wheels, and as you brake the car's weight moves forward, so the **front brakes** do most of the work. The **handbrake** works only the **two rear** wheels.
-  <Key>Coasting: less control, more brake wear, no fuel saved.</Key>
-  <Key>Stay in gear; downhill, choose a low gear and brake early.</Key>
+<Teach id="in-gear" title="What coasting is">
+  **Coasting** is rolling with the clutch held down, or in neutral. Then nothing joins the engine to the wheels. Many drivers do it to save fuel, but it saves none: the engine still idles, and idling burns fuel. Pressing the clutch just as the car comes to rest is not coasting. That is part of stopping, so the engine does not stall.
+  <Key>Coasting saves no fuel.</Key>
   <Key>Press the clutch only as the car comes to rest.</Key>
 </Teach>
-
-<WorkedExample id="watch-hill" title="Down the hill into Limuru, in gear">
-  <Step>A long hill down to a junction. Before the steep part, I change down to a lower gear and lift off the accelerator. The engine now holds the car back.</Step>
-  <Step>The car still gathers a little speed, so I brake gently and early, well before the junction.</Step>
-  <Step>A boda boda pulls out near the bottom. In gear, I can brake or pull away: I am not just rolling.</Step>
-  <Step>Only as the car comes to rest at the junction do I press the clutch, so the engine does not stall.</Step>
-</WorkedExample>
 
 <TrueFalse id="fuel" hint="Is the engine still running while you roll?" skills="coasting" answer="false" because="With the engine idling it still burns fuel, so coasting saves none. And you give up the engine's help." why="Coasting gives no fuel saving: the engine still uses fuel to idle (handbook, p. 45).">
   Rolling with the clutch down, or in neutral, saves fuel.
@@ -48,6 +37,13 @@ confirm:
   <Item bin="Not coasting" because="Pressing the clutch just as the car stops keeps the engine from stalling. That is stopping.">Clutch down just as the car comes to rest</Item>
   <Item bin="Not coasting" because="In gear, the engine is joined to the wheels and holds the car back.">In a low gear, foot off the accelerator, going downhill</Item>
 </Sort>
+
+<Teach id="no-control" title="Coasting costs you control">
+  <SignArt slug="steep-descent-ahead" size="stimulus" />
+  Downhill, with nothing holding the car back, it gathers speed and needs more road to stop. You cannot accelerate out of trouble, and the brakes do all the work, so they wear faster. In gear, with your foot off the accelerator, the engine holds the car back for you.
+  <Key>Coasting: less control, more brake wear.</Key>
+  <Key>Stay in gear; downhill, choose a low gear and brake early.</Key>
+</Teach>
 
 <StoppingDistanceLab id="faster" mode="explore" hazardAt={60}>
   Coasting downhill, the car gathers speed with nothing holding it back. A matatu waits 60 m ahead. Brake from 50, then from 70, then from one more speed of your choice, and compare.
@@ -68,6 +64,19 @@ confirm:
   <Option because="The steering lock comes with the key, not the clutch. You can still steer while coasting.">The steering wheel locks</Option>
   <Option because="The gearbox does not jam in neutral. The risks are control and the brakes.">The gearbox can jam in neutral</Option>
 </Choice>
+
+<WorkedExample id="watch-hill" title="Down the hill into Limuru, in gear">
+  <Step>A long hill down to a junction. Before the steep part, I change down to a lower gear and lift off the accelerator. The engine now holds the car back.</Step>
+  <Step>The car still gathers a little speed, so I brake gently and early, well before the junction.</Step>
+  <Step>A boda boda pulls out near the bottom. In gear, I can brake or pull away: I am not just rolling.</Step>
+  <Step>Only as the car comes to rest at the junction do I press the clutch, so the engine does not stall.</Step>
+</WorkedExample>
+
+<Teach id="which-brakes" title="Which brakes do the work">
+  The footbrake works all four wheels. As you brake, the car's weight moves forward and presses the front tyres down, so the **front brakes** do most of the work. The **handbrake** works only the **two rear** wheels.
+  <Key>Braking: the front brakes do most of the work.</Key>
+  <Key>The handbrake: the two rear wheels only.</Key>
+</Teach>
 
 <Choice id="front-work" skills="brakes" why="When you brake, the weight of the car shifts forward, so the front brakes do more of the work (handbook, p. 45).">
   When you brake, the weight of the car moves forward. Which brakes then matter most?

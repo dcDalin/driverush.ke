@@ -19,11 +19,44 @@ confirm:
 </Choice>
 
 <Teach id="time-gap" title="A gap is time, not metres">
-  Your stop grows with your speed, so a gap in metres or car lengths that is fine at 40 is far too short at 100. A gap in **seconds** grows by itself: four seconds is about 55 m at 50, and about 110 m at 100.
+  The faster you go, the more road you need to stop. So a gap in metres or car lengths that is fine at 40 is far too short at 100. A gap in **seconds** grows by itself as your speed grows. Four seconds is about 55 m at 50 km/h, and about 110 m at 100.
+  <Key>Keep your gap in seconds: it grows with your speed.</Key>
+</Teach>
 
-  To count it, pick a **landmark** ahead, such as a sign or a bridge. When the back of the vehicle in front passes it, count *one thousand and one* up to *one thousand and four*. Reach the landmark before you finish? You are too close: ease off and drop back. In rain or fog the stop is longer, so four seconds is the **least**.
+<Choice id="faster-count" hint="The metres stay the same. How long does it take you to cross them now?" skills="four-second-rule" why="The rule counts seconds, so the gap it gives grows with your speed. It needs to: as the vehicle's speed increases, so does the braking distance (handbook, pp. 43-44).">
+  At 80 km/h, staying 89 m behind a lorry gives you a four-second count. You speed up to 100 and stay 89 m back. What happens to your count?
+  <Option correct because="Faster, you cover the same road in less time. To count four again you have to drop back.">It gets shorter</Option>
+  <Option because="The road is the same, but you cross it faster, so you reach the post sooner.">It stays at four</Option>
+  <Option because="Faster means you reach the post sooner, not later.">It gets longer</Option>
+</Choice>
+
+<Teach id="count-it" title="Count it from a landmark">
+  To count your gap, pick a **landmark** ahead, such as a sign or a bridge. When the back of the vehicle in front passes it, count *one thousand and one* up to *one thousand and four*. If you reach the landmark before you finish, you are too close: ease off and drop back.
   <Key>Count from a landmark: one thousand and one to one thousand and four.</Key>
   <Key>Reach the landmark first, and you are too close: drop back.</Key>
+</Teach>
+
+<FollowingGapLab id="count" mode="explore">
+  Set how far back you are, then press **Count**. Start counting when the post passes the back of the lorry, and stop when it reaches the front of your car.
+</FollowingGapLab>
+
+<Order id="steps" skills="four-second-rule" why="When the vehicle in front passes a landmark such as a sign or a bridge, count one thousand and one to one thousand and four. If you pass the landmark before you finish counting, you are too close and should increase your distance (handbook, p. 43).">
+  Put the 4-second rule in order.
+  <Step because="First you need something that does not move: a sign, a bridge, a post.">Pick a landmark ahead</Step>
+  <Step because="The count starts when the vehicle in front passes the landmark.">Wait for the vehicle in front to pass it</Step>
+  <Step because="Count only once the vehicle in front has passed the landmark.">Count: one thousand and one, up to one thousand and four</Step>
+  <Step because="Dropping back is what you do last, if you passed the landmark too soon.">If you pass it before you finish counting, drop back</Step>
+</Order>
+
+<Choice id="cut-in" skills="four-second-rule" why="If you pass the landmark before you finish counting, you are too close and should increase your distance from the vehicle in front (handbook, p. 43). That holds however the gap got small.">
+  A car cuts into the gap you left. What do you do?
+  <Option correct>Ease off and make the gap again</Option>
+  <Option because="Closing up takes away the road you need to stop. The gap is for you, not for them.">Hoot, and close up so nobody else can</Option>
+  <Option because="The space in front of you is now too small, whoever caused it. Make it four again.">Stay as you are: you left the gap first</Option>
+</Choice>
+
+<Teach id="rain-or-fog" title="Never less in rain or fog">
+  Keep about four seconds behind the vehicle in front. In rain or fog, four seconds is the **least**: never less. A wet road makes your stop longer, so more is better.
   <Key>About four seconds, and never less in rain or fog.</Key>
 </Teach>
 
@@ -33,25 +66,6 @@ confirm:
   <Step>I reach the post at one thousand and three. Too close, so I ease off and let the gap open.</Step>
   <Step>Then rain starts. The wet road stretches my stop, so I make sure I count four at the very least, and leave more.</Step>
 </WorkedExample>
-
-<FollowingGapLab id="count" mode="explore">
-  Set how far back you are, then press **Count**. Start counting when the post passes the back of the lorry, and stop when it reaches the front of your car.
-</FollowingGapLab>
-
-<Choice id="faster-count" hint="The metres stay the same. How long does it take you to cross them now?" skills="four-second-rule" why="The rule counts seconds, so the gap it gives grows with your speed. It needs to: as the vehicle's speed increases, so does the braking distance (handbook, pp. 43-44).">
-  At 80 km/h, staying 89 m behind a lorry gives you a four-second count. You speed up to 100 and stay 89 m back. What happens to your count?
-  <Option correct because="Faster, you cover the same road in less time. To count four again you have to drop back.">It gets shorter</Option>
-  <Option because="The road is the same, but you cross it faster, so you reach the post sooner.">It stays at four</Option>
-  <Option because="Faster means you reach the post sooner, not later.">It gets longer</Option>
-</Choice>
-
-<Order id="steps" skills="four-second-rule" why="When the vehicle in front passes a landmark such as a sign or a bridge, count one thousand and one to one thousand and four. If you pass the landmark before you finish counting, you are too close and should increase your distance (handbook, p. 43).">
-  Put the 4-second rule in order.
-  <Step because="First you need something that does not move: a sign, a bridge, a post.">Pick a landmark ahead</Step>
-  <Step because="The count starts when the vehicle in front passes the landmark.">Wait for the vehicle in front to pass it</Step>
-  <Step because="Count only once the vehicle in front has passed the landmark.">Count: one thousand and one, up to one thousand and four</Step>
-  <Step because="Dropping back is what you do last, if you passed the landmark too soon.">If you pass it before you finish counting, drop back</Step>
-</Order>
 
 <FollowingGapLab id="rain" skills="four-second-rule gap-in-rain-and-fog" mode="challenge" surface="wet" why="Keep about four seconds behind the vehicle in front, and never less in rain or fog (handbook, pp. 43-44). On a wet road the braking distance increases (p. 44).">
   It's raining, and the lorry's load is not tied down well. Set your gap, then press **Go**.
@@ -65,13 +79,6 @@ confirm:
   <Item bin="Far enough" because="Five is more than the four the rule asks for, rain or not.">Rain, and you count five</Item>
   <Item bin="Too close" because="You passed the landmark before you finished counting: too close.">Fog, and you pass the landmark at "one thousand and three"</Item>
 </Sort>
-
-<Choice id="cut-in" skills="four-second-rule" why="If you pass the landmark before you finish counting, you are too close and should increase your distance from the vehicle in front (handbook, p. 43). That holds however the gap got small.">
-  A car cuts into the gap you left. What do you do?
-  <Option correct>Ease off and make the gap again</Option>
-  <Option because="Closing up takes away the road you need to stop. The gap is for you, not for them.">Hoot, and close up so nobody else can</Option>
-  <Option because="The space in front of you is now too small, whoever caused it. Make it four again.">Stay as you are: you left the gap first</Option>
-</Choice>
 
 <Choice id="test-wet-100" skills="four-second-rule gap-in-rain-and-fog" why="Keep about four seconds behind the vehicle in front, and never less in rain or fog (handbook, pp. 43-44). A gap in seconds grows with your speed; a gap in metres or car lengths does not.">
   You drive at 100 km/h on a wet highway behind a bus. Which is the safest following distance?

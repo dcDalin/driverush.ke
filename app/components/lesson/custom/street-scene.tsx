@@ -612,6 +612,8 @@ export function HazardTap({
       const r = tapScore(a.taps, hazard);
       return { right: r.score > 0, message: tapSaid(r) };
     },
+    // Show me names the clue: the lesson's reason, not just "Here it is".
+    reveal: why,
     score: (misses) => {
       const r = tapScore(taps, hazard);
       return misses === 0 ? r.score : Math.round(r.score / 2);
@@ -724,10 +726,15 @@ function tapSaid(r: TapVerdict): string {
     case "none":
       return "No tap. Watch for the first sign something could step, roll or pull into your path.";
     case "early":
-      return "Too early: nothing was happening yet. Only your first tap counts, so tap when it first could become a hazard.";
+      return "Too early: nothing was happening yet. Tap when it first could become a hazard, not before.";
     case "late":
       return "Too late: by then slowing down would not have helped.";
     case "hit":
+      if (r.early) {
+        return r.score >= 60
+          ? "You saw the clue early, then slowed in time. That is the skill."
+          : "You saw the clue early, but slowed late. Slow down as soon as it could become a hazard.";
+      }
       return r.score >= 80
         ? "Early, as soon as it showed. That is the time to slow down."
         : r.score >= 60

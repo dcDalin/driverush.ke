@@ -13,12 +13,9 @@ sources:
   <Option because="You turned straight in, nose first, the way the bays slant. Leaving, you backed out into the zone's one-way flow.">Drive in forwards</Option>
 </Choice>
 
-<Teach id="two-zones" title="Each zone is shaped for one way in">
-  **Angle parking** (also called controlled) flows one way, with its own entrance and exit. Its bays slant the way the traffic flows, so a car turns in **nose first** in one easy move, and later **reverses out** into the same flow. The bays are small: **small cars only**.
-
-  **Flush parking** (parallel, or uncontrolled) runs along the left of the road. Cars park in a line, so you **reverse in** to fit the space and **drive out forwards**, seeing the road ahead. It takes **any vehicle except tractors and trailers**, and you leave space for the exit. In both zones you **park from the far end**, so the next car does not have to pass you while you park.
+<Teach id="two-zones" title="Angle parking: in forwards">
+  **Angle parking** (also called controlled) flows one way, with its own entrance and exit. Its bays slant the way the traffic flows. So a car turns in **nose first** in one easy move, and later **reverses out** into the same flow. The bays are small: **small cars only**. Park from the **far end**, so the next car does not have to pass you while you park.
   <Key>Angle: small cars only, far end first, in forwards, out in reverse.</Key>
-  <Key>Flush: any vehicle but tractors and trailers, far end first, in by reverse, out forwards.</Key>
 </Teach>
 
 <WorkedExample id="angle-park" title="Parking in the angle zone">
@@ -28,6 +25,46 @@ sources:
   <Step>The bay slants with the flow, so I turn in forwards, in one move.</Step>
   <Step>To go on, I reverse out into the zone's flow, then leave by the exit from the controlled parking zone.</Step>
 </WorkedExample>
+
+<Order id="angle-steps" hint="Which end of the zone do you park from, and which way do the bays slant?" skills="angle-parking" why="Angle parking flows one way, with an entrance and an exit. Park from the far end, by forward gear, and leave by reverse (handbook, p. 12). The exit from the controlled parking zone is one of the board's features (p. 9).">
+  Park in the angle zone, then leave it. Put the steps in order.
+  <Step because="Traffic in the zone flows one way: you come in at the entrance.">Enter the zone at its entrance</Step>
+  <Step because="You park from the far end, so drive past the near bays.">Drive on to the free bay furthest along</Step>
+  <Step because="Into an angle bay you go by forward gear.">Drive into the bay forwards</Step>
+  <Step because="Out of an angle bay you come by reverse.">Reverse out of the bay</Step>
+  <Step because="Last, you leave by the exit from the controlled parking zone.">Leave by the zone's exit</Step>
+</Order>
+
+<TrueFalse id="first-bay" skills="angle-parking" answer="false" because="You park from the far end: the free bay furthest along, not the first one you reach." why="Park from the farthest end (handbook, p. 12).">
+  In angle parking you take the first free bay you reach.
+</TrueFalse>
+
+<Choice id="test-angle-who" skills="angle-parking" why="Angle parking is strictly for small cars only (saloons) (handbook, p. 12).">
+  Which of these vehicles may park in the angle parking zone on the model town board?
+  <Option correct>A saloon car</Option>
+  <Option because="Angle parking is strictly for small cars, saloons. A matatu goes to the flush zone.">A matatu</Option>
+  <Option because="A trailer may not use either zone, and angle parking is for saloons only.">A pickup with a trailer</Option>
+  <Option because="Angle parking is strictly for small cars. A lorry goes to the flush zone.">A lorry</Option>
+</Choice>
+
+<Teach id="flush-zone" title="Flush parking: in by reverse">
+  **Flush parking** (parallel, or uncontrolled) runs along the left of the road. Cars park in a line, so you **reverse in** to fit the space and **drive out forwards**, seeing the road ahead. It takes **any vehicle except tractors and trailers**. Leave space for the exit, and here too, park from the far end.
+  <Key>Flush: any vehicle but tractors and trailers, far end first, in by reverse, out forwards.</Key>
+</Teach>
+
+<Choice id="flush-in" skills="flush-parking" why="In flush parking you park by reverse, and leave by driving forwards (handbook, p. 12).">
+  You are parking in the flush zone, along the left of the road. How do you go in, and how do you come out?
+  <Option correct>Reverse in, drive out forwards</Option>
+  <Option because="Forwards in, reverse out is angle parking.">Drive in forwards, reverse out</Option>
+  <Option because="Flush parking has one way in: by reverse.">Either way, as long as you fit</Option>
+</Choice>
+
+<Choice id="lorry" skills="flush-parking angle-parking" why="Angle parking is strictly for small cars (saloons). Flush parking takes all types of vehicles except tractors and trailers (handbook, p. 12).">
+  On the board, a lorry needs to park. Where may it go?
+  <Option correct>The flush parking zone</Option>
+  <Option because="Angle parking is strictly for small cars, saloons.">The angle parking zone</Option>
+  <Option because="The yellow kerb means no parking, for any vehicle, quick or not.">Along the yellow kerb, if it is quick</Option>
+</Choice>
 
 <Sort id="which-zone" hint="Picture the bays: slanted with the flow, or in a line along the kerb?" skills="angle-parking flush-parking" bins={["Angle parking", "Flush parking", "Both"]} why="Angle parking: small cars only, park from the far end, in by forward gear, out by reverse. Flush parking: all vehicles except tractors and trailers, on the left of the road, park from the far end, in by reverse, out forwards (handbook, p. 12).">
   Angle, flush, or both? Sort each rule.
@@ -39,40 +76,5 @@ sources:
   <Item bin="Angle parking" because="You leave an angle bay in reverse.">Leave in reverse</Item>
   <Item bin="Flush parking" because="Flush parking runs along the left side of the road.">Along the left side of the road</Item>
 </Sort>
-
-<Order id="angle-steps" skills="angle-parking" why="Angle parking flows one way, with an entrance and an exit. Park from the far end, by forward gear, and leave by reverse (handbook, p. 12). The exit from the controlled parking zone is one of the board's features (p. 9).">
-  Park in the angle zone, then leave it. Put the steps in order.
-  <Step because="Traffic in the zone flows one way: you come in at the entrance.">Enter the zone at its entrance</Step>
-  <Step because="You park from the far end, so drive past the near bays.">Drive on to the free bay furthest along</Step>
-  <Step because="Into an angle bay you go by forward gear.">Drive into the bay forwards</Step>
-  <Step because="Out of an angle bay you come by reverse.">Reverse out of the bay</Step>
-  <Step because="Last, you leave by the exit from the controlled parking zone.">Leave by the zone's exit</Step>
-</Order>
-
-<Choice id="lorry" skills="flush-parking angle-parking" why="Angle parking is strictly for small cars (saloons). Flush parking takes all types of vehicles except tractors and trailers (handbook, p. 12).">
-  On the board, a lorry needs to park. Where may it go?
-  <Option correct>The flush parking zone</Option>
-  <Option because="Angle parking is strictly for small cars, saloons.">The angle parking zone</Option>
-  <Option because="The yellow kerb means no parking, for any vehicle, quick or not.">Along the yellow kerb, if it is quick</Option>
-</Choice>
-
-<TrueFalse id="first-bay" skills="angle-parking" answer="false" because="You park from the far end: the free bay furthest along, not the first one you reach." why="Park from the farthest end (handbook, p. 12).">
-  In angle parking you take the first free bay you reach.
-</TrueFalse>
-
-<Choice id="flush-in" skills="flush-parking" why="In flush parking you park by reverse, and leave by driving forwards (handbook, p. 12).">
-  You are parking in the flush zone, along the left of the road. How do you go in, and how do you come out?
-  <Option correct>Reverse in, drive out forwards</Option>
-  <Option because="Forwards in, reverse out is angle parking.">Drive in forwards, reverse out</Option>
-  <Option because="Flush parking has one way in: by reverse.">Either way, as long as you fit</Option>
-</Choice>
-
-<Choice id="test-angle-who" skills="angle-parking" why="Angle parking is strictly for small cars only (saloons) (handbook, p. 12).">
-  Which of these vehicles may park in the angle parking zone on the model town board?
-  <Option correct>A saloon car</Option>
-  <Option because="Angle parking is strictly for small cars, saloons. A matatu goes to the flush zone.">A matatu</Option>
-  <Option because="A trailer may not use either zone, and angle parking is for saloons only.">A pickup with a trailer</Option>
-  <Option because="Angle parking is strictly for small cars. A lorry goes to the flush zone.">A lorry</Option>
-</Choice>
 
 In the angle zone you drive in forwards: the bays slant with the flow, built for a car going in nose first. Flush is the other way round: reverse in, drive out. Both fill from the far end. Next: shortest, longest, and the parking as a last resort.

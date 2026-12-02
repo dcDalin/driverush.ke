@@ -20,22 +20,11 @@ sources:
 </Choice>
 
 <Teach id="shape-first" title="Read the shape first">
-  <SignArt slug="stop" label="STOP, eight-sided" size="stimulus" />
-  At 80 km/h you cover more than 20 m every second. A sign's words and picture only come clear in the last few seconds, but its **shape** shows from far off. So signs are made to be read shape first: the shape tells you what kind of job the sign does, and you can start to act before you can read it.
-
-  Most signs keep to three shapes. The two that matter most at a junction have shapes of their own, so you know them even from behind or under dust: STOP has eight sides, and GIVE WAY is a triangle standing on its point. Both are orders.
+  At 80 km/h you cover more than 20 m every second. A sign's words and picture come clear only in the last few seconds, but its **shape** shows from far off. The shape tells you what kind of job the sign does, so you can start to act before you can read it. Most signs keep to three shapes.
   <Key><SignArt slug="road-works-ahead" label="Triangle" size="sm" /> Triangle, point up: a warning. Get ready.</Key>
   <Key><SignArt slug="no-entry" label="Circle" size="sm" /> Circle: an order. Obey it.</Key>
   <Key>Rectangle: information. Use it to find your way.</Key>
 </Teach>
-
-<WorkedExample id="watch-shape" title="A sign, far ahead">
-  On a road out of Nakuru, a sign comes into view a long way ahead.
-  <Step>Too far to read it, but I can see its shape: a triangle, point up.</Step>
-  <Step>A triangle warns, so something is ahead that I can't see yet. I ease off and start to look.</Step>
-  <Step>Closer, I can read the picture: a cow. I look along both verges for cattle, ready to stop.</Step>
-  <Step>Had it been a circle, I would know it was an order, and read it to find out what I must or must not do.</Step>
-</WorkedExample>
 
 <Sort id="shape-job" skills="sign-shapes" hint="Ignore the picture inside. Look only at the outline: three sides, round, or four." bins={["Warns", "Orders", "Informs"]} why="Triangle: warning. Circle: giving an order. Rectangle: informing (handbook, p. 8).">
   What does the shape tell you? Sort each one.
@@ -53,6 +42,14 @@ sources:
   <Option because="A blue circle is an order: pass on this side. It is not a warning."><SignArt slug="pass-to-the-left" label="Pass to the left" /></Option>
 </Choice>
 
+<WorkedExample id="watch-shape" title="A sign, far ahead">
+  On a road out of Nakuru, a sign comes into view a long way ahead.
+  <Step>Too far to read it, but I can see its shape: a triangle, point up.</Step>
+  <Step>A triangle warns, so something is ahead that I can't see yet. I ease off and start to look.</Step>
+  <Step>Closer, I can read the picture: a cow. I look along both verges for cattle, ready to stop.</Step>
+  <Step>Had it been a circle, I would know it was an order, and read it to find out what I must or must not do.</Step>
+</WorkedExample>
+
 <Choice id="circle-is-order" skills="sign-shapes regulatory-signs" why="A circle gives an order (handbook, p. 8). A number in a red ring is a speed limit: no vehicle may go faster (Traffic Signs Rules, Sch., P25).">
   <SignArt slug="speed-limit" label="A red ring with 50 in it" size="stimulus" />
   From its shape alone, what kind of sign is this?
@@ -60,6 +57,12 @@ sources:
   <Option because="A warning is a triangle. A circle is an order.">A warning of something ahead</Option>
   <Option because="A circle is not advice. It is an order, and breaking it is an offence.">Advice you may follow if the road is busy</Option>
 </Choice>
+
+<Teach id="own-shapes" title="Two signs with shapes of their own">
+  <SignArt slug="stop" label="STOP, eight-sided" size="stimulus" />
+  The two signs that matter most at a junction have shapes of their own. So you know them even from behind, or under dust. **STOP** has eight sides. **GIVE WAY** is a triangle standing on its point. Both are orders, not warnings.
+  <Key>STOP: eight sides. GIVE WAY: a triangle, point down. Both are orders.</Key>
+</Teach>
 
 <TrueFalse id="triangle-exception" skills="sign-shapes give-way-sign" answer="false" because="GIVE WAY is a triangle too, but with its point down, and it is an order: slow down, and stop if you need to." why="Most signs fall within the three shapes, but there are exceptions (handbook, p. 8). GIVE WAY is a red triangle with its point down (handbook, p. 12).">
   Every triangle on the road is a warning sign.

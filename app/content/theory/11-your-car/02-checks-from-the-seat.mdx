@@ -23,14 +23,44 @@ confirm:
   <Option because="The brakes you have today are the ones you would drive to the garage on. A pedal that sinks can sink further on the way. Get help to come to you.">Drive to the garage tomorrow, as long as it feels all right</Option>
 </Choice>
 
-<Teach id="is-it-sound" title="Is the car sound?">
-  The walk-around looks at the outside. The inside check tests the parts that stop, steer and signal, by using them, gently, in the compound, where a fault costs nothing. Then it looks under the bonnet at what the car runs on: oil, coolant, the battery, and any leak.
-
-  Each of those shows up later on the road as a symptom: an engine that overheats on a climb, a starter that does nothing, a brake warning light. Found at home, it costs a phone call; found at a junction, a crash. So if something is wrong, the car stays and help comes to it.
-  <Key>From the seat, engine on: a few slow moves to test the brakes, full lock each way, every indicator, every gear.</Key>
-  <Key>Under the bonnet: oil, coolant, brake fluid, battery, and a look for leaks.</Key>
-  <Key>A fault found here is a reason not to drive yet.</Key>
+<Teach id="is-it-sound" title="Test it from the seat">
+  The walk-around looks at the outside. The inside check tests the parts that stop, steer and signal by using them, gently, in the compound. Engine on, roll forward a little and brake, a few times. Turn the wheel to full lock each way and watch the front wheels follow. Try every indicator and every gear. A fault found here is a reason not to drive yet: the car stays, and help comes to it.
+  <Key>Brakes, steering, indicators, gears: test each from the seat.</Key>
 </Teach>
+
+<Choice id="brakes" hint="Remember the card: you test each part by using it, gently, in the compound." skills="interior-checks" why="Make sure the brakes are properly adjusted: turn on the engine and do a few manoeuvres (handbook, p. 30).">
+  How do you check the brakes before a trip?
+  <Option correct because="You feel them slow the car while nothing is at stake.">Engine on, a few slow manoeuvres</Option>
+  <Option because="With the engine off you feel only the pedal, not the brakes stopping the car. Try them moving, slowly.">Press the pedal hard a few times with the engine off</Option>
+  <Option because="The first junction is too late to find out, with traffic around you.">Wait for the first junction and see how they feel</Option>
+</Choice>
+
+<Choice id="steering" skills="interior-checks" why="The steering wheel should have a full range of motion and turn the front wheels (handbook, p. 30). Heavy steering can mean a puncture or a power steering fault (handbook, p. 57).">
+  What should the steering do when you check it?
+  <Option correct because="If it turns all the way, the wheel won't stop short in a tight turn.">Full lock each way, front wheels following</Option>
+  <Option because="A quarter turn misses a wheel that will not turn further. Check the full range.">A quarter turn each way, so the tyres aren't scrubbed</Option>
+  <Option because="Heavy steering is a fault: a puncture or a power steering problem.">Feel heavy, which shows the power steering is resting</Option>
+</Choice>
+
+<Teach id="under-the-bonnet" title="Under the bonnet">
+  Then open the bonnet and look at what the car runs on: oil, coolant, brake fluid and the battery. Look under the car for a fresh drip too. Each of these faults shows up later as a sign on the road. Low coolant makes the engine overheat. A flat battery means the starter does nothing. Low brake fluid lights the brake warning light.
+  <Key>Under the bonnet: oil, coolant, brake fluid, battery, and a look for leaks.</Key>
+</Teach>
+
+<Sort id="would-catch" skills="under-the-bonnet" bins={["Coolant", "Battery", "Brake fluid", "Leaks"]} why="Overheating can come from loss of coolant (handbook, p. 58); a starter that does nothing, from a flat battery (handbook, p. 58); a brake warning light, from low brake fluid (handbook, p. 57). Leaks are on the interior list (handbook, p. 30).">
+  Which check would have caught it? Sort each problem.
+  <Item bin="Coolant" because="Low coolant makes the engine overheat.">The engine overheats on a long climb</Item>
+  <Item bin="Battery" because="A flat battery is why the starter does nothing.">Nothing happens when you turn the key</Item>
+  <Item bin="Brake fluid" because="Low brake fluid sets off the brake warning light.">The brake warning light comes on</Item>
+  <Item bin="Leaks" because="A puddle under the car is something leaking out.">A puddle under the car every morning</Item>
+</Sort>
+
+<Choice id="brake-fluid" skills="under-the-bonnet warning-lights" why="If the brake warning light shows, low brake fluid is a likely cause: check the level, and seek qualified assistance if it is not that (handbook, p. 57).">
+  The brake warning light is on and you have pulled over. Which level do you check?
+  <Option correct because="Low brake fluid is the likely cause of that light. Check it first.">The brake fluid</Option>
+  <Option because="Engine oil matters, but it does not set off the brake light.">The engine oil level on the dipstick</Option>
+  <Option because="Coolant is about the engine's heat, not the brakes.">The coolant, in case the engine is hot</Option>
+</Choice>
 
 <WorkedExample id="before-school-run" title="Before the school run">
   A careful driver in Kakamega, after the walk-around.
@@ -50,35 +80,6 @@ confirm:
   <Item bin="Inside check" because="It tells you if the engine is fit to run: part of the mechanical check.">Oil level</Item>
   <Item bin="Inside check" because="A flat battery strands you before you start: part of the mechanical check.">Battery</Item>
 </Sort>
-
-<Choice id="brakes" skills="interior-checks" why="Make sure the brakes are properly adjusted: turn on the engine and do a few manoeuvres (handbook, p. 30).">
-  How do you check the brakes before a trip?
-  <Option correct because="You feel them slow the car while nothing is at stake.">Engine on, a few slow manoeuvres</Option>
-  <Option because="With the engine off you feel only the pedal, not the brakes stopping the car. Try them moving, slowly.">Press the pedal hard a few times with the engine off</Option>
-  <Option because="The first junction is too late to find out, with traffic around you.">Wait for the first junction and see how they feel</Option>
-</Choice>
-
-<Choice id="steering" skills="interior-checks" why="The steering wheel should have a full range of motion and turn the front wheels (handbook, p. 30). Heavy steering can mean a puncture or a power steering fault (handbook, p. 57).">
-  What should the steering do when you check it?
-  <Option correct because="If it turns all the way, the wheel won't stop short in a tight turn.">Full lock each way, front wheels following</Option>
-  <Option because="A quarter turn misses a wheel that will not turn further. Check the full range.">A quarter turn each way, so the tyres aren't scrubbed</Option>
-  <Option because="Heavy steering is a fault: a puncture or a power steering problem.">Feel heavy, which shows the power steering is resting</Option>
-</Choice>
-
-<Sort id="would-catch" skills="under-the-bonnet" bins={["Coolant", "Battery", "Brake fluid", "Leaks"]} why="Overheating can come from loss of coolant (handbook, p. 58); a starter that does nothing, from a flat battery (handbook, p. 58); a brake warning light, from low brake fluid (handbook, p. 57). Leaks are on the interior list (handbook, p. 30).">
-  Which check would have caught it? Sort each problem.
-  <Item bin="Coolant" because="Low coolant makes the engine overheat.">The engine overheats on a long climb</Item>
-  <Item bin="Battery" because="A flat battery is why the starter does nothing.">Nothing happens when you turn the key</Item>
-  <Item bin="Brake fluid" because="Low brake fluid sets off the brake warning light.">The brake warning light comes on</Item>
-  <Item bin="Leaks" because="A puddle under the car is something leaking out.">A puddle under the car every morning</Item>
-</Sort>
-
-<Choice id="brake-fluid" skills="under-the-bonnet warning-lights" why="If the brake warning light shows, low brake fluid is a likely cause: check the level, and seek qualified assistance if it is not that (handbook, p. 57).">
-  The brake warning light is on and you have pulled over. Which level do you check?
-  <Option correct because="Low brake fluid is the likely cause of that light. Check it first.">The brake fluid</Option>
-  <Option because="Engine oil matters, but it does not set off the brake light.">The engine oil level on the dipstick</Option>
-  <Option because="Coolant is about the engine's heat, not the brakes.">The coolant, in case the engine is hot</Option>
-</Choice>
 
 <Choice id="inside-list" skills="interior-checks under-the-bonnet" multiple why="The interior inspection covers brakes, steering, indicators, transmission, oil level, coolant, battery and leaks. Windows, mirrors and tyres are exterior checks (handbook, pp. 28, 30).">
   You are doing the interior check. Pick every one that belongs in it.

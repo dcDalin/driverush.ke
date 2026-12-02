@@ -23,12 +23,36 @@ sources:
   <Option because="At 07:30 the order is on, whoever is watching. The whole street was coming towards you.">Take it, if no officer is at the corner</Option>
 </Choice>
 
-<Teach id="plates" title="Rectangles inform, plates limit">
-  <SignArt slug="additional-panel-extra-detail" label="A plate under a sign" size="stimulus" />
-  A **rectangle** on its own gives you information: where a road goes, what is ahead, a road with no way through. It is not an order. You use it to choose your way, and you choose early, so you are in the right place before the turn.
-
-  A **small plate under an order** is different. It is part of that order, and it says when the order applies, how far it runs, or which vehicles it covers. Outside those hours or past that distance, the order is off. Inside them, it binds you as fully as any circle.
+<Teach id="rectangles" title="A rectangle informs">
+  A **rectangle** on its own gives you information: where a road goes, what is ahead, or a road with no way through. It is not an order. You use it to choose your way. Choose early, so you are in the right place before the turn.
   <Key>A rectangle on its own: information. Use it to plan.</Key>
+</Teach>
+
+<Choice id="no-through-end" hint="The sign is about the far end of the road, not the way in." skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
+  You turn into a road marked as a no through road. What will you find at its end?
+  <Option correct>No way on: you turn round and come back</Option>
+  <Option because="A junction ahead is warned of on a triangle. No through road means there is no way on at the far end.">A T-junction where you turn left or right</Option>
+  <Option because="You may drive in. It is only that there is no way out at the far end.">A closed road: you may not drive in at all</Option>
+</Choice>
+
+<Choice id="no-through-right" skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
+  You are looking for a way through to the Kiambu road. A sign shows that the road on your right is a no through road. What do you do?
+  <Option because="The sign tells you that road has no way out at the far end. You would only have to turn round.">Turn right: it is the nearest road towards Kiambu</Option>
+  <Option correct>Keep going, and look for another road</Option>
+  <Option because="It is information, not an order: you may drive in. It is only that the road has no way on.">Stop: you may not pass a road with this sign</Option>
+</Choice>
+
+<Choice id="test-rectangle" skills="information-signs sign-shapes" why="Rectangle: informing (handbook, p. 8).">
+  A rectangular sign is usually used to:
+  <Option correct>Inform or guide</Option>
+  <Option because="Warnings come on triangles.">Warn of danger ahead</Option>
+  <Option because="Orders come on circles. A plate under one only says when or how far it applies.">Give an order</Option>
+  <Option because="STOP is eight-sided.">Tell you to stop</Option>
+</Choice>
+
+<Teach id="plates" title="A plate is part of the order">
+  <SignArt slug="additional-panel-extra-detail" label="A plate under a sign" size="stimulus" />
+  A **small plate under an order** is different. It is part of that order. It says when the order applies, how far it runs, or which vehicles it covers. Outside those hours or past that distance, the order is off. Inside them, you must obey it in full, as you would any circle.
   <Key><SignArt slug="additional-panel-road-length" label="A distance plate" size="sm" /> A plate under an order: when, how far, or for whom.</Key>
   <Key>Inside the plate's hours or distance, obey the order in full.</Key>
 </Teach>
@@ -55,28 +79,6 @@ sources:
   <Option correct>The 50 limit runs for the next 5 km</Option>
   <Option because="The plate says how far the limit applies, starting here.">The 50 limit starts 5 km further on</Option>
   <Option because="The plate is about the limit above it, not about a town.">The next town is 5 km away</Option>
-</Choice>
-
-<Choice id="no-through-end" skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
-  You turn into a road marked as a no through road. What will you find at its end?
-  <Option correct>No way on: you turn round and come back</Option>
-  <Option because="A junction ahead is warned of on a triangle. No through road means there is no way on at the far end.">A T-junction where you turn left or right</Option>
-  <Option because="You may drive in. It is only that there is no way out at the far end.">A closed road: you may not drive in at all</Option>
-</Choice>
-
-<Choice id="no-through-right" skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
-  You are looking for a way through to the Kiambu road. A sign shows that the road on your right is a no through road. What do you do?
-  <Option because="The sign tells you that road has no way out at the far end. You would only have to turn round.">Turn right: it is the nearest road towards Kiambu</Option>
-  <Option correct>Keep going, and look for another road</Option>
-  <Option because="It is information, not an order: you may drive in. It is only that the road has no way on.">Stop: you may not pass a road with this sign</Option>
-</Choice>
-
-<Choice id="test-rectangle" skills="information-signs sign-shapes" why="Rectangle: informing (handbook, p. 8).">
-  A rectangular sign is usually used to:
-  <Option correct>Inform or guide</Option>
-  <Option because="Warnings come on triangles.">Warn of danger ahead</Option>
-  <Option because="Orders come on circles. A plate under one only says when or how far it applies.">Give an order</Option>
-  <Option because="STOP is eight-sided.">Tell you to stop</Option>
 </Choice>
 
 At the start, the plate under NO ENTRY read 06:00 to 09:00, and it was 07:30. The plate was part of the order, so the order was on and you stayed out. Rectangles guide you; plates say when and how far. Next: when an officer and a light disagree.

@@ -28,13 +28,10 @@ confirm:
   <Option because="Standing on the rails, you are in the one place every train must pass, and a train cannot swerve.">Stop on the rails, where you can see furthest</Option>
 </Choice>
 
-<Teach id="nothing-moves" title="Trains first, and a car that cannot roll">
+<Teach id="nothing-moves" title="Trains always go first">
   <SignArt slug="rail-crossing-without-barrier" size="stimulus" />
-  A train cannot swerve, and it needs far more road to stop than you do. So at a railway crossing **every vehicle gives way to any train on or near it**. Red lights flashing: stop before the crossing until they stop, as another train may be coming. A barrier down: stop before it until it is raised. With no barrier, nothing stops you but your own eyes.
-
-  A car you leave must not move either. On a slope, the handbrake holds two wheels, and leaving the car in first gear adds a second hold. Never walk away with the engine running.
-  <Key>Trains always go first. Flashing red or a barrier down: stop and wait.</Key>
-  <Key>Leaving the car: handbrake on, first gear, engine off.</Key>
+  A train cannot swerve, and it needs far more road to stop than you do. So at a railway crossing, **every vehicle gives way to any train on or near it**. At a crossing with no barrier and no lights, nothing stops you but your own eyes. Slow down well before it.
+  <Key>Trains always go first.</Key>
 </Teach>
 
 <WorkedExample id="watch-crossing" title="A crossing with no barrier">
@@ -44,13 +41,17 @@ confirm:
   <Step>No train on or near the crossing, so I cross.</Step>
 </WorkedExample>
 
-<WorkedExample id="watch-park" title="Leaving the car on a slope">
-  Stopping on a slope outside a duka, to leave the car.
-  <Step>As the car comes to rest, I push the clutch down and hold the car on the footbrake.</Step>
-  <Step>Handbrake on first, so the car is held before I let anything go.</Step>
-  <Step>Then the gear lever into first, and I switch off the engine.</Step>
-  <Step>Last, my feet come off: the clutch, then the brake. The car stays put.</Step>
-</WorkedExample>
+<Choice id="signs" hint="Find the railway signs first, then ask which one means nothing will stop you but your eyes." skills="level-crossings" columns why="W31 warns of a railway crossing controlled by a barrier ahead; W32 of an uncontrolled railway crossing ahead (Traffic Signs Rules, Sch., W31, W32).">
+  Which sign warns of a railway crossing with no barrier ahead?
+  <Option correct because="No barrier: nothing will stop you but your own eyes."><SignArt slug="rail-crossing-without-barrier" label="Rail crossing without barrier" /></Option>
+  <Option because="That one warns of a crossing that has a barrier."><SignArt slug="rail-crossing-with-barrier" label="Rail crossing with barrier" /></Option>
+  <Option because="That one warns of a road junction, not a railway."><SignArt slug="road-junction-ahead" label="Road junction ahead" /></Option>
+</Choice>
+
+<Teach id="lights-and-barrier" title="Lights and barriers">
+  Some crossings tell you when to stop. Red lights flashing: stop before the crossing, and wait until they stop flashing. Another train may be coming. A barrier down: stop before it, and wait until it is raised, even after the train has gone.
+  <Key>Flashing red or a barrier down: stop and wait.</Key>
+</Teach>
 
 <Sort id="wait-or-cross" hint="Ask whether a train, a light or a barrier is telling you to wait." skills="level-crossings" bins={["Stop and wait", "You may cross"]} why="All vehicles give way to any train on or near the crossing. When the red lights flash, stop and do not cross until they stop flashing. If a barrier is in position, stop and do not go on until it is raised (Traffic Signs Rules, Sch., W34, W35).">
   At the crossing. Stop and wait, or may you cross?
@@ -60,16 +61,22 @@ confirm:
   <Item bin="You may cross" because="Nothing on or near the crossing, and nothing telling you to stop.">Barrier up, lights off, no train on or near it</Item>
 </Sort>
 
-<Choice id="signs" skills="level-crossings" columns why="W31 warns of a railway crossing controlled by a barrier ahead; W32 of an uncontrolled railway crossing ahead (Traffic Signs Rules, Sch., W31, W32).">
-  Which sign warns of a railway crossing with no barrier ahead?
-  <Option correct because="No barrier: nothing will stop you but your own eyes."><SignArt slug="rail-crossing-without-barrier" label="Rail crossing without barrier" /></Option>
-  <Option because="That one warns of a crossing that has a barrier."><SignArt slug="rail-crossing-with-barrier" label="Rail crossing with barrier" /></Option>
-  <Option because="That one warns of a road junction, not a railway."><SignArt slug="road-junction-ahead" label="Road junction ahead" /></Option>
-</Choice>
-
 <TrueFalse id="still-flashing" skills="level-crossings" answer="false" because="You wait until the red lights stop flashing. Another train may be coming." why="When the red lights are flashing, all vehicles stop before the crossing and do not cross until the lights have stopped flashing (Traffic Signs Rules, Sch., W34, W35).">
   The train has gone but the red lights are still flashing. You may cross now.
 </TrueFalse>
+
+<Teach id="cannot-roll" title="A car that cannot roll">
+  A car you leave must not move either. On a slope, the handbrake holds two wheels. Leaving the car in first gear adds a second hold. Then switch the engine off: never walk away with it running.
+  <Key>Leaving the car: handbrake on, first gear, engine off.</Key>
+</Teach>
+
+<WorkedExample id="watch-park" title="Leaving the car on a slope">
+  Stopping on a slope outside a duka, to leave the car.
+  <Step>As the car comes to rest, I push the clutch down and hold the car on the footbrake.</Step>
+  <Step>Handbrake on first, so the car is held before I let anything go.</Step>
+  <Step>Then the gear lever into first, and I switch off the engine.</Step>
+  <Step>Last, my feet come off: the clutch, then the brake. The car stays put.</Step>
+</WorkedExample>
 
 <Order id="leave-car" skills="hill-parking stopping" why="When stopping: push the clutch down as the car comes to rest, put the handbrake on, put the gear lever in 1st, switch off the engine, then take your feet off the clutch and the brake (handbook, p. 34).">
   You have stopped on a slope to park. Put the rest in order.

@@ -16,24 +16,10 @@ sources:
   <Option because="While you washed, the blood kept pouring. A person can bleed to death in five minutes.">Wash the wound with water first</Option>
 </Choice>
 
-<Teach id="three-jobs" title="Pressure, water, warmth">
-  **Bleeding** stops when blood clots in the wound, and a clot needs time and pressure to form. Press a clean pad, or your hands, hard on the wound and keep pressing; harder if it soaks through. Each time you lift to look, you tear the clot away.
-
-  **A burn** keeps burning after the heat has gone, because the skin holds the heat. Cool running water draws it out: 20 minutes, then a clean cover. Nothing else on it.
-
-  **Shock** is the body short of blood: the skin goes cold, pale and damp, the pulse fast, the breathing quick and shallow. Lie them down so blood reaches the brain, keep them warm, and stay. Nothing to eat or drink: they may vomit, or need an operation.
+<Teach id="three-jobs" title="Bleeding: press, and keep pressing">
+  **Bleeding** stops when blood clots in the wound, and a clot needs time and pressure to form. Press a clean pad, or your hands, hard on the wound and keep pressing. If blood soaks through, put more cloth on top and press harder. Each time you lift the pad to look, you tear the clot away.
   <Key>Press hard and keep pressing. Never lift to look.</Key>
-  <Key>Burns: running water for 20 minutes.</Key>
-  <Key>Shock: lie down, keep warm, nothing to drink.</Key>
 </Teach>
-
-<WorkedExample id="watch-bleed" title="A deep cut that turns into shock">
-  A passenger's leg is cut deep by broken glass after a crash near Thika.
-  <Step>I press a clean cloth hard on the cut, and keep pressing.</Step>
-  <Step>Blood soaks through. I don't lift it: I put my scarf on top and press harder.</Step>
-  <Step>Ten minutes on he is pale, cold and damp, and breathing fast: shock. I lie him flat, loosen his collar, and put my jacket over him.</Step>
-  <Step>He begs for water. I only wet his lips, and stay beside him, talking, until the ambulance takes over.</Step>
-</WorkedExample>
 
 <Choice id="ten-minutes" hint="Think about what the pressure is giving the wound time to do." skills="bleeding" why="Apply firm pressure over the wound, and if the bleeding does not reduce, press harder (handbook, p. 63). Keep the pressure on until help takes over (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says to release the pressure briefly every ten minutes (p. 63). Today's guidance is never to release it.">
   You have pressed on a bad cut for ten minutes and it has slowed. What now?
@@ -41,6 +27,11 @@ sources:
   <Option because="That is the handbook's older advice. Releasing the pressure lets the bleeding start again.">Release it briefly so blood reaches the hand</Option>
   <Option because="Lifting the pad pulls away the clot that is forming. Leave it and keep pressing.">Take the pad off to look at the wound</Option>
 </Choice>
+
+<Teach id="cool-a-burn" title="Burns: cool running water">
+  **A burn** keeps burning after the heat has gone, because the skin holds the heat. Cool running water draws it out. Keep the burn under it for 20 minutes, then put a clean cover on it. Put nothing else on a burn: no oil, no toothpaste, no ice.
+  <Key>Burns: cool running water for 20 minutes.</Key>
+</Teach>
 
 <Choice id="burn" skills="burns" why="Cool a burn under cool running water for 20 minutes, then cover it with a clean dressing (Kenya Red Cross / Resuscitation Council 2025). Never apply anything but clean water and dressings to wounds (handbook, p. 64).">
   A driver has burnt his hand on a hot radiator cap by the road. What do you do?
@@ -56,6 +47,11 @@ sources:
   <Chip because="The pain can ease long before the heat has gone. Cool for the full 20 minutes.">as long as it hurts</Chip>
 </FillBlank>
 
+<Teach id="shock-card" title="Shock: lie down, keep warm">
+  **Shock** is the body short of blood. It can come on late, even in someone who said they were fine. The skin goes cold, pale and damp, the pulse fast and weak, the breathing quick and shallow. They may yawn or sigh. Lie them down so blood reaches the brain, keep them warm, and stay. Nothing to eat or drink: they may vomit, or need an operation.
+  <Key>Shock: lie down, keep warm, nothing to drink.</Key>
+</Teach>
+
 <Sort id="shock-signs" skills="shock" bins={["A sign of shock", "Not a sign"]} why="The signs of shock are a cold, pale, damp skin; a fast or weak pulse; rapid shallow breathing; feeling sick; yawning or sighing (handbook, p. 64).">
   A woman from the crash looks unwell. Sort what you see.
   <Item bin="A sign of shock" because="Cold, pale, damp skin is the classic sign.">Cold, pale, damp skin</Item>
@@ -64,6 +60,14 @@ sources:
   <Item bin="A sign of shock" because="It looks harmless, but yawning or sighing is one of the signs of shock.">Yawning and sighing</Item>
   <Item bin="Not a sign" because="Shock makes the skin cold and pale, not warm and pink.">Warm, pink, dry skin</Item>
 </Sort>
+
+<WorkedExample id="watch-bleed" title="A deep cut that turns into shock">
+  A passenger's leg is cut deep by broken glass after a crash near Thika.
+  <Step>I press a clean cloth hard on the cut, and keep pressing.</Step>
+  <Step>Blood soaks through. I don't lift it: I put my scarf on top and press harder.</Step>
+  <Step>Ten minutes on he is pale, cold and damp, and breathing fast: shock. I lie him flat, loosen his collar, and put my jacket over him.</Step>
+  <Step>He begs for water. I only wet his lips, and stay beside him, talking, until the ambulance takes over.</Step>
+</WorkedExample>
 
 <Choice id="shock-care" skills="shock" multiple why="Lay the person down, loosen tight clothing, keep them warm with a blanket, talk to keep them calm, and never give anything to eat or drink; if they are thirsty, moisten their lips with water, and never give medicines (handbook, p. 64). Raise the legs only if they are not injured (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says raise the legs slightly, with no exception (p. 64).">
   She is in shock, and her legs are not hurt. Pick everything you do.

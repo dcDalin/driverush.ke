@@ -24,31 +24,13 @@ confirm:
   <Option because="Going faster worked the engine harder, and the needle climbed faster.">Speed up, so more air cools the engine</Option>
 </Choice>
 
-<Teach id="early-warning" title="The dashboard warns you early">
+<Teach id="early-warning" title="The temperature gauge">
   The **temperature gauge** shows how hot the engine is. A needle climbing high means it is overheating, usually for one of three reasons: the coolant that carries heat away has leaked out, the fan belt has snapped, or the fuse of the electric cooling fan has blown. Drive on, and the heat keeps building until the engine fails.
-
-  The **brake warning light** means the brake fluid is low or a part of the brakes is failing, often before you can feel anything wrong. Either warning comes while there is still time to act, so glance at the instruments as you drive, not only before you start.
   <Key>Needle climbing: mirrors, signal, pull in and stop somewhere safe.</Key>
   <Key>Then look for the cause: coolant, the fan belt, the fan's fuse. Fix it, or get help.</Key>
-  <Key>Brake warning light: check the brake fluid level, and get qualified help.</Key>
 </Teach>
 
-<WorkedExample id="watch-needle" title="The needle climbs on Thika Road">
-  <Step>The temperature needle is climbing towards H. The engine is warning me while there is still time, so I don't push on home.</Step>
-  <Step>I check my mirrors and signal, then pull in and stop somewhere safe, off the busy road.</Step>
-  <Step>With the car stopped, I look for the three causes: coolant leaking, a snapped fan belt, a blown fuse for the cooling fan.</Step>
-  <Step>Some I can patch for now, like taping a split hose. Others, like a snapped belt, need a new part or help before I drive on.</Step>
-</WorkedExample>
-
-<Sort id="which-one" skills="warning-lights temperature-gauge" hint="Ask what each message is about: engine heat, the brakes, or your speed." bins={["Temperature gauge", "Brake warning light", "Speedometer"]} why="The temperature gauge shows if the engine is overheating, the speedometer your speed (handbook, p. 23); the brake warning light shows low brake fluid or a fault in the brakes (handbook, p. 57). Pay attention to the vehicle instruments as you drive (handbook, p. 14).">
-  Which one tells you? Sort each message.
-  <Item bin="Temperature gauge" because="Engine heat is the temperature gauge's job.">The engine is getting too hot</Item>
-  <Item bin="Brake warning light" because="Low brake fluid shows as the brake warning light.">The brake fluid may be low</Item>
-  <Item bin="Speedometer" because="Your speed is on the speedometer.">You are doing 60 in a 50 zone</Item>
-  <Item bin="Brake warning light" because="A failing brake part also shows as the brake warning light.">Part of the brakes may be failing</Item>
-</Sort>
-
-<Sort id="why-hot" skills="temperature-gauge" bins={["Can make it overheat", "Not a cause of overheating"]} why="An engine overheats when the electric cooling fan's fuse blows, when it loses coolant, or when the fan belt snaps (handbook, p. 58).">
+<Sort id="why-hot" hint="Ask whether each one has anything to do with carrying heat away from the engine." skills="temperature-gauge" bins={["Can make it overheat", "Not a cause of overheating"]} why="An engine overheats when the electric cooling fan's fuse blows, when it loses coolant, or when the fan belt snaps (handbook, p. 58).">
   The engine is overheating. What could be the cause? Sort each one.
   <Item bin="Can make it overheat" because="Coolant carries the heat away. Lose it and the engine overheats.">Coolant leaking from a split hose</Item>
   <Item bin="Can make it overheat" because="A snapped fan belt is one of the three causes to check.">The fan belt has snapped</Item>
@@ -57,17 +39,12 @@ confirm:
   <Item bin="Not a cause of overheating" because="A flat battery stops the car starting. It does not make a running engine hot.">The battery is flat</Item>
 </Sort>
 
-<Choice id="brake-light-cause" skills="warning-lights" why="A brake warning light can mean low brake fluid or a component failing: check the level, and get qualified help (handbook, p. 57).">
-  The brake warning light comes on while you drive. What is a likely cause?
-  <Option correct because="Low fluid is one cause; the other is a brake part failing.">The brake fluid is low</Option>
-  <Option because="A dead bulb shows as a lamp that does not light, not as the brake warning.">A headlamp bulb has blown</Option>
-  <Option because="Engine heat shows on the temperature gauge, not the brake light.">The engine is running too hot</Option>
-  <Option because="Fuel shows on its own gauge. The brake light is about the brakes.">The fuel is running low</Option>
-</Choice>
-
-<TrueFalse id="brakes-feel-fine" skills="warning-lights" answer="false" because="The light can mean the fluid is low or a part is failing, before you can feel it. Check the level and get help." why="A brake warning light means low brake fluid or a possible component failure: check the level, and seek qualified assistance (handbook, p. 57).">
-  If the brake warning light comes on but the brakes still feel fine, you can leave it until the next service.
-</TrueFalse>
+<WorkedExample id="watch-needle" title="The needle climbs on Thika Road">
+  <Step>The temperature needle is climbing towards H. The engine is warning me while there is still time, so I don't push on home.</Step>
+  <Step>I check my mirrors and signal, then pull in and stop somewhere safe, off the busy road.</Step>
+  <Step>With the car stopped, I look for the three causes: coolant leaking, a snapped fan belt, a blown fuse for the cooling fan.</Step>
+  <Step>Some I can patch for now, like taping a split hose. Others, like a snapped belt, need a new part or help before I drive on.</Step>
+</WorkedExample>
 
 <Choice id="split-hose" skills="temperature-gauge" why="For an engine overheating from loss of coolant, the temporary fix is to tape the hose (handbook, p. 58).">
   The temperature gauge is climbing on the road from Nakuru. You stop and find coolant dripping from a split hose. A garage is 30 km away. What can you do for now?
@@ -84,5 +61,30 @@ confirm:
   <Step because="With the car stopped, look for the cause.">Look for the cause: coolant, the fan belt, the fan's fuse</Step>
   <Step because="Fix it if you can, or get qualified help.">Fix it, or get help</Step>
 </Order>
+
+<Teach id="brake-light" title="The brake warning light">
+  The **brake warning light** means the brake fluid is low or a part of the brakes is failing, often before you can feel anything wrong. Like the gauge, it warns you while there is still time to act. So glance at the instruments as you drive, not only before you start.
+  <Key>Brake warning light: check the brake fluid level, and get qualified help.</Key>
+</Teach>
+
+<Choice id="brake-light-cause" skills="warning-lights" why="A brake warning light can mean low brake fluid or a component failing: check the level, and get qualified help (handbook, p. 57).">
+  The brake warning light comes on while you drive. What is a likely cause?
+  <Option correct because="Low fluid is one cause; the other is a brake part failing.">The brake fluid is low</Option>
+  <Option because="A dead bulb shows as a lamp that does not light, not as the brake warning.">A headlamp bulb has blown</Option>
+  <Option because="Engine heat shows on the temperature gauge, not the brake light.">The engine is running too hot</Option>
+  <Option because="Fuel shows on its own gauge. The brake light is about the brakes.">The fuel is running low</Option>
+</Choice>
+
+<TrueFalse id="brakes-feel-fine" skills="warning-lights" answer="false" because="The light can mean the fluid is low or a part is failing, before you can feel it. Check the level and get help." why="A brake warning light means low brake fluid or a possible component failure: check the level, and seek qualified assistance (handbook, p. 57).">
+  If the brake warning light comes on but the brakes still feel fine, you can leave it until the next service.
+</TrueFalse>
+
+<Sort id="which-one" skills="warning-lights temperature-gauge" hint="Ask what each message is about: engine heat, the brakes, or your speed." bins={["Temperature gauge", "Brake warning light", "Speedometer"]} why="The temperature gauge shows if the engine is overheating, the speedometer your speed (handbook, p. 23); the brake warning light shows low brake fluid or a fault in the brakes (handbook, p. 57). Pay attention to the vehicle instruments as you drive (handbook, p. 14).">
+  Which one tells you? Sort each message.
+  <Item bin="Temperature gauge" because="Engine heat is the temperature gauge's job.">The engine is getting too hot</Item>
+  <Item bin="Brake warning light" because="Low brake fluid shows as the brake warning light.">The brake fluid may be low</Item>
+  <Item bin="Speedometer" because="Your speed is on the speedometer.">You are doing 60 in a 50 zone</Item>
+  <Item bin="Brake warning light" because="A failing brake part also shows as the brake warning light.">Part of the brakes may be failing</Item>
+</Sort>
 
 The needle on Thika Road was a warning, not a breakdown: stopping safely gave time to find the cause. When the dashboard warns you, stop safely and find out why. Next: starting the engine and moving off.

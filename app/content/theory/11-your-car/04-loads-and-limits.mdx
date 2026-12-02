@@ -25,22 +25,11 @@ confirm:
   <Option because="Class B may tow one light trailer, up to 750 kg. The trouble is the mattress: with no roof rack, it can shift or come off at speed.">Class B may not tow a trailer</Option>
 </Choice>
 
-<Teach id="built-for-a-load" title="What the car and the licence are built for">
-  Weight changes how a car behaves. A heavy load up high makes it sway in a bend, a loose load can fly off into the car behind, and wrong tyre pressure makes a loaded car unstable. So keep heavy things low and central, and nothing on the roof without a rack made for it.
-
-  The licence follows the same idea. A Class B test is taken in a light car, so the licence covers what a light car can carry: up to 3,500 kg gross weight, at most seven passengers, and one light trailer. A trailer pushes the car about, so towing has a lower speed limit.
-  <Key>Class B: up to 3,500 kg, seven passengers, one trailer of up to 750 kg. B1 is automatic only; B2 is manual or automatic.</Key>
-  <Key>Heavy things low and central.</Key>
-  <Key>Towing a trailer: 65 km/h at most, on any road.</Key>
+<Teach id="built-for-a-load" title="What Class B covers">
+  A Class B test is taken in a light car, so the licence covers what a light car can carry. That is a vehicle of up to 3,500 kg gross weight, at most seven passengers, and one light trailer of up to 750 kg. Class B comes in two kinds. **B1** is for automatic cars only. **B2** is for manual or automatic.
+  <Key>Class B: up to 3,500 kg, seven passengers, one trailer of up to 750 kg.</Key>
+  <Key>B1 is automatic only; B2 is manual or automatic.</Key>
 </Teach>
-
-<WorkedExample id="loading-for-the-shamba" title="Loading for the shamba">
-  A careful driver with a B2 licence takes the family's manual Probox to the shamba.
-  <Step>My mother and two cousins, and a borrowed trailer of 500 kg: three passengers and a light trailer, well inside Class B.</Step>
-  <Step>The heavy sacks of fertiliser go in low, on the floor of the boot, pushed forward towards the middle of the car. Nothing goes on the roof: it has no rack.</Step>
-  <Step>With the extra weight, I check the tyre pressures before we leave.</Step>
-  <Step>Towing, I keep to 65 km/h, even where the cars around me do 100.</Step>
-</WorkedExample>
 
 <Sort id="may-or-not" hint="Hold each one up against the three numbers: 3,500 kg, seven passengers, a 750 kg trailer." skills="class-b-limits towing" bins={["Class B may", "Class B may not"]} why="Class B: a vehicle of up to 3,500 kg gross weight, one light trailer of up to 750 kg, and not more than seven passengers (handbook, p. 18; Driving Licences Rules 2020).">
   With a Class B licence: may you, or may you not? Sort each one.
@@ -60,6 +49,11 @@ confirm:
   <Option because="Old notes sometimes swap them. B1 is the automatic-only licence.">Yes: B1 is the manual licence</Option>
 </Choice>
 
+<Teach id="low-and-central" title="Heavy things low and central">
+  Weight changes how a car behaves. A heavy load up high makes it sway in a bend. A loose load can fly off into the car behind. Wrong tyre pressure makes a loaded car unstable, so check it. Keep heavy things low and near the middle of the car. Put nothing on the roof unless the car has a rack made for it.
+  <Key>Heavy things low and central; nothing on the roof without a rack.</Key>
+</Teach>
+
 <Choice id="load-where" skills="loading" why="Load items as low as possible and as close to the centre of the vehicle as possible (handbook, p. 18).">
   You are loading sacks of maize into the car for the shamba. Where do the heavy sacks go?
   <Option correct because="Weight low and in the middle keeps the car steady in bends and when you brake.">Low down, near the middle of the car</Option>
@@ -71,19 +65,32 @@ confirm:
   You may tie a load on the roof of any car, as long as it is tied firmly.
 </TrueFalse>
 
-<Choice id="weight-sign" skills="loading" why="This sign forbids entry to all vehicles with a laden weight over the weight shown (Traffic Signs Rules, Sch., P16).">
-  <SignArt slug="no-entry-for-vehicles-exceeding-weight-shown" size="stimulus" />
-  On a murram road near Kitui, this sign stands before a small bridge. Your loaded pick-up weighs more than the figure on it. May you cross?
-  <Option correct because="The sign counts laden weight. Loaded, you are over it.">No: loaded, you are over it</Option>
-  <Option because="The sign counts the weight with the load, the laden weight.">Yes: the figure is for the car without its load</Option>
-  <Option because="The limit is for the bridge's sake, slow or fast. You are too heavy for it.">Yes, if you cross slowly and alone on the bridge</Option>
-</Choice>
+<Teach id="weight-on-the-road" title="Towing and weight limits">
+  A trailer pushes the car about, so towing one has a lower speed limit: 65 km/h at most, on any road. Some roads and bridges also have a weight limit. Its sign shows the most a vehicle may weigh with its load, the **laden weight**. If you weigh more than that, loaded, you may not go past it.
+  <Key>Towing a trailer: 65 km/h at most, on any road.</Key>
+</Teach>
 
 <Choice id="towing-speed" skills="towing speed-limits" why="Any motor vehicle drawing one trailer: 65 km/h at most, on any road (Speed Limits Rules, Sch.). A car alone may do 100 km/h on a single carriageway and 110 km/h on a dual carriageway.">
   You are towing a light trailer on the highway to Mombasa. What is your speed limit?
   <Option correct because="Towing a trailer, the limit is 65 km/h on any road.">65 km/h</Option>
   <Option because="100 km/h is for cars on single-carriageway highways, not when towing.">100 km/h</Option>
   <Option because="110 km/h is for cars on dual carriageways, not when towing.">110 km/h</Option>
+</Choice>
+
+<WorkedExample id="loading-for-the-shamba" title="Loading for the shamba">
+  A careful driver with a B2 licence takes the family's manual Probox to the shamba.
+  <Step>My mother and two cousins, and a borrowed trailer of 500 kg: three passengers and a light trailer, well inside Class B.</Step>
+  <Step>The heavy sacks of fertiliser go in low, on the floor of the boot, pushed forward towards the middle of the car. Nothing goes on the roof: it has no rack.</Step>
+  <Step>With the extra weight, I check the tyre pressures before we leave.</Step>
+  <Step>Towing, I keep to 65 km/h, even where the cars around me do 100.</Step>
+</WorkedExample>
+
+<Choice id="weight-sign" skills="loading" why="This sign forbids entry to all vehicles with a laden weight over the weight shown (Traffic Signs Rules, Sch., P16).">
+  <SignArt slug="no-entry-for-vehicles-exceeding-weight-shown" size="stimulus" />
+  On a murram road near Kitui, this sign stands before a small bridge. Your loaded pick-up weighs more than the figure on it. May you cross?
+  <Option correct because="The sign counts laden weight. Loaded, you are over it.">No: loaded, you are over it</Option>
+  <Option because="The sign counts the weight with the load, the laden weight.">Yes: the figure is for the car without its load</Option>
+  <Option because="The limit is for the bridge's sake, slow or fast. You are too heavy for it.">Yes, if you cross slowly and alone on the bridge</Option>
 </Choice>
 
 <ExaminerAsks id="ask-class-b" skills="class-b-limits" answer="A light vehicle of up to 3,500 kg gross weight, with one light trailer of up to 750 kg, carrying not more than seven passengers. B1 is automatic only; B2 is manual or automatic." why="Category B: a gross vehicle weight of up to 3,500 kg, one light trailer not exceeding 750 kg, not more than seven passengers (handbook, p. 18; Driving Licences Rules 2020).">

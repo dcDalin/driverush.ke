@@ -40,7 +40,8 @@ export function explanationParts(text: string): {
   const sources: string[] = [];
   const words = text
     .replace(SOURCE, (_, inner: string) => {
-      sources.push(inner.trim());
+      const source = inner.trim();
+      if (!sources.includes(source)) sources.push(source);
       return "";
     })
     .replace(/\s+([.,;:])/g, "$1")

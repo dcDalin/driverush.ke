@@ -26,15 +26,24 @@ confirm:
   <Option outcome="slow" because="You eased off at the sign, so when a child ran out you had room and time to stop.">Slow down now, and look for children</Option>
 </PredictScene>
 
-<Teach id="time-to-act" title="A triangle buys you time">
+<Teach id="time-to-act" title="A triangle comes first">
   <SignArt slug="cattle-crossing-ahead" label="Cattle crossing ahead" size="stimulus" />
-  A **warning sign** is a triangle with a red rim, point up. It stands well before the danger, on purpose: a driver needs road to see a problem, decide, and then brake. By the time you can see the child or the cow, much of that road is gone.
-
-  So the sign is your signal to act, not the danger. Ease off as you pass it, look for what its picture shows, and cover the brake. If nothing comes, you have lost a few seconds. If something does, you have the room to stop.
+  A **warning sign** is a triangle with a red rim, point up. It stands well before the danger, on purpose. A driver needs road to see a problem, decide, and then brake. By the time you can see the child or the cow, much of that road is gone. So the sign itself is your signal to slow down.
   <Key>Slow down when you pass the sign, not when you see the danger.</Key>
-  <Key>Look for what the picture shows: people, animals, or the road itself.</Key>
   <Key>The faster you go, the earlier you act.</Key>
 </Teach>
+
+<TrueFalse id="wait-to-see" hint="Why does the sign stand so far before the danger?" skills="act-early" answer="false" because="The sign is there because you can't see the danger yet. Wait until you can, and you have lost the time it gave you." why="Look out for the road signs that tell you what is coming and adjust your speed (handbook, p. 37). At high speed you may not even notice a warning sign (handbook, p. 43).">
+  If you can't see the danger yet, you can wait until you do before you slow down.
+</TrueFalse>
+
+<Choice id="bump" skills="warning-signs act-early" why="A warning sign tells you of a danger ahead, here a severe bump (Traffic Signs Rules, Sch., W12; handbook, p. 8). Slow down before you reach it.">
+  <SignArt slug="severe-bump-ahead" label="A triangle with a hump in it" size="stimulus" />
+  What does this sign warn you of, and when do you slow down?
+  <Option correct>A severe bump: slow down before it</Option>
+  <Option because="A hill has its own signs, with a slope and a car on it. This is a hump across the road.">A steep hill: change down at the top</Option>
+  <Option because="By the time you see the bump it is too late to slow down for it. That is why the sign comes first.">A bump: slow down once you see it</Option>
+</Choice>
 
 <WorkedExample id="watch-children" title="Past a children sign, done right" scene="signs-children-ahead" outcome="slow">
   <Step at={0.5}>I have just passed a sign: children crossing. I can't see a child in the road yet.</Step>
@@ -42,6 +51,16 @@ confirm:
   <Step at={2.3}>A child steps off the pavement. I am already slow, so I brake in good time.</Step>
   <Step at={4.6}>I stop short with room to spare, and she crosses.</Step>
 </WorkedExample>
+
+<HazardTap id="tap-cattle" scene="signs-cattle-ahead" skills="act-early warning-signs" why="This sign warns of a place where cattle cross (Traffic Signs Rules, Sch., W20). A warning sign tells you of a danger before you can see it: slow down and look out for it (handbook, pp. 8, 37). A cow walking towards the road is the moment to brake.">
+  <SignArt slug="cattle-crossing-ahead" label="Cattle crossing ahead" size="stimulus" />
+  This sign warned you of cattle near Narok. Now cows graze at the verge ahead. Tap the moment one of them becomes a danger to you.
+</HazardTap>
+
+<Teach id="look-for-it" title="Look for what it shows">
+  As you pass a warning sign, ease off and look for what its picture shows. It may be people, animals, or a change in the road itself. Cover the brake. If nothing comes, you have lost a few seconds. If something does, you have the room to stop.
+  <Key>Look for what the picture shows: people, animals, or the road itself.</Key>
+</Teach>
 
 <Sort id="what-to-look-for" skills="warning-signs" hint="Ask what you would be looking out for once you passed the sign." bins={["People", "Animals", "The road itself"]} why="Warning signs tell you what is ahead: people crossing, animals on the road, or a change in the road itself (handbook, pp. 74 to 77; Traffic Signs Rules, Sch., Class B).">
   What will you be looking for? Sort each sign.
@@ -53,11 +72,6 @@ confirm:
   <Item bin="Animals" because="Wild animals: they may cross without warning."><SignArt slug="wild-animals" label="Wild animals" size="sm" /></Item>
 </Sort>
 
-<HazardTap id="tap-cattle" scene="signs-cattle-ahead" skills="act-early warning-signs" why="This sign warns of a place where cattle cross (Traffic Signs Rules, Sch., W20). A warning sign tells you of a danger before you can see it: slow down and look out for it (handbook, pp. 8, 37). A cow walking towards the road is the moment to brake.">
-  <SignArt slug="cattle-crossing-ahead" label="Cattle crossing ahead" size="stimulus" />
-  This sign warned you of cattle near Narok. Now cows graze at the verge ahead. Tap the moment one of them becomes a danger to you.
-</HazardTap>
-
 <Choice id="rail" skills="warning-signs" why="At a railway crossing, all vehicles must give way to any train on or near the crossing (Traffic Signs Rules, Sch., W34 and W35).">
   <SignArt slug="rail-crossing-without-barrier" label="A railway crossing with no barrier" size="stimulus" />
   You see this sign on a road outside Nakuru. What will you have to do at the crossing?
@@ -65,18 +79,6 @@ confirm:
   <Option because="A train can't stop or swerve for you. You give way to it, always.">Cross fast, before any train can reach it</Option>
   <Option because="This sign warns of a crossing with no barrier. Nothing will come down to stop you, so it is up to you.">Stop only if a barrier comes down</Option>
 </Choice>
-
-<Choice id="bump" skills="warning-signs act-early" why="A warning sign tells you of a danger ahead, here a severe bump (Traffic Signs Rules, Sch., W12; handbook, p. 8). Slow down before you reach it.">
-  <SignArt slug="severe-bump-ahead" label="A triangle with a hump in it" size="stimulus" />
-  What does this sign warn you of, and when do you slow down?
-  <Option correct>A severe bump: slow down before it</Option>
-  <Option because="A hill has its own signs, with a slope and a car on it. This is a hump across the road.">A steep hill: change down at the top</Option>
-  <Option because="By the time you see the bump it is too late to slow down for it. That is why the sign comes first.">A bump: slow down once you see it</Option>
-</Choice>
-
-<TrueFalse id="wait-to-see" skills="act-early" answer="false" because="The sign is there because you can't see the danger yet. Wait until you can, and you have lost the time it gave you." why="Look out for the road signs that tell you what is coming and adjust your speed (handbook, p. 37). At high speed you may not even notice a warning sign (handbook, p. 43).">
-  If you can't see the danger yet, you can wait until you do before you slow down.
-</TrueFalse>
 
 <Choice id="test-rocks" skills="warning-signs act-early" why="This sign warns of falling and fallen rocks ahead (Traffic Signs Rules, Sch., W16). On seeing a warning sign, adjust your speed for the danger it shows (handbook, pp. 8, 37).">
   <SignArt slug="danger-of-falling-and-fallen-rocks-ahead" label="Falling rocks ahead" size="stimulus" />

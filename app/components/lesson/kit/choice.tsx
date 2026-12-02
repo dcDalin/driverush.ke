@@ -84,7 +84,14 @@ export function Choice({
         return { right: false, message: options[wrong]?.props.because };
       }
       if (picked.length < right.length) {
-        return { right: false, message: "There's more than one right answer." };
+        const left = right.length - picked.length;
+        return {
+          right: false,
+          message:
+            picked.length === 0
+              ? "There's more than one right answer."
+              : `Those are right, but you've missed ${left === 1 ? "one" : left}. Look again.`,
+        };
       }
       return { right: true, message: options[picked[0] ?? 0]?.props.because };
     },

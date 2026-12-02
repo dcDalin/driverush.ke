@@ -243,17 +243,21 @@ export function outcomesOf(scene: StreetScene): (string | null)[] {
 
 /**
  * How a tap run scores (`<HazardTap>`), as the UK's hazard perception
- * test does: only the first tap counts. Before the window opens it is too
- * early (nothing was happening yet), after it too late; inside, the
- * sooner the better, in five bands (100, 80, 60, 40, 20). Three taps
- * inside two seconds is tapping to catch the window, and scores nothing.
+ * test does: the first tap inside the window counts, the sooner the
+ * better, in five bands (100, 80, 60, 40, 20). One tap before the window
+ * is forgiven (the learner saw the clue early: what the lessons teach);
+ * two or more before it is guessing, and too early. After it is too late.
+ * Three taps inside two seconds is tapping to catch the window, and
+ * scores nothing.
  */
 export const TAP_SPAM = { taps: 3, within: 2 } as const;
 
 export type TapVerdict = {
   score: number;
-  /** The tap that counted (the first), if any. */
+  /** The tap that counted (the first in the window, else the first). */
   first: number | null;
+  /** Taps before the window opened. */
+  early?: number;
   kind: "hit" | "early" | "late" | "none" | "spam";
 };
 
@@ -270,13 +274,17 @@ export function tapScore(
   );
   if (spam) return { score: 0, first, kind: "spam" };
   if (first === null) return { score: 0, first, kind: "none" };
-  if (first < window.from) return { score: 0, first, kind: "early" };
-  if (first > window.to) return { score: 0, first, kind: "late" };
+  const early = sorted.filter((t) => t < window.from).length;
+  const hit = sorted.find((t) => t >= window.from && t <= window.to);
+  if (early > 1 || (early === 1 && hit === undefined)) {
+    return { score: 0, first, kind: "early", early };
+  }
+  if (hit === undefined) return { score: 0, first, kind: "late", early };
   const band = Math.min(
     4,
-    Math.floor(((first - window.from) / (window.to - window.from || 1)) * 5),
+    Math.floor(((hit - window.from) / (window.to - window.from || 1)) * 5),
   );
-  return { score: 100 - band * 20, first, kind: "hit" };
+  return { score: 100 - band * 20, first: hit, kind: "hit", early };
 }
 
 // ---- the clip a learner taps on ---------------------------------------------

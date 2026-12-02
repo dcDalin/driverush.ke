@@ -22,20 +22,9 @@ confirm:
 </PredictScene>
 
 <Teach id="two-angry-drivers" title="Let him win the race">
-  Someone cuts in front of you, and anger comes fast. Anger narrows your eyes onto him and pushes you to do things you never would calm: close up, brake in front, chase. Each one makes the road more dangerous for **you**. A short gap is short for you, not for him, and a race on a public road has two losers.
-
-  So stay courteous, even when he is in the wrong: patience, a positive attitude and polite words. The horn is for warning someone you are there, never for telling him off. If someone damages your car and drives away, the police deal with him, not you.
+  Someone cuts in front of you, and anger comes fast. Anger pushes you to do things you never would when calm: close up, brake in front of him, chase him. Each one makes the road more dangerous for **you**. A short gap is short for you, not for him. A race on a public road has two losers.
   <Key>Provoked? Ease off, give him room, and don't answer back.</Key>
-  <Key>The horn is a short warning, never anger.</Key>
-  <Key>Bumped and left? Note the number plate and report it to the police.</Key>
 </Teach>
-
-<WorkedExample id="watch-cut-off" title="Cut up, and letting it go" scene="you-cut-off" outcome="back">
-  <Step at={0.6}>A white car overtakes me and cuts in right in front. He took my space, and I feel the anger come up.</Step>
-  <Step at={1.4}>My temper wants me to close up and show him. But a short gap is short for me. So I ease off and let the gap grow again.</Step>
-  <Step at={2.8}>He brakes hard. With the room I gave back, I see it in time and brake smoothly.</Step>
-  <Step at={3.6}>I stop with room to spare. He will be gone in a minute, and my temper never got to choose my gap.</Step>
-</WorkedExample>
 
 <Sort id="let-go" hint="Ask of each one: does it leave room, or does it answer him with the car?" skills="road-rage" bins={["Lets it go", "Retaliates"]} why="Be courteous on the road, and if another road user provokes you, do not retaliate (handbook, p. 17). Do not use the horn aggressively, even when the other road user is at fault (p. 7).">
   A driver has just cut you up. Sort what you might do next.
@@ -47,12 +36,12 @@ confirm:
   <Item bin="Retaliates" because="Following him to have a word turns a moment into a fight.">Follow him to the next junction to have a word</Item>
 </Sort>
 
-<Choice id="horn" skills="road-rage horn" why="Use the horn only when the vehicle is moving and you need to warn others of your presence. Do not use it aggressively, even when the other road user is at fault (handbook, p. 7).">
-  A boda boda cuts across in front of you. He is clearly in the wrong. How do you use the horn?
-  <Option correct because="A horn is for warning, not for telling someone off.">Only to warn him you are there</Option>
-  <Option because="A blast in anger warns nobody of anything. The horn is for warning.">A long blast, so that he learns his lesson</Option>
-  <Option because="Hooting on and on is using the horn in anger.">Hoot and keep hooting until he moves over</Option>
-</Choice>
+<WorkedExample id="watch-cut-off" title="Cut up, and letting it go" scene="you-cut-off" outcome="back">
+  <Step at={0.6}>A white car overtakes me and cuts in right in front. He took my space, and I feel the anger come up.</Step>
+  <Step at={1.4}>My temper wants me to close up and show him. But a short gap is short for me. So I ease off and let the gap grow again.</Step>
+  <Step at={2.8}>He brakes hard. With the room I gave back, I see it in time and brake smoothly.</Step>
+  <Step at={3.6}>I stop with room to spare. He will be gone in a minute, and my temper never got to choose my gap.</Step>
+</WorkedExample>
 
 <Choice id="hooted-at" skills="road-rage speed-limits" why="Within a town the limit is 50 km/h (Traffic Act, s. 42). If another road user provokes you, do not retaliate (handbook, p. 17).">
   You're keeping to 50 km/h through town. A matatu behind you hoots and flashes its lights. What do you do?
@@ -61,12 +50,30 @@ confirm:
   <Option because="His horn does not change the limit. In a town it is 50 km/h.">Speed up past the limit so he stops hooting</Option>
 </Choice>
 
+<Teach id="warn-not-punish" title="Warn him, never punish him">
+  The horn is for warning someone that you are there. It is never for telling him off, even when he is in the wrong. Punishing him is not your job either. If someone damages your car and drives away, the police deal with him, not you.
+  <Key>The horn is a short warning, never anger.</Key>
+  <Key>Bumped and left? Note the number plate and report it to the police.</Key>
+</Teach>
+
+<Choice id="horn" skills="road-rage horn" why="Use the horn only when the vehicle is moving and you need to warn others of your presence. Do not use it aggressively, even when the other road user is at fault (handbook, p. 7).">
+  A boda boda cuts across in front of you. He is clearly in the wrong. How do you use the horn?
+  <Option correct because="A horn is for warning, not for telling someone off.">Only to warn him you are there</Option>
+  <Option because="A blast in anger warns nobody of anything. The horn is for warning.">A long blast, so that he learns his lesson</Option>
+  <Option because="Hooting on and on is using the horn in anger.">Hoot and keep hooting until he moves over</Option>
+</Choice>
+
 <Choice id="bumped" skills="road-rage" why="If you are involved in an accident, do not take the law into your own hands. Report the matter to the police (handbook, p. 69).">
   Another car bumps yours at a junction in Kisumu and drives off. What do you do?
   <Option correct because="Reporting it is how the law deals with him, not you.">Note the number plate and report it to the police</Option>
   <Option because="Chasing him is taking the law into your own hands, at speed.">Chase him and block him in at the next junction</Option>
   <Option because="Confronting him yourself is taking the law into your own hands. Report it.">Find him later and have it out with him yourself</Option>
 </Choice>
+
+<Teach id="courtesy" title="Stay courteous">
+  Stay courteous on the road, even when the other driver is in the wrong. Courtesy has three parts: patience, a positive attitude and polite words. It keeps everyone calmer and safer, you first.
+  <Key>Courtesy: patience, a positive attitude and polite words.</Key>
+</Teach>
 
 <TrueFalse id="courtesy-weak" skills="courtesy" answer="false" because="Courtesy keeps everyone calmer and safer, you first. Patience is not weakness." why="Be courteous on the road (handbook, p. 17). Courtesy is patience, a positive attitude and appropriate language (p. 68).">
   Letting another driver in ahead of you is a sign of weakness, and only invites more of it.

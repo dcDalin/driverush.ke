@@ -20,27 +20,14 @@ confirm:
   <Option because="The cars stayed where they were. A child ran out after the ball, from the gap it came through.">One of the parked cars pulls out</Option>
 </PredictScene>
 
-<Teach id="read-the-clue" title="Read the clue, not the danger">
+<Teach id="read-the-clue" title="A hazard sends a clue first">
   A hazard rarely comes from nowhere. It sends a **clue** first: the ball before the child, the stopped matatu before the passenger who steps out, the boda's front wheel turning before it pulls out.
 
-  The clue buys you time. Seeing a danger and getting your foot to the brake takes a moment, and at 50 km/h the car covers about 14 m every second. If you ease off when you see the clue, that moment is spent early, and the car is already slowing when the danger comes. Wait for the danger itself, and the road runs out.
+  The clue comes a few seconds before the danger. Learn to see it, and ask what it could lead to.
   <Key>A clue means someone may come: a ball, a stopped matatu, a person in a parked car.</Key>
-  <Key>Ease off and cover the brake as soon as you see the clue.</Key>
-  <Key>Keep your eyes moving, far and near, to the sides and in the mirrors, so you see the clue at all.</Key>
 </Teach>
 
-<WorkedExample id="watch-ball" title="The ball between the cars" scene="ball-between-cars">
-  <Step at={1.3}>I see a ball roll out between the parked cars. Nobody is with it, yet.</Step>
-  <Step at={1.85}>A ball means a child, and he could be hidden behind the pickup. So I ease off and cover the brake.</Step>
-  <Step at={2.7}>There he is, running out after it, eyes on the ball, not on me.</Step>
-  <Step at={4.2}>I slowed at the ball, not at the child, so I stop with room to spare.</Step>
-</WorkedExample>
-
-<HazardTap id="tap-ball" scene="wn-ball-across" skills="predict-hazards" hint="Tap when you see the clue that someone may follow, not when you see the someone." why="A ball in the road is a clue that a child may follow it. Watch for children and slow down as soon as you see the clue (handbook, p. 14).">
-  Another street, cars parked across the road. Tap the moment you would start to slow down.
-</HazardTap>
-
-<Sort id="clues" skills="predict-hazards" bins={["Expect someone", "Nothing to expect"]} why="Keep your eyes moving and look out for children, cyclists, motorcyclists and pedestrians, and for doors opening on parked cars (handbook, p. 14).">
+<Sort id="clues" hint="For each one, ask what it could lead to in the next few seconds." skills="predict-hazards" bins={["Expect someone", "Nothing to expect"]} why="Keep your eyes moving and look out for children, cyclists, motorcyclists and pedestrians, and for doors opening on parked cars (handbook, p. 14).">
   Is it a clue? Sort each one.
   <Item bin="Expect someone" because="A ball is followed by a child, often without looking.">A ball bounces into the road</Item>
   <Item bin="Expect someone" because="People get off and cross, often in front of it where you can't see them.">A matatu stopped at a stage</Item>
@@ -56,12 +43,21 @@ confirm:
   <Option because="It is facing out of the side road, towards you, not turning round.">It turns back up the side road</Option>
 </PredictScene>
 
-<Choice id="eyes" skills="scan-ahead" why="Keep your eyes moving to get a wide view of the road ahead and behind, and check your mirrors often (handbook, p. 14).">
-  Where should your eyes be while you drive?
-  <Option correct because="Moving: far ahead, near, to the sides, and the mirrors.">Moving all the time, near, far and mirrors</Option>
-  <Option because="You would see the car in front and nothing else. A hazard starts further away, at the side.">Fixed on the car in front, so you can brake the moment it does</Option>
-  <Option because="The road edge tells you little about what is coming.">On the kerb beside you, to keep your line</Option>
-</Choice>
+<Teach id="clue-buys-time" title="The clue gives you time">
+  Seeing a danger and getting your foot to the brake takes a moment, and at 50 km/h the car covers about 14 m every second. Ease off when you see the clue, and that moment is spent early: the car is already slowing when the danger comes. Wait for the danger itself, and you have no road left to stop in.
+  <Key>Ease off and cover the brake as soon as you see the clue.</Key>
+</Teach>
+
+<WorkedExample id="watch-ball" title="The ball between the cars" scene="ball-between-cars">
+  <Step at={1.3}>I see a ball roll out between the parked cars. Nobody is with it, yet.</Step>
+  <Step at={1.85}>A ball means a child, and he could be hidden behind the pickup. So I ease off and cover the brake.</Step>
+  <Step at={2.7}>There he is, running out after it, eyes on the ball, not on me.</Step>
+  <Step at={4.2}>I slowed at the ball, not at the child, so I stop with room to spare.</Step>
+</WorkedExample>
+
+<HazardTap id="tap-ball" scene="wn-ball-across" skills="predict-hazards" hint="Tap when you see the clue that someone may follow, not when you see the someone." why="A ball in the road is a clue that a child may follow it. Watch for children and slow down as soon as you see the clue (handbook, p. 14).">
+  Another street, cars parked across the road. Tap the moment you would start to slow down.
+</HazardTap>
 
 <Choice id="test-ball" skills="predict-hazards" why="A ball in the road is a sign a child may follow. Slow down and be ready to stop (handbook, p. 14).">
   A ball bounces across the road ahead. Nobody comes after it straight away. What should you do?
@@ -69,6 +65,18 @@ confirm:
   <Option because="A child may come a second later, still looking at the ball, not at you.">Carry on at your speed: nobody came after it</Option>
   <Option because="The horn won't stop a child running after a ball.">Hoot to warn whoever kicked it</Option>
   <Option because="Swerving puts you in the path of whatever else is there.">Swerve round the ball</Option>
+</Choice>
+
+<Teach id="eyes-moving" title="Keep your eyes moving">
+  You can only act on a clue you see. A hazard often starts away from the car in front: at the side of the road, far ahead, or behind you. So do not fix your eyes on one place. Keep them moving, far ahead and near, to the sides and in the mirrors.
+  <Key>Keep your eyes moving, far and near, to the sides and in the mirrors, so you see the clue at all.</Key>
+</Teach>
+
+<Choice id="eyes" skills="scan-ahead" why="Keep your eyes moving to get a wide view of the road ahead and behind, and check your mirrors often (handbook, p. 14).">
+  Where should your eyes be while you drive?
+  <Option correct because="Moving: far ahead, near, to the sides, and the mirrors.">Moving all the time, near, far and mirrors</Option>
+  <Option because="You would see the car in front and nothing else. A hazard starts further away, at the side.">Fixed on the car in front, so you can brake the moment it does</Option>
+  <Option because="The road edge tells you little about what is coming.">On the kerb beside you, to keep your line</Option>
 </Choice>
 
 The child in the first scene came a second after the ball. The driver who slowed at the ball stopped with room to spare; the one who waited for the child would not have. Slow down at the clue, not the danger. Next: the matatu at the stage, and who steps out from behind it.

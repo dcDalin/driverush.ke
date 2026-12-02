@@ -20,13 +20,37 @@ confirm:
 </PredictScene>
 
 <Teach id="stop-for-behind" title="Stop so the car behind can stop too">
-  The driver behind you can only react to what you show him, and he needs time to do it. So look in the mirror first, to know who is there. Signal, and ease off the accelerator early, so he sees you slowing and slows with you. Then brake gently, covering the clutch.
-
-  In a manual car the engine stalls if the clutch is still up as the wheels stop, so push it down about 5 m before you stop. Once you have stopped, the handbrake holds the car, and the indicator goes off: you have arrived.
+  The driver behind you can only react to what you show him, and he needs time to do it. So look in the mirror first, to know who is there. Signal, and ease off the accelerator early, so he sees you slowing and slows with you. Then brake gently, covering the brake and the clutch.
   <Key>Mirror, signal, ease off, brake gently.</Key>
-  <Key>Clutch down about 5 m before you stop.</Key>
-  <Key>Stopped: handbrake on, indicator off, feet off the pedals.</Key>
 </Teach>
+
+<Choice id="test-slow-first" hint="Before any change of speed, ask who needs to know, and how you find out who is there." skills="stopping" why="Use MSM before any change in speed, most of all when slowing or stopping (handbook, p. 38); before stopping, check the rear-view mirrors first (handbook, p. 34).">
+  A speed bump is coming up, and you will have to slow right down for it. What do you do first?
+  <Option correct>Check your mirrors</Option>
+  <Option because="Braking before you look can surprise whoever is close behind you.">Brake firmly, then look</Option>
+  <Option because="Slowing for a bump is a change of speed: the driver behind needs to know, and you need to know who is there.">Nothing special: a bump is not a stop</Option>
+  <Option because="Changing down comes once you have looked and started to slow.">Change down a gear</Option>
+</Choice>
+
+<Choice id="covering" skills="kerb-parking" why="Slow down the vehicle by covering the brake and the clutch (handbook, p. 35).">
+  You have signalled and are slowing down to park. Where are your feet?
+  <Option correct because="Covering both pedals means you are ready to brake and to push the clutch down.">Covering the brake and the clutch, ready</Option>
+  <Option because="You are slowing down, so your foot comes off the accelerator.">On the accelerator, to keep your speed until the last moment</Option>
+  <Option because="Feet off the pedals is for after you have stopped, not while you slow down.">Off the pedals, letting the car roll</Option>
+</Choice>
+
+<Teach id="clutch-before-stop" title="Clutch down just before you stop">
+  In a manual car, the engine stalls if the clutch is still up as the wheels stop. So push the clutch down about 5 m before you stop. Too early, and you roll a long way with nothing driving the wheels.
+  <Key>Clutch down about 5 m before you stop.</Key>
+</Teach>
+
+<FillBlank id="clutch-when" skills="stopping" why="Apply the brake gently and, 5 metres from your intended stop, press the clutch to avoid stalling the car (handbook, p. 35).">
+  Push the clutch down about <Blank /> before you stop, so the engine does not stall.
+  <Chip correct>5 m</Chip>
+  <Chip because="That is far too early: you would roll a long way with the clutch down.">50 m</Chip>
+  <Chip because="By then the engine may already have stalled. Clutch down just before you stop.">after you stop</Chip>
+  <Chip because="In a manual car the engine stalls if the clutch stays up as you stop.">never: the brake is enough</Chip>
+</FillBlank>
 
 <WorkedExample id="watch-stop" title="Stopping outside the duka" scene="seat-stop-at-duka" outcome="msm">
   <Step at={0.3}>I want to stop outside the duka. Mirror first: a matatu is close behind me.</Step>
@@ -45,20 +69,10 @@ confirm:
   <Step because="Once you have stopped, hold the car with the handbrake.">Put the handbrake on</Step>
 </Order>
 
-<FillBlank id="clutch-when" skills="stopping" why="Apply the brake gently and, 5 metres from your intended stop, press the clutch to avoid stalling the car (handbook, p. 35).">
-  Push the clutch down about <Blank /> before you stop, so the engine does not stall.
-  <Chip correct>5 m</Chip>
-  <Chip because="That is far too early: you would roll a long way with the clutch down.">50 m</Chip>
-  <Chip because="By then the engine may already have stalled. Clutch down just before you stop.">after you stop</Chip>
-  <Chip because="In a manual car the engine stalls if the clutch stays up as you stop.">never: the brake is enough</Chip>
-</FillBlank>
-
-<Choice id="covering" skills="kerb-parking" why="Slow down the vehicle by covering the brake and the clutch (handbook, p. 35).">
-  You have signalled and are slowing down to park. Where are your feet?
-  <Option correct because="Covering both pedals means you are ready to brake and to push the clutch down.">Covering the brake and the clutch, ready</Option>
-  <Option because="You are slowing down, so your foot comes off the accelerator.">On the accelerator, to keep your speed until the last moment</Option>
-  <Option because="Feet off the pedals is for after you have stopped, not while you slow down.">Off the pedals, letting the car roll</Option>
-</Choice>
+<Teach id="once-stopped" title="Once you have stopped">
+  Once you have stopped, the handbrake holds the car. Then the indicator goes off: you have arrived, and a flashing indicator tells others you are about to move. Last, your feet come off the pedals.
+  <Key>Stopped: handbrake on, indicator off, feet off the pedals.</Key>
+</Teach>
 
 <Sort id="before-after" skills="stopping kerb-parking" bins={["Before you stop", "Once you have stopped"]} why="Mirror, signal, cover the brake and clutch, clutch down about 5 m before; then stop, handbrake on, cancel the indicator, feet off the pedals (handbook, pp. 34 to 35).">
   Before you stop, or once you have stopped? Sort each one.
@@ -75,14 +89,6 @@ confirm:
   <Option correct because="You have finished the manoeuvre, so the signal goes off.">Cancel it</Option>
   <Option because="A flashing indicator says you are about to move. Cancel it once you have parked.">Leave it on, so others know you are parked</Option>
   <Option because="Hazard lights warn others of a hazard, such as a burst tyre. Parked at the kerb, you just cancel the indicator.">Switch to the hazard lights</Option>
-</Choice>
-
-<Choice id="test-slow-first" skills="stopping" why="Use MSM before any change in speed, most of all when slowing or stopping (handbook, p. 38); before stopping, check the rear-view mirrors first (handbook, p. 34).">
-  A speed bump is coming up, and you will have to slow right down for it. What do you do first?
-  <Option correct>Check your mirrors</Option>
-  <Option because="Braking before you look can surprise whoever is close behind you.">Brake firmly, then look</Option>
-  <Option because="Slowing for a bump is a change of speed: the driver behind needs to know, and you need to know who is there.">Nothing special: a bump is not a stop</Option>
-  <Option because="Changing down comes once you have looked and started to slow.">Change down a gear</Option>
 </Choice>
 
 Outside the duka, the matatu stopped safely because it saw you slowing in time: the mirror told you it was there, the signal and the early ease-off told it. Stop so the driver behind can stop too. Next: which gear for which speed, and for the hills.

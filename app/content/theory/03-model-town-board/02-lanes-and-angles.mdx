@@ -13,23 +13,12 @@ confirm:
   The examiner says: "Lane 4, 270." Here is lane 4 of a four-lane road. Tap every way out you think it may take, then look for the one he asked for.
 </BoardLanes>
 
-<Teach id="lane-and-angle" title="A lane and an angle name a way out">
+<Teach id="lane-and-angle" title="Clockwise, lanes from the outside in">
   <SignArt slug="roundabout-ahead" size="stimulus" />
-  Kenya keeps left, so on a roundabout you go round **clockwise**, with the island on your right. Lanes count **from the outside in**: lane 1 is outermost, lane 4 beside the island.
-
-  The angle is how far your way out turns from the road you came in on. Straight on is **0°**. Left or right is a quarter turn, **90°**. Back the way you came is **180°**. The two longest ways go once round the island first: then left is **270°**, straight **360°**. So "Lane 4, 270" is a whole instruction: which lane, and where to leave.
+  Kenya keeps left, so on a roundabout you go round **clockwise**, with the island on your right. Lanes count **from the outside in**. Lane 1 is the outermost lane. On a four-lane road, lane 4 is beside the island.
+  <Key>Clockwise, with the island on your right.</Key>
   <Key>Lane 1 is the outside lane; lane 4 is beside the island.</Key>
-  <Key>Straight 0°, left or right 90°, back 180°, once round then left 270°, once round then straight 360°.</Key>
-  <Key>Only lane 4 of a four-lane road may make the full circle, 360°.</Key>
 </Teach>
-
-<WorkedExample id="lane-4-270" title="Lane 4, 270, thought through">
-  The examiner says: "Lane 4, 270." Watch a learner turn that into a route.
-  <Step>Lane 4: counting from the outside in, that is the lane beside the island. I come up to the roundabout in it.</Step>
-  <Step>270 is not a plain left, which is 90. It means once round the island first, then left.</Step>
-  <Step>So I go round clockwise in lane 4, keeping my lane. I pass my left road once and keep going.</Step>
-  <Step>The second time I reach it, I leave left. Once round plus a left: 270°.</Step>
-</WorkedExample>
 
 <Choice id="beside-island" hint="Lanes are counted from the edge of the road towards the island." skills="roundabout-lanes" why="Lanes are counted from the outermost lane to the innermost. On a four-lane road the innermost lane, beside the island, is lane 4 (handbook, p. 11).">
   On a four-lane road at the roundabout, which lane runs beside the traffic island?
@@ -44,6 +33,11 @@ confirm:
   <Option because="Anticlockwise is the wrong way round here. You keep left, which takes you round clockwise.">Anticlockwise, keeping right</Option>
   <Option because="There is one way round for everyone: clockwise.">Whichever way is shorter to your exit</Option>
 </Choice>
+
+<Teach id="angles-card" title="The angle says where you leave">
+  The angle is how far your way out turns from the road you came in on. Straight on is **0°**. Left or right is a quarter turn, **90°**. Back the way you came is **180°**. The two longest ways go once round the island first: then left is **270°**, and straight is **360°**. So "Lane 4, 270" tells you which lane, and where to leave.
+  <Key>Straight 0°, left or right 90°, back 180°, once round then left 270°, once round then straight 360°.</Key>
+</Teach>
 
 <Sort id="angles" skills="exit-angles" bins={["0°", "90°", "180°", "270°", "360°"]} why="Straight 0°, left 90°, right 90°, come back 180°, once round then left 270°, once round then straight 360° (handbook, p. 13).">
   What angle is each way out? Sort them.
@@ -62,6 +56,19 @@ confirm:
   <Chip because="180° is back the way you came.">180°</Chip>
   <Chip because="0° is straight on the first time you reach the exit, with no circle.">0°</Chip>
 </FillBlank>
+
+<WorkedExample id="lane-4-270" title="Lane 4, 270, thought through">
+  The examiner says: "Lane 4, 270." Watch a learner turn that into a route.
+  <Step>Lane 4: counting from the outside in, that is the lane beside the island. I come up to the roundabout in it.</Step>
+  <Step>270 is not a plain left, which is 90. It means once round the island first, then left.</Step>
+  <Step>So I go round clockwise in lane 4, keeping my lane. I pass my left road once and keep going.</Step>
+  <Step>The second time I reach it, I leave left. Once round plus a left: 270°.</Step>
+</WorkedExample>
+
+<Teach id="full-circle-lane" title="Only the inside lane goes all the way round">
+  A full circle, 360°, crosses every way out of the roundabout. So only the lane beside the island may make it: lane 4 of a four-lane road. Lanes 1, 2 and 3 may not.
+  <Key>Only lane 4 of a four-lane road may make the full circle, 360°.</Key>
+</Teach>
 
 <TrueFalse id="no-circle-outer" skills="roundabout-lanes" answer="false" because="Only the innermost lane, lane 4, may make a full circle. Lanes 1, 2 and 3 may not." why="Lanes 3, 2 and 1: drivers on these lanes are not allowed to make a full circle or a 360° angle (handbook, p. 11).">
   From lane 3 of a four-lane road you may go right round the island and leave straight on (360°).

@@ -24,20 +24,9 @@ confirm:
 </Choice>
 
 <Teach id="feeling-fine" title="Feeling fine is the trap">
-  Alcohol slows your brain: you see, decide and react later, so the car covers more road before the brakes start. Only the **thinking** part of your stop grows; the brakes are the same. You also judge speed and distance worse. And alcohol makes you feel you drive better than ever, so you take bigger risks. So "I feel fine" proves nothing.
-
-  For most drivers the limit is 35 µg of alcohol in 100 ml of breath. Matatu, bus, commercial and school-transport drivers may have **none**. Over it: up to KSh 100,000 or 2 years in jail, and a 12-month ban. Drugs, and medicine that warns of drowsiness, slow you in the same way.
+  Alcohol slows your brain. You see, decide and react later, so the car covers more road before the brakes start: the **thinking** part of your stop grows. You also judge speed and distance worse. And alcohol makes you feel you drive better than ever, so you take bigger risks. So "I feel fine" proves nothing.
   <Key>Decide how you get home before the first drink: a sober driver, a taxi or a matatu.</Key>
-  <Key>Refusing a breath test is an offence, sober or not.</Key>
-  <Key>Drowsy medicine, or feeling unwell: don't drive.</Key>
 </Teach>
-
-<WorkedExample id="watch-night-out" title="A Friday night out, planned sober">
-  <Step>Before I leave the office I know there will be beer tonight. So I decide now, while my judgement is my own: the car stays at home, and I go by matatu.</Step>
-  <Step>Two beers in, I feel fine, even sharp. I know that feeling is the alcohol talking, so the plan stands.</Step>
-  <Step>A friend offers me a lift. He has been drinking too, so I say no thanks.</Step>
-  <Step>At the end of the night I take a taxi home. The car is waiting for me, untouched, in the morning.</Step>
-</WorkedExample>
 
 <StoppingDistanceLab id="drinks-lab" mode="driver" hazardAt={30}>
   Brake as an alert driver, then after a few drinks, then one more. Which colour grows?
@@ -56,6 +45,18 @@ confirm:
   <Option because="Feeling sharp is what alcohol makes you feel. Your judgement is worse, not better.">Nothing: you feel sharper than ever</Option>
   <Option because="Your eyes see it, but your brain judges and reacts worse.">Only your eyesight, not your judgement</Option>
 </Choice>
+
+<WorkedExample id="watch-night-out" title="A Friday night out, planned sober">
+  <Step>Before I leave the office I know there will be beer tonight. So I decide now, while my judgement is my own: the car stays at home, and I go by matatu.</Step>
+  <Step>Two beers in, I feel fine, even sharp. I know that feeling is the alcohol talking, so the plan stands.</Step>
+  <Step>A friend offers me a lift. He has been drinking too, so I say no thanks.</Step>
+  <Step>At the end of the night I take a taxi home. The car is waiting for me, untouched, in the morning.</Step>
+</WorkedExample>
+
+<Teach id="the-limits" title="The limits, and the test">
+  For most drivers the limit is 35 µg of alcohol in 100 ml of breath. Matatu, bus, commercial and school-transport drivers may have **none**. Over the limit: a fine of up to KSh 100,000 or 2 years in jail, and a 12-month ban. If an officer asks you to take a breath test, take it.
+  <Key>Refusing a breath test is an offence, sober or not.</Key>
+</Teach>
 
 <Choice id="limit" skills="alcohol" why="The breath limit for most drivers is 35 µg of alcohol in 100 ml of breath; in blood it is 80 mg in 100 ml (Drink-Driving Rules 2026).">
   What is the breath alcohol limit for someone driving their own car in Kenya?
@@ -81,6 +82,11 @@ confirm:
   <Option because="Putting it off is failing to do what the officer directs, and that is an offence too.">Ask to take the test later, at the station</Option>
   <Option because="Driving off from a roadblock makes it far worse. Refusing the test is already an offence.">Explain that you are late, and drive on</Option>
 </Choice>
+
+<Teach id="medicine" title="Drugs and drowsy medicine">
+  Drugs slow you in the same way as alcohol. So does medicine whose packet warns that it may cause drowsiness. Do not take it if you mean to drive. Feeling unwell is another reason not to drive.
+  <Key>Drowsy medicine, or feeling unwell: don't drive.</Key>
+</Teach>
 
 <Choice id="drowsy-label" skills="drugs-medicine" why="Do not take medicine which causes drowsiness if you intend to drive (handbook, p. 17).">
   The chemist gives you allergy tablets. The packet says they may cause drowsiness, and you drive to work every morning. What do you do?

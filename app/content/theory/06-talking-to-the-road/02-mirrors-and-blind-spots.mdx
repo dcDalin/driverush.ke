@@ -16,11 +16,35 @@ sources:
   <Option because="You look in all three, and the boda is in none of them. Only a turn of your head over your left shoulder finds it.">None of them</Option>
 </Choice>
 
-<Teach id="what-mirrors-miss" title="What mirrors show, and what they miss">
+<Teach id="what-mirrors-miss" title="Flat glass and curved glass">
   The **centre mirror** has flat glass: it shows the road behind through the whole rear window, at true size and distance. The **door mirrors** are curved (convex). The curve gives a wider view, but it shrinks everything, so a car in them is **closer than it looks**.
-
-  Even together, the mirrors leave a gap: the **blind spot**, beside you and just behind, where a boda or a car can sit unseen. A lorry's is far bigger than a small car's. The only way to see it is to turn your head and look over your shoulder, on the side you are going, just before you move.
+  <Key>Centre mirror: true size and distance.</Key>
   <Key>Door mirrors: wider view, but closer than it looks.</Key>
+</Teach>
+
+<Sort id="which-mirror" hint="Ask whether the glass is flat or curved, and what that does to the picture." skills="mirrors" bins={["Centre mirror", "Door mirrors"]} why="The interior mirror has flat glass and shows the whole rear window; adjust it only when stationary. The exterior mirrors are convex, make vehicles look smaller and further away, and should show the horizon across the middle (handbook, p. 32).">
+  Which mirror is it? Sort each one.
+  <Item bin="Centre mirror" because="Flat glass gives a true picture: that is the interior mirror.">Flat glass</Item>
+  <Item bin="Door mirrors" because="The outside mirrors are curved, for a wider view.">Curved (convex) glass</Item>
+  <Item bin="Centre mirror" because="Flat glass lets you judge the speed and distance of traffic behind.">Shows true size and distance</Item>
+  <Item bin="Door mirrors" because="Curved glass shrinks things: they look further away than they are.">Makes cars look further away than they are</Item>
+  <Item bin="Centre mirror" because="Set right, the interior mirror frames the whole back window.">Should show the whole rear window</Item>
+  <Item bin="Door mirrors" because="Set the door mirrors with the horizon across the middle.">The horizon should sit across its middle</Item>
+</Sort>
+
+<Choice id="closer" skills="mirrors" why="In convex mirrors vehicles appear smaller and further away than they actually are, so speed and position are harder to judge (handbook, p. 32).">
+  A matatu in your right door mirror looks well back. You want to move out. What is true?
+  <Option correct because="The curved glass shrinks it: it is closer and may be faster than it looks.">It is closer than it looks</Option>
+  <Option because="That is the flat centre mirror. The door mirror makes things look further away.">It is exactly as far back as it looks</Option>
+  <Option because="Curved glass makes things look smaller and further, not bigger and nearer.">It is further back than it looks</Option>
+</Choice>
+
+<MirrorView id="which-shows-car" at="right-behind" hazard="car" skills="mirrors" why="The door mirrors show behind and to the side; the interior mirror shows what is behind through the rear window (handbook, pp. 22 to 23, 32).">
+  Tap each mirror to see what it shows. Which one shows the car?
+</MirrorView>
+
+<Teach id="blind-spot" title="The blind spot">
+  Even together, the mirrors leave a gap: the **blind spot**, beside you and just behind, where a boda or a car can sit unseen. A lorry's is far bigger than a small car's. The only way to see it is to turn your head and look over your shoulder, on the side you are going, just before you move.
   <Key>No mirror shows the blind spot. Look over your shoulder.</Key>
   <Key>Check it before changing lanes, pulling out, or turning with bodas about.</Key>
 </Teach>
@@ -37,27 +61,6 @@ sources:
   <Option outcome="wait" correct because="Over your shoulder you saw the boda boda in the blind spot, and let it pass.">Look over your left shoulder, and turn once it is clear</Option>
   <Option outcome="turn" because="The boda boda was in the blind spot, where the mirror could not show it. You turned into it.">Turn: the mirror was clear</Option>
 </PredictScene>
-
-<Sort id="which-mirror" skills="mirrors" bins={["Centre mirror", "Door mirrors"]} why="The interior mirror has flat glass and shows the whole rear window; adjust it only when stationary. The exterior mirrors are convex, make vehicles look smaller and further away, and should show the horizon across the middle (handbook, p. 32).">
-  Which mirror is it? Sort each one.
-  <Item bin="Centre mirror" because="Flat glass gives a true picture: that is the interior mirror.">Flat glass</Item>
-  <Item bin="Door mirrors" because="The outside mirrors are curved, for a wider view.">Curved (convex) glass</Item>
-  <Item bin="Centre mirror" because="Flat glass lets you judge the speed and distance of traffic behind.">Shows true size and distance</Item>
-  <Item bin="Door mirrors" because="Curved glass shrinks things: they look further away than they are.">Makes cars look further away than they are</Item>
-  <Item bin="Centre mirror" because="Set right, the interior mirror frames the whole back window.">Should show the whole rear window</Item>
-  <Item bin="Door mirrors" because="Set the door mirrors with the horizon across the middle.">The horizon should sit across its middle</Item>
-</Sort>
-
-<MirrorView id="which-shows-car" at="right-behind" hazard="car" skills="mirrors" why="The door mirrors show behind and to the side; the interior mirror shows what is behind through the rear window (handbook, pp. 22 to 23, 32).">
-  Tap each mirror to see what it shows. Which one shows the car?
-</MirrorView>
-
-<Choice id="closer" skills="mirrors" why="In convex mirrors vehicles appear smaller and further away than they actually are, so speed and position are harder to judge (handbook, p. 32).">
-  A matatu in your right door mirror looks well back. You want to move out. What is true?
-  <Option correct because="The curved glass shrinks it: it is closer and may be faster than it looks.">It is closer than it looks</Option>
-  <Option because="That is the flat centre mirror. The door mirror makes things look further away.">It is exactly as far back as it looks</Option>
-  <Option because="Curved glass makes things look smaller and further, not bigger and nearer.">It is further back than it looks</Option>
-</Choice>
 
 <HazardTap id="tap-kerb" scene="talk-pull-out-boda" skills="blind-spot" why="Check the blind spot before changing direction when motorcyclists or cyclists are close (handbook, p. 32).">
   You are parked at the kerb, about to move off. Tap the moment you see what means you must wait.

@@ -21,12 +21,16 @@ sources:
 </Choice>
 
 <Teach id="on-her-side" title="On the side, the airway drains">
-  Someone who does not answer cannot swallow or cough. On their back, the tongue can fall into the throat, and if they are sick it has nowhere to go but back down. On their side, with the head tilted back, the throat stays open and anything in the mouth runs out.
-
-  This is the **recovery position**, and it is only for someone **breathing normally**. Not breathing normally means CPR, which needs them on their back. So stay with them and keep watching: breathing can change.
+  Someone who does not answer cannot swallow or cough. On their back, the tongue can fall into the throat, and if they are sick it has nowhere to go but back down. On their side, with the head tilted back, the throat stays open and anything in the mouth runs out. This is the **recovery position**. It is only for someone who is **breathing normally**.
   <Key>Breathing normally, not answering: on their side, head tilted back.</Key>
-  <Key>Stay, and keep checking the breathing.</Key>
 </Teach>
+
+<Choice id="who-recovery" hint="Ask what the person must already be doing on their own before you put them on their side." skills="recovery-position cpr" why="If a casualty is unconscious but breathing, put them in the recovery position (handbook, p. 63). Someone not breathing normally needs CPR (Kenya Red Cross / Resuscitation Council 2025).">
+  Who goes in the recovery position?
+  <Option correct because="Breathing normally but not answering: on their side keeps the airway open.">Someone who does not answer but breathes normally</Option>
+  <Option because="Not breathing normally means call and start CPR, not the recovery position.">Someone who does not answer and is not breathing normally</Option>
+  <Option because="Someone awake and talking can keep their own airway clear. Keep them still and comfortable.">Someone awake and talking, with a sore arm</Option>
+</Choice>
 
 <WorkedExample id="watch-roll" title="Rolling her onto her side">
   She is breathing normally, but does not answer when I shake her shoulders.
@@ -46,12 +50,10 @@ sources:
   <Step because="Head tilted back keeps the airway open. Keep watching her breathing.">Tilt her head back and keep checking her breathing</Step>
 </Order>
 
-<Choice id="who-recovery" skills="recovery-position cpr" why="If a casualty is unconscious but breathing, put them in the recovery position (handbook, p. 63). Someone not breathing normally needs CPR (Kenya Red Cross / Resuscitation Council 2025).">
-  Who goes in the recovery position?
-  <Option correct because="Breathing normally but not answering: on their side keeps the airway open.">Someone who does not answer but breathes normally</Option>
-  <Option because="Not breathing normally means call and start CPR, not the recovery position.">Someone who does not answer and is not breathing normally</Option>
-  <Option because="Someone awake and talking can keep their own airway clear. Keep them still and comfortable.">Someone awake and talking, with a sore arm</Option>
-</Choice>
+<Teach id="keep-checking" title="Stay, and keep checking">
+  Stay with them, and keep watching their breathing: it can change. If it stops being normal, the recovery position cannot help. Not breathing normally means CPR, and CPR needs them on their back. So roll them onto their back, call 999 or 112, and start compressions.
+  <Key>Stay, and keep checking the breathing.</Key>
+</Teach>
 
 <Choice id="mix-stops-breathing" skills="cpr recovery-position" why="Try not to leave the casualty alone (handbook, p. 63). If someone stops breathing normally, they need CPR: on their back, call 999 or 112, and start chest compressions (Kenya Red Cross / Resuscitation Council 2025).">
   She is in the recovery position. Now her breathing stops being normal. What do you do?
@@ -60,12 +62,23 @@ sources:
   <Option because="Never give a drink to someone who does not respond.">Sit her up against the car and give her sips of water</Option>
 </Choice>
 
-<Teach id="report-it" title="Why the police must hear of it">
-  A crash is not over when the injured are helped. The police keep a record of crashes that hurt people or animals, so that what happened can be looked into and settled fairly. So at the scene you **stop**, and give your name, address and number plate to anyone with reason to ask.
-
-  Then **report to the police within 24 hours** if a person is hurt, or a dog or cattle (goats and sheep count), or if you could not give your details at the scene.
+<Teach id="stop-and-give" title="At the scene: stop and give your details">
+  A crash is not over when the injured are helped. The police keep a record of crashes that hurt people or animals, so that what happened can be looked into and settled fairly. So you **stop**, and give your name, address and number plate to anyone with reason to ask. If it is safe, take photos or make a sketch. If you drive for work, tell your employer.
   <Key>Stop, and give your details when asked.</Key>
-  <Key>Someone or an animal hurt, or no details given: police within 24 hours.</Key>
+</Teach>
+
+<Sort id="after" skills="reporting-crashes" bins={["Do", "Don't"]} why="The driver must stop and, if asked, give his name and address, the owner's and the vehicle's number (Traffic Act, s. 73(1)). Report to the police, tell your employer if you drive for work, photograph or sketch the scene if safe, and note the number plates (handbook, p. 65).">
+  After a crash. Do or don't? Sort each one.
+  <Item bin="Do" because="The law says the driver must stop.">Stop at the scene</Item>
+  <Item bin="Do" because="If someone with reason asks, you must give them.">Give your name, address and number plate when asked</Item>
+  <Item bin="Do" because="Photos or a sketch help the police later, if it is safe to take them.">Take photos or a sketch, if it is safe</Item>
+  <Item bin="Do" because="A hired driver also reports to the employer.">Tell your employer, if you drive for work</Item>
+  <Item bin="Don't" because="Leaving without giving your details when asked is an offence.">Drive off before giving your details</Item>
+</Sort>
+
+<Teach id="report-it" title="Tell the police within 24 hours">
+  **Report to the police within 24 hours** if a person is hurt, or a dog or cattle. In the law, cattle includes goats and sheep. Report it too if you could not give your details at the scene. A scratched bumper, with nobody hurt and details given, does not have to be reported.
+  <Key>Someone or an animal hurt, or no details given: police within 24 hours.</Key>
 </Teach>
 
 <Choice id="must-report" skills="reporting-crashes" multiple why="If a driver does not give his name and address, or if any person, dog or cattle is injured, the driver must report the accident to the police as soon as reasonably possible, and in any case within 24 hours (Traffic Act, s. 73(3)). 'Cattle' includes sheep and goats (Traffic Act, s. 2).">
@@ -76,15 +89,6 @@ sources:
   <Option because="Nobody hurt and details given: the law does not make you report it, though you may still tell the police.">A scratched bumper, nobody hurt, details given to the owner</Option>
   <Option because="Nothing was hit and nobody was hurt: there was no accident to report.">You braked hard for a boda, and nothing touched</Option>
 </Choice>
-
-<Sort id="after" skills="reporting-crashes" bins={["Do", "Don't"]} why="The driver must stop and, if asked, give his name and address, the owner's and the vehicle's number (Traffic Act, s. 73(1)). Report to the police, tell your employer if you drive for work, photograph or sketch the scene if safe, and note the number plates (handbook, p. 65).">
-  After a crash. Do or don't? Sort each one.
-  <Item bin="Do" because="The law says the driver must stop.">Stop at the scene</Item>
-  <Item bin="Do" because="If someone with reason asks, you must give them.">Give your name, address and number plate when asked</Item>
-  <Item bin="Do" because="Photos or a sketch help the police later, if it is safe to take them.">Take photos or a sketch, if it is safe</Item>
-  <Item bin="Do" because="A hired driver also reports to the employer.">Tell your employer, if you drive for work</Item>
-  <Item bin="Don't" because="Leaving without giving your details when asked is an offence.">Drive off before giving your details</Item>
-</Sort>
 
 <Choice id="test-dog" skills="reporting-crashes" why="If any person, dog or cattle is injured, the driver must report the accident to the police as soon as reasonably possible, and in any case within 24 hours (Traffic Act, s. 73(3)).">
   Driving at night in Nanyuki, you hit a dog. It limps away, and nobody saw. You must:

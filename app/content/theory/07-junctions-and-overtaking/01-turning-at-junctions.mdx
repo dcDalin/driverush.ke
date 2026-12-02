@@ -24,20 +24,9 @@ confirm:
 
 <Teach id="two-halves" title="A side road has two halves">
   <SignArt slug="road-junction-ahead" size="stimulus" />
-  A side road is a two-way road like any other. Its left half is for traffic going in, its right half for traffic coming out. A good turn keeps you in the left half.
-
-  **Turning left**, keep close to the left of both roads. Swing out first, and you leave a gap on your left that a boda boda can fill. **Turning right**, go on to the middle of the junction, where the two centre lines meet, then turn. Cut the corner, and you arrive in the half meant for traffic coming out, nose to nose with it. While you cross the other side of the road, oncoming traffic goes first.
-  <Key>Left: hug the left of both roads.</Key>
+  A side road is a two-way road. Its left half is for traffic going in, and its right half for traffic coming out. **Turning right**, go on to the middle of the junction, where the two centre lines meet. Only then turn. Cut the corner, and you arrive in the half for traffic coming out, nose to nose with it. While you cross the other side of the road, oncoming traffic goes first.
   <Key>Right: round the middle of the junction, then keep left.</Key>
-  <Key>Before any turn: centre mirror, the door mirror on that side, signal, then turn.</Key>
 </Teach>
-
-<WorkedExample id="watch-right-turn" title="A right turn, done right" scene="jo-cut-the-corner" outcome="square">
-  <Step at={0.5}>A right turn is coming up, and a boda boda waits at the side road's mouth, in its own half. Centre mirror, then the right door mirror, then I signal right.</Step>
-  <Step at={2}>I slow down and keep straight on, past the corner, towards the middle of the junction. Nothing is coming the other way; if it were, it would go first.</Step>
-  <Step at={3.5}>Only at the point where the two centre lines meet do I turn.</Step>
-  <Step at={5}>I come into the left half of the side road. The boda boda keeps its half, and we pass with room.</Step>
-</WorkedExample>
 
 <Choice id="which-half" hint="The side road has a half going in and a half coming out. Cutting the corner turns you in early." skills="turning-right" why="Every vehicle turning right from one road into another drives round the point where the centre lines of the two roads meet (Traffic Rules, r. 77). Then you keep left on the new road.">
   You cut the corner turning right. Which half of the side road do you end up in?
@@ -45,6 +34,18 @@ confirm:
   <Option because="That is where a proper turn puts you. Cutting the corner lands you short of it, in the other half.">Your own half, on the left of the side road</Option>
   <Option because="The side road has two halves like any two-way road. Cutting across lands you in the wrong one.">The middle, which belongs to nobody</Option>
 </Choice>
+
+<Teach id="turning-left" title="Turning left, hug the left">
+  **Turning left**, keep close to the left side of both roads: the one you leave and the one you join. If you swing out to the right first, you leave a gap on your left. A boda boda can come up into that gap, and then you turn across it. So before you turn left, look for a boda boda on your left.
+  <Key>Left: keep close to the left of both roads.</Key>
+  <Key>Check for a boda boda squeezing up on your left.</Key>
+</Teach>
+
+<PredictScene id="boda-left" scene="boda-on-your-left" skills="turning-left motorcyclists" why="Motorcyclists often push forward past slowing vehicles. Check the mirrors and the blind spot before you turn, and be ready to change your plan at the last moment (handbook, pp. 38-39).">
+  You are about to turn left into a side road. A boda boda is coming up fast on your left, between you and the kerb. What do you do?
+  <Option outcome="turn" because="You turned across the boda boda's path. It was in your blind spot on the side you turned to.">Turn now: you signalled first</Option>
+  <Option outcome="wait" correct because="You let the boda boda go by on your left, then turned with the kerb clear.">Wait for it to pass, then turn</Option>
+</PredictScene>
 
 <Sort id="left-or-right" skills="turning-left turning-right" bins={["Turning left", "Turning right"]} why="Turning left, keep close to the left side of each road (Traffic Rules, r. 76). Turning right, drive round the point where the centre lines meet (r. 77), and while you are on the right of the road, oncoming traffic goes first (r. 73(8)).">
   Which turn is each one about? Sort them.
@@ -54,11 +55,10 @@ confirm:
   <Item bin="Turning left" because="A boda squeezing up between you and the kerb is on the side you turn to: you would turn across it.">Check for a boda boda squeezing up on your left</Item>
 </Sort>
 
-<PredictScene id="boda-left" scene="boda-on-your-left" skills="turning-left motorcyclists" why="Motorcyclists often push forward past slowing vehicles. Check the mirrors and the blind spot before you turn, and be ready to change your plan at the last moment (handbook, pp. 38-39).">
-  You are about to turn left into a side road. A boda boda is coming up fast on your left, between you and the kerb. What do you do?
-  <Option outcome="turn" because="You turned across the boda boda's path. It was in your blind spot on the side you turned to.">Turn now: you signalled first</Option>
-  <Option outcome="wait" correct because="You let the boda boda go by on your left, then turned with the kerb clear.">Wait for it to pass, then turn</Option>
-</PredictScene>
+<Teach id="mirrors-first" title="Mirrors, signal, then turn">
+  Every turn starts the same way. First the centre mirror: it shows the whole road behind you. Then the door mirror on the side you are turning to. Then signal, in good time, so others can react. Only then slow down and turn. Keep looking as you turn: someone may be walking across the road you turn into.
+  <Key>Before any turn: centre mirror, the door mirror on that side, signal, then turn.</Key>
+</Teach>
 
 <Order id="msm" skills="turning-left turning-right msm" why="Before any change of direction, use MSM: the centre mirror, then the door mirror on the side you are turning to, then signal in good time, then turn (handbook, pp. 38-39).">
   You are about to turn. Put the routine in order.
@@ -67,6 +67,13 @@ confirm:
   <Step because="Signal straight after the mirrors, in good time, so others can react.">Signal</Step>
   <Step because="The turn itself comes last, once the mirrors and signal are done.">Slow down and turn</Step>
 </Order>
+
+<WorkedExample id="watch-right-turn" title="A right turn, done right" scene="jo-cut-the-corner" outcome="square">
+  <Step at={0.5}>A right turn is coming up, and a boda boda waits at the side road's mouth, in its own half. Centre mirror, then the right door mirror, then I signal right.</Step>
+  <Step at={2}>I slow down and keep straight on, past the corner, towards the middle of the junction. Nothing is coming the other way; if it were, it would go first.</Step>
+  <Step at={3.5}>Only at the point where the two centre lines meet do I turn.</Step>
+  <Step at={5}>I come into the left half of the side road. The boda boda keeps its half, and we pass with room.</Step>
+</WorkedExample>
 
 <HazardTap id="tap-walker" scene="jo-walker-in-the-side-road" skills="turning-left pedestrians" why="Be prepared to change your speed at the very last moment: pedestrians, cyclists and other vehicles can be unpredictable (handbook, p. 39). Someone walking across the mouth of the road you turn into is in your path.">
   You are turning left into a side road at 25 km/h. Tap the moment you would start to slow down.

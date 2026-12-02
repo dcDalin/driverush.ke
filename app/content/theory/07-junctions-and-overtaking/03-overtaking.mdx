@@ -24,21 +24,9 @@ confirm:
 
 <Teach id="see-it-all" title="See all the road you need">
   <LineArt kind="yellow-broken" />
-  To overtake, you drive on the other side of the road, towards what is coming. You at 80 and a car coming at 80 close on each other at 160 km/h: about 44 m every second. So pull out only when you can see clear road far enough to pass **and** get back before anything coming could reach you.
-
-  That is why the places you never overtake are the ones that hide the road: a bend, the brow of a hill, a hump-backed bridge, and where roads meet or fork. When someone overtakes you, keep left and ease off, so their mistake does not become your crash.
+  To overtake, you drive on the other side of the road, towards what is coming. You at 80 and a car coming at 80 get closer at 160 km/h: about 44 m every second. So pull out only when you can see clear road far enough to pass **and** to get back to your side before anything coming could reach you.
   <Key>Pass on the right, only with clear road to pass and get back.</Key>
-  <Key>Never on a bend, a brow, a hump-backed bridge, a junction, or across a continuous yellow line.</Key>
-  <Key>Being overtaken: keep left, ease off, let them in.</Key>
 </Teach>
-
-<WorkedExample id="watch-lorry" title="Behind a slow lorry">
-  A slow lorry on the road to Nakuru, and a broken line down the middle.
-  <Step>I drop back from the lorry. Close behind it, it hides the road ahead; further back, I can see past it.</Step>
-  <Step>The line is broken, but a bend is coming. I can't see round it, so I wait.</Step>
-  <Step>On the straight after it, I can see clear road far enough to pass and get back. Mirrors, signal right, and I pass on its right.</Step>
-  <Step>Well clear of the lorry, I come back to the left side of the road.</Step>
-</WorkedExample>
 
 <Choice id="see-what" hint="Overtaking has two halves: getting past, and getting back to your side." skills="overtaking" why="Do not overtake unless you have a clear view of the road ahead, clear for enough distance to get back to your side before you meet traffic coming the other way (Traffic Rules, r. 73(4)).">
   Before you pull out to pass, how much clear road must you see?
@@ -46,6 +34,12 @@ confirm:
   <Option because="Getting alongside is the easy half. You also need room to get back in.">Enough to pull out and get alongside the vehicle you are passing</Option>
   <Option because="Speed does not make up for road you cannot see.">Any amount, as long as your car is fast enough to get by</Option>
 </Choice>
+
+<Teach id="never-here" title="Never where the road is hidden">
+  Some places hide the road ahead, so you never overtake there: on a bend, near the brow of a hill, on a hump-backed bridge, and where roads meet or fork. Where roads meet, someone may also pull out or turn across you. And never cross a continuous yellow line: keep it on your right.
+  <Key>Never on a bend, a brow, a hump-backed bridge or a junction.</Key>
+  <Key>Never across a continuous yellow line.</Key>
+</Teach>
 
 <Sort id="never-or-may" skills="overtaking centre-line" bins={["Never overtake", "May overtake if clear"]} why="No vehicle overtakes when rounding a corner, where roads intersect or fork, over the brow of a hill or a hump-backed bridge, or where the driver cannot see far enough ahead (Traffic Rules, r. 73(5)). A continuous yellow line is kept on your right: no crossing it (Traffic Signs Rules, r. 16).">
   A slow tractor is ahead. Never, or may you overtake if the road is clear?
@@ -63,9 +57,23 @@ confirm:
   <Option because="A wave does not make a fork safe: a car may pull out of the station, or the tractor may turn into it.">Yes, if the tractor driver waves you past</Option>
 </Choice>
 
+<WorkedExample id="watch-lorry" title="Behind a slow lorry">
+  A slow lorry on the road to Nakuru, and a broken line down the middle.
+  <Step>I drop back from the lorry. Close behind it, it hides the road ahead; further back, I can see past it.</Step>
+  <Step>The line is broken, but a bend is coming. I can't see round it, so I wait.</Step>
+  <Step>On the straight after it, I can see clear road far enough to pass and get back. Mirrors, signal right, and I pass on its right.</Step>
+  <Step>Well clear of the lorry, I come back to the left side of the road.</Step>
+</WorkedExample>
+
 <OvertakeScene id="pass" skills="overtaking safe-overtake" mode="pass" why="Overtake only with a clear view of the road ahead and room to get back before you meet oncoming traffic (Traffic Rules, r. 73(4)), and never across a continuous yellow line (Traffic Signs Rules, r. 16; handbook, p. 10).">
   The road goes by behind a slow lorry. Press **Overtake** only when the line and the road both let you.
 </OvertakeScene>
+
+<Teach id="being-overtaken" title="When someone overtakes you">
+  When someone overtakes you, keep to the left and ease off a little, so they can get back in. Even if they should not be overtaking there, do not speed up: their mistake must not become your crash. If you are driving slowly and a queue forms behind you, keep close to the left and let them pass.
+  <Key>Being overtaken: keep left, ease off, let them in.</Key>
+  <Key>Slow, with a queue behind you? Keep left and let them pass.</Key>
+</Teach>
 
 <PredictScene id="overtaken" scene="jo-being-overtaken" skills="being-overtaken" why="A vehicle being overtaken keeps as close to the left as possible (Traffic Rules, r. 73(1)), and lets the other vehicle overtake (r. 74).">
   A matatu has pulled out to overtake you, and a car is coming the other way. What do you do?

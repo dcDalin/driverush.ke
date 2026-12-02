@@ -16,11 +16,21 @@ confirm:
   <Option because="Lane 3 is the inside lane here, beside the island, so it does lane 4's work as well as its own.">Lane 3, the inside lane</Option>
 </Choice>
 
-<Teach id="why-215" title="Why the code is 2.1.5">
-  The roundabout still has its four lanes, but this road brings only three. The long ways round still have to be taken by someone, and they belong to the lane **beside the island**. On a three-lane road, that is lane 3.
-
-  So lanes 1 and 2 work just as on a four-lane road: 2 ways and 1 way. **Lane 3 does its own work and lane 4's**: straight, two ways to turn right (one moves across to lane 4 as it goes round), back at 180°, and once round then left at 270°. That is 5. Only the full circle, 360°, is left out: it belongs to lane 4 of a four-lane road.
+<Teach id="why-215" title="Lanes 1 and 2 work as before">
+  The roundabout still has its four lanes, but this road brings only three. **Lanes 1 and 2** work just as on a four-lane road. Lane 1, outside, goes straight or left: 2 ways. Lane 2 goes straight only: 1 way.
   <Key>Lane 1: straight or left. Lane 2: straight only.</Key>
+</Teach>
+
+<BoardLanes id="lane-1" hint="Lane 1 works just as it does on a four-lane road." lanes={3} lane={1} skills="three-lane-options" why="Lane 1 has two options: straight (0°) or left (90°) (handbook, p. 13).">
+  Three-lane road, lane 1. Tap every legal way out.
+</BoardLanes>
+
+<BoardLanes id="lane-2" lanes={3} lane={2} skills="three-lane-options" why="Lane 2 has one option: straight only, 0° (handbook, p. 13).">
+  Three-lane road, lane 2. Tap every legal way out.
+</BoardLanes>
+
+<Teach id="lane-3-work" title="Lane 3 does lane 4's work">
+  The long ways round belong to the lane **beside the island**. On a three-lane road, that is lane 3. So **lane 3 does its own work and lane 4's**: straight, two ways to turn right (one moves across to lane 4 as it goes round), back at 180°, and once round then left at 270°. That is 5. Only the full circle, 360°, is left out.
   <Key>Lane 3: straight, two rights, back 180°, once round then left 270°.</Key>
   <Key>No 360° from a three-lane road.</Key>
 </Teach>
@@ -37,10 +47,6 @@ confirm:
   Three-lane road, lane 3. Tap every legal way out. There are two ways to turn right.
 </BoardLanes>
 
-<BoardLanes id="lane-1" lanes={3} lane={1} skills="three-lane-options" why="Lane 1 has two options: straight (0°) or left (90°) (handbook, p. 13).">
-  Three-lane road, lane 1. Tap every legal way out.
-</BoardLanes>
-
 <Sort id="lane-3-sources" skills="three-lane-options" bins={["Lane 3's own", "Taken from lane 4", "Not from lane 3"]} why="On a four-lane road, lane 3 goes straight or right, and lane 4 goes right, back at 180°, 270° or 360°. On a three-lane road, lane 3 takes lane 4's ways out, except the full circle; left at 90° stays lane 1's (handbook, pp. 11, 13).">
   Lane 3 of a three-lane road does its own work and most of lane 4's. Where does each way out belong?
   <Item bin="Lane 3's own" because="Straight on is lane 3's own, as on a four-lane road.">Straight (0°)</Item>
@@ -49,10 +55,6 @@ confirm:
   <Item bin="Not from lane 3" because="The full circle is only for lane 4 of a four-lane road. From a three-lane road, 270° is the furthest round you go.">Once round, then straight (360°)</Item>
   <Item bin="Not from lane 3" because="Left at 90° is lane 1's, from the outside, on every road.">Left (90°)</Item>
 </Sort>
-
-<BoardLanes id="lane-2" lanes={3} lane={2} skills="three-lane-options" why="Lane 2 has one option: straight only, 0° (handbook, p. 13).">
-  Three-lane road, lane 2. Tap every legal way out.
-</BoardLanes>
 
 <Choice id="test-system" skills="three-lane-options" why="Directions on a three-lane road when approaching the roundabout: the system is (2, 1, 5) (handbook, p. 13).">
   On a three-lane road approaching the roundabout, the system is:

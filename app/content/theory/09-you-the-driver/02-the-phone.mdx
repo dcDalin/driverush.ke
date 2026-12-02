@@ -25,20 +25,9 @@ confirm:
 </Choice>
 
 <Teach id="eyes-hands-mind" title="A phone takes your eyes, your hands and your mind">
-  A distraction is anything that slows your answer to an emergency. A phone is the worst kind, because it takes your eyes, a hand and your mind all at once. Look down for two seconds at 50 km/h and the car covers about 28 m that you never see. Even after you look up, your mind is still in the message.
-
-  The brakes work as well as ever; the phone grows only the **thinking** part of your stop, but it grows it a lot. That is why the law is simple: no driver may use a phone, or any device not fixed to the car, while it moves, however slowly. The fine is KSh 2,000.
+  A phone takes your eyes, a hand and your mind, all at once. Look down for two seconds at 50 km/h, and the car covers about 28 m that you never see. Even after you look up, your mind is still in the message. The brakes work as well as ever, but the **thinking** part of your stop grows a lot.
   <Key>Phone off, or out of reach, before you set off.</Key>
-  <Key>Set the map and the radio before you move.</Key>
-  <Key>Need to call back? Stop somewhere safe first.</Key>
 </Teach>
-
-<WorkedExample id="watch-buzz" title="A call on the way to a client">
-  <Step>Before I start the car, I put the client's address into the map and choose the radio station. Then the phone goes into my bag on the back seat.</Step>
-  <Step>On Mombasa Road it buzzes. I can't reach it, so my eyes stay on the matatu ahead, which can stop for anyone who waves.</Step>
-  <Step>At the next red light I want to know who it was. But the light can change at any moment, and my mind would still be in the message. It waits.</Step>
-  <Step>I pull into a petrol station, park, and call back with the engine off.</Step>
-</WorkedExample>
 
 <StoppingDistanceLab id="phone-lab" mode="driver" hazardAt={30}>
   Brake as an alert driver, then as one glancing at a phone, then one more. Watch the grey.
@@ -54,6 +43,15 @@ confirm:
   A phone call at the wheel makes your thinking distance longer.
 </TrueFalse>
 
+<HazardTap id="eyes-up" scene="door-side" skills="distractions predict-hazards" why="When passing parked cars, watch out for opening doors and people getting out. A glance at a phone is the moment you miss it (handbook, pp. 14 to 15).">
+  Your phone has just buzzed in your pocket. Leave it. Watch the street, and tap the moment you would start to slow down.
+</HazardTap>
+
+<Teach id="set-it-up" title="Set it all up before you move">
+  A distraction is anything that slows your answer to an emergency. So do the other jobs before you move: set the map, choose the radio station, eat. Listening to the radio is fine; changing it while you drive is not. Passengers in the back may watch a video, but never where the driver can see it.
+  <Key>Set the map and the radio before you move.</Key>
+</Teach>
+
 <Sort id="fine-or-not" skills="distractions" bins={["Fine while driving", "Not while driving"]} why="Listening to the radio is fine, but don't adjust it while driving. Eat, smoke and groom before or after the journey, set the GPS before you start, keep videos out of the driver's view, and don't use a phone while the car moves (handbook, pp. 15 to 16; Traffic Rules, r. 59A).">
   You're driving. Is it fine, or not while the car is moving? Sort each one.
   <Item bin="Fine while driving" because="Listening is fine. Changing stations or the volume is not.">Listening to the radio</Item>
@@ -65,9 +63,17 @@ confirm:
   <Item bin="Not while driving" because="Holding a phone to talk while the car moves is against the law.">Answering a call with the phone in your hand</Item>
 </Sort>
 
-<HazardTap id="eyes-up" scene="door-side" skills="distractions predict-hazards" why="When passing parked cars, watch out for opening doors and people getting out. A glance at a phone is the moment you miss it (handbook, pp. 14 to 15).">
-  Your phone has just buzzed in your pocket. Leave it. Watch the street, and tap the moment you would start to slow down.
-</HazardTap>
+<WorkedExample id="watch-buzz" title="A call on the way to a client">
+  <Step>Before I start the car, I put the client's address into the map and choose the radio station. Then the phone goes into my bag on the back seat.</Step>
+  <Step>On Mombasa Road it buzzes. I can't reach it, so my eyes stay on the matatu ahead, which can stop for anyone who waves.</Step>
+  <Step>At the next red light I want to know who it was. But the light can change at any moment, and my mind would still be in the message. It waits.</Step>
+  <Step>I pull into a petrol station, park, and call back with the engine off.</Step>
+</WorkedExample>
+
+<Teach id="phone-law" title="The law: not while the car moves">
+  The law is simple. No driver may use a phone, or any device not fixed to the car, while the car moves, however slowly. Crawling in a jam is still moving. The fine is KSh 2,000.
+  <Key>Need to call back? Stop somewhere safe first.</Key>
+</Teach>
 
 <Choice id="fine" skills="phone-law" why="Using a mobile phone while driving: KSh 2,000 (Minor Offences Rules 2016; Traffic Rules, r. 59A).">
   Police stop you for holding your phone to your ear as you drive through Thika town. What is the fine?

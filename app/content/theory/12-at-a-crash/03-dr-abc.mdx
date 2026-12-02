@@ -18,19 +18,56 @@ sources:
   <Option because="He groaned as you pushed: he was breathing all along. Pushing on the chest of someone breathing hurts him and helps nothing.">Start pressing on his chest</Option>
 </Choice>
 
-<Teach id="dr-abc-why" title="DR ABC: each check opens the next">
-  **D**anger first: a helper who is hit becomes a second casualty. **R**esponse: shake the shoulders and ask loudly, "Are you all right?" No answer, and the tongue can fall back and block the throat. So **A**irway: tilt the head back and lift the chin. Never sweep blind inside the mouth. **B**reathing: look, listen and feel for up to 10 seconds.
+<Teach id="dr-abc-why" title="D and R: safe, then awake?">
+  **D**anger first. Look for traffic, fire and fuel before you go near: a helper who is hit becomes a second casualty. Then **R**esponse. Shake the shoulders gently and ask loudly, "Are you all right?" No answer? Then you go on to the airway.
+  <Key>D: is it safe for you? R: do they answer?</Key>
   <Key>D, R, A, B: Danger, Response, Airway, Breathing, in that order.</Key>
-  <Key>Breathing normally but not answering: turn them on their side, the **recovery position**, so the tongue and any sick fall forward.</Key>
 </Teach>
 
-<Teach id="c-is-cpr" title="C: call, then push">
-  Slow gasps now and then are not breathing: the heart has often stopped, and no blood carries air to the brain. That is **C**: **call** 999 or 112 on speaker, then **compressions**. Push in the centre of the chest, 5 to 6 cm deep, 100 to 120 a minute. Your pushes are the heartbeat now.
+<ExaminerAsks id="ask-dr" skills="dr-abc" answer="Danger: make sure it is safe for me to go near: traffic, fire, fuel. Then Response: shake his shoulders gently and ask loudly, 'Are you all right?'" why="Remember DR ABC: Danger, Response, Airway, Breathing (handbook, p. 62). Check the danger to yourself, the victims and others before you go near (handbook, p. 62).">
+  You reach a driver slumped over the wheel. What are your first two checks, and how do you make them?
+</ExaminerAsks>
 
-  **Rescue breaths** are breaths you blow into their mouth. Trained? Give 2 after every 30 pushes. Not trained? Just keep pushing, without stopping.
+<Teach id="a-and-b" title="A and B: open the airway, then listen">
+  No answer, and the tongue can fall back and block the throat. So **A**irway: tilt the head back and lift the chin. Never put your fingers blindly in the mouth. Then **B**reathing: look, listen and feel, up to 10 seconds. Breathing but not answering? Turn them on their side: the **recovery position**.
+  <Key>A: head back, chin up. B: look, listen, feel.</Key>
+  <Key>Test tip: the handbook says turn the head and clear the mouth. Give that if the examiner asks.</Key>
+</Teach>
+
+<Choice id="airway" hint="Think about what blocks the throat when someone does not answer, and how to lift it clear." skills="dr-abc" why="Open the airway by tilting the head back and lifting the chin. Blind finger sweeps are no longer advised: they can push things deeper (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says tilt the head to one side and scoop out the mouth with your fingers (p. 62).">
+  How do you open his airway?
+  <Option correct because="This lifts the tongue off the back of the throat.">Tilt his head back and lift his chin</Option>
+  <Option because="A finger sweep you cannot see into can push something further down. Today's first aid has dropped it.">Sweep your fingers round inside his mouth</Option>
+  <Option because="That is the handbook's older wording. Tilting the head back and lifting the chin is what lifts the tongue clear.">Turn his head to one side</Option>
+</Choice>
+
+<Teach id="c-is-cpr" title="C: call, then push">
+  Slow gasps now and then are not breathing: the heart has often stopped. That is **C**: **call** 999 or 112 on speaker, then **compressions**. Push in the centre of the chest, 5 to 6 cm deep, 100 to 120 a minute. Your pushes are the heartbeat now. Trained in **rescue breaths**? Give 2 after every 30 pushes. Not trained? Just keep pushing.
   <Key>Not breathing normally: call, then compressions.</Key>
   <Key>Test tip: the handbook's C is Circulation. Today's C is call and compressions.</Key>
 </Teach>
+
+<CprRhythm id="feel-the-beat" predict>
+  Push the chest 30 times along with the beat. Feel how fast that is.
+</CprRhythm>
+
+<Choice id="gasping" skills="cpr dr-abc" why="Someone who does not respond and is not breathing normally needs CPR now. Slow, occasional gasps are not normal breathing (Kenya Red Cross / Resuscitation Council 2025).">
+  He does not answer. With his head tilted back, you see a slow gasp every few seconds. Is he breathing normally?
+  <Option correct because="Gasps now and then are not normal breathing. Treat it as no breathing.">No: call and start chest compressions</Option>
+  <Option because="Gasps now and then are a sign the heart may have stopped. The recovery position is for normal breathing.">Yes: he is breathing, so put him in the recovery position</Option>
+  <Option because="Every minute without CPR lowers his chance of living. Act now.">Wait a minute and check again</Option>
+</Choice>
+
+<Choice id="untrained" skills="cpr" why="If you are trained in rescue breaths, give 30 chest compressions, then 2 breaths, and repeat. If you are not trained in rescue breaths, give chest compressions only, without stopping, until help arrives (Kenya Red Cross / Resuscitation Council 2025).">
+  You have never learnt rescue breaths. Someone is not breathing normally. What do you do?
+  <Option correct because="Compressions alone keep blood moving to the brain. They are far better than nothing.">Call, then chest compressions until help comes</Option>
+  <Option because="Compressions alone still save lives. Doing nothing does not.">Nothing: CPR without breaths does no good</Option>
+  <Option because="Without compressions the blood does not move. Compressions matter most.">Give rescue breaths only, as best you can manage</Option>
+</Choice>
+
+<CprRhythm id="push-rhythm" skills="cpr" why="Push in the centre of the chest, 5 to 6 cm deep, at 100 to 120 a minute, and keep going until help takes over (Kenya Red Cross / Resuscitation Council 2025). About two pushes a second.">
+  No beat to follow this time. Give 30 compressions at the right rhythm.
+</CprRhythm>
 
 <WorkedExample id="watch-abc" title="A man lying on the verge">
   A car has hit a man walking on the verge outside Gilgil. He lies still on his back.
@@ -48,35 +85,6 @@ sources:
   <Step because="B, Breathing: look, listen and feel for up to 10 seconds.">Breathing: look, listen and feel, up to 10 seconds</Step>
   <Step because="C: not breathing normally? Call 999 or 112 and start chest compressions.">Call 999 or 112 and start CPR</Step>
 </Order>
-
-<CprRhythm id="feel-the-beat" predict>
-  Push the chest 30 times along with the beat. Feel how fast that is.
-</CprRhythm>
-
-<Choice id="gasping" skills="cpr dr-abc" why="Someone who does not respond and is not breathing normally needs CPR now. Slow, occasional gasps are not normal breathing (Kenya Red Cross / Resuscitation Council 2025).">
-  He does not answer. With his head tilted back, you see a slow gasp every few seconds. Is he breathing normally?
-  <Option correct because="Gasps now and then are not normal breathing. Treat it as no breathing.">No: call and start chest compressions</Option>
-  <Option because="Gasps now and then are a sign the heart may have stopped. The recovery position is for normal breathing.">Yes: he is breathing, so put him in the recovery position</Option>
-  <Option because="Every minute without CPR lowers his chance of living. Act now.">Wait a minute and check again</Option>
-</Choice>
-
-<Choice id="airway" skills="dr-abc" why="Open the airway by tilting the head back and lifting the chin. Blind finger sweeps are no longer advised: they can push things deeper (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says tilt the head to one side and scoop out the mouth with your fingers (p. 62).">
-  How do you open his airway?
-  <Option correct because="This lifts the tongue off the back of the throat.">Tilt his head back and lift his chin</Option>
-  <Option because="A finger sweep you cannot see into can push something further down. Today's first aid has dropped it.">Sweep your fingers round inside his mouth</Option>
-  <Option because="That is the handbook's older wording. Tilting the head back and lifting the chin is what lifts the tongue clear.">Turn his head to one side</Option>
-</Choice>
-
-<Choice id="untrained" skills="cpr" why="If you are trained in rescue breaths, give 30 chest compressions, then 2 breaths, and repeat. If you are not trained in rescue breaths, give chest compressions only, without stopping, until help arrives (Kenya Red Cross / Resuscitation Council 2025).">
-  You have never learnt rescue breaths. Someone is not breathing normally. What do you do?
-  <Option correct because="Compressions alone keep blood moving to the brain. They are far better than nothing.">Call, then chest compressions until help comes</Option>
-  <Option because="Compressions alone still save lives. Doing nothing does not.">Nothing: CPR without breaths does no good</Option>
-  <Option because="Without compressions the blood does not move. Compressions matter most.">Give rescue breaths only, as best you can manage</Option>
-</Choice>
-
-<CprRhythm id="push-rhythm" skills="cpr" why="Push in the centre of the chest, 5 to 6 cm deep, at 100 to 120 a minute, and keep going until help takes over (Kenya Red Cross / Resuscitation Council 2025). About two pushes a second.">
-  No beat to follow this time. Give 30 compressions at the right rhythm.
-</CprRhythm>
 
 <Choice id="test-not-breathing" skills="cpr dr-abc" why="Someone unresponsive and not breathing normally: call 999 or 112 with the phone on speaker and start chest compressions (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook gives two rescue breaths first, then a pulse check (p. 62). If the examiner asks for the handbook's steps, give them, then say today's order.">
   Someone at a crash does not respond and is not breathing normally. You should:

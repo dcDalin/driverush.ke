@@ -16,22 +16,30 @@ sources:
   <Option because="Your name told nobody where to drive. The ambulance waited while the operator asked again where you were.">Your name and ID number</Option>
 </Choice>
 
-<Teach id="what-to-say" title="What the operator needs, in order">
-  **999** or **112** reach the police, the fire brigade and an ambulance. **1199** is the Kenya Red Cross.
-
-  The operator can send nothing until they know two things: what has happened, so they know what to send, and where, so they know where to send it. A long highway is no address: give the road, the nearest town and a landmark. Then the dangers, which may add a fire engine, and how many are hurt and how badly, which decides how many ambulances. Put the phone on speaker so your hands stay free, and hang up only when they say so: they may need more, or talk you through first aid.
-  <Key>What happened, where, the dangers, who is hurt.</Key>
-  <Key>Where means the road, a town and a landmark.</Key>
-  <Key>Stay on the line until they tell you to hang up.</Key>
+<Teach id="which-number" title="Who to call, and who calls">
+  **999** or **112** reach the police, the fire brigade and an ambulance. **1199** is the Kenya Red Cross's own line. If you are with someone badly hurt, try not to leave them. Ask one person to make the call, and to come back and tell you it is done. If everyone thinks someone else called, nobody does.
+  <Key>Call 999 or 112, or send one person to call and report back.</Key>
 </Teach>
 
-<WorkedExample id="watch-call" title="A call that brings help fast">
-  A matatu and a car have crashed on Mombasa Road. The scene is safe and the triangles are out.
-  <Step>I put my phone on speaker, dial 999, and keep my hands free for the injured.</Step>
-  <Step>"A matatu and a car have crashed, on Mombasa Road towards Nairobi, just past the Athi River turn-off, by the petrol station."</Step>
-  <Step>"Petrol is leaking, and lorries are passing close. Three people are hurt; one is bleeding badly and not answering."</Step>
-  <Step>The operator asks more and tells me what to do. I stay on the line until she says I can hang up.</Step>
-</WorkedExample>
+<Choice id="numbers" hint="Think about which numbers reach all three services here in Kenya, not just one of them." skills="emergency-call" multiple why="Expert help is normally called on 999 (handbook, p. 63). 112 also reaches the emergency services in Kenya. 1199 is the Kenya Red Cross's own line. 911 is not Kenya's number: do not count on it (Kenya Red Cross / Resuscitation Council 2025).">
+  Pick every number that reaches Kenya's police, fire brigade and ambulance.
+  <Option correct because="999 is Kenya's emergency number.">999</Option>
+  <Option correct because="112 works in Kenya too.">112</Option>
+  <Option because="911 is the American number, seen in films. It is not Kenya's, so don't rely on it.">911</Option>
+  <Option because="1199 is the Kenya Red Cross's own line. It does not reach the police or the fire brigade.">1199</Option>
+</Choice>
+
+<Choice id="others" skills="emergency-call" why="Try not to leave the casualty alone, so ask others to phone or get help and to report back that they have done so (handbook, p. 63).">
+  Other people have stopped at the crash. You are with a badly hurt woman. What is best?
+  <Option correct because="You stay with her, and you know for sure the call was made.">Send one person to call and report back to you</Option>
+  <Option because="If everyone assumes someone else called, nobody does. Give one person the job.">Assume one of them has already called</Option>
+  <Option because="Staying with her matters. Someone else can make the call.">Leave her with the others while you go and make the call yourself</Option>
+</Choice>
+
+<Teach id="what-to-say" title="What the operator needs, in order">
+  The operator can send nothing until they know two things. What has happened tells them what to send. Where tells them where to send it. A long highway is no address: give the road, the nearest town and a landmark. Then tell them the dangers, which may add a fire engine, and how many are hurt and how badly, which decides how many ambulances come.
+  <Key>What happened, where, the dangers, who is hurt.</Key>
+</Teach>
 
 <Order id="the-call" hint="What do they need to know before they can send anything at all?" skills="emergency-call" why="Give the emergency services clear information on what has happened, the location with street names and landmarks, site conditions and dangers, and the number of people injured and how badly (handbook, p. 63).">
   Put what you tell the operator in order: what sends help first goes first.
@@ -41,20 +49,33 @@ sources:
   <Step because="Last, the people: how many are hurt, and how badly.">How many are hurt, and how badly</Step>
 </Order>
 
-<Choice id="numbers" skills="emergency-call" multiple why="Expert help is normally called on 999 (handbook, p. 63). 112 also reaches the emergency services in Kenya. 1199 is the Kenya Red Cross's own line. 911 is not Kenya's number: do not count on it (Kenya Red Cross / Resuscitation Council 2025).">
-  Pick every number that reaches Kenya's police, fire brigade and ambulance.
-  <Option correct because="999 is Kenya's emergency number.">999</Option>
-  <Option correct because="112 works in Kenya too.">112</Option>
-  <Option because="911 is the American number, seen in films. It is not Kenya's, so don't rely on it.">911</Option>
-  <Option because="1199 is the Kenya Red Cross's own line. It does not reach the police or the fire brigade.">1199</Option>
-</Choice>
-
 <Choice id="where" skills="emergency-call" why="Tell them the location of the crash: the street name, known landmarks or places (handbook, p. 63).">
   You are on the Nairobi to Mombasa road and do not know exactly where. What helps the ambulance find you?
   <Option correct because="A town, a landmark and your direction let them find one spot on a long road.">Nearest town, a landmark, your direction</Option>
   <Option because="That road is hundreds of kilometres long. They need a landmark.">"Mombasa Road", and nothing more</Option>
   <Option because="They are coming to the crash, not to your house.">Your home address, so they can trace you later</Option>
 </Choice>
+
+<Teach id="stay-on-the-line" title="Stay on the line">
+  Put the phone on speaker, so your hands stay free for the injured. Hang up only when the operator tells you to. They may need more from you, or talk you through first aid while help is on its way.
+  <Key>Stay on the line until they tell you to hang up.</Key>
+</Teach>
+
+<Choice id="test-stay" skills="emergency-call" why="You should not end the call until you are told to do so: wait for the emergency service to confirm the details (handbook, p. 63). The operator may also guide your first aid (Kenya Red Cross / Resuscitation Council 2025).">
+  You have told the 999 operator what happened, where, the dangers and the injuries. You should then:
+  <Option correct because="They may need more, or talk you through first aid.">Stay on the line until they tell you to hang up</Option>
+  <Option because="A free line does not help the people hurt. The operator may still need you.">Hang up at once to keep the line free for others</Option>
+  <Option because="One clear call is enough. Calling again blocks the line and repeats what they know.">Hang up and call 112 too, to be sure someone comes</Option>
+  <Option because="The operator decides when the call ends, not you.">Hang up once you hear the siren in the distance</Option>
+</Choice>
+
+<WorkedExample id="watch-call" title="A call that brings help fast">
+  A matatu and a car have crashed on Mombasa Road. The scene is safe and the triangles are out.
+  <Step>I put my phone on speaker, dial 999, and keep my hands free for the injured.</Step>
+  <Step>"A matatu and a car have crashed, on Mombasa Road towards Nairobi, just past the Athi River turn-off, by the petrol station."</Step>
+  <Step>"Petrol is leaking, and lorries are passing close. Three people are hurt; one is bleeding badly and not answering."</Step>
+  <Step>The operator asks more and tells me what to do. I stay on the line until she says I can hang up.</Step>
+</WorkedExample>
 
 <Sort id="tell-or-not" skills="emergency-call" bins={["Tell them", "Not needed now"]} why="The operator needs what sends the right help: what happened, where, the dangers and the injuries (handbook, p. 63).">
   Does the operator need it now? Sort each one.
@@ -64,20 +85,5 @@ sources:
   <Item bin="Not needed now" because="Who was to blame is for the police later. The operator needs what sends help.">Whose fault the crash was</Item>
   <Item bin="Not needed now" because="Your own car's make does not change the help they send.">The make of your own car</Item>
 </Sort>
-
-<Choice id="others" skills="emergency-call" why="Try not to leave the casualty alone, so ask others to phone or get help and to report back that they have done so (handbook, p. 63).">
-  Other people have stopped at the crash. You are with a badly hurt woman. What is best?
-  <Option correct because="You stay with her, and you know for sure the call was made.">Send one person to call and report back to you</Option>
-  <Option because="If everyone assumes someone else called, nobody does. Give one person the job.">Assume one of them has already called</Option>
-  <Option because="Staying with her matters. Someone else can make the call.">Leave her with the others while you go and make the call yourself</Option>
-</Choice>
-
-<Choice id="test-stay" skills="emergency-call" why="You should not end the call until you are told to do so: wait for the emergency service to confirm the details (handbook, p. 63). The operator may also guide your first aid (Kenya Red Cross / Resuscitation Council 2025).">
-  You have told the 999 operator what happened, where, the dangers and the injuries. You should then:
-  <Option correct because="They may need more, or talk you through first aid.">Stay on the line until they tell you to hang up</Option>
-  <Option because="A free line does not help the people hurt. The operator may still need you.">Hang up at once to keep the line free for others</Option>
-  <Option because="One clear call is enough. Calling again blocks the line and repeats what they know.">Hang up and call 112 too, to be sure someone comes</Option>
-  <Option because="The operator decides when the call ends, not you.">Hang up once you hear the siren in the distance</Option>
-</Choice>
 
 So what do you say first? What happened and where: that is what starts an ambulance moving. Then the dangers, who is hurt, and stay on the line. Next: a driver slumped over the wheel, and the order that saves him.

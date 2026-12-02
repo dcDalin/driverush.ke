@@ -99,10 +99,13 @@ describe("tapScore", () => {
     expect(tapScore([3.9], window).score).toBe(20);
   });
   it("scores nothing for a tap too early, too late, or none", () => {
+    // One tap at the clue, before the window, is forgiven.
     expect(tapScore([1, 2.5], window)).toMatchObject({
-      score: 0,
-      kind: "early",
+      score: 80,
+      kind: "hit",
     });
+    expect(tapScore([1], window)).toMatchObject({ score: 0, kind: "early" });
+    expect(tapScore([0.2, 1.4, 3], window).kind).toBe("early");
     expect(tapScore([4.5], window)).toMatchObject({ score: 0, kind: "late" });
     expect(tapScore([], window)).toMatchObject({ score: 0, kind: "none" });
   });

@@ -743,8 +743,10 @@ export function StoppingDistanceLab({
               disabled={!active}
               onValueChange={(v) => {
                 if (!v) return;
+                // A new road is a new stop: brake again to see it.
                 update({
                   ...s,
+                  braked: false,
                   surface: v as Surface,
                   changed: s.changed.includes("surface")
                     ? s.changed
@@ -773,6 +775,7 @@ export function StoppingDistanceLab({
                 if (!v) return;
                 update({
                   ...s,
+                  braked: false,
                   tyres: v as Tyres,
                   changed: s.changed.includes("tyres")
                     ? s.changed

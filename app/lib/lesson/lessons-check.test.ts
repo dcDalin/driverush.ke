@@ -32,12 +32,12 @@ sources:
     pages: "44"
 ---
 `;
-  const teach = `<Teach id="learn" title="The idea">\n  Why it works.\n  <Key>The point</Key>\n</Teach>\n\n<WorkedExample id="watch">\n  <Step>I see it.</Step>\n  <Step>So I act.</Step>\n</WorkedExample>`;
-  const actions = Array.from(
-    { length: 4 },
-    (_, i) =>
-      `<TrueFalse id="t${i}" answer="true" why="w" skills="stop-sign"${i === 0 ? ' hint="h"' : ""}>s</TrueFalse>`,
-  ).join("\n\n");
+  const card = (id: string) =>
+    `<Teach id="${id}" title="The idea">\n  Why it works.\n  <Key>The point</Key>\n</Teach>`;
+  const tf = (id: string, hint = false) =>
+    `<TrueFalse id="${id}" answer="true" why="w" skills="stop-sign"${hint ? ' hint="h"' : ""}>s</TrueFalse>`;
+  const teach = `${card("learn")}\n\n<WorkedExample id="watch">\n  <Step>I see it.</Step>\n  <Step>So I act.</Step>\n</WorkedExample>\n\n${tf("t0", true)}\n\n${card("learn-2")}`;
+  const actions = ["t1", "t2", "t3"].map((id) => tf(id)).join("\n\n");
 
   it("passes a lesson that keeps them", () => {
     expect(
@@ -60,6 +60,17 @@ sources:
     expect(problems).toMatch(/has no <WorkedExample>/);
     expect(problems).toMatch(/asks 7 scored questions/);
     expect(problems).toMatch(/no scored question has a hint/);
+  });
+
+  it("wants short cards, each followed by a question", () => {
+    const long = Array.from({ length: 95 }, () => "word").join(" ");
+    const problems = checkLessonSource(
+      `${front}\n<Teach id="a" title="A">\n  ${long}\n</Teach>\n\n<Teach id="b" title="B">\n  More.\n</Teach>\n\n<WorkedExample id="w">\n  <Step>s</Step>\n</WorkedExample>\n\n${["q1", "q2", "q3", "q4"].map((id, i) => tf(id, i === 0)).join("\n\n")}\n`,
+      "x",
+    ).join("\n");
+    expect(problems).toMatch(/a is 95 words; keep a card to 90/);
+    expect(problems).toMatch(/b: two cards in a row/);
+    expect(problems).toMatch(/asks 4 scored questions in a row/);
   });
 
   it("wants a because on every wrong answer", () => {

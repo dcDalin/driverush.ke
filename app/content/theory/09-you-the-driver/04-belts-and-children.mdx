@@ -24,20 +24,9 @@ confirm:
 </Choice>
 
 <Teach id="keeps-moving" title="Everyone keeps moving">
-  When a car stops hard, everything inside carries on at the speed you were doing: bags, phones, people. Something has to stop you. A belt does it, across the chest, shoulder and hips. Without one, the dashboard or the windscreen does it. Arms cannot hold a child against that.
-
-  So everyone in a seat fitted with a belt wears it: front or back, car, taxi or matatu, however short the trip. The fine is KSh 500. A belt only works when it fits. A child under 12 sits too low, so the belt rides on the neck; a booster seat lifts them until it fits. Kenya has no child-seat law, but the belt must still fit.
+  When a car stops hard, everything inside carries on at the speed you were doing: bags, phones, people. Something has to stop you. A belt does it. Without one, the dashboard or the windscreen does, and arms cannot hold a child against that. So everyone in a seat with a belt wears it: front or back, car, taxi or matatu, however short the trip. The fine is KSh 500.
   <Key>Every seat with a belt, every trip, checked by the driver before moving off.</Key>
-  <Key>The strap goes over the shoulder, never behind the back.</Key>
-  <Key>Under 12: a booster, so the adult belt fits.</Key>
 </Teach>
-
-<WorkedExample id="watch-short-trip" title="Two minutes to the shops">
-  <Step>Before I move off I fasten my belt, then look round the car: everyone else must be belted too.</Step>
-  <Step>My 7-year-old nephew sits on his booster in the back. I check the belt crosses his shoulder, not his neck.</Step>
-  <Step>"It's only two minutes," my sister says, with her belt off. A matatu that pulls out does not know how far we are going, so she buckles up.</Step>
-  <Step>Only then do I start the drive.</Step>
-</WorkedExample>
 
 <Choice id="matatu" hint="The rule is about the seat, not about the kind of vehicle." skills="seat-belts" why="No person shall occupy a seat fitted with a seat belt in a moving vehicle without wearing it. The conductor, or the driver, must keep the belts clean and wearable (Traffic Rules, r. 22A).">
   You sit in a matatu seat that has a belt. The conductor laughs and says nobody wears them. What does the law say?
@@ -45,6 +34,19 @@ confirm:
   <Option because="The rule covers every seat that has a belt, front or back.">Belts are only for the front seats</Option>
   <Option because="There is no PSV exception. The conductor must even keep the belts clean and wearable.">Matatu passengers are exempt</Option>
 </Choice>
+
+<FillBlank id="fine" skills="seat-belts" why="A person who does not wear a fitted seat belt is liable to a fine of KSh 500. The owner is fined KSh 1,000 for each seat with no proper belt (Traffic Rules, r. 22A).">
+  Riding in a seat fitted with a belt without wearing it: a fine of KSh <Blank />.
+  <Chip correct>500</Chip>
+  <Chip because="KSh 2,000 is the fine for using a phone while driving.">2,000</Chip>
+  <Chip because="KSh 1,000 is the owner's fine for each seat with no proper belt fitted.">1,000</Chip>
+</FillBlank>
+
+<Teach id="belt-fits" title="A belt works only when it fits">
+  A belt holds you across the chest, shoulder and hips, so the strap goes over the shoulder, never behind the back. A child under 12 sits too low, so the belt rides on the neck. A booster seat lifts the child until the belt fits. Kenya has no child-seat law, but the belt must still fit.
+  <Key>The strap goes over the shoulder, never behind the back.</Key>
+  <Key>Under 12: a booster, so the adult belt fits.</Key>
+</Teach>
 
 <Choice id="fasten" skills="seat-belts" why="You must fasten your safety belt correctly (handbook, p. 17).">
   Your passenger wears his belt with the shoulder strap behind his back, "because it rubs". What do you tell him?
@@ -61,16 +63,16 @@ confirm:
   <Item bin="The adult belt" because="A grown passenger wears the belt as it is.">Your grandmother in the back seat</Item>
 </Sort>
 
+<WorkedExample id="watch-short-trip" title="Two minutes to the shops">
+  <Step>Before I move off I fasten my belt, then look round the car: everyone else must be belted too.</Step>
+  <Step>My 7-year-old nephew sits on his booster in the back. I check the belt crosses his shoulder, not his neck.</Step>
+  <Step>"It's only two minutes," my sister says, with her belt off. A matatu that pulls out does not know how far we are going, so she buckles up.</Step>
+  <Step>Only then do I start the drive.</Step>
+</WorkedExample>
+
 <TrueFalse id="child-law" skills="child-restraints seat-belts" answer="false" because="Kenya has no child-seat law. A booster for under-12s is advice; the belt law covers every seat fitted with a belt." why="Kenya has no child-restraint law (WHO, 2023). The handbook recommends a booster seat for children under 12 (handbook, p. 17), and everyone in a belted seat must wear the belt (Traffic Rules, r. 22A).">
   Kenyan law requires a booster seat for every child under 12.
 </TrueFalse>
-
-<FillBlank id="fine" skills="seat-belts" why="A person who does not wear a fitted seat belt is liable to a fine of KSh 500. The owner is fined KSh 1,000 for each seat with no proper belt (Traffic Rules, r. 22A).">
-  Riding in a seat fitted with a belt without wearing it: a fine of KSh <Blank />.
-  <Chip correct>500</Chip>
-  <Chip because="KSh 2,000 is the fine for using a phone while driving.">2,000</Chip>
-  <Chip because="KSh 1,000 is the owner's fine for each seat with no proper belt fitted.">1,000</Chip>
-</FillBlank>
 
 <Choice id="test-taxi-back" skills="seat-belts" why="No person shall occupy a seat fitted with a seat belt in a vehicle in motion without wearing it (Traffic Rules, r. 22A). All passengers must wear safety belts at all times (handbook, p. 17).">
   You take a taxi across Mombasa at night and sit in the back. The seat has a belt. Must you wear it?
