@@ -25,16 +25,29 @@ type TrafficLoaderProps = Omit<React.ComponentProps<"div">, "children"> & {
   cycle?: number;
 };
 
+export type SignalLamp = "red" | "amber" | "green";
+
+/** How bright each lit lens's halo is, as the loader's cycle has it. */
+const HALO_ON: Record<SignalLamp, number> = {
+  red: 0.8,
+  amber: 0.85,
+  green: 0.9,
+};
+
 /** One signal lens — visor, dark off-disc, glow halo and the animated lit core. */
 function SignalLens({
   uid,
   color,
   cy,
+  on,
 }: {
   uid: string;
-  color: "red" | "amber" | "green";
+  color: SignalLamp;
   cy: number;
+  /** Lit or not, held still; left out, the loader's cycle lights it. */
+  on?: boolean;
 }) {
+  const still = on !== undefined;
   const haloFill = {
     red: "rgba(238,42,28,0.55)",
     amber: "rgba(245,166,35,0.55)",
@@ -67,14 +80,28 @@ function SignalLens({
 
       {/* glow halo (sits outside the disc) */}
       <circle
-        className={cn("dr-traffic-halo", `dr-traffic-halo--${color}`)}
+        className={
+          still
+            ? "dr-signal-lamp"
+            : cn("dr-traffic-halo", `dr-traffic-halo--${color}`)
+        }
         r="22"
         fill={haloFill}
         filter={`url(#${uid}-glow)`}
+        opacity={still ? (on ? HALO_ON[color] : 0) : undefined}
       />
 
       {/* the lit lens — opacity animated on/off through the cycle */}
-      <g className={cn("dr-traffic-lens", `dr-traffic-lens--${color}`)}>
+      <g
+        className={
+          still
+            ? "dr-signal-lamp"
+            : cn("dr-traffic-lens", `dr-traffic-lens--${color}`)
+        }
+        opacity={still ? (on ? 1 : 0) : undefined}
+        data-lens={color}
+        data-on={still ? on : undefined}
+      >
         <circle r="12" fill={`url(#${uid}-on-${color})`} />
         <circle
           r="12"
@@ -110,6 +137,302 @@ function SignalLens({
   );
 }
 
+/**
+ * The loader's signal head, held still or cycling: the casing, visors, LED
+ * lenses and glow, in the loader's own units (80 wide; the casing runs
+ * from y 2 to 142). Draw it in any SVG: the lessons' signals use it
+ * (`TrafficSignal`, and the post in a scene, which the 3D picture copies),
+ * so a signal looks the same everywhere. `lit` holds those lamps on;
+ * without it the loader's cycle runs.
+ */
+export function SignalHeadArt({
+  uid,
+  lit,
+}: {
+  /** Unique on the page: the gradients and the glow are found by it. */
+  uid: string;
+  lit?: readonly SignalLamp[];
+}) {
+  const on = (lamp: SignalLamp) => (lit ? lit.includes(lamp) : undefined);
+  return (
+    <>
+      <defs>
+        {/* casing + post metalwork */}
+        <linearGradient id={`${uid}-housing`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#1f2530" />
+          <stop offset="14%" stopColor="#363c47" />
+          <stop offset="50%" stopColor="#11151c" />
+          <stop offset="86%" stopColor="#262b35" />
+          <stop offset="100%" stopColor="#0c0f15" />
+        </linearGradient>
+        <linearGradient id={`${uid}-visor`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#161a22" />
+          <stop offset="100%" stopColor="#05070b" />
+        </linearGradient>
+        <linearGradient id={`${uid}-post`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#3a3a3a" />
+          <stop offset="50%" stopColor="#1a1a1a" />
+          <stop offset="100%" stopColor="#2c2c2c" />
+        </linearGradient>
+
+        {/* off-state lens discs — dark, faintly tinted by their colour */}
+        <radialGradient id={`${uid}-off-red`} cx="0.4" cy="0.35" r="0.8">
+          <stop offset="0%" stopColor="#3a0a0a" />
+          <stop offset="60%" stopColor="#1a0408" />
+          <stop offset="100%" stopColor="#08020a" />
+        </radialGradient>
+        <radialGradient id={`${uid}-off-amber`} cx="0.4" cy="0.35" r="0.8">
+          <stop offset="0%" stopColor="#3a2b07" />
+          <stop offset="60%" stopColor="#1a1305" />
+          <stop offset="100%" stopColor="#0a0703" />
+        </radialGradient>
+        <radialGradient id={`${uid}-off-green`} cx="0.4" cy="0.35" r="0.8">
+          <stop offset="0%" stopColor="#062a1c" />
+          <stop offset="60%" stopColor="#03150f" />
+          <stop offset="100%" stopColor="#020807" />
+        </radialGradient>
+
+        {/* lit-state lens discs — glowing centre falling off to a dark rim */}
+        <radialGradient id={`${uid}-on-red`} cx="0.4" cy="0.4" r="0.55">
+          <stop offset="0%" stopColor="#ffeae8" />
+          <stop offset="10%" stopColor="#ff8a82" />
+          <stop offset="55%" stopColor="#ee2a1c" />
+          <stop offset="100%" stopColor="#8a0e07" />
+        </radialGradient>
+        <radialGradient id={`${uid}-on-amber`} cx="0.4" cy="0.4" r="0.55">
+          <stop offset="0%" stopColor="#fff5d6" />
+          <stop offset="10%" stopColor="#ffd073" />
+          <stop offset="55%" stopColor="#f5a623" />
+          <stop offset="100%" stopColor="#8c540a" />
+        </radialGradient>
+        <radialGradient id={`${uid}-on-green`} cx="0.4" cy="0.4" r="0.55">
+          <stop offset="0%" stopColor="#e3ffe9" />
+          <stop offset="10%" stopColor="#7be8a2" />
+          <stop offset="55%" stopColor="#2bb673" />
+          <stop offset="100%" stopColor="#0c5a37" />
+        </radialGradient>
+
+        {/* LED matrices tiled inside each lens — unlit grid + colour-lit grids */}
+        <pattern
+          id={`${uid}-leds-off`}
+          patternUnits="userSpaceOnUse"
+          width="3"
+          height="3"
+        >
+          <circle cx="1.5" cy="1.5" r="0.7" fill="rgba(255,255,255,0.05)" />
+          <circle cx="1.5" cy="1.5" r="0.35" fill="rgba(255,255,255,0.09)" />
+        </pattern>
+        <pattern
+          id={`${uid}-leds-red`}
+          patternUnits="userSpaceOnUse"
+          width="3"
+          height="3"
+        >
+          <circle cx="1.5" cy="1.5" r="0.85" fill="#ff6a5a" />
+          <circle cx="1.4" cy="1.35" r="0.42" fill="#fff3f1" />
+        </pattern>
+        <pattern
+          id={`${uid}-leds-amber`}
+          patternUnits="userSpaceOnUse"
+          width="3"
+          height="3"
+        >
+          <circle cx="1.5" cy="1.5" r="0.85" fill="#ffc56b" />
+          <circle cx="1.4" cy="1.35" r="0.42" fill="#fffaee" />
+        </pattern>
+        <pattern
+          id={`${uid}-leds-green`}
+          patternUnits="userSpaceOnUse"
+          width="3"
+          height="3"
+        >
+          <circle cx="1.5" cy="1.5" r="0.85" fill="#5ee695" />
+          <circle cx="1.4" cy="1.35" r="0.42" fill="#eefff4" />
+        </pattern>
+
+        {/* clips the lit LED grid to the lens disc */}
+        <clipPath id={`${uid}-lens-clip`}>
+          <circle r="12" />
+        </clipPath>
+
+        {/* moving casing glint + soft blur for the halos + lens inner shadow */}
+        <linearGradient id={`${uid}-glint`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
+          <stop offset="60%" stopColor="rgba(255,255,255,0)" />
+        </linearGradient>
+        <filter id={`${uid}-glow`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="4" />
+        </filter>
+        <radialGradient id={`${uid}-recess`} cx="0.5" cy="0.42" r="0.6">
+          <stop offset="60%" stopColor="rgba(0,0,0,0)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0.55)" />
+        </radialGradient>
+      </defs>
+      <g className={lit ? undefined : "dr-traffic-housing"}>
+        {/* backing plate halo */}
+        <rect
+          x="6"
+          y="4"
+          width="68"
+          height="138"
+          rx="8"
+          fill="#0a0c11"
+          opacity="0.6"
+        />
+        {/* casing body, edge highlight, centre seam */}
+        <rect
+          x="8"
+          y="6"
+          width="64"
+          height="134"
+          rx="7"
+          fill={`url(#${uid}-housing)`}
+          stroke="#000"
+          strokeWidth="0.7"
+        />
+        <rect
+          x="9.5"
+          y="7.5"
+          width="61"
+          height="131"
+          rx="6"
+          fill="none"
+          stroke="rgba(255,255,255,0.12)"
+          strokeWidth="0.6"
+        />
+        <line
+          x1="40"
+          y1="9"
+          x2="40"
+          y2="138"
+          stroke="rgba(255,255,255,0.04)"
+          strokeWidth="0.6"
+        />
+        {/* hanger eye */}
+        <rect x="36" y="2" width="8" height="6" rx="1.5" fill="#10131a" />
+        <rect
+          x="36.5"
+          y="2.5"
+          width="7"
+          height="1"
+          fill="rgba(255,255,255,0.18)"
+        />
+
+        {/* the three signals */}
+        <SignalLens uid={uid} color="red" cy={32} on={on("red")} />
+        <SignalLens uid={uid} color="amber" cy={73} on={on("amber")} />
+        <SignalLens uid={uid} color="green" cy={114} on={on("green")} />
+
+        {/* side cooling vents */}
+        <g opacity="0.8">
+          <rect
+            x="11"
+            y="20"
+            width="2"
+            height="6"
+            rx="0.5"
+            fill="rgba(0,0,0,0.6)"
+          />
+          <rect
+            x="67"
+            y="20"
+            width="2"
+            height="6"
+            rx="0.5"
+            fill="rgba(0,0,0,0.6)"
+          />
+          <rect
+            x="11"
+            y="61"
+            width="2"
+            height="6"
+            rx="0.5"
+            fill="rgba(0,0,0,0.6)"
+          />
+          <rect
+            x="67"
+            y="61"
+            width="2"
+            height="6"
+            rx="0.5"
+            fill="rgba(0,0,0,0.6)"
+          />
+          <rect
+            x="11"
+            y="102"
+            width="2"
+            height="6"
+            rx="0.5"
+            fill="rgba(0,0,0,0.6)"
+          />
+          <rect
+            x="67"
+            y="102"
+            width="2"
+            height="6"
+            rx="0.5"
+            fill="rgba(0,0,0,0.6)"
+          />
+        </g>
+
+        {/* maker's stamp */}
+        <text
+          x="40"
+          y="132"
+          textAnchor="middle"
+          fontFamily="JetBrains Mono, monospace"
+          fontSize="3.4"
+          fill="rgba(255,255,255,0.25)"
+          letterSpacing="0.5"
+        >
+          DRIVERUSH.KE
+        </text>
+
+        {lit ? null : (
+          <>
+            {/* glint that walks down the casing */}
+            <g clipPath="inset(0 round 7px)">
+              <rect
+                className="dr-traffic-glint"
+                x="10"
+                y="6"
+                width="60"
+                height="20"
+                fill={`url(#${uid}-glint)`}
+                opacity="0"
+              />
+            </g>
+          </>
+        )}
+      </g>
+    </>
+  );
+}
+
+/**
+ * A signal head showing `lit`, as the loader draws it: for a lesson's
+ * scene, an answer, a card. Sized by its height (`className`); the width
+ * follows. Its name is the caller's (`aria-label` on a wrapper).
+ */
+export function TrafficSignal({
+  lit,
+  className,
+}: {
+  lit: readonly SignalLamp[];
+  className?: string;
+}) {
+  const uid = `dr-signal-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <svg
+      viewBox="5 1 70 143"
+      aria-hidden="true"
+      className={cn("dr-signal", className)}
+    >
+      <SignalHeadArt uid={uid} lit={lit} />
+    </svg>
+  );
+}
+
 function TrafficLoader({
   size = "md",
   cycle,
@@ -140,125 +463,6 @@ function TrafficLoader({
       {...props}
     >
       <svg viewBox="0 0 80 204" aria-hidden="true">
-        <defs>
-          {/* casing + post metalwork */}
-          <linearGradient id={`${uid}-housing`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#1f2530" />
-            <stop offset="14%" stopColor="#363c47" />
-            <stop offset="50%" stopColor="#11151c" />
-            <stop offset="86%" stopColor="#262b35" />
-            <stop offset="100%" stopColor="#0c0f15" />
-          </linearGradient>
-          <linearGradient id={`${uid}-visor`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#161a22" />
-            <stop offset="100%" stopColor="#05070b" />
-          </linearGradient>
-          <linearGradient id={`${uid}-post`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#3a3a3a" />
-            <stop offset="50%" stopColor="#1a1a1a" />
-            <stop offset="100%" stopColor="#2c2c2c" />
-          </linearGradient>
-
-          {/* off-state lens discs — dark, faintly tinted by their colour */}
-          <radialGradient id={`${uid}-off-red`} cx="0.4" cy="0.35" r="0.8">
-            <stop offset="0%" stopColor="#3a0a0a" />
-            <stop offset="60%" stopColor="#1a0408" />
-            <stop offset="100%" stopColor="#08020a" />
-          </radialGradient>
-          <radialGradient id={`${uid}-off-amber`} cx="0.4" cy="0.35" r="0.8">
-            <stop offset="0%" stopColor="#3a2b07" />
-            <stop offset="60%" stopColor="#1a1305" />
-            <stop offset="100%" stopColor="#0a0703" />
-          </radialGradient>
-          <radialGradient id={`${uid}-off-green`} cx="0.4" cy="0.35" r="0.8">
-            <stop offset="0%" stopColor="#062a1c" />
-            <stop offset="60%" stopColor="#03150f" />
-            <stop offset="100%" stopColor="#020807" />
-          </radialGradient>
-
-          {/* lit-state lens discs — glowing centre falling off to a dark rim */}
-          <radialGradient id={`${uid}-on-red`} cx="0.4" cy="0.4" r="0.55">
-            <stop offset="0%" stopColor="#ffeae8" />
-            <stop offset="10%" stopColor="#ff8a82" />
-            <stop offset="55%" stopColor="#ee2a1c" />
-            <stop offset="100%" stopColor="#8a0e07" />
-          </radialGradient>
-          <radialGradient id={`${uid}-on-amber`} cx="0.4" cy="0.4" r="0.55">
-            <stop offset="0%" stopColor="#fff5d6" />
-            <stop offset="10%" stopColor="#ffd073" />
-            <stop offset="55%" stopColor="#f5a623" />
-            <stop offset="100%" stopColor="#8c540a" />
-          </radialGradient>
-          <radialGradient id={`${uid}-on-green`} cx="0.4" cy="0.4" r="0.55">
-            <stop offset="0%" stopColor="#e3ffe9" />
-            <stop offset="10%" stopColor="#7be8a2" />
-            <stop offset="55%" stopColor="#2bb673" />
-            <stop offset="100%" stopColor="#0c5a37" />
-          </radialGradient>
-
-          {/* LED matrices tiled inside each lens — unlit grid + colour-lit grids */}
-          <pattern
-            id={`${uid}-leds-off`}
-            patternUnits="userSpaceOnUse"
-            width="3"
-            height="3"
-          >
-            <circle cx="1.5" cy="1.5" r="0.7" fill="rgba(255,255,255,0.05)" />
-            <circle cx="1.5" cy="1.5" r="0.35" fill="rgba(255,255,255,0.09)" />
-          </pattern>
-          <pattern
-            id={`${uid}-leds-red`}
-            patternUnits="userSpaceOnUse"
-            width="3"
-            height="3"
-          >
-            <circle cx="1.5" cy="1.5" r="0.85" fill="#ff6a5a" />
-            <circle cx="1.4" cy="1.35" r="0.42" fill="#fff3f1" />
-          </pattern>
-          <pattern
-            id={`${uid}-leds-amber`}
-            patternUnits="userSpaceOnUse"
-            width="3"
-            height="3"
-          >
-            <circle cx="1.5" cy="1.5" r="0.85" fill="#ffc56b" />
-            <circle cx="1.4" cy="1.35" r="0.42" fill="#fffaee" />
-          </pattern>
-          <pattern
-            id={`${uid}-leds-green`}
-            patternUnits="userSpaceOnUse"
-            width="3"
-            height="3"
-          >
-            <circle cx="1.5" cy="1.5" r="0.85" fill="#5ee695" />
-            <circle cx="1.4" cy="1.35" r="0.42" fill="#eefff4" />
-          </pattern>
-
-          {/* clips the lit LED grid to the lens disc */}
-          <clipPath id={`${uid}-lens-clip`}>
-            <circle r="12" />
-          </clipPath>
-
-          {/* moving casing glint + soft blur for the halos + lens inner shadow */}
-          <linearGradient id={`${uid}-glint`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
-            <stop offset="60%" stopColor="rgba(255,255,255,0)" />
-          </linearGradient>
-          <filter
-            id={`${uid}-glow`}
-            x="-50%"
-            y="-50%"
-            width="200%"
-            height="200%"
-          >
-            <feGaussianBlur stdDeviation="4" />
-          </filter>
-          <radialGradient id={`${uid}-recess`} cx="0.5" cy="0.42" r="0.6">
-            <stop offset="60%" stopColor="rgba(0,0,0,0)" />
-            <stop offset="100%" stopColor="rgba(0,0,0,0.55)" />
-          </radialGradient>
-        </defs>
-
         {/* ground shadow */}
         <ellipse cx="40" cy="200" rx="22" ry="2.5" fill="rgba(0,0,0,0.22)" />
 
@@ -280,139 +484,7 @@ function TrafficLoader({
           fill="rgba(255,255,255,0.15)"
         />
 
-        <g className="dr-traffic-housing">
-          {/* backing plate halo */}
-          <rect
-            x="6"
-            y="4"
-            width="68"
-            height="138"
-            rx="8"
-            fill="#0a0c11"
-            opacity="0.6"
-          />
-          {/* casing body, edge highlight, centre seam */}
-          <rect
-            x="8"
-            y="6"
-            width="64"
-            height="134"
-            rx="7"
-            fill={`url(#${uid}-housing)`}
-            stroke="#000"
-            strokeWidth="0.7"
-          />
-          <rect
-            x="9.5"
-            y="7.5"
-            width="61"
-            height="131"
-            rx="6"
-            fill="none"
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth="0.6"
-          />
-          <line
-            x1="40"
-            y1="9"
-            x2="40"
-            y2="138"
-            stroke="rgba(255,255,255,0.04)"
-            strokeWidth="0.6"
-          />
-          {/* hanger eye */}
-          <rect x="36" y="2" width="8" height="6" rx="1.5" fill="#10131a" />
-          <rect
-            x="36.5"
-            y="2.5"
-            width="7"
-            height="1"
-            fill="rgba(255,255,255,0.18)"
-          />
-
-          {/* the three signals */}
-          <SignalLens uid={uid} color="red" cy={32} />
-          <SignalLens uid={uid} color="amber" cy={73} />
-          <SignalLens uid={uid} color="green" cy={114} />
-
-          {/* side cooling vents */}
-          <g opacity="0.8">
-            <rect
-              x="11"
-              y="20"
-              width="2"
-              height="6"
-              rx="0.5"
-              fill="rgba(0,0,0,0.6)"
-            />
-            <rect
-              x="67"
-              y="20"
-              width="2"
-              height="6"
-              rx="0.5"
-              fill="rgba(0,0,0,0.6)"
-            />
-            <rect
-              x="11"
-              y="61"
-              width="2"
-              height="6"
-              rx="0.5"
-              fill="rgba(0,0,0,0.6)"
-            />
-            <rect
-              x="67"
-              y="61"
-              width="2"
-              height="6"
-              rx="0.5"
-              fill="rgba(0,0,0,0.6)"
-            />
-            <rect
-              x="11"
-              y="102"
-              width="2"
-              height="6"
-              rx="0.5"
-              fill="rgba(0,0,0,0.6)"
-            />
-            <rect
-              x="67"
-              y="102"
-              width="2"
-              height="6"
-              rx="0.5"
-              fill="rgba(0,0,0,0.6)"
-            />
-          </g>
-
-          {/* maker's stamp */}
-          <text
-            x="40"
-            y="132"
-            textAnchor="middle"
-            fontFamily="JetBrains Mono, monospace"
-            fontSize="3.4"
-            fill="rgba(255,255,255,0.25)"
-            letterSpacing="0.5"
-          >
-            DRIVERUSH.KE
-          </text>
-
-          {/* glint that walks down the casing */}
-          <g clipPath="inset(0 round 7px)">
-            <rect
-              className="dr-traffic-glint"
-              x="10"
-              y="6"
-              width="60"
-              height="20"
-              fill={`url(#${uid}-glint)`}
-              opacity="0"
-            />
-          </g>
-        </g>
+        <SignalHeadArt uid={uid} />
       </svg>
     </div>
   );

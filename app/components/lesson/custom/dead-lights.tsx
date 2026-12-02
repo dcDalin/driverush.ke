@@ -16,6 +16,7 @@ import "./scenes.css";
 
 import * as React from "react";
 
+import { SignalHeadArt } from "~/components/brand/traffic-loader";
 import { Slider } from "~/components/ui/slider";
 import {
   ACTORS,
@@ -32,6 +33,7 @@ import {
   seenMoving,
   yourMove,
 } from "~/lib/lesson/dead-lights-physics";
+import { round } from "~/lib/lesson/iso";
 import { judgedAt } from "~/lib/lesson/reaction";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
@@ -154,32 +156,29 @@ function Frame({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A traffic light on its pole, its head to you, with nothing lit. */
+/**
+ * A traffic light on its pole, its head to you, with nothing lit: the
+ * house signal head (the loader's), dark, scaled to the pole.
+ */
 function DeadSignal({ x, y }: { x: number; y: number }) {
   const cam = useCamera();
   const pole = 30 * cam.rise;
+  const uid = `dl-signal-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <Stand x={x} y={y}>
       <ellipse cx="2" cy="0.5" rx="5" ry="2" fill="#050608" opacity="0.3" />
       <rect x="-1.3" y={-pole} width="2.6" height={pole} fill="#5b6068" />
-      <g transform={`translate(0 ${-pole - 12})`}>
-        <rect x="-6" y="-13" width="12" height="27" rx="2.6" fill="#15171b" />
-        <rect x="-6" y="-13" width="3" height="27" rx="1.5" fill="#2a2d33" />
-        {[-7.5, 0, 7.5].map((dy) => (
-          <g key={dy}>
-            <circle cy={dy} r="2.8" fill="#3d4148" />
-            <path
-              d={`M -3.6 ${dy - 2.4} a 3.8 3.8 0 0 1 7.2 0`}
-              fill="none"
-              stroke="#0b0c0e"
-              strokeWidth="1.4"
-            />
-          </g>
-        ))}
+      <g
+        transform={`translate(-6 ${round(-pole - 25, 2)}) scale(${12 / 64}) translate(-8 -6)`}
+      >
+        <SignalHeadArt uid={uid} lit={NONE} />
       </g>
     </Stand>
   );
 }
+
+/** No lamp lit: the lights are dead. */
+const NONE: readonly [] = [];
 
 /** Pavement along one edge of a corner, a kerb high. */
 const pave = (x: number, y: number, w: number, h: number) => (

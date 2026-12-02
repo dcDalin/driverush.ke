@@ -5,6 +5,11 @@ look: house icons (`~/components/brand/icon` + `icons.ts`, never an icon
 pack), house colour tokens (`bg-{voice}` with `text-{voice}-foreground`),
 flat buttons, the traffic-light loader for a page or section that waits (a button that waits shows shadcn's spinner, `ui/spinner`), 44 px touch targets.
 
+A traffic light anywhere else (a lesson's scene, an answer, the light a
+learner sets) is the loader's own signal head, held still:
+`TrafficSignal` (or `SignalHeadArt` inside an SVG) from
+`app/components/brand/traffic-loader.tsx`, with the lamps to light.
+
 ## Adding a component
 
 Add it in shadcn's own shape by hand (the kit imports from the `radix-ui`

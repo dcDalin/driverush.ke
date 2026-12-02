@@ -8,6 +8,7 @@ import "../custom/traffic-lights.css";
 
 import type * as React from "react";
 
+import { TrafficSignal } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import {
   type Lamp,
@@ -29,6 +30,16 @@ const LAMP_NAME: Record<Lamp, string> = {
   red: "Red",
   amber: "Amber",
   green: "Green",
+};
+
+/**
+ * Where each lens sits down the house signal head (`TrafficSignal`), as a
+ * share of its height: lens centres 32, 73 and 114 in a view from 1 to 144.
+ */
+const LENS_AT: Record<Lamp, number> = {
+  red: ((32 - 1) / 143) * 100,
+  amber: ((73 - 1) / 143) * 100,
+  green: ((114 - 1) / 143) * 100,
 };
 
 /** What the learner's lamps say, for the feedback line. */
@@ -94,10 +105,13 @@ export function SetLights({
           role="group"
           aria-label="The traffic light"
           className={cn(
-            "tl-set flex flex-col gap-2.5 rounded-[20px] p-3",
+            "relative h-56 shrink-0",
             q.phase === "wrong" && "dr-shake",
           )}
         >
+          <TrafficSignal lit={lit} className="h-full w-auto" />
+          {/* Each lens is a button: round, over its lamp, a ring on hover
+              and focus; the lens itself shows it on or off. */}
           {LAMP_ORDER.map((lamp) => (
             <Button
               key={lamp}
@@ -108,7 +122,8 @@ export function SetLights({
               aria-label={LAMP_NAME[lamp]}
               disabled={q.locked}
               onClick={() => toggle(lamp)}
-              className="tl-set-lamp size-16 rounded-full! p-0 disabled:opacity-100"
+              style={{ top: `${LENS_AT[lamp]}%` }}
+              className="tl-set-lamp absolute left-1/2 size-12 -translate-1/2 rounded-full! p-0 hover:bg-white/10 disabled:opacity-100"
             />
           ))}
         </div>
