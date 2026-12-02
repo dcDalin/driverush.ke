@@ -66,8 +66,8 @@ export function HomeAccount({
           </span>
           <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-2">
             {savedCount(levelsDone, lessonsDone)} {earned === 1 ? "is" : "are"}{" "}
-            saved on this phone only. Sign in and{" "}
-            {earned === 1 ? "it follows" : "they follow"} you to any phone.
+            kept only while this tab is open. Sign in and{" "}
+            {earned === 1 ? "it is saved" : "they are saved"}, on any phone.
           </span>
         </span>
         <Button

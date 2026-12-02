@@ -107,9 +107,11 @@ missing backticked path, a broken link or an em dash in the docs.
   moment of practice is also an event (`app/lib/progress/events/`: emit, an
   IndexedDB outbox, flush triggers) the database builds progress tables
   from, which schools and staff read. Guide: `docs/progress.md`. The course
-  catalog is built from code (`npm run catalog:build`). Guests' progress lasts one visit (owner
-  decision): the head script in `guest-visit.ts` clears it on a new visit;
-  `GUEST_PROGRESS_KEPT` reverses it.
+  catalog is built from code (`npm run catalog:build`). Guests' progress lasts one visit, and a
+  visit is one tab (owner, 2026-12-02: "no keeping guest progress"): the
+  head script in `guest-visit.ts` clears it in a new tab or visit;
+  `GUEST_PROGRESS_KEPT` reverses it. Every lesson page tells a guest their
+  progress is not saved (`GuestBanner` in the player's top bar).
 - Several passes, one progress each (owner, 2026-11-30): a learner has one
   own track (`learner_tracks`, made at sign-up) and one per school they paid,
   made at the first payment as a copy of the board they were on

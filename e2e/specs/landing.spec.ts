@@ -52,6 +52,10 @@ test("a first visit answers the opening question and carries on into lesson 1", 
   );
   await mainButton(page, "Keep going").click();
   await expect(page).toHaveURL(/\/theory\/reading-the-road\/stop-or-give-way/);
+  // A guest is told, on every lesson page, that nothing is kept.
+  await expect(page.getByTestId("guest-banner")).toContainText(
+    "Your progress is not saved.",
+  );
   // The answer given on the home page is carried in, not asked again: one
   // tap on Lock it in plays it out with the lesson's own verdict.
   await expect(

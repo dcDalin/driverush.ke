@@ -1,19 +1,16 @@
 /**
- * Guests' progress is not saved (owner, 2026-11-24): a guest's progress lasts
- * for the visit and is gone the next time they open DriveRush. Signing in
- * keeps it.
+ * Guests' progress is not saved (owner, 2026-11-24; again 2026-12-02, "no
+ * keeping guest progress"): a guest's progress lasts for the visit in this
+ * tab and is gone in a new tab or the next time they open DriveRush. A
+ * visit is one tab: it does not span tabs. Signing in keeps it, and every
+ * lesson page says so (`GuestBanner`).
  *
  * This runs as an inline script in <head>, before any store reads
  * localStorage, so a new guest visit starts clean without a flash of old
  * progress. It does nothing when:
  *   - this build has accounts off (no Supabase settings), or
  *   - someone is signed in (their session cookie is there), or
- *   - this tab's visit has already started (a reload or a move to another page), or
- *   - another tab of the visit is open, or was within VISIT_GAP_MS: a visit
- *     spans every tab of it (a learner opening a second tab keeps what they
- *     did in the first). Each tab marks the visit alive every few seconds
- *     (VISIT_ALIVE_KEY), so it ends only when every tab has been closed
- *     for VISIT_GAP_MS.
+ *   - this tab's visit has already started (a reload or a move to another page).
  *
  * The first time a phone sees accounts on, progress made before is set aside
  * under LEGACY_KEY, not deleted, so the learner's first sign-in saves it.
@@ -26,16 +23,10 @@ import {
   ACCOUNTS_SEEN_KEY,
   LEGACY_KEY,
   PROGRESS_KEYS,
-  VISIT_ALIVE_KEY,
   VISIT_KEY,
 } from "./keys";
 
 export const GUEST_PROGRESS_KEPT = false;
-
-/** How long after its last tab closed a visit still counts as going on. */
-export const VISIT_GAP_MS = 30 * 60 * 1000;
-/** How often an open tab marks the visit alive. */
-export const VISIT_BEAT_MS = 15 * 1000;
 
 /** The name Supabase gives the session cookie for this project URL. */
 export function authCookieName(supabaseUrl: string): string {
@@ -57,10 +48,9 @@ export function guestVisitScript(supabaseUrl: string | undefined): string {
     `if(new RegExp(${j(
       `(^|; )${cookie}(\\.\\d+)?=`,
     )}).test(document.cookie)){L.setItem(${j(ACCOUNTS_SEEN_KEY)},'1')}`,
-    // Same visit in this tab (reload, another page), or in another tab
-    // open now or lately: keep it.
-    `else{var A=${j(VISIT_ALIVE_KEY)},now=Date.now(),seen=+L.getItem(A)||0;`,
-    `if(!S.getItem(${j(VISIT_KEY)})&&!(now-seen<${VISIT_GAP_MS})){`,
+    // Same visit (reload, another page): keep it.
+    `else if(!S.getItem(${j(VISIT_KEY)})){`,
+    `S.setItem(${j(VISIT_KEY)},'1');`,
     "var f={},a=0,i,v;for(i=0;i<K.length;i++){v=L.getItem(K[i]);if(v!=null){f[K[i]]=v;a=1}}",
     `var first=!L.getItem(${j(ACCOUNTS_SEEN_KEY)});L.setItem(${j(
       ACCOUNTS_SEEN_KEY,
@@ -70,12 +60,6 @@ export function guestVisitScript(supabaseUrl: string | undefined): string {
       LEGACY_KEY,
     )},JSON.stringify(f));`,
     "for(i=0;i<K.length;i++)L.removeItem(K[i])",
-    "}",
-    // This tab is part of the visit from now on, and keeps it alive.
-    `S.setItem(${j(VISIT_KEY)},'1');`,
-    "var beat=function(){try{L.setItem(A,String(Date.now()))}catch(e){}};",
-    `beat();if(typeof setInterval==='function')setInterval(beat,${VISIT_BEAT_MS});`,
-    "if(typeof addEventListener==='function')addEventListener('pagehide',beat);",
     "}",
     "}catch(e){}",
   ].join("");
