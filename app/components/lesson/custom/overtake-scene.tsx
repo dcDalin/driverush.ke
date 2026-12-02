@@ -177,11 +177,14 @@ function Verge({
   const count = Math.round(loop / every);
   for (let i = 0, x = from; x < to; i += 1, x += every) {
     const k = i % count;
+    // The near verge is low (bushes only): anything tall there stands in
+    // front of the oncoming lane, the centre line and its arrows.
     const name =
-      VERGE[(k * 3 + (side === "far" ? 0 : 4)) % VERGE.length] ?? "bush";
+      side === "far" ? (VERGE[(k * 3) % VERGE.length] ?? "bush") : "bush";
     const y =
       side === "far" ? (k % 2 === 0 ? 18 : 10) : k % 2 === 0 ? 140 : 146;
-    things.push(<Thing key={i} name={name} x={x} y={y} size={0.85} />);
+    const size = side === "far" ? 0.85 : k % 2 === 0 ? 0.8 : 0.65;
+    things.push(<Thing key={i} name={name} x={x} y={y} size={size} />);
   }
   return <>{things}</>;
 }
@@ -365,6 +368,8 @@ type PassState = {
   misses: number;
   phase: "waiting" | "wrong" | "done";
   fault?: Fault;
+  /** A road test's one go was wrong: it stays on screen as it landed. */
+  failed?: boolean;
 };
 
 const SAID: Record<Fault, { flag: string; message: string }> = {
@@ -593,23 +598,25 @@ function PassTask({
   const [shown, setShown] = React.useState(false);
   const [pressed, setPressed] = React.useState(false);
   const { active, result, complete, setFooter, save, sound } = block;
-  const over = block.settled;
+  // What the picture plays: a road test's miss stays a miss.
+  const phase = s.failed ? "wrong" : s.phase;
+  const over = block.settled && !s.failed;
   const sheet = React.useMemo(() => whyWith(why, <PassMoments />), [why]);
 
   const loop = useTracks(STRIPS, {
     duration: PERIOD,
     loop: true,
-    paused: over || s.phase === "wrong" || !active || !settled,
+    paused: over || phase === "wrong" || !active || !settled,
     run: `${run}-${over}-${shown}-${settled}`,
     startAt: over ? GOOD + PASS_LENGTH : shown ? GOOD : 0,
   });
-  const done = s.phase === "done" || over;
+  const done = phase === "done" || over;
   const you = useTracks(
-    { you: done ? PASS_TRACK : s.phase === "wrong" ? LURCH : STILL },
+    { you: done ? PASS_TRACK : phase === "wrong" ? LURCH : STILL },
     {
       duration: PASS_LENGTH,
-      run: `${run}-${s.phase}-${over}`,
-      finished: !pressed || s.phase === "waiting",
+      run: `${run}-${phase}-${over}`,
+      finished: !pressed || phase === "waiting",
     },
   );
 
@@ -635,12 +642,32 @@ function PassTask({
           title: "Clean pass.",
           message:
             "The line was broken, the road was clear, and you were back on your side in time.",
-          why: sheet,
+          why: block.test ? undefined : sheet,
         },
       );
       return;
     }
     cue(sound, "wrong");
+    if (block.test) {
+      // A road test: one go, then on.
+      const next: PassState = {
+        misses: s.misses + 1,
+        phase: "done",
+        fault,
+        failed: true,
+      };
+      setS(next);
+      save(next);
+      complete(
+        { score: 0, tries: 1, revealed: false },
+        {
+          tone: "wrong",
+          title: "Not this time.",
+          message: SAID[fault].message,
+        },
+      );
+      return;
+    }
     const next: PassState = { misses: s.misses + 1, phase: "wrong", fault };
     setS(next);
     save(next);
@@ -665,7 +692,8 @@ function PassTask({
         tone: "wrong",
         title: "Not there.",
         message: SAID[s.fault ?? "line"].message,
-        why: sheet,
+        // No Why? here: its scrubber shows the answer. It comes once
+        // the task is done.
         primary: {
           label: "Try again",
           onClick: () => {
@@ -699,7 +727,6 @@ function PassTask({
     }
     // `press` reads the loop's clock, which is the same every render; the
     // footer only needs to follow the phase.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, result, s, setFooter, save, complete, sheet]);
 
   return (
@@ -742,7 +769,7 @@ function PassTask({
             <Vehicle name="you" {...you.facing("you")} />
           </g>
         </Frame>
-        {s.phase === "wrong" && !over ? (
+        {phase === "wrong" && !over ? (
           <SceneFlag key={s.misses}>{SAID[s.fault ?? "line"].flag}</SceneFlag>
         ) : null}
       </Table>

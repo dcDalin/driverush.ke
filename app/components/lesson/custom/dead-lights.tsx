@@ -346,7 +346,12 @@ function ChooseScene({
 
 // ---- go: when has everyone stopped? ---------------------------------------------
 
-type GoState = { misses: number; phase: "waiting" | "wrong" | "done" };
+type GoState = {
+  misses: number;
+  phase: "waiting" | "wrong" | "done";
+  /** A road test's one go was too soon: it stays on screen as it landed. */
+  failed?: boolean;
+};
 
 /** The others' twelve seconds, played by the physics, to the rules' timetable. */
 const LOOP = goLoop() as Record<string, Track>;
@@ -455,7 +460,9 @@ function GoTask({
   // True from the press on: an answer found already given shows its end.
   const [pressed, setPressed] = React.useState(false);
   const { active, result, complete, setFooter, save, sound } = block;
-  const over = s.phase === "done" || block.settled;
+  // What the picture plays: a road test's miss stays a miss.
+  const shown = s.failed ? "wrong" : s.phase;
+  const over = !s.failed && (s.phase === "done" || block.settled);
   const sheet = React.useMemo(() => whyWith(why, <GoMoments />), [why]);
 
   // The others only start once the picture is final, and from the start.
@@ -463,17 +470,17 @@ function GoTask({
   const loop = useTracks(LOOP, {
     duration: PERIOD,
     loop: true,
-    paused: over || s.phase !== "waiting" || !active || !settled,
+    paused: over || shown !== "waiting" || !active || !settled,
     run: `${run}-${over}-${settled}`,
     startAt: over ? GOOD : 0,
   });
-  const mine = yourMove(over ? "done" : s.phase);
+  const mine = yourMove(over ? "done" : shown);
   const you = useTracks(
     { you: mine.track },
     {
       duration: mine.seconds,
-      run: `${run}-${s.phase}-${over}`,
-      finished: s.phase === "waiting" || (over && !pressed),
+      run: `${run}-${shown}-${over}`,
+      finished: shown === "waiting" || (over && !pressed),
     },
   );
 
@@ -500,17 +507,36 @@ function GoTask({
           title: "Now it's yours.",
           message:
             "Everyone else had stopped, so you knew the junction was safe.",
-          why: sheet,
+          why: block.test ? undefined : sheet,
         },
       );
       return;
     }
     cue(sound, "wrong");
     setCaught(names(moving));
+    if (block.test) {
+      // A road test: one go, then on.
+      const next = {
+        misses: s.misses + 1,
+        phase: "done" as const,
+        failed: true,
+      };
+      setS(next);
+      save(next);
+      complete(
+        { score: 0, tries: 1, revealed: false },
+        {
+          tone: "wrong",
+          title: "Not this time.",
+          message: `${names(moving)} still moving. Go only when everyone else has stopped.`,
+        },
+      );
+      return;
+    }
     const next = { misses: s.misses + 1, phase: "wrong" as const };
     setS(next);
     save(next);
-  }, [loop, s, sound, save, complete, sheet, settled]);
+  }, [loop, s, sound, save, complete, sheet, settled, block.test]);
   // The footer's button is set once per phase; it always presses with the
   // latest picture (a stage that settled after the footer was set).
   const goLatest = React.useRef(go);
@@ -531,7 +557,8 @@ function GoTask({
         tone: "wrong",
         title: "Not yet.",
         message: `${caught || "Someone was"} still moving. Go only when everyone else has stopped.`,
-        why: sheet,
+        // No Why? here: its scrubber shows the answer. It comes once
+        // the task is done.
         primary: {
           label: "Try again",
           onClick: () => {
@@ -564,7 +591,6 @@ function GoTask({
     }
     // `go` changes with the loop's handle every render; the footer only
     // needs to follow the phase.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, result, s, caught, setFooter, save, complete, sheet]);
 
   return (
@@ -584,7 +610,7 @@ function GoTask({
             </g>
           ))}
         </Crossroads>
-        {s.phase === "wrong" && !over ? (
+        {shown === "wrong" && !over ? (
           <SceneFlag key={s.misses}>Too soon</SceneFlag>
         ) : null}
       </Frame>

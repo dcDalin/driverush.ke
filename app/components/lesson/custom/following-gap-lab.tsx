@@ -29,7 +29,12 @@ import {
   smallestSafeGap,
   stopsInGap,
 } from "~/lib/lesson/following";
-import { gapRun, PER_METRE, START } from "~/lib/lesson/following-physics";
+import {
+  frontAtEnd,
+  gapRun,
+  PER_METRE,
+  START,
+} from "~/lib/lesson/following-physics";
 import { camera, round } from "~/lib/lesson/iso";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { stoppingDistance, type Surface } from "~/lib/lesson/stopping";
@@ -47,7 +52,15 @@ import {
   useCamera,
   Vehicle,
 } from "./iso-stage";
-import { GRASS, KERB, LENGTH, PAVEMENT, TAR, YELLOW } from "./street-art";
+import {
+  GRASS,
+  KERB,
+  LENGTH,
+  PAVEMENT,
+  SceneFlag,
+  TAR,
+  YELLOW,
+} from "./street-art";
 import { headingsOf, useTracks } from "./use-tracks";
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six"];
@@ -364,23 +377,39 @@ function Explore({ children }: { children?: React.ReactNode }) {
                 strokeDasharray="3 3"
                 opacity="0.8"
               />
-              <Stand y={25}>
+              {/* on the near pavement, so the lorry never hides it; lit up
+                  while the count is at 0 */}
+              <Stand y={95}>
                 <ellipse
                   cx="2"
                   cy="0.5"
-                  rx="4"
-                  ry="1.6"
+                  rx="5"
+                  ry="2"
                   fill="#050608"
                   opacity="0.3"
                 />
-                <rect x="-1.4" y="-24" width="2.8" height="24" fill="#c9ced6" />
+                <rect x="-1.6" y="-30" width="3.2" height="30" fill="#c9ced6" />
+                {count === 0 ? (
+                  <rect
+                    x="-12"
+                    y="-48"
+                    width="24"
+                    height="22"
+                    rx="5"
+                    fill="none"
+                    stroke="#fff"
+                    strokeWidth="2.5"
+                  />
+                ) : null}
                 <rect
-                  x="-6"
-                  y="-34"
-                  width="12"
-                  height="11"
-                  rx="2"
+                  x="-8"
+                  y="-44"
+                  width="16"
+                  height="14"
+                  rx="2.5"
                   fill="#ffb224"
+                  stroke="#7a4a00"
+                  strokeWidth="1"
                 />
               </Stand>
             </g>
@@ -445,7 +474,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
           value={[s.gap]}
           disabled={counting || !active}
           thumbLabel="Distance behind the lorry"
-          valueText={(g) => `${Math.round(gapMetres(g))} metres, ${g} seconds`}
+          valueText={(g) => `${Math.round(gapMetres(g))} metres`}
           onValueChange={([v]) => {
             if (v === undefined) return;
             setShown(null);
@@ -483,7 +512,7 @@ function Explore({ children }: { children?: React.ReactNode }) {
 type ChallengeState = {
   gap: number;
   misses: number;
-  phase: "choosing" | "wrong" | "done";
+  phase: "choosing" | "watching" | "wrong" | "done";
 };
 
 function Challenge({
@@ -514,8 +543,11 @@ function Challenge({
     save(next);
   };
 
-  const go = React.useCallback(() => {
-    setRun((r) => r + 1);
+  // The verdict waits for the drive: the stop (or the hit) plays first.
+  const watching = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(watching.current), []);
+
+  const judge = React.useCallback(() => {
     if (inTime) {
       cue(sound, "correct");
       update({ ...s, phase: "done" });
@@ -529,7 +561,19 @@ function Challenge({
           tone: "right",
           title: "Stopped in time.",
           message: `You needed ${Math.round(stop.total)} m and had ${Math.round(have)}: ${s.gap} seconds.`,
-          why,
+          why: block.test ? undefined : why,
+        },
+      );
+    } else if (block.test) {
+      // A road test: one go, then on.
+      cue(sound, "wrong");
+      update({ ...s, phase: "done", misses: s.misses + 1 });
+      complete(
+        { score: 0, tries: 1, revealed: false },
+        {
+          tone: "wrong",
+          title: "Not this time.",
+          message: `You needed ${Math.round(stop.total)} m to stop. At ${s.gap} ${s.gap === 1 ? "second" : "seconds"} you had ${Math.round(have)}.`,
         },
       );
     } else {
@@ -537,7 +581,32 @@ function Challenge({
       update({ ...s, phase: "wrong", misses: s.misses + 1 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, inTime, sound, complete, why, stop.total, have]);
+  }, [s, inTime, sound, complete, why, stop.total, have, block.test]);
+
+  const go = React.useCallback(() => {
+    if (s.phase !== "choosing") return;
+    setRun((r) => r + 1);
+    update({ ...s, phase: "watching" });
+    setFooter({ tone: "neutral", title: "Watch…" });
+    const run = gapRun(s.gap, surface);
+    // Until the car is at rest (or a moment after it hits the crate).
+    const end = run.tracks.you.at(-1)?.x ?? 0;
+    const still =
+      run.tracks.you.find((k) => Math.abs(k.x - end) < 0.5)?.t ?? run.seconds;
+    const ms = block.preview
+      ? 0
+      : Math.round(
+          (run.hitAt === null ? still : Math.min(still, run.hitAt + 0.9)) *
+            1000,
+        ) + 300;
+    window.clearTimeout(watching.current);
+    watching.current = window.setTimeout(() => judgeLatest.current(), ms);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s, surface, setFooter, block.preview]);
+  const judgeLatest = React.useRef(judge);
+  React.useLayoutEffect(() => {
+    judgeLatest.current = judge;
+  });
   // The footer's button is set once per phase; it always presses with the
   // latest picture (a stage that settled after the footer was set).
   const goLatest = React.useRef(go);
@@ -593,30 +662,39 @@ function Challenge({
   const crate = START + have * PER_METRE;
   const thinkEnd = START + stop.thinking * PER_METRE;
   const stopAt = START + stop.total * PER_METRE;
-  const rest = Math.min(stopAt, crate);
   const hit = played && !inTime;
   // The moves are the physics' (`following-physics.ts`): you react, then
   // brake as the lesson's model does; the lorry drives on; hit the crate
-  // and it is shoved along. The bars keep time with it.
+  // and it is shoved along. The bars keep time with it, and run to where
+  // the car really ends up (a car that hits the crate slides on with it).
   const physics = gapRun(s.gap, surface);
+  const rest = inTime ? Math.min(stopAt, crate) : frontAtEnd(physics);
+  const you = physics.tracks.you;
+  const restAt =
+    you.find((k) => Math.abs(k.x - (you.at(-1)?.x ?? 0)) < 0.5)?.t ??
+    physics.seconds;
   const tracks = useTracks(physics.tracks, {
     duration: physics.seconds,
-    run: `${run}-${s.gap}`,
+    // Back to the start while you choose again (Try again).
+    run: `${run}-${s.gap}-${s.phase === "choosing" ? "set" : "go"}`,
     finished: played && !moving,
     paused: !played,
   });
-  const brakeMs = Math.max(120, Math.round(physics.braking * 1000));
+  const brakeMs = Math.max(
+    120,
+    Math.round((inTime ? physics.braking : restAt - 0.75) * 1000),
+  );
   const timing = {
     "--brake-ms": `${brakeMs}ms`,
     // A steady stop covers ground as 2u - u²: this curve is that.
-    "--brake-ease": inTime ? "cubic-bezier(0.33, 0.67, 0.67, 1)" : "linear",
+    "--brake-ease": "cubic-bezier(0.33, 0.67, 0.67, 1)",
     "--hit-at": `${Math.round((physics.hitAt ?? 0) * 1000)}ms`,
   } as React.CSSProperties;
 
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
-      <div className="rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
+      <div className="relative rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
         <IsoStage
           key={run}
           width={FLAT.w}
@@ -649,7 +727,7 @@ function Challenge({
                   className={cn(moving && "gap-bar")}
                   style={timing}
                   x={START}
-                  y="80"
+                  y="53"
                   height="5"
                   width={Math.max(0, Math.min(thinkEnd, rest) - START)}
                   fill="#9aa0a6"
@@ -658,7 +736,7 @@ function Challenge({
                   className={cn(moving && "gap-bar gap-bar-late")}
                   style={timing}
                   x={Math.min(thinkEnd, rest)}
-                  y="80"
+                  y="53"
                   height="5"
                   width={Math.max(0, rest - thinkEnd)}
                   fill="#e5484d"
@@ -673,8 +751,31 @@ function Challenge({
             {played ? (
               <g ref={tracks.bind("crate")} style={tracks.rest("crate")}>
                 <g className={cn(moving && "gap-crate")}>
-                  <Crate x={-6} y={0} />
+                  <g
+                    className={cn(moving && hit && "gap-knock")}
+                    style={timing}
+                  >
+                    <Crate x={-6} y={0} />
+                  </g>
                 </g>
+                {/* the "!" rides with the crate as it is shoved along */}
+                {hit ? (
+                  <Stand x={0} y={0}>
+                    <g className={cn(moving && "gap-hit")} style={timing}>
+                      <circle cx="0" cy="-34" r="9" fill="#e5484d" />
+                      <text
+                        x="0"
+                        y="-29.5"
+                        textAnchor="middle"
+                        fontSize="13"
+                        fontWeight="700"
+                        fill="#fff"
+                      >
+                        !
+                      </text>
+                    </g>
+                  </Stand>
+                ) : null}
               </g>
             ) : null}
             <g ref={tracks.bind("you")} style={tracks.rest("you")}>
@@ -683,26 +784,17 @@ function Challenge({
               </g>
             </g>
             {surface === "wet" ? <Rain /> : null}
-            {hit ? (
-              <Stand x={crate + 6} y={LANE}>
-                <g className={cn(moving && "gap-hit")} style={timing}>
-                  <circle cx="0" cy="-40" r="9" fill="#e5484d" />
-                  <text
-                    x="0"
-                    y="-35.5"
-                    textAnchor="middle"
-                    fontSize="13"
-                    fontWeight="700"
-                    fill="#fff"
-                  >
-                    !
-                  </text>
-                </g>
-              </Stand>
-            ) : null}
           </g>
         </IsoStage>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
+        {moving && hit ? (
+          <SceneFlag
+            key={`hit-${run}`}
+            delay={Math.round((physics.hitAt ?? 0) * 1000)}
+          >
+            Hit
+          </SceneFlag>
+        ) : null}
+        <div className="mt-2 flex min-h-[2.6rem] flex-wrap content-start gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
           {played ? (
             <>
               <span className="flex items-center gap-1.5">
@@ -713,11 +805,13 @@ function Challenge({
                 <span className="size-3 rounded-sm bg-[#e5484d]" />
                 Braking {Math.round(stop.braking)} m
               </span>
-              <span className={cn("ml-auto", hit && "text-[#ff8a8f]")}>
-                {hit
-                  ? `${Math.round(stop.total) - Math.round(have)} m short`
-                  : `${Math.round(have - stop.total)} m to spare`}
-              </span>
+              {s.phase === "watching" ? null : (
+                <span className={cn("ml-auto", hit && "text-[#ff8a8f]")}>
+                  {hit
+                    ? `${Math.round(stop.total) - Math.round(have)} m short`
+                    : `${Math.round(have - stop.total)} m to spare`}
+                </span>
+              )}
             </>
           ) : (
             <span>

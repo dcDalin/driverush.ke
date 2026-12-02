@@ -1,5 +1,5 @@
 {
-  "hash": "93cd3ec8fb6c910d",
+  "hash": "92bbc7a54ff9f1c4",
   "courses": [
     {
       "id": "board",
@@ -1156,8 +1156,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 2,
-      "hash": "20f4dd132f574499"
+      "revision": 3,
+      "hash": "c7451b9ef0f6682f"
     },
     {
       "id": "four-second-rule",
@@ -1170,8 +1170,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 3,
-      "hash": "7fe342d3d445f997"
+      "revision": 4,
+      "hash": "cf8c9637abd70015"
     },
     {
       "id": "road-test-speed-and-space",
@@ -1184,8 +1184,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "57046308b511abe7"
+      "revision": 5,
+      "hash": "1707d65a76b3eb51"
     }
   ],
   "aliases": [
@@ -2573,19 +2573,8 @@
     },
     {
       "level": "stopping-distance",
-      "id": "mix-red-amber",
-      "position": 12,
-      "type": "TrueFalse",
-      "scored": true,
-      "weight": 2,
-      "skills": ["traffic-lights"],
-      "revision": 2,
-      "hash": "cd2721af5af7"
-    },
-    {
-      "level": "stopping-distance",
       "id": "test-sum",
-      "position": 13,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -2596,7 +2585,7 @@
     {
       "level": "stopping-distance",
       "id": "read-4",
-      "position": 14,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -2716,19 +2705,8 @@
     },
     {
       "level": "four-second-rule",
-      "id": "mix-amber",
-      "position": 11,
-      "type": "TrueFalse",
-      "scored": true,
-      "weight": 2,
-      "skills": ["amber-light"],
-      "revision": 3,
-      "hash": "b2ce7de41a56"
-    },
-    {
-      "level": "four-second-rule",
       "id": "test-gap",
-      "position": 12,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -2739,13 +2717,37 @@
     {
       "level": "four-second-rule",
       "id": "read-2",
-      "position": 13,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
       "skills": [],
       "revision": 3,
       "hash": "0226988bd0b2"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "mix-red-amber",
+      "position": 12,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["traffic-lights"],
+      "revision": 2,
+      "hash": "cd2721af5af7",
+      "retired": "2026-12-02"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "mix-amber",
+      "position": 11,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["amber-light"],
+      "revision": 3,
+      "hash": "b2ce7de41a56",
+      "retired": "2026-12-02"
     },
     {
       "level": "stop-or-give-way",

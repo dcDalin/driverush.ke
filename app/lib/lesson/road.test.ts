@@ -113,8 +113,8 @@ describe("a drive", () => {
   });
 
   it("takes between 1.4 and 3.6 seconds", () => {
-    expect(driveDuration(10)).toBe(900);
-    expect(driveDuration(5000)).toBe(2000);
-    expect(driveDuration(400)).toBeGreaterThan(900);
+    expect(driveDuration(10)).toBe(700);
+    expect(driveDuration(5000)).toBe(1400);
+    expect(driveDuration(400)).toBeGreaterThan(700);
   });
 });

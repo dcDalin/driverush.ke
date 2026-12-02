@@ -43,6 +43,9 @@ export function LessonBlock({
     () => ({ id: key, index, status }),
     [key, index, status],
   );
+  // The block a lesson opens on is there at once: only a block that
+  // arrives later (Continue) fades up.
+  const [openedOn] = React.useState(status === "active");
   if (index === -1 || (status === "ahead" && !lesson.preview)) return null;
 
   const info = lesson.blocks[index];
@@ -78,7 +81,7 @@ export function LessonBlock({
       <BlockContext value={blockScope}>
         <div
           className={cn(
-            status === "active" && "lesson-block-in",
+            status === "active" && !openedOn && "lesson-block-in",
             card &&
               "-mx-4 border-y border-line bg-surface px-4 py-5 sm:mx-0 sm:rounded-soft sm:border",
           )}

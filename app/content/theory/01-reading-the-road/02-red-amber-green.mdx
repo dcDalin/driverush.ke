@@ -10,7 +10,7 @@ confirm:
 ---
 
 <TrafficLights id="hook" distance="close" predict>
-  You're doing 50 in town and the light has been green all the way. Then, 30 m from the line, it turns amber. What do you do?
+  You're doing 50 in town and the light has been green all the way. Then, 30 m from the line, it turns amber. What do you do?
 </TrafficLights>
 
 <TrafficLights id="cycle" mode="watch">
@@ -49,12 +49,12 @@ confirm:
   <Item bin="Stop" because="Amber means stop at the line. It is not a weaker green.">Amber</Item>
 </Sort>
 
-<TrafficLights id="amber-far" skills="amber-light" distance="far" why="AMBER means STOP at the line (handbook, p. 42). From 60 m at 50 km/h there is plenty of room to do it.">
-  You're doing 50. The light turns amber, and the line is still 60 m away. Brake, or keep going?
+<TrafficLights id="amber-far" skills="amber-light" distance="far" why="AMBER means STOP at the line (handbook, p. 42). From 60 m at 50 km/h there is plenty of room to do it.">
+  You're doing 50. The light turns amber, and the line is still 60 m away. Brake, or keep going?
 </TrafficLights>
 
-<TrafficLights id="amber-close" skills="amber-light" distance="close" why="AMBER means STOP at the line (handbook, p. 42). At 50 km/h a car stops in about 24 m, so from 30 m there is still room.">
-  You're doing 50 in town. The light turns amber when you are 30 m from the line. It feels too late to stop. Brake, or keep going?
+<TrafficLights id="amber-close" skills="amber-light" distance="close" why="AMBER means STOP at the line (handbook, p. 42). At 50 km/h a car stops in about 24 m, so from 30 m there is still room.">
+  You're doing 50 in town. The light turns amber when you are 30 m from the line. It feels too late to stop. Brake, or keep going?
 </TrafficLights>
 
 <Choice id="blocked-green" skills="traffic-lights" why="GREEN means you may go on if the road is clear (handbook, p. 42). A junction you cannot leave is not clear.">

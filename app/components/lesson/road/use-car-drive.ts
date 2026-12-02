@@ -21,6 +21,12 @@ import {
 
 import { placeCar } from "./livery-car";
 
+/**
+ * How long a page takes to come in (its view transition, `motion.css`),
+ * with a little to spare: the page is not scrolled before then.
+ */
+export const PAGE_IN_MS = 240;
+
 /** Where the car was last parked (a stop's id). This phone only. */
 export const CAR_KEY = "driverush:theory-car";
 
@@ -132,12 +138,14 @@ export function useCarDrive({
       crossedChapter: false,
     });
 
-    // The page follows the car until the learner scrolls themself.
+    // The page follows the car until the learner scrolls or taps
+    // themself: from then on it never moves under their finger.
     let following = follow;
     const letGo = () => {
       following = false;
     };
     window.addEventListener("wheel", letGo, { passive: true });
+    window.addEventListener("touchstart", letGo, { passive: true });
     window.addEventListener("touchmove", letGo, { passive: true });
     const look = (y: number, smooth: boolean) => {
       const frame = frameRef.current;
@@ -149,19 +157,24 @@ export function useCarDrive({
         behavior: smooth ? "smooth" : "auto",
       });
     };
-    look(poseAt(road, start).y, true);
 
     let frame = 0;
     let began = 0;
-    // A tap anywhere skips the drive: the car is at its stop at once.
+    // A tap or a key anywhere skips the drive: the car is at its stop at
+    // once, and the page stays where the learner has it.
     let skip = false;
     const skipIt = () => {
       skip = true;
+      following = false;
     };
     window.addEventListener("pointerdown", skipIt, { passive: true });
     window.addEventListener("keydown", skipIt);
-    // A beat to see where the car is, then it pulls away.
+    // Once the page has come in (its view transition, `motion.css`, is
+    // 200 ms: a scroll during it shows the page shifted under its header,
+    // a dark band above it), straight to where the car starts (a long
+    // smooth scroll would be a wait of its own), and it pulls away.
     const wait = window.setTimeout(() => {
+      look(poseAt(road, start).y, false);
       callbacks.current.onDepart?.();
       const tick = (now: number) => {
         if (!began) began = now;
@@ -183,7 +196,7 @@ export function useCarDrive({
         callbacks.current.onArrive?.(crossed);
       };
       frame = requestAnimationFrame(tick);
-    }, 300);
+    }, PAGE_IN_MS);
 
     return () => {
       window.clearTimeout(wait);
@@ -191,6 +204,7 @@ export function useCarDrive({
       window.removeEventListener("keydown", skipIt);
       cancelAnimationFrame(frame);
       window.removeEventListener("wheel", letGo);
+      window.removeEventListener("touchstart", letGo);
       window.removeEventListener("touchmove", letGo);
     };
     // The road and the lists are rebuilt each render; the ids say when they change.

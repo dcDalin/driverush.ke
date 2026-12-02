@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { useTheoryStore } from "./theory-store";
+import { noteMistake, useTheoryStore } from "./theory-store";
 
 describe("a road test's record", () => {
   beforeEach(() => useTheoryStore.setState({ roadTests: {} }));
@@ -21,5 +21,18 @@ describe("a road test's record", () => {
       lastAt: 3000,
       passedAt: 2000,
     });
+  });
+});
+
+describe("a mistake fixed once, then missed again", () => {
+  it("goes back to be put right", () => {
+    const day1 = Date.UTC(2026, 11, 1, 9);
+    const day2 = Date.UTC(2026, 11, 2, 9);
+    let m = noteMistake({}, "l/b", "missed", day1);
+    m = noteMistake(m, "l/b", "knew", day1 + 1000);
+    expect(m["l/b"]!.right.length).toBe(1);
+    m = noteMistake(m, "l/b", "missed", day2);
+    expect(m["l/b"]!.right).toEqual([]);
+    expect(m["l/b"]!.cleared).toBeUndefined();
   });
 });

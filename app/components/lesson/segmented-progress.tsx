@@ -22,8 +22,9 @@ export function SegmentedProgress({
   /** The active block is answered (its segment fills before Continue). */
   activeDone: boolean;
   /**
-   * How each answered block went: one whose answer was shown is "seen"
-   * (grey, not green); in a road test one not right first time is amber.
+   * How each answered block went: one shown by Show me, or a guess, is
+   * "seen" (grey, not green); one missed with its answer then shown is
+   * amber, as is, in a road test, one not right first time.
    */
   outcomes?: Readonly<Record<string, Outcome>>;
   test?: boolean;
@@ -49,8 +50,11 @@ export function SegmentedProgress({
             className={cn(
               "lesson-segment-fill absolute inset-0 rounded-full",
               outcomes[b.id] === "seen"
-                ? "bg-state-locked"
-                : test && outcomes[b.id] === "later"
+                ? // Grey, but a grey that shows on the empty track in
+                  // both themes (the locked grey is the track's own).
+                  "bg-neutral-strong"
+                : outcomes[b.id] === "missed" ||
+                    (test && outcomes[b.id] === "later")
                   ? "bg-state-next"
                   : "bg-state-done",
               i < done ? "scale-x-100" : "scale-x-0",

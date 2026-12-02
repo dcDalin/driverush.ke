@@ -61,6 +61,31 @@ const clamp = (n: number, lo: number, hi: number) =>
 const turnBetween = (from: number, to: number) =>
   Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
+/**
+ * One download per picture: Kenney's models all point at the same
+ * `colormap.png`, and each glTF would fetch it again. three's own cache is
+ * turned on for the glTF pictures only (models are kept by `useLoader`
+ * already, and other pictures are let go when their texture is).
+ */
+function sharePictures() {
+  const cache = THREE.Cache as typeof THREE.Cache & { shared?: boolean };
+  if (cache.shared) return;
+  const add = cache.add.bind(cache);
+  cache.add = (key: string, file: unknown) => {
+    // Chrome and Firefox read glTF pictures as bitmaps; Safari before 17
+    // as images (only the models' own are kept).
+    if (
+      key.startsWith("image-bitmap:") ||
+      (key.startsWith("image:") && key.includes("/assets/lesson/models/"))
+    ) {
+      add(key, file);
+    }
+  };
+  cache.shared = true;
+  cache.enabled = true;
+}
+sharePictures();
+
 function useGltf(src: string) {
   return useLoader(SturdyGLTFLoader, src, (loader) => {
     (loader as SturdyGLTFLoader).setMeshoptDecoder(MeshoptDecoder);

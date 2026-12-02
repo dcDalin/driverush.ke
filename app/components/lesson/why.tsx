@@ -20,6 +20,19 @@ import { useFeel } from "./feel";
 /** "(handbook, p. 42)" in an explanation: shown as its source instead. */
 const CITED = /\s*\((?:handbook, )?(pp?\. ?[\d, -]+)\)/;
 
+/**
+ * A number and its unit never split over two lines ("30 m", "50 km/h",
+ * "4 seconds"): a no-break space between them, in plain text.
+ */
+const UNIT =
+  /(\d) (m|km|km\/h|s|kg|seconds?|metres?|minutes?|hours?|cars?|steps?)(?=[\s.,;:!?)]|$)/g;
+
+export function keepUnits<T>(text: T): T {
+  return (
+    typeof text === "string" ? text.replace(UNIT, "$1\u00a0$2") : text
+  ) as T;
+}
+
 export function WhyBody({
   text,
   children,
@@ -28,8 +41,9 @@ export function WhyBody({
   children?: React.ReactNode;
 }) {
   const cited = typeof text === "string" ? CITED.exec(text) : null;
-  const words =
-    typeof text === "string" && cited ? text.replace(cited[0], "") : text;
+  const words = keepUnits(
+    typeof text === "string" && cited ? text.replace(cited[0], "") : text,
+  );
   return (
     <div className="flex flex-col gap-4">
       {words ? <p className="m-0">{words}</p> : null}
@@ -110,7 +124,7 @@ export function WhyAnswers({
             </span>
             {shown ? (
               <span className="dr-rise text-[14.5px] font-normal">
-                {answer.because ??
+                {keepUnits(answer.because) ??
                   (answer.correct
                     ? "This is the right answer."
                     : "Not this one.")}
@@ -179,7 +193,7 @@ export function WhyScene<Outcome extends string>({
       </div>
       {option ? (
         <p key={run} className="dr-rise m-0 text-[15px] leading-snug text-ink">
-          {option.because ??
+          {keepUnits(option.because) ??
             (option.correct ? "This is the right answer." : "Not this one.")}
         </p>
       ) : null}

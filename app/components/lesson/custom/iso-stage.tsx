@@ -20,6 +20,7 @@
 import "./scenes.css";
 
 import * as React from "react";
+import { useLocation } from "react-router";
 
 import {
   TrafficLoader,
@@ -289,12 +290,8 @@ export class Fallback2d extends React.Component<
   }
 }
 
-/** Can this device draw the stage in 3D at all, and should it? */
-function wants3d(): boolean {
-  if (typeof window === "undefined") return false;
-  if (new URLSearchParams(window.location.search).get("scene") === "2d") {
-    return false;
-  }
+/** Can this device draw in 3D at all (asked once a visit)? */
+function deviceDraws3d(): boolean {
   const conn = (navigator as { connection?: { saveData?: boolean } })
     .connection;
   if (conn?.saveData) return false;
@@ -305,12 +302,19 @@ function wants3d(): boolean {
     return false;
   }
 }
-let can3d: boolean | null = null;
+let device3d: boolean | null = null;
 
-/** Draw in 3D here? Asked once a visit (`?scene=2d` says no, to compare). */
-export function canDraw3d(): boolean {
-  can3d ??= wants3d();
-  return can3d;
+/**
+ * Draw in 3D here? The device is asked once a visit; `?scene=2d` (to
+ * compare with the drawing) is read from the address each time, so it
+ * lasts only as long as it is in the address.
+ */
+export function canDraw3d(search?: string): boolean {
+  if (typeof window === "undefined") return false;
+  const query = search ?? window.location.search;
+  if (new URLSearchParams(query).get("scene") === "2d") return false;
+  device3d ??= deviceDraws3d();
+  return device3d;
 }
 
 /**
@@ -336,12 +340,15 @@ function Stage3DGate({
   const [failed, setFailed] = React.useState(false);
   const [noWebgl, setNoWebgl] = React.useState(false);
   const { onLive } = props;
+  // Read again on each move to another address (`?scene=2d` comes and goes).
+  const { search } = useLocation();
   React.useEffect(() => {
-    can3d ??= wants3d();
-    if (!can3d) {
+    if (!canDraw3d(search)) {
       setNoWebgl(true);
+      setNear(false);
       return;
     }
+    setNoWebgl(false);
     const el = host.current;
     if (!el || typeof IntersectionObserver === "undefined") {
       setNoWebgl(true);
@@ -368,7 +375,7 @@ function Stage3DGate({
       observer.disconnect();
       window.clearTimeout(look);
     };
-  }, []);
+  }, [search]);
   React.useEffect(() => {
     if (!near) onLive(false);
   }, [near, onLive]);
@@ -418,7 +425,9 @@ function Stage3DGate({
       <div
         aria-hidden={!showLoader}
         className={cn(
-          "absolute right-2 bottom-2 transition-opacity duration-300",
+          // On a phone the picture is drawn wider than its frame
+          // (`phoneTrim`): the chip sits in from the part cut off.
+          "absolute right-3 bottom-3 transition-opacity duration-300 max-sm:right-[calc(var(--iso-trim,0)*100%+0.75rem)]",
           showLoader ? "opacity-100" : "opacity-0",
         )}
       >

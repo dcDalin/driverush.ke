@@ -9,7 +9,7 @@ confirm:
 ---
 
 <Choice id="hook" predict>
-  A matatu stops suddenly 30 m ahead of you. You're doing 80. Can you stop in time?
+  A matatu stops suddenly 30 m ahead of you. You're doing 80. Can you stop in time?
   <Option because="Hold that thought. We'll find out.">Yes</Option>
   <Option because="Hold that thought. We'll find out.">No</Option>
   <Option because="Good instinct to wonder. We'll find out.">Not sure</Option>
@@ -47,7 +47,7 @@ Thinking distance is the road you cover while you react. Braking distance is the
   <Item bin="Braking" because="A heavier car takes more road to stop.">An overloaded car</Item>
 </Sort>
 
-Back to the matatu, 30 m ahead. Now it's raining. Pick a speed you could stop from in time, then brake.
+Back to the matatu, 30 m ahead. Now it's raining. Pick a speed you could stop from in time, then brake.
 
 <StoppingDistanceLab id="challenge" skills="braking-distance stopping-distance" mode="challenge" hazardAt={30} why="On a wet road the braking distance is longer, so you need a lower speed to stop in the same space (handbook, p. 44)." />
 
@@ -57,10 +57,6 @@ Back to the matatu, 30 m ahead. Now it's raining. Pick a speed you could stop fr
   <Option because="Drivers are at risk too, but people on foot have nothing around them.">The drivers</Option>
   <Option because="Speed puts everyone at risk, people on foot most of all.">Nobody, if the road is wide</Option>
 </Choice>
-
-<TrueFalse id="mix-red-amber" skills="traffic-lights" answer="false" because="Red and amber together still mean STOP. They tell you to get ready." why="The handbook: RED and AMBER also mean STOP; they alert the driver to get ready (p. 42).">
-  From chapter 1: red and amber together mean go.
-</TrueFalse>
 
 <Choice id="test-sum" skills="stopping-distance" why="Stopping distance is the thinking distance and the braking distance added together (handbook, p. 44).">
   Stopping distance is the sum of:

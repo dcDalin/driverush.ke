@@ -22,6 +22,25 @@ import { theoryOn } from "~/lib/lesson/theory-flag";
 import { siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
+/**
+ * The top bar's button says which course it goes on with, in one shape for
+ * both ("Theory: next lesson", "Board: level 5"): it sits on the Board and
+ * Signs pages too, where "Next lesson" alone says nothing about which.
+ */
+function theoryWords(label: string): string {
+  if (label === "Start lesson 1") return "Theory: lesson 1";
+  if (label === "Continue the lesson") return "Theory: continue";
+  if (label === "Next lesson") return "Theory: next lesson";
+  if (label === "Take the road test") return "Theory: road test";
+  return "Theory course";
+}
+
+function boardWords(label: string): string {
+  if (label === "Take the mock test") return "Board: mock test";
+  const level = /level (\d+)/i.exec(label)?.[1];
+  return level ? `Board: level ${level}` : "Board course";
+}
+
 export function SiteNav() {
   const current = useActiveTab();
   const board = useCourseStart();
@@ -31,7 +50,7 @@ export function SiteNav() {
   const lead =
     theoryOn() && (theory.started || board.done === 0) ? theory : null;
   const href = lead ? lead.href : board.href;
-  const label = lead ? lead.label : board.label;
+  const label = lead ? theoryWords(lead.label) : boardWords(board.label);
   const ready = lead ? lead.ready : board.ready;
   const started = lead ? lead.started : board.done > 0;
   return (

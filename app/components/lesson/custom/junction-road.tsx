@@ -125,12 +125,14 @@ export function JunctionRoad({
   onSettled,
 }: {
   sign: JunctionSign;
-  outcome: JunctionOutcome | "join" | "wait" | null;
+  outcome: JunctionOutcome | "join" | "wait" | "lurch" | null;
   runKey: string;
   boda: boolean;
   convoy?: {
     paused: boolean;
     run: number;
+    /** Seconds after a too-soon Go that the nearest vehicle goes by. */
+    missAt?: number;
     /** The strip's element: its own animation is the gap task's clock. */
     ref?: React.Ref<SVGGElement>;
   };
@@ -145,8 +147,8 @@ export function JunctionRoad({
     traffic: !convoy,
   });
   const flag = convoy
-    ? outcome === "roll"
-      ? { text: "Near miss" as const, at: 0 }
+    ? outcome === "lurch" || outcome === "roll"
+      ? { text: "Near miss" as const, at: convoy.missAt ?? 0.8 }
       : null
     : play.flag;
   const physics = play.tracks;
@@ -195,6 +197,8 @@ export function JunctionRoad({
           {convoy ? (
             <g
               key={`convoy-${convoy.run}`}
+              // The gap task's clock: a press is judged on this animation.
+              ref={convoy.ref}
               className={cn("jc-convoy", convoy.paused && "jc-paused")}
               style={
                 {
@@ -240,8 +244,10 @@ export function JunctionRoad({
             <Vehicle name="you" {...tracks.facing("you")} />
           </g>
         </StageClip>
-        {/* the sign: in front of your car once it has passed it */}
-        <Sign kind={sign} x={114} y={170} />
+        {/* the sign: in front of your car once it has passed it; set back
+            down the side road, so it never stands over the line or the
+            turn (the moment that matters) */}
+        <Sign kind={sign} x={102} y={196} />
       </IsoStage>
       {flag ? (
         <span

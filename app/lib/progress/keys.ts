@@ -42,3 +42,8 @@ export const SYNCED_USER_KEY = "driverush:synced-user";
 export const ACTIVE_TRACK_KEY = "driverush:track";
 /** Per tab: this visit has started (guest progress from before is gone). */
 export const VISIT_KEY = "driverush:visit";
+/**
+ * Across tabs: when a tab of this visit was last open (ms). A new tab that
+ * finds it fresh joins the visit instead of starting a new one.
+ */
+export const VISIT_ALIVE_KEY = "driverush:visit-alive";

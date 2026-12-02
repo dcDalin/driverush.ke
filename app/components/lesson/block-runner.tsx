@@ -26,8 +26,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog";
-import { Button } from "~/components/ui/button";
-import type { BlockInfo } from "~/lib/lesson/block-types";
+import { Button, buttonVariants } from "~/components/ui/button";
+import { BLOCK_TYPES, type BlockInfo } from "~/lib/lesson/block-types";
 import type { BlockResult, SavedLesson } from "~/lib/lesson/theory-store";
 import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
@@ -73,22 +73,54 @@ export function glideTo(
   if (Math.abs(to - window.scrollY) < 2) return;
   const glide = smooth && !reduce;
   window.scrollTo({ top: to, behavior: glide ? "smooth" : "auto" });
+  // Only a glide to a new block holds taps: it slides answers under a
+  // thumb. One that brings a verdict up from below moves the very button
+  // the learner is reaching for, and holding it made their first tap on
+  // Continue or Try again do nothing.
+  if (block !== "start") return;
   root.setAttribute("data-gliding", "");
   window.clearTimeout(glideTimer);
   const release = () => {
     window.clearTimeout(glideTimer);
     glideTimer = window.setTimeout(
       () => root.removeAttribute("data-gliding"),
-      300,
+      150,
     );
   };
   if (!glide) {
     release();
     return;
   }
+  // Let go as soon as the page stops moving: `scrollend` where there is
+  // one, else (Safari) the scroll position still for a few frames. A
+  // fixed wait would hold taps for over a second on every phone without
+  // `scrollend`, which is a tap that does nothing.
   window.addEventListener("scrollend", release, { once: true });
-  // A browser with no `scrollend`: let go anyway.
-  glideTimer = window.setTimeout(release, 1200);
+  let last = window.scrollY;
+  let still = 0;
+  let moved = false;
+  const started = performance.now();
+  const watch = () => {
+    if (!root.hasAttribute("data-gliding")) return;
+    const y = window.scrollY;
+    if (Math.abs(y - last) < 0.5) still += 1;
+    else {
+      still = 0;
+      moved = true;
+    }
+    last = y;
+    const took = performance.now() - started;
+    // Still after moving, or never got going, or long enough.
+    if ((moved && still >= 4) || (!moved && took > 250) || took > 1200) {
+      window.removeEventListener("scrollend", release);
+      release();
+      return;
+    }
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+  // No frames at all (a page in the background): let go all the same.
+  glideTimer = window.setTimeout(release, 1300);
   // A glide that never got going or stopped short (a phone dropping
   // frames, a page in the background, something above changing size):
   // finish the trip at once, to where the block is now.
@@ -112,8 +144,40 @@ export function focusBlock(id: string) {
 const loadWhySheet = () => import("./why-sheet");
 const WhySheet = React.lazy(loadWhySheet);
 
-/** How a block went, as the bar on top shows it. */
-export type Outcome = "first" | "later" | "seen";
+/**
+ * How a block went, for the bar on top: right first time, right later,
+ * missed (wrong, and the right answer then shown: two answers, a road
+ * test), or seen (shown by Show me, or a guess that is not scored).
+ */
+export type Outcome = "first" | "later" | "missed" | "seen";
+
+/** How the blocks of an attempt reopened part way went, from what was saved. */
+function outcomesFrom(
+  blocks: readonly BlockInfo[],
+  saved: SavedLesson | undefined,
+): Record<string, Outcome> {
+  const out: Record<string, Outcome> = {};
+  if (!saved) return out;
+  for (const info of blocks) {
+    const result = saved.blocks[info.id];
+    if (!result) continue;
+    // A question kept unscored (a guess, a sandbox): seen, not won.
+    const asks = (BLOCK_TYPES as Record<string, { scored: boolean }>)[info.type]
+      ?.scored;
+    if (!info.scored) {
+      if (asks) out[info.id] = "seen";
+      continue;
+    }
+    out[info.id] = result.revealed
+      ? result.score > 0
+        ? "missed"
+        : "seen"
+      : result.tries <= 1 && result.score > 0
+        ? "first"
+        : "later";
+  }
+  return out;
+}
 
 export type RunnerOptions = {
   /** The blocks, in order; ids are what `LessonBlock` finds them by. */
@@ -163,7 +227,12 @@ export function useBlockRunner({
   const [streak, setStreak] = React.useState(0);
   // How each block answered in this run went, for the bar on top: right
   // first time, right later (or wrong, in a road test), or the answer shown.
-  const [outcomes, setOutcomes] = React.useState<Record<string, Outcome>>({});
+  // Reopened part way: the blocks answered before read as they went, as
+  // far as the saved results say (a guess is seen; an answer shown is
+  // seen; one right first time is green).
+  const [outcomes, setOutcomes] = React.useState<Record<string, Outcome>>(() =>
+    outcomesFrom(blocks, saved),
+  );
   const [why, setWhy] = React.useState<React.ReactNode>(null);
   const [whyOpen, setWhyOpen] = React.useState(false);
   // Opened at least once: only then is the sheet in the page at all.
@@ -172,7 +241,8 @@ export function useBlockRunner({
 
   const activeId = blocks[cursor]?.id ?? "";
   const activeRef = React.useRef(activeId);
-  // Before the blocks' effects run, so their footer lands on the right block.
+  // Before the blocks' effects run, so their footer lands on the right block
+  // (and set at once by `advance` and `reset`, for a block's layout effect).
   React.useLayoutEffect(() => {
     activeRef.current = activeId;
   }, [activeId]);
@@ -213,10 +283,22 @@ export function useBlockRunner({
       if (info.scored) {
         const first = result.tries <= 1 && !result.revealed && result.score > 0;
         setStreak((n) => (first ? n + 1 : 0));
+        const missed =
+          feedback?.tone === "wrong" ||
+          (result.score === 0 && !result.revealed);
         setOutcomes((all) => ({
           ...all,
-          [id]: result.revealed ? "seen" : first ? "first" : "later",
+          [id]: missed
+            ? "missed"
+            : result.revealed
+              ? "seen"
+              : first
+                ? "first"
+                : "later",
         }));
+      } else if (feedback?.tone === "neutral" && feedback.title) {
+        // A guess before the teaching: seen, not won.
+        setOutcomes((all) => ({ ...all, [id]: "seen" }));
       }
       if (!preview) {
         latest.current.onAnswer(
@@ -273,8 +355,11 @@ export function useBlockRunner({
     // The next block arrives with a soft whoosh, a beat after Continue's
     // click (Gonasi's scroll sound, at its volume).
     if (sound) window.setTimeout(() => playSfx("whoosh", 0.2), 100);
+    // The new block is the active one from now: its footer, set as it
+    // renders (a layout effect, before this runner's own), must land.
+    activeRef.current = blocks[cursor + 1]?.id ?? "";
     setCursor((c) => c + 1);
-  }, [cursor, blocks.length, sound]);
+  }, [cursor, blocks, sound]);
 
   /** Back to the first block, nothing answered (play it again). */
   const reset = React.useCallback(() => {
@@ -283,8 +368,9 @@ export function useBlockRunner({
     setOutcomes({});
     setFeedbacks({});
     setFooterState(null);
+    activeRef.current = blocks[0]?.id ?? "";
     setCursor(0);
-  }, []);
+  }, [blocks]);
 
   React.useEffect(() => {
     shownAt.current = Date.now();
@@ -367,10 +453,27 @@ export function useBlockRunner({
     return () => window.removeEventListener("keydown", onKey);
   }, [shown, whyOpen]);
 
-  const openWhy = React.useCallback((text: React.ReactNode) => {
-    setWhy(text);
-    setWhyAsked(true);
-    setWhyOpen(true);
+  // Where the keyboard goes back to when the sheet closes: the "Why?" that
+  // opened it (Radix only returns focus to its own trigger).
+  const whyFrom = React.useRef<HTMLElement | null>(null);
+  const openWhy = React.useCallback(
+    (text: React.ReactNode, from?: HTMLElement | null) => {
+      whyFrom.current =
+        from ??
+        (document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null);
+      setWhy(text);
+      setWhyAsked(true);
+      setWhyOpen(true);
+    },
+    [],
+  );
+  const closeWhyFocus = React.useCallback((e: Event) => {
+    const to = whyFrom.current;
+    if (!to?.isConnected) return;
+    e.preventDefault();
+    to.focus({ preventScroll: true });
   }, []);
   // The first answer of a run: fetch the sheet now, so "Why?" opens at once.
   const answeredAny = Object.keys(feedbacks).length > 0;
@@ -399,6 +502,7 @@ export function useBlockRunner({
     whyOpen,
     whyAsked,
     setWhyOpen,
+    closeWhyFocus,
     reset,
   };
 }
@@ -440,6 +544,7 @@ export function PlayerFrame({
     whyOpen,
     whyAsked,
     setWhyOpen,
+    closeWhyFocus,
   } = runner;
   // Leaving after two or more blocks asks first: a slip of the thumb on
   // Close should not throw away five minutes.
@@ -453,9 +558,14 @@ export function PlayerFrame({
     <LessonContext value={runtime}>
       <ActionsContext value={actions}>
         <div className="min-h-dvh bg-paper">
+          {/* The site's own button look, over the header while it has the
+              keyboard; the lesson it skips to starts under the header. */}
           <a
             href="#lesson-main"
-            className="sr-only z-30 rounded-soft bg-ink px-3 py-2 text-paper focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            className={cn(
+              buttonVariants({ variant: "ink" }),
+              "sr-only z-30 focus:not-sr-only focus:fixed focus:top-2.5 focus:left-4 focus:px-4 focus:py-2.5",
+            )}
           >
             Skip to the lesson
           </a>
@@ -495,7 +605,7 @@ export function PlayerFrame({
           <main
             id="lesson-main"
             tabIndex={-1}
-            className="mx-auto flex max-w-2xl flex-col gap-8 px-4 pt-6 pb-[80vh] outline-none"
+            className="mx-auto flex max-w-2xl scroll-mt-16 flex-col gap-8 px-4 pt-6 pb-[80vh] outline-none"
           >
             <div className="order-first">
               <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
@@ -511,7 +621,11 @@ export function PlayerFrame({
 
           {whyAsked ? (
             <React.Suspense fallback={null}>
-              <WhySheet open={whyOpen} onOpenChange={setWhyOpen}>
+              <WhySheet
+                open={whyOpen}
+                onOpenChange={setWhyOpen}
+                onCloseAutoFocus={closeWhyFocus}
+              >
                 {why}
               </WhySheet>
             </React.Suspense>

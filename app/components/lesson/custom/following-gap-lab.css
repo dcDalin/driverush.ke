@@ -55,10 +55,36 @@
   animation-delay: var(--hit-at);
 }
 
+/* The car runs into the crate: it is knocked hard, tipped and shaken. */
+.gap-knock {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: gap-knock 460ms ease-out both;
+  animation-delay: var(--hit-at);
+}
+@keyframes gap-knock {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  20% {
+    transform: translate(9px, -6px) rotate(18deg);
+  }
+  45% {
+    transform: translate(6px, 0) rotate(-8deg);
+  }
+  70% {
+    transform: translate(8px, -2px) rotate(5deg);
+  }
+  100% {
+    transform: translate(7px, 0) rotate(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gap-dashes,
   .gap-bar,
   .gap-crate,
+  .gap-knock,
   .gap-hit {
     animation: none;
   }

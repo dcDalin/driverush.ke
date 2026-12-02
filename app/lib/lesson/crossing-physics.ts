@@ -75,17 +75,26 @@ function you(outcome: CrossingOutcome): Actor {
   }
 }
 
-/** A path for the child, and a stop at its end so she stays there. */
+/**
+ * A path for the child, and a stop at its end so she stays there; `pause`
+ * holds her at one of the points first (seconds).
+ */
 function walk(
   points: { x: number; y: number }[],
-  options: { waitFor: number; pace: number },
+  options: {
+    waitFor: number;
+    pace: number;
+    pause?: { at: number; hold: number };
+  },
 ): Actor {
   let length = 0;
+  let pauseAt = 0;
   for (let i = 1; i < points.length; i += 1) {
     length += Math.hypot(
       points[i]!.x - points[i - 1]!.x,
       points[i]!.y - points[i - 1]!.y,
     );
+    if (options.pause?.at === i) pauseAt = length + 2;
   }
   return {
     id: "child",
@@ -93,7 +102,10 @@ function walk(
     path: points,
     cruise: options.pace,
     waitFor: options.waitFor,
-    stops: [{ at: length + 6, hold: Infinity }],
+    stops: [
+      ...(options.pause ? [{ at: pauseAt, hold: options.pause.hold }] : []),
+      { at: length + 6, hold: Infinity },
+    ],
   };
 }
 
@@ -106,10 +118,12 @@ function child(outcome: CrossingOutcome): Actor {
       // Waits for the car to slow, then crosses at a child's quick walk.
       return walk([KERB, ACROSS], { waitFor: 0.9, pace: 2 });
     case "through":
-      // Steps off the kerb, sees the car, and jumps back.
-      return walk([KERB, { x: KERB.x, y: 48 }, { x: KERB.x, y: 30 }], {
-        waitFor: 1.55,
+      // Steps off the kerb well before the car gets there (in sight, not
+      // behind it), stops as it sees it coming on, and jumps back.
+      return walk([KERB, { x: KERB.x, y: 50 }, { x: KERB.x, y: 29 }], {
+        waitFor: 0.9,
         pace: 2.6,
+        pause: { at: 1, hold: 0.25 },
       });
     case "on":
       // Waits for it to stop, then walks round the bonnet.

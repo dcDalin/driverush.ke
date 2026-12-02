@@ -1,7 +1,7 @@
 /*
  * How a lesson moves as it is played (`lesson-block.tsx`,
  * `block-actions.tsx`, `segmented-progress.tsx`), after Gonasi's player: a
- * block fades up, its button slides in a moment later, Continue's arrow
+ * block fades up, its button fades in a moment later, Continue's arrow
  * nudges now and then, a right answer's band rises and a wrong one's
  * shakes. Transform and opacity only.
  */
@@ -17,9 +17,11 @@
   }
 }
 
-/* The buttons: in from the left, 0.3s after the block. */
+/* The buttons: they fade in, 0.2s after the block. Opacity only: a button
+   that slides is not where it looks for a moment, and a tap on it then
+   lands beside it. */
 .lesson-action {
-  animation: lesson-action-in 300ms ease-out 300ms backwards;
+  animation: lesson-action-in 240ms ease-out 200ms backwards;
 }
 /* Inside a verdict's band they come with the band. */
 .lesson-band-right .lesson-action,
@@ -29,7 +31,6 @@
 @keyframes lesson-action-in {
   from {
     opacity: 0;
-    transform: translate3d(-20px, 0, 0);
   }
 }
 

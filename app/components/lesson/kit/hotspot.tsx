@@ -33,7 +33,13 @@ import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers } from "../why";
 import { HOTSPOT_ART } from "./hotspot-art";
-import { type AnswerState, partsOf, Prompt, promptOf } from "./parts";
+import {
+  type AnswerState,
+  partsOf,
+  Prompt,
+  promptOf,
+  useKeepRightPicks,
+} from "./parts";
 import { Spot } from "./spot";
 import { useQuestion } from "./use-question";
 
@@ -128,6 +134,12 @@ export function Hotspot({
     ),
   });
 
+  useKeepRightPicks(
+    q,
+    (i) => Boolean(spots[i]?.props.correct),
+    Boolean(multiple) && !predict,
+  );
+
   if (!scene) return null;
   const art = HOTSPOT_ART[sceneName as HotspotSceneName];
   const Art = art.draw;
@@ -147,7 +159,7 @@ export function Hotspot({
   const stateOf = (i: number, correct: boolean): AnswerState => {
     const isPicked = picked.includes(i);
     if (predict) return isPicked ? "picked" : "idle";
-    if (q.phase === "wrong" && isPicked && !correct) return "wrong";
+    if (q.wrongShown && isPicked && !correct) return "wrong";
     if (q.showAnswer && correct) return isPicked ? "right" : "missed";
     if (isPicked) return "picked";
     return ruled.has(i) && !correct ? "ruled" : "idle";

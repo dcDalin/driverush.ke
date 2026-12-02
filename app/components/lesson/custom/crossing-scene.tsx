@@ -23,6 +23,7 @@ import {
   IsoStage,
   picturesOf,
   StageClip,
+  Stand,
   Thing,
   useCamera,
   Vehicle,
@@ -115,6 +116,16 @@ function Scene({ play }: { play: ScenePlay<Outcome> }) {
         name={play.outcome ? "child-walk" : "child-stand"}
         {...move.facing("walker")}
       />
+      {/* a marker over the child's head: the one to watch */}
+      <Stand>
+        <path
+          d="M-5.5 -27 L5.5 -27 L0 -20 Z"
+          fill="#ffb224"
+          stroke="#7a4a00"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+      </Stand>
     </g>
   );
   const behind = !play.outcome || play.outcome === "through";

@@ -141,11 +141,24 @@
   width: max-content;
   max-width: calc(100% - 24px);
   margin: 12px 0 0 12px;
+  /* It only says where you are: taps go to the road under it. */
+  pointer-events: none;
 }
 
-/* The button back to the car sits clear of the tab bar. */
+/* The button back to the car sits clear of the tab bar, in the middle, or
+   to one side when a stop is under the middle. */
 .road-back {
   bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+.road-back[data-at="middle"] {
+  left: 50%;
+  translate: -50% 0;
+}
+.road-back[data-at="right"] {
+  right: 1rem;
+}
+.road-back[data-at="left"] {
+  left: 1rem;
 }
 @media (min-width: 1024px) {
   .road-back {

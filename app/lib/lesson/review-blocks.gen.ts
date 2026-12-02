@@ -357,14 +357,6 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "stopping-distance",
-    block: "mix-red-amber",
-    type: "TrueFalse",
-    weight: 2,
-    hash: "cd2721af5af7",
-    skills: ["traffic-lights"],
-  },
-  {
-    lesson: "stopping-distance",
     block: "test-sum",
     type: "Choice",
     weight: 3,
@@ -426,14 +418,6 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     weight: 3,
     hash: "305f83ec15c0",
     skills: ["thinking-distance"],
-  },
-  {
-    lesson: "four-second-rule",
-    block: "mix-amber",
-    type: "TrueFalse",
-    weight: 2,
-    hash: "b2ce7de41a56",
-    skills: ["amber-light"],
   },
   {
     lesson: "four-second-rule",

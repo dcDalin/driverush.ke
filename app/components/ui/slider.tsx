@@ -39,7 +39,9 @@ function Slider({
       min={min}
       max={max}
       className={cn(
-        "relative flex w-full touch-none items-center select-none",
+        // 44px tall: a thumb landing a little above or below the line
+        // still takes hold of it.
+        "relative flex min-h-11 w-full touch-none items-center select-none",
         className,
       )}
       {...props}

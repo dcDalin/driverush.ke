@@ -103,7 +103,7 @@ export function SceneChoice<Outcome extends string>({
   const stateOf = (i: number): AnswerState => {
     const picked = q.answer === i;
     if (predict) return picked ? "picked" : "idle";
-    if (q.phase === "wrong" && picked) return "wrong";
+    if (q.wrongShown && picked && i !== rightAt) return "wrong";
     if (q.showAnswer && i === rightAt) return picked ? "right" : "missed";
     if (picked) return "picked";
     return q.missed.includes(i) ? "ruled" : "idle";

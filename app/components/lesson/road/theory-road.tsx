@@ -79,7 +79,7 @@ import { cn } from "~/lib/utils";
 import { ChapterPlate } from "../chapter-plate";
 import { CAR, LiveryCar } from "./livery-car";
 import { SchoolBillboard } from "./school-billboard";
-import { useCarDrive } from "./use-car-drive";
+import { PAGE_IN_MS, useCarDrive } from "./use-car-drive";
 
 const Road3D = React.lazy(() => import("~/components/lesson/scene3d/road-3d"));
 
@@ -132,8 +132,27 @@ export function TheoryRoad({
   const carRef = React.useRef<SVGGElement>(null);
   const [car3d, setCar3d] = React.useState(false);
   const [want3d, setWant3d] = React.useState(false);
-  React.useEffect(() => setWant3d(canDraw3d()), []);
   const frameRef = React.useRef<HTMLDivElement>(null);
+  // The 3D (three.js, the surfaces, the models) is asked for only once the
+  // road comes near the screen: on a phone it starts under the cards.
+  React.useEffect(() => {
+    if (!canDraw3d()) return;
+    const el = frameRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setWant3d(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setWant3d(true);
+        observer.disconnect();
+      },
+      { rootMargin: "400px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const [party, setParty] = React.useState(0);
   const scenery = React.useMemo(
     () => roadScenery(road, compact),
@@ -202,21 +221,41 @@ export function TheoryRoad({
   React.useEffect(() => {
     if (!follow || !ready || opened.current) return;
     opened.current = true;
+    // A learner already scrolling or tapping keeps the page where it is.
+    let touched = false;
+    const touch = () => {
+      touched = true;
+    };
+    const events = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
+    for (const e of events) {
+      window.addEventListener(e, touch, { passive: true, once: true });
+    }
     const timer = window.setTimeout(() => {
+      for (const e of events) window.removeEventListener(e, touch);
       const el = stopRefs.current[target];
-      if (!el || driving.current) return;
+      if (!el || driving.current || touched) return;
       const box = el.getBoundingClientRect();
       if (box.top < 96 || box.bottom > window.innerHeight - 96) {
         el.scrollIntoView({ block: "center", behavior: "auto" });
       }
-    }, 140);
-    return () => window.clearTimeout(timer);
+      // Not while the page is still coming in (`PAGE_IN_MS`).
+    }, PAGE_IN_MS);
+    return () => {
+      window.clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, touch);
+    };
   }, [follow, ready, target]);
 
   // Scrolled away from the car: which way it is, for the button back; and
   // the chapter on screen, for the chip.
   const [away, setAway] = React.useState<"above" | "below" | null>(null);
   const [onScreen, setOnScreen] = React.useState<number | null>(null);
+  // Where the button back to the car sits: in the middle, or to one side
+  // when a stop is under the middle (it would cover the stop's pad).
+  const [backAt, setBackAt] = React.useState<"middle" | "left" | "right">(
+    "middle",
+  );
+  const chipWidth = React.useRef(240);
   React.useEffect(() => {
     if (!follow) return;
     let frame = 0;
@@ -224,6 +263,31 @@ export function TheoryRoad({
       frame = 0;
       const el = stopRefs.current[target];
       const box = el?.getBoundingClientRect();
+      const stops = stopRefs.current
+        .map((s) => s?.getBoundingClientRect())
+        .filter((b): b is DOMRect => !!b);
+      const covers = (l: number, t: number, r: number, b: number) =>
+        stops.some(
+          (s) => s.left < r && s.right > l && s.top < b && s.bottom > t,
+        );
+      // The button's band: above the tab bar on a phone, 2rem up on a big
+      // screen (as `.road-back` places it); about 8rem wide.
+      const wide = window.innerWidth >= 1024;
+      const backBottom = window.innerHeight - (wide ? 32 : 92);
+      const backTop = backBottom - 44;
+      const mid = window.innerWidth / 2;
+      setBackAt(
+        !covers(mid - 70, backTop, mid + 70, backBottom)
+          ? "middle"
+          : !covers(
+                window.innerWidth - 160,
+                backTop,
+                window.innerWidth,
+                backBottom,
+              )
+            ? "right"
+            : "left",
+      );
       setAway(
         !box
           ? null
@@ -250,7 +314,11 @@ export function TheoryRoad({
         if (stop.gateY + 40 < y) chapter = i;
         if (stop.gateY > top - 30 && stop.gateY < bottom) signShowing = true;
       });
-      setOnScreen(y > road.height || signShowing ? null : chapter);
+      // The chip rides at the top left: it steps aside while a stop (and
+      // the car parked at one) is under it.
+      const left = area.left + 12;
+      const underChip = covers(left, 84, left + chipWidth.current, 128);
+      setOnScreen(y > road.height || signShowing || underChip ? null : chapter);
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(read);
@@ -342,7 +410,7 @@ export function TheoryRoad({
               />
               <path
                 d={road.path}
-                strokeWidth={ROAD.roadWidth - 5}
+                strokeWidth={ROAD.roadWidth - 6}
                 stroke={TAR}
               />
               <path
@@ -508,6 +576,9 @@ export function TheoryRoad({
       {follow && chip ? (
         <p
           key={chip.id}
+          ref={(el) => {
+            if (el) chipWidth.current = el.offsetWidth;
+          }}
           className="road-chip dr-rise m-0 flex items-center gap-2 rounded-full bg-ink/90 py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold text-paper shadow-md backdrop-blur"
         >
           <span className="grid size-6 place-items-center rounded-full bg-kenya-green text-[12px] font-bold text-kenya-green-foreground">
@@ -531,7 +602,8 @@ export function TheoryRoad({
               behavior: "smooth",
             })
           }
-          className="road-back dr-pop fixed left-1/2 z-30 h-10 -translate-x-1/2 rounded-full pr-4 pl-3 text-[14px] shadow-lg"
+          data-at={backAt}
+          className="road-back dr-pop fixed z-30 h-10 rounded-full pr-4 pl-3 text-[14px] shadow-lg"
         >
           <Icon
             icon={away === "above" ? ChevronUpIcon : ChevronDownIcon}
@@ -578,6 +650,22 @@ export function TheoryRoad({
   );
 }
 
+/** A title whose hyphenated words ("4-second") never break at the hyphen. */
+function keepWhole(text: string): React.ReactNode {
+  const parts = text.split(/(\S+-\S+)/);
+  return parts.length === 1
+    ? text
+    : parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <span key={i} className="whitespace-nowrap">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      );
+}
+
 function StopNode({
   stop,
   n,
@@ -608,16 +696,26 @@ function StopNode({
   // A stop opens a small card, with its one button; the stop the car has
   // just pulled up at opens by itself.
   const [open, setOpen] = React.useState(false);
+  // Opened by the car arriving, not by a tap: the card keeps the focus off
+  // its button, so the page is not scrolled to it.
+  const byArrival = React.useRef(false);
   React.useEffect(() => {
-    if (arrived) setOpen(true);
+    if (!arrived) return;
+    byArrival.current = true;
+    setOpen(true);
   }, [arrived]);
   // A card left open while the page scrolls would sit over other stops:
-  // a scroll by the learner closes it.
+  // a scroll by the learner closes it, and leaves the focus where it is
+  // (handing it back to the stop would scroll the page back to it).
+  const byScroll = React.useRef(false);
   React.useEffect(() => {
     if (!open) return;
     const startY = window.scrollY;
     const onScroll = () => {
-      if (Math.abs(window.scrollY - startY) > 40) setOpen(false);
+      if (Math.abs(window.scrollY - startY) > 40) {
+        byScroll.current = true;
+        setOpen(false);
+      }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -702,6 +800,14 @@ function StopNode({
           side="bottom"
           sideOffset={10}
           collisionPadding={12}
+          onOpenAutoFocus={(event) => {
+            if (byArrival.current) event.preventDefault();
+            byArrival.current = false;
+          }}
+          onCloseAutoFocus={(event) => {
+            if (byScroll.current) event.preventDefault();
+            byScroll.current = false;
+          }}
           className="flex w-[min(19rem,calc(100vw-2rem))] flex-col gap-2.5 rounded-soft p-4"
         >
           <p className="m-0 text-[12px] font-bold tracking-wide text-ink-2 uppercase">
@@ -710,7 +816,7 @@ function StopNode({
           </p>
           <p className="m-0 font-display text-[21px] leading-tight font-semibold text-ink">
             {stop.kind === "lesson"
-              ? title
+              ? keepWhole(title)
               : `Road test: ${stop.chapter.title}`}
           </p>
           {stop.kind === "lesson" && stop.stars > 0 ? (
@@ -742,7 +848,16 @@ function StopNode({
           </Button>
         </PopoverContent>
       </Popover>
-      <span className="road-label flex min-w-0 flex-col gap-1 rounded-[10px] border border-line bg-surface/95 px-2.5 py-1.5 shadow-xs">
+      {/* The label is part of the stop: a tap on it opens the same card.
+          The stop's button already says all of this to a screen reader. */}
+      {}
+      <span
+        aria-hidden
+        onClick={() => setOpen(true)}
+        onPointerEnter={warm}
+        onTouchStart={warm}
+        className="road-label flex min-w-0 cursor-pointer flex-col gap-1 rounded-[10px] border border-line bg-surface/95 px-2.5 py-1.5 shadow-xs"
+      >
         {next ? (
           <span className="dr-pop w-fit rounded-[5px] bg-ink px-2 py-0.5 text-[10.5px] font-bold tracking-[0.12em] text-paper uppercase [[data-side=right]_&]:self-end">
             {stop.kind === "lesson" && stop.inProgress ? "Continue" : "Start"}
@@ -754,7 +869,7 @@ function StopNode({
             done || next ? "text-ink" : "text-ink-2",
           )}
         >
-          {title}
+          {keepWhole(title)}
         </span>
         {stop.kind === "lesson" && stop.stars > 0 ? (
           <span

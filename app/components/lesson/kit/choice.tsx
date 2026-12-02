@@ -23,6 +23,7 @@ import {
   Prompt,
   promptOf,
   seededShuffle,
+  useKeepRightPicks,
 } from "./parts";
 import { useQuestion } from "./use-question";
 
@@ -100,6 +101,12 @@ export function Choice({
     ),
   });
 
+  useKeepRightPicks(
+    q,
+    (i) => Boolean(options[i]?.props.correct),
+    Boolean(multiple) && !predict,
+  );
+
   const picked = q.answer ?? [];
   const toggle = (i: number) => {
     if (multiple) {
@@ -115,7 +122,7 @@ export function Choice({
   const stateOf = (i: number, correct: boolean): AnswerState => {
     const isPicked = picked.includes(i);
     if (predict) return isPicked ? "picked" : "idle";
-    if (q.phase === "wrong" && isPicked && !correct) return "wrong";
+    if (q.wrongShown && isPicked && !correct) return "wrong";
     if (q.showAnswer && correct) return isPicked ? "right" : "missed";
     if (isPicked) return "picked";
     return ruled.has(i) && !correct ? "ruled" : "idle";

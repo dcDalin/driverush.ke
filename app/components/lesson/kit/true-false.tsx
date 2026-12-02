@@ -46,7 +46,7 @@ export function TrueFalse({
 
   const stateOf = (value: boolean): AnswerState => {
     const picked = q.answer === value;
-    if (q.phase === "wrong" && picked) return "wrong";
+    if (q.wrongShown && picked && value !== truth) return "wrong";
     if (q.showAnswer && value === truth) return picked ? "right" : "missed";
     if (picked) return "picked";
     return q.missed.includes(value) ? "ruled" : "idle";

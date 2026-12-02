@@ -148,9 +148,13 @@ export function reviewCounts(
   now: number,
 ): { met: number; due: number; mistakes: number } {
   const met = metBlocks(index, state);
+  // The due questions the next session will ask (a session takes at most
+  // REVIEW_SIZE, a fair share from each lesson), so the card and the
+  // session say the same number.
+  const session = pickReview(index, state, now);
   return {
     met: met.length,
-    due: met.filter((b) => isBlockDue(b, state.skills, now)).length,
+    due: session.filter((b) => isBlockDue(b, state.skills, now)).length,
     mistakes: pickMistakes(index, state, Number.POSITIVE_INFINITY).length,
   };
 }

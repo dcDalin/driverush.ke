@@ -5,8 +5,9 @@
  * (`01-reading-the-road/01-stop-or-give-way.mdx`, block `hook`);
  * `home-demo.test.ts` fails if the two drift apart.
  *
- * Answering here counts in the lesson: "Keep going" saves the answer as
- * that block's (`seedHomeDemo`), and the lesson opens at its second block.
+ * Answering here carries into the lesson: "Keep going" opens it at this
+ * same question with the visitor's answer already picked (`seedHomeDemo`),
+ * so one tap plays it out there with its own verdict, right or wrong.
  */
 import { analytics } from "~/lib/analytics";
 
@@ -43,9 +44,11 @@ export const HOME_DEMO = {
 export type HomeDemoChoice = (typeof HOME_DEMO.options)[number]["outcome"];
 
 /**
- * Saves the answer given on the home page as the lesson's first block, as
- * the lesson's own player would have (a guess: any answer is fine, and it
- * is not scored). Does nothing when the lesson is already under way or its
+ * Carries the answer given on the home page into the lesson: its attempt is
+ * begun, and the first block opens with that answer already picked (a
+ * draft, not an answer), so the lesson's own player plays it out and says
+ * how it went. Nothing is recorded as right: a wrong pick here reads as
+ * wrong there. Does nothing when the lesson is already under way or its
  * first block is no longer this one.
  */
 export function seedHomeDemo(
@@ -61,17 +64,10 @@ export function seedHomeDemo(
   // The lesson's own player finds the attempt begun, so says nothing.
   lessonStarted(HOME_DEMO.lessonId);
   analytics.theoryLessonStarted({ lesson: HOME_DEMO.lessonId, from: "home" });
-  store.saveBlock(
-    HOME_DEMO.lessonId,
-    block,
-    {
-      score: 100,
-      tries: 1,
-      revealed: false,
-      hash: block.hash,
-      state: { answer: choice, phase: "right", misses: 0 },
-    },
-    now,
-  );
+  store.saveDraft(HOME_DEMO.lessonId, block.id, {
+    answer: choice,
+    phase: "answering",
+    misses: 0,
+  });
   return true;
 }

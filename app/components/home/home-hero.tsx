@@ -29,7 +29,6 @@ import { useSession } from "~/lib/auth/session";
 import { whoIs } from "~/lib/auth/who-is";
 import { COURSE_LEVELS, unitOf, UNITS } from "~/lib/board/curriculum";
 import { freeLabel } from "~/lib/board/free-copy";
-import { stagger } from "~/lib/motion";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
 const COURSE_UNITS = UNITS.filter((unit) => unit.id !== "mock");
@@ -74,19 +73,13 @@ export function HomeHero({
         </header>
       ) : (
         <header className="grid gap-3">
-          <p className="dr-rise m-0 font-sans text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase">
+          <p className="m-0 font-sans text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase">
             For your NTSA test · {freeLabel()}, no account needed
           </p>
-          <h1
-            style={stagger(1)}
-            className="dr-rise m-0 font-display text-[clamp(26px,7.6vw,60px)] leading-[0.92] font-semibold tracking-tighter text-ink"
-          >
+          <h1 className="m-0 font-display text-[clamp(26px,7.6vw,60px)] leading-[0.92] font-semibold tracking-tighter text-ink">
             Model Town Board. <span className="block text-rush">Drive it.</span>
           </h1>
-          <p
-            style={stagger(2)}
-            className="dr-rise m-0 max-w-2xl font-serif text-[clamp(16px,2.2vw,20px)] leading-snug text-ink-2"
-          >
+          <p className="m-0 max-w-2xl font-serif text-[clamp(16px,2.2vw,20px)] leading-snug text-ink-2">
             Learn which lane goes where, take the roundabout, find the shortest
             correct route and park. Break a rule and you're told which one.{" "}
             <Link
@@ -101,7 +94,9 @@ export function HomeHero({
         </header>
       )}
 
-      <div style={stagger(3)} className="dr-rise mt-4 grid gap-4">
+      {/* Shown from the first frame, words and course cards alike: no
+          entry animation holds the top of the page back. */}
+      <div className="mt-4 grid gap-4">
         {started ? (
           <CourseCard full />
         ) : (

@@ -79,12 +79,15 @@ export function Reveal({
               onClick={() => turn(i)}
               aria-expanded={open}
               className={cn(
-                "h-auto min-h-40 flex-col items-start justify-start gap-2 border-2 p-4 text-left whitespace-normal disabled:opacity-100",
+                // A card with a picture is tall enough for it; one of words
+                // only is as tall as its words.
+                "h-auto flex-col items-start justify-start gap-2 border-2 p-4 text-left whitespace-normal select-none disabled:opacity-100",
+                c.props.art ? "min-h-40" : "min-h-24",
                 open ? "border-state-done bg-state-done-soft" : "border-line",
               )}
             >
               {c.props.art ? (
-                <span className="block w-16">{c.props.art}</span>
+                <span className="block">{c.props.art}</span>
               ) : null}
               <span className="text-[17px] font-bold text-ink">
                 {c.props.title}

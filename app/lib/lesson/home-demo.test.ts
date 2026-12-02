@@ -62,20 +62,21 @@ describe("seedHomeDemo", () => {
     useTheoryStore.setState({ lessons: {}, play: {}, mistakes: {} });
   });
 
-  it("saves the answer as the lesson's first block, so the lesson opens at its second", () => {
-    expect(seedHomeDemo([hook, second], 1, 1000)).toBe(true);
+  it("carries the answer into the lesson's first block, picked but not yet played", () => {
+    expect(seedHomeDemo([hook, second], 0, 1000)).toBe(true);
     const attempt = activeAttempt(
       useTheoryStore.getState(),
       HOME_DEMO.lessonId,
     );
-    expect(attempt?.blocks[hook.id]).toEqual({
-      score: 100,
-      tries: 1,
-      revealed: false,
-      hash: hook.hash,
-      state: { answer: 1, phase: "right", misses: 0 },
+    // Nothing is recorded: a wrong pick is not saved as right.
+    expect(attempt?.blocks).toEqual({});
+    expect(attempt?.drafts?.[hook.id]).toEqual({
+      answer: 0,
+      phase: "answering",
+      misses: 0,
     });
-    expect(resumeAt([hook, second], attempt)).toBe(1);
+    // The lesson opens at that question, to play it out there.
+    expect(resumeAt([hook, second], attempt)).toBe(0);
   });
 
   it("leaves a lesson already under way alone", () => {

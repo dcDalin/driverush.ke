@@ -20,7 +20,7 @@ import { cn } from "~/lib/utils";
 import { glideTo } from "./block-runner";
 import { type Feel, useFeel } from "./feel";
 import { ActionsContext, type Footer } from "./lesson-runtime";
-import { whyWith } from "./why";
+import { keepUnits, whyWith } from "./why";
 
 /** How a block answered before this visit went, in a few words. */
 function resultWords(result: BlockResult): string {
@@ -205,7 +205,7 @@ export function BlockActions({
                   tone === "neutral" && "text-ink-2",
                 )}
               >
-                {footer.message}
+                {keepUnits(footer.message)}
               </p>
             ) : null}
           </div>
@@ -213,19 +213,19 @@ export function BlockActions({
       ) : null}
       {buttons ? (
         <div
-          className={cn(
-            "lesson-action flex flex-wrap items-center gap-x-4 gap-y-2",
-            // A reading's Continue sits under the words; a question's
-            // buttons sit to the right, as Gonasi's do.
-            card || said ? "justify-end" : "justify-start",
-          )}
+          // On the right, every block alike (a reading's Continue too), as
+          // Gonasi's do: the thumb finds it in the same place each time.
+          className="lesson-action flex flex-wrap items-center justify-end gap-x-4 gap-y-2"
         >
           {why && said ? (
             <Button
               type="button"
               variant="quiet"
-              onClick={() =>
-                actions.openWhy(typeof why === "string" ? whyWith(why) : why)
+              onClick={(e) =>
+                actions.openWhy(
+                  typeof why === "string" ? whyWith(why) : why,
+                  e.currentTarget,
+                )
               }
             >
               Why?

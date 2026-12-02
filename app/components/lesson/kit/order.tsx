@@ -1,7 +1,8 @@
 /**
  * `<Order>`: put the steps in order. Steps are written in the right order
- * and shown shuffled; the learner taps them into place (tap a placed one to
- * take it back), then Check. A miss marks the first step out of place and
+ * and shown shuffled; the learner taps them into place (tap a placed one, it
+ * wears an ×, to take it back), then Check. The steps still to place keep
+ * their places: one taken leaves its gap, so the next is where it was. A miss marks the first step out of place and
  * says its `because`; Try again keeps the steps that were right.
  *
  *     <Order id="looks" why="...">
@@ -12,6 +13,8 @@
  */
 import * as React from "react";
 
+import { Icon } from "~/components/brand/icon";
+import { CloseIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
 import { itemsScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
@@ -68,7 +71,10 @@ export function Order({
       return {
         right: false,
         message:
-          step?.props.because ?? `Step ${at + 1} is not in its place yet.`,
+          step?.props.because ??
+          (at === 0
+            ? "That is not the first step."
+            : `The first ${at === 1 ? "step is" : `${at} steps are`} right; the next one is not.`),
       };
     },
     score: (misses) => itemsScore(steps.length, misses),
@@ -105,7 +111,6 @@ export function Order({
 
   const seq = q.showAnswer ? steps.map((_, i) => i) : (q.answer ?? []);
   const wrongAt = q.phase === "wrong" ? firstWrong(seq) : -1;
-  const left = pool.filter((i) => !seq.includes(i));
 
   return (
     <div className="flex flex-col gap-4">
@@ -124,12 +129,17 @@ export function Order({
                   type="button"
                   variant="paper"
                   disabled={q.locked}
+                  aria-label={
+                    q.locked
+                      ? undefined
+                      : `${typeof step.props.children === "string" ? step.props.children : `Step ${slot + 1}`}: take it back`
+                  }
                   onClick={() => {
                     feel("tap");
                     q.setAnswer(seq.filter((v) => v !== at));
                   }}
                   className={cn(
-                    "h-auto min-h-12 min-w-0 flex-1 shrink justify-start border-2 px-3 py-2.5 text-left text-[15.5px] whitespace-normal disabled:opacity-100",
+                    "h-auto min-h-12 min-w-0 flex-1 shrink justify-between gap-3 border-2 px-3 py-2.5 text-left text-[15.5px] whitespace-normal select-none disabled:opacity-100",
                     q.showAnswer &&
                       "border-success-line bg-success-soft text-success-strong",
                     slot === wrongAt &&
@@ -139,7 +149,14 @@ export function Order({
                       "border-success-line",
                   )}
                 >
-                  {step.props.children}
+                  <span className="min-w-0">{step.props.children}</span>
+                  {q.locked ? null : (
+                    <Icon
+                      icon={CloseIcon}
+                      size={16}
+                      className="shrink-0 text-ink-3"
+                    />
+                  )}
                 </Button>
               ) : (
                 <span className="h-12 flex-1 rounded-soft border-2 border-dashed border-line" />
@@ -148,32 +165,41 @@ export function Order({
           );
         })}
       </ol>
-      {left.length > 0 && !q.showAnswer ? (
+      {/* Kept while answering, even with every step placed (as gaps), so
+          Check does not jump up under the thumb as the last one goes. */}
+      {!q.showAnswer ? (
         <div
           role="group"
           className="flex flex-wrap gap-2.5 border-t border-line pt-4"
         >
-          {left.map((i) => (
-            <Button
-              key={i}
-              type="button"
-              variant="paper"
-              disabled={q.locked}
-              onClick={() => {
-                feel("tap");
-                q.setAnswer([...seq, i]);
-              }}
-              // A step is never struck out: one in the wrong place is
-              // still a step of the order. The slot it was wrong in is
-              // what the answer marks (red, above).
-              className={cn(
-                "lesson-press h-auto min-h-12 max-w-full min-w-0 shrink border-2 px-3 py-2 text-left text-[15px] whitespace-normal disabled:opacity-100",
-                q.locked && "opacity-60",
-              )}
-            >
-              {steps[i]?.props.children}
-            </Button>
-          ))}
+          {pool.map((i) => {
+            // Placed: its gap stays, so no other step moves under a thumb.
+            const gone = seq.includes(i);
+            return (
+              <Button
+                key={i}
+                type="button"
+                variant="paper"
+                disabled={q.locked || gone}
+                aria-hidden={gone || undefined}
+                tabIndex={gone ? -1 : undefined}
+                onClick={() => {
+                  feel("tap");
+                  q.setAnswer([...seq, i]);
+                }}
+                // A step is never struck out: one in the wrong place is
+                // still a step of the order. The slot it was wrong in is
+                // what the answer marks (red, above).
+                className={cn(
+                  "lesson-press h-auto min-h-12 max-w-full min-w-0 shrink border-2 px-3 py-2 text-left text-[15px] whitespace-normal select-none disabled:opacity-100",
+                  q.locked && "opacity-60",
+                  gone && "invisible",
+                )}
+              >
+                {steps[i]?.props.children}
+              </Button>
+            );
+          })}
         </div>
       ) : null}
     </div>

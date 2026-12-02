@@ -307,6 +307,38 @@ const RoadClosedArt = React.lazy(() =>
   ),
 );
 
+/**
+ * A page change in a hidden tab (or one cut short by the next) aborts its
+ * View Transition: the browser rejects a promise (`ready`, `finished`) that
+ * React does not catch, "InvalidStateError: Transition was aborted because
+ * of invalid state" or an AbortError "Transition was skipped". Nothing is
+ * wrong, the page still changes, so it never reaches error tracking. Set up
+ * as this module loads, before the page is hydrated, and as a capture
+ * listener on the window, which runs ahead of PostHog's own (it stops the
+ * event there).
+ */
+function isAbortedTransition(reason: unknown): boolean {
+  if (!reason || typeof reason !== "object") return false;
+  const { name, message } = reason as { name?: unknown; message?: unknown };
+  return (
+    (name === "InvalidStateError" || name === "AbortError") &&
+    typeof message === "string" &&
+    /transition/i.test(message)
+  );
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "unhandledrejection",
+    (e) => {
+      if (!isAbortedTransition(e.reason)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
+}
+
 export default function App() {
   const location = useLocation();
   // Keeps PostHog person properties (signs mastered) in step with the local
@@ -320,22 +352,6 @@ export default function App() {
   useCatalogRefresh(loaderData?.schoolsAt ?? null);
   // Show the message an action left (remix-toast) with the house toaster.
   useFlashToasts();
-  // A page change in a hidden tab aborts its View Transition: the browser
-  // rejects a promise React does not catch. Nothing is wrong (the page
-  // still changes), so it is not reported as an error.
-  React.useEffect(() => {
-    const quiet = (e: PromiseRejectionEvent) => {
-      const reason = e.reason as { name?: string; message?: string } | null;
-      if (
-        reason?.name === "InvalidStateError" &&
-        /transition/i.test(reason.message ?? "")
-      ) {
-        e.preventDefault();
-      }
-    };
-    window.addEventListener("unhandledrejection", quiet);
-    return () => window.removeEventListener("unhandledrejection", quiet);
-  }, []);
   const shell = (
     <>
       {/* A View Transition per page (`motion.css`): moving to another page

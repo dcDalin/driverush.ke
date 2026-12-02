@@ -38,7 +38,6 @@ import { passesOn } from "~/lib/board/use-paywall";
 import { HOME_DEMO, seedHomeDemo } from "~/lib/lesson/home-demo";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
-import { stagger } from "~/lib/motion";
 import { SIGN_COUNT, SIGN_GAMES } from "~/lib/road-signs";
 import { BUZZ, buzz } from "~/lib/sounds";
 import { ROUND_SIZE, trainerHref } from "~/lib/trainer-rounds";
@@ -168,11 +167,12 @@ function Hero({
       className="mx-auto grid w-full max-w-6xl gap-x-12 gap-y-5 px-5 pt-5 pb-10 sm:px-9 md:grid-cols-[minmax(0,1fr)_minmax(0,440px)] md:items-center md:pt-12 md:pb-16"
     >
       <div className="grid gap-3 md:gap-5">
-        <p className="dr-rise m-0 font-sans text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase md:text-[11.5px]">
+        <p className="m-0 font-sans text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase md:text-[11.5px]">
           For your NTSA test · {freeWord()} · No account needed
         </p>
-        {/* The headline is there from the first frame: no entry animation
-            holds the page's largest text back. */}
+        {/* Everything in the hero is there from the first frame: no entry
+            animation holds the headline, the question or its road back
+            (they are what the page is judged by while it loads). */}
         <h1
           id="home-title"
           className="m-0 font-display text-[clamp(30px,8.4vw,64px)] leading-[0.95] font-semibold tracking-tighter text-ink"
@@ -180,17 +180,14 @@ function Hero({
           Pass your driving test.{" "}
           <span className="text-rush">Learn it by doing.</span>
         </h1>
-        <p
-          style={stagger(2)}
-          className="dr-rise m-0 max-w-[34rem] text-[16px] leading-snug text-ink-2 md:text-[19px]"
-        >
+        <p className="m-0 max-w-[34rem] text-[16px] leading-snug text-ink-2 md:text-[19px]">
           Short lessons you play, not read: a real Kenyan road, one decision at
           a time. Try the first one<span className="md:hidden">:</span>
           <span className="hidden md:inline">, right here.</span>
         </p>
         {/* From `md` up the button sits with the words; on a phone it is
             under the question, where the thumb is. */}
-        <div style={stagger(3)} className="dr-rise hidden md:block">
+        <div className="hidden md:block">
           <StartButton
             href={lesson.href}
             answered={choice !== null}
@@ -217,10 +214,7 @@ function Hero({
         </div>
       </div>
 
-      <div
-        style={stagger(2)}
-        className="dr-rise grid gap-3 md:rounded-soft md:border md:border-ink/20 md:bg-surface md:p-4"
-      >
+      <div className="grid gap-3 md:rounded-soft md:border md:border-ink/20 md:bg-surface md:p-4">
         <JunctionRoad
           sign="stop"
           outcome={picked?.outcome ?? null}

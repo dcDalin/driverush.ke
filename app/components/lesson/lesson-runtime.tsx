@@ -53,7 +53,8 @@ export type BlockActionsState = {
   last: boolean;
   /** Scored answers right first time in a row, the last one included. */
   streak: number;
-  openWhy: (why: React.ReactNode) => void;
+  /** Open the sheet; `from` (the button) gets the keyboard back on close. */
+  openWhy: (why: React.ReactNode, from?: HTMLElement | null) => void;
 };
 
 export const ActionsContext = React.createContext<BlockActionsState | null>(

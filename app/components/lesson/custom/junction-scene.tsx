@@ -11,7 +11,7 @@
  */
 import * as React from "react";
 
-import { judgeGo } from "~/lib/lesson/junction-gap";
+import { closestPass, judgeGo } from "~/lib/lesson/junction-gap";
 import { junctionRun } from "~/lib/lesson/junction-physics";
 import { pickScore, trueFalseScore } from "~/lib/lesson/score";
 
@@ -54,7 +54,15 @@ export const PICTURES = picturesOf(YAW, {
 });
 
 function runHeadings(id: "you" | "matatu"): number[] {
-  const plays = ["roll", "stop", "slow", "join", "wait", "still"] as const;
+  const plays = [
+    "roll",
+    "stop",
+    "slow",
+    "join",
+    "wait",
+    "still",
+    "lurch",
+  ] as const;
   return plays.flatMap((play) => {
     const track = junctionRun(play, { boda: true, traffic: true }).tracks[id];
     return track ? headingsOf(track) : [];
@@ -139,7 +147,7 @@ function ChooseTask({
   const stateOf = (i: number): AnswerState => {
     const picked = q.answer === i;
     if (predict) return picked ? "picked" : "idle";
-    if (q.phase === "wrong" && picked) return "wrong";
+    if (q.wrongShown && picked && i !== rightAt) return "wrong";
     if (q.showAnswer && i === rightAt) return picked ? "right" : "missed";
     if (picked) return "picked";
     return q.missed.includes(i) ? "ruled" : "idle";
@@ -173,7 +181,12 @@ function ChooseTask({
 
 // ---- the gap task ---------------------------------------------------------
 
-type GapState = { misses: number; phase: "waiting" | "wrong" | "done" };
+type GapState = {
+  misses: number;
+  phase: "waiting" | "wrong" | "done";
+  /** A road test's one go went too soon. */
+  failed?: boolean;
+};
 
 function GapTask({
   sign,
@@ -193,6 +206,8 @@ function GapTask({
       },
   );
   const [run, setRun] = React.useState(0);
+  // After a too-soon Go: when the nearest vehicle goes by (the near miss).
+  const [missAt, setMissAt] = React.useState<number | undefined>(undefined);
   // The traffic only starts once the picture is final: the strip (and so
   // the clock it is judged on) starts again from 0 then.
   const [settled, setSettled] = React.useState(false);
@@ -216,7 +231,8 @@ function GapTask({
 
   const go = React.useCallback(() => {
     if (!settled) return;
-    const judged = judgeGo(stripSeconds());
+    const now = stripSeconds();
+    const judged = judgeGo(now);
     if (judged.good) {
       cue(sound, "correct");
       const next = { ...s, phase: "done" as const };
@@ -232,17 +248,39 @@ function GapTask({
           tone: "right",
           title: "Good gap.",
           message: "You waited until nothing near was coming from your right.",
-          why,
+          why: block.test ? undefined : why,
+        },
+      );
+    } else if (block.test) {
+      // A road test: one go, then on. The traffic still goes by.
+      cue(sound, "wrong");
+      setMissAt(closestPass(now));
+      const next = {
+        misses: s.misses + 1,
+        phase: "done" as const,
+        failed: true,
+      };
+      setS(next);
+      save(next);
+      complete(
+        { score: 0, tries: 1, revealed: false },
+        {
+          tone: "wrong",
+          title: "Not this time.",
+          message: "A vehicle was less than two seconds away.",
         },
       );
     } else {
       cue(sound, "wrong");
+      // The traffic keeps coming; the car pulls out and stamps on the
+      // brakes, and the flag lands as the nearest vehicle goes by.
+      setMissAt(closestPass(now));
       const next = { misses: s.misses + 1, phase: "wrong" as const };
       setS(next);
       save(next);
     }
     // `stripSeconds` reads the strip's own animation when pressed.
-  }, [s, sound, save, complete, why, settled]);
+  }, [s, sound, save, complete, why, settled, block.test]);
   // The footer's button is set once per phase; it always presses with the
   // latest picture (a stage that settled after the footer was set).
   const goLatest = React.useRef(go);
@@ -304,17 +342,20 @@ function GapTask({
       <Road
         sign={sign}
         outcome={
-          s.phase === "done" || block.settled
-            ? "join"
-            : s.phase === "wrong"
-              ? "roll"
-              : "wait"
+          s.failed
+            ? "lurch"
+            : s.phase === "done" || block.settled
+              ? "join"
+              : s.phase === "wrong"
+                ? "lurch"
+                : "wait"
         }
         runKey={`gap-${run}-${s.phase}`}
         convoy={{
-          paused: s.phase === "wrong" || !settled,
+          paused: !settled,
           run: settled ? run + 1000 : run,
           ref: strip,
+          missAt,
         }}
         onSettled={setSettled}
         boda={false}

@@ -152,6 +152,24 @@ export function Sort({
 
   const missed = state.lastMiss !== null ? items[state.lastMiss] : undefined;
 
+  // A wrong bin is crossed out and can no longer be pressed, which would
+  // drop the keyboard on the page: it goes to the bin still open.
+  const binsRow = React.useRef<HTMLDivElement>(null);
+  const ruledCount = state.ruled?.length ?? 0;
+  React.useEffect(() => {
+    if (ruledCount === 0) return;
+    const row = binsRow.current;
+    const focused = document.activeElement;
+    if (
+      !row ||
+      (focused && focused !== document.body && !row.contains(focused))
+    )
+      return;
+    row.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({
+      preventScroll: true,
+    });
+  }, [ruledCount]);
+
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{prompt}</Prompt>
@@ -162,7 +180,7 @@ export function Sort({
             className={cn(
               // Room for two lines always: a card that wraps does not push
               // the buttons under it.
-              "flex min-h-[5.5rem] items-center justify-center rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-xs",
+              "flex min-h-[5.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-xs",
               state.lastMiss === current
                 ? "dr-shake border-danger-line"
                 : "dr-pop",
@@ -171,6 +189,7 @@ export function Sort({
             {items[current]?.props.children}
           </div>
           <div
+            ref={binsRow}
             className={cn(
               "grid gap-3",
               bins.length === 3 ? "grid-cols-3" : "grid-cols-2",
@@ -189,7 +208,7 @@ export function Sort({
                   disabled={!active || ruled}
                   onClick={() => place(bin)}
                   className={cn(
-                    "lesson-press h-auto min-h-13 px-3 py-3 whitespace-normal",
+                    "lesson-press h-auto min-h-13 px-3 py-3 whitespace-normal select-none",
                     ruled &&
                       "border-2 border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none disabled:opacity-100",
                   )}
@@ -234,8 +253,16 @@ export function Sort({
                   key={i}
                   className="dr-pop flex items-start gap-1.5 rounded-sm bg-success-soft px-2 py-1 text-[14px] text-success-strong"
                 >
-                  <Icon icon={CheckIcon} size={14} className="mt-0.5" />
-                  {items[i]?.props.children}
+                  <Icon
+                    icon={CheckIcon}
+                    size={14}
+                    className="mt-0.5 shrink-0"
+                  />
+                  {/* A picture keeps its size; the words wrap under it in
+                      a narrow bin. */}
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 [&>svg]:shrink-0">
+                    {items[i]?.props.children}
+                  </span>
                 </span>
               ))}
             </div>

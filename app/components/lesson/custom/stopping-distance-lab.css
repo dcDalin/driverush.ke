@@ -12,6 +12,28 @@
   animation-delay: 480ms;
 }
 
+/* The matatu, shoved forward and shaken when the stop runs into it. */
+.lab-hit {
+  animation: lab-hit 420ms ease-out both;
+}
+@keyframes lab-hit {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(7px, -1px);
+  }
+  50% {
+    transform: translate(4px, 1px);
+  }
+  75% {
+    transform: translate(6px, 0);
+  }
+  100% {
+    transform: translate(5px, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lab-bar {
     animation: none;

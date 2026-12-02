@@ -145,12 +145,13 @@ function castFor(set: ChooseSet, outcome: ChooseOutcome | null): Actor[] {
     reaction: 0.8,
     stops: go ? undefined : [{ at: LINE.right, hold: 0, until: 3.3 }],
   };
-  // Nobody comes the other way.
+  // Nobody comes the other way: the car that would is far off the board
+  // (not a roof poking over its edge).
   const facing: Actor = {
     id: "facing",
     kind: "car",
     path: SOUTH,
-    from: sSouth(-40),
+    from: sSouth(-600),
     cruise: 0,
   };
   return [you, matatu, facing];

@@ -44,6 +44,22 @@ export function gapIsSafe(seconds: number): boolean {
   return !convoyXs(seconds).some((x) => x > DANGER.from && x < DANGER.to);
 }
 
+/** Where the side road meets the near lane (your car's middle). */
+const MOUTH_X = 151;
+
+/**
+ * After a press at `seconds` that was too soon: how long after it the
+ * nearest vehicle goes past the side road's mouth, where the car that
+ * pulled out stops (the near miss). Never before the car gets there.
+ */
+export function closestPass(seconds: number): number {
+  const passes = convoyXs(seconds)
+    .filter((x) => x > DANGER.from && x < DANGER.to + SPEED)
+    .map((x) => (x - MOUTH_X) / SPEED);
+  const first = passes.length ? Math.min(...passes) : 0;
+  return Math.min(2.4, Math.max(0.8, first));
+}
+
 /**
  * A press of Go at `seconds` into the strip's own animation: safe now, or
  * a reaction time ago (`reaction.ts`).

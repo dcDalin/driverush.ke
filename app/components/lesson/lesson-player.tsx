@@ -100,7 +100,9 @@ type Finished = {
   score: number;
   seconds: number;
   streak: number | null;
+  /** Mistakes to fix in the whole course, and of them in this lesson. */
   mistakes: number;
+  mistakesHere: number;
 };
 
 function Player({
@@ -173,7 +175,13 @@ function Player({
       setFinished({
         ...result,
         streak: preview ? null : (bumpPracticeStreak()?.days ?? null),
-        mistakes: pickMistakes(REVIEW_BLOCKS, store(), Infinity).length,
+        ...(() => {
+          const all = pickMistakes(REVIEW_BLOCKS, store(), Infinity);
+          return {
+            mistakes: all.length,
+            mistakesHere: all.filter((b) => b.lesson === lessonId).length,
+          };
+        })(),
       });
       window.scrollTo({ top: 0 });
     },
@@ -242,6 +250,7 @@ function LessonDone({
   exitTo,
   onAgain,
   mistakes,
+  mistakesHere,
 }: {
   title: string;
   stars: number;
@@ -249,6 +258,7 @@ function LessonDone({
   seconds: number;
   streak: number | null;
   mistakes: number;
+  mistakesHere: number;
   next: { title: string; href: string } | null;
   exitTo: string;
   onAgain: () => void;
@@ -346,7 +356,15 @@ function LessonDone({
           </Button>
           {mistakes > 0 ? (
             <Button asChild size="lg" variant="paper">
-              <Link to="/theory/mistakes">Fix your mistakes ({mistakes})</Link>
+              {/* The number is the whole course's: said so, with this
+                  lesson's share, so it never reads as this lesson's alone. */}
+              <Link to="/theory/mistakes">
+                {mistakesHere > 0 && mistakesHere < mistakes
+                  ? `Fix your mistakes (${mistakesHere} here, ${mistakes} in all)`
+                  : mistakesHere === mistakes
+                    ? `Fix this lesson's mistakes (${mistakes})`
+                    : `Fix your course mistakes (${mistakes})`}
+              </Link>
             </Button>
           ) : null}
           <Button

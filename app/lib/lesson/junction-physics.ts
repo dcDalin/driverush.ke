@@ -14,7 +14,8 @@ import type { Track } from "~/components/lesson/custom/use-tracks";
 
 import { type Actor, simulate } from "./sim/drive";
 
-export type JunctionPlay = "roll" | "stop" | "slow" | "join" | "wait" | "still";
+export type JunctionPlay =
+  "roll" | "stop" | "slow" | "join" | "wait" | "still" | "lurch";
 
 /** Your car's way: up the side road, then left into the near lane. */
 const YOUR_WAY = [
@@ -28,6 +29,12 @@ const HOME_S = 85;
 const LINE_S = 125;
 /** Where your nose stops: the stop line, y 154. */
 const LINE_AT = 146;
+/**
+ * Where a car that went too soon stamps on the brakes: its nose just over
+ * the line, at the near lane's edge, as the traffic it pulled out in front
+ * of goes by.
+ */
+const LURCH_AT = 162;
 
 const MATATU: Actor = {
   id: "matatu",
@@ -110,6 +117,17 @@ function you(play: JunctionPlay): Actor {
       return { ...base, from: LINE_S, cruise: 5, waitFor: 0.2 };
     case "wait":
       return { ...base, from: LINE_S, cruise: 0 };
+    case "lurch":
+      // Went too soon (the gap task): pulls out from the line, sees the
+      // traffic and stamps on the brakes at the lane's edge.
+      return {
+        ...base,
+        from: LINE_S,
+        speed: 2.5,
+        cruise: 4,
+        looks: false,
+        stops: [{ at: LURCH_AT, hold: Infinity, rate: 7 }],
+      };
     case "still":
       return { ...base, from: HOME_S, cruise: 0 };
   }
@@ -130,9 +148,11 @@ export function junctionRun(
       ? 0.5
       : play === "roll"
         ? 3.4
-        : play === "join"
-          ? 5
-          : 6.5;
+        : play === "lurch"
+          ? 2
+          : play === "join"
+            ? 5
+            : 6.5;
   const moving = play !== "still" && play !== "wait";
   const actors: Actor[] = [you(play)];
   if (options.traffic) {

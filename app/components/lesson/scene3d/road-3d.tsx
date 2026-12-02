@@ -76,12 +76,26 @@ function deviceTier(): BoardTier {
   });
 }
 
+/**
+ * How much road the canvas draws above and below the screen (a share of the
+ * screen's height): a phone scrolls the page before the page's code hears of
+ * it, and the extra keeps the edge of the canvas off the screen meanwhile.
+ */
+const OVERSCAN = 0.2;
+
+/** Moves the camera and the sun to a slice of road (CSS pixels down it). */
+type Mover = (top: number) => void;
+
 export default function Road3D(props: Props) {
   const { frameRef, road, compact, onLive } = props;
   const box = React.useRef<HTMLDivElement>(null);
   const [tier] = React.useState(deviceTier);
-  // The slice of the road on screen, in CSS pixels down the road's frame.
-  const [slice, setSlice] = React.useState({ top: 0, height: 0, width: 0 });
+  // The canvas's size; where it is down the road is set straight on it as
+  // the page scrolls (no React render per scroll, so a jump down the road
+  // draws its new slice in the same frame).
+  const [size, setSize] = React.useState({ height: 0, width: 0 });
+  const top = React.useRef(0);
+  const mover = React.useRef<Mover | null>(null);
   // It fades in over the road's drawing, a crossfade rather than a swap.
   const [shown, setShown] = React.useState(false);
   const live = React.useCallback(
@@ -99,14 +113,18 @@ export default function Road3D(props: Props) {
       const el = frameRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const height = Math.min(rect.height, window.innerHeight);
-      const top = Math.max(0, Math.min(rect.height - height, -rect.top));
-      setSlice((s) =>
-        Math.abs(s.top - top) < 0.5 &&
-        s.height === height &&
-        s.width === rect.width
+      const over = Math.round(window.innerHeight * OVERSCAN);
+      const height = Math.min(rect.height, window.innerHeight + over * 2);
+      const at = Math.max(0, Math.min(rect.height - height, -rect.top - over));
+      top.current = at;
+      if (box.current) {
+        box.current.style.transform = `translateY(${at.toFixed(1)}px)`;
+      }
+      mover.current?.(at);
+      setSize((s) =>
+        s.height === height && s.width === rect.width
           ? s
-          : { top, height, width: rect.width },
+          : { height, width: rect.width },
       );
     };
     const onScroll = () => {
@@ -122,7 +140,7 @@ export default function Road3D(props: Props) {
     };
   }, [frameRef]);
 
-  const unit = slice.width / ROAD.width || 1;
+  const unit = size.width / ROAD.width || 1;
   return (
     <div
       ref={box}
@@ -132,13 +150,13 @@ export default function Road3D(props: Props) {
         compact && "theory-road-art",
       )}
       style={{
-        height: slice.height || "100%",
-        transform: `translateY(${slice.top.toFixed(1)}px)`,
+        height: size.height || "100%",
+        transform: `translateY(${top.current.toFixed(1)}px)`,
         opacity: shown ? 1 : 0,
         transition: "opacity 500ms ease",
       }}
     >
-      {slice.height > 0 ? (
+      {size.height > 0 ? (
         <Canvas
           orthographic
           frameloop="demand"
@@ -151,89 +169,73 @@ export default function Road3D(props: Props) {
             gl.toneMappingExposure = 0.95;
           }}
         >
-          <View
-            top={slice.top / unit}
-            bottom={(slice.top + slice.height) / unit}
+          <Rig
             road={road}
-          />
-          <Light
-            top={slice.top / unit}
-            height={slice.height / unit}
+            unit={unit}
+            height={size.height}
+            top={top}
+            mover={mover}
             tier={tier}
           />
           <Room tier={tier} />
-          <React.Suspense fallback={null}>
-            <Surfaces road={road} compact={compact} tier={tier} />
-            <Marks marks={props.marks} />
-            <Gantries gates={props.gates} tier={tier} />
-            {props.scenery.map((thing, i) => (
-              <PlacedModel
-                key={i}
-                name={thing.name}
-                x={thing.x}
-                y={thing.y}
-                heading={thing.heading}
-                size={thing.size}
-                tier={tier}
-              />
-            ))}
-            <SchoolCar
-              carRef={props.carRef}
-              sponsor={props.sponsor}
-              tier={tier}
-            />
-            <Ready onLive={live} />
-          </React.Suspense>
+          <World {...props} tier={tier} onLive={live} />
         </Canvas>
       ) : null}
     </div>
   );
 }
 
-/** The road drawing's camera, showing the slice of road behind the canvas. */
-function View({
-  top,
-  bottom,
-  road,
-}: {
-  top: number;
-  bottom: number;
-  road: Road;
-}) {
-  const camera = useThree((s) => s.camera) as THREE.OrthographicCamera;
-  const invalidate = useThree((s) => s.invalidate);
-  React.useLayoutEffect(() => {
-    const cam = isoCamera(0);
-    const right = new THREE.Vector3(cam.a, 0, cam.c);
-    const up = new THREE.Vector3(-cam.b, cam.rise, -cam.d);
-    const back = new THREE.Vector3().crossVectors(right, up);
-    // Back beyond the far end of the road, so all of it is in front.
-    camera.position.copy(back).multiplyScalar(4000 + road.height);
-    camera.quaternion.setFromRotationMatrix(
-      new THREE.Matrix4().makeBasis(right, up, back),
-    );
-    camera.left = 0;
-    camera.right = ROAD.width;
-    camera.top = -top;
-    camera.bottom = -bottom;
-    camera.near = 1;
-    camera.far = 8000 + road.height * 3;
-    camera.updateProjectionMatrix();
-    invalidate();
-  }, [camera, top, bottom, road.height, invalidate]);
-  return null;
-}
+/**
+ * Everything on the road. Memoised: it does not change as the page
+ * scrolls, so a scroll never re-renders the scene.
+ */
+const World = React.memo(function World(props: Props & { tier: BoardTier }) {
+  const { tier } = props;
+  return (
+    <React.Suspense fallback={null}>
+      <Surfaces road={props.road} compact={props.compact} tier={tier} />
+      <Marks marks={props.marks} />
+      <Gantries gates={props.gates} tier={tier} />
+      {props.scenery.map((thing, i) => (
+        <PlacedModel
+          key={i}
+          name={thing.name}
+          x={thing.x}
+          y={thing.y}
+          heading={thing.heading}
+          size={thing.size}
+          tier={tier}
+        />
+      ))}
+      <SchoolCar carRef={props.carRef} sponsor={props.sponsor} tier={tier} />
+      <Ready onLive={props.onLive} />
+    </React.Suspense>
+  );
+});
 
-/** The sun over the part of the road on screen, its shadows fitted there. */
-function Light({
-  top,
+/**
+ * The road drawing's camera showing the slice of road behind the canvas,
+ * and the sun over it with its shadows fitted there. A scroll moves both
+ * and draws at once (`mover`), in the frame the canvas moved in.
+ */
+function Rig({
+  road,
+  unit,
   height,
+  top,
+  mover,
   tier,
 }: {
-  top: number;
+  road: Road;
+  /** CSS pixels to a road unit. */
+  unit: number;
+  /** The canvas's height (CSS pixels). */
   height: number;
+  top: React.RefObject<number>;
+  mover: React.RefObject<Mover | null>;
   tier: BoardTier;
 }) {
+  const get = useThree((s) => s.get);
   const sun = React.useMemo(() => {
     const light = new THREE.DirectionalLight("#fff0d6", 3);
     light.castShadow = tier === "high";
@@ -243,22 +245,55 @@ function Light({
     light.shadow.normalBias = 0.6;
     return light;
   }, [tier]);
-  // The ground under the middle of the screen (screen y = z · sin pitch).
-  const cam = isoCamera(0);
-  const z = (top + height / 2) / cam.d;
-  const reach = Math.max(ROAD.width, height / cam.d) * 0.75;
-  sun.position.set(ROAD.width / 2 - 260, 360, z + 200);
-  sun.target.position.set(ROAD.width / 2, 0, z);
-  sun.target.updateMatrixWorld();
-  Object.assign(sun.shadow.camera, {
-    left: -reach,
-    right: reach,
-    top: reach,
-    bottom: -reach,
-    near: 1,
-    far: 1400,
-  });
-  sun.shadow.camera.updateProjectionMatrix();
+
+  React.useLayoutEffect(() => {
+    const cam = isoCamera(0);
+    const right = new THREE.Vector3(cam.a, 0, cam.c);
+    const up = new THREE.Vector3(-cam.b, cam.rise, -cam.d);
+    const back = new THREE.Vector3().crossVectors(right, up);
+    const aim = (camera: THREE.OrthographicCamera, from: number) => {
+      // Back beyond the far end of the road, so all of it is in front.
+      camera.position.copy(back).multiplyScalar(4000 + road.height);
+      camera.quaternion.setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(right, up, back),
+      );
+      camera.left = 0;
+      camera.right = ROAD.width;
+      camera.top = -from / unit;
+      camera.bottom = -(from + height) / unit;
+      camera.near = 1;
+      camera.far = 8000 + road.height * 3;
+      camera.updateProjectionMatrix();
+      // The ground under the middle of the slice (screen y = z · sin pitch).
+      const tall = height / unit;
+      const z = (from / unit + tall / 2) / cam.d;
+      const reach = Math.max(ROAD.width, tall / cam.d) * 0.75;
+      sun.position.set(ROAD.width / 2 - 260, 360, z + 200);
+      sun.target.position.set(ROAD.width / 2, 0, z);
+      sun.target.updateMatrixWorld();
+      Object.assign(sun.shadow.camera, {
+        left: -reach,
+        right: reach,
+        top: reach,
+        bottom: -reach,
+        near: 1,
+        far: 1400,
+      });
+      sun.shadow.camera.updateProjectionMatrix();
+    };
+    const state = get();
+    aim(state.camera as THREE.OrthographicCamera, top.current);
+    state.invalidate();
+    mover.current = (from) => {
+      const now = get();
+      aim(now.camera as THREE.OrthographicCamera, from);
+      now.gl.render(now.scene, now.camera);
+    };
+    return () => {
+      mover.current = null;
+    };
+  }, [get, road.height, unit, height, top, mover, sun]);
+
   return (
     <>
       <hemisphereLight args={["#e6efff", "#7a8a5a", 0.85]} />
@@ -431,9 +466,11 @@ function Surfaces({
       groundMaps: { map: g, normalMap: gn, roughnessMap: gr },
       shoulder: ribbon(road, 0, ROAD.roadWidth + 26, 0.2, TILE.murram),
       tar: ribbon(road, 0, ROAD.roadWidth - 2, 0.4, TILE.tar),
+      // The yellow edge lines at the tar's very edge, 3 units wide, as
+      // the drawing paints them.
       edges: [
-        ribbon(road, -(half - 3.6), 3.4, 0.5, 20),
-        ribbon(road, half - 3.6, 3.4, 0.5, 20),
+        ribbon(road, -(half - 1.5), 3, 0.5, 20),
+        ribbon(road, half - 1.5, 3, 0.5, 20),
       ],
       centre: ribbon(road, 0, 2.8, 0.5, 26),
       dash: dashTexture(),

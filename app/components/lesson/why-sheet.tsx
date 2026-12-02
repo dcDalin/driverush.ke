@@ -16,10 +16,13 @@ import {
 export default function WhySheet({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Where the keyboard goes on close (Esc, ×, a tap outside). */
+  onCloseAutoFocus?: (event: Event) => void;
   children?: React.ReactNode;
 }) {
   return (
@@ -28,6 +31,7 @@ export default function WhySheet({
           middle, as wide as the lesson, not the whole window. */}
       <SheetContent
         side="bottom"
+        onCloseAutoFocus={onCloseAutoFocus}
         className="sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-[min(560px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:rounded-soft sm:border"
       >
         <SheetHeader>

@@ -14,7 +14,6 @@ import "./stopping-distance-lab.css";
 
 import * as React from "react";
 
-import { Button } from "~/components/ui/button";
 import { Slider } from "~/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { camera } from "~/lib/lesson/iso";
@@ -46,7 +45,7 @@ type LabState = {
   changed: ("surface" | "tyres")[];
   braked: boolean;
   misses: number;
-  phase: "trying" | "wrong" | "done";
+  phase: "trying" | "watching" | "wrong" | "done";
 };
 
 const SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100];
@@ -268,41 +267,77 @@ export function StoppingDistanceLab({
         },
       );
     } else {
+      // Brake sits where every lab and task puts its button: the footer.
       setFooter({
         tone: "neutral",
         message:
           mode === "explore"
             ? `Brake at three different speeds (${s.tried.length} of 3).`
             : "Switch the road and the tyres, then brake.",
+        primary: { label: "Brake", onClick: () => brakeLatest.current() },
       });
     }
   }, [active, result, mode, explored, s.tried.length, complete, setFooter]);
 
-  // Challenge: Brake is the check.
+  // Challenge: Brake is the check. The car drives the stop out first
+  // ("Watch…"); the verdict lands once it has come to rest. A road test
+  // gets one go.
+  const watching = React.useRef(0);
+  React.useEffect(() => () => window.clearTimeout(watching.current), []);
   const judge = React.useCallback(() => {
     const next = { ...s, braked: true };
-    if (stopsInTime) {
-      cue(sound, "correct");
-      update({ ...next, phase: "done" });
-      complete(
-        {
-          score: trueFalseScore(s.misses),
-          tries: s.misses + 1,
-          revealed: false,
-        },
-        {
-          tone: "right",
-          title: "Stopped in time.",
-          message: `You needed ${Math.round(stop.total)} m and had ${hazardAt}.`,
-          why,
-        },
-      );
-    } else {
+    const total = Math.round(stop.total);
+    const run = driveOut(s.speed, stop.thinking, stop.braking, hazardAt);
+    const wait = block.preview
+      ? 0
+      : Math.round((run.crashAt ?? run.seconds - 0.6) * 1000) + 500;
+    update({ ...next, phase: "watching" });
+    setFooter({ tone: "neutral", title: "Watch…" });
+    window.clearTimeout(watching.current);
+    watching.current = window.setTimeout(() => {
+      if (stopsInTime) {
+        cue(sound, "correct");
+        update({ ...next, phase: "done" });
+        complete(
+          {
+            score: trueFalseScore(s.misses),
+            tries: s.misses + 1,
+            revealed: false,
+          },
+          {
+            tone: "right",
+            title: "Stopped in time.",
+            message: `You needed ${total} m and had ${hazardAt}.`,
+            why: block.test ? undefined : why,
+          },
+        );
+        return;
+      }
       cue(sound, "wrong");
+      if (block.test) {
+        update({ ...next, phase: "done", misses: s.misses + 1 });
+        complete(
+          { score: 0, tries: 1, revealed: false },
+          {
+            tone: "wrong",
+            title: "Not this time.",
+            message: `You needed ${total} m. The matatu was ${hazardAt} m away.`,
+          },
+        );
+        return;
+      }
       update({ ...next, phase: "wrong", misses: s.misses + 1 });
-    }
+    }, wait);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, stopsInTime, stop.total, hazardAt, sound, complete, why]);
+  }, [s, stopsInTime, stop, hazardAt, sound, complete, why, block.test]);
+  const judgeLatest = React.useRef(judge);
+  React.useLayoutEffect(() => {
+    judgeLatest.current = judge;
+  });
+  const brakeLatest = React.useRef(brake);
+  React.useLayoutEffect(() => {
+    brakeLatest.current = brake;
+  });
 
   React.useEffect(() => {
     if (!active || result || mode !== "challenge") return;
@@ -310,7 +345,7 @@ export function StoppingDistanceLab({
       setFooter({
         tone: "neutral",
         message: "Pick your speed, then brake.",
-        primary: { label: "Brake", onClick: judge },
+        primary: { label: "Brake", onClick: () => judgeLatest.current() },
       });
     } else if (s.phase === "wrong") {
       const safe = fastestSafe(SPEEDS, hazardAt, s.surface, s.tyres);
@@ -344,7 +379,7 @@ export function StoppingDistanceLab({
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, result, mode, s.phase, s.misses, judge]);
+  }, [active, result, mode, s.phase, s.misses]);
 
   const locked = !active || Boolean(result) || s.phase !== "trying";
   const show = s.braked || block.settled;
@@ -364,10 +399,13 @@ export function StoppingDistanceLab({
     },
   );
 
+  const hitAt = show ? drive.crashAt : null;
+  const hitKey = `${s.speed}-${s.surface}-${s.tyres}-${s.tried.length}-${s.misses}`;
+
   return (
     <div className="flex flex-col gap-4">
       {children ? <Prompt>{children}</Prompt> : null}
-      <div className="rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
+      <div className="relative rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
         <IsoStage
           width={FLAT.w}
           height={FLAT.h}
@@ -388,8 +426,19 @@ export function StoppingDistanceLab({
               <g
                 transform={`translate(${MATATU_REAR(hazardAt) + MATATU_HALF} 29)`}
               >
-                <g transform={`scale(${SCALE})`}>
-                  <Vehicle name="matatu" heading={0} braking />
+                {/* shoved on impact, when the stop runs into it */}
+                <g
+                  key={`hit-${hitKey}`}
+                  className={hitAt !== null ? "lab-hit" : undefined}
+                  style={
+                    hitAt !== null
+                      ? { animationDelay: `${Math.round(hitAt * 1000)}ms` }
+                      : undefined
+                  }
+                >
+                  <g transform={`scale(${SCALE})`}>
+                    <Vehicle name="matatu" heading={0} braking />
+                  </g>
                 </g>
               </g>
             ) : null}
@@ -429,10 +478,13 @@ export function StoppingDistanceLab({
             </g>
           </g>
         </IsoStage>
-        {show && drive.crashAt !== null ? (
-          <SceneFlag delay={Math.round(drive.crashAt * 1000)}>Crash</SceneFlag>
+        {hitAt !== null ? (
+          <SceneFlag key={`flag-${hitKey}`} delay={Math.round(hitAt * 1000)}>
+            Crash
+          </SceneFlag>
         ) : null}
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
+        {/* Two lines kept for it either way, so nothing below moves. */}
+        <div className="mt-2 flex min-h-[2.6rem] flex-wrap content-start gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
           {show ? (
             <>
               <span className="flex items-center gap-1.5">
@@ -489,60 +541,65 @@ export function StoppingDistanceLab({
 
       {mode === "conditions" ? (
         <div className="grid grid-cols-2 gap-3">
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            value={s.surface}
-            disabled={!active}
-            onValueChange={(v) => {
-              if (!v) return;
-              update({
-                ...s,
-                surface: v as Surface,
-                changed: s.changed.includes("surface")
-                  ? s.changed
-                  : [...s.changed, "surface"],
-              });
-            }}
-            aria-label="Road"
-          >
-            <ToggleGroupItem value="dry">Dry</ToggleGroupItem>
-            <ToggleGroupItem value="wet">Wet</ToggleGroupItem>
-          </ToggleGroup>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            value={s.tyres}
-            disabled={!active}
-            onValueChange={(v) => {
-              if (!v) return;
-              update({
-                ...s,
-                tyres: v as Tyres,
-                changed: s.changed.includes("tyres")
-                  ? s.changed
-                  : [...s.changed, "tyres"],
-              });
-            }}
-            aria-label="Tyres"
-          >
-            <ToggleGroupItem value="good">Good tyres</ToggleGroupItem>
-            <ToggleGroupItem value="worn">Worn</ToggleGroupItem>
-          </ToggleGroup>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-bold text-ink-2">Road</span>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={s.surface}
+              disabled={!active}
+              onValueChange={(v) => {
+                if (!v) return;
+                update({
+                  ...s,
+                  surface: v as Surface,
+                  changed: s.changed.includes("surface")
+                    ? s.changed
+                    : [...s.changed, "surface"],
+                });
+              }}
+              aria-label="Road"
+              className="w-full"
+            >
+              <ToggleGroupItem value="dry" className="flex-1">
+                Dry
+              </ToggleGroupItem>
+              <ToggleGroupItem value="wet" className="flex-1">
+                Wet
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-bold text-ink-2">Tyres</span>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={s.tyres}
+              disabled={!active}
+              onValueChange={(v) => {
+                if (!v) return;
+                update({
+                  ...s,
+                  tyres: v as Tyres,
+                  changed: s.changed.includes("tyres")
+                    ? s.changed
+                    : [...s.changed, "tyres"],
+                });
+              }}
+              aria-label="Tyres"
+              className="w-full"
+            >
+              <ToggleGroupItem value="good" className="flex-1">
+                Good
+              </ToggleGroupItem>
+              <ToggleGroupItem value="worn" className="flex-1">
+                Worn
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
         </div>
       ) : null}
 
-      {mode !== "challenge" ? (
-        <Button
-          type="button"
-          variant="rush"
-          size="lg"
-          disabled={!active}
-          onClick={brake}
-        >
-          Brake
-        </Button>
-      ) : null}
       <p className="m-0 text-[12.5px] text-ink-2">
         An illustration: real stopping depends on your car, tyres and road.
       </p>

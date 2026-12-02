@@ -485,9 +485,10 @@ function Road({
         <SignalHead
           lamps={lamps}
           size="md"
-          // On a phone, smaller and over the far verge's houses at the top
-          // left, clear of the junction and of your lane.
-          className="absolute top-2 right-2 origin-top-right shadow-md max-sm:right-auto max-sm:left-2 max-sm:origin-top-left max-sm:scale-[0.5]"
+          // On a phone, smaller and down in the near verge's left corner:
+          // clear of the flag (top left), your car, the junction (right)
+          // and the loading badge (bottom right).
+          className="absolute top-2 right-2 origin-top-right shadow-md max-sm:top-auto max-sm:right-auto max-sm:bottom-1.5 max-sm:left-1.5 max-sm:origin-bottom-left max-sm:scale-[0.5]"
         />
       ) : null}
     </div>
@@ -690,7 +691,7 @@ function AmberTask({
   const stateOf = (c: AmberCall): AnswerState => {
     const picked = q.answer === c;
     if (predict) return picked ? "picked" : "idle";
-    if (q.phase === "wrong" && picked) return "wrong";
+    if (q.wrongShown && picked && c !== right) return "wrong";
     if (q.showAnswer && c === right) return picked ? "right" : "missed";
     if (picked) return "picked";
     return q.missed.includes(c) ? "ruled" : "idle";

@@ -49,14 +49,38 @@ export default function TheoryPage() {
   const { ready, stops, next, done, total } = useTheoryProgress();
   const sponsor = useVisitSponsor();
 
-  // The stop Continue opens is the likely next tap: have its lesson here.
+  // The stop Continue opens is the likely next tap: have its lesson here,
+  // once the road itself is in (the page loaded, a few seconds gone, the
+  // tab on screen and the phone idle), so it never competes with it.
   const nextFile = next?.kind === "lesson" ? next.lesson.file : undefined;
   React.useEffect(() => {
     if (!nextFile) return;
-    const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 600));
-    const cancel = window.cancelIdleCallback ?? clearTimeout;
-    const handle = idle(() => warmLessonWhole(nextFile));
-    return () => cancel(handle);
+    let timer = 0;
+    let idle = 0;
+    const warm = () => {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", warm);
+      idle = window.requestIdleCallback
+        ? window.requestIdleCallback(() => warmLessonWhole(nextFile), {
+            timeout: 4000,
+          })
+        : window.setTimeout(() => warmLessonWhole(nextFile), 600);
+    };
+    const start = () => {
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === "visible") warm();
+        else document.addEventListener("visibilitychange", warm);
+      }, 3000);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("load", start);
+      document.removeEventListener("visibilitychange", warm);
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
   }, [nextFile]);
 
   return (

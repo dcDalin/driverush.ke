@@ -74,6 +74,16 @@ export function AnswerButton({
   className?: string;
 }) {
   const feel = useFeel();
+  // A picture for an answer (a sign, a line): centred, and its tick or
+  // cross sits on the corner, outside the art, so the art never moves or
+  // hides under it.
+  const picture = React.isValidElement(children);
+  const mark =
+    state === "right" ? (
+      <Icon icon={CheckIcon} size={picture ? 15 : 18} />
+    ) : state === "wrong" || state === "ruled" ? (
+      <Icon icon={CloseIcon} size={picture ? 14 : 18} />
+    ) : null;
   return (
     <Button
       type="button"
@@ -98,16 +108,70 @@ export function AnswerButton({
         state === "wrong" &&
           "border-danger-line bg-danger-soft text-danger-strong",
         state === "missed" && "border-dashed border-success-line",
+        picture && "relative justify-center px-3",
         className,
       )}
     >
-      <span className="min-w-0 flex-1">{children}</span>
-      {state === "right" ? <Icon icon={CheckIcon} size={18} /> : null}
-      {state === "wrong" || state === "ruled" ? (
-        <Icon icon={CloseIcon} size={18} />
-      ) : null}
+      {picture ? (
+        <>
+          <span className="flex min-w-0 flex-1 items-center justify-center">
+            {children}
+          </span>
+          {mark ? (
+            <span
+              className={cn(
+                // On the button's corner, over its border: off the art.
+                "absolute -top-2.5 -right-2.5 grid size-6 place-items-center rounded-full ring-2 ring-paper",
+                state === "right" && "bg-success text-success-foreground",
+                state === "wrong" && "bg-danger text-danger-foreground",
+                state === "ruled" &&
+                  "border border-danger-line bg-paper text-danger-strong",
+              )}
+            >
+              {mark}
+            </span>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <span className="min-w-0 flex-1">{children}</span>
+          {mark}
+        </>
+      )}
     </Button>
   );
+}
+
+/**
+ * Try again keeps the right picks of a several-answer question: only the
+ * wrong ones come off, so the learner fixes the mistake, not the lot.
+ */
+export function useKeepRightPicks(
+  q: {
+    phase: string;
+    answer: number[] | null;
+    setAnswer: (a: number[] | null) => void;
+  },
+  isRight: (i: number) => boolean,
+  on: boolean,
+) {
+  const kept = React.useRef<number[] | null>(null);
+  const { phase, answer, setAnswer } = q;
+  const right = React.useRef(isRight);
+  React.useLayoutEffect(() => {
+    right.current = isRight;
+  });
+  React.useEffect(() => {
+    if (!on) return;
+    if (phase === "wrong" && answer) {
+      kept.current = answer.filter((i) => right.current(i));
+    }
+    if (phase === "answering" && answer === null && kept.current) {
+      const keep = kept.current;
+      kept.current = null;
+      if (keep.length > 0) setAnswer(keep);
+    }
+  }, [on, phase, answer, setAnswer]);
 }
 
 /** A stable shuffle (same order on the server and the phone). */

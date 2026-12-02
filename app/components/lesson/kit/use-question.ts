@@ -256,15 +256,22 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     } else if (s.phase === "revealed") {
       o.block.complete(
         { score: 0, tries: s.misses, revealed: true },
-        { tone: "neutral", why: sheet(o) },
+        // Missed and then shown (not Show me): still a miss on the bar.
+        {
+          tone:
+            !s.shown && (s.missed ?? EMPTY).length > 0 ? "wrong" : "neutral",
+          why: sheet(o),
+        },
       );
     }
     // Once, on the block becoming active with a finished draft.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
-  // The bar while answering: one main button, Check.
-  React.useEffect(() => {
+  // The bar while answering: one main button, Check. Set before the frame
+  // is painted (a layout effect): Check is live in the same frame as the
+  // pick that made it so, and a quick tap or Tab on it is never lost.
+  React.useLayoutEffect(() => {
     if (!active || state.phase !== "answering") return;
     setFooter({
       tone: "neutral",
@@ -308,6 +315,17 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     checks: state.checks ?? 0,
     /** Revealed by Show me, rather than by a wrong answer to two. */
     shown: state.shown ?? false,
+    /**
+     * The answer picked is on screen as wrong: just checked and missed, or
+     * missed and the right one shown with it (two answers, a road test).
+     * Not after Show me, which marks only the right one.
+     */
+    wrongShown:
+      state.phase === "wrong" ||
+      (state.phase === "revealed" &&
+        !state.shown &&
+        state.answer !== null &&
+        (state.missed ?? EMPTY).length > 0),
     /**
      * Answers already tried and found wrong: as in Gonasi, they stay
      * crossed out when the learner tries again.
