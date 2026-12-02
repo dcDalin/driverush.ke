@@ -1,21 +1,20 @@
 /**
  * Home for a learner who has started theory (owner, 2026-12-01): the
- * greeting, Continue (the next stop on the path), how far they are, the
- * chapter they are in drawn as its road, and Review and Mistakes one tap
- * away. The whole course is a tap further, on the Theory page.
+ * greeting, Continue (the next stop in the course), how far they are, the
+ * chapter they are in as a path of its lessons (`CourseTree compact`), and
+ * Review and Mistakes one tap away. The whole course is a tap further, on
+ * the Theory page.
  */
 import { Link } from "react-router";
 
-import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, PlayIcon } from "~/components/brand/icons";
-import { TheoryRoad } from "~/components/lesson/road/theory-road";
+import { CourseTree } from "~/components/lesson/course-tree/course-tree";
 import { Button } from "~/components/ui/button";
 import { Progress } from "~/components/ui/progress";
 import { THEORY_COURSE, THEORY_PATH } from "~/content/theory/course";
 import { useSession } from "~/lib/auth/session";
 import { whoIs } from "~/lib/auth/who-is";
-import { useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 
@@ -24,7 +23,6 @@ import { PracticeCards } from "../lesson/practice-cards";
 export function HomeTheory() {
   const { ready, stops, next, done, total } = useTheoryProgress();
   const session = useSession();
-  const sponsor = useVisitSponsor();
   const name =
     session.status === "signed-in" ? whoIs(session.user).firstName : null;
   const label = !next
@@ -78,17 +76,11 @@ export function HomeTheory() {
             />
           </div>
         </div>
-        <TheoryRoad
+        <CourseTree
           chapters={THEORY_COURSE.chapters}
           stops={stops}
           ready={ready}
           compact
-        />
-        <SponsorCredit
-          sponsor={sponsor}
-          lead="Car by"
-          place="path"
-          className="justify-self-center text-ink-2"
         />
         <Button asChild variant="quiet-rush" className="justify-self-center">
           <Link prefetch={linkPrefetch()} to={THEORY_PATH}>

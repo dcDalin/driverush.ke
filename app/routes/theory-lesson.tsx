@@ -17,6 +17,7 @@ import {
   roadTestPath,
   THEORY_PATH,
 } from "~/content/theory/course";
+import { chapterReturn } from "~/lib/lesson/course-tree";
 import { lessonPromise, loadLesson } from "~/lib/lesson/lesson-modules";
 import { objectiveOf } from "~/lib/lesson/lesson-types";
 import { theoryOn } from "~/lib/lesson/theory-flag";
@@ -25,11 +26,11 @@ import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 import type { Route } from "./+types/theory-lesson";
 
 /**
- * What comes next on the road after this lesson: the next lesson of the
+ * What comes next in the course after this lesson: the next lesson of the
  * chapter, or the chapter's road test after its last one. A preview goes
  * from lesson to lesson.
  */
-function nextOnRoad(
+function nextInCourse(
   place: NonNullable<ReturnType<typeof findLesson>>,
   preview: boolean,
 ): { title: string; href: string } | null {
@@ -75,7 +76,8 @@ async function lessonData({
     objective: objectiveOf(lesson),
     blocks: lesson.blocks,
     free: lessonFree(place.chapter, place.lesson),
-    next: nextOnRoad(place, preview),
+    next: nextInCourse(place, preview),
+    chapterId: place.chapter.id,
   };
 }
 
@@ -132,7 +134,9 @@ function Lesson({ data: d }: { data: Route.ComponentProps["loaderData"] }) {
       Body={lesson.default}
       preview={d.preview}
       next={d.next}
-      exitTo={d.preview ? "/tools/lessons" : THEORY_PATH}
+      exitTo={
+        d.preview ? "/tools/lessons" : chapterReturn(THEORY_PATH, d.chapterId)
+      }
     />
   );
 }

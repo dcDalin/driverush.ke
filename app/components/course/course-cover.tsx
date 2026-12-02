@@ -18,6 +18,7 @@
  * They are drawings, not files: nothing to keep in step with a script, and
  * sharp at any size.
  */
+import { CAR, LiveryCar } from "~/components/course/livery-car";
 import {
   Block,
   IsoStage,
@@ -35,7 +36,6 @@ import {
   YELLOW,
   Zebra,
 } from "~/components/lesson/custom/street-art";
-import { CAR, LiveryCar } from "~/components/lesson/road/livery-car";
 import { posterSchool } from "~/lib/board/poster";
 import { camera } from "~/lib/lesson/iso";
 import { cn } from "~/lib/utils";
@@ -247,7 +247,7 @@ function Crossing() {
   );
 }
 
-/** The road's car is drawn bigger than a scene's: bring it to scale. */
+/** The livery car is drawn bigger than a scene's: bring it to scale. */
 const LEARNER = 39 / CAR.length;
 
 // ---- board: the roundabout ---------------------------------------------------
@@ -324,7 +324,7 @@ function Roundabout() {
         <g transform={`scale(${LEARNER})`}>
           <LiveryCar
             sponsor={posterSchool()}
-            pose={{ x: 0, y: 0, angle: -90 }}
+            heading={0}
             paintId="cover-car-paint"
           />
         </g>

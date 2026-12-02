@@ -1,7 +1,7 @@
 /**
  * The pictures saved with the theory course for offline (`vite.config.ts`
- * reads `custom/iso-offline.gen.json`): everything a scene, the course
- * road and the course covers can stand up, as each module lists it
+ * reads `custom/iso-offline.gen.json`): everything a scene and the course
+ * covers can stand up, as each module lists it
  * (`PICTURES`). This test fails when a list changed and the file was not
  * made again: `npm run build:lesson-offline`.
  */
@@ -23,9 +23,8 @@ it("lists every picture the course draws, for offline", async () => {
     import("./custom/crossing-scene"),
     import("./kit/hotspot"),
   ]);
-  const { ROAD_PICTURES } = await import("./road/theory-road");
   const { COVER_PICTURES } = await import("../course/course-cover");
-  const all = new Set<string>([...ROAD_PICTURES, ...COVER_PICTURES]);
+  const all = new Set<string>(COVER_PICTURES);
   for (const m of modules) {
     for (const src of (m as { PICTURES?: readonly string[] }).PICTURES ?? []) {
       all.add(src);

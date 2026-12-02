@@ -93,8 +93,8 @@ export default function Home() {
  *
  * A learner who has started gets their own page, again with one thing to
  * do: Continue, in the course they are in the middle of. Theory if they
- * have begun it (its road, `HomeTheory`), otherwise the board's card
- * (`HomeHero`). A learner in both keeps the board's card under the road,
+ * have begun it (its chapter, `HomeTheory`), otherwise the board's card
+ * (`HomeHero`). A learner in both keeps the board's card under the chapter,
  * with its day's drive and test date. Every other course is a tile under
  * that (`HomeYourCourses`), saying how far they are.
  */

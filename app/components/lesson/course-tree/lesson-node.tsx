@@ -1,0 +1,115 @@
+/**
+ * A stop on the path view (Gonasi's "Path"): a round node with the lesson's
+ * icon tilted, straightening under the pointer; a tick on a done one, a
+ * wobbling Play on the next one, a lock on one that needs a pass. The road
+ * test is a wider node holding the chapter's plate. Its name sits under it.
+ *
+ * Flat fills and a ring, not Gonasi's thick lower edge: the house buttons
+ * carry no stamp (owner, 2026-11-11). A pointer resting on it shows a card
+ * with its status; a tap opens it at once, as on Gonasi.
+ */
+import { Link } from "react-router";
+
+import { Icon } from "~/components/brand/icon";
+import { BookIcon, LockIcon } from "~/components/brand/icons";
+import { ChapterPlate } from "~/components/lesson/chapter-plate";
+import { Badge } from "~/components/ui/badge";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "~/components/ui/hover-card";
+import type { Stop } from "~/lib/lesson/course-progress";
+import { linkPrefetch } from "~/lib/ui/link-prefetch";
+import { cn } from "~/lib/utils";
+
+import { CornerBadge, Stars } from "./stop-parts";
+import { keepWhole, useStop } from "./use-stop";
+
+export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
+  const s = useStop(stop);
+  const test = stop.kind === "road_test";
+
+  return (
+    <HoverCard openDelay={250} closeDelay={80}>
+      <HoverCardTrigger asChild>
+        <Link
+          prefetch={linkPrefetch()}
+          to={stop.href}
+          aria-label={s.label}
+          aria-current={s.next ? "step" : undefined}
+          data-state={s.done ? "done" : s.next ? "next" : "todo"}
+          data-stop={test ? "road-test" : stop.lesson.id}
+          className="group flex w-36 flex-col items-center gap-2 rounded-soft outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+          {...s.warmProps}
+        >
+          <span
+            className={cn(
+              "course-node relative grid place-items-center rounded-full ring-2 transition-transform duration-300 ease-out group-hover:scale-[1.04] group-active:scale-95",
+              test ? "h-16 w-24 rounded-[22px]" : "size-16",
+              s.walled
+                ? "bg-state-locked-soft text-state-locked ring-state-locked/30"
+                : s.next
+                  ? "bg-rush text-primary-foreground ring-rush/25 ring-offset-0"
+                  : s.done
+                    ? "bg-state-done-soft text-state-done ring-state-done/40"
+                    : "bg-surface text-ink-2 ring-state-todo",
+              s.next && "course-next",
+            )}
+          >
+            {test ? (
+              <ChapterPlate
+                n={stop.chapter.n}
+                size="sm"
+                dim={!s.done}
+                className={cn(
+                  !s.done && s.next && "border-paper/70 text-paper",
+                )}
+              />
+            ) : (
+              <span className="rotate-[30deg] transition-transform duration-300 ease-out group-hover:rotate-0 group-focus-visible:rotate-0">
+                <Icon icon={s.walled ? LockIcon : BookIcon} size={28} />
+              </span>
+            )}
+            <CornerBadge
+              done={s.done}
+              next={s.next}
+              className={test ? "-top-2 -right-2" : "-top-1.5 -right-1.5"}
+            />
+          </span>
+          <span
+            className={cn(
+              "line-clamp-2 text-center text-[13.5px] leading-tight font-semibold text-balance transition-colors",
+              s.done || s.next ? "text-ink" : "text-ink-2 group-hover:text-ink",
+            )}
+          >
+            {test ? `Road test` : keepWhole(s.title)}
+          </span>
+          {stop.kind === "lesson" ? (
+            <Stars stars={stop.stars} size={13} className="-mt-1" />
+          ) : null}
+        </Link>
+      </HoverCardTrigger>
+      <HoverCardContent side="right" className="grid w-64 gap-2">
+        <p className="m-0 text-[11.5px] font-semibold tracking-wide text-ink-3 uppercase">
+          Chapter {stop.chapter.n}
+          {test ? " · Road test" : ` · Lesson ${n}`}
+        </p>
+        <p className="m-0 font-display text-[18px] leading-tight font-semibold text-ink">
+          {test ? `Road test: ${stop.chapter.title}` : keepWhole(s.title)}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant={s.done ? "green" : s.next ? "rush" : "outline"}>
+            {s.status}
+          </Badge>
+          <Badge variant="outline">{test ? "Road test" : "Lesson"}</Badge>
+        </div>
+        {test && !s.done ? (
+          <p className="m-0 text-[13px] leading-snug text-ink-2">
+            10 questions from the chapter. 8 right first time earns the plate.
+          </p>
+        ) : null}
+      </HoverCardContent>
+    </HoverCard>
+  );
+}

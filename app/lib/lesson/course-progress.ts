@@ -1,8 +1,8 @@
 /**
  * Where a learner is in the theory course, from their theory store: each
- * stop on the path (a lesson or a chapter's road test) with its state, the
+ * stop in the course (a lesson or a chapter's road test) with its state, the
  * next stop (what Continue opens), and whether they have started at all.
- * Pure, so the path, home and tests all agree.
+ * Pure, so the course page, home and tests all agree.
  */
 import {
   lessonPath,
@@ -76,8 +76,8 @@ export function courseStops(
   }
   // Next is the first stop not done after the one last finished (a lesson
   // finished, a road test taken), so a learner who started further on
-  // carries on from there: the road's car, its Start, the header and a
-  // lesson's "Next on the road" all agree. Nothing after it: the first not
+  // carries on from there: the course page's Continue, the header and a
+  // lesson's "Next" all agree. Nothing after it: the first not
   // done from the start.
   const lastAt = stops.map((s) =>
     s.kind === "lesson"
@@ -108,7 +108,7 @@ export function theoryStarted(progress: TheoryProgress): boolean {
   );
 }
 
-/** Lessons finished, of how many (for a line under the path). */
+/** Lessons finished, of how many (for a line under the course). */
 export function lessonsDone(stops: readonly Stop[]): {
   done: number;
   total: number;
