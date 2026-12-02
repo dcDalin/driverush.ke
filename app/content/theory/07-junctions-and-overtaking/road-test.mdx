@@ -13,6 +13,8 @@ sources:
   - law: Traffic Rules
     part: "r. 79"
   - law: Traffic Signs Rules
+    part: "Sch. P22"
+  - law: Traffic Signs Rules
     part: "Sch. W34, W35"
   - law: Traffic Act
     part: "s. 66"
@@ -94,6 +96,13 @@ confirm:
   <Option because="The law settles it, not speed.">Whichever vehicle is faster</Option>
 </Choice>
 
+<Choice id="rt-narrow-hill" skills="hills" why="Vehicles going up a hill are given the right of way by oncoming vehicles where necessary, and an unladen vehicle gives way to a laden one (Traffic Rules, r. 73(6), r. 73(7)).">
+  You are driving down a narrow murram road near Kericho. A loaded pickup is coming up the hill, and there is room for only one. Who gives way?
+  <Option correct because="It is climbing, and loaded: a stop would leave it struggling to start again on the slope.">You do: let the pickup go first</Option>
+  <Option because="Going downhill gives you no right of way. The vehicle climbing gets it.">The pickup: you are going downhill and are harder to stop</Option>
+  <Option because="The law settles it. Whoever hoots first does not.">Whoever hoots first goes first</Option>
+</Choice>
+
 <TrueFalse id="rt-reverse-far" skills="reversing" answer="false" because="You reverse only as far as you need. Drive on and turn round where it is safe." why="No one may make a motor vehicle travel backwards further or longer than needed for the safety or reasonable convenience of the occupants or of other traffic (Traffic Rules, r. 79).">
   Reversing a long way along a road is fine if you go slowly.
 </TrueFalse>
@@ -104,6 +113,14 @@ confirm:
   <Item bin="J-turn" because="It starts in reverse and ends facing forwards.">It starts backwards and ends going forwards</Item>
   <Item bin="Reversing" because="That is how you steer in reverse.">Turn the wheel the way you want the back to go</Item>
 </Sort>
+
+<Choice id="rt-no-u" skills="u-turn" why="This sign means about turn (U-turn) prohibited to all vehicles (Traffic Signs Rules, Sch., P22). Before a U-turn, check there is no sign saying you should not (handbook, p. 36).">
+  <SignArt slug="no-u-turn" label="No U-turn sign" size="stimulus" />
+  What may you not do past this sign?
+  <Option correct because="It forbids turning round, for every vehicle.">Turn round and go back</Option>
+  <Option because="It is about turning round, not turning right. The no right turn sign has a bent arrow pointing right.">Turn right into a side road</Option>
+  <Option because="It is about turning round, not overtaking. The no overtaking sign shows two cars.">Overtake the car in front of you</Option>
+</Choice>
 
 <Choice id="rt-lights-flashing" skills="level-crossings" why="When the red lights are flashing, every vehicle stops before the railway crossing and does not cross until they have stopped flashing (Traffic Signs Rules, Sch., W34, W35).">
   The red lights at a railway crossing start flashing as you come up to it. What do you do?

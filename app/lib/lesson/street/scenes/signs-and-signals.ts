@@ -232,4 +232,44 @@ export const scenes = {
     seconds: 5,
     hazard: { actor: "child", from: 0.8, to: 2.4 },
   },
+
+  /**
+   * 1.5's worked example (watched, never asked): a zebra in a small town,
+   * a man waiting at its edge on your side. You ease off from 50 as soon as
+   * you see him, stop with your front short of the stripes, and wait until
+   * he has reached the far pavement before you go on. Its own street, so
+   * the road test's zebra (`signs-zebra-ahead`) is not one already watched.
+   */
+  "crossing-stop-before": {
+    label:
+      "A small-town street with a zebra crossing ahead. A man waits at its edge on your side, about to cross.",
+    layout: { centre: "broken", zebra: { x: 270, width: 30 } },
+    props: [
+      { name: "block-b", x: 80, y: 6, heading: 90 },
+      { name: "tree-round", x: 190, y: 12 },
+      { name: "block-a", x: 360, y: 6, heading: 90 },
+      { name: "lamp", x: 250, y: 138, heading: 270 },
+      { name: "bush", x: 110, y: 156 },
+      { name: "tree-small", x: 340, y: 160 },
+    ],
+    actors: [
+      you(-60, 40, {
+        stops: [{ at: 650, hold: 0, until: 9.6 }],
+      }),
+      {
+        ...walk(
+          "man",
+          "man",
+          [
+            { x: 285, y: 30 },
+            { x: 285, y: 150 },
+          ],
+          1.4,
+          2.6,
+        ),
+        mark: true,
+      },
+    ],
+    seconds: 11,
+  },
 } satisfies Record<string, StreetScene>;

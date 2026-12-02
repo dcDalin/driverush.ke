@@ -89,3 +89,16 @@ sources:
 <TrueFalse id="rt-doors" skills="other-road-users" answer="true" because="A door can swing open, or someone can step out, from any parked car with a person in it." why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14).">
   Passing a parked car with someone in the driver's seat, you leave room in case the door opens.
 </TrueFalse>
+
+<TrueFalse id="rt-quiet-road" skills="scan-ahead" answer="false" because="A quiet road is where a hazard surprises you most. Keep scanning." why="Keep your eyes moving and keep a wide view, whatever the traffic (handbook, p. 14).">
+  When the road is quiet, you can stop watching so carefully.
+</TrueFalse>
+
+<Sort id="rt-special-care" skills="pedestrians other-road-users" bins={["Vulnerable road user", "Non-motorised road user"]} why="Take special care with vulnerable road users (children, the elderly, persons with disabilities) and with non-motorised ones (horses, donkey carts, handcarts, bicycles, wheelchairs) (handbook, p. 14).">
+  Two groups need special care. **Vulnerable** road users are people easily hurt or slow to react; **non-motorised** ones move with no engine. Sort each one.
+  <Item bin="Vulnerable road user" because="Children are small, quick and hard to see: easily hurt, and they may not look.">A child walking home from school</Item>
+  <Item bin="Vulnerable road user" because="Older people may cross slowly, and may not see or hear you.">An elderly man crossing slowly</Item>
+  <Item bin="Non-motorised road user" because="A donkey cart has no engine: it is non-motorised.">A donkey cart</Item>
+  <Item bin="Non-motorised road user" because="A handcart is pushed, not driven: non-motorised.">A man pushing a handcart</Item>
+  <Item bin="Non-motorised road user" because="A bicycle has no engine: non-motorised.">A cyclist</Item>
+</Sort>

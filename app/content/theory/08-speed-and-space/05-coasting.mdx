@@ -1,5 +1,6 @@
 ---
 objective: Know what coasting is, why it saves no fuel and costs you control, and how the brakes do the stopping instead.
+idea: Keep the engine joined to the wheels. Coasting saves no fuel and leaves the brakes to hold the car alone.
 minutes: 5
 sources:
   - handbook: 10
@@ -8,8 +9,6 @@ sources:
     pages: "34"
   - handbook: 8
     pages: "37"
-  - law: Traffic Rules
-    part: "r. 76"
 confirm:
   - "The handbook (p. 45) lists changing gear among the moments drivers coast; the lesson leaves gear changes out, as the clutch is pressed for a moment there by design."
 ---
@@ -21,11 +20,26 @@ confirm:
   <Option because="On the hill it rolled faster than you planned. At the junction you needed power to get out of the way, and had none.">Nothing much: the car rolls gently anyway</Option>
 </Choice>
 
-<TrueFalse id="fuel" skills="coasting" answer="false" because="With the engine idling it still burns fuel, so coasting saves none. And you give up the engine's help." why="Coasting gives no fuel saving: the engine still uses fuel to idle (handbook, p. 45).">
+<Teach id="in-gear" title="Keep the engine joined to the wheels">
+  <SignArt slug="steep-descent-ahead" size="stimulus" />
+  **Coasting** is rolling with the clutch down or in neutral: nothing joins the engine to the wheels. The engine still idles, so it burns fuel and saves none. Downhill nothing holds the car back, so it gathers speed and needs more road to stop. You cannot accelerate out of trouble, and the brakes do all the work, and wear.
+
+  In gear, foot off the accelerator, the engine holds the car back for you. The footbrake works all four wheels, and as you brake the car's weight moves forward, so the **front brakes** do most of the work. The **handbrake** works only the **two rear** wheels.
+  <Key>Coasting: less control, more brake wear, no fuel saved.</Key>
+  <Key>Stay in gear; downhill, choose a low gear and brake early.</Key>
+  <Key>Press the clutch only as the car comes to rest.</Key>
+</Teach>
+
+<WorkedExample id="watch-hill" title="Down the hill into Limuru, in gear">
+  <Step>A long hill down to a junction. Before the steep part, I change down to a lower gear and lift off the accelerator. The engine now holds the car back.</Step>
+  <Step>The car still gathers a little speed, so I brake gently and early, well before the junction.</Step>
+  <Step>A boda boda pulls out near the bottom. In gear, I can brake or pull away: I am not just rolling.</Step>
+  <Step>Only as the car comes to rest at the junction do I press the clutch, so the engine does not stall.</Step>
+</WorkedExample>
+
+<TrueFalse id="fuel" hint="Is the engine still running while you roll?" skills="coasting" answer="false" because="With the engine idling it still burns fuel, so coasting saves none. And you give up the engine's help." why="Coasting gives no fuel saving: the engine still uses fuel to idle (handbook, p. 45).">
   Rolling with the clutch down, or in neutral, saves fuel.
 </TrueFalse>
-
-**Coasting** is moving with no engine power: the clutch down, or in neutral. You have **less control**, no power to get out of danger, **more wear on the brakes**, and **no fuel saved**. Brake progressively instead (handbook, p. 45).
 
 <Sort id="coasting-or-not" skills="coasting" bins={["Coasting", "Not coasting"]} why="Freewheeling, or coasting, is moving without engine power, with the clutch down or in neutral (handbook, p. 45). Pushing the clutch down as the car comes to rest is part of stopping (p. 34), and a low gear downhill lets the engine brake (p. 37).">
   Coasting or not? Sort each one.
@@ -46,34 +60,6 @@ confirm:
   <Option because="Faster never means a shorter stop.">It gets shorter, as the engine is not pulling the car</Option>
 </Choice>
 
-<Choice id="handbrake-wheels" skills="brakes" why="The handbrake works the two rear brakes (handbook, p. 45).">
-  Which wheels does the handbrake work?
-  <Option correct because="The handbrake works the two rear brakes.">The two rear wheels</Option>
-  <Option because="The front wheels are worked by the footbrake.">The two front wheels</Option>
-  <Option because="The footbrake works all four. The handbrake works only the rear two.">All four wheels</Option>
-</Choice>
-
-<Choice id="front-work" skills="brakes" why="When you brake, the weight of the car shifts forward, so the front brakes do more of the work (handbook, p. 45).">
-  When you brake, the weight of the car moves forward. Which brakes then matter most?
-  <Option correct because="The weight presses the front tyres down, so the front brakes do more of the stopping.">The front brakes</Option>
-  <Option because="The weight goes forward, off the back, so the rear brakes do less.">The rear brakes</Option>
-  <Option because="The weight shift makes the front ones matter more.">All four equally</Option>
-</Choice>
-
-<Choice id="mix-turn" skills="coasting turning-left" why="Drivers often coast when turning at junctions; coasting reduces your control, as the engine is not engaged, and stops you accelerating out of trouble (handbook, p. 45). Turning left, keep close to the left of each road (Traffic Rules, r. 76).">
-  You turn left into a side road with the clutch held down all the way round. Halfway round, a boda boda comes out of the side road. What has coasting cost you?
-  <Option correct because="With the engine out, the car runs on as it likes, and you cannot pull away from trouble.">Control: no engine to hold the car or pull it clear</Option>
-  <Option because="Coasting burns what an idling engine burns, no more. What it cost you here is control.">Extra fuel, burnt while the clutch is down</Option>
-  <Option because="The steering is not locked by the clutch. What you lost is the engine's hold on the car.">The steering, which is heavy with the clutch down</Option>
-</Choice>
-
-<Choice id="mix-downhill" skills="hills gear-hills coasting" why="Going downhill, switch to a lower gear so the engine controls some of the braking and the brakes are spared wear (handbook, p. 37).">
-  A long, steep road down the escarpment. Which keeps you most in control?
-  <Option correct because="In a low gear the engine holds the car back, and the brakes stay ready.">A low gear, with the brakes used as needed</Option>
-  <Option because="Neutral is coasting: no engine to hold you back, and the brakes take it all.">Neutral, with the brakes used as needed</Option>
-  <Option because="A high gear lets the car run on faster and faster.">The highest gear, to save fuel</Option>
-</Choice>
-
 <Choice id="test-risks" skills="coasting" multiple why="Coasting reduces your control, stops you accelerating out of danger, puts more work and wear on the brakes, and saves no fuel (handbook, p. 45).">
   Which of these are risks of coasting? Pick all that are.
   <Option correct because="With the engine out, it is not holding the car back.">You have less control of the car</Option>
@@ -83,4 +69,18 @@ confirm:
   <Option because="The gearbox does not jam in neutral. The risks are control and the brakes.">The gearbox can jam in neutral</Option>
 </Choice>
 
-Keep the car in gear and brake early. Next: the space around your car, and how you keep it.
+<Choice id="front-work" skills="brakes" why="When you brake, the weight of the car shifts forward, so the front brakes do more of the work (handbook, p. 45).">
+  When you brake, the weight of the car moves forward. Which brakes then matter most?
+  <Option correct because="The weight presses the front tyres down, so the front brakes do more of the stopping.">The front brakes</Option>
+  <Option because="The weight goes forward, off the back, so the rear brakes do less.">The rear brakes</Option>
+  <Option because="The weight shift makes the front ones matter more.">All four equally</Option>
+</Choice>
+
+<Choice id="handbrake-wheels" skills="brakes" why="The handbrake works the two rear brakes (handbook, p. 45).">
+  Which wheels does the handbrake work?
+  <Option correct because="The handbrake works the two rear brakes.">The two rear wheels</Option>
+  <Option because="The front wheels are worked by the footbrake.">The two front wheels</Option>
+  <Option because="The footbrake works all four. The handbrake works only the rear two.">All four wheels</Option>
+</Choice>
+
+Rolling down to Limuru with the clutch down saved no fuel: the engine idled all the way, and the car ran faster with only the brakes to hold it. Stay in gear, brake early, and press the clutch only as you stop. Next: the space around your car.

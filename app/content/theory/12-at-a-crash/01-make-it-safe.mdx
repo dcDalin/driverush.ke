@@ -1,17 +1,12 @@
 ---
-objective: Make a crash scene safe before you help anyone, with hazard lights and triangles at least 50 m ahead and behind.
+objective: Make a crash scene safe before you help anyone, with hazard lights and triangles at least 50 m ahead and behind.
+idea: Make the scene safe before you help anyone. A second crash helps nobody, and the next one may hit you.
 minutes: 5
 sources:
   - handbook: 18
     pages: "61-62"
-  - handbook: 14
-    pages: "56"
-  - handbook: 10
-    pages: "44"
   - handbook: 4
-    pages: "14-19"
-  - handbook: 11
-    pages: "47"
+    pages: "19"
   - law: Traffic Act
     part: "s. 53"
 ---
@@ -23,7 +18,24 @@ sources:
   <Option because="He never got there. He froze in your lane, and you stopped 0.7 m from him. One more step and he would have been the next casualty.">He reaches the injured and starts to help</Option>
 </PredictScene>
 
-<Sort id="dangers" skills="scene-safety" bins={["A danger to deal with", "Help to use"]} why="Check the danger to yourself, the victims and others before you go near. Warn traffic to prevent a second collision, keep curious onlookers away, and if there is a fire risk, make sure no one smokes or uses lighters or matches (handbook, p. 62).">
+<Teach id="safe-first" title="Safe first, then help">
+  A crash pulls every eye to it. Drivers look at the wreck, not the road, and people run across without looking. That is how one crash becomes two, and the helper becomes the next casualty.
+
+  So first, warn the traffic. Hazard lights work at once. Triangles warn from further away: a driver at speed covers a lot of road before he can slow down, so the law puts them at least 50 m away, one behind and one ahead, each where approaching drivers can see it. Keep flames from spilt fuel, and people who can walk off the road. Leave the injured where they are unless fire threatens: moving a hurt neck can harm it for life.
+  <Key>Stop safely, hazard lights on, triangles at least 50 m behind and ahead.</Key>
+  <Key>No smoking near the cars; onlookers back off the road.</Key>
+  <Key>Move the people who can walk, not the injured.</Key>
+</Teach>
+
+<WorkedExample id="watch-safe" title="First at a crash on a highway">
+  Dusk on the Nakuru highway. Ahead, a car has hit a lorry and stands across the left lane.
+  <Step>I slow early, pull off the road past the crash and switch on my hazard lights, so I am not the next thing hit.</Step>
+  <Step>I walk a triangle at least 50 m back, where drivers will see it in time, and set the other 50 m ahead for traffic from the other side.</Step>
+  <Step>Petrol is dripping. A man is reaching for his cigarettes: I ask him to put them away and to keep the crowd back on the verge.</Step>
+  <Step>I ask a woman to call 999 and come back to tell me. Then I go to the cars: the people who can walk I lead off the road, and the hurt driver I leave in his seat.</Step>
+</WorkedExample>
+
+<Sort id="dangers" hint="Ask of each one: could it cause a fire, or a second crash? Then it is a danger." skills="scene-safety" bins={["A danger to deal with", "Help to use"]} why="Check the danger to yourself, the victims and others before you go near. Warn traffic to prevent a second collision, keep curious onlookers away, and if there is a fire risk, make sure no one smokes or uses lighters or matches (handbook, p. 62).">
   You are at the crash. Is each one a danger, or help you can use? Sort them.
   <Item bin="A danger to deal with" because="Drivers coming up behind may not see the crash in time. That is how a second crash happens.">Traffic coming fast round the bend behind you</Item>
   <Item bin="A danger to deal with" because="Spilt fuel can catch fire from one spark.">Petrol leaking onto the road</Item>
@@ -31,8 +43,6 @@ sources:
   <Item bin="A danger to deal with" because="People standing in the road can be hit, and they get in the way of help.">Onlookers crowding onto the road</Item>
   <Item bin="Help to use" because="Give him a job: warning traffic, or calling 999 or 112.">A calm passer-by who asks what he can do</Item>
 </Sort>
-
-**At a crash, safety comes first**: yours, the injured people's and other drivers'. Stop safely, hazard lights on, and set out triangles **at least 50 m** ahead and behind: a driver coming at speed needs that much road to see them and stop. Only then go to the injured (handbook, p. 62; Traffic Act, s. 53).
 
 <Order id="first-steps" skills="scene-safety triangles" why="Make the scene safe before you help: warn approaching traffic to prevent a second collision, set the triangles at least 50 m ahead and behind, and call for help at once (handbook, pp. 61 to 62; Traffic Act, s. 53).">
   Put your first steps at the crash in order.
@@ -47,29 +57,11 @@ sources:
   Your car has broken down in its lane, just past a bend. Set your two triangles, then check: a car is coming round the bend at 80.
 </TriangleLab>
 
-<TrueFalse id="witness-stop" skills="scene-safety" answer="true" because="Whether you were in the crash or only saw it, you stop and help where you can. The first minutes count most." why="If you are involved in an accident or if you witness one, you should stop and offer assistance where possible (handbook, p. 61).">
-  If you only saw a crash and were not in it, you should still stop and help where you can.
-</TrueFalse>
-
-<Choice id="cigarette" skills="scene-safety" why="If there is a danger of fire, make sure no one smokes or uses lighters or matches (handbook, p. 62).">
-  A car is leaking petrol. A man walks up and lights a cigarette beside it. What do you do?
-  <Option correct because="One spark near petrol can start a fire. Put it out and move him back.">Ask him to put it out at once and move away</Option>
-  <Option because="Spilt petrol gives off fumes that can catch fire anywhere near it, not just on the engine.">Nothing: petrol only burns if it touches the hot engine</Option>
-  <Option because="Nothing makes smoking near spilt petrol safe. Stop the flame first.">Pour water on the petrol so it is safe to smoke</Option>
-</Choice>
-
-<Choice id="who-moves" skills="scene-safety" why="Move uninjured people away from the vehicles to safety. Do not move injured people from their vehicles unless they are in immediate danger from fire or explosion (handbook, p. 61).">
+<Choice id="who-moves" skills="scene-safety moving-casualties" why="Move uninjured people away from the vehicles to safety. Do not move injured people from their vehicles unless they are in immediate danger from fire or explosion (handbook, p. 61).">
   Who do you move away from the crashed cars?
   <Option correct because="People who can walk are safer off the road, away from the traffic and the cars.">People who are not hurt, to a safe place off the road</Option>
   <Option because="Moving an injured person can make an injury worse. Leave them unless there is danger of fire or explosion.">Everyone, injured too, so nobody is left in the cars</Option>
   <Option because="People standing by a wreck on the road can be hit by the next car.">Nobody: everyone waits beside the cars for the police</Option>
-</Choice>
-
-<Choice id="mix-onlookers" skills="pedestrians scene-safety" why="Protect the casualty and keep curious onlookers away (handbook, p. 62). People on foot are the most at risk on Kenya's roads; watch where they step out (handbook, p. 14).">
-  You have stopped past a crash at a busy stage on Thika Road. People from the stage crowd onto the road to look. What do you do?
-  <Option correct because="Off the road, they cannot be hit, and the injured have room.">Ask them back onto the verge, out of the traffic</Option>
-  <Option because="A crowd in the road is the next crash waiting. Drivers watching the wreck do not see people on foot.">Leave them: drivers will see the crowd and slow down</Option>
-  <Option because="Standing in a lane to stop cars puts them in front of the next driver who looks too late.">Ask a few of them to stand in the lane and stop the cars</Option>
 </Choice>
 
 <Choice id="bend" skills="triangles" why="The triangles go not less than 50 m from the vehicle, placed so that each is clearly visible to drivers approaching (Traffic Act, s. 53(3)).">
@@ -79,24 +71,6 @@ sources:
   <Option because="On the bend it is hidden until drivers are on top of it. It must be clearly visible.">On the bend itself, halfway round</Option>
 </Choice>
 
-<Choice id="mix-why-far" skills="stopping-distance triangles" why="Stopping distance is thinking distance plus braking distance, and both grow with speed (handbook, p. 44). The law puts the triangles at least 50 m away (Traffic Act, s. 53(3)).">
-  Why do warning triangles go so far from a crash on a highway?
-  <Option correct because="At highway speeds a driver covers many metres before even reacting, then needs more to brake.">Fast drivers need that much road to see them and stop</Option>
-  <Option because="Out of the way is not the point. They warn drivers early enough to slow down and stop.">To keep the space clear for the police and the ambulance to park in</Option>
-  <Option because="Police set their own lines. The triangles are there to warn traffic.">To mark where the police will stand when they come</Option>
-</Choice>
-
-<Choice id="mix-night" skills="see-and-be-seen vehicle-lights" why="Vehicles stopped at the side of the road are frequently struck by other drivers: pull off as far as you can, headlights off and hazard lights on (handbook, p. 56). Position to see and be seen (p. 47).">
-  Night on the Nakuru highway. You stop to help at a crash. How do you leave your car?
-  <Option correct because="Well off the road, flashing, it is seen and it is out of the way.">Off the road as far as it goes, hazard lights on</Option>
-  <Option because="Full beam blinds every driver coming the other way, and a car left on the road is a second wreck to hit.">On the road beside the crash, full beam on to light it up</Option>
-  <Option because="Lights off, a car at the edge of a dark road cannot be seen until a driver is on top of it.">At the edge of the road, lights off to save the battery</Option>
-</Choice>
-
-<TrueFalse id="one-triangle" skills="triangles" answer="false" because="The law asks for two: one ahead of the crash and one behind it, so drivers from both directions are warned." why="The driver places two red reflecting triangles not less than 50 m from the vehicle, one ahead and one behind, each clearly visible to drivers approaching (Traffic Act, s. 53(3)).">
-  On a two-way road, one triangle behind the crash is enough.
-</TrueFalse>
-
 <Choice id="test-triangles" skills="triangles" why="Two red reflecting triangles, not less than 50 m from the vehicle, one ahead and one behind (Traffic Act, s. 53(3); handbook, p. 61). Test tip: the handbook's equipment list says 60 m (p. 19). Both are at least 50 m, so either answer is safe.">
   Warning triangles at a crash should be placed:
   <Option correct>At least 50 m ahead and 50 m behind</Option>
@@ -105,4 +79,4 @@ sources:
   <Option because="Triangles go out day and night whenever the vehicle is in the way.">Only at night, when the cars are hard to see</Option>
 </Choice>
 
-Make the scene safe, then help. Next: the call, and what to say so the ambulance finds you.
+The man who ran across looked only at the crash, and so did the drivers. Warn the traffic first, then help: a safe scene is what lets anyone be helped at all. Next: the call, and what to say so the ambulance finds you.

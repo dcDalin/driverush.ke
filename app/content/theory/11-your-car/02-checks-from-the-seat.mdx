@@ -1,5 +1,6 @@
 ---
 objective: Name the checks you make inside the car, and what each one would catch.
+idea: "The inside check asks one thing: is the car sound? Test what stops, steers and signals, then look at what it runs on."
 minutes: 5
 sources:
   - handbook: 6
@@ -17,14 +18,29 @@ confirm:
 
 <Choice id="hook" predict>
   Before you set off from home in Kakamega, you press the brake pedal. It sinks further than it did yesterday. What do you do?
-  <Option because="Pumping is for brakes that fail on the move. You found this one before the trip: on Kakamega's hills, a pedal that sinks today can reach the floor at the bottom of one.">Drive carefully, and pump the brakes when you need them</Option>
+  <Option because="On Kakamega's hills, a pedal that sinks a little today can sink further at the bottom of one, with a matatu stopping in front of you. Pumping is for brakes that fail on the move.">Drive carefully, and pump the brakes when you need them</Option>
   <Option because="You found it in the compound, at walking pace, and not at the first junction with a matatu stopping in front of you.">Don't drive: get the brakes looked at first</Option>
   <Option because="The brakes you have today are the ones you would drive to the garage on. A pedal that sinks can sink further on the way. Get help to come to you.">Drive to the garage tomorrow, as long as it feels all right</Option>
 </Choice>
 
-**The interior check** asks one thing: is the car mechanically sound? From the seat: brakes, steering, indicators, gears. Then under the bonnet: oil, coolant, battery, and any leaks. A fault found here costs a phone call; found on the road, it can cost a crash (handbook, p. 30).
+<Teach id="is-it-sound" title="Is the car sound?">
+  The walk-around looks at the outside. The inside check tests the parts that stop, steer and signal, by using them, gently, in the compound, where a fault costs nothing. Then it looks under the bonnet at what the car runs on: oil, coolant, the battery, and any leak.
 
-<Sort id="out-or-in" skills="interior-checks exterior-checks" bins={["Outside check", "Inside check"]} why="Outside: tyres, lights, mirrors, wipers, windows, body, cleanliness, belts, emergency equipment, paperwork. Inside: brakes, steering, indicators, gears, oil, coolant, battery, leaks (handbook, pp. 28, 30).">
+  Each of those shows up later on the road as a symptom: an engine that overheats on a climb, a starter that does nothing, a brake warning light. Found at home, it costs a phone call; found at a junction, a crash. So if something is wrong, the car stays and help comes to it.
+  <Key>From the seat, engine on: a few slow moves to test the brakes, full lock each way, every indicator, every gear.</Key>
+  <Key>Under the bonnet: oil, coolant, brake fluid, battery, and a look for leaks.</Key>
+  <Key>A fault found here is a reason not to drive yet.</Key>
+</Teach>
+
+<WorkedExample id="before-school-run" title="Before the school run">
+  A careful driver in Kakamega, after the walk-around.
+  <Step>In the seat, engine on, I roll forward a metre and brake, then again. The car stops firmly and straight.</Step>
+  <Step>I turn the wheel to full lock each way and watch the front wheels follow. Then left and right indicators, and every gear, reverse too.</Step>
+  <Step>Bonnet up: I check the oil and the coolant, look at the battery, then look under the car for a fresh drip.</Step>
+  <Step>All sound, so we go. Had the pedal sunk, the car would have stayed in the compound and I would have phoned the mechanic.</Step>
+</WorkedExample>
+
+<Sort id="out-or-in" hint="Outside is what you see walking round; inside is what you test from the seat or under the bonnet." skills="interior-checks exterior-checks" bins={["Outside check", "Inside check"]} why="Outside: tyres, lights, mirrors, wipers, windows, body, cleanliness, belts, emergency equipment, paperwork. Inside: brakes, steering, indicators, gears, oil, coolant, battery, leaks (handbook, pp. 28, 30).">
   Outside check or inside check? Sort each one.
   <Item bin="Outside check" because="You see the tread and the pressure walking round the car.">Tyres</Item>
   <Item bin="Outside check" because="You try them, and the washer fluid, on the walk-around.">Wipers</Item>
@@ -48,10 +64,6 @@ confirm:
   <Option because="A quarter turn misses a wheel that will not turn further. Check the full range.">A quarter turn each way, so the tyres aren't scrubbed</Option>
   <Option because="Heavy steering is a fault: a puncture or a power steering problem.">Feel heavy, which shows the power steering is resting</Option>
 </Choice>
-
-<TrueFalse id="gears" skills="interior-checks" answer="true" because="A gear that won't go in leaves you stuck on a hill or unable to reverse. Try every one." why="Ensure that the vehicle is capable of shifting into any gear (handbook, p. 30).">
-  Part of the interior check is making sure you can select every gear.
-</TrueFalse>
 
 <Sort id="would-catch" skills="under-the-bonnet" bins={["Coolant", "Battery", "Brake fluid", "Leaks"]} why="Overheating can come from loss of coolant (handbook, p. 58); a starter that does nothing, from a flat battery (handbook, p. 58); a brake warning light, from low brake fluid (handbook, p. 57). Leaks are on the interior list (handbook, p. 30).">
   Which check would have caught it? Sort each problem.
@@ -77,23 +89,4 @@ confirm:
   <Option because="Mirrors are part of the walk-around, outside.">Mirrors</Option>
 </Choice>
 
-<Choice id="mix-boda-indicator" skills="interior-checks motorcyclists" why="Inspect all indicators to make sure they are operational (handbook, p. 30). Use your indicators to inform other road users of your intention (handbook, p. 35). Motorcyclists often push forward past slowing vehicles (handbook, p. 31).">
-  You skipped the indicator check, and your left indicator is dead. You slow to turn left into a side road. A boda boda is behind you. What is the danger?
-  <Option correct because="With no signal, he sees only a car slowing down, and may ride into the gap on your left.">He can't tell you will turn, and rides up your left</Option>
-  <Option because="Riders do watch the road, but a car slowing with no signal looks like a car about to stop, not turn.">None: a boda rider watches your front wheels, not your lights</Option>
-  <Option because="Slow is good, but it is exactly when a boda slips up your left. He needs your signal.">None, if you turn slowly enough</Option>
-</Choice>
-
-<TrueFalse id="mix-end-of-trip" skills="exterior-checks" answer="false" because="Inspect before the trip, and again at the end, so the repairs it needs can be planned before the next one." why="Self-inspection is done before a journey, and also at the end so the driver can plan any repairs (handbook, p. 28).">
-  You only need to inspect the car before a trip, never after it.
-</TrueFalse>
-
-<Choice id="test-inside" skills="interior-checks under-the-bonnet" why="The interior checks are brakes, steering, indicators, gears, oil level, coolant, battery and leaks; tyres, wipers and paperwork are outside checks (handbook, pp. 28, 30).">
-  Which of these is part of the interior check before a journey?
-  <Option correct>The battery</Option>
-  <Option because="Tyre pressure is part of the walk-around outside.">The tyre pressure</Option>
-  <Option because="The paperwork is the last of the outside checks.">The paperwork</Option>
-  <Option because="The wipers are an outside check, with the washer fluid.">The wiper blades</Option>
-</Choice>
-
-Outside first, then inside. Next: when something goes wrong on the road, what the car is telling you.
+A pedal that sinks further than yesterday is the car telling you something, and the compound is the place to hear it. So the car stays, and the brakes are looked at first. Test what stops, steers and signals, then what it runs on. Next: reading a fault on the road.

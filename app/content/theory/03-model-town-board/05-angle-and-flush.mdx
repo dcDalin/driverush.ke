@@ -1,11 +1,10 @@
 ---
 objective: Park on the board by the rules of angle parking and flush parking, and say which vehicles may use each.
+idea: "Angle bays: nose in, reverse out. Flush bays: reverse in, drive out. Both fill from the far end."
 minutes: 5
 sources:
   - handbook: 3
     pages: "9-12"
-  - law: Traffic Signs Rules
-    part: "r. 19"
 ---
 
 <Choice id="hook" predict>
@@ -14,11 +13,23 @@ sources:
   <Option because="You turned straight in, nose first, the way the bays slant. Leaving, you backed out into the zone's one-way flow.">Drive in forwards</Option>
 </Choice>
 
-**Angle parking** (controlled): small cars only. Far end first, in forwards, out in reverse.
+<Teach id="two-zones" title="Each zone is shaped for one way in">
+  **Angle parking** (also called controlled) flows one way, with its own entrance and exit. Its bays slant the way the traffic flows, so a car turns in **nose first** in one easy move, and later **reverses out** into the same flow. The bays are small: **small cars only**.
 
-**Flush parking** (parallel, uncontrolled, on the left): any vehicle except tractors and trailers. Far end first, reverse in, drive out forwards, and leave space for the exit.
+  **Flush parking** (parallel, or uncontrolled) runs along the left of the road. Cars park in a line, so you **reverse in** to fit the space and **drive out forwards**, seeing the road ahead. It takes **any vehicle except tractors and trailers**, and you leave space for the exit. In both zones you **park from the far end**, so the next car does not have to pass you while you park.
+  <Key>Angle: small cars only, far end first, in forwards, out in reverse.</Key>
+  <Key>Flush: any vehicle but tractors and trailers, far end first, in by reverse, out forwards.</Key>
+</Teach>
 
-<Sort id="which-zone" skills="angle-parking flush-parking" bins={["Angle parking", "Flush parking", "Both"]} why="Angle parking: small cars only, park from the far end, in by forward gear, out by reverse. Flush parking: all vehicles except tractors and trailers, on the left of the road, park from the far end, in by reverse, out forwards (handbook, p. 12).">
+<WorkedExample id="angle-park" title="Parking in the angle zone">
+  The examiner says: "Park in the angle zone, then carry on." Follow one learner through it.
+  <Step>My car is a saloon, so the angle zone is open to me. I come in at its entrance: the zone flows one way.</Step>
+  <Step>I drive past the near bays to the free bay furthest along. The far end first.</Step>
+  <Step>The bay slants with the flow, so I turn in forwards, in one move.</Step>
+  <Step>To go on, I reverse out into the zone's flow, then leave by the exit from the controlled parking zone.</Step>
+</WorkedExample>
+
+<Sort id="which-zone" hint="Picture the bays: slanted with the flow, or in a line along the kerb?" skills="angle-parking flush-parking" bins={["Angle parking", "Flush parking", "Both"]} why="Angle parking: small cars only, park from the far end, in by forward gear, out by reverse. Flush parking: all vehicles except tractors and trailers, on the left of the road, park from the far end, in by reverse, out forwards (handbook, p. 12).">
   Angle, flush, or both? Sort each rule.
   <Item bin="Angle parking" because="In angle parking you go in by forward gear.">Drive in forwards</Item>
   <Item bin="Flush parking" because="In flush parking you park by reverse.">Reverse in</Item>
@@ -56,25 +67,6 @@ sources:
   <Option because="Flush parking has one way in: by reverse.">Either way, as long as you fit</Option>
 </Choice>
 
-<Choice id="mix-kerb" skills="yellow-kerb board-features" why="On the board, the yellow kerb means no overlapping, no parking, no waiting and no stopping (handbook, p. 10).">
-  Both parking zones are full. The yellow kerb along the field is right there. May you park beside it, just for the test?
-  <Option correct>No: the yellow kerb means no parking</Option>
-  <Option because="On the board the yellow kerb means no parking and no waiting, for any length of time.">Yes, for a few minutes, with the engine running</Option>
-  <Option because="The yellow kerb means no parking for every vehicle, small cars too.">Yes, if it is a small car and the zones are full</Option>
-</Choice>
-
-<Choice id="mix-exit-gap" skills="safe-gap" why="Go only when the road is clear (handbook, p. 12). A car close enough to have to brake for you means it is not.">
-  You leave the parking zone by its exit onto the road. Cars are coming along the lane you will join. When do you go?
-  <Option correct>When the gap lets you in without making anyone brake</Option>
-  <Option because="Nobody has to stop for a car leaving the parking. You wait for a safe gap.">At once: traffic must let a parked car out</Option>
-  <Option because="A flash of the lights can mean anything, and the car behind it may not have seen you. Judge the gap yourself.">When the nearest driver flashes his headlights at you</Option>
-  <Option because="The next car may be too close to stop for you. Wait for a gap you can join safely.">As soon as one car passes, however close the next</Option>
-</Choice>
-
-<BoardLanes id="mix-lane-3" lanes={4} lane={3} skills="four-lane-options" why="Lane 3 has two options: straight (0°) or right (90°) (handbook, p. 13).">
-  On your way to the parking, you come up to the roundabout in lane 3 of a four-lane road. Tap every legal way out.
-</BoardLanes>
-
 <Choice id="test-angle-who" skills="angle-parking" why="Angle parking is strictly for small cars only (saloons) (handbook, p. 12).">
   Which of these vehicles may park in the angle parking zone on the model town board?
   <Option correct>A saloon car</Option>
@@ -83,4 +75,4 @@ sources:
   <Option because="Angle parking is strictly for small cars. A lorry goes to the flush zone.">A lorry</Option>
 </Choice>
 
-Angle: forwards in, reverse out. Flush: reverse in, forwards out. Both from the far end. Next: shortest, longest, and the parking as a last resort.
+In the angle zone you drive in forwards: the bays slant with the flow, built for a car going in nose first. Flush is the other way round: reverse in, drive out. Both fill from the far end. Next: shortest, longest, and the parking as a last resort.

@@ -1,17 +1,14 @@
 ---
 objective: Read the clues on the road ahead and slow down before a hazard happens, not after.
+idea: Slow down at the clue, not the danger. A ball means a child; a stopped matatu means people on foot.
 minutes: 5
 sources:
   - handbook: 4
     pages: "14"
   - handbook: 12
     pages: "48-49"
-  - handbook: 2
-    pages: "8"
-  - handbook: 8
-    pages: "37"
-  - law: Traffic Signs Rules
-    part: "r. 21"
+  - handbook: 9
+    pages: "39"
 confirm:
   - "The handbook does not define a hazard. 'Anything that could make you slow down or change direction' is the usual driving-test definition; the handbook only says a good driver tries to predict a potential hazard (p. 39). Not taught as a definition until confirmed."
 ---
@@ -23,9 +20,23 @@ confirm:
   <Option because="The cars stayed where they were. A child ran out after the ball, from the gap it came through.">One of the parked cars pulls out</Option>
 </PredictScene>
 
-**Read the clue, not the danger.** The ball came first, the child a second later. A ball means a child; a stopped matatu means people on foot. Slow down when you see the clue, and you have time when the danger comes.
+<Teach id="read-the-clue" title="Read the clue, not the danger">
+  A hazard rarely comes from nowhere. It sends a **clue** first: the ball before the child, the stopped matatu before the passenger who steps out, the boda's front wheel turning before it pulls out.
 
-<HazardTap id="tap-ball" scene="wn-ball-across" skills="predict-hazards" why="A ball in the road is a clue that a child may follow it. Watch for children and slow down as soon as you see the clue (handbook, p. 14).">
+  The clue buys you time. Seeing a danger and getting your foot to the brake takes a moment, and at 50 km/h the car covers about 14 m every second. If you ease off when you see the clue, that moment is spent early, and the car is already slowing when the danger comes. Wait for the danger itself, and the road runs out.
+  <Key>A clue means someone may come: a ball, a stopped matatu, a person in a parked car.</Key>
+  <Key>Ease off and cover the brake as soon as you see the clue.</Key>
+  <Key>Keep your eyes moving, far and near, to the sides and in the mirrors, so you see the clue at all.</Key>
+</Teach>
+
+<WorkedExample id="watch-ball" title="The ball between the cars" scene="ball-between-cars">
+  <Step at={1.3}>I see a ball roll out between the parked cars. Nobody is with it, yet.</Step>
+  <Step at={1.85}>A ball means a child, and he could be hidden behind the pickup. So I ease off and cover the brake.</Step>
+  <Step at={2.7}>There he is, running out after it, eyes on the ball, not on me.</Step>
+  <Step at={4.2}>I slowed at the ball, not at the child, so I stop with room to spare.</Step>
+</WorkedExample>
+
+<HazardTap id="tap-ball" scene="wn-ball-across" skills="predict-hazards" hint="Tap when you see the clue that someone may follow, not when you see the someone." why="A ball in the road is a clue that a child may follow it. Watch for children and slow down as soon as you see the clue (handbook, p. 14).">
   Another street, cars parked across the road. Tap the moment you would start to slow down.
 </HazardTap>
 
@@ -34,7 +45,7 @@ confirm:
   <Item bin="Expect someone" because="A ball is followed by a child, often without looking.">A ball bounces into the road</Item>
   <Item bin="Expect someone" because="People get off and cross, often in front of it where you can't see them.">A matatu stopped at a stage</Item>
   <Item bin="Expect someone" because="Someone inside may open a door into your path.">A person sitting in a parked car</Item>
-  <Item bin="Expect someone" because="At home time the pavement fills with children.">A school gate at 4 pm</Item>
+  <Item bin="Expect someone" because="At home time the pavement fills with children.">A school gate at 4 pm</Item>
   <Item bin="Nothing to expect" because="Keep looking, but nothing here is about to move into your path.">An empty, straight road with clear verges</Item>
 </Sort>
 
@@ -52,25 +63,6 @@ confirm:
   <Option because="The road edge tells you little about what is coming.">On the kerb beside you, to keep your line</Option>
 </Choice>
 
-<TrueFalse id="quiet-road" skills="scan-ahead" answer="false" because="A quiet road is where a hazard surprises you most. Keep scanning." why="Keep your eyes moving and keep a wide view, whatever the traffic (handbook, p. 14).">
-  When the road is quiet, you can stop watching so carefully.
-</TrueFalse>
-
-<Choice id="mix-sign" skills="act-early warning-signs" why="A triangle warns of a danger ahead (handbook, p. 8). Look out for the signs that tell you what is coming and adjust your speed (handbook, p. 37); take special care with children (p. 14).">
-  <SignArt slug="children-crossing-ahead" size="stimulus" label="Children crossing ahead" />
-  You pass this sign on the way into Kitengela. Nobody is in the road yet. What do you do?
-  <Option correct because="The sign is a clue, like the ball: act on it before the children are in the road.">Slow down now, and watch for children</Option>
-  <Option because="By the time you see a child in the road, you have lost the time the sign gave you.">Keep your speed until you actually see a child near the road</Option>
-  <Option because="The horn tells them you are there; it does not stop a child running out.">Hoot as you pass the school gate</Option>
-</Choice>
-
-<Choice id="mix-zebra" skills="pedestrian-crossing" why="At a zebra crossing you give way to anyone crossing (Traffic Signs Rules, r. 21).">
-  A child steps onto a zebra crossing ahead of you. What must you do?
-  <Option correct because="Anyone on the crossing has the right of way.">Stop before the stripes and let her cross</Option>
-  <Option because="The horn does not give you the right of way. She has it, on the crossing.">Hoot, so that she waits on the kerb until you have passed</Option>
-  <Option because="Stopping on the stripes takes her space. Stop before them.">Stop on the stripes, so that she can see you have stopped</Option>
-</Choice>
-
 <Choice id="test-ball" skills="predict-hazards" why="A ball in the road is a sign a child may follow. Slow down and be ready to stop (handbook, p. 14).">
   A ball bounces across the road ahead. Nobody comes after it straight away. What should you do?
   <Option correct>Slow down, ready to stop</Option>
@@ -79,4 +71,4 @@ confirm:
   <Option because="Swerving puts you in the path of whatever else is there.">Swerve round the ball</Option>
 </Choice>
 
-A ball means a child. Read the clue and slow down early. Next: the matatu at the stage, and who steps out from behind it.
+The child in the first scene came a second after the ball. The driver who slowed at the ball stopped with room to spare; the one who waited for the child would not have. Slow down at the clue, not the danger. Next: the matatu at the stage, and who steps out from behind it.

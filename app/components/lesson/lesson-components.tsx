@@ -15,6 +15,7 @@ import { Read } from "./kit/read";
 import { Card, Reveal } from "./kit/reveal";
 import { Item, Sort } from "./kit/sort";
 import { Spot } from "./kit/spot";
+import { Key, Teach } from "./kit/teach";
 import { TrueFalse } from "./kit/true-false";
 import { LAZY_PIECES } from "./lazy-blocks";
 import { LessonBlock } from "./lesson-block";
@@ -34,6 +35,8 @@ export const BLOCK_COMPONENTS = {
   Order,
   ExaminerAsks,
   BoardLanes,
+  Teach,
+  WorkedExample: LAZY_PIECES.WorkedExample,
   JunctionScene: LAZY_PIECES.JunctionScene,
   StoppingDistanceLab: LAZY_PIECES.StoppingDistanceLab,
   SetLights: LAZY_PIECES.SetLights,
@@ -87,6 +90,7 @@ export const LESSON_COMPONENTS = {
   Item,
   Step,
   Spot,
+  Key,
   SignArt: LAZY_PIECES.SignArt,
   LightArt: LAZY_PIECES.LightArt,
   LineArt: LAZY_PIECES.LineArt,

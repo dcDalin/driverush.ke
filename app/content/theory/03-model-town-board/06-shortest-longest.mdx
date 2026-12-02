@@ -1,5 +1,6 @@
 ---
 objective: Plan the shortest and the longest correct route on the board, use the parking only as a last resort, and keep the roundabout's rules.
+idea: A correct route keeps every lane and roundabout rule, and goes through the parking only when there is no other way.
 minutes: 5
 sources:
   - handbook: 3
@@ -15,14 +16,25 @@ confirm:
   <Option because="He nodded: the right lanes, the right angles, no rule broken, and no parking zone used as a road.">The longest way that breaks no rule, without using the parking</Option>
 </Choice>
 
-Three route rules:
+<Teach id="correct-route" title="Correct first, then short or long">
+  "Shortest" and "longest" both mean the **shortest or longest correct route**: every lane, angle and rule right. The parking zones are not roads. Cars there turn into bays and reverse out, so a route through them is **only a last option**, when there is no other way.
 
-1. The **shortest** correct route, without using the parking.
-2. The **longest** correct route, without using the parking.
-3. The parking zone as a route **only as a last option**, when there is no other way.
+  On the roundabout the cars go round side by side, each in its own lane, so the rules keep them from meeting: **no stopping, no changing lanes, no parking, no overtaking, no waiting**. Stop, and the car behind may hit you. Change lanes, and you cut across the car beside you. So choose your lane before the roundabout, and keep it till you leave.
+  <Key>Shortest or longest, the route must be correct, without using the parking.</Key>
+  <Key>The parking zone is a route only when there is no other.</Key>
+  <Key>On the roundabout: no stopping, changing lanes, parking, overtaking or waiting.</Key>
+</Teach>
 
-<Choice id="through-parking" skills="route-rules" why="Use the shortest correct route without using the parking. Use the parking zone as a route only as a last option, if there is no other route (handbook, p. 12).">
-  "Shortest correct route to the market." There is a way round by the road, and a shorter way through the angle parking zone. Which do you take?
+<WorkedExample id="shortest-market" title="The shortest correct route to the market">
+  On a four-lane road the examiner says: "Shortest correct route to the market." The market is off the road to the right of the roundabout, and there is a shorter way through the angle parking.
+  <Step>The way through the parking is shorter, but the road way is open, so the parking is not a route today.</Step>
+  <Step>By road, I need to turn right at the roundabout. Right is lane 3 or lane 4; I pick lane 3 before I reach it.</Step>
+  <Step>On the roundabout I keep lane 3 all the way round: no changing lanes, no stopping, no overtaking.</Step>
+  <Step>I leave at the right road, still in my lane, and drive on to the market. Correct, and the shortest by road.</Step>
+</WorkedExample>
+
+<Choice id="through-parking" hint="Ask first whether the route is correct. A way through the parking counts only when nothing else will do." skills="route-rules" why="Use the shortest correct route without using the parking. Use the parking zone as a route only as a last option, if there is no other route (handbook, p. 12).">
+  "Shortest correct route to the post office." There is a way round by the road, and a shorter way through the angle parking zone. Which do you take?
   <Option correct>The way round by the road</Option>
   <Option because="Shorter, but it uses the parking, which is a route only when there is no other.">The way through the parking zone</Option>
   <Option because="The examiner asked for the shortest correct route. The road way is it, since the parking does not count.">Whichever the examiner points at</Option>
@@ -34,8 +46,6 @@ Three route rules:
   <Option because="Shorter is not enough. The parking is a route only when there is no other.">Whenever it makes the route shorter</Option>
   <Option because="Longer is not enough either. The parking is a last resort.">Whenever the examiner asks for the longest route</Option>
 </Choice>
-
-**On the roundabout**: no stopping, no changing lanes, no parking, no overtaking, no waiting. Keep left and go round clockwise. Each one keeps the cars beside and behind you from meeting you.
 
 <Choice id="wrong-lane" predict>
   Halfway round, you see you are in lane 2 and your exit needed lane 3. What do you think the examiner wants?
@@ -51,27 +61,6 @@ Three route rules:
   <Option because="Lane 1 is the lane for a left turn. That is right, not a mistake.">Turning left at 90° from lane 1</Option>
 </Choice>
 
-<Choice id="mix-overtake-board" skills="centre-line safe-overtake" why="A yellow continuous line means you stick to your side: no overtaking (handbook, p. 10).">
-  On a long route you follow a slow car along the board's two-way road. The yellow centre line is continuous. May you overtake?
-  <Option correct>No: stay behind it</Option>
-  <Option because="A continuous yellow line means stick to your side, however clear the road.">Yes, if nothing is coming the other way</Option>
-  <Option because="Short or long, it is still overtaking, and the continuous line forbids it.">Yes, if you are back in lane before the crossing</Option>
-</Choice>
-
-<Choice id="mix-stop-gap" skills="stop-sign safe-gap" why="At a STOP sign, stop and look right, left and right again, and only proceed if the road is clear (handbook, p. 12). A car close enough to have to brake for you means it is not.">
-  Your route joins the two-way road at the STOP sign. You have stopped and looked. A car is coming from your right, close. What now?
-  <Option correct>Wait for it to pass, then go when clear</Option>
-  <Option because="Stopping is half of it. You go only when the road is clear, and a car is close.">Go now: you stopped, as the sign asks</Option>
-  <Option because="Making it brake for you is not a safe gap. Wait until it has passed.">Pull out slowly, so it can slow down for you</Option>
-</Choice>
-
-<Choice id="mix-flush" skills="flush-parking" why="In flush parking you park from the far end, by reverse, and leave by driving forwards (handbook, p. 12).">
-  Your route ends in the flush parking zone. How do you park?
-  <Option correct>From the far end, reversing in</Option>
-  <Option because="Driving in forwards is angle parking.">Driving in forwards, in the first space</Option>
-  <Option because="Flush parking fills from the far end, and you reverse in.">In the first space, reversing in</Option>
-</Choice>
-
 <ExaminerAsks id="rules-aloud" skills="roundabout-rules" answer="No stopping, no changing lanes, no parking, no overtaking, no waiting." why="Rules of the roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting (handbook, p. 11).">
   What are the rules of the roundabout?
 </ExaminerAsks>
@@ -84,4 +73,4 @@ Three route rules:
   <Option because="No waiting on the roundabout.">Wait in the roundabout if their exit is busy</Option>
 </Choice>
 
-Shortest or longest, the route must be correct, and the parking is the last resort. Next: the chapter's road test.
+The longest correct route to the bank was the longest way that breaks no rule: right lanes, right angles, and no parking zone used as a road. Circling the island or cutting through the bays only gets marked down. Next: the chapter's road test.

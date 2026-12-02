@@ -1,5 +1,6 @@
 ---
 objective: "Signal in good time, straight after the mirrors: not so early it points to the wrong turning, not so late nobody can react. Trust a signal only once it turns."
+idea: Others act on your signal, so give it in good time and only for the turning you mean. Trust another's only once it turns.
 minutes: 5
 sources:
   - handbook: 9
@@ -17,9 +18,23 @@ sources:
   <Option because="He did not wave you on. Your signal made him think the road was clear for him, and he pulled out.">Flashes his lights to let you go first</Option>
 </PredictScene>
 
-**Signal in good time**, straight after your mirror check. Too late, and the driver behind cannot react. Too early, and others think you are turning sooner, or stopping. Parking just after a junction? Don't signal before it.
+<Teach id="signal-is-a-promise" title="A signal is a promise">
+  Other drivers act on your signal before you act on it: the driver behind starts to slow, and the driver waiting in a side road decides whether to pull out. **Too late**, as you brake or turn, and the driver behind sees your signal and your brake lights together, with no time to react. **Too early**, before a turning you are not taking, and it points at the wrong road: someone waiting there pulls out, sure you are turning in.
 
-<Choice id="park-after" skills="signal-timing" why="If parking up, ensure you do not signal before a junction (handbook, p. 39).">
+  So signal straight after the mirrors, in good time for your turning and no other. Parking just past a junction? Signal once you are past it. And another driver's signal is only a plan: wait until the car turns.
+  <Key>Signal straight after the mirrors, in good time.</Key>
+  <Key>Never signal before a turning you are not taking.</Key>
+  <Key>Trust another's signal only once the car turns.</Key>
+</Teach>
+
+<WorkedExample id="watch-second" title="The second of two side roads">
+  <Step>I want the second of two side roads on my left. A car waits at the mouth of the first.</Step>
+  <Step>If I signal now, he will think I am turning into his road and pull out. So I hold my signal until I am past it.</Step>
+  <Step>Past the first road, I check my mirrors and signal left straight after, in good time: the car behind sees it before I slow.</Step>
+  <Step>Then I slow down and turn. My signal only ever pointed at my turning.</Step>
+</WorkedExample>
+
+<Choice id="park-after" skills="signal-timing" hint="Before the side road, which road does a left signal point at?" why="If parking up, ensure you do not signal before a junction (handbook, p. 39).">
   You want to park at the kerb just after a side road on your left. When do you signal left?
   <Option correct because="Once past the side road, your signal can only mean you are pulling in.">Once you have passed the side road</Option>
   <Option because="Before the side road, your signal says you are turning into it. Someone may pull out, or the car behind may follow you in.">Before the side road, so everyone knows early</Option>
@@ -34,17 +49,6 @@ sources:
   <Item bin="Too late" because="A signal while you are already turning tells nobody anything they can use.">Signalling as you start to turn the wheel</Item>
 </Sort>
 
-<TrueFalse id="no-signal" skills="signal-timing msm" answer="true" because="Signals depend on what the mirrors show. If they change your plan, there may be nothing to signal yet." why="If you notice a hazard in your mirrors you may have to alter your intended route and not apply a signal (handbook, p. 39).">
-  If what you see in the mirrors changes your plan, you may decide not to signal at all.
-</TrueFalse>
-
-<FillBlank id="delay" skills="msm signal-timing" why="It is important that a signal is applied immediately after the mirrors. If there is a delay, the mirror sequence must be repeated (handbook, p. 39).">
-  You checked your mirrors, then had to wait for a gap. Before you signal now, you check the <Blank /> again.
-  <Chip correct>mirrors</Chip>
-  <Chip because="The indicator switch is not what changed. The road behind you did.">indicator switch</Chip>
-  <Chip because="The fuel gauge says nothing about the road behind you.">fuel gauge</Chip>
-</FillBlank>
-
 <PredictScene id="read-signal" scene="talk-misleading-signal" skills="signal-timing vehicle-lights safe-gap" why="A signal given too early can suggest a turn sooner than the one the driver means (handbook, p. 39). Go only when the road is clear (handbook, p. 12): a signal is not a turn.">
   You wait to turn left out of a side road. A car coming along the main road from your right is signalling left. What do you do?
   <Option outcome="wait" correct because="It drove straight past your road: its turning was further on. You went once the road was clear.">Wait until it turns in or has gone past</Option>
@@ -55,6 +59,13 @@ sources:
   Signalling only as you brake for a turn leaves the driver behind too little time to react.
 </TrueFalse>
 
+<FillBlank id="delay" skills="msm signal-timing" why="It is important that a signal is applied immediately after the mirrors. If there is a delay, the mirror sequence must be repeated (handbook, p. 39).">
+  You checked your mirrors, then had to wait for a gap. Before you signal now, you check the <Blank /> again.
+  <Chip correct>mirrors</Chip>
+  <Chip because="The indicator switch is not what changed. The road behind you did.">indicator switch</Chip>
+  <Chip because="The fuel gauge says nothing about the road behind you.">fuel gauge</Chip>
+</FillBlank>
+
 <Choice id="hand-signal" skills="hand-signals signal-timing" why="Drivers have hand signals for turning or moving out left, turning or moving out right, and slowing down (handbook, pp. 39 to 41); an arm may be put out of the vehicle to give a signal (Traffic Rules, r. 80).">
   Your brake lights have stopped working, and you need to slow down for a junction. How do you tell the driver behind?
   <Option correct because="Drivers have an arm signal for slowing down: arm out, moving up and down.">Give the hand signal for slowing down</Option>
@@ -62,19 +73,4 @@ sources:
   <Option because="The horn says you are there, not that you are slowing.">Hoot twice as you start to brake</Option>
 </Choice>
 
-<Choice id="mix-mirror" skills="mirrors" why="Exterior mirrors are convex: vehicles appear smaller and further away than they are (handbook, p. 32).">
-  Before you signal right to pull out, a car in your right door mirror looks far back. What do you keep in mind?
-  <Option correct because="Curved glass makes it look further away than it is.">It is closer than it looks</Option>
-  <Option because="That is the flat centre mirror. The door mirror shrinks things.">It is exactly where it looks</Option>
-  <Option because="A car in the mirror is in the road behind you, wherever it looks.">It cannot reach you before you pull out</Option>
-</Choice>
-
-<Choice id="test-second" skills="signal-timing" why="Signalling too early can give the impression you are taking a turn sooner than the one you intend (handbook, p. 39). Signal in good time, straight after the mirrors.">
-  You want the second of two side roads close together on your left. When do you signal left?
-  <Option correct>Once you are past the first, in good time for yours</Option>
-  <Option because="Before the first side road, your signal points at it. A driver waiting there may pull out.">Before the first side road, so the drivers behind know early</Option>
-  <Option because="As you turn is too late: the driver behind sees your brake lights first.">Only as you start to turn into yours</Option>
-  <Option because="Close side roads need a signal as much as any: given at the right moment.">Not at all: two roads so close only confuse a signal</Option>
-</Choice>
-
-A signal is a promise. Give it in time, only for the turning you mean, and never trust another's until it turns. Next: the horn and the headlights.
+In the first scene, your early signal pointed at the first side road, so the waiting driver pulled out in front of you. A signal is a promise: give it in good time, only for the turning you mean, and trust another's only once it turns. Next: the horn and the headlights.

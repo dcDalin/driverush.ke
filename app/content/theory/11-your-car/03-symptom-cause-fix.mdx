@@ -1,5 +1,6 @@
 ---
 objective: Read a common fault from its symptom, name its likely cause, and know whether to fix it or get help.
+idea: A fault warns you before it strands you. Read the symptom, name the likely cause, then fix it or get help.
 minutes: 6
 sources:
   - handbook: 15
@@ -22,23 +23,24 @@ confirm:
   <Option because="A flat battery means the starter does nothing at all. This engine started, then squealed: a loose fan belt.">A flat battery</Option>
 </Choice>
 
-<Reveal id="three-faults">
-  Symptom, cause, fix. Turn each one over.
-  <Card title="A squeal from the engine">Cause: a loose fan belt. Fix: adjust it, or replace it.</Card>
-  <Card title="Heavy steering">Cause: a puncture, or a power steering fault. Fix: change the wheel, or get qualified help.</Card>
-  <Card title="Nothing when you turn the key">Cause: a flat battery. Fix: jump-start it, or change the battery.</Card>
-</Reveal>
+<Teach id="read-the-warning" title="The car warns you first">
+  Parts wear slowly, and most faults give a warning before they leave you stranded: a sound, a shake, a light on the dashboard, a needle climbing. Read it early and a small job stays small; leave it, and a slipping belt snaps.
 
-**Preventive maintenance** catches faults before they get out of hand: inspecting, oiling, adjusting, cleaning, testing, and replacing worn parts, on a schedule from the maker's guide. You are the one who decides if the car is safe to drive, so learn each fault's **symptom**, likely **cause**, and **fix** (handbook, p. 57).
+  So think like a mechanic. What is the **symptom**? Where does it come from: tyres and steering, brakes, lights, or the engine? What is the likely **cause**, and is the **fix** one you can do, or a job for qualified help? **Preventive maintenance** works one step earlier: checks, oiling, adjusting and new parts on the schedule in the maker's guide, before any warning.
+  <Key>You decide whether the car is safe to drive, so learn what its warnings mean.</Key>
+  <Key>Symptom, then likely cause, then fix it or get help.</Key>
+  <Key>Service each part when the maker's guide says, not when it starts to make a noise.</Key>
+</Teach>
 
-<Choice id="pm-what" skills="preventive-maintenance" why="Preventive maintenance is the work that keeps the vehicle in good condition so problems are found and fixed before they get out of hand; it includes repairing and replacing worn-out parts (handbook, p. 57).">
-  Wanjiru's car runs fine. Her mechanic says the brake pads are worn thin and should be replaced now. Is that preventive maintenance?
-  <Option correct because="Worn parts replaced before they fail is exactly what it is.">Yes: worn parts replaced before they fail</Option>
-  <Option because="Waiting until the pads fail means finding out at a junction. Replacing worn parts early is the point.">No: the car runs fine, so nothing needs doing yet</Option>
-  <Option because="That is repair after a breakdown. Preventive maintenance catches the fault first.">No: maintenance means fixing what has already broken</Option>
-</Choice>
+<WorkedExample id="heavy-steering" title="The steering goes heavy">
+  On the way home along Ngong Road, a driver feels something change.
+  <Step>The steering suddenly feels heavy. That is the symptom, and it comes from the tyres and steering.</Step>
+  <Step>The likely causes are a puncture or a power steering fault. I pull over somewhere safe and look: the front left tyre is soft.</Step>
+  <Step>A puncture is a fix I can do. Hazard lights on, triangles out, and I change the wheel.</Step>
+  <Step>Had the tyres been fine, it would be the power steering: a job for a mechanic, not for me at the roadside.</Step>
+</WorkedExample>
 
-<Sort id="where" skills="faults" bins={["Tyres and steering", "Brakes", "Lights", "Engine"]} why="Common faults fall into tyres and steering, brakes, lights and the engine (handbook, pp. 57 to 58).">
+<Sort id="where" hint="Ask where you feel or see it: in the steering wheel, when you brake, on a lamp, or from the engine." skills="faults" bins={["Tyres and steering", "Brakes", "Lights", "Engine"]} why="Common faults fall into tyres and steering, brakes, lights and the engine (handbook, pp. 57 to 58).">
   Where is the fault? Sort each symptom.
   <Item bin="Tyres and steering" because="A shake in the steering at certain speeds comes from a tyre or wheel.">The steering shakes at certain speeds</Item>
   <Item bin="Brakes" because="Pulling to one side as you brake is a brake fault.">The car pulls to one side when you brake</Item>
@@ -70,13 +72,12 @@ confirm:
   <Option because="Spark plugs cause misfiring. A starter that does nothing is the battery.">Change the spark plugs</Option>
 </Choice>
 
-<FillBlank id="indicator" skills="faults" why="An indicator flashing irregularly comes from a fuse failure or a bulb failure: check and replace it (handbook, p. 58).">
-  An indicator that flashes irregularly usually means a blown <Blank /> or a failing bulb.
-  <Chip correct>fuse</Chip>
-  <Chip because="The fan belt drives the fan. It does not touch the indicators.">fan belt</Chip>
-  <Chip because="Brake pads are part of the brakes, not the lights.">brake pad</Chip>
-  <Chip because="A tyre fault shakes the steering. It does not affect the indicators.">tyre</Chip>
-</FillBlank>
+<Choice id="pm-what" skills="preventive-maintenance" why="Preventive maintenance is the work that keeps the vehicle in good condition so problems are found and fixed before they get out of hand; it includes repairing and replacing worn-out parts (handbook, p. 57).">
+  Wanjiru's car runs fine. Her mechanic says the brake pads are worn thin and should be replaced now. Is that preventive maintenance?
+  <Option correct because="Worn parts replaced before they fail is exactly what it is.">Yes: worn parts replaced before they fail</Option>
+  <Option because="Waiting until the pads fail means finding out at a junction. Replacing worn parts early is the point.">No: the car runs fine, so nothing needs doing yet</Option>
+  <Option because="That is repair after a breakdown. Preventive maintenance catches the fault first.">No: maintenance means fixing what has already broken</Option>
+</Choice>
 
 <Choice id="pm-schedule" skills="preventive-maintenance" why="Preventive maintenance should be scheduled regularly for each part, and the driver should look at the vehicle manufacturer's guidelines to decide how often (handbook, p. 57).">
   How do you know how often each part of your car needs maintenance?
@@ -85,25 +86,4 @@ confirm:
   <Option because="Parts wear at different rates. Each has its own schedule in the maker's guide.">Once a year, the same for every part</Option>
 </Choice>
 
-<Order id="puncture" skills="faults tyre-blowout" why="With a burst tyre, don't slam on the brakes, slow down gradually, pull to the side and put on the hazard lights (handbook, p. 48). Set the triangles at least 50 m ahead and behind (Traffic Act, s. 53), then change the wheel (handbook, p. 57). Test tip: the handbook says 60 m on p. 19; that is at least 50 m too.">
-  A tyre bursts on the Nairobi to Nakuru highway, and the steering goes heavy. Put what you do in order.
-  <Step because="Hard braking on a burst tyre can pull the car off its line. Let it slow.">Hold the wheel firmly and let the car slow down gradually</Step>
-  <Step because="Pull to the side once you are going slowly.">Pull to the side of the road</Step>
-  <Step because="Hazard lights on as soon as you have stopped.">Put on the hazard lights</Step>
-  <Step because="Then warn traffic with a triangle at least 50 m behind and ahead.">Set out the warning triangles</Step>
-  <Step because="Last, change the wheel or get help.">Change the wheel, or get help</Step>
-</Order>
-
-<TrueFalse id="mix-fan-belt" skills="temperature-gauge faults" answer="true" because="Overheating has three common causes: a blown cooling-fan fuse, lost coolant, or a snapped fan belt." why="Overheating can come from a blown fuse on the electric cooling fan, a loss of coolant or a snapped fan belt (handbook, p. 58).">
-  A snapped fan belt can make the engine overheat.
-</TrueFalse>
-
-<Choice id="test-pulls" skills="faults" why="A car that pulls to one side when braking has brakes adjusted wrongly or pads worn unevenly: seek qualified assistance (handbook, p. 57).">
-  The car pulls to one side when braking. The likely cause is:
-  <Option correct>Badly adjusted brakes, or worn pads</Option>
-  <Option because="Engine oil does not affect how the car brakes.">Engine oil that is old and too thin</Option>
-  <Option because="A loose fan belt squeals; it does not make the car pull.">A loose fan belt</Option>
-  <Option because="A blown fuse stops something electric. It does not make the car pull under braking.">A blown fuse</Option>
-</Choice>
-
-Symptom, likely cause, then fix it or get help. Next: what a Class B licence lets you carry.
+The squeal on a cold morning was a loose fan belt, slipping. Adjusted now, it is a small job; left to slip, it can snap, and the engine overheats halfway up a climb. Symptom, likely cause, then fix it or get help. Next: what a Class B licence lets you carry.

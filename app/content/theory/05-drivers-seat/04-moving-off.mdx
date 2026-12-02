@@ -1,17 +1,14 @@
 ---
 objective: Start the engine and move off in a manual car in a safe order, and know the biting point.
+idea: Start with nothing able to drive the wheels. Move off in order, mirrors and signal first, and only into a clear road.
 minutes: 5
 sources:
   - handbook: 8
     pages: "33-34"
   - handbook: 9
     pages: "38"
-  - handbook: 5
-    pages: "21-22"
   - handbook: 3
     pages: "12"
-  - handbook: 7
-    pages: "31"
 confirm:
   - "'Turn the motor switch ON' (handbook, p. 33) is unclear: on most cars the key turns the ignition on and then starts the engine. Left out of the sequence until confirmed."
   - "'Wait three seconds' with the clutch down, and a light press on the accelerator to warm the engine (handbook, p. 33): left out of the clean sequence; owner to confirm whether to teach them."
@@ -25,15 +22,28 @@ confirm:
   <Option because="The mirrors don't move the car. The instructor finds it was left in first gear, clutch up.">The mirrors were not checked</Option>
 </Choice>
 
-<Order id="start" skills="moving-off" why="Push the clutch fully down, have the handbrake on, then the ignition on, then turn the key and release it when the engine starts (handbook, p. 33). Before starting, the gear lever should be in neutral (handbook, p. 34).">
+<Teach id="start-and-move" title="Start safe, then move off in order">
+  The **clutch** joins the engine to the wheels. Pushed down, it parts them; let up, it joins them again. So before you start, push the clutch down, check the handbrake is on and the gear lever is in **neutral**: when the engine fires, nothing can drive the wheels.
+
+  To move off, the mirrors and a signal come first, because the traffic behind needs to know before you move. A signal asks; it does not make room, so go only into a clear road. Then let the clutch up slowly. At the **biting point** it starts to join the engine to the wheels: the engine note drops a little and the car wants to creep. Hold it there, and go.
+  <Key>To start: clutch down, handbrake on, neutral, ignition on, turn the key.</Key>
+  <Key>To move off: mirrors, signal, first gear, a little accelerator, handbrake off, clutch up to the bite.</Key>
+</Teach>
+
+<WorkedExample id="watch-move-off" title="Moving off from the kerb">
+  <Step>Clutch down, handbrake on, gear lever in neutral. I switch on and turn the key, and let go once the engine runs.</Step>
+  <Step>I check my mirrors and signal right. A car is coming, so I wait: my signal does not make room for me.</Step>
+  <Step>The road is clear. I select first gear, raise the engine speed a little, and release the handbrake.</Step>
+  <Step>I let the clutch rise until the engine note drops a little: the biting point. My feet stay on the clutch and the accelerator, and the car moves off.</Step>
+</WorkedExample>
+
+<Order id="start" skills="moving-off" hint="Make sure nothing can drive the wheels before the engine fires." why="Push the clutch fully down, have the handbrake on, then the ignition on, then turn the key and release it when the engine starts (handbook, p. 33). Before starting, the gear lever should be in neutral (handbook, p. 34).">
   Put the start in order.
   <Step because="Clutch fully down first, so nothing can drive the wheels as the engine fires.">Push the clutch pedal fully down</Step>
   <Step because="Then make sure the car cannot move: handbrake on, no gear selected.">Check the handbrake is on and the gear lever is in neutral</Step>
   <Step because="Switch the ignition on before you start.">Switch the ignition on</Step>
   <Step because="Turn the key to start, and let go of it once the engine runs.">Turn the key to start, and let go when the engine runs</Step>
 </Order>
-
-**Moving off**: mirrors, signal, first gear, a little accelerator, handbrake off, then let the clutch up to the **biting point**, where the engine note drops slightly. Keep your feet on the clutch and accelerator (handbook, p. 34).
 
 <Order id="move-off" skills="moving-off" why="Check the mirrors, signal, select the gear, raise the engine speed, release the handbrake, then let the clutch rise until the engine speed drops slightly (handbook, p. 34).">
   The engine is running. Put moving off in order.
@@ -66,31 +76,8 @@ confirm:
   <Option outcome="go" because="You pulled out in front of it. It passed within a hand's width of your front corner.">Move off now: your signal is on, so it will let you out</Option>
 </PredictScene>
 
-<TrueFalse id="neutral" skills="moving-off" answer="true" because="No gear selected, so the car cannot move when the engine fires." why="Before starting the engine, the gear should be in the neutral position (handbook, p. 34).">
-  Before you start the engine, the gear lever should be in neutral.
-</TrueFalse>
-
 <TrueFalse id="signal-first" skills="moving-off" answer="false" because="Mirrors and signal come before you move, so others know what you are about to do." why="Check the mirrors and give the proper signal before moving (handbook, p. 34). Use mirror, signal, manoeuvre before moving off (handbook, p. 38).">
   Pulling away from the kerb, you check the mirrors and signal once the car is already moving.
 </TrueFalse>
 
-<Choice id="mix-boda" skills="motorcyclists moving-off" why="Motorcyclists and cyclists push forward past slower vehicles, close to the kerb and between cars (handbook, p. 31). Check the mirrors before moving off (p. 34).">
-  You are about to move off from the kerb in a busy town. Who is most likely to come up close beside you, fast?
-  <Option correct because="Bodas ride the gap by the kerb and between cars. Look for one before you pull out.">A boda boda riding along the kerb</Option>
-  <Option because="A matatu coming the other way is in the other lane, in front of you where you can see it.">A matatu coming the other way, on the far side</Option>
-  <Option because="People on the pavement are beside you, but they are not in the road you are pulling out into.">Someone walking past on the pavement</Option>
-</Choice>
-
-<TrueFalse id="mix-hands" skills="hand-position" answer="true" because="Both hands on the wheel, except while you change gear or signal." why="Both hands should be on the steering wheel at all times except to change gears or to indicate (handbook, p. 21).">
-  Once you have moved off and changed gear, both hands go back on the wheel.
-</TrueFalse>
-
-<Choice id="test-no-bite" skills="biting-point" why="Let the clutch pedal rise until the engine speed decreases slightly under the load: that is the biting point (handbook, p. 34).">
-  Moving off on level ground, you raise the clutch a little. The engine note does not change and the car does not move. What is happening?
-  <Option correct>The clutch has not reached the biting point yet</Option>
-  <Option because="The handbrake holds the car, but the engine note would still dip as the clutch took up. Nothing has taken up yet.">The handbrake is still on, so the car cannot move at all</Option>
-  <Option because="A stall stops the engine. Yours is still running at the same note.">The engine has stalled</Option>
-  <Option because="In a gear, the note would dip as the clutch bites. Here the clutch has not come up far enough.">You are in too high a gear to move off</Option>
-</Choice>
-
-Mirrors, signal, gear, a little gas, handbrake off, clutch to the bite, and go only into a clear road. Next: bringing the car to a stop at the kerb.
+The car in the yard jerked and died because it was in gear with the clutch up: the engine drove the wheels the moment it fired. Start with nothing able to drive the wheels, then move off in order. Next: bringing the car to a stop at the kerb.

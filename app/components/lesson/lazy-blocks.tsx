@@ -56,6 +56,8 @@ const LOADERS = {
   HazardTap: () =>
     withCars(import("./custom/street-scene")).then((m) => m.HazardTap),
   Hotspot: () => withCars(import("./kit/hotspot")).then((m) => m.Hotspot),
+  WorkedExample: () =>
+    withCars(import("./custom/worked-example")).then((m) => m.WorkedExample),
   TriangleLab: () => import("./custom/triangle-lab").then((m) => m.TriangleLab),
   CprRhythm: () => import("./custom/cpr-rhythm").then((m) => m.CprRhythm),
   MirrorView: () => import("./custom/mirror-view").then((m) => m.MirrorView),

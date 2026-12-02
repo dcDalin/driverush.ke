@@ -1,5 +1,6 @@
 ---
 objective: Read a warning sign as a reason to slow down and look now, before the danger it warns of comes into view.
+idea: A warning sign stands before a danger you can't see yet, so slow down when you pass it, not when you see the danger.
 minutes: 5
 sources:
   - handbook: 2
@@ -25,11 +26,24 @@ confirm:
   <Option outcome="slow" because="You eased off at the sign, so when a child ran out you had room and time to stop.">Slow down now, and look for children</Option>
 </PredictScene>
 
-A **warning sign** is a triangle with a red rim, point up. It stands well before the danger, while you still can't see it.
+<Teach id="time-to-act" title="A triangle buys you time">
+  <SignArt slug="cattle-crossing-ahead" label="Cattle crossing ahead" size="stimulus" />
+  A **warning sign** is a triangle with a red rim, point up. It stands well before the danger, on purpose: a driver needs road to see a problem, decide, and then brake. By the time you can see the child or the cow, much of that road is gone.
 
-So act when you see the sign: ease off, look for what it shows, and be ready to stop.
+  So the sign is your signal to act, not the danger. Ease off as you pass it, look for what its picture shows, and cover the brake. If nothing comes, you have lost a few seconds. If something does, you have the room to stop.
+  <Key>Slow down when you pass the sign, not when you see the danger.</Key>
+  <Key>Look for what the picture shows: people, animals, or the road itself.</Key>
+  <Key>The faster you go, the earlier you act.</Key>
+</Teach>
 
-<Sort id="what-to-look-for" skills="warning-signs" bins={["People", "Animals", "The road itself"]} why="Warning signs tell you what is ahead: people crossing, animals on the road, or a change in the road itself (handbook, pp. 74 to 77; Traffic Signs Rules, Sch., Class B).">
+<WorkedExample id="watch-children" title="Past a children sign, done right" scene="signs-children-ahead" outcome="slow">
+  <Step at={0.5}>I have just passed a sign: children crossing. I can't see a child in the road yet.</Step>
+  <Step at={1.3}>So I ease off now, from 50 towards 25, and look along the pavements.</Step>
+  <Step at={2.3}>A child steps off the pavement. I am already slow, so I brake in good time.</Step>
+  <Step at={4.6}>I stop short with room to spare, and she crosses.</Step>
+</WorkedExample>
+
+<Sort id="what-to-look-for" skills="warning-signs" hint="Ask what you would be looking out for once you passed the sign." bins={["People", "Animals", "The road itself"]} why="Warning signs tell you what is ahead: people crossing, animals on the road, or a change in the road itself (handbook, pp. 74 to 77; Traffic Signs Rules, Sch., Class B).">
   What will you be looking for? Sort each sign.
   <Item bin="People" because="Children crossing: look along the pavements and between parked cars."><SignArt slug="children-crossing-ahead" label="Children crossing ahead" size="sm" /></Item>
   <Item bin="Animals" because="Cattle crossing: they may be on the road, or step onto it."><SignArt slug="cattle-crossing-ahead" label="Cattle crossing ahead" size="sm" /></Item>
@@ -64,23 +78,6 @@ So act when you see the sign: ease off, look for what it shows, and be ready to 
   If you can't see the danger yet, you can wait until you do before you slow down.
 </TrueFalse>
 
-<Choice id="mix-lights" skills="amber-light act-early" why="This sign warns of a junction controlled by traffic lights ahead (Traffic Signs Rules, Sch., W23). Amber means stop at the line, unless you are so close when it first shows that you cannot stop safely (r. 11(d)). The faster you come, the further out that point is, so ease off at the sign.">
-  <SignArt slug="traffic-light-signals-ahead" label="Traffic light signals ahead" size="stimulus" />
-  You pass this sign at 80 km/h on the highway near Thika. Why ease off now, before you can even see the lights?
-  <Option correct>To be able to stop when amber shows</Option>
-  <Option because="The sign says lights control the junction ahead. It says nothing about whether they work.">Because the lights ahead are not working</Option>
-  <Option because="Only a red ring sets a limit. A triangle warns: you choose a speed that lets you stop.">Because a triangle sets a lower speed limit</Option>
-  <Option because="Amber means stop at the line, unless you are already too close to stop safely. It is not a signal to hurry.">No need: amber is the signal to hurry through</Option>
-</Choice>
-
-<Choice id="mix-crossing" skills="pedestrian-crossing warning-signs" why="This sign warns of a crossing for pedestrians ahead (Traffic Signs Rules, Sch., W17). At a pedestrian crossing, slow down and stop to let pedestrians cross (handbook, p. 10).">
-  <SignArt slug="pedestrian-crossing" label="Pedestrian crossing ahead" size="stimulus" />
-  You passed this sign. At the crossing, a woman with a child is waiting at the edge. What do you do?
-  <Option correct because="They are about to cross. Slow down and stop before the stripes.">Slow down and stop before the crossing</Option>
-  <Option because="People about to cross count too. The sign warned you, and here they are.">Keep going: nobody is on the stripes yet</Option>
-  <Option because="They are waiting for you to stop. Stop before the stripes and let them cross.">Slow down, and go on if they wait for you</Option>
-</Choice>
-
 <Choice id="test-rocks" skills="warning-signs act-early" why="This sign warns of falling and fallen rocks ahead (Traffic Signs Rules, Sch., W16). On seeing a warning sign, adjust your speed for the danger it shows (handbook, pp. 8, 37).">
   <SignArt slug="danger-of-falling-and-fallen-rocks-ahead" label="Falling rocks ahead" size="stimulus" />
   On the road down the escarpment you pass this sign. You should:
@@ -90,4 +87,4 @@ So act when you see the sign: ease off, look for what it shows, and be ready to 
   <Option because="By the time you see a rock, the time the sign gave you is gone.">Keep your speed until you see a rock</Option>
 </Choice>
 
-A triangle buys you time. Spend it slowing down. Next: the rectangles, and the signs that tell you where you are.
+At the start, you could see no children when you passed the sign. That was the point: it comes first, so you slow down before a child steps out, not after. Spend the time a triangle gives you. Next: the rectangles, and the plates under a sign.

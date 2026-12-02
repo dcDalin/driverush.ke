@@ -254,6 +254,7 @@ export function StoppingDistanceLab({
   mode = "explore",
   hazardAt = 30,
   driver: startDriver = "alert",
+  speed: startSpeed,
   why,
   children,
 }: {
@@ -262,6 +263,8 @@ export function StoppingDistanceLab({
   hazardAt?: number;
   /** Who is driving at the start (a challenge after a few drinks). */
   driver?: DriverState;
+  /** The speed the slider starts at (km/h): the case the lesson asked about. */
+  speed?: number;
   why?: string;
   /**
    * The question, as the four-second lab takes it: so the block reads on
@@ -275,7 +278,7 @@ export function StoppingDistanceLab({
   const [s, setS] = React.useState<LabState>(
     () =>
       (block.savedState as LabState | undefined) ?? {
-        speed: mode === "challenge" ? 80 : 50,
+        speed: startSpeed ?? (mode === "challenge" ? 80 : 50),
         surface: mode === "challenge" ? "wet" : "dry",
         tyres: "good",
         tried: [],

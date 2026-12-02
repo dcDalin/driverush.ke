@@ -1,5 +1,6 @@
 ---
 objective: Read the arm signals of drivers, riders, police officers and marshals, and the lights on the back of a car.
+idea: An arm or a lamp tells you what a road user means to do next. Read it early, and still watch what they do.
 minutes: 6
 sources:
   - handbook: 9
@@ -21,11 +22,25 @@ sources:
   <Option because="You pulled out to pass, and he slowed right beside you. Up and down was not an invitation.">Come past me</Option>
 </Choice>
 
-Arms talk when lights can't, or aren't seen. **An arm out, moving up and down**: I am slowing down. **An arm held straight out**: I am turning or moving out that way.
+<Teach id="arms-talk" title="Arms and lamps say what comes next">
+  Lamps can be broken, hidden by dust, or missing on a bicycle, so road users also talk with their arms. Each signal tells you what that person is about to do, which buys you time to ease off or hold back. A driver can only reach out of the right window, so a driver shows left by turning that arm in a circle.
 
-An officer's **raised palm facing you**: stop.
+  A signal says what someone means to do, not that the road is safe for you. Many riders give no signal at all, so watch the wheels too.
+  <Key>Arm out, moving up and down: slowing down. Arm held straight out: turning that way.</Key>
+  <Key>Lamps: flashing amber, turning; red at the back, braking; white at the back, reversing.</Key>
+  <Key>An officer's raised palm facing you: stop.</Key>
+  <Key>A marshal holding the STOP sign out on a slant: be ready to stop.</Key>
+</Teach>
 
-<Sort id="which-way" skills="hand-signals" bins={["Slowing down", "Turning right", "Turning left"]} why="Drivers, motorcyclists and cyclists show slowing down with an arm out, moving up and down, and a turn with an arm out to that side; a driver shows left with the right arm out of the window, turning in a circle (handbook, pp. 39 to 41).">
+<WorkedExample id="watch-boda" title="Reading a rider's arm">
+  A boda boda is ahead of you on Ngong Road.
+  <Step>The rider puts his right arm out, palm down, and moves it up and down.</Step>
+  <Step>Up and down means slowing down, so I ease off and leave him room.</Step>
+  <Step>He brakes and pulls in at a kiosk. I had room because I read his arm before his bike slowed.</Step>
+  <Step>An arm says what he means to do, so I still watch his wheels until I am past him.</Step>
+</WorkedExample>
+
+<Sort id="which-way" skills="hand-signals" hint="Moving arm or still arm? And which side of the car can a driver reach out of?" bins={["Slowing down", "Turning right", "Turning left"]} why="Drivers, motorcyclists and cyclists show slowing down with an arm out, moving up and down, and a turn with an arm out to that side; a driver shows left with the right arm out of the window, turning in a circle (handbook, pp. 39 to 41).">
   What is each one telling you? Sort them.
   <Item bin="Slowing down" because="A driver's arm out of the window, palm down, moving up and down: I am slowing down.">A driver's right arm out of the window, moving up and down</Item>
   <Item bin="Turning right" because="A driver's arm held straight out of the window, level: I am turning or moving out to the right.">A driver's right arm straight out of the window, level and still</Item>
@@ -62,13 +77,6 @@ An officer's **raised palm facing you**: stop.
   <Option because="Braking shows red lights at the back, not a flashing amber one.">It is braking hard</Option>
 </Choice>
 
-<Choice id="herder" skills="hand-signals" why="When a person in charge of cattle raises a hand or gives a signal to stop, a driver must stop at once and stay stopped as long as is reasonably needed (Traffic Act, s. 52(1)(d)).">
-  On a road near Narok, a herder with his cows at the verge raises his hand at you. What must you do?
-  <Option correct>Stop, and stay stopped while the cows cross</Option>
-  <Option because="The law asks you to stop for a herder's signal, not just to slow down.">Slow down and edge past the cows</Option>
-  <Option because="A herder's raised hand is a signal the law tells you to obey, uniform or not.">Carry on: only a police officer can stop you</Option>
-</Choice>
-
 <PredictScene id="mix-boda" scene="boda-pulls-out" skills="hand-signals" why="Signals depend on what a rider sees and decides, and riders do not always give one. Anything waiting at a side road may pull out; be ready to slow down (handbook, pp. 14, 49).">
   A boda boda waits at a side road on the right of a trading centre. The rider has given no signal at all. What is most likely to happen next?
   <Option correct because="No signal does not mean no move. He saw a gap and took it.">He pulls out across your lane</Option>
@@ -76,23 +84,4 @@ An officer's **raised palm facing you**: stop.
   <Option because="He is facing out of the side road, towards the main road. He is about to come out.">He turns back up the side road</Option>
 </PredictScene>
 
-<Choice id="mix-amber-arm" skills="amber-light hand-signals" why="Amber means stop at the line, unless you are so close when it first shows that you cannot stop safely (Traffic Signs Rules, r. 11(d)). An arm out, moving up and down, means: I intend to slow down (handbook, p. 39).">
-  The light ahead turns amber with the line still 50 m away. The driver in front puts his right arm out of the window and moves it up and down. What do you do?
-  <Option correct>Slow down with him, and stop at the line</Option>
-  <Option because="He is slowing to stop, and amber with room to stop means stop. Passing him now puts you in the junction on red.">Overtake him and get through before red</Option>
-  <Option because="He is telling you he is about to stop. Amber means stop for you too: you have room.">Stay close behind him, and go through if he does</Option>
-</Choice>
-
-<ExaminerAsks id="shapes-aloud" skills="sign-shapes" answer="Triangle: a warning. Circle: an order. Rectangle: information. Most signs fall in these three, with exceptions such as GIVE WAY and STOP." why="Traffic signs fall within three broad categories, with exceptions: triangle, warning; circle, giving an order; rectangle, informing (handbook, p. 8).">
-  Name the three shapes of road signs, and what each one tells you.
-</ExaminerAsks>
-
-<Choice id="test-cyclist" skills="hand-signals" why="A cyclist's right arm held straight out means: I intend to turn right (handbook, p. 41).">
-  A cyclist ahead of you holds his right arm straight out. This means:
-  <Option correct>He intends to turn right</Option>
-  <Option because="An arm held straight out and still shows the way he is going, not that he is slowing.">He is slowing down</Option>
-  <Option because="No hand signal invites you past. He is telling you where he is going.">He wants you to overtake on his right</Option>
-  <Option because="A cyclist points the way he is going. Left would be the left arm.">He intends to turn left</Option>
-</Choice>
-
-Every arm and every lamp on the road is saying something. Next: the chapter's road test, then practise all 83 signs.
+At the start, the boda rider's arm moved up and down: he was slowing down, not turning or waving you past. Read an arm or a lamp early, and keep watching what the road user does. Next: the chapter's road test, then practise all 83 signs.

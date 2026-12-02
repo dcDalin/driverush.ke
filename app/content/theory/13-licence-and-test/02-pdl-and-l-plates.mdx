@@ -1,5 +1,6 @@
 ---
 objective: Know what a provisional licence lets you do, how long it lasts, and the three conditions on every learner drive.
+idea: A PDL lets you learn on real roads because a licensed driver sits beside you and L plates warn everyone else.
 minutes: 5
 sources:
   - law: Traffic Act
@@ -10,24 +11,32 @@ sources:
     part: "s. 30"
   - law: Minor Offences Rules
     part: "Sch. instant fines"
-  - law: Traffic Rules
-    part: "r. 22A"
-  - handbook: 3
-    pages: "10"
-  - handbook: 4
-    pages: "17"
 ---
 
 <Choice id="hook" predict>
   Sunday. You have a PDL, and your cousin, who has held a car licence for years, sits beside you on the road to Ruiru. Nobody thought of L plates. Police wave you over at a check. What happens?
-  <Option because="The officer sees no L plates and writes a KSh 1,000 instant fine. Your cousin beside you was right; the missing plates were not.">You drive on: a licensed driver is beside you</Option>
-  <Option because="Not quite: a licensed driver of that class beside you is allowed. The missing plates cost you a KSh 1,000 instant fine.">The car is taken: learners may only drive with a school</Option>
-  <Option because="Yes. A licensed driver beside you was right, but a learner's car shows L plates front and rear. That is a KSh 1,000 instant fine.">You are fined for the missing L plates</Option>
+  <Option because="The officer saw no L plates and wrote a KSh 1,000 instant fine. Your cousin beside you was right; the missing plates were not.">You drive on: a licensed driver is beside you</Option>
+  <Option because="The car stayed with you: a licensed driver of that class beside you is allowed. The missing plates cost you a KSh 1,000 instant fine.">The car is taken: learners may only drive with a school</Option>
+  <Option because="The officer wrote a KSh 1,000 instant fine for the missing plates. Your cousin beside you was right; the plates were what was missing.">You are fined for the missing L plates</Option>
 </Choice>
 
-Your **provisional driving licence (PDL)** lasts **3 months** and can be renewed 3 months at a time. On every drive: a licensed driver for that class **sitting next to you**, **L plates front and rear**, and **no paying passengers** (Traffic Rules, r. 12).
+<Teach id="why-a-learner-has-help" title="Why a learner drives with help on board">
+  A learner sees hazards late and still thinks about every pedal. So the law puts a second pair of eyes beside you: someone who holds a licence **for that class**, sitting **next to you**, where they can see the road and reach you. **L plates front and rear** tell drivers ahead and behind to expect a late brake or a stall, and to give you room.
 
-<Choice id="who-sits" skills="pdl" why="The holder of a provisional licence must be accompanied by a person sitting next to him who holds a valid driving licence for the class of vehicle concerned (Traffic Rules, r. 12(1)(a)).">
+  **No passengers for hire or reward**: someone who pays expects a qualified driver. A friend who rides free has chosen to ride with a learner. Your **provisional driving licence (PDL)** lasts **3 months**, and can be renewed 3 months at a time.
+  <Key>Licensed for this class, and sitting next to you.</Key>
+  <Key>L plates front and rear, and off when someone licensed drives.</Key>
+  <Key>Nobody pays to ride, not even for fuel.</Key>
+</Teach>
+
+<WorkedExample id="sunday-drive" title="Before a Sunday learner drive">
+  <Step>My PDL runs out at the end of the month, so I renew it this week, for another 3 months.</Step>
+  <Step>My cousin holds a car licence, so he can supervise. He sits in front, next to me, not in the back.</Step>
+  <Step>L plates on the front and the back, so drivers both ways know a learner is driving.</Step>
+  <Step>A neighbour wants a lift and offers KSh 200 for fuel. She may ride free, but I turn down the money: a learner carries nobody for pay.</Step>
+</WorkedExample>
+
+<Choice id="who-sits" hint="Think about what the person beside you is there to do, and what they need to do it." skills="pdl" why="The holder of a provisional licence must be accompanied by a person sitting next to him who holds a valid driving licence for the class of vehicle concerned (Traffic Rules, r. 12(1)(a)).">
   Who may sit next to you while you drive on a PDL?
   <Option correct because="A valid licence, for the class you are learning in.">Anyone licensed for that class</Option>
   <Option because="Being an adult is not enough. They must hold a valid licence for that class.">Any adult, licensed or not</Option>
@@ -38,19 +47,11 @@ Your **provisional driving licence (PDL)** lasts **3 months** and can be renewe
 <Sort id="allowed" skills="pdl l-plates" bins={["Allowed", "Not allowed"]} why="A learner must have a licensed driver of that class sitting next to them, L plates on the front and rear, and no passengers for hire or reward. Nobody without a provisional licence may drive showing L plates (Traffic Rules, r. 12).">
   You have a PDL. Allowed or not? Sort each one.
   <Item bin="Allowed" because="Licensed driver beside you, L plates on: all three conditions met.">Driving to the shops with your licensed mother beside you, L plates on</Item>
-  <Item bin="Not allowed" because="An empty road changes nothing. A licensed driver must sit next to you.">Driving alone at 6 am, when the roads are empty</Item>
+  <Item bin="Not allowed" because="An empty road changes nothing. A licensed driver must sit next to you.">Driving alone at 6 am, when the roads are empty</Item>
   <Item bin="Not allowed" because="The plates go on the front and the rear.">L plates on the back only</Item>
   <Item bin="Not allowed" because="Money towards fuel is still reward. No passengers for hire or reward.">Giving a neighbour a lift for KSh 200 towards fuel</Item>
   <Item bin="Not allowed" because="Only a learner may drive showing L plates. Take them off when she drives.">Your mother driving the car alone later, your L plates still on</Item>
 </Sort>
-
-<FillBlank id="how-long" skills="pdl" why="Provisional licences are valid for three months only, but may be renewed for further periods of three months (Traffic Act, s. 32(3)).">
-  A PDL is valid for <Blank />, and may then be renewed.
-  <Chip correct>3 months</Chip>
-  <Chip because="3 years is the full smart licence, not the PDL.">3 years</Chip>
-  <Chip because="6 months is the interim licence you get after passing, not the PDL.">6 months</Chip>
-  <Chip because="A PDL lasts 3 months at a time, not a year.">1 year</Chip>
-</FillBlank>
 
 <TrueFalse id="free-lift" skills="pdl" answer="true" because="The rule is no passengers for hire or reward. A friend who pays nothing may ride along, as long as your licensed supervisor sits next to you." why="The holder of a provisional licence shall not drive any motor vehicle carrying passengers for hire or reward (Traffic Rules, r. 12(1)(c)).">
   On a PDL, with your supervisor beside you, a friend who pays nothing may ride in the back.
@@ -61,20 +62,6 @@ Your **provisional driving licence (PDL)** lasts **3 months** and can be renewe
   <Option correct because="It can be renewed for another 3 months, so you keep learning legally.">Renew it before it runs out</Option>
   <Option because="An expired PDL is no licence at all, and driving without one is an offence, learner or not.">Keep driving on it: a PDL is only a learner's paper</Option>
   <Option because="A full licence comes only after you pass the test, so you cannot apply for one yet.">Apply for a full smart licence instead</Option>
-</Choice>
-
-<Choice id="mix-zebra" skills="pedestrian-crossing" why="At a pedestrian crossing the driver slows down and stops so that people can cross from one side of the road to the other (handbook, p. 10).">
-  A learner drive on Kenyatta Road. A woman steps onto the zebra ahead. Your cousin says, "Go on, she'll wait for you." What do you do?
-  <Option correct because="The crossing is hers. Your supervisor's word does not change it, and you are the one driving.">Slow down and stop for her</Option>
-  <Option because="On a zebra the driver stops so people can cross. A supervisor cannot wave that rule away.">Go on: your supervisor is the licensed driver, and decides</Option>
-  <Option because="Hooting at someone on a crossing scares her, and she still has the right to cross. Stop.">Hoot so she knows you are coming, and go</Option>
-</Choice>
-
-<Choice id="mix-belt" skills="seat-belts" why="All passengers must wear safety belts at all times, however short the distance (handbook, p. 17). Every occupant of a seat with a belt must wear it (Traffic Rules, r. 22A).">
-  Your uncle sits beside you as your supervisor. He leaves his belt off: "I'm only teaching, and it's a short drive." What is true?
-  <Option correct because="Supervisor or not, he is a passenger in a seat with a belt, and the drive's length does not matter.">He must wear it</Option>
-  <Option because="Supervising is not driving, but it does not take him out of the belt rule: every passenger wears one.">Only the learner must wear one</Option>
-  <Option because="Belts are for every trip, however short. A crash at 40 km/h does not care how far you were going.">Only on the highway, not on a short town drive</Option>
 </Choice>
 
 <Choice id="no-plates-fine" skills="l-plates" why="A learner without L plates front and rear: an instant fine of KSh 1,000 (Minor Offences Rules).">
@@ -92,4 +79,4 @@ Your **provisional driving licence (PDL)** lasts **3 months** and can be renewe
   <Option because="Any car a learner drives needs them, not only a school's.">Only on a driving school's car</Option>
 </Choice>
 
-Licensed driver beside you, L plates front and rear, nobody paying. Next: which cars your licence will let you drive.
+Help beside you, a warning on the car, nobody paying. In the hook, your cousin beside you was right: he is licensed for cars. The missing L plates were not, and cost a KSh 1,000 instant fine. Next: which cars your licence will let you drive.

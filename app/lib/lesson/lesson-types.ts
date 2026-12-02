@@ -23,3 +23,9 @@ export function objectiveOf(lesson: LessonModule): string {
     ?.objective;
   return typeof objective === "string" ? objective : "";
 }
+
+/** A lesson's one idea (`idea`), already checked at build. */
+export function ideaOf(lesson: LessonModule): string {
+  const idea = (lesson.frontmatter as { idea?: unknown } | null)?.idea;
+  return typeof idea === "string" ? idea : "";
+}

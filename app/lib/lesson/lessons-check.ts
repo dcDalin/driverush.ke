@@ -41,7 +41,15 @@ import { isRoadLine } from "./road-lines";
 import { sceneByName } from "./street/scenes";
 
 export const MAX_READ_WORDS = 60;
-export const MIN_ACTION_BLOCKS = 8;
+export const MIN_ACTION_BLOCKS = 4;
+/**
+ * The teach-first shape (owner, 2026-12-02: "explain, then practise"): a
+ * lesson teaches before it asks (a `Teach` before any scored block), shows
+ * a good driver at it (`WorkedExample`), offers a hint on at least one
+ * question, and asks no more than this many scored questions.
+ */
+export const MAX_SCORED_BLOCKS = 6;
+export const MAX_TEACH_WORDS = 150;
 export const MIN_ROAD_TEST_QUESTIONS = 12;
 
 /** Where `<MirrorView at>` may put the boda (`custom/mirror-view.tsx`). */
@@ -102,6 +110,9 @@ export function checkLessonSource(
   const frontmatter = lessonFrontmatterSchema.safeParse(
     yaml && "value" in yaml ? parseYaml(yaml.value) : {},
   );
+  if (frontmatter.success && !roadTest && !frontmatter.data.idea) {
+    say("frontmatter idea: a lesson names its one idea (idea: ...)");
+  }
   if (!frontmatter.success) {
     for (const issue of frontmatter.error.issues) {
       say(`frontmatter ${issue.path.join(".") || "(all)"}: ${issue.message}`);
@@ -240,7 +251,32 @@ export function checkLessonSource(
 
   let previous = "";
   let actions = 0;
+  let taught = false;
+  let scored = 0;
+  let hinted = 0;
   shaped.blocks.forEach((block, i) => {
+    const element = shaped.elements[i];
+    if (block.type === "Teach") {
+      taught = true;
+      const words = textOf(element).split(/\s+/).filter(Boolean).length;
+      if (words > MAX_TEACH_WORDS) {
+        say(
+          `${block.id} is ${words} words; keep teaching to ${MAX_TEACH_WORDS} (split the idea, or show it)`,
+        );
+      }
+    }
+    // A self-rated card (`ExaminerAsks`) is practice, not a question.
+    if (block.scored && !isSelfRated(block.type)) {
+      scored += 1;
+      if (!taught) {
+        say(
+          `${block.id}: asked before the lesson teaches (put a <Teach> first)`,
+        );
+      }
+      if (element && typeof attrValue(element, "hint") === "string") {
+        hinted += 1;
+      }
+    }
     if (block.type === "Read") {
       if (previous === "Read") say(`${block.id} follows another reading block`);
       const words = textOf(shaped.elements[i])
@@ -260,6 +296,20 @@ export function checkLessonSource(
     say(
       `has ${actions} blocks that ask for an action; a lesson needs ${MIN_ACTION_BLOCKS}`,
     );
+  }
+  if (!shaped.blocks.some((b) => b.type === "Teach")) {
+    say("has no <Teach>: a lesson explains its idea before it asks");
+  }
+  if (!shaped.blocks.some((b) => b.type === "WorkedExample")) {
+    say("has no <WorkedExample>: show a good driver at it before the practice");
+  }
+  if (scored > MAX_SCORED_BLOCKS) {
+    say(
+      `asks ${scored} scored questions; a lesson asks at most ${MAX_SCORED_BLOCKS} (move the rest to the road test)`,
+    );
+  }
+  if (scored > 0 && hinted === 0) {
+    say(`no scored question has a hint; give the first one a hint="..."`);
   }
   return problems;
 }

@@ -1,5 +1,6 @@
 ---
 objective: Tell an order not to do something (a red ring) from an order to do it (a blue circle), and obey both.
+idea: A red ring forbids and a blue circle commands. Both are orders, and breaking either is an offence.
 minutes: 5
 sources:
   - handbook: 2
@@ -20,11 +21,25 @@ sources:
   <Option because="Under this one, a driver doing 60 breaks the law, and one doing 40 does not. It sets the fastest you may go: no more than 50."><SignArt slug="speed-limit" label="A red ring with 50" /></Option>
 </Choice>
 
-**A red ring** is an order not to: no left turn, no U-turn, no faster than 50.
+<Teach id="red-and-blue" title="Red forbids, blue commands">
+  <SignArt slug="no-left-turn" label="Red ring, left turn crossed out" size="stimulus" />
+  Every circle is an order, and its colour tells you which kind. A **red ring** marks what is forbidden here: no left turn, no U-turn, no faster than 50. Everything else stays allowed. A **blue circle** shows the one thing you must do: go straight on, pass on the left, keep to at least 30.
 
-**A blue circle** is an order to do: go straight on, pass on the left, keep to at least 30. Both are orders. Breaking either one is an offence.
+  Both bind you the same. They stand where a mistake would be dangerous or block the road, often before you can see why. So both are the law, and breaking either is an offence. Black stripes across a sign mean its order ends there.
+  <Key><SignArt slug="no-u-turn" label="Red ring" size="sm" /> Red ring: you must not.</Key>
+  <Key><SignArt slug="vehicles-travel-straight" label="Blue circle" size="sm" /> Blue circle: you must.</Key>
+  <Key><SignArt slug="end-of-speed-limit" label="Stripes across" size="sm" /> Black stripes across: the order ends here.</Key>
+</Teach>
 
-<Sort id="must-or-not" skills="mandatory-vs-prohibitory" bins={["Must", "Must not"]} why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
+<WorkedExample id="watch-circles" title="Two circles on one road">
+  Driving through Nakuru early on a Sunday, the roads empty.
+  <Step>Before a junction I see a circle, so this is an order, not a warning.</Step>
+  <Step>Its rim is red, with a right turn crossed out. Right is forbidden; left and straight on are still open to me.</Step>
+  <Step>Past the junction, a blue circle with an arrow pointing up. Blue tells me what I must do: go straight on.</Step>
+  <Step>Turning would be quicker, and nobody is about. Empty or not, the order stands, so I go straight.</Step>
+</WorkedExample>
+
+<Sort id="must-or-not" skills="mandatory-vs-prohibitory" hint="Look at the colour first: a red ring, or a blue circle?" bins={["Must", "Must not"]} why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
   An order to do, or an order not to? Sort each sign.
   <Item bin="Must" because="Blue circle, arrow up: all vehicles must go straight ahead."><SignArt slug="vehicles-travel-straight" label="Blue circle, arrow straight up" size="sm" /></Item>
   <Item bin="Must not" because="Red ring, U-turn crossed out: no U-turn here."><SignArt slug="no-u-turn" label="Red ring, U-turn crossed out" size="sm" /></Item>
@@ -69,25 +84,4 @@ sources:
   A blue circle is only advice. The red ones are the real orders.
 </TrueFalse>
 
-<Choice id="mix-overtake-sign" skills="regulatory-signs centre-line safe-overtake" why="This sign prohibits the overtaking of any four-wheeled motor vehicle by another (Traffic Signs Rules, Sch., P23), and failing to comply with a sign is an offence (r. 24). A broken yellow line allows overtaking if the road is clear (handbook, p. 10), but it does not cancel the sign.">
-  <SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="stimulus" />
-  You pass this sign on the road to Narok. The centre line is broken yellow, a slow lorry is ahead, and nothing is coming. May you overtake?
-  <Option correct>No: the sign forbids it until it ends</Option>
-  <Option because="The line allows it, but the sign forbids it. You obey both, so you stay behind.">Yes: a broken line means you may overtake if clear</Option>
-  <Option because="Quick or slow, passing the lorry is overtaking, and the sign forbids it.">Yes, if you are quick and back in lane before a bend</Option>
-</Choice>
-
-<TrueFalse id="mix-give-way" skills="give-way-sign regulatory-signs" answer="true" because="GIVE WAY is a regulatory sign: if traffic is coming, you stop unless you can go on without danger to it." why="GIVE WAY is a Class A regulatory sign: if traffic is approaching, stop unless it is possible to go on without danger or inconvenience to it (Traffic Signs Rules, Sch., R2).">
-  GIVE WAY is an order, not a warning, even though it is a triangle.
-</TrueFalse>
-
-<Choice id="test-cycle-track" skills="mandatory-vs-prohibitory" why="A blue circle with a bicycle means bicycles must keep to the track it governs; all other vehicles, cattle and pedestrians are forbidden to enter it (Traffic Signs Rules, Sch., M7).">
-  <SignArt slug="compulsory-cycle-track" label="Blue circle with a bicycle" size="stimulus" />
-  This sign gives:
-  <Option correct>An order: this track is for bicycles</Option>
-  <Option because="A warning comes on a triangle. This is a blue circle: an order.">A warning: cyclists may be on the road ahead</Option>
-  <Option because="An order not to cycle would be a red ring. Blue says what must be done.">An order: no bicycles on this road</Option>
-  <Option because="Information comes on a rectangle.">Information: a cycle shop nearby</Option>
-</Choice>
-
-Red ring: must not. Blue circle: must. Next: the triangles, and what to do the moment you see one.
+At the start, the red ring with 50 set the fastest you may go, and the blue circle with 30 the slowest. Red forbids, blue commands, and both are the law. Next: the triangles, and what to do the moment you see one.

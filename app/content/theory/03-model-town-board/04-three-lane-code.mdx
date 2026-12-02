@@ -1,5 +1,6 @@
 ---
 objective: Work out every way out of each lane of a three-lane road at the roundabout, and why that makes "2.1.5".
+idea: A three-lane road has no lane 4 to come in from, so lane 3 does lane 4's work as well as its own. That makes 2.1.5.
 minutes: 5
 sources:
   - handbook: 3
@@ -15,20 +16,29 @@ confirm:
   <Option because="Lane 3 is the inside lane here, beside the island, so it does lane 4's work as well as its own.">Lane 3, the inside lane</Option>
 </Choice>
 
-On a three-lane road there is no lane 4 to come in from, so **lane 3 does lane 4's work as well**. Lanes 1 and 2 are just as on a four-lane road.
+<Teach id="why-215" title="Why the code is 2.1.5">
+  The roundabout still has its four lanes, but this road brings only three. The long ways round still have to be taken by someone, and they belong to the lane **beside the island**. On a three-lane road, that is lane 3.
 
-That is why lane 3 has **five** options, and the code is 2.1.5.
+  So lanes 1 and 2 work just as on a four-lane road: 2 ways and 1 way. **Lane 3 does its own work and lane 4's**: straight, two ways to turn right (one moves across to lane 4 as it goes round), back at 180°, and once round then left at 270°. That is 5. Only the full circle, 360°, is left out: it belongs to lane 4 of a four-lane road.
+  <Key>Lane 1: straight or left. Lane 2: straight only.</Key>
+  <Key>Lane 3: straight, two rights, back 180°, once round then left 270°.</Key>
+  <Key>No 360° from a three-lane road.</Key>
+</Teach>
+
+<WorkedExample id="three-lane-270" title="One car's route: 270 from a three-lane road">
+  On a three-lane road the examiner says: "270." Follow one learner's thinking.
+  <Step>270 is once round the island, then left. That is a long way round: the inside lane's work.</Step>
+  <Step>This road has no lane 4, so the inside lane is lane 3. Not lane 1: it turns left only at 90°, the first time it reaches the road.</Step>
+  <Step>I come up in lane 3 and go round clockwise, beside the island. I pass my left road once and keep going.</Step>
+  <Step>The second time I reach it, I leave left. Lane 3 took lane 4's way out.</Step>
+</WorkedExample>
+
+<BoardLanes id="lane-3" hint="Lane 3 is the inside lane here. Give it its own ways out, then lane 4's, all but the full circle." lanes={3} lane={3} skills="three-lane-options" why="Lane 3 has five options: straight (0°), right, right staying in lane 3 and entering lane 4, back (180°), and once round then left (270°) (handbook, p. 13).">
+  Three-lane road, lane 3. Tap every legal way out. There are two ways to turn right.
+</BoardLanes>
 
 <BoardLanes id="lane-1" lanes={3} lane={1} skills="three-lane-options" why="Lane 1 has two options: straight (0°) or left (90°) (handbook, p. 13).">
   Three-lane road, lane 1. Tap every legal way out.
-</BoardLanes>
-
-<BoardLanes id="lane-2" lanes={3} lane={2} skills="three-lane-options" why="Lane 2 has one option: straight only, 0° (handbook, p. 13).">
-  Three-lane road, lane 2. Tap every legal way out.
-</BoardLanes>
-
-<BoardLanes id="lane-3" lanes={3} lane={3} skills="three-lane-options" why="Lane 3 has five options: straight (0°), right, right staying in lane 3 and entering lane 4, back (180°), and once round then left (270°) (handbook, p. 13).">
-  Three-lane road, lane 3. Tap every legal way out. There are two ways to turn right.
 </BoardLanes>
 
 <Sort id="lane-3-sources" skills="three-lane-options" bins={["Lane 3's own", "Taken from lane 4", "Not from lane 3"]} why="On a four-lane road, lane 3 goes straight or right, and lane 4 goes right, back at 180°, 270° or 360°. On a three-lane road, lane 3 takes lane 4's ways out, except the full circle; left at 90° stays lane 1's (handbook, pp. 11, 13).">
@@ -40,24 +50,9 @@ That is why lane 3 has **five** options, and the code is 2.1.5.
   <Item bin="Not from lane 3" because="Left at 90° is lane 1's, from the outside, on every road.">Left (90°)</Item>
 </Sort>
 
-<BoardLanes id="mix-four-lane-4" lanes={4} lane={4} skills="four-lane-options" why="Lane 4 has four options: right (90°), back (180°), and once round then left (270°) or straight (360°) (handbook, p. 13).">
-  Back on a four-lane road: lane 4, beside the island. Tap every legal way out.
+<BoardLanes id="lane-2" lanes={3} lane={2} skills="three-lane-options" why="Lane 2 has one option: straight only, 0° (handbook, p. 13).">
+  Three-lane road, lane 2. Tap every legal way out.
 </BoardLanes>
-
-<Choice id="mix-sign-board" skills="give-way-sign sign-shapes safe-gap" why="GIVE WAY is a red triangle with its point down: slow down, stop if necessary, and go only if it is safe (handbook, p. 12). A gap that makes the other car brake for you is not safe.">
-  <SignArt slug="give-way" label="GIVE WAY sign" size="stimulus" />
-  On the board, your route joins a road at this sign. A car is coming along that road, close. What do you do?
-  <Option correct>Stop, let it pass, then go</Option>
-  <Option because="Point down, it is GIVE WAY: an order. Something is coming, so you stop.">Go: a triangle is only a warning</Option>
-  <Option because="At GIVE WAY the traffic on the road you join goes first. Making it brake for you is not a safe gap.">Pull out ahead of it: it will slow down for you</Option>
-</Choice>
-
-<Choice id="mix-crossing-board" skills="pedestrian-crossing" why="At a pedestrian crossing the driver needs to slow down and stop so that pedestrians can cross from one side of the road to the other (handbook, p. 10).">
-  Your route from the roundabout takes you over the board's pedestrian crossing. A person is waiting at its edge. What do you do?
-  <Option correct>Slow down and stop before the crossing</Option>
-  <Option because="On the board as on the road, someone waiting to cross means you stop for them.">Go on: on the board the crossing is only paint</Option>
-  <Option because="Stop before the stripes, not on them: the crossing is their space.">Stop on the crossing, so they can see you</Option>
-</Choice>
 
 <Choice id="test-system" skills="three-lane-options" why="Directions on a three-lane road when approaching the roundabout: the system is (2, 1, 5) (handbook, p. 13).">
   On a three-lane road approaching the roundabout, the system is:
@@ -67,4 +62,4 @@ That is why lane 3 has **five** options, and the code is 2.1.5.
   <Option because="Lane 1 has two options: straight and left.">1, 1, 5</Option>
 </Choice>
 
-Lane 3 does lane 4's work, so it has five. Next: off the roundabout and into the parking zones.
+Lane 4's long ways out did not close: lane 3, the inside lane, took them. Its own two, plus a second right, back and 270°, make five. Lanes 1 and 2 stay 2 and 1, so the code is 2.1.5. Next: off the roundabout and into the parking zones.

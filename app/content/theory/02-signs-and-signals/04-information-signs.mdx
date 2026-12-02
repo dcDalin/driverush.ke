@@ -1,5 +1,6 @@
 ---
 objective: Read the rectangles that inform and guide, and the small plates that change an order above them.
+idea: A rectangle informs and you choose. A plate under an order is part of it, and says when, how far or for whom it applies.
 minutes: 5
 sources:
   - handbook: 2
@@ -22,11 +23,25 @@ sources:
   <Option because="At 07:30 the order is on, whoever is watching. The whole street was coming towards you.">Take it, if no officer is at the corner</Option>
 </Choice>
 
-A **small plate under an order** is part of that order. It says when it applies, over what distance, or to which vehicles.
+<Teach id="plates" title="Rectangles inform, plates limit">
+  <SignArt slug="additional-panel-extra-detail" label="A plate under a sign" size="stimulus" />
+  A **rectangle** on its own gives you information: where a road goes, what is ahead, a road with no way through. It is not an order. You use it to choose your way, and you choose early, so you are in the right place before the turn.
 
-A **rectangle** on its own informs or guides: where roads go, what is ahead, a service nearby. You choose what to do with it.
+  A **small plate under an order** is different. It is part of that order, and it says when the order applies, how far it runs, or which vehicles it covers. Outside those hours or past that distance, the order is off. Inside them, it binds you as fully as any circle.
+  <Key>A rectangle on its own: information. Use it to plan.</Key>
+  <Key><SignArt slug="additional-panel-road-length" label="A distance plate" size="sm" /> A plate under an order: when, how far, or for whom.</Key>
+  <Key>Inside the plate's hours or distance, obey the order in full.</Key>
+</Teach>
 
-<Choice id="plate-time" skills="information-signs regulatory-signs" why="A no-parking order may be limited to a period of time by a rectangular plate under it (Traffic Signs Rules, Sch., P32; handbook, p. 74).">
+<WorkedExample id="watch-plate" title="A short cut with a plate">
+  A short cut in Thika has NO ENTRY at its mouth. A plate under it reads 06:00 to 09:00.
+  <Step>The circle is an order: no entry. The plate is part of it, so the order runs from 06:00 to 09:00.</Step>
+  <Step>It is 07:30, inside those hours, so the order is on. Officer or no officer, I stay on the main road.</Step>
+  <Step>At that hour the whole street is coming the other way. That is why the order is there.</Step>
+  <Step>Coming back at 17:00, outside the hours, the order is off, and I may take the short cut.</Step>
+</WorkedExample>
+
+<Choice id="plate-time" skills="information-signs regulatory-signs" hint="Read the plate as part of the order: does the ban run at this hour?" why="A no-parking order may be limited to a period of time by a rectangular plate under it (Traffic Signs Rules, Sch., P32; handbook, p. 74).">
   <SignArt slug="parking-prohibited" label="No parking" size="stimulus" />
   This sign has a small plate under it: 08:00 to 16:00. It is 18:00. May you park here?
   <Option correct>Yes: the ban runs only from 08:00 to 16:00</Option>
@@ -49,32 +64,11 @@ A **rectangle** on its own informs or guides: where roads go, what is ahead, a s
   <Option because="You may drive in. It is only that there is no way out at the far end.">A closed road: you may not drive in at all</Option>
 </Choice>
 
-<Choice id="narrow-bridge-wait" skills="regulatory-signs" why="Priority for oncoming traffic: drivers must not go on unless they can do so without danger or inconvenience to any oncoming traffic (Traffic Signs Rules, Sch., P28).">
-  <SignArt slug="priority-for-on-coming-traffic" label="Priority for oncoming traffic" size="stimulus" />
-  This sign stands before a narrow bridge on a murram road. A pickup is coming the other way. What do you do?
-  <Option correct>Wait, and let the pickup cross first</Option>
-  <Option because="Being first counts for nothing here. The sign gives the oncoming traffic priority.">Cross first: you reached the bridge first</Option>
-  <Option because="The bridge is too narrow for two. Wait until the pickup is off it.">Cross together, keeping well left</Option>
-</Choice>
-
-<JunctionScene id="mix-stop-boda" sign="stop" boda skills="stop-sign safe-gap" why="At a STOP sign you stop, look right, left and right again, and go only if the road is clear (handbook, p. 12). A boda boda can hide behind a bigger vehicle until it is close.">
-  You follow a sign for Kiambu down a side road. At its end is a STOP sign. A matatu is far off on your right. What do you do?
-  <Option outcome="roll" because="A boda boda was hidden behind the matatu. Rolling on, you met it in the junction.">Roll on slowly: the matatu is far away</Option>
-  <Option outcome="stop" correct because="You stopped, looked right, left and right again, let the hidden boda boda pass, and then went.">Stop at the line, look, then go</Option>
-</JunctionScene>
-
-<Choice id="mix-kerb-hospital" skills="yellow-kerb" why="A yellow kerb line means no stopping, except while traffic holds you, to let someone get in or out, or to load or unload (Traffic Signs Rules, r. 19). Test tip: on the model town board, the answer is no overlapping, no parking, no waiting, no stopping (handbook, p. 10).">
-  A rectangle points you to the hospital. Outside its gate the kerb is painted yellow. You are bringing your grandmother. May you stop there?
-  <Option correct>Yes, while she gets out</Option>
-  <Option because="The law lets you stop beside it to let someone in or out. Not to park, and not to wait.">No: you may not stop beside it at all</Option>
-  <Option because="Waiting is not allowed. Let her out, then park somewhere else.">Yes, and wait there until she is done</Option>
-</Choice>
-
-<Choice id="mix-red-blue" skills="mandatory-vs-prohibitory" columns why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73).">
-  Which of these is an order to do something, not an order not to?
-  <Option correct><SignArt slug="vehicles-travel-straight" label="Blue circle, arrow straight up" /></Option>
-  <Option because="A red ring forbids: no right turn."><SignArt slug="no-right-turn" label="Red ring, right turn crossed out" /></Option>
-  <Option because="A red ring forbids: no parking."><SignArt slug="parking-prohibited" label="No parking" /></Option>
+<Choice id="no-through-right" skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
+  You are looking for a way through to the Kiambu road. A sign shows that the road on your right is a no through road. What do you do?
+  <Option because="The sign tells you that road has no way out at the far end. You would only have to turn round.">Turn right: it is the nearest road towards Kiambu</Option>
+  <Option correct>Keep going, and look for another road</Option>
+  <Option because="It is information, not an order: you may drive in. It is only that the road has no way on.">Stop: you may not pass a road with this sign</Option>
 </Choice>
 
 <Choice id="test-rectangle" skills="information-signs sign-shapes" why="Rectangle: informing (handbook, p. 8).">
@@ -85,4 +79,4 @@ A **rectangle** on its own informs or guides: where roads go, what is ahead, a s
   <Option because="STOP is eight-sided.">Tell you to stop</Option>
 </Choice>
 
-Rectangles guide, and a plate under an order tells you when and how far. Next: when an officer and a light say different things, who wins?
+At the start, the plate under NO ENTRY read 06:00 to 09:00, and it was 07:30. The plate was part of the order, so the order was on and you stayed out. Rectangles guide you; plates say when and how far. Next: when an officer and a light disagree.

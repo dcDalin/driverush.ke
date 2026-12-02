@@ -1,5 +1,6 @@
 ---
 objective: Tell STOP from GIVE WAY, and know what each one asks of you at the line.
+idea: STOP means the wheels stop at the line every time. GIVE WAY means slow down, and stop only if something is coming.
 minutes: 4
 sources:
   - handbook: 3
@@ -14,23 +15,24 @@ sources:
   <Option outcome="stop" because="You stopped, the boda boda you could not see went past, and then you went. Let's see why the sign asked for that.">Stop at the line, then go</Option>
 </JunctionScene>
 
-<JunctionScene id="give-way" skills="give-way-sign" sign="give-way" why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
-  A GIVE WAY sign and a broken line at the junction. A matatu is far away on your right. Do you have to stop?
-  <Option outcome="stop" because="You can, but you don't have to. At GIVE WAY you stop only if something is coming.">Yes, every time, as at STOP</Option>
-  <Option outcome="slow" correct because="Slow down, look, and go if it is clear.">Only if something is coming</Option>
-</JunctionScene>
+<Teach id="two-signs" title="Two signs, two jobs">
+  <SignArt slug="stop" label="STOP, eight-sided" size="stimulus" />
+  **STOP** asks the most of you: the wheels stop at the line, every time, even on an empty road. Rolling up to a junction you see only part of the main road, and a wall, a bend or a parked matatu can hide what is coming. Stopped, you have the time to look properly.
 
-<Reveal id="two-signs">
-  Two signs, two different jobs. Turn each one over.
-  <Card title="STOP" art={<SignArt slug="stop" label="STOP sign" />}>Stop at the line, every time. Even on an empty road.</Card>
-  <Card title="GIVE WAY" art={<SignArt slug="give-way" label="GIVE WAY sign" />}>Slow down. Stop only if you need to. Go when it is safe.</Card>
-</Reveal>
+  **GIVE WAY** lets you judge on the move: slow down, look, and stop only if something is coming. At either sign you look **right, left, then right again**: we drive on the left, so the nearest traffic comes from your right, and it may have changed while you looked left.
+  <Key><SignArt slug="stop" label="STOP" size="sm" /> STOP: the wheels stop at the line, every time.</Key>
+  <Key><SignArt slug="give-way" label="GIVE WAY" size="sm" /> GIVE WAY: slow down, and stop only if something is coming.</Key>
+  <Key>Look right, left, right, and go only into a clear gap.</Key>
+</Teach>
 
-**STOP** (red, eight sides): stop at the line, look right, left and right again, and go only when it is clear.
+<WorkedExample id="watch-stop" title="A STOP sign by a wall">
+  <Step>A STOP sign ahead, and a wall on the corner hides the main road on my right. I could not judge it on the move.</Step>
+  <Step>So I brake in good time and stop with my front at the line. The wheels stop, though the road may well be empty.</Step>
+  <Step>I look right: a matatu, far off. Left: clear. Right again: a boda boda has come out from behind the matatu.</Step>
+  <Step>I let the boda boda pass, look right once more, and go into the clear gap.</Step>
+</WorkedExample>
 
-**GIVE WAY** (a triangle, point down): slow down, stop if you need to, and go when it is safe.
-
-<Sort id="which-sign" skills="stop-sign give-way-sign" bins={["STOP", "GIVE WAY"]} why="STOP always means the wheels stop. GIVE WAY lets you roll on when the road is clear (handbook, p. 12).">
+<Sort id="which-sign" skills="stop-sign give-way-sign" hint="Ask one thing of each: must the wheels stop every time, or only when something is coming?" bins={["STOP", "GIVE WAY"]} why="STOP always means the wheels stop. GIVE WAY lets you roll on when the road is clear (handbook, p. 12).">
   Which sign is it? Sort each one.
   <Item bin="STOP" because="At GIVE WAY you may roll on if it is clear. STOP always means stop.">Your wheels must stop</Item>
   <Item bin="GIVE WAY" because="Rolling on is only for GIVE WAY, and only when it is clear.">You may roll on if it is clear</Item>
@@ -38,6 +40,12 @@ sources:
   <Item bin="GIVE WAY" because="The upside-down triangle is GIVE WAY.">A triangle, point down</Item>
   <Item bin="STOP" because="White letters on red, eight sides: that is STOP.">White letters on red</Item>
 </Sort>
+
+<JunctionScene id="give-way" skills="give-way-sign" sign="give-way" why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
+  A GIVE WAY sign and a broken line at the junction. A matatu is far away on your right. Do you have to stop?
+  <Option outcome="stop" because="You can, but you don't have to. At GIVE WAY you stop only if something is coming.">Yes, every time, as at STOP</Option>
+  <Option outcome="slow" correct because="Slow down, look, and go if it is clear.">Only if something is coming</Option>
+</JunctionScene>
 
 <Order id="looks" skills="look-right-left-right" why="We drive on the left, so the nearest traffic comes from your right. Look there first, and again last, just before you go (handbook, p. 12).">
   You have stopped at the STOP line. Put what you do next in order.
@@ -66,6 +74,6 @@ sources:
   <Option because="We drive on the left, so the nearest traffic comes from your right: you look right first, and right again last.">Stop, look left, then right, and go when the road is clear</Option>
 </Choice>
 
-STOP means the wheels stop. GIVE WAY means you decide.
+STOP means the wheels stop, every time, because rolling up you can't see what the corner hides: at the first junction, a boda boda behind the matatu. GIVE WAY means you decide: slow down, look right, left, right, and stop only if something is coming.
 
-Coming up in this chapter: the amber light, and what to do when it catches you near the line.
+Next: the traffic lights, and the amber that catches you near the line.

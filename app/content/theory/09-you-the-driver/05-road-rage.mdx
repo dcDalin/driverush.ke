@@ -1,5 +1,6 @@
 ---
 objective: Stay courteous when another road user provokes you, and never retaliate, with the horn or with the car.
+idea: Answering a bad driver with your car only puts a second angry driver on the road. Give him room and let him go.
 minutes: 5
 sources:
   - handbook: 2
@@ -10,10 +11,8 @@ sources:
     pages: "68-69"
   - law: Traffic Act
     part: "s. 42"
-  - law: Traffic Rules
-    part: "r. 22A"
 confirm:
-  - "The cut-off scene's gaps (about 4 m to spare dropping back, about 1 m closing up) are what the physics gives at 40 km/h in town; they illustrate, they are not handbook figures."
+  - "The cut-off scene's gaps (about 4 m to spare dropping back, about 1 m closing up) are what the physics gives at 40 km/h in town; they illustrate, they are not handbook figures."
 ---
 
 <PredictScene id="hook" scene="you-cut-off" predict>
@@ -22,9 +21,23 @@ confirm:
   <Option outcome="close" because="He braked again and stopped dead, and you stopped about 1 m from his bumper. Your temper chose your gap.">Close right up behind him to show him</Option>
 </PredictScene>
 
-**Road rage** is anger at another road user, turned into driving. Answering him with your car or your horn only adds a second angry driver to the road: be courteous, and if provoked, do not retaliate, even when he is in the wrong (handbook, pp. 7, 17).
+<Teach id="two-angry-drivers" title="Let him win the race">
+  Someone cuts in front of you, and anger comes fast. Anger narrows your eyes onto him and pushes you to do things you never would calm: close up, brake in front, chase. Each one makes the road more dangerous for **you**. A short gap is short for you, not for him, and a race on a public road has two losers.
 
-<Sort id="let-go" skills="road-rage" bins={["Lets it go", "Retaliates"]} why="Be courteous on the road, and if another road user provokes you, do not retaliate (handbook, p. 17). Do not use the horn aggressively, even when the other road user is at fault (p. 7).">
+  So stay courteous, even when he is in the wrong: patience, a positive attitude and polite words. The horn is for warning someone you are there, never for telling him off. If someone damages your car and drives away, the police deal with him, not you.
+  <Key>Provoked? Ease off, give him room, and don't answer back.</Key>
+  <Key>The horn is a short warning, never anger.</Key>
+  <Key>Bumped and left? Note the number plate and report it to the police.</Key>
+</Teach>
+
+<WorkedExample id="watch-cut-off" title="Cut up, and letting it go" scene="you-cut-off" outcome="back">
+  <Step at={0.6}>A white car overtakes me and cuts in right in front. He took my space, and I feel the anger come up.</Step>
+  <Step at={1.4}>My temper wants me to close up and show him. But a short gap is short for me. So I ease off and let the gap grow again.</Step>
+  <Step at={2.8}>He brakes hard. With the room I gave back, I see it in time and brake smoothly.</Step>
+  <Step at={3.6}>I stop with room to spare. He will be gone in a minute, and my temper never got to choose my gap.</Step>
+</WorkedExample>
+
+<Sort id="let-go" hint="Ask of each one: does it leave room, or does it answer him with the car?" skills="road-rage" bins={["Lets it go", "Retaliates"]} why="Be courteous on the road, and if another road user provokes you, do not retaliate (handbook, p. 17). Do not use the horn aggressively, even when the other road user is at fault (p. 7).">
   A driver has just cut you up. Sort what you might do next.
   <Item bin="Lets it go" because="Room in front of you is safety, whoever took it.">Ease off and give him room</Item>
   <Item bin="Retaliates" because="Flashing and tailgating is answering him with the car.">Flash your lights and sit on his bumper</Item>
@@ -59,10 +72,6 @@ confirm:
   Letting another driver in ahead of you is a sign of weakness, and only invites more of it.
 </TrueFalse>
 
-<TrueFalse id="mix-belt" skills="seat-belts" answer="true" because="Every seat fitted with a belt, in every vehicle, matatus included." why="No person shall occupy a seat fitted with a seat belt in a moving vehicle without wearing it (Traffic Rules, r. 22A).">
-  In a matatu, a passenger in a seat fitted with a belt must wear it.
-</TrueFalse>
-
 <ExaminerAsks id="three-elements" skills="courtesy" answer="Patience, a positive attitude and appropriate language." why="Courtesy involves applying all the elements of good communication: patience, a positive attitude and appropriate language (handbook, p. 68).">
   The examiner asks: name the three elements of courtesy on the road.
 </ExaminerAsks>
@@ -75,4 +84,4 @@ confirm:
   <Option because="A flash of the lights is easy to misread, and it tells him to hurry.">Flashing your lights to say he should go faster</Option>
 </Choice>
 
-Let him win the race. You win the trip home. Next: the chapter's road test.
+When the white car cut in and braked, dropping back left about 4 m to spare; closing up to show him left about 1 m. Anger only chooses a smaller gap. Let him win the race, and you win the trip home. Next: the chapter's road test.

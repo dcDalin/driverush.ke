@@ -2,12 +2,16 @@
 objective: The chapter's road test, in questions of its own on signs, lights, lines, kerbs and crossings.
 minutes: 6
 sources:
+  - handbook: 2
+    pages: "8"
   - handbook: 3
     pages: "10-12"
   - handbook: 9
-    pages: "42"
+    pages: "41-42"
   - law: Traffic Signs Rules
     part: "r. 10"
+  - law: Traffic Signs Rules
+    part: "r. 11"
   - law: Traffic Signs Rules
     part: "r. 19"
 ---
@@ -23,6 +27,13 @@ sources:
   <Option correct because="Something is coming, so you stop and let it pass. Then you go when it is safe.">Stop, let the boda boda pass, then go when it is safe</Option>
   <Option because="GIVE WAY lets you roll on only when nothing is coming. The boda boda is coming.">Keep rolling slowly, as GIVE WAY never makes you stop</Option>
   <Option because="A boda boda on the main road goes first, and a rider hit by a car has nothing round him. Let it pass.">Pull out: a boda boda will swerve round a car</Option>
+</Choice>
+
+<Choice id="rt-gap-matatu" skills="safe-gap stop-sign" why="At a STOP sign, stop, look right, left and right again, and only proceed if the road is clear (handbook, p. 12). A vehicle close enough to make you hurry means it is not.">
+  You have stopped at a STOP sign and looked. A matatu is coming from your right and will reach the junction in a couple of seconds. Your left is clear. What do you do?
+  <Option correct>Let it pass, look right again, then go</Option>
+  <Option because="A gap you have to hurry into is not a clear road. If you stall or misjudge it, the matatu hits you side-on.">Pull out quickly, since you will be across before it arrives</Option>
+  <Option because="Nosing into its lane makes its driver brake hard for you, or hit you. Wait behind the line.">Edge forward into its lane, so its driver sees you and slows</Option>
 </Choice>
 
 <TrueFalse id="rt-give-way-clear" skills="give-way-sign" answer="true" because="At GIVE WAY you stop only if you need to. With nothing coming, you slow down, look, and go." why="A GIVE WAY sign asks you to slow down, stop only if you need to, and go when it is safe (handbook, p. 12).">
@@ -55,6 +66,13 @@ sources:
   <Option because="He may stop, or step back. Wait until he has reached the other side.">Go slowly round behind him</Option>
 </Choice>
 
+<Choice id="rt-blocked-green" skills="traffic-lights" why="GREEN means you may go on if the road is clear (handbook, p. 42). A junction you cannot leave is not clear.">
+  Your light is green, but the traffic ahead is stuck. If you go, you will stop in the middle of the junction. What do you do?
+  <Option correct>Wait behind the line until there is room on the other side</Option>
+  <Option because="Green means go if the road is clear. It is not: you would block the cross road when its light changes.">Go: green means go, and the queue will move before the lights change</Option>
+  <Option because="Over the line you are in the way of the cross traffic and of anyone crossing on foot. Wait behind it.">Creep over the line, ready to go the moment they move</Option>
+</Choice>
+
 <FillBlank id="rt-amber-where" skills="amber-light" why="AMBER means STOP at the line (handbook, p. 42).">
   When amber shows alone, you stop <Blank />.
   <Chip correct>at the stop line</Chip>
@@ -73,9 +91,23 @@ sources:
   When the traffic lights are not working, the biggest vehicle at the junction goes first.
 </TrueFalse>
 
+<Choice id="rt-dead-officer" skills="dead-lights" why="Give right of way when asked to by a police officer or traffic marshal (handbook, p. 8). Their hand signals are on p. 41.">
+  The lights are dead, and a police officer is in the junction directing traffic. She holds up her hand to you, but your road looks clear. What do you do?
+  <Option correct because="With an officer directing, you go on her signal.">Stop, and wait for her to wave you on</Option>
+  <Option because="While she directs the junction, you go on her signal, not when your road looks clear.">Go on, since your road is clear ahead</Option>
+  <Option because="That is the rule for dead lights with nobody directing. With an officer there, you wait for her signal, not for a gap.">Wait for a gap in the traffic, then go</Option>
+</Choice>
+
 <TrueFalse id="rt-keep-left" skills="keep-left" answer="false" because="Keep left unless overtaking, however empty the road. Traffic coming the other way can appear at any moment." why="All drivers need to obey the rules of the roads in Kenya: keep left unless overtaking (handbook, p. 10).">
   On an empty two-way road you may drive along the middle, as long as nothing is coming.
 </TrueFalse>
+
+<FillBlank id="rt-keep-left-fill" skills="keep-left" why="All drivers need to obey the rules of the roads in Kenya: keep left unless overtaking (handbook, p. 10).">
+  On a two-way road in Kenya, you keep <Blank /> unless you are overtaking.
+  <Chip correct>left</Chip>
+  <Chip because="We drive on the left in Kenya. The right is for overtaking, when the line and the road allow.">right</Chip>
+  <Chip because="The middle line divides the road. You drive on your own side of it.">to the middle</Chip>
+</FillBlank>
 
 <Choice id="rt-white-stay" skills="lane-lines" columns why="On a one-way traffic road, white lines divide the lanes. A continuous white line means no changing lanes and no overtaking (handbook, p. 10).">
   On a road where both lanes go your way, which line between them means you must stay in your lane?

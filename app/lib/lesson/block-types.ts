@@ -29,6 +29,19 @@ export type BlockType = {
 
 export const BLOCK_TYPES = {
   Read: { kind: "kit", scored: false, weight: 1 },
+  Teach: {
+    kind: "kit",
+    scored: false,
+    weight: 2,
+    parts: ["Key"],
+    required: ["title"],
+  },
+  WorkedExample: {
+    kind: "custom",
+    scored: false,
+    weight: 3,
+    parts: ["Step"],
+  },
   Reveal: { kind: "kit", scored: false, weight: 2, parts: ["Card"] },
   Choice: {
     kind: "kit",

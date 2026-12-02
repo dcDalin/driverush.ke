@@ -10,6 +10,7 @@
  */
 import * as React from "react";
 
+import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
 import { BlockActions } from "./block-actions";
@@ -20,6 +21,7 @@ import {
   LessonScopeContext,
   useLesson,
 } from "./lesson-runtime";
+import { Explanation, keepUnits } from "./why";
 
 export function LessonBlock({
   id,
@@ -50,6 +52,30 @@ export function LessonBlock({
 
   const info = lesson.blocks[index];
   const card = info?.type !== "Read";
+  // A question's own teaching, read off the block as written: its hint
+  // before an answer, its reason (`why`) after one. A road test holds both.
+  const own = React.Children.toArray(children)[0];
+  const props = (React.isValidElement(own) ? own.props : {}) as {
+    why?: unknown;
+    hint?: unknown;
+  };
+  const answered = Boolean(
+    lesson.saved?.blocks[key] ?? actions?.feedbacks[key],
+  );
+  const explain =
+    !lesson.test &&
+    answered &&
+    typeof props.why === "string" &&
+    info?.type !== "Teach"
+      ? props.why
+      : null;
+  const hint =
+    !lesson.test &&
+    !answered &&
+    status === "active" &&
+    typeof props.hint === "string"
+      ? props.hint
+      : null;
   // A verdict is showing on the block being played (right, wrong, or a
   // guess's "let's see"): its picture stays in sight while it plays out.
   const judged =
@@ -91,6 +117,7 @@ export function LessonBlock({
           <React.Suspense fallback={<div className="min-h-48" aria-busy />}>
             <div inert={status === "done"}>{children}</div>
           </React.Suspense>
+          {hint ? <Hint text={hint} /> : null}
           <BlockActions
             id={key}
             active={status === "active"}
@@ -98,8 +125,33 @@ export function LessonBlock({
             scored={info?.scored ?? false}
             result={lesson.saved?.blocks[key]}
           />
+          {explain ? <Explanation text={explain} /> : null}
         </div>
       </BlockContext>
     </section>
+  );
+}
+
+/** A nudge for the question being answered: hidden until asked for. */
+function Hint({ text }: { text: string }) {
+  const [open, setOpen] = React.useState(false);
+  if (!open) {
+    return (
+      <Button
+        type="button"
+        variant="quiet"
+        size="sm"
+        className="mt-3 -ml-2"
+        onClick={() => setOpen(true)}
+      >
+        Show a hint
+      </Button>
+    );
+  }
+  return (
+    <p className="dr-rise m-0 mt-3 rounded-soft border border-dashed border-ink/25 px-3.5 py-2.5 text-[15.5px] leading-snug text-ink">
+      <span className="font-bold">Hint: </span>
+      {keepUnits(text)}
+    </p>
   );
 }

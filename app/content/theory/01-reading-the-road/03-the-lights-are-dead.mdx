@@ -1,5 +1,6 @@
 ---
 objective: Know what to do at a junction whose traffic lights are not working.
+idea: With the lights dead nobody has a green. Stop at the junction, and go only once you know everyone else has stopped.
 minutes: 5
 sources:
   - handbook: 9
@@ -8,7 +9,7 @@ sources:
     pages: "8"
 confirm:
   - "The handbook's rule (p. 42, Traffic Signal Blackout) has two steps: stop at the intersection, then proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped. It gives no order for who goes first, so the lesson teaches none. Ask a school whether NTSA examiners expect one."
-  - "The officer question rests on p. 8 (give right of way when asked to by a police officer or traffic marshal) and the signals on p. 41. Whether an officer overrides a working light is lesson 2.5's to settle, not this one's."
+  - "The road test's officer question (rt-dead-officer) rests on p. 8 (give right of way when asked to by a police officer or traffic marshal) and the signals on p. 41. Whether an officer overrides a working light is lesson 2.5's to settle, not this one's."
 ---
 
 <DeadLights id="hook" predict>
@@ -17,17 +18,28 @@ confirm:
   <Option outcome="stop" because="Everyone stopped, saw who was there, and went one at a time. Let's see the rule behind that.">Everyone stops first</Option>
 </DeadLights>
 
-<Choice id="first-move" skills="dead-lights" why="If traffic signal lights are not working because of a power failure, stop at the intersection (handbook, p. 42).">
-  At a junction with dead lights, what is the first thing every driver should do?
-  <Option correct because="Stop first. Only then can you see who else is there.">Stop at the junction</Option>
-  <Option because="Flashing your lights claims nothing. With no lights working, nobody has a green, so everyone stops first.">Flash your headlights and go first</Option>
-  <Option because="That is how the junction jammed. With no lights, nobody has a green.">Get through before the others do</Option>
-</Choice>
+<Teach id="nobody-green" title="Nobody has a green">
+  <LightArt label="A dead light: no lamp lit" size="lg" />
+  When the lights die, nobody has the turn. Every driver coming up sees the same dark lights, and if you take them as yours, so may the matatu driver on your right. So the rule makes everyone do the same thing: **stop at the junction**, as at a STOP sign, however empty it looks.
 
-**The lights are not working?** Two steps.
+  Then **go only when you know the others have stopped**: every vehicle, bicycle and person on foot turning or coming towards the junction. Bicycles and people on foot are the easiest to miss, so look for them on purpose. No size, speed or horn gives anyone the right to go first.
+  <Key>Dead lights: stop at the junction, every time.</Key>
+  <Key>Go only once you know everyone else turning or coming has stopped.</Key>
+  <Key>Vehicles, bicycles and people on foot all count.</Key>
+</Teach>
 
-1. **Stop at the junction**, as you would at a STOP sign.
-2. **Go when you know the others have stopped**: every vehicle, bicycle and person on foot that is turning or coming towards the junction.
+<WorkedExample id="watch-dead" title="A power cut at a busy junction">
+  <Step>The lights ahead are dark. Nobody has a green, me included, and every driver coming here sees the same dark lights.</Step>
+  <Step>So I stop at the junction, though my side looks clear.</Step>
+  <Step>I look at everyone turning or coming: a matatu slowing on my right, a cyclist rolling in from the left, a woman crossing ahead.</Step>
+  <Step>The matatu stops, the cyclist stops, the woman reaches the pavement. Now I know they have all stopped, so I go.</Step>
+</WorkedExample>
+
+<DeadLights id="looks-empty" skills="dead-lights" quiet hint="Think about the other drivers: they see the same dark lights you do." why="If the traffic lights are not working, stop at the intersection, however clear it looks (handbook, p. 42).">
+  You reach a junction whose lights are dead. It looks empty, and you are late. What do you do?
+  <Option outcome="through" because="The matatu was closer than it looked, and its driver thought the same as you. Stop first, every time.">Drive through: nothing is coming</Option>
+  <Option outcome="stop" correct because="You stopped, the matatu you had not seen stopped too, and then you went.">Stop anyway, look, then go</Option>
+</DeadLights>
 
 <Order id="steps" skills="dead-lights" why="Stop at the intersection, and proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped (handbook, p. 42).">
   The lights are dead as you reach the junction. Put what you do in order.
@@ -50,33 +62,6 @@ confirm:
   <Item bin="Go" because="The others have stopped and she is safely across: now you may go.">The others have stopped, and the woman has reached the pavement</Item>
 </Sort>
 
-<DeadLights id="looks-empty" skills="dead-lights" quiet why="If the traffic lights are not working, stop at the intersection, however clear it looks (handbook, p. 42).">
-  You reach a junction whose lights are dead. It looks empty, and you are late. What do you do?
-  <Option outcome="through" because="The matatu was closer than it looked, and its driver thought the same as you. Stop first, every time.">Drive through: nothing is coming</Option>
-  <Option outcome="stop" correct because="You stopped, the matatu you had not seen stopped too, and then you went.">Stop anyway, look, then go</Option>
-</DeadLights>
-
-<Choice id="officer" skills="dead-lights" why="Give right of way when asked to by a police officer or traffic marshal (handbook, p. 8). Their hand signals are on p. 41.">
-  The lights are dead, and a police officer is in the junction directing traffic. She holds up her hand to you, but your road looks clear. What do you do?
-  <Option correct because="With an officer directing, you go on her signal.">Stop, and wait for her to wave you on</Option>
-  <Option because="While she directs the junction, you go on her signal, not when your road looks clear.">Go on, since your road is clear ahead</Option>
-  <Option because="That is the rule for dead lights with nobody directing. With an officer there, you wait for her signal, not for a gap.">Wait for a gap in the traffic, then go</Option>
-</Choice>
-
-<Choice id="mix-amber" skills="amber-light" why="AMBER means stop at the stop line (handbook, p. 42).">
-  Your light turns amber while the stop line is still 60 m away. What do you do?
-  <Option correct>Brake, and stop at the line</Option>
-  <Option because="Amber is not a signal to hurry. With room to stop, you stop.">Speed up to get through before red</Option>
-  <Option because="Amber is not a weaker green. It means stop at the line.">Carry on at the same speed</Option>
-</Choice>
-
-<FillBlank id="mix-stop" skills="stop-sign" why="At a STOP sign, vehicles are required to stop, look right, left and right again, and only proceed if the road is clear (handbook, p. 12).">
-  At a STOP sign you stop <Blank />.
-  <Chip correct>every time</Chip>
-  <Chip because="That is GIVE WAY. STOP means the wheels stop, even on an empty road.">only if something is coming</Chip>
-  <Chip because="STOP means stop whether or not the police are watching.">only when police are there</Chip>
-</FillBlank>
-
 <Choice id="test-blackout" skills="dead-lights" why="If traffic signal lights are not working because of an electrical power failure: stop at the intersection, and proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped (handbook, p. 42).">
   Traffic signal lights are not working because of a power failure. A driver should:
   <Option correct>Stop, and proceed when other vehicles, bicycles and pedestrians have stopped</Option>
@@ -85,6 +70,6 @@ confirm:
   <Option because="You do not need an officer. Stop, and go when you know the others have stopped.">Wait at the junction until a police officer comes to direct it</Option>
 </Choice>
 
-Dead lights: stop, look, and go only when everyone else has stopped. Nobody has a green.
+Dead lights give nobody a green. That is why, at the start, everyone who went jammed the junction, and everyone who stopped got through: stop, look for every vehicle, bicycle and person on foot, and go once you know they have stopped.
 
-Coming up in this chapter: a slow lorry, a line down the middle, and whether you may pass.
+Next: a slow lorry, a line down the middle, and whether you may pass.

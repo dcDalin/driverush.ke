@@ -1,5 +1,6 @@
 ---
 objective: Drive smoothly and slower in rain, know why the first minutes are the worst, and what to do when the car aquaplanes.
+idea: Water steals the tyres' grip, so in rain every stop needs more road. Slow down, leave a bigger gap, and do everything gently.
 minutes: 5
 sources:
   - handbook: 10
@@ -17,18 +18,40 @@ sources:
   <Option because="Close: you stopped 75 cm short. A little faster, or a moment later on the brake, and you would have hit it.">You run into the back of the matatu</Option>
 </PredictScene>
 
-<Choice id="first-minutes" predict>
-  It hasn't rained on Thika Road for three weeks. Now a heavy downpour starts. When do you think the road is at its most slippery?
-  <Option because="Right: three dry weeks of oil and dirt rise to the top first. The rain takes a while to wash them away.">In the first few minutes</Option>
-  <Option because="By then the rain has washed much of the oil away. The first minutes are the worst.">After an hour, when the road is wettest</Option>
-  <Option because="It changes: the oil and dirt rise first, then wash off. The first minutes are the worst.">It is the same the whole time it rains</Option>
-</Choice>
+<Teach id="water-and-grip" title="Water steals grip">
+  <SignArt slug="slippery-road" size="stimulus" />
+  A tyre grips through its tread pressing on the road. On a wet road there is water between the two, so the tyre grips less, and every stop needs more road. The first 10 minutes of rain are the worst: oil and dust left by the dry days float up before the rain washes them away.
 
-**In rain** the tyres grip less, so every stop needs more road. The first 10 minutes of a downpour are the worst: oil and dirt rise before they wash away. Slow down, leave a bigger gap, and steer, brake and accelerate smoothly (handbook, pp. 53 to 54).
+  Go fast through standing water and the tread can't push the water aside quickly enough. The tyres ride up on it, like a boat: that is **aquaplaning**. The steering goes light, and steering and brakes do nothing until the tyres touch the road again.
+  <Key>In rain, slow down and leave at least four seconds behind the car in front.</Key>
+  <Key>Steer, brake and accelerate smoothly: sudden moves break the grip.</Key>
+  <Key>Aquaplaning? Ease off the accelerator and brakes until the tyres grip.</Key>
+</Teach>
+
+<WorkedExample id="watch-rain" title="Rain on Thika Road">
+  <Step>Rain has just started after a dry week. The road is at its most slippery now, so I ease off before I need to.</Step>
+  <Step>I let the matatu ahead pull away until I count four seconds behind it, from a lamp post it passes to the moment I reach it.</Step>
+  <Step>Brown water covers my lane ahead, and I can't see its bottom. I slow down before it and go through gently.</Step>
+  <Step>The steering goes light in the deepest part. I hold the wheel straight, ease off both pedals, and wait for the tyres to find the road.</Step>
+</WorkedExample>
+
+<Choice id="what-is" hint="Think about what the tyres are touching." skills="aquaplaning" why="When the tyre tread cannot channel away enough water, the tyres lose contact with the road and the vehicle floats on a wedge of water (handbook, p. 50).">
+  Fast through standing water, the steering suddenly feels light, as if the car is floating. What is happening?
+  <Option correct because="The tread cannot clear the water fast enough, so the tyres ride up on it.">The tyres are riding on the water</Option>
+  <Option because="Wet brakes are a puddle's other risk; they do not make the steering light. The tyres are on the water.">Water has got into the brakes and they no longer work</Option>
+  <Option because="A drowned engine stalls; it does not make the steering light. The tyres have lost the road.">The engine has sucked in water through its air intake</Option>
+</Choice>
 
 <FollowingGapLab id="rain-gap" skills="four-second-rule gap-in-rain-and-fog" mode="challenge" surface="wet" why="In rain or fog keep at least four seconds behind the vehicle in front (handbook, p. 43). Wet roads make the braking distance longer (p. 44).">
   It's raining on Thika Road and you're behind a lorry. Pick your gap.
 </FollowingGapLab>
+
+<Choice id="floating" skills="aquaplaning" why="If it happens, ease off the accelerator and brakes until your speed drops enough for the tyres to make contact with the road again (handbook, p. 50).">
+  On a flooded stretch of Waiyaki Way, the car is aquaplaning. What do you do?
+  <Option correct because="Less speed lets the tyres come back down onto the road.">Ease off the accelerator and brakes until they grip</Option>
+  <Option because="The tyres are on the water, not the road, so braking only locks them. Ease off the brakes too.">Brake firmly to stop before the water gets any deeper</Option>
+  <Option because="Too much speed on water is what lifted the tyres. More speed keeps them up.">Accelerate gently so the car pushes on through the water</Option>
+</Choice>
 
 <Choice id="puddles" skills="rain" multiple why="Stay out of puddles: a puddle can hide a pothole that damages the car or flattens a tyre, the spray can splash pedestrians, the water can drown the engine and stall it, and it can make your brakes less effective (handbook, p. 53).">
   A wide brown puddle covers your lane on Jogoo Road. Why go round it, or through it slowly? Pick every reason.
@@ -37,29 +60,6 @@ sources:
   <Option correct because="Splashed water can reach the engine's air intake and stall it.">The water can drown the engine</Option>
   <Option because="Mud washed off the tyres does not help: on wet tar the tyres grip less, not more.">The water cleans the tyres, so they grip better after it</Option>
   <Option because="Speed throws up more water, not less: the spray can reach the engine and soak people walking by.">Going through fast keeps the water out of the engine</Option>
-</Choice>
-
-<Choice id="mix-spray" skills="pedestrians rain" why="The spray of water from a puddle could splash nearby pedestrians (handbook, p. 53). Pedestrians face great risk when vehicles are driven at high speeds (handbook, p. 42).">
-  Rain in Kisumu. A woman with a basket walks at the edge of the road, right beside a long puddle in your lane. What do you do?
-  <Option correct because="Slow, the wave is small. And she may step out into the road to dodge the water.">Slow right down as you pass her</Option>
-  <Option because="She may not hear it in the rain, and a hoot can make her jump the wrong way. Slow down.">Hoot so she moves away from the puddle</Option>
-  <Option because="Fast, you throw a wave over her, and she may step out into your path to avoid it.">Keep your speed, to get past her quickly</Option>
-</Choice>
-
-<Choice id="what-is" skills="aquaplaning" why="When the tyre tread cannot channel away enough water, the tyres lose contact with the road and the vehicle floats on a wedge of water (handbook, p. 50).">
-  Fast through standing water, the steering suddenly feels light, as if the car is floating. What is happening?
-  <Option correct because="The tread cannot clear the water fast enough, so the tyres ride up on it.">The tyres are riding on the water</Option>
-  <Option because="Wet brakes are a puddle's other risk; they do not make the steering light. The tyres are on the water.">Water has got into the brakes and they no longer work</Option>
-  <Option because="A drowned engine stalls; it does not make the steering light. The tyres have lost the road.">The engine has sucked in water through its air intake</Option>
-</Choice>
-
-**Aquaplaning**: the tyres ride up on water and lose the road. Steering and brakes do nothing until they touch down again, so ease off the accelerator and brakes and let the speed fall (handbook, p. 50).
-
-<Choice id="floating" skills="aquaplaning" why="If it happens, ease off the accelerator and brakes until your speed drops enough for the tyres to make contact with the road again (handbook, p. 50).">
-  On a flooded stretch of Waiyaki Way, the car is aquaplaning. What do you do?
-  <Option correct because="Less speed lets the tyres come back down onto the road.">Ease off the accelerator and brakes until they grip</Option>
-  <Option because="The tyres are on the water, not the road, so braking only locks them. Ease off the brakes too.">Brake firmly to stop before the water gets any deeper</Option>
-  <Option because="Too much speed on water is what lifted the tyres. More speed keeps them up.">Accelerate gently so the car pushes on through the water</Option>
 </Choice>
 
 <Sort id="prevent" skills="aquaplaning rain" bins={["Helps prevent it", "Doesn't help"]} why="Aquaplaning can be avoided by reducing speed in wet conditions; the correct tyre pressure and tread depth help the tyres keep their grip. Leave more space in the rain (handbook, pp. 50, 53).">
@@ -71,23 +71,8 @@ sources:
   <Item bin="Doesn't help" because="Lights help you see and be seen. They do nothing for grip.">Driving with full beam on</Item>
 </Sort>
 
-<Choice id="misted" skills="rain" why="When the glass gets foggy, open a window slightly and turn the defroster fan to a higher speed. Use your air conditioner to reduce humidity (handbook, p. 54).">
-  In heavy rain, the inside of your windscreen mists up. What clears it?
-  <Option correct because="Moving, drier air takes the damp off the glass.">A window open a little, fan up, air conditioner on</Option>
-  <Option because="The wipers clear the outside of the glass. The mist is on the inside.">The wipers on fast</Option>
-  <Option because="A wipe smears the mist and takes a hand off the wheel. Clear it with air.">A cloth, as you drive</Option>
-</Choice>
-
 <TrueFalse id="smooth" skills="rain" answer="true" because="Smooth steering, braking and accelerating keep the tyres gripping. Sudden moves break the grip." why="Smooth steering, braking and accelerating reduce your chances of skidding (handbook, p. 53).">
   In the rain, sudden steering, braking or accelerating makes a skid more likely.
 </TrueFalse>
 
-<Choice id="test-aquaplane-risk" skills="aquaplaning" why="When the tread cannot channel away enough water, the tyres lose contact with the road. Driving too fast on a wet road causes it; correct pressure and good tread help prevent it (handbook, p. 50).">
-  Aquaplaning is most likely when you drive:
-  <Option correct>Fast through standing water on worn tyres</Option>
-  <Option because="Slow on good tread, the tyres clear the water and keep their grip.">Slowly through a puddle on new tyres</Option>
-  <Option because="Without water on the road, there is nothing for the tyres to ride on.">Fast on a dry road on worn tyres</Option>
-  <Option because="Night does not lift the tyres. Water and speed do.">At night on a dry road</Option>
-</Choice>
-
-The matatu stopped 75 cm away because the road was wet, not because you were slow. Next: fog and dust, and lights that lose 90% of their light.
+The matatu stopped 75 cm away because the wet road needed more room to stop, not because you were slow to brake. In rain, water steals grip: slow down, leave four seconds, and do everything gently. Next: fog and dust, and lights that lose 90% of their light.

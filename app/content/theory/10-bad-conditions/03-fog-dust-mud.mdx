@@ -1,5 +1,6 @@
 ---
 objective: Use low beam or fog lights in fog, keep your lights clean of mud and dust, and know when to get off the road and wait.
+idea: "What you can't see, you can't judge: in fog and dust use low lights, slow down, keep back, and get off the road if it worsens."
 minutes: 5
 sources:
   - handbook: 10
@@ -19,9 +20,23 @@ sources:
   <Option because="It changed a lot, for the worse: the droplets threw the light back into your eyes.">Nothing changes: fog is fog</Option>
 </Choice>
 
-**In fog**: slow down, use low beam or fog lights (full beam bounces back off the droplets), and don't overtake, change lanes or cross traffic: what you can't see can't be judged. Fog thickening fast? Pull off somewhere safe and wait (handbook, pp. 52 to 53).
+<Teach id="cant-see-cant-judge" title="What you can't see, you can't judge">
+  Fog is a cloud of tiny drops of water. Full beam lights up the drops, not the road, and throws a white wall back at you. Low beam and fog lights sit lower and reach under it. In fog everything shows late, so give yourself time: slow down gradually, keep at least four seconds behind, and don't overtake, change lanes or turn across traffic. A gap you can't see, you can't judge.
 
-<Sort id="fog-do" skills="fog gap-in-rain-and-fog" bins={["Do it", "Don't"]} why="In fog: slow down gradually, keep at least four seconds behind, avoid overtaking, changing lanes and crossing traffic, and if visibility is falling fast, move off the road into a safe parking area and wait (handbook, pp. 43, 52 to 53).">
+  Dust and mud do the same from outside the glass: a dirty headlight can lose 90% of its light. And if you can no longer see the edges of the road, the road is no place to be.
+  <Key>Low beam or fog lights, slow, and four seconds behind.</Key>
+  <Key>No overtaking, lane changes or turns across traffic.</Key>
+  <Key>Can't see the road's edges? Get off the road and wait.</Key>
+</Teach>
+
+<WorkedExample id="watch-fog" title="Fog over the Kinangop">
+  <Step>Fog ahead. I dip to low beam and turn on my fog lights: full beam would only light up the fog.</Step>
+  <Step>I slow down gradually, so the driver behind me isn't caught out, and drop back to four seconds behind the lorry.</Step>
+  <Step>My turning is on the right, across the other lane. I can't see what is coming, so I drive on to a place I can turn safely.</Step>
+  <Step>The fog thickens until I lose the edges of the road. I pull right off it, headlights off and hazards on, put the triangles out behind and in front, and wait.</Step>
+</WorkedExample>
+
+<Sort id="fog-do" hint="Ask of each one: does it need you to see far ahead?" skills="fog gap-in-rain-and-fog" bins={["Do it", "Don't"]} why="In fog: slow down gradually, keep at least four seconds behind, avoid overtaking, changing lanes and crossing traffic, and if visibility is falling fast, move off the road into a safe parking area and wait (handbook, pp. 43, 52 to 53).">
   You're driving in fog. Do it, or don't? Sort each one.
   <Item bin="Do it" because="A gradual slow-down keeps the driver behind you from running into you.">Slow down gradually</Item>
   <Item bin="Don't" because="Changing lanes means moving into a space you can't fully see.">Change lanes to pass a queue</Item>
@@ -30,30 +45,13 @@ sources:
   <Item bin="Do it" because="If you can see less and less, the safe place is off the road.">Pull into a safe parking area if the fog thickens fast</Item>
 </Sort>
 
-<Choice id="mix-overtake" skills="overtaking fog" why="Avoid overtaking in fog (handbook, p. 52). No overtaking where you cannot see far enough ahead to do it safely (Traffic Rules, r. 73(5)).">
-  Thick fog near Limuru, and a slow lorry ahead. The centre line is broken. May you overtake?
-  <Option because="A broken line allows it only when you can see the road is clear. In fog you cannot.">Yes: the broken line allows it</Option>
-  <Option correct because="You can't see far enough ahead to know the other lane is clear.">No: you can't see that the road is clear</Option>
-  <Option because="Hooting does not show you what is coming. You still can't see far enough ahead.">Yes, if you hoot first to warn anyone coming</Option>
+<Choice id="test-fog" skills="fog" why="In fog, slow down gradually, use low beam or fog lights, and avoid overtaking, changing lanes and crossing traffic (handbook, p. 52).">
+  When driving in fog you should:
+  <Option correct>Slow down, use low beam, and not overtake</Option>
+  <Option because="Full beam bounces off the droplets back at you, and close behind a car you can't stop.">Use full beam, and stay close behind the car in front</Option>
+  <Option because="Hazard lights are for a stopped car. Moving, they hide your indicators.">Keep your speed, with your hazard lights flashing</Option>
+  <Option because="Sidelights are not enough for others to see you, or for you to see the road.">Use only your sidelights, so you do not dazzle anyone</Option>
 </Choice>
-
-<FillBlank id="ninety" skills="dust" why="Mud and dust on your headlights can reduce the light by 90 percent. Stop periodically during long trips and clean your headlights (handbook, p. 54).">
-  Mud and dust on your headlights can cut their light by as much as <Blank />.
-  <Chip correct>90%</Chip>
-  <Chip because="Far more: a film of dust can block nearly all of it, as much as 90%.">10%</Chip>
-  <Chip because="More than half: as much as 90%.">50%</Chip>
-</FillBlank>
-
-<Choice id="murram" skills="dust" why="Mud and dust can reduce the light by 90 percent. Stop periodically during long trips and clean your headlights (handbook, p. 54).">
-  A long night drive to Narok, much of it on dusty murram. Your lights seem weaker every hour. What do you do?
-  <Option correct because="Clean glass gives back the light the dust took.">Stop now and then, and clean them</Option>
-  <Option because="Weak lights mean you see less road. Slowing helps, but the glass still needs cleaning.">Drive faster, to get off the murram sooner</Option>
-  <Option because="Full beam dazzles oncoming drivers, and it does not shine through the dirt either. Clean the lights.">Use full beam all the way to make up for it</Option>
-</Choice>
-
-<TrueFalse id="day-low" skills="see-and-be-seen dust" answer="true" because="A grey car on a grey, overcast day can be hard to pick out. Low beam makes it stand out to everyone ahead." why="If your vehicle has no daytime running lights, drive with your low-beam headlights on at all times, especially on dark or overcast days (handbook, p. 54). Make sure other road users can see you (handbook, p. 14).">
-  On a dark, overcast day, a car with no daytime running lights is easier for others to see with its low beam on.
-</TrueFalse>
 
 <Order id="cant-see" skills="fog rain" why="When you can't see the edges of the road, get off it: pull off as far as you can, turn the headlights off and the hazard lights on, and put out the reflector triangles behind and in front (handbook, p. 56).">
   The rain is so heavy you can no longer see the edges of the road. Put what you do in order.
@@ -67,12 +65,18 @@ sources:
   In thick fog, stopping on the edge of the tarmac is safe, as long as your hazard lights are on.
 </TrueFalse>
 
-<Choice id="test-fog" skills="fog" why="In fog, slow down gradually, use low beam or fog lights, and avoid overtaking, changing lanes and crossing traffic (handbook, p. 52).">
-  When driving in fog you should:
-  <Option correct>Slow down, use low beam, and not overtake</Option>
-  <Option because="Full beam bounces off the droplets back at you, and close behind a car you can't stop.">Use full beam, and stay close behind the car in front</Option>
-  <Option because="Hazard lights are for a stopped car. Moving, they hide your indicators.">Keep your speed, with your hazard lights flashing</Option>
-  <Option because="Sidelights are not enough for others to see you, or for you to see the road.">Use only your sidelights, so you do not dazzle anyone</Option>
+<Choice id="murram" skills="dust" why="Mud and dust can reduce the light by 90 percent. Stop periodically during long trips and clean your headlights (handbook, p. 54).">
+  A long night drive to Narok, much of it on dusty murram. Your lights seem weaker every hour. What do you do?
+  <Option correct because="Clean glass gives back the light the dust took.">Stop now and then, and clean them</Option>
+  <Option because="Weak lights mean you see less road. Slowing helps, but the glass still needs cleaning.">Drive faster, to get off the murram sooner</Option>
+  <Option because="Full beam dazzles oncoming drivers, and it does not shine through the dirt either. Clean the lights.">Use full beam all the way to make up for it</Option>
 </Choice>
 
-In fog, low and slow; on murram, clean lights. Next: when the car stops going where you steer it.
+<FillBlank id="ninety" skills="dust" why="Mud and dust on your headlights can reduce the light by 90 percent. Stop periodically during long trips and clean your headlights (handbook, p. 54).">
+  Mud and dust on your headlights can cut their light by as much as <Blank />.
+  <Chip correct>90%</Chip>
+  <Chip because="Far more: a film of dust can block nearly all of it, as much as 90%.">10%</Chip>
+  <Chip because="More than half: as much as 90%.">50%</Chip>
+</FillBlank>
+
+Full beam turned the fog into a white wall because it lit the drops, not the road. In fog and dust, what you can't see you can't judge: low lights, slow, a long gap, and off the road when it gets worse. Next: when the car stops going where you steer it.

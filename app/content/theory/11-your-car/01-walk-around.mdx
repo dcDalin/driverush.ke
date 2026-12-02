@@ -1,5 +1,6 @@
 ---
 objective: Walk round the car before a trip and name the checks you make outside it.
+idea: Walk round the car before every trip, because a fault found in the compound costs minutes and one found on the road can cost a crash.
 minutes: 5
 sources:
   - handbook: 6
@@ -23,19 +24,24 @@ confirm:
   <Option because="Your own brakes were fine: you stopped short of the zebra. The danger was behind you, from lights nobody had checked.">You can't stop in time for the woman</Option>
 </PredictScene>
 
-<Reveal id="round-the-car">
-  The walk-around, outside the car. Turn each one over.
-  <Card title="Tyres">Tread, pressure, no stones stuck in the tread, wheels fastened, a good spare.</Card>
-  <Card title="Lights and reflectors">Headlights, indicators and hazard lights work. Ask someone to watch the brake and reverse lights.</Card>
-  <Card title="Mirrors, wipers, windows">Mirrors there and clean; wipers work on every setting, with washer fluid; windows open and shut.</Card>
-  <Card title="Body and cleanliness">No new damage; the windscreen, windows and mirrors clean.</Card>
-  <Card title="Belts and emergency kit">Belts click and hold; the triangle, fire extinguisher, first aid kit, tools and spare are there.</Card>
-  <Card title="Paperwork">A licence for this car; the car roadworthy, registered and insured.</Card>
-</Reveal>
+<Teach id="find-it-first" title="Find it in the compound, not on the road">
+  From the driver's seat you cannot see your own tyres, your brake lights or the spare in the boot. A fault there stays hidden until the road finds it: a worn tyre in the first shower, a dead brake light when you stop in front of a matatu. A walk round the car shows what the seat hides, while a fix still costs minutes.
 
-**Self-inspection** is checking the car before a trip, so a fault shows up in your compound and not on the road, and again at the end, so repairs can be planned. It has two parts: the **outside** (exterior) and the **inside** (interior) (handbook, p. 28).
+  Walk round before every trip, and again at the end, so the repairs it needs are planned before the next one. Go round in the same order each time, and nothing gets missed.
+  <Key>Tyres: tread, pressure, no stones in the tread, wheels fastened, a good spare.</Key>
+  <Key>Lights you can't see from the seat: ask someone to watch the brake and reverse lights.</Key>
+  <Key>Mirrors, wipers, windows, body and belts; then the emergency kit and the paperwork.</Key>
+</Teach>
 
-<Sort id="drive-or-fix" skills="exterior-checks" bins={["Ready to go", "Sort it out first"]} why="Check tread condition and pressure, remove stones from the tread, make sure the lights and wipers work and there is a good spare (handbook, pp. 28 to 29).">
+<WorkedExample id="walk-round" title="A walk round the Probox">
+  Before a trip to Machakos, a careful driver goes round the car once, in order.
+  <Step>I start at the front. The tyres have good tread, no stones in it, and look evenly pumped. The wheel nuts are tight.</Step>
+  <Step>Down the side: the mirror is clean, the window winds up and down, no new dent. I try the wipers on every setting, and the washer.</Step>
+  <Step>At the back I can't see my own lights from the seat, so my cousin watches while I press the brake and select reverse. Red, then white: both work.</Step>
+  <Step>In the boot: a good spare, the triangle, the fire extinguisher and the first aid kit. The insurance is in the glovebox. Now I get in.</Step>
+</WorkedExample>
+
+<Sort id="drive-or-fix" hint="Ask of each one: would it still be fine in the first shower, or the first puncture?" skills="exterior-checks" bins={["Ready to go", "Sort it out first"]} why="Check tread condition and pressure, remove stones from the tread, make sure the lights and wipers work and there is a good spare (handbook, pp. 28 to 29).">
   You walk round the car. Ready to go, or sort it out first?
   <Item bin="Sort it out first" because="Worn tread grips less, so you need more road to brake and to turn. Replace ageing tyres.">The front tyres are worn smooth</Item>
   <Item bin="Sort it out first" because="A stone wedged in the tread can work into the tyre later. Take it out.">A stone is wedged in the tread</Item>
@@ -74,27 +80,6 @@ confirm:
   <Item bin="Paperwork" because="The car must be insured before it goes on the road.">Insurance</Item>
 </Sort>
 
-<Choice id="mix-brake-lights" skills="vehicle-lights exterior-checks" why="Red lights coming on at the back of a vehicle mean the driver is applying the brakes (handbook, p. 40). Check that the lights work before you drive (handbook, p. 29).">
-  On the walk-around, a friend presses the brake pedal while you watch the back. Why does the driver behind you need those red lights?
-  <Option correct because="Red at the back says you are slowing, the moment you brake.">They say you are slowing, before the gap shrinks</Option>
-  <Option because="That is the reverse lights, which are white. Brake lights are red, and say you are braking.">They light up the road behind you when you reverse at night</Option>
-  <Option because="Side and tail lights show your car at night. Brake lights come on only when you brake.">They show other drivers how wide your car is</Option>
-</Choice>
-
-<Choice id="mix-worn" skills="braking-distance exterior-checks" why="Worn tyres increase braking distance (handbook, p. 44). Tyres in good condition let the driver brake properly (handbook, p. 28).">
-  Your front tyres are worn smooth. On the road to Machakos, a boy runs out after a goat. Compared with good tyres, your stop takes:
-  <Option correct because="Worn tyres grip less, so the brakes need more road, and the boy may be inside it.">More road, so you may not stop in time</Option>
-  <Option because="The brakes slow the wheels, but only the tyres' grip on the road stops the car. Less grip, more road.">The same road: the brakes do the stopping, not the tyres</Option>
-  <Option because="Smooth rubber grips less, not more, especially on a damp or dusty road.">Less road, because smooth tyres touch more of the road</Option>
-</Choice>
-
-<Choice id="mix-seat" skills="cockpit-drill" why="Once you are certain the vehicle is safe, adjust your seat, then the mirrors (handbook, p. 33).">
-  The walk-around is done and you get in. What comes next?
-  <Option correct because="Seat first, then the mirrors for where you now sit.">Adjust the seat</Option>
-  <Option because="Start the engine once you are set up, not before.">Start the engine</Option>
-  <Option because="Mirrors set before the seat are wrong as soon as the seat moves.">Adjust the mirrors</Option>
-</Choice>
-
 <Choice id="test-exterior" skills="exterior-checks" why="The exterior inspection covers tyres, reflectors and lights, mirrors, windshield wipers, windows, the body, cleanliness, safety belts, emergency equipment and paperwork. Oil, brakes and gears are interior checks (handbook, pp. 28, 30).">
   Which of these is part of the exterior inspection of a vehicle?
   <Option correct>The safety belts</Option>
@@ -103,4 +88,4 @@ confirm:
   <Option because="Selecting every gear is done from the seat: an inside check.">The gears</Option>
 </Choice>
 
-Walk round before you drive, and again when you get back. Next: the checks from the seat, and under the bonnet.
+The matatu stopped a hand's width from your bumper because your brake lights were dead, and nobody can see their own brake lights from the seat. A walk-around, with someone watching the back, finds that in the compound. Walk round before every trip, and again when you get back. Next: the checks from the seat.

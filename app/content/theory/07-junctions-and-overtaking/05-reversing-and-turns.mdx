@@ -1,5 +1,6 @@
 ---
-objective: Reverse slowly and only as far as you need, steer the back where you want it, and know a U-turn from a J-turn and when each is allowed.
+objective: Reverse slowly and only as far as you need, steer the back where you want it, and turn round only where you can see well both ways.
+idea: In reverse, the back of the car goes the way you turn the wheel. Go slowly, look round, and only as far as you need.
 minutes: 5
 sources:
   - handbook: 8
@@ -8,10 +9,6 @@ sources:
     pages: "14"
   - law: Traffic Rules
     part: "r. 79"
-  - law: Traffic Signs Rules
-    part: "Sch. P22"
-  - handbook: 3
-    pages: "12"
 ---
 
 <Choice id="hook" predict>
@@ -21,58 +18,28 @@ sources:
   <Option because="You turned across the road on the bend. A matatu came round it before either of you could see the other.">Turn round right here, on the bend</Option>
 </Choice>
 
-<Choice id="rear-left" skills="reversing" why="To steer the car in reverse, turn the wheel in the direction you want the rear of the car to go: right turns the back to the right, left turns it to the left (handbook, p. 37).">
+<Teach id="back-follows-wheel" title="The back goes the way you turn">
+  In reverse, the front wheels still steer, but they now trail behind. Turn the wheel right and the front swings left, so the back of the car swings right. So: **turn the wheel the way you want the back of the car to go**. The front always swings the other way.
+
+  Reversing is also when you see least: the mirrors miss parts of the road behind you, and a child can stand below the back window. So reverse slowly, turn your head to look past the head restraint, and go back only as far as you need. To go the other way, drive on and turn round where you can see well both ways.
+  <Key>In reverse, the back goes the way you turn the wheel.</Key>
+  <Key>Slowly, looking round as well as in the mirrors.</Key>
+  <Key>Only as far as you need. Turn round where you can see both ways.</Key>
+</Teach>
+
+<WorkedExample id="watch-reverse" title="Backing into a space">
+  Backing into a parking space on the left, outside a row of shops, with people walking past.
+  <Step>Before I move, I look all round: the mirrors, and over both shoulders.</Step>
+  <Step>I want the back of the car to go left, into the space, so I turn the wheel to the left.</Step>
+  <Step>I go back slowly, my head turned to see past the head restraint, ready to stop if anyone steps behind.</Step>
+  <Step>As the back goes left, the front swings out to the right, so I check that side too, then straighten up once the car is in line.</Step>
+</WorkedExample>
+
+<Choice id="rear-left" hint="In reverse, think about where you want the back of the car to end up." skills="reversing" why="To steer the car in reverse, turn the wheel in the direction you want the rear of the car to go: right turns the back to the right, left turns it to the left (handbook, p. 37).">
   You are reversing and want the back of the car to go left. Which way do you turn the wheel?
   <Option correct because="In reverse, the back follows the wheel: turn left, the back goes left.">To the left</Option>
   <Option because="It feels backwards, but it is not: in reverse the back of the car goes the way you turn.">To the right</Option>
   <Option because="Straight keeps the back going straight.">Keep it straight</Option>
-</Choice>
-
-Reverse **slowly**, using the mirrors and turning your head to see past the head restraint. Turn the wheel **the way you want the back to go**, and never reverse further than you need (handbook, p. 37; Traffic Rules, r. 79).
-
-<TrueFalse id="head-turn" skills="reversing" answer="true" because="The mirrors miss parts of the road behind you. Turning your head lets you see past the head restraint." why="When reversing, use your mirrors to see what is behind you, and you may turn your head to see beyond the head restraint. Always reverse slowly, to keep control of the steering (handbook, p. 37).">
-  When reversing, you use the mirrors and also turn your head to see past the head restraint.
-</TrueFalse>
-
-<Sort id="j-or-u" skills="u-turn" bins={["U-turn", "J-turn"]} why="A U-turn: a car driving forwards turns 180° and goes the opposite way; check no sign forbids it and that you can see well both ways. A J-turn: a car reversing turns 180° and drives on forwards in the same direction of travel; only for confident, experienced drivers (handbook, p. 36).">
-  Which turn is it? Sort each one.
-  <Item bin="U-turn" because="Forwards all the way round, then off the other way: a U-turn.">Driving forwards, you turn round and go back the way you came</Item>
-  <Item bin="J-turn" because="Starting in reverse and swinging round to face forwards is a J-turn.">Reversing, you swing round and drive off forwards</Item>
-  <Item bin="J-turn" because="Swinging a reversing car round takes practice on many road surfaces: it is for confident, experienced drivers.">For confident, experienced drivers only</Item>
-  <Item bin="U-turn" because="Before a U-turn, check that no sign forbids it.">First check that no sign forbids it</Item>
-</Sort>
-
-<Choice id="no-u" skills="u-turn" why="This sign means about turn (U-turn) prohibited to all vehicles (Traffic Signs Rules, Sch., P22). Before a U-turn, check there is no sign saying you should not (handbook, p. 36).">
-  <SignArt slug="no-u-turn" label="No U-turn sign" size="stimulus" />
-  What may you not do past this sign?
-  <Option correct because="It forbids turning round, for every vehicle.">Turn round and go back</Option>
-  <Option because="It is about turning round, not turning right. The no right turn sign has a bent arrow pointing right.">Turn right into a side road</Option>
-  <Option because="It is about turning round, not overtaking. The no overtaking sign shows two cars.">Overtake the car in front of you</Option>
-</Choice>
-
-<Choice id="where-u" skills="u-turn" why="To make a U-turn safely, you must be able to see well both ways, and no sign may forbid it (handbook, p. 36).">
-  Where is a U-turn safe to make?
-  <Option correct because="You can see well both ways, and so can everyone else.">A straight stretch with a clear view both ways</Option>
-  <Option because="On a bend, traffic comes on you before either of you can see.">Just round a bend, where the road is quiet and empty</Option>
-  <Option because="Near the top of a hill you cannot see what comes over it.">Near the top of a hill, where the road is nice and wide</Option>
-</Choice>
-
-<TrueFalse id="far-back" skills="reversing" answer="false" because="The law lets you reverse only as far as you need for safety or reasonable convenience. Drive on and turn round where it is safe." why="No one may make a motor vehicle travel backwards for a greater distance or time than needed for the safety or reasonable convenience of the occupants or of other traffic (Traffic Rules, r. 79).">
-  You may reverse 200 m along a busy road to get back to a turning you missed.
-</TrueFalse>
-
-<Choice id="mix-market" skills="reversing pedestrians" why="Reverse at slow speed, using the mirrors and turning your head to see past the head restraint (handbook, p. 37). Watch for pedestrians, and give special attention to children and the elderly (p. 14).">
-  You reverse out of a parking space at a busy market in Kitengela. People walk behind the parked cars. How do you do it?
-  <Option correct because="Slow, looking round as well as in the mirrors, you can stop the moment someone steps behind you.">Slowly, looking in the mirrors and over your shoulder, ready to stop</Option>
-  <Option because="Quick is how a child walking behind you gets hit. Slow is what gives you time to stop.">Quickly, so you block the walkway for as short a time as you can</Option>
-  <Option because="A hoot warns, but it does not show you who is behind the car. You still need to look.">Hoot once, then reverse out using the mirrors only</Option>
-</Choice>
-
-<Choice id="mix-angle" skills="angle-parking reversing" why="In the board's angle parking you drive in forwards and leave in reverse; in flush parking you reverse in and drive out forwards (handbook, p. 12).">
-  On the model town board, how do you leave an angle parking bay?
-  <Option correct because="Angle parking: drive in forwards, leave in reverse.">In reverse</Option>
-  <Option because="Driving out forwards is how you leave flush parking, which you reversed into.">Forwards</Option>
-  <Option because="There is no turning round inside a parking bay.">With a U-turn inside the bay</Option>
 </Choice>
 
 <Choice id="test-nose" skills="reversing" why="In reverse, turning the wheel to the right steers the back of the car to the right (handbook, p. 37). As the back swings one way, the front swings the other.">
@@ -83,4 +50,26 @@ Reverse **slowly**, using the mirrors and turning your head to see past the head
   <Option because="It works the same in every car: the back goes the way you turn, and the front the other way.">It depends on the car you drive</Option>
 </Choice>
 
-Back slowly, not far, the back of the car following the wheel. Next: railway crossings, and leaving the car on a slope.
+<TrueFalse id="head-turn" skills="reversing" answer="true" because="The mirrors miss parts of the road behind you. Turning your head lets you see past the head restraint." why="When reversing, use your mirrors to see what is behind you, and you may turn your head to see beyond the head restraint. Always reverse slowly, to keep control of the steering (handbook, p. 37).">
+  When reversing, you use the mirrors and also turn your head to see past the head restraint.
+</TrueFalse>
+
+<Choice id="mix-market" skills="reversing pedestrians" why="Reverse at slow speed, using the mirrors and turning your head to see past the head restraint (handbook, p. 37). Watch for pedestrians, and give special attention to children and the elderly (p. 14).">
+  You reverse out of a parking space at a busy market in Kitengela. People walk behind the parked cars. How do you do it?
+  <Option correct because="Slow, looking round as well as in the mirrors, you can stop the moment someone steps behind you.">Slowly, looking in the mirrors and over your shoulder, ready to stop</Option>
+  <Option because="Quick is how a child walking behind you gets hit. Slow is what gives you time to stop.">Quickly, so you block the walkway for as short a time as you can</Option>
+  <Option because="A hoot warns, but it does not show you who is behind the car. You still need to look.">Hoot once, then reverse out using the mirrors only</Option>
+</Choice>
+
+<TrueFalse id="far-back" skills="reversing" answer="false" because="The law lets you reverse only as far as you need for safety or reasonable convenience. Drive on and turn round where it is safe." why="No one may make a motor vehicle travel backwards for a greater distance or time than needed for the safety or reasonable convenience of the occupants or of other traffic (Traffic Rules, r. 79).">
+  You may reverse 200 m along a busy road to get back to a turning you missed.
+</TrueFalse>
+
+<Choice id="where-u" skills="u-turn" why="To make a U-turn safely, you must be able to see well both ways, and no sign may forbid it (handbook, p. 36).">
+  Where is a U-turn safe to make?
+  <Option correct because="You can see well both ways, and so can everyone else.">A straight stretch with a clear view both ways</Option>
+  <Option because="On a bend, traffic comes on you before either of you can see.">Just round a bend, where the road is quiet and empty</Option>
+  <Option because="Near the top of a hill you cannot see what comes over it.">Near the top of a hill, where the road is nice and wide</Option>
+</Choice>
+
+Drive on, and turn round where it is safe: reversing 200 m back along the road, half-blind, is longer than the law allows. Back slowly and not far, the back of the car following the wheel. Next: railway crossings, and leaving the car on a slope.

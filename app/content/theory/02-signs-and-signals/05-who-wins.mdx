@@ -1,5 +1,6 @@
 ---
 objective: Know that a police officer in uniform comes before the lights, the signs and the lines, and who you always give way to.
+idea: A police officer in uniform comes before the lights and the lines, and a siren or flashing lights go through first.
 minutes: 5
 sources:
   - handbook: 2
@@ -23,29 +24,36 @@ confirm:
   <Option because="He waved again, harder. The cross traffic he was holding waited on you.">Hoot, to check that he means you</Option>
 </Choice>
 
-<Choice id="green-palm" skills="signal-precedence police-signals" why="A green light lets you cross only subject to the directions of any police officer in uniform engaged in regulating traffic (Traffic Signs Rules, r. 11(c)).">
-  Your light is green. An officer in uniform turns to face you and raises his palm. What do you do?
-  <Option correct>Stop: his signal comes before the light</Option>
-  <Option because="Green is always subject to an officer's directions. His raised palm means stop.">Go: green is yours, and the officer is for the others</Option>
-  <Option because="Slowing is not enough. His raised palm means stop.">Slow down and go round him</Option>
-</Choice>
+<Teach id="officer-first" title="The person in uniform comes first">
+  <LightArt show="green" label="A green light" size="lg" />
+  A traffic light runs on a timer. It can't see a crash in the junction, a blocked lane or an ambulance coming. An officer standing there can, so the law puts **his directions above the light**: green lets you go only if he does not stop you, and his wave can take you across a line. The uniform is how you know he has that power. A stranger's wave changes nothing.
 
-**A police officer in uniform comes first.** Green lets you go only subject to his directions, and you must obey any direction an officer in uniform gives you, by word or by signal.
+  Some vehicles go through whatever the lights say: police cars, ambulances and fire engines with a siren or flashing lights, and the presidential motorcade. For them, seconds count.
+  <Key>An officer in uniform, or a marshal: obey his signal first.</Key>
+  <Key>Green means go only if no officer stops you.</Key>
+  <Key>Siren or flashing lights: make way, and wait until it has passed.</Key>
+</Teach>
 
-His direction comes before the lines on the road too.
+<WorkedExample id="watch-officer" title="Green, but an officer says stop">
+  A busy junction in Westlands, with a traffic officer in uniform standing in it.
+  <Step>My light turns green. The officer faces me and raises his palm.</Step>
+  <Step>His palm says stop, and he comes before the light: he can see something I can't. So I stay where I am.</Step>
+  <Step>Then I see why: a lorry has stalled across the far side of the junction, and he is letting the cross traffic round it first.</Step>
+  <Step>Once it has passed, he turns and waves me on. Now I go, with care.</Step>
+</WorkedExample>
 
-<Choice id="line-officer" skills="signal-precedence lane-lines" why="A road marking's requirement does not apply to anything done to comply with a direction of a police officer in uniform (Traffic Signs Rules, r. 23(1)(d)).">
+<Choice id="line-officer" skills="signal-precedence lane-lines" hint="Think about who comes first: the paint on the road, or the officer in the road?" why="A road marking's requirement does not apply to anything done to comply with a direction of a police officer in uniform (Traffic Signs Rules, r. 23(1)(d)).">
   A lorry has broken down in your lane, beside a continuous white line. An officer in uniform waves you across the line to pass it. May you?
   <Option correct>Yes: his direction comes before the line</Option>
   <Option because="An officer's direction comes before a line on the road. The law says so in as many words.">No: a continuous line can never be crossed</Option>
   <Option because="His wave is a direction, and the law lets you follow it across the line. No permit is needed.">Only with a written permit from the police</Option>
 </Choice>
 
-<Choice id="dead-officer" skills="signal-precedence dead-lights" why="You must obey the directions given by a police officer in uniform, by word or by signal (Traffic Act, s. 52(1)(a)).">
-  The power is out at a busy junction in Westlands and the lights are dead. An officer in uniform is directing the traffic. What do you do?
-  <Option correct>Follow the officer's signals</Option>
-  <Option because="Taking turns is for dead lights with nobody directing. Here an officer is, and he comes first.">Stop, then go when you know the others have stopped</Option>
-  <Option because="Dead lights give you no right of way. The officer decides who goes.">Go, as the main road has the right of way</Option>
+<Choice id="green-palm" skills="signal-precedence police-signals" why="A green light lets you cross only subject to the directions of any police officer in uniform engaged in regulating traffic (Traffic Signs Rules, r. 11(c)).">
+  Your light is green. An officer in uniform turns to face you and raises his palm. What do you do?
+  <Option correct>Stop: his signal comes before the light</Option>
+  <Option because="Green is always subject to an officer's directions. His raised palm means stop.">Go: green is yours, and the officer is for the others</Option>
+  <Option because="Slowing is not enough. His raised palm means stop.">Slow down and go round him</Option>
 </Choice>
 
 <TrueFalse id="marshal" skills="signal-precedence marshal-signals" answer="false" because="A traffic marshal is someone authorised to direct traffic. When one signals you to give way, you give way." why="Give right of way when asked to do so by a police officer or a traffic marshal (handbook, p. 8). Green is subject to the directions of any police officer in uniform or other authorised person regulating traffic (Traffic Signs Rules, r. 11(c)).">
@@ -73,16 +81,4 @@ His direction comes before the lines on the road too.
   <Option because="Nobody may join the motorcade. Wait until the police let the traffic go.">Follow the motorcade closely to get through fast</Option>
 </Choice>
 
-<TrueFalse id="mix-red-amber" skills="light-sequence traffic-lights" answer="false" because="Red and amber together still mean stop. They only tell you green is coming." why="Red and amber shown together mean the light will change from red to green, but do not change the order to stop (Traffic Signs Rules, r. 11(b)).">
-  Red and amber are showing together, and the driver behind you hoots. Now you may move off.
-</TrueFalse>
-
-<Choice id="test-officer-stop" skills="signal-precedence police-signals" why="A driver must stop on being required to by a police officer in uniform, and obey any direction an officer gives by word or signal (Traffic Act, s. 52(1)(a) and (c)).">
-  When a police officer in uniform signals you to stop, and no light or sign is there, you should:
-  <Option correct>Stop where he shows you</Option>
-  <Option because="His signal is a direction you must obey, the first time.">Slow down, and go on if he does not signal again</Option>
-  <Option because="The law asks you to stop when an officer in uniform requires it, not only when you broke a rule.">Stop only if you have broken a rule</Option>
-  <Option because="An officer in uniform comes before the lights and signs. His signal stops you on its own.">Go on: only a light or a sign can stop you</Option>
-</Choice>
-
-The officer in uniform first, and the ambulance, the fire engine and the motorcade through. Next: what an officer's arms, and everyone else's, are telling you.
+At the start, an officer in uniform waved you on at a red light. You obey the directions he gives, so you went, with care: he was holding the cross traffic for you. The officer comes first, and a siren goes through. Next: what arms out of windows are telling you.

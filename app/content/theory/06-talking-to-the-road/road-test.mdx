@@ -58,7 +58,7 @@ sources:
   <Option because="The horn warns of danger; it is not a way to change lanes.">Hoot, then move over</Option>
 </Choice>
 
-<FillBlank id="rt-follow-dip" skills="dipping" why="Use your low beam headlights when following a vehicle within 60 metres (handbook, p. 52).">
+<FillBlank id="rt-follow-dip" skills="dipping" why="Use your low beam headlights when following a vehicle within 60 metres (handbook, p. 52).">
   At night, you dip your headlights when you are following a vehicle within <Blank />.
   <Chip correct>60 m</Chip>
   <Chip because="150 m is for a vehicle coming towards you.">150 m</Chip>
@@ -104,3 +104,14 @@ sources:
   <Option because="The mirror check you did is old news. Look again first.">Signal and go: you have already checked</Option>
   <Option because="The horn tells others you are there; it tells you nothing about what is behind.">Hoot, then go</Option>
 </Choice>
+
+<FillBlank id="rt-nearside" skills="mirrors" why="The nearside mirror is the one closest to the kerb; the offside mirror is the one closest to the inner lane marker (handbook, p. 32).">
+  The door mirror nearest the kerb is called the <Blank /> mirror.
+  <Chip correct>nearside</Chip>
+  <Chip because="The offside mirror is the one nearest the middle of the road.">offside</Chip>
+  <Chip because="The interior mirror is the one inside, above the windscreen.">interior</Chip>
+</FillBlank>
+
+<TrueFalse id="rt-no-signal" skills="signal-timing msm" answer="true" because="Signals depend on what the mirrors show. If they change your plan, there may be nothing to signal yet." why="If you notice a hazard in your mirrors you may have to alter your intended route and not apply a signal (handbook, p. 39).">
+  If what you see in the mirrors changes your plan, you may decide not to signal at all.
+</TrueFalse>

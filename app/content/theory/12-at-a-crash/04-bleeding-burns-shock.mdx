@@ -1,11 +1,10 @@
 ---
-objective: Stop heavy bleeding with firm pressure, cool a burn under running water for 20 minutes, and spot and treat shock.
+objective: Stop heavy bleeding with firm pressure, cool a burn under running water for 20 minutes, and spot and treat shock.
+idea: Press on bleeding and keep pressing, cool a burn under water for 20 minutes, and lie someone in shock down, warm.
 minutes: 5
 sources:
   - handbook: 18
     pages: "63-64"
-  - handbook: 4
-    pages: "14-17"
   - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines
     title: "Resuscitation Council UK, First aid 2025"
 ---
@@ -17,18 +16,31 @@ sources:
   <Option because="While you washed, the blood kept pouring. A person can bleed to death in five minutes.">Wash the wound with water first</Option>
 </Choice>
 
-**Bleeding**: press firmly on the wound with a clean pad or your hands, and keep pressing; harder if it does not slow. **Burns**: cool running water for **20 minutes**. **Shock**: lie them down, keep them warm, nothing to eat or drink.
+<Teach id="three-jobs" title="Pressure, water, warmth">
+  **Bleeding** stops when blood clots in the wound, and a clot needs time and pressure to form. Press a clean pad, or your hands, hard on the wound and keep pressing; harder if it soaks through. Each time you lift to look, you tear the clot away.
 
-<Choice id="ten-minutes" skills="bleeding" why="Apply firm pressure over the wound, and if the bleeding does not reduce, press harder (handbook, p. 63). Keep the pressure on until help takes over (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says to release the pressure briefly every ten minutes (p. 63). Today's guidance is never to release it.">
+  **A burn** keeps burning after the heat has gone, because the skin holds the heat. Cool running water draws it out: 20 minutes, then a clean cover. Nothing else on it.
+
+  **Shock** is the body short of blood: the skin goes cold, pale and damp, the pulse fast, the breathing quick and shallow. Lie them down so blood reaches the brain, keep them warm, and stay. Nothing to eat or drink: they may vomit, or need an operation.
+  <Key>Press hard and keep pressing. Never lift to look.</Key>
+  <Key>Burns: running water for 20 minutes.</Key>
+  <Key>Shock: lie down, keep warm, nothing to drink.</Key>
+</Teach>
+
+<WorkedExample id="watch-bleed" title="A deep cut that turns into shock">
+  A passenger's leg is cut deep by broken glass after a crash near Thika.
+  <Step>I press a clean cloth hard on the cut, and keep pressing.</Step>
+  <Step>Blood soaks through. I don't lift it: I put my scarf on top and press harder.</Step>
+  <Step>Ten minutes on he is pale, cold and damp, and breathing fast: shock. I lie him flat, loosen his collar, and put my jacket over him.</Step>
+  <Step>He begs for water. I only wet his lips, and stay beside him, talking, until the ambulance takes over.</Step>
+</WorkedExample>
+
+<Choice id="ten-minutes" hint="Think about what the pressure is giving the wound time to do." skills="bleeding" why="Apply firm pressure over the wound, and if the bleeding does not reduce, press harder (handbook, p. 63). Keep the pressure on until help takes over (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says to release the pressure briefly every ten minutes (p. 63). Today's guidance is never to release it.">
   You have pressed on a bad cut for ten minutes and it has slowed. What now?
   <Option correct because="Releasing it lets the bleeding start again. Keep pressing until help takes over.">Keep pressing until help takes over</Option>
   <Option because="That is the handbook's older advice. Releasing the pressure lets the bleeding start again.">Release it briefly so blood reaches the hand</Option>
   <Option because="Lifting the pad pulls away the clot that is forming. Leave it and keep pressing.">Take the pad off to look at the wound</Option>
 </Choice>
-
-<TrueFalse id="five-minutes" skills="bleeding" answer="true" because="That is why heavy bleeding comes first, before anything except the danger to you." why="A person can bleed to death in five minutes, so it is vital to stop heavy loss of blood (handbook, p. 63).">
-  A person can bleed to death in five minutes.
-</TrueFalse>
 
 <Choice id="burn" skills="burns" why="Cool a burn under cool running water for 20 minutes, then cover it with a clean dressing (Kenya Red Cross / Resuscitation Council 2025). Never apply anything but clean water and dressings to wounds (handbook, p. 64).">
   A driver has burnt his hand on a hot radiator cap by the road. What do you do?
@@ -53,7 +65,7 @@ sources:
   <Item bin="Not a sign" because="Shock makes the skin cold and pale, not warm and pink.">Warm, pink, dry skin</Item>
 </Sort>
 
-<Choice id="shock-care" skills="shock" multiple why="Lay the person down, loosen tight clothing, keep them warm with a blanket, talk to keep them calm, and never give anything to eat or drink (handbook, p. 64). Raise the legs only if they are not injured (Kenya Red Cross / Resuscitation Council 2025).">
+<Choice id="shock-care" skills="shock" multiple why="Lay the person down, loosen tight clothing, keep them warm with a blanket, talk to keep them calm, and never give anything to eat or drink; if they are thirsty, moisten their lips with water, and never give medicines (handbook, p. 64). Raise the legs only if they are not injured (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says raise the legs slightly, with no exception (p. 64).">
   She is in shock, and her legs are not hurt. Pick everything you do.
   <Option correct because="Lying down helps the blood reach the brain.">Lie her down</Option>
   <Option correct because="Shock makes people cold. A blanket or coat keeps her warm.">Keep her warm with a blanket or coat</Option>
@@ -61,34 +73,6 @@ sources:
   <Option because="Sitting up keeps blood away from the brain. Lying down is what helps.">Sit her up against the car to help her breathe</Option>
   <Option because="Nothing to eat or drink, not even water: she may vomit, or need an operation. Wet her lips if she is thirsty.">Give her small sips of water</Option>
   <Option because="Rubbing does not treat shock, and moving her about makes it worse. Keep her still and warm.">Rub her arms and legs hard to get the blood moving</Option>
-</Choice>
-
-<Choice id="thirsty" skills="shock" why="An accident casualty should never be given anything to eat or drink. If they are thirsty, moisten their lips with water. Never give medicines (handbook, p. 64).">
-  He is in shock and begs for water. What do you do?
-  <Option correct because="Nothing to drink, but wet lips ease the thirst.">Nothing to drink; just wet his lips with water</Option>
-  <Option because="Even a little is too much: a casualty may need an operation, and may vomit.">Give him half a cup: a little water can't hurt anyone</Option>
-  <Option because="Never give a casualty medicines.">Give him a painkiller for the pain</Option>
-</Choice>
-
-<Choice id="legs" skills="shock" why="Raise the legs of someone in shock only if they are not injured (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says raise the legs slightly, with no exception (p. 64).">
-  A man in shock has a broken leg. Do you raise his legs?
-  <Option correct because="Moving a broken leg hurts and can make the injury worse. Lie him flat instead.">No: legs up only if they are not injured</Option>
-  <Option because="Raising the legs is for uninjured legs only. Keep a broken leg still.">Yes: always raise the legs in shock</Option>
-  <Option because="Sitting up does not help shock. Lie him down.">No: sit him up against the car instead, so he can breathe</Option>
-</Choice>
-
-<Choice id="mix-medicine" skills="drugs-medicine" why="Do not take medicine which causes drowsiness if you intend to drive (handbook, p. 17).">
-  After the crash your hands are shaking. A passer-by offers you a tablet "for the nerves". The packet says it may cause drowsiness, and you still have to drive to Nakuru. What do you do?
-  <Option correct because="Drowsy and behind the wheel is how the next crash starts.">Say no: not if you are going to drive</Option>
-  <Option because="Calm and drowsy is worse than shaky and awake. A drowsy driver reacts late.">Take it: a calm driver is safer than a shaky one</Option>
-  <Option because="Half a tablet that causes drowsiness still causes drowsiness.">Take half, and drive a little slower than usual</Option>
-</Choice>
-
-<Choice id="mix-door" skills="other-road-users motorcyclists" why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14); watch in particular for cyclists, motorcyclists and pedestrians (p. 14). Your own door is the same danger to them.">
-  You pull up at the roadside to help, and reach for the first aid kit on the back seat. Before you open your door on the road side, what do you do?
-  <Option correct because="A boda filtering past your car meets the door before its rider can stop.">Look in the mirror and over your shoulder for bodas</Option>
-  <Option because="Hazard lights tell drivers you have stopped. They do not stop a boda squeezing past your door.">Nothing: your hazard lights are already on</Option>
-  <Option because="Opening it quickly gives a boda rider even less time. Look first.">Open it quickly, so it is in the way for less time</Option>
 </Choice>
 
 <Choice id="test-late-shock" skills="shock" why="Shock can come on after an injury, and the signs are a cold, pale, damp skin, a fast pulse and rapid shallow breathing. Lay the person down, keep them warm, do not leave them, and give nothing to eat or drink (handbook, p. 64).">
@@ -99,4 +83,4 @@ sources:
   <Option because="Walking makes shock worse. Lie him down.">Walk him around slowly until his colour comes back</Option>
 </Choice>
 
-Press and keep pressing, cool for 20 minutes, keep them warm with nothing to drink. Next: someone breathing but not answering, and reporting the crash.
+The cut forearm? Press, and keep pressing: lifting the cloth to look tears away the clot that stops it. Pressure for bleeding, running water for burns, lying down and warmth for shock. Next: someone breathing but not answering, and reporting the crash.

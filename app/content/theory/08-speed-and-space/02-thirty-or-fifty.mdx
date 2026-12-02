@@ -1,5 +1,6 @@
 ---
 objective: See why a few km/h more in town turns a stop into a crash, and slow down where people are about.
+idea: Braking road grows with the square of your speed, so 50 needs more than twice the road of 30. Where people are, slow down.
 minutes: 5
 sources:
   - handbook: 10
@@ -9,8 +10,9 @@ sources:
   - law: Traffic Act
     part: "s. 42(3)"
 confirm:
-  - "The figures are the stopping lab's illustration (lesson 8.3's model: 0.75 s to react, brakes at 7 m/s2 on a dry road, 4.5 wet), not the handbook's: from 30 km/h a car stops in about 11 m, from 50 in about 24 m, and from 50 it is still doing about 40 km/h when it has covered 15 m. They are shown in the lab and named as the lab's in the reading; no scored question asks them."
-  - "The lesson does not quote pedestrian survival rates at 30 and 50 km/h; add them from a checked source (WHO) if wanted."
+  - "The figures are the stopping lab's illustration (lesson 8.3's model: 0.75 s to react, brakes at 7 m/s2 on a dry road, 4.5 wet), not the handbook's: from 30 km/h a car stops in about 11 m, from 50 in about 24 m, and from 50 it is still doing about 40 km/h when it has covered 15 m. They are shown in the lab and named as the lab's in the reading; no scored question asks them."
+  - "The square law (braking distance grows with the square of speed) is the physics of braking at a steady rate, taught as the reason; the handbook says only that braking distance grows with speed (p. 44)."
+  - "The lesson does not quote pedestrian survival rates at 30 and 50 km/h; add them from a checked source (WHO) if wanted."
 ---
 
 <Choice id="hook" predict>
@@ -20,18 +22,33 @@ confirm:
   <Option because="Keep your guess. In the lab below you brake from both speeds, and see what is left at 15 m.">You hit the child at nearly full speed</Option>
 </Choice>
 
+<Teach id="square" title="A little more speed, a lot more road">
+  <SignArt slug="children-crossing-ahead" size="stimulus" />
+  Every stop takes two lots of road. While you see the child and move your foot, the car runs on at full speed: that part grows **in step** with speed, so 50 covers almost twice the road of 30.
+
+  Then the brakes have to soak up the car's movement, and that grows with the **square** of the speed. Twice as fast takes four times the braking road. So from 50 the whole stop is **more than twice** as long as from 30. Where the stop runs out, the speed you still have is what hits the person.
+  <Key>Thinking road grows with speed; braking road grows with speed times speed.</Key>
+  <Key>From 50, a stop needs more than twice the road it needs from 30.</Key>
+  <Key>50 is the most allowed in town. Where people are, drive well under it.</Key>
+</Teach>
+
+<WorkedExample id="watch-school" title="Past a school at home time" scene="wn-school-run" outcome="slow">
+  <Step at={0.6}>A school at home time, cars parked all along my side. I am already down to 30.</Step>
+  <Step at={1.4}>A child could step out between those cars, and I would see them late. At 30 my stop is short.</Step>
+  <Step at={2.2}>There: a child steps out. My foot is already over the brake, so I stop at once.</Step>
+  <Step at={3.2}>I stop with room to spare. At 50 the same stop would have needed more than twice the road.</Step>
+</WorkedExample>
+
 <StoppingDistanceLab id="explore" mode="explore" hazardAt={15}>
   Something stops 15 m ahead. Brake from 30, then from 50, then from one more speed of your choice, and see where each stop ends.
 </StoppingDistanceLab>
 
-<Choice id="grew-most" skills="stopping-distance speed-and-pedestrians" why="Thinking distance grows with speed, and as speed increases so does the braking distance (handbook, p. 44). The handbook's chart shows the braking part growing far faster than the thinking part: 6 m and 6 m at the lowest speed, 15 m and 38 m at a higher one.">
+<Choice id="grew-most" hint="Think about which part grows with speed times speed." skills="stopping-distance speed-and-pedestrians" why="Thinking distance grows with speed, and as speed increases so does the braking distance (handbook, p. 44). The handbook's chart shows the braking part growing far faster than the thinking part: 6 m and 6 m at the lowest speed, 15 m and 38 m at a higher one.">
   From 30 to 50, which part of the stop grew the most?
   <Option correct because="The red part, the brakes' road, grows much faster than the speed.">The red part, while the brakes work</Option>
   <Option because="The grey part grew too, but only as fast as the speed. The red part grew far more.">The grey part, while you react</Option>
   <Option because="Both grew, but not by the same amount: braking grew far more.">Both grew by the same amount</Option>
 </Choice>
-
-The child 15 m ahead: in the lab, from 30 you stop short of her. From 50 you reach her **still doing about 40**. Faster means **less time to stop** and a **worse crash** (handbook, pp. 43-44).
 
 <StoppingDistanceLab id="wet-15" skills="speed-and-pedestrians stopping-distance" mode="challenge" hazardAt={15} why="On a wet road the braking distance is longer (handbook, p. 44), so close to people you need a low speed to stop in the space you have. People on foot are at great risk from speeding (p. 43).">
   It is raining on a busy estate road. A matatu stops 15 m ahead: it could as easily be a child. Pick a speed you could stop from, then brake.
@@ -59,19 +76,4 @@ The child 15 m ahead: in the lab, from 30 you stop short of her. From 50 you re
   <Option outcome="pass" because="He stepped out from in front of the matatu, and at 40 you had no room to stop.">Pass it at 40: you are under the limit</Option>
 </PredictScene>
 
-<Choice id="mix-fine" skills="speeding-fines speed-limits" why="50 km/h is the limit in a town (Traffic Act, s. 42(3)); 6 to 10 km/h over is a KSh 500 fine (Minor Offences Rules).">
-  A camera in a trading centre with no sign catches a car at 60. What is the instant fine?
-  <Option correct because="The limit is 50, so that is 10 over: KSh 500.">KSh 500</Option>
-  <Option because="1 to 5 over gets a warning. This is 10 over.">A warning</Option>
-  <Option because="KSh 3,000 is for 11 to 15 over. This is 10 over.">KSh 3,000</Option>
-</Choice>
-
-<Choice id="test-risk" skills="speed-and-pedestrians" why="Over-speeding is a major cause of crashes, and pedestrians are at great risk (handbook, p. 43).">
-  Which road users are at the greatest risk when drivers speed in a town?
-  <Option correct>Pedestrians</Option>
-  <Option because="Drivers are at risk too, but they have a car round them. People on foot have nothing.">Drivers of saloon cars</Option>
-  <Option because="Lorry drivers sit high in a heavy cab. People on foot are the most exposed.">Lorry drivers</Option>
-  <Option because="Matatu passengers are at risk too, but less than people with nothing round them.">Matatu passengers</Option>
-</Choice>
-
-Twenty km/h is the difference between a stop and a crash. Next: what stopping distance is made of.
+The child 15 m ahead in Kayole: in the lab, from 30 you stop short of her; from 50 you reach her still doing about 40. Braking road grows with the square of your speed, so a few km/h cost a lot of road. Next: the two parts of every stop.

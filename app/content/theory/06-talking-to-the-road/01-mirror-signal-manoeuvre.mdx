@@ -1,11 +1,12 @@
 ---
 objective: Use Mirror, Signal, Manoeuvre before moving off, turning, changing lanes and slowing down, so the road knows what you will do.
+idea: Look, tell, then move. Mirror, signal, manoeuvre before you move off, turn, change lanes or slow down.
 minutes: 5
 sources:
   - handbook: 7
     pages: "31-32"
   - handbook: 9
-    pages: "38-41"
+    pages: "38-39"
 ---
 
 <PredictScene id="hook" scene="talk-turn-no-warning" predict>
@@ -15,21 +16,34 @@ sources:
   <Option because="There was no room to pass. He braked late and hard, and only just stopped.">Overtakes you on the right</Option>
 </PredictScene>
 
-**MSM: Mirror, Signal, Manoeuvre.** Check the centre mirror, then the door mirror on the side you are going. Signal straight after. Then make the move, ready to change it if the road changes.
+<Teach id="look-tell-move" title="Look, tell, then move">
+  The driver behind you cannot read your mind. He reacts only to what he sees, and he needs time to do it. **Mirror, Signal, Manoeuvre** gives him that time. The **mirror** tells you who is there and how close: the centre mirror first, then the door mirror on the side you are going. The **signal** comes straight after, while what you saw is still true. Then the **manoeuvre**, the move itself, ready to change it if the road changes.
 
-<PredictScene id="turn-msm" scene="talk-right-turn-behind" skills="msm" why="Use MSM before any change of direction and any change of speed, especially slowing or stopping (handbook, p. 38). The car behind can only react to what you show it.">
-  You want the side road on your right, just ahead. A car is close behind you. How do you make the turn?
-  <Option outcome="msm" correct because="Mirrors, an early signal, and a gentle slow-down: the car behind slowed with you.">Mirrors, signal, slow down gently, then turn</Option>
-  <Option outcome="sudden" because="With no warning, the driver behind had to brake hard, and only just stopped.">Brake and turn at once: the turning is right here</Option>
-</PredictScene>
+  What the mirror shows changes how you slow down. Someone close behind: slow earlier and more gently. Someone coming fast from further back: slow a little later, if you safely can, to leave him more road.
+  <Key>Mirror, signal, manoeuvre before moving off, turning, changing lanes, slowing or stopping.</Key>
+  <Key>If you have to wait after the mirrors, check them again before you signal.</Key>
+</Teach>
 
-<Order id="msm-order" skills="msm" why="Check the centre interior mirror first, then the door mirror of the direction you are going; signal straight after; then manoeuvre (handbook, pp. 38 to 39).">
+<WorkedExample id="watch-msm" title="A left turn with a car close behind" scene="talk-turn-no-warning" outcome="msm">
+  <Step at={0.3}>I want the side road on my left. Centre mirror: a car close behind me. Then the left door mirror: clear.</Step>
+  <Step at={1}>I signal left straight after, so he knows before I slow down.</Step>
+  <Step at={3}>With him that close, I slow down early and gently. He sees it, and slows with me.</Step>
+  <Step at={6}>I turn into the side road. He never had to brake hard.</Step>
+</WorkedExample>
+
+<Order id="msm-order" skills="msm" hint="Look before you tell, and tell before you move. Which mirror shows the whole road behind?" why="Check the centre interior mirror first, then the door mirror of the direction you are going; signal straight after; then manoeuvre (handbook, pp. 38 to 39).">
   You want to turn right at the next junction. Put MSM in order.
   <Step because="The centre mirror comes first: it shows the road behind you.">Look in the centre mirror</Step>
   <Step because="Then the door mirror on the side you are going: the right.">Look in the right door mirror</Step>
   <Step because="Signal straight after the mirrors, while what you saw is still true.">Signal right</Step>
   <Step because="Then the move itself, ready to change it if something changes.">Slow down and turn</Step>
 </Order>
+
+<PredictScene id="turn-msm" scene="talk-right-turn-behind" skills="msm" why="Use MSM before any change of direction and any change of speed, especially slowing or stopping (handbook, p. 38). The car behind can only react to what you show it.">
+  You want the side road on your right, just ahead. A car is close behind you. How do you make the turn?
+  <Option outcome="msm" correct because="Mirrors, an early signal, and a gentle slow-down: the car behind slowed with you.">Mirrors, signal, slow down gently, then turn</Option>
+  <Option outcome="sudden" because="With no warning, the driver behind had to brake hard, and only just stopped.">Brake and turn at once: the turning is right here</Option>
+</PredictScene>
 
 <Choice id="when-msm" skills="msm" multiple why="Use MSM before moving off, before any change of direction (turning, overtaking, changing lanes) and before any change of speed, especially slowing or stopping (handbook, p. 38).">
   When do you use MSM? Pick all that apply.
@@ -47,8 +61,6 @@ sources:
   <Option because="You still have to stop at the junction, now from a higher speed.">Speed up to get away from him</Option>
 </Choice>
 
-**What the mirror shows changes how you slow down.** Someone close behind: slow earlier and more gently, to give them time. Someone coming fast from further back: if you can, slow a little later, to give them more road to stop in.
-
 <Choice id="fast-behind" skills="msm" why="A vehicle approaching quickly behind may require you to slow down slightly later than usual, if possible, so its driver has a greater stopping distance (handbook, p. 38).">
   You plan to slow down for a turning ahead. Your mirror shows a car coming up fast behind you, still some way back. What may help?
   <Option correct because="Slowing a little later, if you can, leaves the fast car more road to stop in.">Slow down a little later than usual, if you safely can</Option>
@@ -60,26 +72,4 @@ sources:
   If you have to wait a while after checking your mirrors, you can signal later without looking again.
 </TrueFalse>
 
-<Choice id="mix-boda" skills="motorcyclists msm" why="Motorcyclists and cyclists push forward past slowing vehicles to reach the front of a queue; use all the mirrors to find them (handbook, pp. 31, 38).">
-  You are in a slow queue and want to turn left. Who is most likely to be coming up on your left?
-  <Option correct because="In slow traffic, bodas ride the gap by the kerb to the front.">A boda boda filtering up beside the kerb</Option>
-  <Option because="Traffic coming the other way is on your right, not your left.">An oncoming matatu</Option>
-  <Option because="Cars wait in the queue. It is the two-wheelers that use the gaps.">A car overtaking the whole queue on the left-hand side</Option>
-</Choice>
-
-<Choice id="mix-arm" skills="hand-signals msm" why="When signal lights cannot be used, drivers give hand signals: for a left turn, the right arm out of the window, turning in a circle (handbook, pp. 39 to 41).">
-  Your indicators have failed. You have checked your mirrors and want to turn left. How do you signal?
-  <Option correct because="A driver's right arm out of the window, turning in a circle, says: I am turning left.">Right arm out of the window, turning in a circle</Option>
-  <Option because="An arm moving up and down says you are slowing down, not which way you are turning.">Right arm out of the window, moving up and down</Option>
-  <Option because="An arm held straight out says you are turning right, the opposite of what you want.">Right arm held straight out of the window</Option>
-</Choice>
-
-<Choice id="test-msm" skills="msm" why="MSM technique: Mirror, Signal and Manoeuvre (handbook, p. 38).">
-  MSM stands for:
-  <Option correct>Mirror, Signal, Manoeuvre</Option>
-  <Option because="The M at the end is the manoeuvre, the move itself, not just moving.">Mirror, Speed, Move</Option>
-  <Option because="The mirror comes first: you look before you signal or move.">Move, Signal, Mirror</Option>
-  <Option because="S is the signal, which tells others what you are about to do.">Mirror, Steer, Manoeuvre</Option>
-</Choice>
-
-Look, tell, then move: in that order, every time. Next: what your mirrors cannot see.
+In the first scene, the driver behind braked hard because nothing told him you were turning. With a look, a signal and an early, gentle slow-down, he slowed with you. Look, tell, then move. Next: what your mirrors cannot see.

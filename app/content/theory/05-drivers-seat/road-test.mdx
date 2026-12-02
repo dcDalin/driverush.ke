@@ -95,7 +95,7 @@ sources:
   <Option outcome="go" because="You pulled out in front of the matatu. It passed within a hand's width of your front corner.">Pull out now: your signal is on, so it has to let you out</Option>
 </PredictScene>
 
-<Choice id="rt-park-clutch" skills="stopping kerb-parking" why="Apply the brake gently and, 5 metres from your intended stop, press the clutch to avoid stalling (handbook, p. 35).">
+<Choice id="rt-park-clutch" skills="stopping kerb-parking" why="Apply the brake gently and, 5 metres from your intended stop, press the clutch to avoid stalling (handbook, p. 35).">
   Parking at the kerb, when do you push the clutch down?
   <Option correct because="About 5 m before you stop, so the engine does not stall.">About 5 m before you stop</Option>
   <Option because="As soon as you signal is far too early: you would roll a long way with the clutch down.">As soon as you signal</Option>
@@ -125,4 +125,39 @@ sources:
   <Option correct because="First is for moving off, up to about 30 km/h.">0 to 30 km/h</Option>
   <Option because="That is roughly third gear.">35 to 70 km/h</Option>
   <Option because="That is fifth gear, on the highway.">80 to 110 km/h</Option>
+</Choice>
+
+<TrueFalse id="rt-both-hands" skills="controls hand-position" answer="true" because="Both hands stay on the wheel. You take one off only to change gear or to signal." why="Both hands should be on the steering wheel at all times except to change gears or to indicate (handbook, p. 21).">
+  Both hands stay on the steering wheel, except when you change gear or signal.
+</TrueFalse>
+
+<Choice id="rt-fan-belt" skills="temperature-gauge" why="An engine overheats when the cooling fan's fuse blows, it loses coolant, or the fan belt snaps. For a snapped belt the fix is to replace the belt; tape is the stop-gap for a split hose (handbook, p. 58).">
+  You stopped because the temperature gauge read high, and you find the fan belt has snapped. What now?
+  <Option correct because="A snapped belt needs a new one before the engine can cool itself again.">Have it replaced, or get help, before driving on</Option>
+  <Option because="Tape is the stop-gap for a split hose, not for a snapped belt.">Tape the belt back together and drive on</Option>
+  <Option because="Coolant is not the cause here. With the belt gone, the engine heats up again.">Top up the coolant and carry on</Option>
+  <Option because="A cooler engine will heat up again with the belt still snapped.">Wait for the engine to cool, then drive on as before</Option>
+</Choice>
+
+<Choice id="rt-no-bite" skills="biting-point" why="Let the clutch pedal rise until the engine speed decreases slightly under the load: that is the biting point (handbook, p. 34).">
+  Moving off on level ground, you raise the clutch a little. The engine note does not change and the car does not move. What is happening?
+  <Option correct because="Nothing has taken up yet: keep letting the clutch rise until the note dips.">The clutch has not reached the biting point yet</Option>
+  <Option because="The handbrake holds the car, but the engine note would still dip as the clutch took up. Nothing has taken up yet.">The handbrake is still on, so the car cannot move at all</Option>
+  <Option because="A stall stops the engine. Yours is still running at the same note.">The engine has stalled</Option>
+  <Option because="In a gear, the note would dip as the clutch bites. Here the clutch has not come up far enough.">You are in too high a gear to move off</Option>
+</Choice>
+
+<FillBlank id="rt-slow-traffic" skills="gears" why="2nd gear is used in slow-moving traffic because it is more economical (handbook, p. 34).">
+  In slow-moving traffic on Waiyaki Way, <Blank /> gear is the economical one.
+  <Chip correct>2nd</Chip>
+  <Chip because="5th is for highways at 80 to 110 km/h.">5th</Chip>
+  <Chip because="4th is for 60 to 110 km/h, not crawling traffic.">4th</Chip>
+  <Chip because="In neutral the engine is not driving the wheels at all.">neutral</Chip>
+</FillBlank>
+
+<Choice id="rt-scan" skills="scan-ahead temperature-gauge" why="Keep your eyes moving, get a wide view ahead and behind, use all the mirrors, and pay attention to the vehicle instruments (handbook, p. 14).">
+  Your eyes keep moving as you drive: far ahead, near, the mirrors. What else do they take in, every so often?
+  <Option correct because="A quick look at the gauges shows a climbing needle while there is still time.">The instruments on the dashboard</Option>
+  <Option because="Glancing at your phone takes your eyes off the road with nothing to show for it.">Your phone, for the map and any messages</Option>
+  <Option because="The inside of the car tells you nothing about the road or the engine.">The passengers in the back seat</Option>
 </Choice>

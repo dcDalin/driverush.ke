@@ -1,5 +1,6 @@
 ---
 objective: Keep control when the brakes fail, a tyre bursts or a wheel drops off the tarmac, then slow down and get off the road.
+idea: "When the car fails, hold your line and lose speed gradually: a sudden move at speed turns a fault into a crash."
 minutes: 5
 sources:
   - handbook: 12
@@ -11,7 +12,7 @@ sources:
   - handbook: 14
     pages: "55"
 confirm:
-  - "The blueprint's brake-failure order adds 'change down'. The handbook (p. 48) does not say it for brake failure, so the lesson leaves it out until it is sourced. Lower gears downhill (p. 37) are taught only as keeping the brakes from wearing out."
+  - "The blueprint's brake-failure order adds 'change down'. The handbook (p. 48) does not say it for brake failure, so the lesson leaves it out until it is sourced."
 ---
 
 <Choice id="hook" predict>
@@ -22,18 +23,28 @@ confirm:
   <Option because="The car kept rolling downhill just as fast. Switching off does not slow you: pump the pedal first.">Switch off the engine</Option>
 </Choice>
 
-**When the car fails**, hold your line, lose speed gradually, then get off the road. Sudden moves at speed turn a fault into a crash. Brakes gone: pump the pedal, then the handbrake, gently, button held in. A tyre bursts: grip the wheel, don't slam on the brakes (handbook, p. 48).
+<Teach id="hold-your-line" title="Hold your line, lose speed gently">
+  A car with a fault still rolls on in a straight line if you let it. The danger is a sudden move: a yank on the wheel or a stamp on the brake at speed throws it off its line, and the fault becomes a crash. So in every failure, grip the wheel, hold your line, lose speed gradually, then get off the road.
 
-<Order id="brakes-fail" skills="brake-failure" why="If your brake fails, pump the brake pedal to restore pressure for a while. If that does not work, apply the handbrake gently but firmly while holding the release button. If you manage to stop, do not drive again: call your mechanic (handbook, p. 48).">
+  Brakes gone: pump the pedal, which can bring some pressure back. If not, pull the handbrake gently, button held in, so the back wheels don't lock. A tyre bursts: grip hard and don't brake hard; the burst tyre slows the car by itself. A wheel drops off the tarmac: ease off, and steer back only once the car is under control.
+  <Key>Grip the wheel and hold your line.</Key>
+  <Key>Lose speed gradually: no stamp, no yank.</Key>
+  <Key>Stopped after the brakes failed? Don't drive on: call a mechanic.</Key>
+</Teach>
+
+<WorkedExample id="watch-brakes-gone" title="Brakes gone on the escarpment">
+  <Step>Coming down towards Mai Mahiu, I press the brake and the pedal sinks to the floor. Both hands stay on the wheel, and I hold my line.</Step>
+  <Step>I pump the pedal quickly. It can push some fluid back into the brakes.</Step>
+  <Step>It doesn't come back. I pull the handbrake up gently but firmly, holding the button in, so I can ease it if the back wheels start to slide.</Step>
+  <Step>The car stops at the roadside, and it stays there. Whatever failed can fail again, so I call a mechanic to come to me.</Step>
+</WorkedExample>
+
+<Order id="brakes-fail" hint="Try to bring the footbrake back before you reach for the backup, and stop gently." skills="brake-failure" why="If your brake fails, pump the brake pedal to restore pressure for a while. If that does not work, apply the handbrake gently but firmly while holding the release button. If you manage to stop, do not drive again: call your mechanic (handbook, p. 48).">
   The brake pedal goes to the floor. Put the steps in order.
   <Step because="First, pump the pedal: it can bring back some pressure for a while.">Pump the brake pedal</Step>
   <Step because="Only if pumping fails: the handbrake, gently, so the back wheels don't lock, button held in so you can ease it.">Pull the handbrake gently but firmly, holding the button in</Step>
   <Step because="Once stopped, the car stays where it is: whatever failed can fail again.">Once stopped, don't drive on: call a mechanic</Step>
 </Order>
-
-<TrueFalse id="drive-on" skills="brake-failure" answer="false" because="Whatever made the brakes fail is still there. Don't drive it: call your mechanic to come to you." why="If your brakes fail and you manage to stop, do not drive again. Call for help from your mechanic (handbook, p. 48).">
-  If your brakes fail and you manage to stop, you can drive on slowly to the nearest garage.
-</TrueFalse>
 
 <Choice id="blowout" skills="tyre-blowout" why="In a blowout, keep a firm grip on the steering wheel, do not slam on the brakes, let the car slow down gradually, pull to the side once at a safe speed and switch on the hazard lights (handbook, p. 48).">
   Bang. At 80 km/h on the Nairobi to Nakuru highway, a front tyre bursts and the car pulls hard to one side. What do you do?
@@ -50,15 +61,16 @@ confirm:
   <Item bin="Wheel off the tarmac" because="A yank back onto the tarmac at speed can throw the car across the road. Wait until it is under control.">Steer back onto the tarmac once under control</Item>
 </Sort>
 
-<Choice id="mix-low-gear" skills="gear-hills brake-failure" why="When driving downhill, switch to a lower gear so that the engine controls some of the braking. This protects your brakes from excessive wear and tear (handbook, p. 37).">
-  Before you start down the long Kikuyu escarpment, you change to a lower gear. How does that help the brakes?
-  <Option because="A lower gear does not make the brakes stronger. It takes some of their work away.">It makes the brakes grip harder</Option>
-  <Option correct because="The engine holds the car back, so the brakes do less work and wear less.">The engine does some of the braking</Option>
-  <Option because="The engine works harder in a lower gear, not less. It is the brakes that are spared.">It lets the engine rest on the way down</Option>
+<Choice id="test-off-tarmac" skills="off-tarmac" why="If your wheel goes off the tarmac, hold the steering firmly, take your foot off the accelerator to slow down, avoid heavy braking, and steer back onto the tarmac once the vehicle is under control (handbook, p. 48).">
+  If your left wheels drop off the edge of the tarmac, you should:
+  <Option correct>Hold firm, ease off, and steer back once in control</Option>
+  <Option because="Heavy braking with two wheels off the tarmac can take the car out of your control. Ease off instead.">Brake hard at once to stop on the edge</Option>
+  <Option because="A sharp yank at speed can throw the car across into the oncoming lane.">Steer sharply back onto the tarmac at once</Option>
+  <Option because="More speed makes it harder to hold. Ease off.">Accelerate to drive the wheels back up</Option>
 </Choice>
 
-<TrueFalse id="mix-coast" skills="coasting brake-failure" answer="true" because="Coasting leaves the brakes to do all the slowing, so they work harder and wear faster." why="Freewheeling increases pressure on the brakes because the engine is not helping to slow the vehicle, which increases wear on the brakes (handbook, p. 45).">
-  Coasting down a long hill in neutral makes your brakes work harder.
+<TrueFalse id="drive-on" skills="brake-failure" answer="false" because="Whatever made the brakes fail is still there. Don't drive it: call your mechanic to come to you." why="If your brakes fail and you manage to stop, do not drive again. Call for help from your mechanic (handbook, p. 48).">
+  If your brakes fail and you manage to stop, you can drive on slowly to the nearest garage.
 </TrueFalse>
 
 <Choice id="mix-pump" skills="brake-failure abs" why="If the brakes fail, pump the pedal to restore pressure (handbook, p. 48). With ABS, do not pump: pumping works against the system (p. 55).">
@@ -68,12 +80,4 @@ confirm:
   <Option because="Without ABS on a wet road you use firm, steady threshold braking.">Whenever you brake hard on a wet road</Option>
 </Choice>
 
-<Choice id="test-off-tarmac" skills="off-tarmac" why="If your wheel goes off the tarmac, hold the steering firmly, take your foot off the accelerator to slow down, avoid heavy braking, and steer back onto the tarmac once the vehicle is under control (handbook, p. 48).">
-  If your left wheels drop off the edge of the tarmac, you should:
-  <Option correct>Hold firm, ease off, and steer back once in control</Option>
-  <Option because="Heavy braking with two wheels off the tarmac can take the car out of your control. Ease off instead.">Brake hard at once to stop on the edge</Option>
-  <Option because="A sharp yank at speed can throw the car across into the oncoming lane.">Steer sharply back onto the tarmac at once</Option>
-  <Option because="More speed makes it harder to hold. Ease off.">Accelerate to drive the wheels back up</Option>
-</Choice>
-
-Pump first on the escarpment, then the handbrake, gently. Next: stuck in mud, and lights that die at dusk.
+On the escarpment, pumping came first because it can bring the footbrake back; the handbrake came next, gently, so the back wheels kept turning. In any failure, hold your line and lose speed gradually. Next: stuck in mud, and lights that die at dusk.

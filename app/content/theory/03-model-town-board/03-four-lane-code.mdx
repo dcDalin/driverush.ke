@@ -1,5 +1,6 @@
 ---
 objective: Work out every legal way out of each lane of a four-lane road at the roundabout, and why that makes "2.1.2.4".
+idea: The nearer a lane is to the island, the further round it may go. Count each lane's ways out and you get 2.1.2.4.
 minutes: 5
 sources:
   - handbook: 3
@@ -10,9 +11,23 @@ sources:
   You are in lane 1, the left lane, coming up to the roundabout. Tap every way out you think lane 1 may take.
 </BoardLanes>
 
-On a four-lane road, **lane 1 is the outside lane** and lane 4 is beside the island. Traffic goes round **clockwise**, so the outside lane takes the first exits and the inside lane the long ways round.
+<Teach id="why-2124" title="Why the code is 2.1.2.4">
+  A roundabout lets cars go many ways **without crossing each other's path**. That only works if the lanes share out the exits. Clockwise, the left road comes first, at the outside; the right road and the way back come later, nearer the island.
 
-<BoardLanes id="lane-2" lanes={4} lane={2} skills="four-lane-options" why="Lane 2 has one option: straight (0°) (handbook, p. 13).">
+  So **lane 1**, outside, may go straight or take the first exit, left: 2 ways. **Lane 2** has a lane on each side, and any turn would cut across one, so it goes straight only: 1 way. **Lane 3** may go straight, or turn right: 2 ways. **Lane 4**, beside the island, has nobody inside it, so it gets the long ways: right, back at 180°, and once round to 270° or 360°: 4 ways. Count them: 2, 1, 2, 4.
+  <Key>Lane 1: straight or left. Lane 2: straight only.</Key>
+  <Key>Lane 3: straight or right. Lane 4: right, back, 270°, 360°.</Key>
+</Teach>
+
+<WorkedExample id="turn-right" title="One car's route: turn right">
+  On a four-lane road the examiner says: "Turn right at the roundabout." Follow one learner's thinking.
+  <Step>Right is 90°, but it is three quarters of the way round, past the left road and the road straight ahead. That is inside work.</Step>
+  <Step>The lanes that may turn right are lane 3 and lane 4. Lane 1 and lane 2 would cut across the lanes inside them.</Step>
+  <Step>I come up in lane 3. On the roundabout I go round clockwise and keep my lane: no changing lanes.</Step>
+  <Step>I pass the left road, then the road ahead, and leave at the right road, still in my lane. Nobody's path was crossed.</Step>
+</WorkedExample>
+
+<BoardLanes id="lane-2" hint="Lane 2 has a lane on each side of it. Which way out crosses neither?" lanes={4} lane={2} skills="four-lane-options" why="Lane 2 has one option: straight (0°) (handbook, p. 13).">
   Lane 2. Tap every legal way out.
 </BoardLanes>
 
@@ -32,13 +47,6 @@ On a four-lane road, **lane 1 is the outside lane** and lane 4 is beside the isl
   <Chip because="Lane 4 has four options, not two.">2.1.2.2</Chip>
 </FillBlank>
 
-<Choice id="full-circle" skills="four-lane-options roundabout-rules" why="Only the innermost lane, lane 4, may go fully round (360°) (handbook, p. 11).">
-  Which lane may go right round the island before it leaves?
-  <Option correct because="Beside the island, it is the only lane that may go fully round.">Lane 4</Option>
-  <Option because="Lane 3 takes its exit the first time it reaches it.">Lane 3</Option>
-  <Option because="The outside lane leaves at the first exits.">Lane 1</Option>
-</Choice>
-
 <Sort id="which-lane" skills="four-lane-options" bins={["Lane 1", "Lane 2", "Lane 3", "Lane 4"]} why="2.1.2.4: lane 1 straight or left, lane 2 straight, lane 3 straight or right, lane 4 right, back, 270° or 360° (handbook, p. 13).">
   The examiner names a way out. Which is the only lane that can take it?
   <Item bin="Lane 1" because="Left (90°) is lane 1's: the first exit, from the outside.">Left (90°)</Item>
@@ -46,20 +54,6 @@ On a four-lane road, **lane 1 is the outside lane** and lane 4 is beside the isl
   <Item bin="Lane 4" because="Once round and then left is lane 4's, beside the island.">270°</Item>
   <Item bin="Lane 4" because="Once round and straight on: only lane 4 goes fully round.">360°</Item>
 </Sort>
-
-<Choice id="mix-stop" skills="stop-sign look-right-left-right" why="At a STOP sign you stop at the line, look right, left and right again, and go only when it is clear (handbook, p. 12). The nearest traffic comes from your right, so your last look is there.">
-  On the board you stop at the STOP sign, look right, then look left. Nothing is coming. What do you do before you go?
-  <Option correct>Look right once more</Option>
-  <Option because="Right, left and right again: things change while you look left.">Nothing: the road was clear both ways</Option>
-  <Option because="The nearest traffic comes from your right, so your last look is to the right, not the left.">Look left once more, then go</Option>
-</Choice>
-
-<Choice id="mix-keep-left" skills="keep-left one-way-two-way" why="On a two-way road, a yellow line divides the road into two equal parts, and all drivers keep left unless overtaking (handbook, p. 10).">
-  You leave the roundabout at 90° onto the board's two-way road, with its yellow centre line. Where do you drive?
-  <Option correct>On the left of the yellow line</Option>
-  <Option because="Traffic comes the other way on a two-way road. Keep left unless overtaking.">In whichever half is empty</Option>
-  <Option because="The yellow line divides the road in two. You drive on your own side of it, the left.">Along the yellow line, until the road is clear</Option>
-</Choice>
 
 <Choice id="test-turn-right" skills="four-lane-options" why="On a four-lane road, lane 3 goes straight or right (90°), and lane 4 goes right (90°), back, 270° or 360° (handbook, p. 13).">
   Approaching the roundabout on a four-lane road, you want to turn right (90°). Which lanes may you use?
@@ -69,4 +63,4 @@ On a four-lane road, **lane 1 is the outside lane** and lane 4 is beside the isl
   <Option because="Lane 2 goes straight only.">Lane 2 or lane 3</Option>
 </Choice>
 
-2.1.2.4 is just the count of each lane's ways out. Next: the three-lane road, where lane 3 has five.
+Lane 1 had two ways out: straight, or the first exit, left. The outside lane takes the near exits, the inside lane the long ways round, so nobody's path is crossed. 2.1.2.4 is just that count. Next: the three-lane road, where lane 3 has five.

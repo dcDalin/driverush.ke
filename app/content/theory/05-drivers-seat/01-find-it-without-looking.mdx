@@ -1,11 +1,12 @@
 ---
 objective: Name the car's main controls and instruments, and say what each one does, as the examiner asks.
+idea: Every control has one job. Know each one well enough to find it without looking, because your eyes belong on the road.
 minutes: 5
 sources:
   - handbook: 5
     pages: "21-23"
-  - handbook: 9
-    pages: "39-42"
+  - handbook: 8
+    pages: "34-35"
 confirm:
   - "The 'six main controls' (steering wheel, gear lever, brakes, clutch, accelerator, mirrors) is the examiners' grouping from Kenyan school notes, not a list printed in the handbook. Each control and its job is on pp. 21 to 23."
   - "Where the pedals sit (clutch left, brake middle, accelerator right in a manual car) is not in the handbook's text. Not taught until a pedals picture and a source are in."
@@ -18,19 +19,24 @@ confirm:
   <Option because="She shakes her head. Holding the car still is the handbrake's job; the clutch is for changing gear.">To hold the car still on a hill</Option>
 </Choice>
 
-<Reveal id="six">
-  Six controls the examiner asks about. Turn each one over.
-  <Card title="Steering wheel">Changes your direction, or keeps the one you are on.</Card>
-  <Card title="Gear lever">Changes gear.</Card>
-  <Card title="Brakes">The foot brake slows or stops you. The handbrake keeps the car still, above all on a slope.</Card>
-  <Card title="Clutch">The pedal you use to change gear in a manual car.</Card>
-  <Card title="Accelerator">The pedal that increases your speed.</Card>
-  <Card title="Mirrors">Show what is behind you, and the side mirrors what is beside you too.</Card>
-</Reveal>
+<Teach id="one-job-each" title="One control, one job">
+  Your eyes belong on the road, so your hands and feet must find each control without looking. That is easy once you know each one's single job.
 
-**The six main controls**: steering wheel, gear lever, brakes, clutch, accelerator and mirrors. Know each one's name, place and job. Dashboards differ between makes, so learn the car you drive (handbook, pp. 21 to 23).
+  The **steering wheel** keeps or changes your direction. In a manual car, the **clutch** pedal and the **gear lever** change gear. The **accelerator** adds speed. The **foot brake** slows or stops you; the **handbrake** holds the car still once stopped, above all on a slope. The **mirrors** show what is behind and beside you, and the **direction indicator** tells others which way you will turn.
+  <Key>Hands: the wheel, gear lever, handbrake and indicator. Feet: the clutch, brake and accelerator.</Key>
+  <Key>The foot brake stops the car; the handbrake holds it.</Key>
+  <Key>The examiner's six: wheel, gear lever, brakes, clutch, accelerator, mirrors.</Key>
+</Teach>
 
-<Sort id="hands-or-feet" skills="controls" bins={["Your hands", "Your feet"]} why="The steering wheel, gear lever, handbrake, indicator and wiper switch are worked by hand; the clutch, brake and accelerator are pedals (handbook, pp. 21 to 23).">
+<WorkedExample id="watch-controls" title="Stopping at a junction on a slope">
+  A learner talks through each control as she comes to a junction on a slope, to turn right.
+  <Step>I take my foot off the accelerator and press the foot brake to slow down.</Step>
+  <Step>Just before the car stops, I push the clutch down, so the engine keeps running.</Step>
+  <Step>Stopped on the slope, I pull the handbrake on. Now the car holds itself, and my foot can come off the brake.</Step>
+  <Step>I flick the indicator stalk with a finger to show I am turning right. My hands stay on the wheel.</Step>
+</WorkedExample>
+
+<Sort id="hands-or-feet" skills="controls" hint="Ask whether it is a pedal, or something you pull, turn or flick." bins={["Your hands", "Your feet"]} why="The steering wheel, gear lever, handbrake, indicator and wiper switch are worked by hand; the clutch, brake and accelerator are pedals (handbook, pp. 21 to 23).">
   Which do you work it with? Sort each control.
   <Item bin="Your hands" because="You steer with both hands on the wheel.">Steering wheel</Item>
   <Item bin="Your hands" because="The handbrake is a lever you pull, not a pedal.">Handbrake</Item>
@@ -72,24 +78,6 @@ confirm:
   <Option because="The left mirror shows the kerb side, not the right.">The side mirror on the left door</Option>
 </Choice>
 
-<TrueFalse id="both-hands" skills="controls" answer="true" because="Both hands stay on the wheel. You take one off only to change gear or to signal." why="Both hands should be on the steering wheel at all times except to change gears or to indicate (handbook, p. 21).">
-  Both hands stay on the steering wheel, except when you change gear or signal.
-</TrueFalse>
-
-<Choice id="mix-red-amber" skills="light-sequence traffic-lights" columns why="RED and AMBER together also mean STOP. They only alert the driver to get ready (handbook, p. 42).">
-  You are stopped at a red light, in first gear with the clutch down. Which signal tells you to get ready, but still to wait?
-  <Option correct because="Red and amber together: still stop, but get ready for green."><LightArt show="red amber" label="Red and amber" /></Option>
-  <Option because="Green means go if the road is clear. It comes after red and amber."><LightArt show="green" label="Green" /></Option>
-  <Option because="Amber alone comes after green, to end it. It means stop at the line."><LightArt show="amber" label="Amber" /></Option>
-</Choice>
-
-<Choice id="mix-arm" skills="hand-signals controls" why="The direction indicator signals a turn (handbook, p. 21). Drivers have hand signals for turning right, turning left and slowing down: for a right turn, the right arm held straight out (handbook, p. 39).">
-  Your direction indicator has stopped working, and you want to turn right. How do you tell the driver behind?
-  <Option correct because="An arm held straight out to the right says you are turning or moving out right.">Hold your right arm straight out of the window</Option>
-  <Option because="Hazard lights flash both sides: they warn of a hazard, and say nothing about which way you are going.">Switch on your hazard lights while you turn right</Option>
-  <Option because="The horn says you are there, not that you are turning.">Hoot twice before you turn</Option>
-</Choice>
-
 <Choice id="test-indicator" skills="controls" why="The direction indicator is used to show you wish to turn: it signals turning left or right (handbook, p. 21).">
   Which control tells other road users that you wish to turn?
   <Option correct>The direction indicator</Option>
@@ -98,4 +86,8 @@ confirm:
   <Option because="Flashing your headlights says you are there, not which way you are going.">The headlight flasher</Option>
 </Choice>
 
-Six controls, each with one job, and the indicator to say where you are going. Next: what you do in the seat before you turn the key.
+<ExaminerAsks id="test-six" skills="six-main-parts controls" answer="Steering wheel: changes or keeps your direction. Gear lever: changes gear. Brakes: the foot brake slows or stops you, the handbrake holds the car still. Clutch: used to change gear in a manual car. Accelerator: increases speed. Mirrors: show what is behind and beside you." why="Each control and its job is in the handbook's table (handbook, pp. 21 to 23).">
+  The examiner's favourite: name the six main controls of a car, and say what each one does.
+</ExaminerAsks>
+
+The clutch in the first question changes gear; it never slows the car. Every control has one job, and knowing each one is what lets your eyes stay on the road. Next: what you do in the seat before you turn the key.

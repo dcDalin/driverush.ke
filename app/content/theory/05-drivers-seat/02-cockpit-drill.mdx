@@ -1,13 +1,12 @@
 ---
 objective: Get the seat, mirrors, doors, belts and hands right before you turn the key.
+idea: Seat first, because everything else is set from where you sit. Then mirrors, doors, belts and instruments, and only then the key.
 minutes: 5
 sources:
   - handbook: 8
     pages: "33-35"
   - handbook: 7
-    pages: "31-32"
-  - handbook: 4
-    pages: "14"
+    pages: "32"
   - handbook: 4
     pages: "17"
   - handbook: 14
@@ -23,7 +22,23 @@ sources:
   <Option because="Then you move the seat, your eyes move with it, and the mirrors are wrong again.">Set the mirrors</Option>
 </Choice>
 
-<Order id="drill" skills="cockpit-drill" why="Check the car, then adjust the seat, then the mirrors, check the doors, fasten your belt and see that passengers do too, check the instruments, and only then switch on (handbook, p. 33).">
+<Teach id="the-drill" title="The cockpit drill">
+  The drill comes before the key, in an order that saves doing anything twice. **The seat comes first**, because everything else is set from where you sit: back supported, feet reaching the pedals, arms neither straight nor tightly bent.
+
+  **Then the mirrors**, set for where your eyes now are, while the car is still. Check the **doors** are shut, put your **belt** on and see that every passenger does, however short the trip. Check the **instruments**, and only then turn the key. Hold the wheel at 9 and 3, so your arms are clear of the airbag if it goes off.
+  <Key>Seat, mirrors, doors, belts, instruments, then the key.</Key>
+  <Key>Set the mirrors only while the car is still.</Key>
+  <Key>To turn: pull the wheel down on that side, bring it to your other hand, then push it up. Never cross your arms.</Key>
+</Teach>
+
+<WorkedExample id="watch-drill" title="Getting in after a tall learner">
+  <Step>The seat is far back, so I move it first: back against the seat, feet pressing the pedals right down, arms slightly bent at the wheel.</Step>
+  <Step>Now my eyes are where they will be as I drive, so I set the mirrors. The inside one shows the whole rear window.</Step>
+  <Step>I check the doors are shut, put my belt on, and ask my passenger to put hers on too.</Step>
+  <Step>I check the instruments on the dashboard, put my hands at 9 and 3, and only then turn the key.</Step>
+</WorkedExample>
+
+<Order id="drill" skills="cockpit-drill" hint="Each step is set from the one before it. What decides where your eyes are?" why="Check the car, then adjust the seat, then the mirrors, check the doors, fasten your belt and see that passengers do too, check the instruments, and only then switch on (handbook, p. 33).">
   Put the drill in order, from walking up to the car to starting the engine.
   <Step because="First make sure the car is safe to drive: the self-inspection.">Check the car is safe to drive</Step>
   <Step because="Sit right first: everything else is set from where you sit.">Adjust the seat</Step>
@@ -34,8 +49,6 @@ sources:
   <Step because="Only now do you switch on.">Switch on and start the engine</Step>
 </Order>
 
-**The cockpit drill**, before you turn the key: seat, mirrors, doors, belts, instruments. Sit with your back supported and your feet reaching the pedals, your arms neither stretched straight nor tightly bent (handbook, p. 33).
-
 <Choice id="seat" skills="cockpit-drill" why="Your back should get adequate support and your feet should reach the pedals; hold the wheel naturally, not too stretched or too bent (handbook, p. 33).">
   How do you know your seat is in the right place?
   <Option correct because="Supported, able to reach the pedals, arms comfortable: you can steer and brake fully.">Back supported, feet on the pedals, arms slightly bent</Option>
@@ -43,20 +56,12 @@ sources:
   <Option because="Tightly bent arms are as bad as straight ones, and you need room to work the pedals.">Right up at the wheel, so you see over the bonnet</Option>
 </Choice>
 
-<Choice id="mirror-when" skills="cockpit-drill" why="You should only adjust the interior mirror when the vehicle is stationary (handbook, p. 32).">
+<Choice id="mirror-when" skills="cockpit-drill" why="You should only adjust the interior mirror when the vehicle is stationary, and be able to view the whole of the rear window in it (handbook, p. 32).">
   When do you adjust the rear-view mirror inside the car?
   <Option correct because="Set it before you move, while the car is still.">Only when the car is stopped</Option>
   <Option because="Adjusting it while moving takes a hand off the wheel and your eyes off the road.">Whenever traffic builds up behind you</Option>
   <Option because="Set it every time you drive: someone else may have moved it, or moved the seat.">Once, when you first buy the car</Option>
 </Choice>
-
-<FillBlank id="rear-window" skills="cockpit-drill" why="You should be able to view the whole of the rear window in the interior mirror (handbook, p. 32).">
-  Set the inside mirror so that you can see the whole of the <Blank />.
-  <Chip correct>rear window</Chip>
-  <Chip because="The mirror is for the road behind, not for watching passengers.">back seat</Chip>
-  <Chip because="That is the side mirrors' job.">road beside you</Chip>
-  <Chip because="Seeing yourself means the mirror is not set for the road.">driver's face</Chip>
-</FillBlank>
 
 <TrueFalse id="short-trip" skills="cockpit-drill" answer="false" because="The belt goes on however short the trip, for everyone in a seat that has one." why="All passengers must wear safety belts at all times, no matter how short the trip (handbook, p. 17). Anyone in a seat fitted with a belt must wear it while the car moves (Traffic Rules, r. 22A).">
   On a short trip to the shops, passengers in the back need not wear their belts.
@@ -77,26 +82,4 @@ sources:
   <Step because="Then push up with the other hand until the turn is done.">Push the wheel up with your right hand until the turn is done</Step>
 </Order>
 
-<Choice id="mix-scan" skills="scan-ahead cockpit-drill" why="Keep your eyes moving; get a wide view of what is ahead and behind you; make use of all mirrors (handbook, p. 14).">
-  Your mirrors are set. Once you are driving, how often do you look in them?
-  <Option correct because="The mirrors are part of keeping your eyes moving: a glance often, not only before you turn.">Often, as part of keeping your eyes moving</Option>
-  <Option because="By the time you turn, a boda or a matatu may have been behind you for a while. Keep glancing at them.">Only just before you turn or change lanes</Option>
-  <Option because="Set right, they still only show what is there when you look. The road behind changes all the time.">Hardly at all, once they are set properly before you leave</Option>
-</Choice>
-
-<Choice id="mix-boda-mirror" skills="motorcyclists cockpit-drill" why="Motorcyclists and cyclists push forward past slowing vehicles to the front of a queue; use all the mirrors to find them (handbook, p. 31). The side mirror shows vehicles behind and to your side (p. 23).">
-  You set your left door mirror before you move off. In slow traffic, what will it help you find above all?
-  <Option correct because="Bodas ride up the gap by the kerb. The left mirror shows them coming.">Boda bodas coming up between you and the kerb</Option>
-  <Option because="Oncoming traffic is in front of you, through the windscreen.">Traffic coming towards you</Option>
-  <Option because="The inside mirror is for the road straight behind. The door mirror shows the side.">The car straight behind you, through the back window</Option>
-</Choice>
-
-<Choice id="test-last-check" skills="cockpit-drill" why="Adjust the seat and the mirrors, check the doors, fasten your belt, check all the instruments on the dashboard; then turn on the ignition (handbook, p. 33).">
-  Seat set, mirrors set, doors shut, belt on. What is the last check before you turn the key?
-  <Option correct>The instruments on the dashboard</Option>
-  <Option because="The tyres are part of the walk-around, before you get in.">The tyres, from the driver's seat</Option>
-  <Option because="The seat comes first in the drill, not last. It is already done.">The seat, one more time, to be sure it is right</Option>
-  <Option because="The mirrors are set after the seat, earlier in the drill.">The door mirrors</Option>
-</Choice>
-
-Seat, mirrors, doors, belts, instruments, and hands at 9 and 3. Next: a needle on the dashboard that starts to climb.
+In the first question, the seat came first because the mirrors are set for where your eyes are, and the seat decides that. Seat, mirrors, doors, belts, instruments, then the key. Next: a needle on the dashboard that starts to climb.

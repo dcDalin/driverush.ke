@@ -66,6 +66,8 @@ export type LessonPlayerProps = {
   blocks: readonly BlockInfo[];
   /** Every tag the lesson writes (the lesson module's `uses`). */
   uses?: string[];
+  /** The lesson's one idea, said back on the end card. */
+  idea?: string;
   Body: LessonModule["default"];
   /** Every block open with its answer marked (the authoring preview). */
   preview?: boolean;
@@ -128,6 +130,7 @@ function Player({
   preview = false,
   next,
   exitTo,
+  idea,
 }: LessonPlayerProps) {
   // The attempt in progress (a finished lesson has none: it starts anew).
   const stored = useTheoryStore((s) => activeAttempt(s, lessonId));
@@ -259,6 +262,7 @@ function Player({
     return (
       <LessonDone
         title={title}
+        idea={idea}
         {...finished}
         next={next}
         exitTo={exitTo}
@@ -302,6 +306,7 @@ function Player({
 
 function LessonDone({
   title,
+  idea,
   stars,
   score,
   seconds,
@@ -316,6 +321,7 @@ function LessonDone({
   mistakesHere,
 }: {
   title: string;
+  idea?: string;
   stars: number;
   score: number;
   seconds: number;
@@ -372,6 +378,12 @@ function LessonDone({
         <h1 className="m-0 font-display text-[32px] leading-tight font-semibold text-ink">
           {title}
         </h1>
+        {idea ? (
+          <p className="m-0 -mt-3 max-w-sm text-[16.5px] leading-snug text-ink-2">
+            <span className="font-bold text-ink">You learned: </span>
+            {idea}
+          </p>
+        ) : null}
         {/* The stars land one by one, each throwing sparks; a full three
             answer the third with a crown of them
             (`scripts/build-celebrations.mjs`). */}

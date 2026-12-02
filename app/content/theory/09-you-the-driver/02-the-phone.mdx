@@ -1,5 +1,6 @@
 ---
 objective: Know what distracts a driver, what the law says about phones at the wheel, and where the phone belongs on a journey.
+idea: A glance at a phone is seconds of road you never see. Keep it off or out of reach, and never use it while the car moves.
 minutes: 5
 sources:
   - handbook: 4
@@ -9,10 +10,11 @@ sources:
   - law: Traffic Rules
     part: "r. 59A"
   - url: https://new.kenyalaw.org/akn/ke/act/ln/2016/161
-    title: "Traffic (Minor Offences) Rules 2016 (LN 161/2016): using a mobile phone while driving, KSh 2,000"
+    title: "Traffic (Minor Offences) Rules 2016 (LN 161/2016): using a mobile phone while driving, KSh 2,000"
 confirm:
   - "Rule 59A(1) speaks of a vehicle 'in motion'. Whether a phone used while stopped in traffic (at a red light, in a jam that is not moving) is an offence is not settled by its text, so the lesson does not say it is; it teaches the handbook's advice instead (switched off or out of reach)."
-  - "The KSh 2,000 fine is verified as law (research Appendix C, item 2); the instant-fine collection of the Minor Offences Rules was challenged in court in 2026, which no question asks."
+  - "The KSh 2,000 fine is verified as law (research Appendix C, item 2); the instant-fine collection of the Minor Offences Rules was challenged in court in 2026, which no question asks."
+  - "The 28 m in the Teach is 50 km/h for two seconds (13.9 m/s), arithmetic, not a handbook figure."
 ---
 
 <Choice id="hook" predict>
@@ -22,17 +24,31 @@ confirm:
   <Option because="On loudspeaker in your lap, your eyes kept dropping to the screen, and your mind was in the office when the light changed.">Answer on loudspeaker, with the phone in your lap</Option>
 </Choice>
 
-<PredictScene id="glance" scene="matatu-stops-anywhere" skills="distractions psv-behaviour" why="A distraction is anything that reduces your ability to respond as quickly as you should in an emergency. Switch the phone off, or put it out of reach (handbook, p. 15). Matatus stop wherever someone waves.">
-  You're following a matatu at 50 km/h. Your phone buzzes on the seat beside you. What do you do?
-  <Option outcome="late" because="In the moment you looked down, the matatu stopped for a passenger. You looked up too late.">Glance down at the screen for a moment</Option>
-  <Option outcome="brake" correct because="Your eyes stayed on the road: you saw its brake lights and stopped in time.">Leave it, and keep your eyes on the matatu</Option>
-</PredictScene>
+<Teach id="eyes-hands-mind" title="A phone takes your eyes, your hands and your mind">
+  A distraction is anything that slows your answer to an emergency. A phone is the worst kind, because it takes your eyes, a hand and your mind all at once. Look down for two seconds at 50 km/h and the car covers about 28 m that you never see. Even after you look up, your mind is still in the message.
 
-**A distraction** is anything that slows your response in an emergency (handbook, p. 15). By law, no driver may use a phone, or any device not fixed to the car, while it moves: KSh 2,000 (Traffic Rules, r. 59A).
+  The brakes work as well as ever; the phone grows only the **thinking** part of your stop, but it grows it a lot. That is why the law is simple: no driver may use a phone, or any device not fixed to the car, while it moves, however slowly. The fine is KSh 2,000.
+  <Key>Phone off, or out of reach, before you set off.</Key>
+  <Key>Set the map and the radio before you move.</Key>
+  <Key>Need to call back? Stop somewhere safe first.</Key>
+</Teach>
+
+<WorkedExample id="watch-buzz" title="A call on the way to a client">
+  <Step>Before I start the car, I put the client's address into the map and choose the radio station. Then the phone goes into my bag on the back seat.</Step>
+  <Step>On Mombasa Road it buzzes. I can't reach it, so my eyes stay on the matatu ahead, which can stop for anyone who waves.</Step>
+  <Step>At the next red light I want to know who it was. But the light can change at any moment, and my mind would still be in the message. It waits.</Step>
+  <Step>I pull into a petrol station, park, and call back with the engine off.</Step>
+</WorkedExample>
 
 <StoppingDistanceLab id="phone-lab" mode="driver" hazardAt={30}>
   Brake as an alert driver, then as one glancing at a phone, then one more. Watch the grey.
 </StoppingDistanceLab>
+
+<PredictScene id="glance" hint="Think about where your eyes are at the moment the matatu brakes." scene="matatu-stops-anywhere" skills="distractions psv-behaviour" why="A distraction is anything that reduces your ability to respond as quickly as you should in an emergency. Switch the phone off, or put it out of reach (handbook, p. 15). Matatus stop wherever someone waves.">
+  You're following a matatu at 50 km/h. Your phone buzzes on the seat beside you. What do you do?
+  <Option outcome="late" because="In the moment you looked down, the matatu stopped for a passenger. You looked up too late.">Glance down at the screen for a moment</Option>
+  <Option outcome="brake" correct because="Your eyes stayed on the road: you saw its brake lights and stopped in time.">Leave it, and keep your eyes on the matatu</Option>
+</PredictScene>
 
 <TrueFalse id="mix-distance" skills="thinking-distance distractions" answer="true" because="Distraction is one of the things that make thinking distance longer: your eyes and mind come back to the road late." why="Thinking distance increases with speed, fatigue and distraction (handbook, p. 44).">
   A phone call at the wheel makes your thinking distance longer.
@@ -61,24 +77,6 @@ confirm:
   <Option because="There is no exception for careful drivers. Using the phone while moving is the offence.">Nothing, if you were driving carefully</Option>
 </Choice>
 
-<TrueFalse id="lap" skills="phone-law" answer="false" because="The rule is about using the phone while the car moves, wherever you hold it. In your lap, your eyes are off the road as well." why="No driver of any class of vehicle shall, while the vehicle is in motion, use a mobile phone or other communication equipment not permanently fixed to the vehicle (Traffic Rules, r. 59A).">
-  Texting is allowed while driving if you keep the phone low in your lap, out of sight.
-</TrueFalse>
-
-<Choice id="best-place" skills="distractions" why="It is best to switch phones off so a ringing phone is not a distraction, or to put the phone out of reach for the journey (handbook, p. 15).">
-  Where is your phone best kept on a journey?
-  <Option correct because="Off, or where you can't reach it: then it can't pull you away.">Switched off, or out of reach</Option>
-  <Option because="Within reach, you will reach for it at the first buzz.">In your hand, so you can answer quickly</Option>
-  <Option because="Every buzz on the dashboard pulls your eyes off the road.">On the dashboard, screen up</Option>
-</Choice>
-
-<Choice id="passenger" skills="distractions" why="Video devices should never be in the driver's area of vision, and talking with passengers can make you lose focus (handbook, p. 15).">
-  Your friend in the front seat keeps holding up her phone to show you funny videos as you drive. What do you do?
-  <Option correct because="A video in your view is a distraction, whoever holds the phone.">Ask her to keep them for later</Option>
-  <Option because="Hazards appear on straight roads too. A video must never be in the driver's view.">Watch quickly on the straight bits of road</Option>
-  <Option because="It is your eyes the danger is about, not whose phone it is.">It's fine: it's her phone, not yours</Option>
-</Choice>
-
 <Choice id="test-jam" skills="phone-law" why="No driver shall, while the vehicle is in motion, use a mobile phone not permanently fixed to the vehicle (Traffic Rules, r. 59A). Slow is still in motion.">
   Traffic crawls along Waiyaki Way at walking pace. Your car is moving. May you send a quick text?
   <Option correct because="Moving at any speed is moving. The law forbids it, and the car ahead can stop at any moment.">No: the car is in motion, however slowly</Option>
@@ -87,4 +85,4 @@ confirm:
   <Option because="Texting is using the phone too. The rule covers any use while the car moves.">Yes: only calls are against the law</Option>
 </Choice>
 
-Your phone can wait. The matatu won't. Next: two beers, and the ride home.
+Your phone can wait; the road can't. At the red light on Uhuru Highway, leaving it until you could stop somewhere safe kept your eyes and your mind on the road when the light changed. Next: two beers, and the ride home.

@@ -1,5 +1,6 @@
 ---
 objective: Tell what a sign wants from its shape alone, long before you can read it.
+idea: A sign's shape shows its job from far off, before you can read it. A triangle warns, a circle orders, a rectangle informs.
 minutes: 5
 sources:
   - handbook: 2
@@ -18,18 +19,25 @@ sources:
   <Option because="It named no town and no service. Half a minute on, a small plane came in low over the road. The sign was warning you of it.">Read some information</Option>
 </Choice>
 
-<Reveal id="three-shapes">
-  Three shapes, three jobs. Turn each one over.
-  <Card title="Triangle" art={<SignArt slug="slippery-road" label="Slippery road sign" />}>Warns you. Something is ahead: a slippery road, a bend, children, low planes.</Card>
-  <Card title="Circle" art={<SignArt slug="no-entry" label="No entry sign" />}>Gives an order. This one: no entry. You must obey it.</Card>
-  <Card title="Rectangle">Informs. Where a road goes, a bus stop ahead, a hospital nearby.</Card>
-</Reveal>
+<Teach id="shape-first" title="Read the shape first">
+  <SignArt slug="stop" label="STOP, eight-sided" size="stimulus" />
+  At 80 km/h you cover more than 20 m every second. A sign's words and picture only come clear in the last few seconds, but its **shape** shows from far off. So signs are made to be read shape first: the shape tells you what kind of job the sign does, and you can start to act before you can read it.
 
-**Triangle**: a warning. **Circle**: an order. **Rectangle**: information.
+  Most signs keep to three shapes. The two that matter most at a junction have shapes of their own, so you know them even from behind or under dust: STOP has eight sides, and GIVE WAY is a triangle standing on its point. Both are orders.
+  <Key><SignArt slug="road-works-ahead" label="Triangle" size="sm" /> Triangle, point up: a warning. Get ready.</Key>
+  <Key><SignArt slug="no-entry" label="Circle" size="sm" /> Circle: an order. Obey it.</Key>
+  <Key>Rectangle: information. Use it to find your way.</Key>
+</Teach>
 
-Most signs keep to these three shapes, so the shape tells you what a sign wants while it is still too far away to read.
+<WorkedExample id="watch-shape" title="A sign, far ahead">
+  On a road out of Nakuru, a sign comes into view a long way ahead.
+  <Step>Too far to read it, but I can see its shape: a triangle, point up.</Step>
+  <Step>A triangle warns, so something is ahead that I can't see yet. I ease off and start to look.</Step>
+  <Step>Closer, I can read the picture: a cow. I look along both verges for cattle, ready to stop.</Step>
+  <Step>Had it been a circle, I would know it was an order, and read it to find out what I must or must not do.</Step>
+</WorkedExample>
 
-<Sort id="shape-job" skills="sign-shapes" bins={["Warns", "Orders", "Informs"]} why="Triangle: warning. Circle: giving an order. Rectangle: informing (handbook, p. 8).">
+<Sort id="shape-job" skills="sign-shapes" hint="Ignore the picture inside. Look only at the outline: three sides, round, or four." bins={["Warns", "Orders", "Informs"]} why="Triangle: warning. Circle: giving an order. Rectangle: informing (handbook, p. 8).">
   What does the shape tell you? Sort each one.
   <Item bin="Warns" because="A triangle, point up, is a warning: here, of a bend to the right."><SignArt slug="bend-right" label="Triangle, a bend to the right" size="sm" /></Item>
   <Item bin="Orders" because="A circle gives an order. The number in it is a limit you must keep to."><SignArt slug="speed-limit" label="Red ring with a number" size="sm" /></Item>
@@ -64,14 +72,6 @@ Most signs keep to these three shapes, so the shape tells you what a sign wants 
   <Chip because="Four sides is a rectangle, which informs. STOP is eight-sided.">four</Chip>
 </FillBlank>
 
-<Choice id="mix-give-way" skills="give-way-sign safe-gap" why="At GIVE WAY you slow down, stop if you need to, and go when it is safe (handbook, p. 12). A boda boda rider has nothing round him: wait for a gap that does not make him brake or swerve.">
-  <SignArt slug="give-way" label="GIVE WAY sign" size="stimulus" />
-  This sign stands at the end of a murram road, before the tarmac. A boda boda is coming along the main road, close. What do you do?
-  <Option correct because="It is GIVE WAY, and something is coming: stop, let the boda boda pass, then go when it is safe.">Stop, let the boda boda pass, then go</Option>
-  <Option because="Point down is not a warning. It is GIVE WAY, an order, and the boda boda goes first.">Carry on: a triangle is only a warning</Option>
-  <Option because="A rider hit by a car has nothing round him. He has the right of way: let him pass.">Pull out: a boda boda will swerve round a car</Option>
-</Choice>
-
 <Choice id="test-triangle" skills="sign-shapes" why="Triangle: warning (handbook, p. 8). This one warns of a river bank or quay with no barrier ahead (Traffic Signs Rules, Sch., W10).">
   <SignArt slug="river-bank-or-quayside" label="A triangular sign" size="stimulus" />
   A sign of this shape gives:
@@ -81,4 +81,4 @@ Most signs keep to these three shapes, so the shape tells you what a sign wants 
   <Option because="Directions to towns come on rectangles.">Directions to a town</Option>
 </Choice>
 
-Shape first, words second. Next: the circles, and how to tell an order to do from an order not to.
+The plane sign at the start was new to you, but its shape was not. A triangle, point up, warns: something is ahead, so get ready. Read the shape first and the words second. Next: the circles, and how to tell an order to do from an order not to.

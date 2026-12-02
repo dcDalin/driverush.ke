@@ -1,5 +1,6 @@
 ---
 objective: Know how the driving test runs today, what to bring, and answer the examiner's quick-fire questions out loud.
+idea: The test opens out loud, with questions and the model town board, then the yard and the road. Practise saying your answers.
 minutes: 7
 sources:
   - law: Traffic Act
@@ -35,26 +36,32 @@ confirm:
 
 <Choice id="hook" predict>
   Your test is at 8. All week you practised the yard: reversing, parking, the hill start. You never practised answering questions out loud. What happens at 8?
-  <Option because="The test opens with the examiner's questions and a toy car on the model town board. You meet the part you skipped first, before you touch a car.">You drive the yard first, the part you practised</Option>
-  <Option because="That is what happened. The questions and the board come first, and a learner who freezes there may never reach the yard.">The examiner's questions come first, out loud</Option>
-  <Option because="A written test is planned, but not in use. Today the questions are asked out loud, and they come first.">You sit a written test on a computer</Option>
+  <Option because="The test opened with the examiner's questions and a toy car on the model town board. You met the part you skipped first, before you touched a car.">You drive the yard first, the part you practised</Option>
+  <Option because="The questions and the board came first, out loud. A learner who freezes there may never reach the yard.">The examiner's questions come first, out loud</Option>
+  <Option because="A written test is planned, but not in use. The questions were asked out loud, and they came first.">You sit a written test on a computer</Option>
 </Choice>
 
-<Order id="parts" skills="test-day" why="Today's Class B test is an oral examination with the model town board, then the yard, then the road (LN 28/2020; Kenyans.co.ke, 2025). By law it covers the rules of the road, signs and the Highway Code (Traffic Act, s. 39(2)).">
+<Teach id="how-the-test-runs" title="How the test runs, and why it starts out loud">
+  By law your test checks what you know, the rules of the road, signs and the Highway Code, as well as how you drive. Today that knowledge is tested first, **out loud**: the examiner asks Highway Code and sign questions, and has you move a toy car on the **model town board**. Then the **yard**, for the manoeuvres, then the **road**. A written computer test is in the 2020 Rules, but not in use yet.
+
+  You arrive as a learner: **PDL** in your pocket, **L plates** front and rear. Pass, and an **interim licence** lets you drive at once, for 6 months, while your smart licence is made.
+  <Key>Questions and the board first, then the yard, then the road.</Key>
+  <Key>Practise your answers out loud, not only in your head.</Key>
+</Teach>
+
+<WorkedExample id="test-morning" title="Test morning, done right">
+  <Step>The night before: the test fee paid (KSh 1,000, or KSh 1,050 on eCitizen), my PDL in my wallet, L plates on the school's car front and rear.</Step>
+  <Step>At 8 the examiner starts with questions. I answer out loud, in short sentences, the way I practised with a friend.</Step>
+  <Step>On the board I move the toy car one step at a time and say what I do: mirrors, signal, which lane, which exit.</Step>
+  <Step>Then the yard and the road. Before I move off: mirrors, then a look over my shoulder, then go.</Step>
+</WorkedExample>
+
+<Order id="parts" hint="Think about what the examiner checks before letting you drive at all." skills="test-day" why="Today's Class B test is an oral examination with the model town board, then the yard, then the road (LN 28/2020; Kenyans.co.ke, 2025). By law it covers the rules of the road, signs and the Highway Code (Traffic Act, s. 39(2)).">
   Put the parts of today's test in order.
   <Step because="First the examiner's questions, with a toy car on the model town board.">Oral questions, with the model town board</Step>
   <Step because="Then the yard, for the manoeuvres.">The yard</Step>
   <Step because="Last, the drive on the road.">The road</Step>
 </Order>
-
-Today the test opens **out loud**: Highway Code and sign questions, and a car moved on the **model town board**. Then the yard, then the road. The 2020 Rules' written test is not in use yet, so practise your answers aloud.
-
-<Choice id="fee" predict>
-  Guess: how much does the driving test itself cost?
-  <Option because="KSh 3,000 is the smart licence you pay for after you pass. The test is KSh 1,000, or KSh 1,050 on eCitizen.">KSh 3,000</Option>
-  <Option because="Close: KSh 1,000, or KSh 1,050 paid on eCitizen. The PDL was KSh 600, and the smart licence after you pass is KSh 3,000.">KSh 1,000</Option>
-  <Option because="KSh 600 is the PDL. The test is KSh 1,000, or KSh 1,050 on eCitizen.">KSh 600</Option>
-</Choice>
 
 <Choice id="bring" skills="documents l-plates" why="Carry your driving licence or provisional licence and produce it on demand (Traffic Act, s. 36(1)). A learner's car shows L plates on the front and rear (Traffic Rules, r. 12(1)(b)).">
   Test morning. You drive your school's car to the testing ground with your instructor beside you. What must be with you?
@@ -68,13 +75,6 @@ Today the test opens **out loud**: Highway Code and sign questions, and a car mo
   <Option correct because="Mirrors first, then a look over your shoulder: the boda may already be moving into the space the mirrors miss.">Mirrors, then a look over your shoulder</Option>
   <Option because="An indicator tells others what you plan. It does not tell you whether the boda is already coming.">Your indicator on, then pull out at once</Option>
   <Option because="The mirrors miss the blind spot beside the car, which is where a boda pulling out would be.">A quick look in the rear-view mirror only</Option>
-</Choice>
-
-<Choice id="mix-town-speed" skills="speed-limits test-day" why="The speed limit is 50 km/h within any trading centre, township, municipality or city, unless a sign says otherwise (Traffic Act, s. 42(3)).">
-  On the road part, the examiner takes you through a trading centre with no speed sign. What is the most you may do?
-  <Option correct because="50 km/h in any town or trading centre, sign or no sign.">50 km/h</Option>
-  <Option because="80 km/h is the limit for PSVs and commercial vehicles on the open road, not a car in a trading centre.">80 km/h</Option>
-  <Option because="Without a sign, the law still sets 50 km/h in any trading centre.">Whatever the last sign said</Option>
 </Choice>
 
 <Choice id="after-pass" skills="test-day" why="After passing, you get an interim licence valid for 6 months while the 3-year smart licence is made (Driving Licences Rules 2020).">
@@ -106,4 +106,4 @@ Now the questions themselves. Say each answer **out loud** before you turn the c
   What number do you call after a crash?
 </ExaminerAsks>
 
-Say it out loud until it comes without thinking. That is the course. Next: this chapter's road test, then Review, which brings back what you missed.
+Practise out loud until the answers come without thinking. In the hook, the yard was not first: the questions and the board were, so the learner who practised only the yard met the hard part cold. Next: this chapter's road test, then Review, which brings back what you missed.

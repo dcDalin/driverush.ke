@@ -10,8 +10,8 @@
  *   readiness would count something the learner has not met).
  * - Spacing: every skill is asked at least `MIN_SKILL_ITEMS` times, so
  *   review can vary it.
- * - Mixing: every lesson after chapter 1 asks `MIN_MIX_ITEMS` questions on
- *   earlier chapters' skills.
+ * - Mixing: off by default (`MIN_MIX_ITEMS` 0): a lesson stays on its one
+ *   idea, and Review and road tests mix the chapters.
  * - Reasons, not authority: the words a learner reads never lean on "the
  *   handbook says"; the citation lives in `why`. A test tip may name it.
  */
@@ -25,7 +25,7 @@ import { attrValue, textOf } from "./lesson-blocks";
 type Jsx = MdxJsxFlowElement | MdxJsxTextElement;
 
 export const MIN_SKILL_ITEMS = 3;
-export const MIN_MIX_ITEMS = 2;
+export const MIN_MIX_ITEMS = 0;
 /** At most this share of a chapter's Choices may have the longest option right. */
 export const MAX_LONGEST_RIGHT = 1 / 3;
 /** True-or-false answers in a chapter: the share that is "true", kept inside. */
@@ -139,6 +139,8 @@ export function checkCourseQuality(
       }
     });
 
+    // Mixing lives in Review and road tests now (teach-first, 2026-12-02):
+    // a lesson stays on its one idea. `MIN_MIX_ITEMS` is 0.
     if (!f.roadTest && f.chapterIndex > 0 && mixed < MIN_MIX_ITEMS) {
       say(
         `asks ${mixed} question(s) on earlier chapters' skills; a lesson mixes in at least ${MIN_MIX_ITEMS}`,

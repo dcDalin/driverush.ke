@@ -25,22 +25,41 @@ describe("the theory lessons", () => {
 describe("the lesson rules", () => {
   const front = `---
 objective: Something to learn here.
+idea: The one thing this lesson teaches.
 minutes: 4
 sources:
   - handbook: 10
     pages: "44"
 ---
 `;
+  const teach = `<Teach id="learn" title="The idea">\n  Why it works.\n  <Key>The point</Key>\n</Teach>\n\n<WorkedExample id="watch">\n  <Step>I see it.</Step>\n  <Step>So I act.</Step>\n</WorkedExample>`;
   const actions = Array.from(
-    { length: 8 },
+    { length: 4 },
     (_, i) =>
-      `<TrueFalse id="t${i}" answer="true" why="w" skills="stop-sign">s</TrueFalse>`,
+      `<TrueFalse id="t${i}" answer="true" why="w" skills="stop-sign"${i === 0 ? ' hint="h"' : ""}>s</TrueFalse>`,
   ).join("\n\n");
 
   it("passes a lesson that keeps them", () => {
     expect(
-      checkLessonSource(`${front}\nRead this.\n\n${actions}\n`, "x"),
+      checkLessonSource(
+        `${front}\nRead this.\n\n${teach}\n\n${actions}\n`,
+        "x",
+      ),
     ).toEqual([]);
+  });
+
+  it("wants a lesson to teach before it asks, and not to ask too much", () => {
+    const many = Array.from(
+      { length: 7 },
+      (_, i) =>
+        `<TrueFalse id="m${i}" answer="true" why="w" skills="stop-sign">s</TrueFalse>`,
+    ).join("\n\n");
+    const problems = checkLessonSource(`${front}\n${many}\n`, "x").join("\n");
+    expect(problems).toMatch(/m0: asked before the lesson teaches/);
+    expect(problems).toMatch(/has no <Teach>/);
+    expect(problems).toMatch(/has no <WorkedExample>/);
+    expect(problems).toMatch(/asks 7 scored questions/);
+    expect(problems).toMatch(/no scored question has a hint/);
   });
 
   it("wants a because on every wrong answer", () => {
@@ -59,7 +78,7 @@ sources:
     ).join("\n");
     expect(problems).toMatch(/follows another reading block/);
     expect(problems).toMatch(/keep a reading block to 60/);
-    expect(problems).toMatch(/needs 8/);
+    expect(problems).toMatch(/needs 4/);
     expect(problems).toMatch(/em dash/);
   });
 

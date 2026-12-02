@@ -1,5 +1,6 @@
 ---
 objective: Know who you must give way to (police, sirens, the motorcade, a marshal's call, people on a zebra) and how to make way for a siren.
+idea: Some road users go first by law, never by size or noise. For a siren, look, signal, pull left and stop until it passes.
 minutes: 5
 sources:
   - handbook: 2
@@ -9,13 +10,11 @@ sources:
   - law: Traffic Rules
     part: "r. 83"
   - law: Traffic Rules
-    part: "r. 78A"
-  - law: Traffic Rules
     part: "r. 73"
   - law: Traffic Signs Rules
     part: "r. 21"
 confirm:
-  - "Whether a driver may cross a red stop line to make way for an emergency vehicle: Traffic Rules r. 83 says give way at once and pull to the nearside, and Traffic Signs Rules r. 23 exempts only the emergency vehicle itself. The hook says only to make way where it is safe, and does not teach crossing the line."
+  - "Whether a driver may cross a red stop line to make way for an emergency vehicle: Traffic Rules r. 83 says give way at once and pull to the nearside, and Traffic Signs Rules r. 23 exempts only the emergency vehicle itself. The lesson says only to make way where it is safe, and does not teach crossing the line."
 ---
 
 <Choice id="hook" predict>
@@ -25,9 +24,22 @@ confirm:
   <Option because="You pulled into the junction on red, into the path of the cross traffic, and the ambulance was still stuck.">Drive through the red light to get out of its way</Option>
 </Choice>
 
-**Give way to**: police vehicles; fire engines and ambulances with a siren or flashing lights; the presidential motorcade; and whoever a police officer or traffic marshal says. Hear a siren? Pull left, and stop if need be, until it passes.
+<Teach id="who-goes-first" title="Who goes first, and why">
+  A few road users go first by law. **Police vehicles**, and **ambulances and fire engines** with a siren or flashing lights, go first because a life may be waiting on them. The **presidential motorcade** goes first too. A **police officer** or **traffic marshal** directing the road decides who goes: when they say give way, you do. And anyone on a **zebra crossing** goes before you.
 
-<Sort id="give-way-or-not" skills="give-way-to emergency-vehicles priority-vehicles" bins={["Give way", "No special right of way"]} why="Give right of way to police cars, to fire engines and ambulances sounding a siren or with flashing lights, to the presidential motorcade, and when a police officer or traffic marshal asks you to (handbook, p. 8).">
+  Size gives no right of way, and nor does hooting or flashing. For a siren, make way at once: mirrors, signal, pull to the left, and stop if need be until it has passed. At a red light, ease left only where safe, never into the junction.
+  <Key>Give way to police, to sirens and flashing lights, to the motorcade, and when an officer or marshal says so.</Key>
+  <Key>Siren: mirrors, signal left, pull left and stop if need be, wait until it passes.</Key>
+</Teach>
+
+<WorkedExample id="watch-siren" title="A siren behind you on Mombasa Road">
+  <Step>I hear a siren and check the centre mirror: an ambulance, two cars back, lights flashing.</Step>
+  <Step>Then the left door mirror: the kerb side is clear, no boda.</Step>
+  <Step>I signal left, pull over to the left and stop, leaving it the whole lane.</Step>
+  <Step>I wait until it has passed. Then mirrors again, a signal, and I move off.</Step>
+</WorkedExample>
+
+<Sort id="give-way-or-not" skills="give-way-to emergency-vehicles priority-vehicles" hint="Ask whether the law gives them the road, or whether they are only big or loud." bins={["Give way", "No special right of way"]} why="Give right of way to police cars, to fire engines and ambulances sounding a siren or with flashing lights, to the presidential motorcade, and when a police officer or traffic marshal asks you to (handbook, p. 8).">
   Must you give way? Sort each one.
   <Item bin="Give way" because="An ambulance with its siren on: give way at once.">An ambulance with its siren on</Item>
   <Item bin="Give way" because="A fire engine with flashing lights: give way.">A fire engine with flashing lights</Item>
@@ -56,20 +68,6 @@ confirm:
   A traffic marshal signals you to stop at a school. You may carry on if no child is in the road yet.
 </TrueFalse>
 
-<Choice id="roundabout" skills="give-way-to roundabout-rules" why="A driver about to enter a roundabout gives way to any vehicle already in it, and stops if necessary (Traffic Rules, r. 78A(1)).">
-  You come up to a roundabout. A matatu is already on it, coming round from your right. Who goes first?
-  <Option correct because="Whoever is already on the roundabout goes first. You wait.">The matatu: it is already on the roundabout</Option>
-  <Option because="At a roundabout it is not who arrives first, but who is already on it.">You: you reached the roundabout before it reached your road</Option>
-  <Option because="Size has nothing to do with it. Traffic already on the roundabout goes first.">Whoever is the bigger vehicle of the two</Option>
-</Choice>
-
-<Choice id="hill" skills="give-way-to" why="Vehicles going up a hill shall, where necessary, be given the right of way by oncoming vehicles (Traffic Rules, r. 73(7)).">
-  On a narrow hill road, there is room for only one to pass. You are going down, and a loaded lorry is coming up. Who gives way?
-  <Option correct because="The law gives the vehicle going uphill the right of way where it is needed.">You do: traffic going uphill has the right of way</Option>
-  <Option because="Going downhill gives you no right of way. The one climbing has it.">The lorry: you are going downhill and harder to stop</Option>
-  <Option because="Who flashes first is not the rule. The one going uphill has the right of way.">Whoever flashes their lights first</Option>
-</Choice>
-
 <Order id="mix-msm" skills="msm emergency-vehicles" why="Use MSM before any change of speed, especially slowing or stopping (handbook, p. 38); on hearing a siren, pull to the nearside and stop until it has passed (Traffic Rules, r. 83).">
   An ambulance with its siren on comes up behind you. Put what you do in order.
   <Step because="Mirrors first: see where it is, and what else is behind you.">Check the centre mirror and the left door mirror</Step>
@@ -78,16 +76,15 @@ confirm:
   <Step because="Only once it is past do you move off again.">Wait until it has passed</Step>
 </Order>
 
+<Choice id="hill" skills="give-way-to" why="Vehicles going up a hill shall, where necessary, be given the right of way by oncoming vehicles (Traffic Rules, r. 73(7)).">
+  On a narrow hill road, there is room for only one to pass. You are going down, and a loaded lorry is coming up. Who gives way?
+  <Option correct because="The law gives the vehicle going uphill the right of way where it is needed.">You do: traffic going uphill has the right of way</Option>
+  <Option because="Going downhill gives you no right of way. The one climbing has it.">The lorry: you are going downhill and harder to stop</Option>
+  <Option because="Who flashes first is not the rule. The one going uphill has the right of way.">Whoever flashes their lights first</Option>
+</Choice>
+
 <ExaminerAsks id="name-them" skills="give-way-to emergency-vehicles" answer="Police vehicles; fire engines and ambulances sounding a siren or with flashing lights; the presidential motorcade; and anyone a police officer or traffic marshal tells me to give way to." why="Give right of way for specific vehicles, road users or situations (handbook, p. 8).">
   The examiner asks: name the vehicles and people you must give way to.
 </ExaminerAsks>
 
-<Choice id="test-give-way" skills="give-way-to emergency-vehicles" why="Give right of way to police cars, and to fire engines and ambulances sounding the siren or with flashing lights (handbook, p. 8).">
-  You must give way to:
-  <Option correct>Police vehicles, and ambulances or fire engines with a siren or flashing lights</Option>
-  <Option because="An ambulance or fire engine gets right of way when it shows a siren or flashing lights. Parked and silent, it needs none.">Police vehicles, and any ambulance or fire engine, even parked at the roadside with no siren</Option>
-  <Option because="A matatu pulling out has no right of way. You make room for it out of good sense, not law.">Matatus pulling out from a stage to rejoin the traffic</Option>
-  <Option because="Hooting or flashing gives nobody the right of way.">Any vehicle that hoots or flashes its lights at you</Option>
-</Choice>
-
-Sirens, the motorcade, a marshal's hand, someone on the stripes: they go first. That is the chapter. Next: its road test.
+At the red light, the ambulance needed a way through, not you in the junction: easing left where it was safe let it pass. Sirens, the motorcade, a marshal's hand, someone on the stripes go first, never the biggest or the loudest. Next: the chapter's road test.

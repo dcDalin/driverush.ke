@@ -1,5 +1,6 @@
 ---
 objective: Know what the temperature gauge and the brake warning light tell you, and what to do when they warn you.
+idea: The dashboard warns you while there is still time. A climbing needle or the brake light means stop safely and find out why.
 minutes: 5
 sources:
   - handbook: 5
@@ -8,8 +9,6 @@ sources:
     pages: "14"
   - handbook: 8
     pages: "33-34"
-  - handbook: 9
-    pages: "40"
   - handbook: 15
     pages: "57-58"
 confirm:
@@ -25,16 +24,23 @@ confirm:
   <Option because="Going faster worked the engine harder, and the needle climbed faster.">Speed up, so more air cools the engine</Option>
 </Choice>
 
-<Reveal id="what-it-tells">
-  Three things on the dashboard that talk to you. Turn each one over.
-  <Card title="Temperature gauge">How hot the engine is. A needle climbing high means it is overheating.</Card>
-  <Card title="Brake warning light">Low brake fluid, or a part of the brakes failing.</Card>
-  <Card title="Speedometer">How fast you are going.</Card>
-</Reveal>
+<Teach id="early-warning" title="The dashboard warns you early">
+  The **temperature gauge** shows how hot the engine is. A needle climbing high means it is overheating, usually for one of three reasons: the coolant that carries heat away has leaked out, the fan belt has snapped, or the fuse of the electric cooling fan has blown. Drive on, and the heat keeps building until the engine fails.
 
-**The temperature gauge** shows how hot the engine is, so you see it overheating before it fails. Check every instrument before you start, and glance at them as you drive (handbook, pp. 14, 23, 33).
+  The **brake warning light** means the brake fluid is low or a part of the brakes is failing, often before you can feel anything wrong. Either warning comes while there is still time to act, so glance at the instruments as you drive, not only before you start.
+  <Key>Needle climbing: mirrors, signal, pull in and stop somewhere safe.</Key>
+  <Key>Then look for the cause: coolant, the fan belt, the fan's fuse. Fix it, or get help.</Key>
+  <Key>Brake warning light: check the brake fluid level, and get qualified help.</Key>
+</Teach>
 
-<Sort id="which-one" skills="warning-lights temperature-gauge" bins={["Temperature gauge", "Brake warning light", "Speedometer"]} why="The temperature gauge shows if the engine is overheating, the speedometer your speed (handbook, p. 23); the brake warning light shows low brake fluid or a fault in the brakes (handbook, p. 57).">
+<WorkedExample id="watch-needle" title="The needle climbs on Thika Road">
+  <Step>The temperature needle is climbing towards H. The engine is warning me while there is still time, so I don't push on home.</Step>
+  <Step>I check my mirrors and signal, then pull in and stop somewhere safe, off the busy road.</Step>
+  <Step>With the car stopped, I look for the three causes: coolant leaking, a snapped fan belt, a blown fuse for the cooling fan.</Step>
+  <Step>Some I can patch for now, like taping a split hose. Others, like a snapped belt, need a new part or help before I drive on.</Step>
+</WorkedExample>
+
+<Sort id="which-one" skills="warning-lights temperature-gauge" hint="Ask what each message is about: engine heat, the brakes, or your speed." bins={["Temperature gauge", "Brake warning light", "Speedometer"]} why="The temperature gauge shows if the engine is overheating, the speedometer your speed (handbook, p. 23); the brake warning light shows low brake fluid or a fault in the brakes (handbook, p. 57). Pay attention to the vehicle instruments as you drive (handbook, p. 14).">
   Which one tells you? Sort each message.
   <Item bin="Temperature gauge" because="Engine heat is the temperature gauge's job.">The engine is getting too hot</Item>
   <Item bin="Brake warning light" because="Low brake fluid shows as the brake warning light.">The brake fluid may be low</Item>
@@ -79,26 +85,4 @@ confirm:
   <Step because="Fix it if you can, or get qualified help.">Fix it, or get help</Step>
 </Order>
 
-<Choice id="mix-scan" skills="scan-ahead temperature-gauge" why="Keep your eyes moving, get a wide view ahead and behind, use all the mirrors, and pay attention to the vehicle instruments (handbook, p. 14).">
-  Your eyes keep moving as you drive: far ahead, near, the mirrors. What else do they take in, every so often?
-  <Option correct because="A quick look at the gauges shows a climbing needle while there is still time.">The instruments on the dashboard</Option>
-  <Option because="Glancing at your phone takes your eyes off the road with nothing to show for it.">Your phone, for the map and any messages</Option>
-  <Option because="The inside of the car tells you nothing about the road or the engine.">The passengers in the back seat</Option>
-</Choice>
-
-<Choice id="mix-brake-lights" skills="vehicle-lights warning-lights" why="Red lights coming on at the back of a vehicle mean the driver is applying the brakes (handbook, p. 40). The brake warning light on the dashboard shows low brake fluid or a brake fault (p. 57).">
-  Two lights have "brake" in their name. Which one tells the driver behind you that you are slowing down?
-  <Option correct because="Red lights at the back come on as you brake: that is what the driver behind sees.">The red lights at the back of your car</Option>
-  <Option because="The brake warning light is on your dashboard, for you. It means low fluid or a fault, not that you are braking.">The brake warning light on your dashboard, in front of you</Option>
-  <Option because="Hazard lights warn of a hazard or a breakdown. They do not come on when you brake.">The hazard lights</Option>
-</Choice>
-
-<Choice id="test-fan-belt" skills="temperature-gauge" why="An engine overheats when the cooling fan's fuse blows, it loses coolant, or the fan belt snaps. For a snapped belt the fix is to replace the belt; tape is the stop-gap for a split hose (handbook, p. 58).">
-  You stopped because the temperature gauge read high, and you find the fan belt has snapped. What now?
-  <Option correct>Have it replaced, or get help, before driving on</Option>
-  <Option because="Tape is the stop-gap for a split hose, not for a snapped belt.">Tape the belt back together and drive on</Option>
-  <Option because="Coolant is not the cause here. With the belt gone, the engine heats up again.">Top up the coolant and carry on</Option>
-  <Option because="A cooler engine will heat up again with the belt still snapped.">Wait for the engine to cool, then drive on as before</Option>
-</Choice>
-
-When the dashboard warns you, stop safely and find the cause. Next: starting the engine and moving off.
+The needle on Thika Road was a warning, not a breakdown: stopping safely gave time to find the cause. When the dashboard warns you, stop safely and find out why. Next: starting the engine and moving off.

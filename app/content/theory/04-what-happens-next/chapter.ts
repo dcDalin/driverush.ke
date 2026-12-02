@@ -13,7 +13,7 @@ export const chapter = {
     },
     {
       id: "child-behind-the-matatu",
-      title: "The child behind the matatu",
+      title: "What a stopped matatu hides",
       file: "04-what-happens-next/02-child-behind-the-matatu.mdx",
     },
     {

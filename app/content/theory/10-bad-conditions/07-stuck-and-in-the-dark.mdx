@@ -1,5 +1,6 @@
 ---
 objective: Get a car out of mud with gentle power, second gear and rocking, and stop safely when the headlights fail.
+idea: "Gentle power gets you out of mud, because a spinning wheel digs. Lights gone at night? Keep left and get off the road."
 minutes: 5
 sources:
   - handbook: 12
@@ -19,9 +20,23 @@ sources:
   <Option because="Each turn of the wheel pushed the tyres sideways into the mud walls, and the car went nowhere.">Turn the wheel left and right to find grip</Option>
 </Choice>
 
-**Stuck in mud**: a spinning wheel digs, a turning one climbs. So: wheels straight, gentle power, and in a manual start in **second gear**, which gives the wheels less power to spin. Rock forward and back, a little further each time. Still stuck? Put something under the drive wheels (handbook, p. 54).
+<Teach id="spinning-digs" title="A spinning wheel digs">
+  A tyre needs something to push against. Spin it fast in mud and it polishes the mud, throws it out behind and digs itself a hole. Turn it slowly and it grips and climbs. So keep the wheels straight and the power gentle; in a manual, start in **second gear**, which sends less force to the wheels (low gear in an automatic). Rock forward and back, a little further each time. Still stuck? Put mats, gravel, branches or sacking under the drive wheels.
 
-<FillBlank id="gear" skills="stuck-in-mud" why="With a manual transmission, start in second gear to prevent wheel spin, and accelerate carefully (handbook, p. 54).">
+  If your headlights die at night, nobody can see you and you can't see the road. Check the switch at once; if they stay off, keep left and stop off the road.
+  <Key>Wheels straight, second gear, gentle power.</Key>
+  <Key>Rock out, a little further each time; then give the tyres something to grip.</Key>
+  <Key>No lights: check the switch, keep left, get off the road.</Key>
+</Teach>
+
+<WorkedExample id="watch-rock" title="Out of the mud near Kitale">
+  <Step>My wheels spin and the car stops moving. I ease off at once: spinning only digs.</Step>
+  <Step>Wheels straight, second gear. I ease forward until the car stops, then into reverse and ease back until it stops.</Step>
+  <Step>Each swing packs the mud and gains a little. After a few, I'm still stuck, so I put the floor mats under the drive wheels.</Step>
+  <Step>Gentle power again, and the tyres climb onto the mats and out.</Step>
+</WorkedExample>
+
+<FillBlank id="gear" hint="Which gear sends less force to the wheels than the one you usually start in?" skills="stuck-in-mud" why="With a manual transmission, start in second gear to prevent wheel spin, and accelerate carefully (handbook, p. 54).">
   Stuck in mud in a manual car, start in <Blank /> gear, so the wheels don't spin.
   <Chip correct>second</Chip>
   <Chip because="First sends the most power to the wheels, and on mud they spin and dig in.">first</Chip>
@@ -46,11 +61,12 @@ sources:
   <Item bin="Doesn't help" because="Turned wheels push sideways into the mud. Keep them straight.">Turning the steering from side to side</Item>
 </Sort>
 
-<Choice id="mix-reverse" skills="reversing stuck-in-mud" why="If you can't go forward, try backing out, steering in the vehicle's tracks (handbook, p. 54). When reversing, use your mirrors and turn to see behind you (handbook, p. 37).">
-  Ahead the mud only gets deeper. You decide to back out. How?
-  <Option because="The ground behind you is unknown; your own tracks are packed and firm. Steer in them.">Fast, in a straight line, to keep the momentum</Option>
-  <Option correct because="Your tracks are ground the car has already crossed. Look back, and go gently.">Slowly, in your own tracks, looking back</Option>
-  <Option because="Without looking, you can back into a ditch or a person. Look back as you go.">Slowly, using only the reversing lights to see</Option>
+<Choice id="test-mud" skills="stuck-in-mud" why="Rock your way out by using second gear in a manual transmission and low gear in an automatic, with minimum power so the wheels don't spin (handbook, p. 54).">
+  An automatic car is stuck in mud. To rock it out, you use:
+  <Option correct>Low gear, with gentle power</Option>
+  <Option because="Low gear gives the gentlest, steadiest pull. Plenty of power spins the wheels in any gear.">Drive, with plenty of power</Option>
+  <Option because="Full power spins the wheels and digs them in, in any gear.">Reverse only, at full power</Option>
+  <Option because="In neutral the engine can't drive the wheels at all.">Neutral, revving the engine</Option>
 </Choice>
 
 <Choice id="lights-die" skills="headlight-failure" why="If your headlights go off, check the switch immediately. If they stay off, keep to the left and bring the vehicle to a safe stop off the road (handbook, p. 48).">
@@ -64,23 +80,8 @@ sources:
   If your headlights fail at night, you may drive on, as long as you go slowly.
 </TrueFalse>
 
-<Choice id="mix-keep-left" skills="keep-left headlight-failure" why="If the lights remain off, keep to the left and bring your vehicle to a safe stop off the road (handbook, p. 48). Keep left unless overtaking (handbook, p. 10).">
-  The switch didn't bring the lights back. A lorry is coming the other way. Where do you steer?
-  <Option correct because="Away from the oncoming lorry, and off the road where nobody runs into you.">Left, and off the road</Option>
-  <Option because="Crossing in front of the lorry with no lights is the most dangerous move there is.">Right, onto the far verge</Option>
-  <Option because="On the centre line, invisible, you are in the way of traffic both ways.">Along the centre line, to stay clear of people walking</Option>
-</Choice>
-
 <ExaminerAsks id="ask-lights" skills="headlight-failure" answer="Check the switch at once. If they stay off, keep to the left and stop safely off the road. Driving at night without lights is dangerous and illegal." why="If your headlights go off, check the switch immediately; if they remain off, keep to the left and bring the vehicle to a safe stop off the road. It is dangerous and illegal to drive at night without lights (handbook, p. 48).">
   Your headlights go off while you are driving at night. What do you do?
 </ExaminerAsks>
 
-<Choice id="test-mud" skills="stuck-in-mud" why="Rock your way out by using second gear in a manual transmission and low gear in an automatic, with minimum power so the wheels don't spin (handbook, p. 54).">
-  An automatic car is stuck in mud. To rock it out, you use:
-  <Option correct>Low gear, with gentle power</Option>
-  <Option because="Low gear gives the gentlest, steadiest pull. Plenty of power spins the wheels in any gear.">Drive, with plenty of power</Option>
-  <Option because="Full power spins the wheels and digs them in, in any gear.">Reverse only, at full power</Option>
-  <Option because="In neutral the engine can't drive the wheels at all.">Neutral, revving the engine</Option>
-</Choice>
-
-Gentle beat strong near Kitale: the wheels climbed because they did not spin. Next: the chapter's road test.
+Near Kitale, gentle beat strong: the wheels climbed out because they did not spin. In mud, a spinning wheel digs; when the lights die, nobody sees you, so keep left and get off the road. Next: the chapter's road test.

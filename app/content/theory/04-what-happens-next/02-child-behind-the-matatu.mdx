@@ -1,25 +1,38 @@
 ---
 objective: Expect people on foot to step out from in front of, behind and around a stopped matatu, and pass it slowly, ready to stop.
+idea: A stopped vehicle hides people. Pass it slowly enough to stop for someone you cannot see yet.
 minutes: 5
 sources:
   - handbook: 4
     pages: "14"
-  - handbook: 9
-    pages: "42"
-  - law: Traffic Signs Rules
-    part: "r. 21"
+  - handbook: 2
+    pages: "7"
 ---
 
 <PredictScene id="hook" scene="wn-child-behind-matatu" predict>
-  A matatu has stopped across the road, and people are getting off. You are on your side, at 40. What happens next?
+  A matatu has stopped on the other side of the road, and people are getting off. You are on your side, at 40. What happens next?
   <Option because="A child ran out from behind it, into your lane, without looking.">A child runs out from behind it, into the road</Option>
   <Option because="It stayed while its passengers got off. Then a child ran out from behind it, into your lane.">The matatu pulls away</Option>
   <Option because="Most of them did. One child, hidden behind the matatu, ran out into your lane.">The passengers walk off along the pavement</Option>
 </PredictScene>
 
-**A stopped vehicle hides people.** Passengers get off and cross, from in front of it and from behind it, where you cannot see them. Children are small and often run. Pass it slowly, ready to stop.
+<Teach id="hides-people" title="A stopped vehicle hides people">
+  A matatu is taller and wider than a child, so whoever is on its far side is out of your sight. Passengers who get off cross from in front of it and from behind it. Someone across the road runs to catch it. Their eyes are on the matatu, not on you.
 
-<HazardTap id="tap-child" scene="wn-child-behind-lorry" skills="pedestrians hidden-hazards" why="Watch for pedestrians, and take special care with children (handbook, p. 14). A big vehicle parked at the roadside can hide a child about to cross.">
+  You see them only when they step out of its shadow, already close to your lane. By then there is no time to slow down, only to stop. So **the speed you pass at decides it**: slow enough, and you stop for someone you could not see. The horn does not help; it cannot stop a child you cannot see.
+  <Key>Expect people from in front of it, from behind it, and across the road.</Key>
+  <Key>Pass slowly, ready to stop, and give it room.</Key>
+  <Key>Your speed protects them; the horn does not.</Key>
+</Teach>
+
+<WorkedExample id="watch-matatu" title="Passing a stopped matatu" scene="wn-child-behind-matatu">
+  <Step at={0.9}>I see a matatu stopped on the other side of the road, people getting off. I can't see what is behind it.</Step>
+  <Step at={1.7}>Someone could step out from behind it, and a child is small enough to be hidden. So I ease off and cover the brake.</Step>
+  <Step at={2.5}>There she is: a child, running out from behind the matatu. I could not see her until now.</Step>
+  <Step at={4.2}>I was already slowing, so I stop short, and she crosses in front of me.</Step>
+</WorkedExample>
+
+<HazardTap id="tap-child" scene="wn-child-behind-lorry" skills="pedestrians hidden-hazards" hint="Ask what the parked lorry could be hiding, and tap when you first see the reason to ask." why="Watch for pedestrians, and take special care with children (handbook, p. 14). A big vehicle parked at the roadside can hide a child about to cross.">
   A lorry is parked across the road, with people beside it. Tap the moment you would start to slow down.
 </HazardTap>
 
@@ -45,29 +58,9 @@ sources:
   <Option because="People in a hurry for a matatu rarely walk to a crossing first.">Walk along to the nearest crossing</Option>
 </PredictScene>
 
-<Sort id="special-care" skills="pedestrians" bins={["Vulnerable road user", "Non-motorised road user"]} why="Take special care with vulnerable road users (children, the elderly, persons with disabilities) and with non-motorised ones (horses, donkey carts, handcarts, bicycles, wheelchairs) (handbook, p. 14).">
-  Two groups need special care. **Vulnerable** road users are people easily hurt or slow to react; **non-motorised** ones move with no engine. Sort each one.
-  <Item bin="Vulnerable road user" because="Children are small, quick and hard to see: easily hurt, and they may not look.">A child walking home from school</Item>
-  <Item bin="Vulnerable road user" because="Older people may cross slowly, and may not see or hear you.">An elderly man crossing slowly</Item>
-  <Item bin="Non-motorised road user" because="A donkey cart has no engine: it is non-motorised.">A donkey cart</Item>
-  <Item bin="Non-motorised road user" because="A handcart is pushed, not driven: non-motorised.">A man pushing a handcart</Item>
-  <Item bin="Non-motorised road user" because="A bicycle has no engine: non-motorised.">A cyclist</Item>
-</Sort>
-
 <TrueFalse id="hoot-past" skills="pedestrians hidden-hazards" answer="false" because="The horn warns people you are there. It cannot stop a child you can't see from running out. Only your speed can." why="Watch for pedestrians, and take special care with children (handbook, p. 14). The horn only warns others of your presence (handbook, p. 7).">
   If you hoot as you pass a stopped matatu, you can keep your speed: anyone behind it will wait.
 </TrueFalse>
-
-<TrueFalse id="mix-green" skills="traffic-lights pedestrians" answer="true" because="Green means go only if the road is clear. Someone still on the road in front of you means it is not." why="Green means you may go on if the road is clear (handbook, p. 42). Give special attention to children, the elderly and persons with disabilities (handbook, p. 14).">
-  Your light turns green, but an old woman is still crossing in front of you. You wait until she is across.
-</TrueFalse>
-
-<Choice id="mix-zebra" skills="pedestrian-crossing hidden-hazards" why="At a zebra crossing every vehicle gives way to anyone crossing (Traffic Signs Rules, r. 21). A vehicle stopped there may be hiding someone on the stripes.">
-  The matatu in front of you stops just before a zebra crossing. You can't see past it. What do you do?
-  <Option correct because="It may have stopped for someone on the crossing whom you cannot see.">Stop behind it until you can see the crossing</Option>
-  <Option because="Someone may be crossing in front of it, hidden from you, and passing it puts you on the stripes.">Pass it on the right: it has only stopped to drop its passengers off</Option>
-  <Option because="The horn does not make the crossing yours. Anyone on it has the right of way.">Hoot to warn anyone on the stripes, then pass it slowly</Option>
-</Choice>
 
 <Choice id="test-bus" skills="hidden-hazards pedestrians" why="When passing a stopped vehicle, watch out for exiting passengers and pedestrians (handbook, p. 14).">
   When passing a stationary bus, you should:
@@ -77,4 +70,4 @@ sources:
   <Option because="Close to it, you have no time to stop for someone stepping out. Give it room.">Pass close to it, to keep well out of the other lane</Option>
 </Choice>
 
-A stopped matatu, a parked lorry: each can hide someone on foot. Next: the boda boda in the gap beside you.
+In the first scene, the child was behind the matatu the whole time; you saw her only as she stepped into the road. A stopped vehicle hides people, so pass it slowly enough to stop. Next: the boda boda in the gap beside you.

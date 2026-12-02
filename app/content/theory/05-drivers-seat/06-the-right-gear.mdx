@@ -1,11 +1,10 @@
 ---
 objective: Pick a sensible gear for your speed, and change down for hills and bends.
+idea: Low gears pull hard and hold the car back, for moving off, hills and bends. High gears are for speed on the open road.
 minutes: 6
 sources:
   - handbook: 8
     pages: "34-37"
-  - handbook: 5
-    pages: "21-23"
   - handbook: 2
     pages: "8"
   - law: Traffic Act
@@ -22,7 +21,22 @@ confirm:
   <Option because="The engine laboured even more, and the car slowed further on the climb.">Change up to fifth</Option>
 </Choice>
 
-<Sort id="low-or-high" skills="gears gear-hills" bins={["A lower gear", "A higher gear"]} why="1st to move off, 2nd in slow traffic, lower gears up and down hills and before bends; 5th on highways (handbook, pp. 34, 37).">
+<Teach id="low-and-high" title="Low gears pull, high gears run">
+  A **low gear** turns the wheels slowly but with more force. It pulls the car away from a stop and up a hill, and going downhill it lets the engine hold the car back, so the brakes do less of the work. A **high gear** turns the wheels fast with the engine calm: right for speed on the open road, too weak for a steep climb.
+
+  As a rough guide, 1st moves you off, up to about 30 km/h; 2nd suits slow traffic and moving off downhill; 3rd covers about 35 to 70 km/h; 5th is for the highway. Downhill the car takes longer to stop, so leave more room.
+  <Key>Change down before the climb, before the slope down, and before the bend.</Key>
+  <Key>Slow down on the straight before a bend, then steer round it without braking.</Key>
+</Teach>
+
+<WorkedExample id="watch-gears" title="Out of Limuru and down the other side">
+  <Step>The hill steepens, and in fourth my speed drops. The engine starts to labour.</Step>
+  <Step>I change down to a lower gear. It turns the wheels with more force, and the car pulls up the hill again.</Step>
+  <Step>Over the top, the road drops towards a sharp bend. I change down before the slope, so the engine holds the car back and spares the brakes.</Step>
+  <Step>I slow down on the straight, before the bend, then steer round it without braking.</Step>
+</WorkedExample>
+
+<Sort id="low-or-high" skills="gears gear-hills" hint="Ask whether the moment needs pulling power and holding back, or speed." bins={["A lower gear", "A higher gear"]} why="1st to move off, 2nd in slow traffic, lower gears up and down hills and before bends; 5th on highways (handbook, pp. 34, 37).">
   Lower gear or higher gear? Sort each one.
   <Item bin="A lower gear" because="First gear is for moving off.">Moving off from a stop</Item>
   <Item bin="A lower gear" because="Uphill, a lower gear keeps your speed up.">Climbing a steep hill</Item>
@@ -30,8 +44,6 @@ confirm:
   <Item bin="A lower gear" because="Slow down and change down before a bend.">Coming up to a sharp bend</Item>
   <Item bin="A higher gear" because="Fifth is for highways, where speeds are higher.">Cruising on the highway to Nakuru</Item>
 </Sort>
-
-**Gears**: most cars have five forward, one reverse. Low gears to move off, climb, go downhill and take bends; high gears for speed. Roughly: 1st up to 30 km/h, 3rd 35 to 70, 5th on the highway (handbook, pp. 34, 37).
 
 <Choice id="town" skills="gears" why="3rd gear is for about 35 to 70 km/h (handbook, p. 34). The bands overlap elsewhere: treat them as a rough guide. 50 km/h is the limit in towns (Traffic Act, s. 42).">
   You are driving at 50 km/h through Nyeri town. Roughly which gear suits that speed?
@@ -68,31 +80,4 @@ confirm:
   <Option because="After the bend is too late: the bend is where too much speed makes you skid.">After the bend</Option>
 </Choice>
 
-<FillBlank id="slow-traffic" skills="gears" why="2nd gear is used in slow-moving traffic because it is more economical (handbook, p. 34).">
-  In slow-moving traffic on Waiyaki Way, <Blank /> gear is the economical one.
-  <Chip correct>2nd</Chip>
-  <Chip because="5th is for highways at 80 to 110 km/h.">5th</Chip>
-  <Chip because="4th is for 60 to 110 km/h, not crawling traffic.">4th</Chip>
-  <Chip because="In neutral the engine is not driving the wheels at all.">neutral</Chip>
-</FillBlank>
-
-<Choice id="mix-move-off" skills="moving-off" why="Check the mirrors and give the proper signal before moving; then select the gear (handbook, p. 34).">
-  You are about to move off from the kerb. What do you do before you select first gear?
-  <Option correct because="Mirrors and signal come before the gear.">Check the mirrors and signal</Option>
-  <Option because="The handbrake comes off after you have selected the gear and raised the engine speed.">Release the handbrake</Option>
-  <Option because="The clutch comes up to the bite last of all.">Let the clutch up to the biting point</Option>
-</Choice>
-
-<ExaminerAsks id="test-six" skills="six-main-parts controls" answer="Steering wheel: changes or keeps your direction. Gear lever: changes gear. Brakes: the foot brake slows or stops you, the handbrake holds the car still. Clutch: used to change gear in a manual car. Accelerator: increases speed. Mirrors: show what is behind and beside you." why="Each control and its job is in the handbook's table (handbook, pp. 21 to 23).">
-  The examiner's favourite: name the six main controls of a car, and say what each one does.
-</ExaminerAsks>
-
-<Choice id="test-gear" skills="gears" why="1st gear is used when moving off from a stationary position (handbook, p. 34).">
-  Which gear do you use to move off on level ground?
-  <Option correct>First gear</Option>
-  <Option because="2nd is for moving off downhill, not on the level.">Second gear, always</Option>
-  <Option because="In neutral no gear is selected, so the car cannot drive off.">Neutral</Option>
-  <Option because="Third is for about 35 to 70 km/h, not for moving off.">Third gear, to save fuel</Option>
-</Choice>
-
-Low gears to move off, climb and go down; high gears for the open road. Next: the chapter's road test.
+On the hill out of Limuru, fourth was too weak for the climb; a lower gear gave the wheels the force to pull. Low gears pull and hold back, high gears run. Next: the chapter's road test.

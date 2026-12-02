@@ -1,19 +1,16 @@
 ---
 objective: Use the horn only to warn others you are there, and dip your headlights within 150 m of oncoming traffic and 60 m behind it.
+idea: 'The horn says "I am here", never "hurry up". Dip your lights so you never blind anyone: 150 m meeting, 60 m following.'
 minutes: 5
 sources:
   - handbook: 2
     pages: "7"
-  - handbook: 9
-    pages: "40"
   - handbook: 14
     pages: "52"
   - law: Traffic Rules
     part: "r. 34"
   - law: Traffic Rules
     part: "r. 23(4)"
-  - law: Traffic Signs Rules
-    part: "r. 21"
 ---
 
 <Choice id="hook" predict>
@@ -23,9 +20,23 @@ sources:
   <Option because="Short or long, the matatu kept its pace, and the hospital heard it.">Only a short hoot would be fine</Option>
 </Choice>
 
-**The horn** warns others that you are there, while you are moving. Never use it when stopped, never in anger even when they are wrong, and never where a No Hooting sign is up, or near hospitals and schools.
+<Teach id="horn-and-beam" title="Warn, never hurry; light, never blind">
+  **The horn** has one job: to warn someone who has not seen you that you are there, while you are moving. It gives no right of way and hurries nobody, so anything else is noise. Keep it quiet when stopped, in anger, near hospitals and schools, and wherever a No Hooting sign is up.
 
-<Sort id="hoot-or-not" skills="horn" bins={["Hoot", "Don't hoot"]} why="Use the horn only while moving, to warn others of your presence; not when stationary, not aggressively, not at a No Hooting sign, near hospitals or schools (handbook, p. 7).">
+  **High beam** lights the road far ahead, but it blinds a driver coming towards you, and a driver ahead sees it in his mirrors. So dip to low beam when an oncoming vehicle is within 150 m, and when you follow one within 60 m. On an empty rural road, dip at a hilltop or bend too, so you see the glow of lights coming.
+  <Key>Horn: only while moving, only to warn.</Key>
+  <Key>Dip at 150 m meeting, 60 m following.</Key>
+  <Key>Dazzled? Look up, beyond and a little to the left of the lights.</Key>
+</Teach>
+
+<WorkedExample id="watch-night" title="Out of town, after dark">
+  <Step>A slow matatu ahead of me, outside the hospital. I wait behind it without hooting: the horn would not move it, and the wards would hear.</Step>
+  <Step>On the open road, with nothing in sight, I switch to high beam. A car's lights appear ahead; once it is within about 150 m, I dip.</Step>
+  <Step>His lights are bright, so I look up, beyond and a little to the left of them, and keep to my side.</Step>
+  <Step>I come up behind a lorry. Within 60 m of it I stay on low beam, so I don't dazzle him in his mirrors.</Step>
+</WorkedExample>
+
+<Sort id="hoot-or-not" skills="horn" hint="Ask two things: am I moving, and am I warning someone who has not seen me?" bins={["Hoot", "Don't hoot"]} why="Use the horn only while moving, to warn others of your presence; not when stationary, not aggressively, not at a No Hooting sign, near hospitals or schools (handbook, p. 7).">
   Hoot or don't? Sort each one.
   <Item bin="Hoot" because="You are moving and he hasn't seen you: the horn warns him you are there.">A man on the verge is about to step out, looking the other way</Item>
   <Item bin="Don't hoot" because="Not when you are stationary on the road. Nothing changes if you do.">You are stuck in a jam, and nothing is moving</Item>
@@ -34,37 +45,20 @@ sources:
   <Item bin="Don't hoot" because="Where the No Hooting sign is up, the horn stays quiet.">Past a No Hooting sign, to say hello to a friend</Item>
 </Sort>
 
-<Choice id="horn-for" skills="horn" why="You may only use your horn while your vehicle is moving and you need to warn other road users of your presence (handbook, p. 7).">
-  What is the horn for?
-  <Option correct because="That is its one job, and only while you are moving.">Warning others you are there, while you move</Option>
-  <Option because="A greeting is not a warning. The horn is not for saying hello.">Greeting people you know on the road</Option>
-  <Option because="Hurrying someone is using the horn aggressively.">Telling a slow driver to hurry up</Option>
-  <Option because="The horn gives you no right of way. It only says where you are.">Telling others it is your turn to go, at a junction or a roundabout</Option>
-</Choice>
-
 <TrueFalse id="green-hoot" skills="horn" answer="false" because="Stopped on the road, the horn stays quiet unless safety needs it. A slow start at the lights is not a danger." why="When a motor vehicle is stationary on a road, no one may use its warning instrument except when necessary on grounds of safety (Traffic Rules, r. 34(3)). Do not use the horn when stationary (handbook, p. 7).">
   Stopped at the lights, you may hoot to tell the driver ahead that the light is green.
 </TrueFalse>
 
-<Choice id="mix-reversing" skills="vehicle-lights horn" why="White lights at the back of a vehicle mean it is about to reverse (handbook, p. 40). Use the horn while moving, to warn others of your presence (handbook, p. 7).">
-  You drive slowly past a parked car. White lights come on at its back, and its driver is looking the other way. What do you do?
-  <Option correct because="White lights mean it is about to reverse. Slow down, and a short hoot warns him you are there.">Slow down, and give a short hoot to warn him</Option>
-  <Option because="White lights at the back mean reversing, not braking. He is about to come back into your path.">Carry on: white lights mean he is only braking</Option>
-  <Option because="Flashing your headlights at the back of his car shows him nothing: he is looking the other way.">Flash your headlights at him and keep going</Option>
-</Choice>
-
-**Dip your headlights** to low beam when an oncoming vehicle is within 150 m, and when you follow one within 60 m. Dazzled? Look up, beyond and a little to the left of the oncoming lights.
-
-<FillBlank id="dip-oncoming" skills="dipping" why="Use your low beam headlights within 150 metres of an oncoming vehicle, or when following a vehicle within 60 metres (handbook, p. 52).">
+<FillBlank id="dip-oncoming" skills="dipping" why="Use your low beam headlights within 150 metres of an oncoming vehicle, or when following a vehicle within 60 metres (handbook, p. 52).">
   You dip your headlights when an oncoming vehicle is within <Blank />.
-  <Chip correct>150 m</Chip>
-  <Chip because="60 m is for when you follow a vehicle. Oncoming, you dip from 150 m.">60 m</Chip>
-  <Chip because="At 500 m he is still far off. Dip from 150 m, before your beam dazzles him.">500 m</Chip>
+  <Chip correct>150 m</Chip>
+  <Chip because="60 m is for when you follow a vehicle. Oncoming, you dip from 150 m.">60 m</Chip>
+  <Chip because="At 500 m he is still far off. Dip from 150 m, before your beam dazzles him.">500 m</Chip>
 </FillBlank>
 
-<Choice id="following" skills="dipping" why="Use your low beam headlights when following a vehicle within 60 metres (handbook, p. 52).">
+<Choice id="following" skills="dipping" why="Use your low beam headlights when following a vehicle within 60 metres (handbook, p. 52).">
   At night you are 50 m behind a lorry, with your high beam on. What do you do?
-  <Option correct because="Within 60 m of a vehicle you follow, your high beam dazzles its driver in his mirrors.">Dip to low beam: you are within 60 m</Option>
+  <Option correct because="Within 60 m of a vehicle you follow, your high beam dazzles its driver in his mirrors.">Dip to low beam: you are within 60 m</Option>
   <Option because="The 150 m rule is for oncoming traffic. Following, it is 60 m, and you are inside it.">Keep high beam until you are within 150 m of it</Option>
   <Option because="High beam does not tell him to move over. It dazzles him in his mirrors.">Keep high beam, so that he lets you pass</Option>
 </Choice>
@@ -83,19 +77,4 @@ sources:
   <Option because="With no lights, nobody sees you and you see nothing. Dip instead.">Switch the lights off over the top, to save the other driver's eyes</Option>
 </Choice>
 
-<Choice id="mix-zebra" skills="pedestrian-crossing horn" why="At a zebra crossing every vehicle gives way to anyone crossing (Traffic Signs Rules, r. 21). The horn is not for hurrying anyone (handbook, p. 7).">
-  An old man is crossing slowly on a zebra crossing in front of you. What do you do?
-  <Option correct because="He has the right of way on the crossing, however long he takes.">Wait for him to reach the other side</Option>
-  <Option because="The horn is not for hurrying anyone, and on the crossing he has the right of way.">Give a short hoot so that he hurries</Option>
-  <Option because="Creeping at him still takes his space. Wait.">Edge forward to show him you are waiting</Option>
-</Choice>
-
-<Choice id="test-dip-far" skills="dipping" why="Use your low beam headlights within 150 metres of an oncoming vehicle, or when following a vehicle within 60 metres; with no headlights in sight on a rural road, use high beam (handbook, p. 52).">
-  At night on an unlit highway, you follow a matatu about 100 m ahead. Nothing is coming the other way. Must you dip?
-  <Option correct>Not yet: dip once you are within 60 m of it</Option>
-  <Option because="Following, you dip within 60 m. At 100 m your beam still helps you and does not dazzle him.">Yes: dip whenever there is any vehicle ahead of you</Option>
-  <Option because="150 m is for a vehicle coming towards you. Following one, it is 60 m.">Yes: you are within 150 m of a vehicle</Option>
-  <Option because="High beam is not for hurrying anyone, and it does not tell him to pull over.">No, and keep high beam on so that he moves over for you</Option>
-</Choice>
-
-The horn says "I'm here", never "hurry up". Dip at 150 m meeting, 60 m following. Next: who you give way to.
+The long hoot outside the hospital changed nothing in front of you and disturbed the wards. The horn says "I am here", never "hurry up", and your lights should never blind anyone: dip at 150 m meeting, 60 m following. Next: who you give way to.

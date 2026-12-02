@@ -1,5 +1,6 @@
 ---
 objective: Know what makes a driver tired, what prevents it, what to do when it hits, and the danger of carbon monoxide.
+idea: Tiredness makes you react late and can shut your eyes without asking. Only sleep and rest cure it.
 minutes: 5
 sources:
   - handbook: 4
@@ -7,7 +8,7 @@ sources:
   - handbook: 10
     pages: "43-44"
 confirm:
-  - "The drift-off scene (60 km/h, eyes closed for about two seconds, a lorry passing about 30 cm away) is an illustration from the physics, not a handbook figure."
+  - "The drift-off scene (60 km/h, eyes closed for about two seconds, a lorry passing about 30 cm away) is an illustration from the physics, not a handbook figure."
 ---
 
 <PredictScene id="hook" scene="you-drift-off" predict>
@@ -17,24 +18,38 @@ confirm:
   <Option because="Asleep, your foot stays where it was. The car kept its speed all the way into the lorry's lane.">Your foot lifts and the car slows down safely</Option>
 </PredictScene>
 
-**Fatigue** is extreme tiredness from mental or physical work. It slows your decisions and can close your eyes. At 60 km/h, two seconds asleep is 33 m with nobody steering. Don't start a journey tired (handbook, pp. 14 to 15).
+<Teach id="tired-brain" title="A tired brain is a late brain">
+  Tiredness does two things to a driver. First, it slows you: you see, decide and press the brake later, so the car covers more road before the brakes even start. The brakes work as well as ever; only the **thinking** part of your stop grows.
+
+  Then it shuts your eyes, for a second or two, without asking. At 60 km/h, two seconds asleep is 33 m with nobody steering. An open window, loud music or coffee hide tiredness for a few minutes. **Only sleep and rest take it away.**
+  <Key>Sleep well before a long drive, set off at your usual waking hours, and plan regular stops.</Key>
+  <Key>Yawning, heavy eyes, drifting to the line: stop somewhere safe and rest.</Key>
+  <Key>Drowsy after a good sleep, with a noisy exhaust? It may be fumes, which have no smell. Stop and get out into fresh air.</Key>
+</Teach>
+
+<WorkedExample id="watch-long-drive" title="A long drive to Eldoret, done right">
+  <Step>The trip is five hours. I sleep a full night before it, and I set off after breakfast, not at 3 am when my body expects to be asleep.</Step>
+  <Step>I plan my stops before I go: tea in Nakuru, lunch further on. Hours at the same task wear me out, even sitting down.</Step>
+  <Step>Past Nakuru I start to yawn, and I notice I have drifted towards the centre line. The radio will not fix that, so I pull in at the next safe place.</Step>
+  <Step>I rest until I feel fresh, then drive on. Arriving an hour later beats not arriving.</Step>
+</WorkedExample>
 
 <StoppingDistanceLab id="tired-lab" mode="driver" hazardAt={30}>
   A tired driver sees the matatu late. Brake at the same speed as an alert driver, then tired, then one more.
 </StoppingDistanceLab>
 
-<Choice id="mix-thinking" skills="thinking-distance fatigue" why="Thinking distance increases with speed, fatigue and distraction (handbook, p. 44).">
+<Choice id="mix-thinking" hint="The brakes do not get tired. Ask what does." skills="thinking-distance fatigue" why="Thinking distance increases with speed, fatigue and distraction (handbook, p. 44).">
   Tired, you react later. Which part of your stopping distance does that make longer?
   <Option correct because="Tired, you take longer to react, so you cover more road before you even touch the brake.">The thinking distance</Option>
   <Option because="The brakes work just as well. It is you that is slower to press them.">The braking distance</Option>
   <Option because="Tiredness changes how fast you react, and that changes the thinking distance.">Neither: only speed changes stopping distance</Option>
 </Choice>
 
-<Choice id="mix-dusk" skills="fatigue speed-and-pedestrians" why="Fatigue makes the thinking distance longer (handbook, p. 44), and people on foot face great risk when vehicles are driven fast (p. 43).">
-  At the end of a long day's drive you reach a trading centre at dusk, people walking along the road. You feel tired. How do you drive through?
-  <Option correct because="You will react late, so you need the extra room a lower speed gives you.">Well below 50, ready to stop</Option>
-  <Option because="50 is the most allowed. Tired, you react late, so you need to be slower than that.">At 50, the limit, keeping your eyes open</Option>
-  <Option because="Getting through quickly means more road covered in every slow reaction.">Quickly, to be home and resting sooner</Option>
+<Choice id="yawning" skills="fatigue" why="If you feel tired, stop at a safe place and rest (handbook, p. 15).">
+  Twenty minutes from home you start to yawn and your eyes feel heavy. What do you do?
+  <Option correct because="Only rest cures tiredness. A safe place keeps you out of everyone's way while you get it.">Stop at a safe place and rest</Option>
+  <Option because="Air and noise wake you for a minute, then the tiredness is back. Only rest cures it.">Open the window and turn up the radio</Option>
+  <Option because="Tired, you react late, and faster you cover more road while you react. Speed makes it worse.">Drive a little faster to get home sooner</Option>
 </Choice>
 
 <Sort id="causes-cures" skills="fatigue" bins={["Causes tiredness", "Helps prevent it"]} why="Not enough sleep, long hours at the same task, sleep disorders and illness, and driving when you usually sleep all cause fatigue. Quality sleep, regular breaks, balanced meals and keeping fit help prevent it (handbook, p. 15).">
@@ -48,13 +63,6 @@ confirm:
   <Item bin="Helps prevent it" because="Quality sleep before you drive is the first defence.">A full night's sleep before you go</Item>
 </Sort>
 
-<Choice id="yawning" skills="fatigue" why="If you feel tired, stop at a safe place and rest (handbook, p. 15).">
-  Twenty minutes from home you start to yawn and your eyes feel heavy. What do you do?
-  <Option correct because="Only rest cures tiredness. A safe place keeps you out of everyone's way while you get it.">Stop at a safe place and rest</Option>
-  <Option because="Air and noise wake you for a minute, then the tiredness is back. Only rest cures it.">Open the window and turn up the radio</Option>
-  <Option because="Tired, you react late, and faster you cover more road while you react. Speed makes it worse.">Drive a little faster to get home sooner</Option>
-</Choice>
-
 <TrueFalse id="night-roads" skills="fatigue" answer="false" because="Night is when you would usually be asleep, and that is one of the causes of tiredness. Empty roads do not keep your eyes open." why="Driving at the time of day when you are usually sleeping, such as at night or early morning, can cause fatigue (handbook, p. 15).">
   A tired driver is safer driving at night, when the roads are empty.
 </TrueFalse>
@@ -66,23 +74,4 @@ confirm:
   <Option because="You slept well. Drowsiness with a leaking exhaust points to the fumes, not to sleep.">Last week's late nights catching up with you</Option>
 </Choice>
 
-<TrueFalse id="co-smell" skills="carbon-monoxide" answer="false" because="Carbon monoxide has no smell at all. That is what makes it so dangerous." why="Carbon monoxide is an odourless gas emitted in the exhaust fumes. It can be lethal (handbook, p. 16).">
-  You would smell carbon monoxide in the car before it could harm you.
-</TrueFalse>
-
-<Choice id="enclosed" skills="carbon-monoxide" why="Never run the engine in an enclosed space (handbook, p. 16).">
-  Where must you never leave the engine running?
-  <Option correct because="In a closed space the fumes have nowhere to go.">In a closed garage</Option>
-  <Option because="In the open air the fumes blow away. The danger is an enclosed space.">Parked by the road with the windows down</Option>
-  <Option because="An open car park lets the fumes blow away. The danger is a space with no air moving through.">In an open car park, waiting in the car for a friend</Option>
-</Choice>
-
-<Choice id="test-plan" skills="fatigue" why="Quality sleep, regular breaks on a long journey and balanced meals help prevent fatigue; driving when you would usually be asleep causes it (handbook, p. 15).">
-  You must drive to Kisumu tomorrow, a six-hour trip. What best keeps tiredness away?
-  <Option correct because="Rested before you start, and fresh again at every break.">A full night's sleep, and planned breaks</Option>
-  <Option because="3 am is when your body expects to be asleep. Setting off then brings tiredness on.">Setting off at 3 am to beat the traffic</Option>
-  <Option because="A drink wears off long before Kisumu. Sleep and breaks are what keep you fresh.">An energy drink so you need no stops</Option>
-  <Option because="Hours at the same task are a cause of tiredness, not a cure.">Driving straight through to keep focused</Option>
-</Choice>
-
-Tired eyes close without asking. Sleep before, rest on the way, and stop somewhere safe when it hits. Next: the phone that buzzes in your lap.
+Tired eyes close without asking, and only rest opens them again. The night-shift driver drifted over the line because two seconds asleep at 60 km/h is 33 m with nobody steering. Sleep before, stop on the way, and pull in somewhere safe when the yawning starts. Next: the phone that buzzes in your lap.
