@@ -96,13 +96,13 @@ export default function TheoryPage() {
           <h1 className="m-0 mt-3 font-display text-[clamp(34px,6.4vw,52px)] leading-[0.94] font-semibold tracking-tighter [&_em]:font-serif [&_em]:font-normal [&_em]:text-rush">
             {THEORY_COURSE.title} <em>you play.</em>
           </h1>
-          {/* Said once: a learner who has begun came for the road. */}
-          {done === 0 ? (
-            <p className="m-0 mt-4 max-w-xl font-serif text-[clamp(17px,2.2vw,20px)] leading-snug text-ink-2">
-              Short lessons on what the NTSA test asks, one decision at a time.
-              Built on the NTSA Learner Driver Handbook.
-            </p>
-          ) : null}
+          {/* Kept for everyone: the page is drawn as a new guest first, and
+              taking this away once progress is read pushed the road up and
+              down on a phone. */}
+          <p className="m-0 mt-4 max-w-xl font-serif text-[clamp(17px,2.2vw,20px)] leading-snug text-ink-2">
+            Short lessons on what the NTSA test asks, one decision at a time.
+            Built on the NTSA Learner Driver Handbook.
+          </p>
           {next ? (
             <CourseStart
               course={null}
@@ -139,8 +139,10 @@ export default function TheoryPage() {
               />
             </div>
           )}
-          <OfflineNote className="mt-3" />
-          <PracticeCards className="mt-6 lg:grid-cols-1" />
+          {/* On a phone these come after the road: they appear once
+              progress is read, and above it they pushed the road down. */}
+          <OfflineNote className="mt-3 hidden lg:flex" />
+          <PracticeCards className="mt-6 hidden lg:grid lg:grid-cols-1" />
           <SchoolCarCard sponsor={sponsor} className="mt-6 hidden lg:block" />
         </div>
 
@@ -151,6 +153,8 @@ export default function TheoryPage() {
             ready={ready}
             follow
           />
+          <OfflineNote className="mx-auto mt-5 max-w-[30rem] lg:hidden" />
+          <PracticeCards className="mx-auto mt-5 max-w-[30rem] lg:hidden" />
           {/* On a phone the school's card comes after the road. */}
           <SchoolCarCard
             sponsor={sponsor}

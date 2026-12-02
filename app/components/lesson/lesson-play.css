@@ -351,6 +351,11 @@
 [data-gliding] main [data-block] {
   pointer-events: none;
 }
+/* The glide measures where to stop; the browser's scroll anchoring would
+   move the page again as the block above settles, past the block. */
+html[data-gliding] {
+  overflow-anchor: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   [data-status="active"] [data-answer],

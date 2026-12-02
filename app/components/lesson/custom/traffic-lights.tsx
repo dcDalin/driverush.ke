@@ -632,6 +632,18 @@ function amberScene(
   return { run: amberRun(distance, call), still: how === "still" };
 }
 
+/**
+ * How long a call plays before its verdict (ms). Going on is judged by
+ * what the light and the cross road did, so the verdict waits for red
+ * and for the crash or near miss; a stop needs only the usual beat.
+ */
+function amberVerdictAfter(distance: AmberDistance, call: AmberCall): number {
+  if (call !== "go") return REVEAL_AFTER;
+  const run = amberRun(distance, call);
+  const moment = Math.max(run.then?.at ?? 0, run.flag?.at ?? 0);
+  return Math.max(REVEAL_AFTER, Math.round((moment + 0.4) * 1000));
+}
+
 function AmberTask({
   distance,
   predict,
@@ -656,9 +668,10 @@ function AmberTask({
     }),
     score: trueFalseScore,
     reveal: SAID[distance][right],
-    // The verdict lands once the car has met the light; two answers, so a
-    // wrong one is shown up rather than retried.
-    revealAfter: REVEAL_AFTER,
+    // The verdict lands once the car has met the light (going on, once
+    // it is red and whatever happens has); two answers, so a wrong one is
+    // shown up rather than retried.
+    revealAfter: (call) => amberVerdictAfter(distance, call),
     choices: 2,
   });
   // The car drives up once, the first time the block is met.

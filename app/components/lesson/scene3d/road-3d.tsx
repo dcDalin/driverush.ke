@@ -45,6 +45,13 @@ const DEG = Math.PI / 180;
 const UNITS_PER_METRE = 46 / 3.94;
 /** How much road one tile of each surface covers, in road units. */
 const TILE = { tar: 40, murram: 30, grass: 46 } as const;
+
+/**
+ * The grass picture is a light, yellow green; lit, it read pale beside
+ * the board's deep green (`#177a2e`) the page shows while 3D loads. The
+ * tint takes it there: less red, a little less green.
+ */
+const GRASS_TINT = "#4fb3c4";
 const YELLOW = "#e6b01c";
 /** Bump when `npm run build:road-textures` makes new pictures. */
 const ROAD_TEXTURES_V = 3;
@@ -487,7 +494,7 @@ function Surfaces({
         >
           <meshStandardMaterial
             {...made.groundMaps}
-            color="#ffffff"
+            color={GRASS_TINT}
             roughness={1}
           />
         </mesh>

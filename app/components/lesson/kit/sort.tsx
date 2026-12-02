@@ -88,7 +88,9 @@ export function Sort({
       complete(
         {
           score: itemsScore(items.length, state.mistakes),
-          tries: 1,
+          // A wrong bin is a miss: the bar shows it as not first time (in
+          // a road test, amber), as the result counts it.
+          tries: 1 + state.mistakes,
           revealed: false,
         },
         {
@@ -99,21 +101,24 @@ export function Sort({
             state.mistakes === 0
               ? undefined
               : `${Math.max(0, firstTime)} of ${items.length} in the right bin first time.`,
-          why: whyWith(
-            why,
-            <WhyAnswers
-              title="Choose any one to see where it goes, and why."
-              answers={items.map((item) => ({
-                label: item.props.children,
-                correct: true,
-                because: (
-                  <>
-                    <strong>{item.props.bin}.</strong> {item.props.because}
-                  </>
-                ),
-              }))}
-            />,
-          ),
+          // A road test: the reasons wait for the end.
+          why: block.test
+            ? undefined
+            : whyWith(
+                why,
+                <WhyAnswers
+                  title="Choose any one to see where it goes, and why."
+                  answers={items.map((item) => ({
+                    label: item.props.children,
+                    correct: true,
+                    because: (
+                      <>
+                        <strong>{item.props.bin}.</strong> {item.props.because}
+                      </>
+                    ),
+                  }))}
+                />,
+              ),
         },
       );
     } else {

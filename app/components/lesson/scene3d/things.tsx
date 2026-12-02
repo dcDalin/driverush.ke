@@ -66,20 +66,38 @@ const turnBetween = (from: number, to: number) =>
  * `colormap.png`, and each glTF would fetch it again. three's own cache is
  * turned on for the glTF pictures only (models are kept by `useLoader`
  * already, and other pictures are let go when their texture is).
+ *
+ * While a bitmap is still on its way, three keeps its fetch in the cache,
+ * and a second model asking for it then waits on that fetch, which ends
+ * with nothing: that model's picture is empty and it draws black. So the
+ * cache holds a stand-in while the fetch runs, kept when the bitmap lands.
  */
 function sharePictures() {
   const cache = THREE.Cache as typeof THREE.Cache & { shared?: boolean };
   if (cache.shared) return;
   const add = cache.add.bind(cache);
+  const remove = cache.remove.bind(cache);
+  const waiting = new Map<string, (file: unknown) => void>();
   cache.add = (key: string, file: unknown) => {
     // Chrome and Firefox read glTF pictures as bitmaps; Safari before 17
     // as images (only the models' own are kept).
-    if (
+    const kept =
       key.startsWith("image-bitmap:") ||
-      (key.startsWith("image:") && key.includes("/assets/lesson/models/"))
-    ) {
-      add(key, file);
+      (key.startsWith("image:") && key.includes("/assets/lesson/models/"));
+    if (!kept) return;
+    if (file instanceof Promise) {
+      add(key, new Promise((resolve) => waiting.set(key, resolve)));
+      return;
     }
+    waiting.get(key)?.(file);
+    waiting.delete(key);
+    add(key, file);
+  };
+  // A fetch that failed: whoever waits on it gets nothing, as before.
+  cache.remove = (key: string) => {
+    waiting.get(key)?.(undefined);
+    waiting.delete(key);
+    remove(key);
   };
   cache.shared = true;
   cache.enabled = true;

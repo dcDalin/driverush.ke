@@ -71,7 +71,9 @@ export function glideTo(
   const to = target();
   // Already there: nothing moves, so nothing waits (no tap is held back).
   if (Math.abs(to - window.scrollY) < 2) return;
-  const glide = smooth && !reduce;
+  // A page in the background draws no frames: a smooth scroll would wait
+  // there, then run on top of the catch-up below and go twice as far.
+  const glide = smooth && !reduce && document.visibilityState === "visible";
   window.scrollTo({ top: to, behavior: glide ? "smooth" : "auto" });
   // Only a glide to a new block holds taps: it slides answers under a
   // thumb. One that brings a verdict up from below moves the very button
@@ -121,10 +123,14 @@ export function glideTo(
   requestAnimationFrame(watch);
   // No frames at all (a page in the background): let go all the same.
   glideTimer = window.setTimeout(release, 1300);
-  // A glide that never got going or stopped short (a phone dropping
-  // frames, a page in the background, something above changing size):
-  // finish the trip at once, to where the block is now.
+  // A glide that stopped short (a phone dropping frames, something above
+  // changing size): finish the trip at once, to where the block is now.
+  // Not one that never got going: Chrome keeps it queued as a distance
+  // from where it began, and it would run on top of the jump, going twice
+  // as far (to the foot of the page).
+  const from = window.scrollY;
   window.setTimeout(() => {
+    if (Math.abs(window.scrollY - from) < 1) return;
     const now = target();
     if (Math.abs(now - window.scrollY) > 24) {
       window.scrollTo({ top: now, behavior: "auto" });

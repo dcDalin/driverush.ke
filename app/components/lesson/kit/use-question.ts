@@ -67,9 +67,10 @@ type QuestionOptions<A> = {
   explore?: React.ReactNode;
   /**
    * A scene plays the answer out: the verdict waits this long (ms) after
-   * Check, so the learner watches what happens before reading why.
+   * Check, so the learner watches what happens before reading why. Or
+   * worked out from the answer, when each answer's moment comes later.
    */
-  revealAfter?: number;
+  revealAfter?: number | ((answer: A) => number);
   /**
    * How many answers there are to pick from. With two (or a true/false),
    * a wrong answer shows the right one at once: a second try would be a
@@ -224,7 +225,11 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     if (s.answer === null || !o.ready(s.answer)) return;
     const verdict = o.judge(s.answer);
     const checked = { ...s, checks: (s.checks ?? 0) + 1 };
-    const wait = o.block.preview ? 0 : (o.revealAfter ?? 0);
+    const after =
+      typeof o.revealAfter === "function"
+        ? o.revealAfter(s.answer)
+        : o.revealAfter;
+    const wait = o.block.preview ? 0 : (after ?? 0);
     if (wait <= 0) {
       land(checked, verdict);
       return;
@@ -317,13 +322,12 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     shown: state.shown ?? false,
     /**
      * The answer picked is on screen as wrong: just checked and missed, or
-     * missed and the right one shown with it (two answers, a road test).
-     * Not after Show me, which marks only the right one.
+     * missed and the right one shown with it (two answers, a road test,
+     * Show me: the last wrong pick keeps its cross beside the right one).
      */
     wrongShown:
       state.phase === "wrong" ||
       (state.phase === "revealed" &&
-        !state.shown &&
         state.answer !== null &&
         (state.missed ?? EMPTY).length > 0),
     /**
