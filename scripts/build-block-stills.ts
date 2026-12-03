@@ -76,31 +76,34 @@ try {
       waitUntil: "domcontentloaded",
       timeout: 120_000,
     });
-    // Every scene on the page shown (or the wait given up after 3 min).
-    await page
-      .waitForFunction(
-        () => {
-          const all = document.querySelectorAll("[data-still-key]");
-          const ready = document.querySelectorAll("[data-still-ready]");
-          return all.length > 0 && all.length === ready.length;
-        },
-        undefined,
-        { timeout: 180_000 },
-      )
-      .catch(() => console.warn(`${path}: not every scene came up`));
-    await page.waitForTimeout(800);
-    const frames = await page.$$("[data-still-key][data-still-ready]");
-    for (const frame of frames) {
-      const key = await frame.getAttribute("data-still-key");
-      if (!key) continue;
+    // One scene at a time: brought into view, waited for, photographed.
+    await page.waitForSelector("[data-still-key]", { timeout: 120_000 });
+    const keys = await page.$$eval("[data-still-key]", (els) =>
+      els.map((el) => el.getAttribute("data-still-key") ?? ""),
+    );
+    let taken = 0;
+    for (const key of keys) {
+      const frame = page.locator(`[data-still-key="${key}"]`).first();
       await frame.scrollIntoViewIfNeeded();
+      const shown = await page
+        .waitForSelector(`[data-still-key="${key}"][data-still-ready]`, {
+          timeout: 120_000,
+        })
+        .then(() => true)
+        .catch(() => false);
+      if (!shown) {
+        console.warn(`${path}: ${key} did not come up`);
+        continue;
+      }
+      await page.waitForTimeout(600);
       const webp = toWebp(await frame.screenshot({ type: "png" }));
       const hash = createHash("sha256").update(webp).digest("hex");
       const file = `${hash.slice(0, 12)}.webp`;
       writeFileSync(join(out, file), webp);
       stills[key] = `/assets/lesson/posters/blocks/${file}`;
+      taken += 1;
     }
-    console.log(`${path}: ${frames.length} stills`);
+    console.log(`${path}: ${taken} of ${keys.length} stills`);
     await page.close();
   }
 } finally {

@@ -147,10 +147,26 @@ export function SceneStage({
   onReady,
   stills,
   cue,
-  moments = [],
+  moments: given,
   done: doneProp,
   className,
 }: SceneStageProps) {
+  // A block that names no moments still teaches its run's own: the crash
+  // or near miss, on whoever it marks (or the first of its cast).
+  const moments = React.useMemo<readonly TeachMoment[]>(
+    () =>
+      given ??
+      (flag && flag.text
+        ? [
+            {
+              at: Math.max(0, flag.at - 0.25),
+              actor: marked?.[0] ?? cast[0]?.id,
+              text: flag.text,
+            },
+          ]
+        : []),
+    [given, flag, marked, cast],
+  );
   const asked = React.useContext(SceneAskContext);
   const doneAsked = React.useContext(SceneDoneContext);
   const done = doneProp ?? doneAsked;
