@@ -1,13 +1,13 @@
 /**
  * The pictures a `<Hotspot>` block can ask about, as plain data: each
  * scene's size, what it shows (for a screen reader) and the places in it
- * that can be tapped. The drawings are in
- * `app/components/lesson/kit/hotspot-art.tsx`, under the same names;
+ * that can be tapped. The 3D streets are in
+ * `app/components/lesson/world3d/hotspot-3d.tsx`, under the same names;
  * `npm run lessons:check` fails on a lesson naming a scene or a spot that is
  * not here.
  *
  * A spot is a box in the scene's own units. Kenya drives on the left: a car
- * heading right is in the upper lane, one heading left in the lower.
+ * heading right is in the far lane, one heading left in the near one.
  */
 export type Spot = { x: number; y: number; w: number; h: number };
 

@@ -1,39 +1,50 @@
 /**
  * `<TriangleLab id skills why>Your car has broken down...</TriangleLab>`:
- * the learner's car is stuck in its lane just past a bend. They set how
- * far behind it and how far ahead of it the two warning triangles go, then
- * Place them: a car comes round the bend at 80 and either slows in good
- * time or meets the breakdown with almost no room.
+ * the learner's car is stuck in its lane just past a bend on a country
+ * road. They set how far behind it and how far ahead of it the two warning
+ * triangles go, then Place them: a car comes round the bend at 80 and
+ * either slows in good time or meets the breakdown with almost no room.
  *
  * The law (Traffic Act s. 53(3)): two red reflecting triangles, not less
  * than 50 m away, one ahead and one behind. Right is both at 50 m or more.
  * The car's story: it sees the back triangle once round the bend (or
  * 20 m before it, where the triangle stands on the bend itself), reacts
  * in 1 s and brakes at 7 m/s² (an illustration, as the stopping lab).
+ *
+ * Drawn in 3D on the shared stage (`SceneStage`), in the lab's own units
+ * (`U` a metre): tar with murram shoulders through dry grass, acacias and
+ * bush inside the bend (why the bend hides what is past it), dukas past
+ * your car, its hazard lights blinking, you on the verge.
  */
+import { Html } from "@react-three/drei";
 import * as React from "react";
 
 import { Slider } from "~/components/ui/slider";
+import type { BoardTier } from "~/lib/board/quality";
 import { trueFalseScore } from "~/lib/lesson/score";
 
 import { Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import type { Shot } from "../world3d/camera";
+import type { CastMember, StandingThing } from "../world3d/cast";
+import type { GroundSpec, Pt } from "../world3d/flat-ground";
+import { FogReach } from "../world3d/fog-reach";
+import { type PaintStroke, RoadPaint } from "../world3d/road-paint";
+import { Acacias } from "../world3d/roadside";
+import { SceneStage } from "../world3d/scene-stage";
+import { HazardLights, WarningTriangle } from "../world3d/warning-triangle";
 import { SceneFlag } from "./street-art";
-import { type Key, useTracks } from "./use-tracks";
+import type { Key } from "./use-tracks";
 
 /** The law's distance (m): at least this, ahead and behind. */
 export const TRIANGLE_METRES = 50;
 
-const W = 400;
-const H = 190;
 /** Scene units a metre. */
 const U = 1.6;
 /** Your car's back, on the road; behind is to the left. */
 const CAR_X = 300;
 const LANE_Y = 74;
-const ROAD_TOP = 56;
-const ROAD_BOTTOM = 128;
 /** The straight behind your car, then the bend (radius, centre). */
 const STRAIGHT_M = 35;
 const BEND_R = 70;
@@ -81,6 +92,31 @@ export function stopsAt(behind: number): number {
 
 const START_M = 150;
 
+/** A lane's width (units). */
+const LANE = 3.6 * U;
+/** A car's length (m): its middle is half this behind its front. */
+const CAR_M = 4.6;
+
+/**
+ * Across your lane toward the other one, `metres` behind your car (a unit
+ * vector on the flat): the bend's centre side.
+ */
+function acrossAt(metres: number): Pt {
+  const d = metres * U;
+  const straight = STRAIGHT_M * U;
+  if (d <= straight) return { x: 0, y: 1 };
+  const angle = (d - straight) / BEND_R;
+  if (angle > Math.PI / 2) return { x: 1, y: 0 };
+  return { x: Math.sin(angle), y: Math.cos(angle) };
+}
+
+/** A point `metres` behind your car, `side` units across from your lane's middle. */
+function roadAt(metres: number, side: number): Pt {
+  const p = behindAt(metres);
+  const a = acrossAt(metres);
+  return { x: p.x + a.x * side, y: p.y + a.y * side };
+}
+
 function approach(behind: number): { track: Key[]; seconds: number } {
   const v0 = 80 / 3.6;
   const ok = behind >= TRIANGLE_METRES;
@@ -92,14 +128,15 @@ function approach(behind: number): { track: Key[]; seconds: number } {
   let seenAt: number | null = null;
   const step = 1 / 30;
   for (let i = 0; i < 400; i += 1) {
-    const at = behindAt(Math.max(m, -20));
-    // Passing: once slowed, it moves out round your car.
-    const out = ok && m < 25 ? Math.min(1, (25 - m) / 15) * 22 : 0;
+    // `m` is its front: its middle is half a car further back.
+    const at = behindAt(Math.max(m + CAR_M / 2, -20));
+    // Passing: once slowed, it moves out round your car, into the other lane.
+    const out = ok && m < 25 ? Math.min(1, (25 - m) / 15) * LANE : 0;
     track.push({
       t: Math.round(t * 100) / 100,
       x: at.x,
       y: at.y + out,
-      r: m > STRAIGHT_M ? -at.r : 0,
+      r: 0,
     });
     if (seenAt === null && m <= warned) seenAt = t;
     const braking = seenAt !== null && t >= seenAt + 1;
@@ -112,10 +149,126 @@ function approach(behind: number): { track: Key[]; seconds: number } {
     if (!ok && (v <= 0 || m <= 1)) break;
     if (ok && m < -30) break;
   }
+  // Each key heads the way it goes next (round the bend, out round you).
+  let heading = -90;
+  for (let i = 0; i < track.length; i += 1) {
+    const a = track[i]!;
+    const b = track[i + 1];
+    if (b && Math.hypot(b.x - a.x, b.y - a.y) > 0.01) {
+      heading = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    }
+    track[i] = { ...a, r: heading };
+  }
   const last = track.at(-1)!;
   track.push({ ...last, t: Math.round((t + 0.8) * 100) / 100 });
   return { track, seconds: t + 0.8 };
 }
+
+/** The road, behind your car to well past it ahead (m behind, negative ahead). */
+const ROAD_FROM = -150;
+const ROAD_TO = 215;
+const SHOULDER = 2.4 * U;
+
+function band(near: number, far: number): Pt[] {
+  const one: Pt[] = [];
+  const two: Pt[] = [];
+  for (let m = ROAD_FROM; m <= ROAD_TO; m += 2.5) {
+    one.push(roadAt(m, near));
+    two.push(roadAt(m, far));
+  }
+  return [...one, ...two.reverse()];
+}
+
+function along(side: number, from: number, to: number): Pt[] {
+  const out: Pt[] = [];
+  for (let m = from; m <= to; m += 2.5) out.push(roadAt(m, side));
+  return out;
+}
+
+const GROUND: GroundSpec = {
+  metre: U,
+  width: 560,
+  height: 360,
+  surfaces: [
+    // Murram shoulders under the tar, a little wider each side.
+    {
+      kind: "earth",
+      points: band(-LANE / 2 - SHOULDER, LANE * 1.5 + SHOULDER),
+    },
+    { kind: "tar", points: band(-LANE / 2, LANE * 1.5) },
+  ],
+};
+
+/** No overtaking on the bend: a solid centre line round it, broken on the straights. */
+const BEND_FROM = STRAIGHT_M - 12;
+const BEND_TO = STRAIGHT_M + (BEND_R * Math.PI) / 2 / U + 12;
+const PAINT_STROKES: PaintStroke[] = [
+  { points: along(LANE / 2, ROAD_FROM, BEND_FROM), dash: [3, 6] },
+  { points: along(LANE / 2, BEND_FROM, BEND_TO), width: 0.14 },
+  { points: along(LANE / 2, BEND_TO, ROAD_TO), dash: [3, 6] },
+  {
+    points: along(-LANE / 2 + 0.25 * U, ROAD_FROM, ROAD_TO),
+    colour: "yellow",
+    width: 0.14,
+  },
+  {
+    points: along(LANE * 1.5 - 0.25 * U, ROAD_FROM, ROAD_TO),
+    colour: "yellow",
+    width: 0.14,
+  },
+];
+
+/** Your car stands with its back at `CAR_X`. */
+const YOUR_CAR: CastMember = {
+  id: "you",
+  look: { vehicle: "you" },
+  kind: "car",
+  track: [
+    { t: 0, x: CAR_X + (CAR_M / 2) * U, y: LANE_Y, r: 0 },
+    { t: 1, x: CAR_X + (CAR_M / 2) * U, y: LANE_Y, r: 0 },
+  ],
+};
+
+const still = (id: string, x: number, y: number, r: number): CastMember => ({
+  id,
+  look: { boda: true },
+  kind: "boda",
+  track: [
+    { t: 0, x, y, r },
+    { t: 1, x, y, r },
+  ],
+});
+
+/** Past your car on the far side: dukas, their customers, a boda waiting. */
+const STANDING: StandingThing[] = [
+  { name: "shop", x: 342, y: 50, heading: 90 },
+  { name: "block-a", x: 362, y: 48, heading: 90 },
+  { name: "house-b", x: 392, y: 52, heading: 90 },
+  { name: "woman-stand", x: 337, y: 63, heading: 100 },
+  { name: "man-stand", x: 354, y: 64, heading: 70 },
+  // You, off the road on the verge behind the car.
+  { name: "man-stand", x: 290, y: 63.5, heading: 200 },
+  // Inside the bend: why the car coming round it sees so little.
+  { name: "tree-round", x: 214, y: 118 },
+  { name: "tree-large", x: 228, y: 101 },
+  { name: "tree-round", x: 200, y: 136 },
+  { name: "bush", x: 236, y: 120 },
+  { name: "bush", x: 210, y: 100 },
+  { name: "bush", x: 222, y: 130 },
+  { name: "tree-small", x: 246, y: 112 },
+  { name: "bush", x: 196, y: 120 },
+];
+
+const SHOT: Shot = {
+  box: { x0: 118, x1: 236, z0: 36, z1: 96 },
+  tall: 3,
+  yaw: -34,
+  pitch: 36,
+  trim: 0.1,
+};
+
+/** How much bigger than life the triangles are drawn, to read in a wide shot. */
+const SHOWN = 2.6;
 
 export function TriangleLab({
   why,
@@ -175,117 +328,47 @@ export function TriangleLab({
   const watching = q.phase !== "answering";
   const shown = q.answer ?? placed;
   const drive = React.useMemo(() => approach(shown.behind), [shown.behind]);
-  const move = useTracks(
-    { car: drive.track },
-    {
-      duration: drive.seconds,
-      run: `${shown.behind}-${q.checks}`,
-      paused: !watching,
-      finished: block.settled && !watching,
-    },
+  const cast = React.useMemo<CastMember[]>(
+    () => [
+      YOUR_CAR,
+      {
+        id: "car",
+        look: { vehicle: "car-silver" },
+        kind: "car",
+        track: drive.track,
+      },
+      still("boda", 350, 66.5, 0),
+    ],
+    [drive.track],
   );
   const stop = stopsAt(shown.behind);
   const flag =
     watching && shown.behind < TRIANGLE_METRES
-      ? {
-          text: stop <= 0 ? "Crash" : "Near miss",
-          at: Math.round(drive.seconds * 1000 - 900),
-        }
+      ? { text: stop <= 0 ? "Crash" : "Near miss", at: drive.seconds - 0.9 }
       : null;
-  const back = behindAt(shown.behind);
-  const front = CAR_X + 26 + shown.ahead * U;
 
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
-      <div className="relative overflow-hidden rounded-soft border border-line">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="block w-full bg-[#2f7d3a]"
-          role="img"
-          aria-label={`Your car, stopped in its lane just past a bend. A triangle ${shown.behind} metres behind it and one ${shown.ahead} metres ahead.`}
-        >
-          {/* the road: straight past your car, bending away behind it */}
-          <path
-            d={`M ${W + 10} ${(ROAD_TOP + ROAD_BOTTOM) / 2} L ${BEND_START_X} ${(ROAD_TOP + ROAD_BOTTOM) / 2} A ${BEND_R + (ROAD_BOTTOM - ROAD_TOP) / 2 - (LANE_Y - ROAD_TOP)} ${BEND_R + (ROAD_BOTTOM - ROAD_TOP) / 2 - (LANE_Y - ROAD_TOP)} 0 0 0 ${BEND_START_X - BEND_R - 9} ${H + 10}`}
-            stroke="#3a3d42"
-            strokeWidth={ROAD_BOTTOM - ROAD_TOP}
-            fill="none"
-          />
-          {/* trees on the inside of the bend: why it hides what is past it */}
-          {[
-            [150, 150],
-            [176, 128],
-            [205, 168],
-            [128, 178],
-          ].map(([x, y], i) => (
-            <circle
-              key={i}
-              cx={x}
-              cy={y}
-              r="13"
-              fill="#1f5c29"
-              stroke="#174a20"
-            />
-          ))}
-          {/* the centre line */}
-          <line
-            x1={BEND_START_X}
-            x2={W}
-            y1={(ROAD_TOP + ROAD_BOTTOM) / 2}
-            y2={(ROAD_TOP + ROAD_BOTTOM) / 2}
-            stroke="#f4f4ee"
-            strokeDasharray="8 8"
-            strokeWidth="1.5"
-          />
-          {/* your car, hazard lights on */}
-          <g transform={`translate(${CAR_X} ${LANE_Y})`}>
-            <rect
-              x="0"
-              y="-8"
-              width="26"
-              height="16"
-              rx="3"
-              fill="#e6b01c"
-              stroke="#16181d"
-            />
-            <circle
-              cx="1"
-              cy="-7"
-              r="2"
-              className="animate-pulse"
-              fill="#ffb224"
-            />
-            <circle
-              cx="1"
-              cy="7"
-              r="2"
-              className="animate-pulse"
-              fill="#ffb224"
-            />
-          </g>
-          {/* the triangles */}
-          <Triangle x={back.x} y={back.y - 12} />
-          <Triangle x={Math.min(W - 6, front)} y={LANE_Y - 12} />
-          {/* the car coming round the bend */}
-          <g ref={move.bind("car")} style={move.rest("car")}>
-            <rect
-              x="-13"
-              y="-7"
-              width="26"
-              height="14"
-              rx="3"
-              fill="#c3c8cf"
-              stroke="#16181d"
-            />
-          </g>
-        </svg>
-        {flag ? (
-          <SceneFlag key={`f-${q.checks}`} delay={Math.max(0, flag.at)}>
-            {flag.text}
-          </SceneFlag>
-        ) : null}
-      </div>
+      <SceneStage
+        label={`Your car, stopped in its lane just past a bend, hazard lights on. A triangle ${shown.behind} metres behind it and one ${shown.ahead} metres ahead.`}
+        metre={U}
+        shot={SHOT}
+        ground={GROUND}
+        cast={cast}
+        standing={STANDING}
+        playback={{
+          key: `${shown.behind}-${q.checks}`,
+          duration: drive.seconds,
+          paused: !watching,
+          finished: block.settled && !watching,
+        }}
+        flag={flag}
+        flagSlot={(f) => <SceneFlag delay={f.delay}>{f.text}</SceneFlag>}
+        extras={(_clock, tier) => (
+          <Roadside tier={tier} behind={shown.behind} ahead={shown.ahead} />
+        )}
+      />
       <Distance
         label="Triangle behind your car"
         value={placed.behind}
@@ -304,16 +387,77 @@ export function TriangleLab({
   );
 }
 
-function Triangle({ x, y }: { x: number; y: number }) {
+/** The scene's own things: the paint, the acacias, the lamps, the triangles. */
+function Roadside({
+  tier,
+  behind,
+  ahead,
+}: {
+  tier: BoardTier;
+  behind: number;
+  ahead: number;
+}) {
+  // The back triangle at the lane's edge, facing the traffic it warns.
+  const m = Math.max(behind, 0.8);
+  const edge = -1.6 * U;
+  const back = roadAt(m, edge);
+  const toward = roadAt(m + 1, edge);
+  const backFacing = Math.atan2(toward.y - back.y, toward.x - back.x);
+  const front = {
+    x: CAR_X + (CAR_M + Math.max(ahead, 0.8)) * U,
+    y: LANE_Y + edge,
+  };
+  const shadows = tier === "high";
   return (
-    <path
-      transform={`translate(${x} ${y})`}
-      d="M0 -7 L6.5 5 L-6.5 5 Z"
-      fill="#e5484d"
-      stroke="#ffffff"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-    />
+    <>
+      <FogReach near={160} far={520} />
+      {/* The plain runs on to the haze. */}
+      <mesh position={[170, -0.06, 90]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2400, 2400]} />
+        <meshStandardMaterial color="#8c7a52" roughness={1} />
+      </mesh>
+      <RoadPaint strokes={PAINT_STROKES} metre={U} />
+      {/* Acacias standing back in the grass, both sides of the road. */}
+      <Acacias x0={150} x1={300} z0={14} z1={30} count={9} seed={3} />
+      <Acacias x0={40} x1={98} z0={40} z1={150} count={7} seed={5} />
+      <Acacias x0={128} x1={160} z0={112} z1={160} count={4} seed={8} />
+      <HazardLights
+        x={(CAR_X + (CAR_M / 2) * U) / U}
+        z={LANE_Y / U}
+        heading={0}
+        length={CAR_M - 0.1}
+      />
+      <WarningTriangle
+        x={back.x / U}
+        z={back.y / U}
+        facing={backFacing}
+        size={SHOWN}
+        shadows={shadows}
+      />
+      <WarningTriangle
+        x={front.x / U}
+        z={front.y / U}
+        facing={0}
+        size={SHOWN}
+        shadows={shadows}
+      />
+      <Tag x={back.x / U} z={back.y / U} text={`${behind} m`} />
+      <Tag x={front.x / U} z={front.y / U} text={`${ahead} m`} />
+    </>
+  );
+}
+
+/** A small label over a triangle: how far it stands from your car. */
+function Tag({ x, z, text }: { x: number; z: number; text: string }) {
+  return (
+    <Html position={[x, 2.2, z]} center zIndexRange={[5, 0]}>
+      <span
+        aria-hidden
+        className="pointer-events-none rounded-full bg-danger px-2 py-0.5 text-[12px] font-bold whitespace-nowrap text-danger-foreground shadow-sm"
+      >
+        {text}
+      </span>
+    </Html>
   );
 }
 

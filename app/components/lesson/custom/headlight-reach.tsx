@@ -13,6 +13,12 @@
  * full about 100 m); the stopping distances are the stopping lab's
  * (`stopping.ts`). The rule they show: at night, drive so you can stop in
  * the distance you can see to be clear (handbook, p. 52).
+ *
+ * Drawn in 3D at night (`SceneStage`, `light="night"`) on the labs' Kenyan
+ * road (`world3d/lab-road.tsx`): your headlamps are real spotlights
+ * (`world3d/headlights.tsx`) whose light ends at the beam's reach, the road
+ * beyond falls into the dark, and the man walking 45 m on shows only when
+ * the light reaches him. The stop is laid on your lane in strips.
  */
 import * as React from "react";
 
@@ -25,6 +31,21 @@ import { cn } from "~/lib/utils";
 import { Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { type Footer, useBlock } from "../lesson-runtime";
+import type { Shot } from "../world3d/camera";
+import type { CastMember, StandingThing } from "../world3d/cast";
+import { FogReach } from "../world3d/fog-reach";
+import { Bulb, Glow, Headlamps } from "../world3d/headlights";
+import {
+  kenyanRoadside,
+  labGround,
+  type LabRoad,
+  LANE_WIDTH,
+  roadEdges,
+  Roadside,
+  RoadStrip,
+  Words,
+} from "../world3d/lab-road";
+import { SceneStage } from "../world3d/scene-stage";
 
 export type Beam = "dipped" | "full";
 export const BEAM_METRES: Record<Beam, number> = { dipped: 40, full: 100 };
@@ -39,11 +60,58 @@ export function fastestInBeam(beam: Beam): number {
   return best;
 }
 
-const W = 400;
-const H = 120;
-const ROAD_M = 115;
-const U = (W - 40) / ROAD_M;
-const NOSE = 34;
+/**
+ * The road at night, in metres (`metre` 1): your lane the far one (Kenya
+ * keeps left), your car's nose at `NOSE`, every distance from there. A
+ * trading centre further on, a man in dark clothes walking at the edge
+ * of your lane 45 m ahead (lit only by full beam), a matatu coming the
+ * other way far off.
+ */
+const ROAD: LabRoad = { length: 170, lane: 30 };
+const EDGES = roadEdges(ROAD);
+const NOSE = 12;
+const TOWNS = [[NOSE + 78, NOSE + 120]] as const;
+const ROADSIDE = kenyanRoadside(ROAD, -30, ROAD.length + 40, TOWNS, 5);
+const GROUND = labGround(ROAD, TOWNS);
+const ONCOMING_X = NOSE + 150;
+const still = (
+  id: string,
+  look: CastMember["look"],
+  kind: CastMember["kind"],
+  x: number,
+  y: number,
+  r: number,
+): CastMember => ({
+  id,
+  look,
+  kind,
+  track: [
+    { t: 0, x, y, r },
+    { t: 1, x, y, r },
+  ],
+});
+const CAST: CastMember[] = [
+  still("you", { vehicle: "you" }, "car", NOSE - 2.3, ROAD.lane, 0),
+  still(
+    "matatu",
+    { vehicle: "matatu" },
+    "matatu",
+    ONCOMING_X,
+    EDGES.centre + 1.8,
+    180,
+  ),
+];
+const STANDING: StandingThing[] = [
+  { name: "man-stand", x: NOSE + 45, y: EDGES.far + 0.7, heading: 0 },
+];
+const SHOT: Shot = {
+  box: { x0: NOSE - 5, x1: NOSE + 46, z0: EDGES.far - 3, z1: EDGES.near + 3 },
+  tall: 2,
+  yaw: -72,
+  pitch: 19,
+  trim: 0.04,
+};
+const STILL = { key: "night", duration: 1, finished: true } as const;
 
 type Seen = { speeds: number[]; beams: Beam[] };
 
@@ -137,83 +205,89 @@ export function HeadlightReach({
   };
 
   const shownBeam: Beam = challenge ? "dipped" : beam;
-  const lit = BEAM_METRES[shownBeam] * U;
   const judged = challenge && q.showAnswer;
   const label = `A dark road. Your ${shownBeam} lights show ${BEAM_METRES[shownBeam]} metres; at ${speed} km/h you need ${Math.round(stop.total)} metres to stop.`;
 
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
-      <div className="rounded-soft bg-[#0b1020] p-3">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="block w-full"
-          role="img"
-          aria-label={label}
-        >
-          <defs>
-            <linearGradient id="hr-beam" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor="#fff6c8" stopOpacity="0.85" />
-              <stop offset="0.8" stopColor="#fff6c8" stopOpacity="0.35" />
-              <stop offset="1" stopColor="#fff6c8" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <rect x="0" y="34" width={W} height="52" fill="#1b1e24" />
-          {/* the light */}
-          <path
-            d={`M ${NOSE} 54 L ${NOSE + lit} ${shownBeam === "full" ? 36 : 44} L ${NOSE + lit} ${shownBeam === "full" ? 84 : 72} L ${NOSE} 66 Z`}
-            fill="url(#hr-beam)"
-          />
-          {/* a man in dark clothes, 45 m on: seen only in the light */}
-          <g
-            transform={`translate(${NOSE + 45 * U} 60)`}
-            opacity={45 <= BEAM_METRES[shownBeam] ? 1 : 0.08}
-          >
-            <circle cx="0" cy="-14" r="3" fill="#3b3f47" />
-            <rect x="-3" y="-11" width="6" height="14" rx="2" fill="#2a2d33" />
-          </g>
-          {/* your car */}
-          <rect
-            x="6"
-            y="52"
-            width={NOSE - 6}
-            height="16"
-            rx="3"
-            fill="#e6b01c"
-          />
-          {/* the stop, under the road */}
-          <rect
-            x={NOSE}
-            y="94"
-            height="8"
-            width={stop.thinking * U}
-            fill="#c9ced4"
-          />
-          <rect
-            x={NOSE + stop.thinking * U}
-            y="94"
-            height="8"
-            width={stop.braking * U}
-            fill="#e5484d"
-          />
-          <line
-            x1={NOSE + lit}
-            x2={NOSE + lit}
-            y1="30"
-            y2="108"
-            stroke="#fff6c8"
-            strokeDasharray="3 3"
-          />
-          <text
-            x={NOSE + lit + 3}
-            y="30"
-            fontSize="9"
-            fill="#fff6c8"
-            fontWeight="700"
-          >
-            {BEAM_METRES[shownBeam]} m lit
-          </text>
-        </svg>
+      <div className="flex flex-col gap-2 rounded-soft bg-[#0b1020] p-2">
+        <SceneStage
+          label={label}
+          light="night"
+          metre={1}
+          shot={SHOT}
+          ground={GROUND}
+          cast={CAST}
+          standing={STANDING}
+          playback={STILL}
+          className="border-transparent"
+          extras={(clock, tier) => (
+            <>
+              <FogReach near={110} far={420} />
+              <Roadside
+                road={ROAD}
+                items={ROADSIDE}
+                tier={tier}
+                clock={clock}
+              />
+              <Headlamps
+                x={NOSE}
+                z={ROAD.lane}
+                beam={shownBeam}
+                reach={BEAM_METRES[shownBeam]}
+              />
+              {/* the oncoming matatu's lamps, far off */}
+              {[-0.7, 0.7].map((side) => (
+                <Glow
+                  key={side}
+                  position={[ONCOMING_X - 2.6, 0.8, EDGES.centre + 1.8 + side]}
+                  size={1.6}
+                />
+              ))}
+              <Bulb position={[NOSE + 92, 2.6, EDGES.far - 6.4]} />
+              {/* the stop, in your lane from your nose: grey while you
+                  react, red while the brakes work */}
+              <group key={`${speed}-${shownBeam}`}>
+                <RoadStrip
+                  clock={clock}
+                  from={NOSE}
+                  to={NOSE + stop.thinking}
+                  z={ROAD.lane}
+                  width={0.7}
+                  colour="#c9ced4"
+                  opacity={0.85}
+                />
+                <RoadStrip
+                  clock={clock}
+                  from={NOSE + stop.thinking}
+                  to={NOSE + stop.total}
+                  z={ROAD.lane}
+                  width={0.7}
+                  colour="#e5484d"
+                  opacity={0.85}
+                />
+                {/* where the light ends */}
+                <RoadStrip
+                  clock={clock}
+                  from={NOSE + BEAM_METRES[shownBeam] - 0.15}
+                  to={NOSE + BEAM_METRES[shownBeam] + 0.15}
+                  z={ROAD.lane}
+                  width={LANE_WIDTH * 2}
+                  colour="#fff6c8"
+                  opacity={0.9}
+                />
+                <Words
+                  text={`${BEAM_METRES[shownBeam]} m lit`}
+                  x={NOSE + BEAM_METRES[shownBeam]}
+                  z={EDGES.far - 0.5}
+                  y={2.4}
+                  size={1.6}
+                />
+              </group>
+            </>
+          )}
+        />
         <p
           className={cn(
             "m-0 mt-2 text-[14px] font-semibold",

@@ -1,0 +1,280 @@
+/**
+ * Your car's mirrors, for the mirror block: each one is a real camera at
+ * the mirror, looking back along its aim with exactly its view across
+ * (`half` each side), rendered small into a texture and shown flipped,
+ * as a mirror shows it, in a mirror's frame laid over the top of the
+ * picture (left door, inside, right door, as you see them from the seat).
+ * What a mirror's camera holds is what its cone holds, so the picture and
+ * the block's answer (`seenBy`) agree.
+ *
+ * Cheap on purpose: a few hundred pixels a mirror, rendered only for the
+ * mirrors being looked in, and only when the scene draws (it stands
+ * still, so that is on a change).
+ *
+ * `MirrorCone` lays a mirror's view on the road as a pale fan (seen by
+ * the main camera only: it is on layer 1, the mirrors look at layer 0).
+ */
+import { Hud, OrthographicCamera } from "@react-three/drei";
+import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import * as React from "react";
+import * as THREE from "three";
+
+export type MirrorRig = {
+  id: string;
+  /** Where the glass is (m) and its height above the road. */
+  x: number;
+  z: number;
+  height: number;
+  /** Degrees from straight back, + to the car's right (the car heads −z). */
+  aim: number;
+  /** Degrees each side of the aim it shows. */
+  half: number;
+  /** Degrees it shows top to bottom, and how far it looks down. */
+  tall: number;
+  down: number;
+  /** Nothing nearer than this (m) shows: the inside mirror looks past the car's own body. */
+  near: number;
+  /** Where its frame sits over the picture. */
+  place: "left" | "inside" | "right";
+};
+
+const DEG = Math.PI / 180;
+/** The layer the main camera alone sees (the cones). */
+export const MAIN_ONLY = 1;
+
+function rigCamera(rig: MirrorRig) {
+  const aspect = Math.tan(rig.half * DEG) / Math.tan((rig.tall / 2) * DEG);
+  const cam = new THREE.PerspectiveCamera(rig.tall, aspect, rig.near, 400);
+  cam.position.set(rig.x, rig.height, rig.z);
+  const dx = Math.sin(rig.aim * DEG);
+  const dz = Math.cos(rig.aim * DEG);
+  cam.lookAt(
+    rig.x + dx * 10,
+    rig.height - 10 * Math.tan(rig.down * DEG),
+    rig.z + dz * 10,
+  );
+  cam.layers.set(0);
+  cam.updateMatrixWorld(true);
+  return { cam, aspect };
+}
+
+/** A rounded rectangle, its UVs across its box, flipped left to right. */
+function glassGeometry(w: number, h: number, r: number) {
+  const s = new THREE.Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  const g = new THREE.ShapeGeometry(s, 6);
+  const pos = g.attributes.position!;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i += 1) {
+    uv[i * 2] = 1 - (pos.getX(i) - x) / w;
+    uv[i * 2 + 1] = (pos.getY(i) - y) / h;
+  }
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+/**
+ * Renders each shown mirror's view and lays the three frames over the
+ * picture. Tapping a frame looks in it (`onTap`); the block's own
+ * buttons do the same for a keyboard or a screen reader.
+ */
+export function MirrorHud({
+  rigs,
+  shown,
+  onTap,
+}: {
+  rigs: readonly MirrorRig[];
+  shown: readonly string[];
+  onTap?: (id: string) => void;
+}) {
+  const { gl, scene, size, invalidate } = useThree();
+  const views = React.useMemo(
+    () =>
+      rigs.map((rig) => {
+        const { cam, aspect } = rigCamera(rig);
+        const h = 128;
+        const target = new THREE.WebGLRenderTarget(Math.round(h * aspect), h, {
+          depthBuffer: true,
+        });
+        target.texture.colorSpace = THREE.LinearSRGBColorSpace;
+        return { rig, cam, aspect, target };
+      }),
+    [rigs],
+  );
+  React.useEffect(
+    () => () => {
+      for (const v of views) v.target.dispose();
+    },
+    [views],
+  );
+  React.useEffect(() => {
+    invalidate();
+  }, [shown, invalidate]);
+  // Before the main picture and the frames (the HUD renders at 1).
+  useFrame(() => {
+    const was = gl.getRenderTarget();
+    for (const v of views) {
+      if (!shown.includes(v.rig.id)) continue;
+      gl.setRenderTarget(v.target);
+      gl.clear();
+      gl.render(scene, v.cam);
+    }
+    gl.setRenderTarget(was);
+  });
+
+  // The frames, in pixels from the picture's middle.
+  const W = size.width;
+  const H = size.height;
+  const pad = Math.max(8, W * 0.02);
+  const frames = views.map((v) => {
+    const inside = v.rig.place === "inside";
+    const w = W * (inside ? 0.3 : 0.27);
+    const h = w / (inside ? Math.max(2.4, v.aspect) : Math.max(1.4, v.aspect));
+    const x =
+      v.rig.place === "left"
+        ? -W / 2 + pad + w / 2
+        : v.rig.place === "right"
+          ? W / 2 - pad - w / 2
+          : 0;
+    const y = H / 2 - pad - h / 2 - (inside ? 0 : h * 0.18);
+    return { v, w, h, x, y, r: inside ? h * 0.45 : h * 0.28 };
+  });
+  return (
+    <Hud renderPriority={1}>
+      <OrthographicCamera
+        makeDefault
+        left={-W / 2}
+        right={W / 2}
+        top={H / 2}
+        bottom={-H / 2}
+        position={[0, 0, 10]}
+        near={0.1}
+        far={100}
+      />
+      {frames.map((f) => (
+        <MirrorFrame
+          key={f.v.rig.id}
+          {...f}
+          texture={shown.includes(f.v.rig.id) ? f.v.target.texture : null}
+          onTap={onTap ? () => onTap(f.v.rig.id) : undefined}
+        />
+      ))}
+    </Hud>
+  );
+}
+
+function MirrorFrame({
+  w,
+  h,
+  x,
+  y,
+  r,
+  texture,
+  onTap,
+}: {
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+  r: number;
+  texture: THREE.Texture | null;
+  onTap?: () => void;
+}) {
+  const rim = Math.max(3, w * 0.035);
+  const glass = React.useMemo(() => glassGeometry(w, h, r), [w, h, r]);
+  const frame = React.useMemo(
+    () => glassGeometry(w + rim * 2, h + rim * 2, r + rim),
+    [w, h, r, rim],
+  );
+  const gl = useThree((s) => s.gl);
+  const tap = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    onTap?.();
+  };
+  return (
+    <group position={[x, y, 0]}>
+      <mesh
+        geometry={frame}
+        onClick={onTap ? tap : undefined}
+        onPointerOver={() => {
+          if (onTap) gl.domElement.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          gl.domElement.style.cursor = "";
+        }}
+      >
+        <meshBasicMaterial color="#121418" toneMapped={false} />
+      </mesh>
+      <mesh geometry={glass} position={[0, 0, 0.5]}>
+        {texture ? (
+          <meshBasicMaterial map={texture} />
+        ) : (
+          <meshBasicMaterial color="#3a414b" toneMapped={false} />
+        )}
+      </mesh>
+    </group>
+  );
+}
+
+/** A mirror's view laid on the road: a pale fan from the glass, `reach` metres back. */
+export function MirrorCone({
+  rig,
+  reach = 22,
+  colour,
+}: {
+  rig: MirrorRig;
+  reach?: number;
+  colour: string;
+}) {
+  const geometry = React.useMemo(() => {
+    const pts: number[] = [];
+    const steps = 8;
+    const at = (deg: number) => [
+      rig.x + Math.sin(deg * DEG) * reach,
+      0.06,
+      rig.z + Math.cos(deg * DEG) * reach,
+    ];
+    for (let i = 0; i < steps; i += 1) {
+      const a = rig.aim - rig.half + (2 * rig.half * i) / steps;
+      const b = rig.aim - rig.half + (2 * rig.half * (i + 1)) / steps;
+      pts.push(rig.x, 0.06, rig.z, ...at(b), ...at(a));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    return g;
+  }, [rig, reach]);
+  const ref = React.useRef<THREE.Mesh>(null);
+  React.useLayoutEffect(() => {
+    ref.current?.layers.set(MAIN_ONLY);
+  }, []);
+  return (
+    <mesh ref={ref} geometry={geometry} renderOrder={2}>
+      <meshBasicMaterial
+        color={colour}
+        transparent
+        opacity={0.34}
+        depthWrite={false}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+/** Lets the main camera see the cones' layer too. */
+export function SeeCones() {
+  const camera = useThree((s) => s.camera);
+  React.useLayoutEffect(() => {
+    camera.layers.enable(MAIN_ONLY);
+  }, [camera]);
+  return null;
+}

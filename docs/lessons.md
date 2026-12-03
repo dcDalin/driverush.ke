@@ -10,21 +10,21 @@ The course is built behind `VITE_THEORY=on` (`.claude/launch.json` has
 
 ## Where things are
 
-| Thing                                    | File                                                                            |
-| ---------------------------------------- | ------------------------------------------------------------------------------- |
-| The course: chapters, lesson titles, ids | `app/content/theory/course.ts`                                                  |
-| A lesson's blocks                        | `app/content/theory/<chapter>/<lesson>.mdx`                                     |
-| Every block lessons may use              | `app/lib/lesson/block-types.ts`                                                 |
-| What each tag renders as                 | `app/components/lesson/lesson-components.tsx`                                   |
-| The templated blocks (the kit)           | `app/components/lesson/kit/`                                                    |
-| Custom blocks                            | `app/components/lesson/custom/`                                                 |
-| The player                               | `app/components/lesson/lesson-player.tsx`                                       |
-| A block's buttons and feedback           | `app/components/lesson/block-actions.tsx`                                       |
-| The pictures a `<Hotspot>` can ask about | `app/lib/lesson/hotspot-scenes.ts`, `app/components/lesson/kit/hotspot-art.tsx` |
-| How MDX becomes blocks                   | `app/lib/lesson/lesson-blocks.ts`, `app/lib/lesson/remark-lesson-blocks.ts`     |
-| The rules a lesson is checked against    | `app/lib/lesson/lessons-check.ts`                                               |
-| Progress on the phone                    | `app/lib/lesson/theory-store.ts`                                                |
-| Scores and stars                         | `app/lib/lesson/score.ts`                                                       |
+| Thing                                    | File                                                                               |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| The course: chapters, lesson titles, ids | `app/content/theory/course.ts`                                                     |
+| A lesson's blocks                        | `app/content/theory/<chapter>/<lesson>.mdx`                                        |
+| Every block lessons may use              | `app/lib/lesson/block-types.ts`                                                    |
+| What each tag renders as                 | `app/components/lesson/lesson-components.tsx`                                      |
+| The templated blocks (the kit)           | `app/components/lesson/kit/`                                                       |
+| Custom blocks                            | `app/components/lesson/custom/`                                                    |
+| The player                               | `app/components/lesson/lesson-player.tsx`                                          |
+| A block's buttons and feedback           | `app/components/lesson/block-actions.tsx`                                          |
+| The pictures a `<Hotspot>` can ask about | `app/lib/lesson/hotspot-scenes.ts`, `app/components/lesson/world3d/hotspot-3d.tsx` |
+| How MDX becomes blocks                   | `app/lib/lesson/lesson-blocks.ts`, `app/lib/lesson/remark-lesson-blocks.ts`        |
+| The rules a lesson is checked against    | `app/lib/lesson/lessons-check.ts`                                                  |
+| Progress on the phone                    | `app/lib/lesson/theory-store.ts`                                                   |
+| Scores and stars                         | `app/lib/lesson/score.ts`                                                          |
 
 The design behind it (the lesson's shape, feedback, review) is in the owner's
 reports (Learning and game design, Theory coursework draft), kept outside
@@ -447,8 +447,8 @@ offline (`OFFLINE_PICTURES`).
    shows in words, and each place that can be tapped, as a box in the
    scene's own units. Keep a box at least 40 units tall: it is a thumb's
    target on a phone.
-2. Draw it under the same name in
-   `app/components/lesson/kit/hotspot-art.tsx`.
+2. Build its 3D street under the same name in
+   `app/components/lesson/world3d/hotspot-3d.tsx`.
 3. `npm run lessons:check` fails on a lesson naming a scene or a place that
    is not there.
 
