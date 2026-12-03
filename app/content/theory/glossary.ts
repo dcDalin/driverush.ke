@@ -31,7 +31,7 @@ export type GlossaryTerm = {
   source?: string;
 };
 
-const CORE = {
+export const CORE = {
   "keep-left": {
     term: "Keep left",
     short: "In Kenya you drive on the left side of the road.",
