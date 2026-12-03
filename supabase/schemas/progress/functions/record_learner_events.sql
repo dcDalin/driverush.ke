@@ -63,6 +63,13 @@ begin
   case p_kind
   when 'level_started', 'paywall_seen' then
     return true;
+  when 'offer_shown' then
+    -- A pass offer shown (owner, 2026-12-03): where, from the list in
+    -- `OfferSurface` (app/lib/pass/offer.ts); `school` when a school's
+    -- invite was offered first.
+    return coalesce(p ->> 'surface', '') in ('board_wall', 'lesson_wall', 'signs_limit', 'level_done',
+                                             'chapter_done', 'streak', 'invite')
+       and (not p ? 'school' or jsonb_typeof(p -> 'school') = 'boolean');
   when 'level_completed' then
     if p ? 'right' and not private.json_num_in(p, 'right', 0, 100) then
       return false;
@@ -290,12 +297,12 @@ begin
     end if;
     if v_created is not null and v_at < v_created - interval '2 days' then v_at := v_created; end if;
 
-    -- Which track. Signs, theory, the paywall, sign and theory practice and
+    -- Which track. Signs, theory, the paywall and offers, sign and theory practice and
     -- a guest's practice are the learner's own; board practice goes where
     -- the phone says, if the track is theirs and its pass ran when it
     -- happened.
     v_track := null;
-    if v_kind in ('sign_graded', 'paywall_seen', 'block_answered')
+    if v_kind in ('sign_graded', 'paywall_seen', 'offer_shown', 'block_answered')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
                         where id = v_event ->> 'level' and kind in ('lesson', 'road_test')))

@@ -36,7 +36,12 @@ export const BACKOFF_MAX_MS = 15 * 60_000;
 const MAX_AGE_MS = PROGRESS_LIMITS.eventMaxAgeDays * 86_400_000;
 const FALLBACK_KEY = "driverush:outbox";
 /** Dropped first when the queue is full. */
-const LOW_VALUE = new Set(["practice_time", "level_started", "paywall_seen"]);
+const LOW_VALUE = new Set([
+  "practice_time",
+  "level_started",
+  "paywall_seen",
+  "offer_shown",
+]);
 
 /** An event as kept: the phone's version, the device, the level's revision. */
 export type StoredEvent = QueuedEvent & {

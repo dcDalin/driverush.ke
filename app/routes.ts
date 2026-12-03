@@ -128,6 +128,9 @@ export default [
       // One student's practice, and the roster as a CSV file.
       route("students/:linkId", "routes/school/student.tsx"),
       route("students.csv", "routes/school/students-export.ts"),
+      // A month of the school, to print or keep (owner, 2026-12-03).
+      route("reports", "routes/school/reports.tsx"),
+      route("reports.csv", "routes/school/reports-export.ts"),
       // Who did what (owner, 2026-11-30): the owner all, an admin their own.
       route("activity", "routes/school/activity.tsx"),
       route("theory", "routes/school/theory.tsx"),
@@ -214,6 +217,8 @@ export default [
       route("learners", "routes/console/learners.tsx"),
       route("learners/:userId", "routes/console/learner.tsx"),
       route("insights", "routes/console/insights.tsx"),
+      // How learners become paying ones (owner, 2026-12-03).
+      route("growth", "routes/console/growth.tsx"),
       route("schools", "routes/console/schools.tsx", [
         route("new", "routes/console/school-new.tsx"),
       ]),
@@ -246,6 +251,7 @@ export default [
           ]),
           route("activity", "routes/console/school-activity.tsx"),
           route("theory", "routes/console/school-theory.tsx"),
+          route("reports", "routes/console/school-reports.tsx"),
           route("invites", "routes/console/school-invites.tsx"),
           route("sponsorship", "routes/console/school-sponsorship.tsx", [
             route("new", "routes/console/school-sponsorship-new.tsx"),

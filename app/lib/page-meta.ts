@@ -397,6 +397,15 @@ const ROUTES: Record<string, Entry> = {
     group: "Console",
     path: "/console/insights",
   },
+  "routes/console/growth": {
+    group: "Console",
+    path: "/console/growth",
+  },
+  "routes/console/school-reports": {
+    group: "Console",
+    template: "/console/schools/:schoolId/reports",
+    path: "/console/schools/:schoolId/reports",
+  },
   "routes/school/overview": {
     group: "School dashboard",
     template: "/school/:schoolId",
@@ -411,6 +420,11 @@ const ROUTES: Record<string, Entry> = {
     group: "School dashboard",
     template: "/school/:schoolId/theory",
     path: "/school/:schoolId/theory",
+  },
+  "routes/school/reports": {
+    group: "School dashboard",
+    template: "/school/:schoolId/reports",
+    path: "/school/:schoolId/reports",
   },
   "routes/school/invites": {
     group: "School dashboard",

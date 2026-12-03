@@ -40,6 +40,7 @@ import {
   pickMoment,
   type SessionCard,
 } from "~/lib/pass/offer";
+import { noteOfferShown } from "~/lib/pass/offer-shown";
 import { useSchoolInvite } from "~/lib/pass/use-school-invite";
 import { usePracticeStreak } from "~/lib/practice-streak";
 import { useCourseProgress } from "~/lib/use-course-progress";
@@ -111,11 +112,11 @@ export function OfferCard({ className }: { className?: string }) {
     if (!claimOffer(sessionStore(), surface)) return;
     if (card.kind === "invite") {
       setNudge(true);
-      analytics.offerShown({ surface, signed_in: signedIn });
+      noteOfferShown({ surface, signed_in: signedIn });
       return;
     }
     setShown(card.moment);
-    analytics.offerShown({
+    noteOfferShown({
       surface,
       signed_in: signedIn,
       school: Boolean(invite),
@@ -290,7 +291,7 @@ export function PassOfferButton({
   React.useEffect(() => {
     if (shown.current) return;
     shown.current = true;
-    analytics.offerShown({ surface, signed_in: signedIn });
+    noteOfferShown({ surface, signed_in: signedIn });
   }, [surface, signedIn]);
   const school = Boolean(invite);
   return (

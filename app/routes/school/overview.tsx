@@ -8,10 +8,12 @@
  *                          students. Each step opens the modal that does it.
  *   Needs you              invites that ran out; for an admin, no branch yet
  *   At a glance            the numbers, each linking into its list
+ *   New students           12 weeks of joining and ending (owner, 2026-12-03)
+ *   Passes sold and earned (owner) 6 months of money
  *   Newest students        (both once there are students, or the list is done)
  */
 import * as React from "react";
-import { Await, Link } from "react-router";
+import { Await, data, Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
 import { Icon } from "~/components/brand/icon";
@@ -29,6 +31,7 @@ import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { TopOfClass } from "~/components/leaderboard/top-of-class";
 import { ClassThisWeek } from "~/components/school/class-overview";
+import { NewStudents, PassesEarned } from "~/components/school/school-trends";
 import {
   Alert,
   AlertBody,
@@ -50,7 +53,11 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { type EarningRow, earningsTotals } from "~/database/billing/school";
 import { schoolReadiness } from "~/database/schools/readiness";
-import { requireUser } from "~/lib/auth/require.server";
+import {
+  getEnrolmentWeeks,
+  getRevenueMonths,
+} from "~/database/schools/reports";
+import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { schoolAction } from "~/lib/school/action.server";
 import { INVITE_DAYS } from "~/lib/school/invites";
@@ -58,6 +65,24 @@ import { schoolPath } from "~/lib/school/nav";
 import { useSchool } from "~/lib/school/use-school";
 
 import type { Route } from "./+types/overview";
+
+/**
+ * The two trends, streamed (the frame has the rest): new students a week,
+ * and the owner's money by month (`null` for an admin: money is the
+ * owner's). Never awaited, so the page draws at once.
+ */
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { supabase, caller, headers } = await getRequestClient(request);
+  // The frame draws "sign in" and "not a member"; this page has nothing.
+  if (!caller.signedIn) return data(null, { headers });
+  return data(
+    {
+      weeks: getEnrolmentWeeks(supabase, params.schoolId),
+      revenue: getRevenueMonths(supabase, params.schoolId),
+    },
+    { headers },
+  );
+}
 
 export async function action({ request, params }: Route.ActionArgs) {
   const context = await requireUser(request);
@@ -171,7 +196,7 @@ function EarnedThisMonth({
   );
 }
 
-export default function SchoolOverview() {
+export default function SchoolOverview({ loaderData }: Route.ComponentProps) {
   const d = useSchool();
   const to = (page = "") => schoolPath(d.school.id, page);
   const active = d.students.filter((s) => s.status === "active");
@@ -409,6 +434,24 @@ export default function SchoolOverview() {
               <EarnedThisMonth rows={d.earnings} to={to("passes")} />
             </div>
           </Section>
+
+          {loaderData ? (
+            <div
+              className={
+                d.canManage
+                  ? "grid gap-x-8 gap-y-10 *:min-w-0 sm:gap-y-12 lg:grid-cols-2"
+                  : "grid *:min-w-0"
+              }
+            >
+              <NewStudents weeks={loaderData.weeks} />
+              {d.canManage ? (
+                <PassesEarned
+                  months={loaderData.revenue}
+                  moneyTo={to("money")}
+                />
+              ) : null}
+            </div>
+          ) : null}
 
           <ClassThisWeek
             schoolId={d.school.id}

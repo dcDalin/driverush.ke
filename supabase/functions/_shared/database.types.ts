@@ -3313,6 +3313,7 @@ export type Database = {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;
       };
+      admin_conversion: { Args: { p_days?: number }; Returns: Json };
       admin_create_school: {
         Args: {
           p_months?: number;
@@ -3476,6 +3477,18 @@ export type Database = {
       admin_retire_livery: {
         Args: { p_livery_id: string };
         Returns: undefined;
+      };
+      admin_revenue_months: {
+        Args: { p_months?: number };
+        Returns: {
+          avg_school_cut: number;
+          driverush_kes: number;
+          month: string;
+          own_passes: number;
+          revenue_kes: number;
+          school_passes: number;
+          schools_kes: number;
+        }[];
       };
       admin_reverse_entry: {
         Args: { p_entry_id: string; p_memo: string };
@@ -3881,6 +3894,22 @@ export type Database = {
           outcome: string;
         }[];
       };
+      school_branch_compare: {
+        Args: { p_school_id: string; p_when?: string };
+        Returns: {
+          active_week: number;
+          avg_readiness: number;
+          branch_id: string;
+          earned_kes: number;
+          is_active: boolean;
+          name: string;
+          passes: number;
+          ready: number;
+          sold_kes: number;
+          students: number;
+          theory_score: number;
+        }[];
+      };
       school_cancel_member_invite: {
         Args: { p_invite_id: string };
         Returns: undefined;
@@ -3915,6 +3944,14 @@ export type Database = {
           price_kes: number;
           school_share_kes: number;
           status: Database["public"]["Enums"]["payment_status"];
+        }[];
+      };
+      school_enrolment_weeks: {
+        Args: { p_branch_id?: string; p_school_id: string; p_weeks?: number };
+        Returns: {
+          ended: number;
+          joined: number;
+          week: string;
         }[];
       };
       school_invite_counts: {
@@ -3994,6 +4031,10 @@ export type Database = {
         Args: { p_member_id: string };
         Returns: undefined;
       };
+      school_report: {
+        Args: { p_month: string; p_school_id: string };
+        Returns: Json;
+      };
       school_request_bank: {
         Args: {
           p_account_name: string;
@@ -4019,6 +4060,16 @@ export type Database = {
           branch_name: string;
           email: string;
           school_name: string;
+        }[];
+      };
+      school_revenue_months: {
+        Args: { p_months?: number; p_school_id: string };
+        Returns: {
+          earned_kes: number;
+          fees_kes: number;
+          month: string;
+          paid_kes: number;
+          passes: number;
         }[];
       };
       school_roster: {
@@ -4258,7 +4309,8 @@ export type Database = {
         | "practice_time"
         | "paywall_seen"
         | "progress_reset"
-        | "block_answered";
+        | "block_answered"
+        | "offer_shown";
       ledger_account_type:
         "asset" | "liability" | "equity" | "revenue" | "expense";
       ledger_side: "debit" | "credit";
@@ -4481,6 +4533,7 @@ export const Constants = {
         "paywall_seen",
         "progress_reset",
         "block_answered",
+        "offer_shown",
       ],
       ledger_account_type: [
         "asset",

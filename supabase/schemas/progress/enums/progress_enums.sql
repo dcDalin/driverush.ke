@@ -13,12 +13,13 @@ comment on type public.level_kind is
 -- What a learner did, as the phone records it (owner, 2026-11-30): opened or
 -- finished a level, tried a driving task (with its faults), finished a mock
 -- test, graded a sign, answered a block of a theory lesson, practised for a
--- while, saw the paywall, or reset a trainer.
+-- while, saw the paywall, was shown a pass offer (owner, 2026-12-03: where
+-- offers turn into passes, on the console's Growth page), or reset a trainer.
 create type public.learner_event_kind as enum (
   'level_started', 'level_completed', 'task_attempt', 'mock_finished',
   'sign_graded', 'practice_time', 'paywall_seen', 'progress_reset',
-  'block_answered'
+  'block_answered', 'offer_shown'
 );
 
 comment on type public.learner_event_kind is
-  'A learner event: level started or completed, task attempt, mock finished, sign graded, theory block answered, practice time, paywall seen, progress reset.';
+  'A learner event: level started or completed, task attempt, mock finished, sign graded, theory block answered, practice time, paywall seen, offer shown, progress reset.';

@@ -476,7 +476,7 @@ begin
     on conflict (track_id) do update set resets = ts.resets + 1;
 
   else
-    -- paywall_seen: kept raw, for the conversion numbers.
+    -- paywall_seen, offer_shown: kept raw, for the conversion numbers.
     null;
   end case;
 end;

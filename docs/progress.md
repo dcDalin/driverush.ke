@@ -63,7 +63,15 @@ How to change a level: `docs/schools/changing-things.md`, section 7b.
 
 Kinds: `level_started`, `level_completed`, `task_attempt`, `mock_finished`,
 `sign_graded`, `block_answered`, `practice_time`, `paywall_seen`,
-`progress_reset`.
+`offer_shown`, `progress_reset`.
+
+`offer_shown` (owner, 2026-12-03) is a pass offer shown:
+`{surface, school?}`, the surface one of `board_wall`, `lesson_wall`,
+`signs_limit`, `level_done`, `chapter_done`, `streak`, `invite`
+(`app/lib/pass/offer-shown.ts`). Like `paywall_seen` it goes on the own
+track, is kept raw (nothing is derived from it) and is first to go when the
+outbox is full; the console's Growth page reads it (`admin_conversion`,
+[analytics.md](analytics.md)).
 
 A theory lesson (section 11) sends `level_started` and `level_completed` with
 the lesson's id and `payload.kind: "lesson"`, one `block_answered` per block
@@ -194,6 +202,15 @@ password or Google session.
 
 PostHog keeps product analytics (screens, funnels of the app itself); these
 numbers are about learning and stay in our database.
+
+### The numbers on Growth and a school's reports
+
+The console's Growth page (`admin_conversion`, `admin_revenue_months`) and
+a school's overview trends, Branches comparison and Reports
+(`school_enrolment_weeks`, `school_revenue_months`, `school_branch_compare`,
+`school_report`) are in `supabase/schemas/progress/functions/value_reports.sql`;
+what each figure means is on the page beside it and in
+[schools/console.md](schools/console.md).
 
 ## 8. Nightly
 

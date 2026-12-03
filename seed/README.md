@@ -204,9 +204,20 @@ show empty rows too. Every run gives the same people and the same numbers.
    (`src/steps/events.ts`).
 9. **Big schools** (`src/steps/big-schools.ts`), most of their history
    past, and Upendo in set-up.
-10. **Notifications** (`src/steps/notifications.ts`): the daily job,
+10. **History** (`src/steps/history.ts`, `src/data/history.ts`): six
+    months of the past for the value dashboards (owner, 2026-12-03). About
+    120 learners who joined the six fixture and demo schools over 180 days
+    (invited, with a class, or by the school's code; more of them lately),
+    36 who bought DriveRush's own pass (a third through a friend's invite
+    link) and 44 free learners of the last 90 days who practised, met
+    offers (`offer_shown`) and sometimes opened Paystack's checkout and
+    left. Each payment is written as Paystack settled it on its day, so its
+    books post that day; practice goes through the phone's insert at the
+    time it happened. The big schools' current students are spread over
+    the last eight weeks. Emails end in `@history.test`.
+11. **Notifications** (`src/steps/notifications.ts`): the daily job,
     preferences, some read.
-11. **The books:** revenue earned to today, as the nightly job would.
+12. **The books:** revenue earned to today, as the nightly job would.
 
 Snaplet is used only for the reset. Nothing is generated at random, and
 Copycat is not used.

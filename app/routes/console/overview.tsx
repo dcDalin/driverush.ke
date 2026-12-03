@@ -1,8 +1,8 @@
 /**
  * `/console`: the console's first page. In order: what is waiting for
  * someone (banks to check, schools still being set up), the numbers with a
- * link into the page that owns each, this month's money, and the newest
- * schools. It adds nothing of its own; every figure opens the page behind it.
+ * link into the page that owns each, how learners are converting (the last
+ * 30 days, linking to Growth), this month's money, and the newest schools. It adds nothing of its own; every figure opens the page behind it.
  */
 import * as React from "react";
 import { Await, data, Link } from "react-router";
@@ -32,6 +32,7 @@ import {
 } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { getPaymentTotals, listBankRequests } from "~/database/billing/school";
+import { getConversion } from "~/database/console/growth";
 import { getLearningMetrics } from "~/database/console/learners";
 import {
   countConsoleSchools,
@@ -42,6 +43,7 @@ import { countLivePromos } from "~/database/promos/queries";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { sayPercent } from "~/lib/console/growth";
 import { LIVERY_CAP } from "~/lib/promos/types";
 import { oncePerRequest } from "~/lib/server/once-per-request";
 
@@ -72,6 +74,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     {
       // Learning this week, streamed (the page draws first).
       learning: getLearningMetrics(supabase, 7),
+      // Sign-up to paid over 30 days, streamed (owner, 2026-12-03).
+      converting: getConversion(supabase, 30),
       schools: { ...counts, latest: newest.schools.slice(0, LATEST) },
       bankRequests,
       promos,
@@ -235,6 +239,55 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
                   value={m.outcomes.ready_now}
                   note="80% readiness or more"
                   to="/console/insights"
+                />
+              </div>
+            )}
+          </Await>
+        </React.Suspense>
+      </Section>
+
+      <Section
+        title="Converting"
+        description="The last 30 days: new learners, and how many of them bought a pass."
+        actions={<MoreLink to="/console/growth">Growth</MoreLink>}
+      >
+        <React.Suspense
+          fallback={
+            <div className="flex justify-center rounded-3xl border border-line bg-surface py-8 shadow-[0_3px_0_0_var(--color-paper-lip)]">
+              <TrafficLoader size="sm" aria-label="Reading conversion" />
+            </div>
+          }
+        >
+          <Await
+            resolve={loaderData.converting}
+            errorElement={
+              <p className="m-0 text-[14px] text-ink-3">
+                Did not load. Reload to try again.
+              </p>
+            }
+          >
+            {(c) => (
+              <div className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:gap-4 lg:grid-cols-3 lg:*:last:odd:col-span-1">
+                <StatTile
+                  label="New learners"
+                  icon={LearnerIcon}
+                  value={c.funnel.signups}
+                  note="made an account"
+                  to="/console/growth"
+                />
+                <StatTile
+                  label="Paid"
+                  icon={WalletIcon}
+                  value={c.funnel.paid}
+                  note="of them bought a pass"
+                  to="/console/growth"
+                />
+                <StatTile
+                  label="Converted"
+                  icon={StarIcon}
+                  value={sayPercent(c.funnel.paid, c.funnel.signups)}
+                  note="new learners who paid"
+                  to="/console/growth"
                 />
               </div>
             )}

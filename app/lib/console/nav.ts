@@ -5,6 +5,7 @@
  */
 import {
   BookIcon,
+  FlameIcon,
   GridIcon,
   type IconDef,
   ImageIcon,
@@ -97,6 +98,14 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: StarIcon,
         description:
           "Active learners, growth, the course funnel, outcomes, retention, schools.",
+      },
+      {
+        id: "growth",
+        label: "Growth",
+        to: "/console/growth",
+        icon: FlameIcon,
+        description:
+          "How learners become paying ones: the funnel, offers, channels, money by month, schools.",
       },
     ],
   },

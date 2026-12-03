@@ -22,6 +22,7 @@ import { useSession } from "~/lib/auth/session";
 import { doneCount, type Level, unitOf } from "~/lib/board/curriculum";
 import { passHref, usePaywall } from "~/lib/board/use-paywall";
 import { claimOffer } from "~/lib/pass/offer";
+import { noteOfferShown } from "~/lib/pass/offer-shown";
 import { useCourseProgress } from "~/lib/use-course-progress";
 import { cn } from "~/lib/utils";
 
@@ -55,7 +56,7 @@ export function FreeDoneOffer({
     } catch {
       // Storage blocked: nothing to note.
     }
-    analytics.offerShown({ surface: "level_done", signed_in: signedIn });
+    noteOfferShown({ surface: "level_done", signed_in: signedIn });
   }, [signedIn]);
   return (
     <div className={cn("grid gap-2.5", className)}>

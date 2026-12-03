@@ -7,6 +7,7 @@
  */
 import {
   BookIcon,
+  CalendarIcon,
   FolderIcon,
   GridIcon,
   HistoryIcon,
@@ -66,6 +67,16 @@ export function schoolNav(
           icon: TrafficLightIcon,
           description:
             "Each theory lesson across your students: scores, goes, the hardest steps.",
+        },
+        // A month of the school to print or keep (owner, 2026-12-03).
+        {
+          id: "reports",
+          label: "Reports",
+          to: schoolPath(schoolId, "reports"),
+          icon: CalendarIcon,
+          description: canManage
+            ? "A month of your school: students, practice, branches and money."
+            : "A month of your school: students, practice and branches.",
         },
         {
           id: "invites",

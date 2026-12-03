@@ -1,0 +1,194 @@
+/**
+ * "Branches side by side" (owner, 2026-12-03: "branch comparison etc would
+ * be of great value"): one row a branch, a column a figure, sorted by the
+ * column the owner taps (kept in the address, `?bsort=`; the most first,
+ * the name A to Z). Money columns only when the read carries them (the
+ * owner, and staff in the console); an admin sees every branch's learning
+ * (`school_branch_compare`). Under the table, what each column means.
+ */
+import * as React from "react";
+
+import { kes } from "~/components/account/pass-offers";
+import { Icon } from "~/components/brand/icon";
+import { ChevronDownIcon } from "~/components/brand/icons";
+import { Section } from "~/components/console/shell";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
+import type { BranchCompareRow } from "~/database/schools/reports";
+import {
+  BRANCH_SORTS,
+  type BranchSort,
+  sortBranches,
+} from "~/lib/school/branch-sort";
+import { useTabParam } from "~/lib/ui/use-tab-param";
+import { cn } from "~/lib/utils";
+
+type Column = {
+  key: BranchSort;
+  label: string;
+  meaning: string;
+  money?: boolean;
+  show: (r: BranchCompareRow) => string;
+};
+
+const COLUMNS: Column[] = [
+  {
+    key: "students",
+    label: "Students",
+    meaning: "current students: paid, until 30 days after their pass ends",
+    show: (r) => String(r.students),
+  },
+  {
+    key: "active_week",
+    label: "Practised this week",
+    meaning: "practised in the last 7 days",
+    show: (r) => String(r.active_week),
+  },
+  {
+    key: "avg_readiness",
+    label: "Readiness",
+    meaning: "how far through the board course they are, on average",
+    show: (r) => `${r.avg_readiness}%`,
+  },
+  {
+    key: "theory_score",
+    label: "Theory score",
+    meaning: "their average theory score",
+    show: (r) => (r.theory_score === null ? "–" : `${r.theory_score}%`),
+  },
+  {
+    key: "ready",
+    label: "Ready",
+    meaning: "ready for the NTSA test (80% readiness or more)",
+    show: (r) => String(r.ready),
+  },
+  {
+    key: "passes",
+    label: "Passes sold",
+    meaning: "passes paid at the branch in the last 30 days",
+    show: (r) => String(r.passes),
+  },
+  {
+    key: "earned_kes",
+    label: "You earned",
+    meaning: "your share of those passes, less Paystack's fee",
+    money: true,
+    show: (r) => (r.earned_kes === null ? "–" : kes(Math.round(r.earned_kes))),
+  },
+];
+
+export function BranchCompare({ rows }: { rows: BranchCompareRow[] }) {
+  const [sort, setSort] = useTabParam(BRANCH_SORTS, "name", "bsort");
+  const money = rows.some((r) => r.earned_kes !== null);
+  const columns = COLUMNS.filter((c) => money || !c.money);
+  const sorted = sortBranches(rows, sort);
+  const best = (c: Column) =>
+    Math.max(...rows.map((r) => Number(r[c.key] ?? -1)));
+
+  const head = (key: BranchSort, label: string, right = true) => (
+    <TableHead
+      aria-sort={
+        sort === key ? (key === "name" ? "ascending" : "descending") : "none"
+      }
+      className={right ? "text-right" : undefined}
+    >
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => setSort(key)}
+        aria-label={`Sort by ${label.toLowerCase()}`}
+        className={cn(
+          "-mx-2 h-8 gap-1 px-2 text-[13px] font-semibold",
+          sort === key ? "text-ink" : "text-ink-3",
+        )}
+      >
+        {label}
+        <Icon
+          icon={ChevronDownIcon}
+          size={12}
+          className={sort === key ? "opacity-100" : "opacity-0"}
+        />
+      </Button>
+    </TableHead>
+  );
+
+  return (
+    <Section
+      title="Branches side by side"
+      description="Tap a column to put the best branch first."
+    >
+      <Table aria-label="Branches side by side">
+        <TableHeader>
+          <TableRow>
+            {head("name", "Branch", false)}
+            {columns.map((c) => (
+              <React.Fragment key={c.key}>
+                {head(c.key, c.label)}
+              </React.Fragment>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {sorted.map((r) => (
+            <TableRow
+              key={r.branch_id}
+              // Nobody there yet: quieter, so the busy branches stand out.
+              className={
+                r.students === 0 && r.passes === 0 ? "text-ink-3" : undefined
+              }
+            >
+              <TableCell className="font-semibold whitespace-nowrap">
+                {r.name}
+                {r.is_active ? null : (
+                  <Badge variant="outline" className="ml-2">
+                    closed
+                  </Badge>
+                )}
+              </TableCell>
+              {columns.map((c) => {
+                const top =
+                  rows.length > 1 &&
+                  Number(r[c.key] ?? -1) > 0 &&
+                  Number(r[c.key] ?? -1) === best(c);
+                return (
+                  <TableCell
+                    key={c.key}
+                    className={cn(
+                      "text-right whitespace-nowrap tabular-nums",
+                      top ? "font-semibold text-kenya-green" : undefined,
+                    )}
+                  >
+                    {c.show(r)}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <dl className="m-0 grid gap-x-6 gap-y-1 text-[13px] text-ink-3 sm:grid-cols-2">
+        {columns.map((c) => (
+          <div key={c.key} className="flex gap-1.5">
+            <dt className="font-semibold text-ink-2">{c.label}:</dt>
+            <dd className="m-0">{c.meaning}</dd>
+          </div>
+        ))}
+        {rows.length > 1 ? (
+          <div className="flex gap-1.5">
+            <dt className="font-semibold text-kenya-green">Green:</dt>
+            <dd className="m-0">the best branch on that figure</dd>
+          </div>
+        ) : null}
+      </dl>
+    </Section>
+  );
+}
