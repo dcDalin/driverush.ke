@@ -21,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import { ControlSize } from "~/components/ui/control-size";
 import { SelectField, ServerFormProvider } from "~/components/ui/forms/server";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
@@ -64,33 +65,36 @@ function PayForm({
   });
   return (
     <ServerFormProvider methods={methods}>
-      <fetcher.Form
-        ref={formRef}
-        method="post"
-        onSubmit={methods.handleSubmit}
-        noValidate
-        className="flex flex-col gap-4"
-      >
-        <HoneypotInputs />
-        {branches && branches.length > 1 && (
-          <SelectField
-            name="branchId"
-            label="Your branch"
-            placeholder="Pick your branch"
-            disabled={busy}
-            triggerClassName="w-full"
-            options={branches.map((b) => ({ label: b.name, value: b.id }))}
-          />
-        )}
-        <Button
-          type="submit"
-          variant={lead ? "rush" : "paper"}
-          size="xl"
-          isLoading={busy}
+      {/* The pay button is xl: the branch picker is as tall. */}
+      <ControlSize size="xl">
+        <fetcher.Form
+          ref={formRef}
+          method="post"
+          onSubmit={methods.handleSubmit}
+          noValidate
+          className="flex flex-col gap-4"
         >
-          {label}
-        </Button>
-      </fetcher.Form>
+          <HoneypotInputs />
+          {branches && branches.length > 1 && (
+            <SelectField
+              name="branchId"
+              label="Your branch"
+              placeholder="Pick your branch"
+              disabled={busy}
+              triggerClassName="w-full"
+              options={branches.map((b) => ({ label: b.name, value: b.id }))}
+            />
+          )}
+          <Button
+            type="submit"
+            variant={lead ? "rush" : "paper"}
+            size="xl"
+            isLoading={busy}
+          >
+            {label}
+          </Button>
+        </fetcher.Form>
+      </ControlSize>
     </ServerFormProvider>
   );
 }

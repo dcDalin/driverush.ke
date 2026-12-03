@@ -25,6 +25,7 @@ import { Icon } from "~/components/brand/icon";
 import { ArrowLeftIcon, GoogleIcon } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { Button } from "~/components/ui/button";
+import { ControlSize } from "~/components/ui/control-size";
 import { InputField, OtpField } from "~/components/ui/forms/client";
 import { FieldError } from "~/components/ui/forms/common";
 import { Separator } from "~/components/ui/separator";
@@ -148,67 +149,70 @@ export default function SignInSheet() {
         className="w-full max-w-md border-0 p-0 sm:rounded-l-3xl sm:border-l"
       >
         <SheetBody className="flex flex-col px-6 py-12 sm:px-10">
-          {/* `my-auto`: centred when it fits, scrolls from the top when not. */}
-          <div className="mx-auto my-auto flex w-full max-w-sm flex-col gap-5">
-            <SheetHeader className="flex-col items-center gap-4 border-0 p-0 text-center">
-              <Logo height={26} tight themed />
-              <SheetTitle className="font-headline text-[40px] leading-[1.05] font-normal tracking-tight text-balance [&_em]:text-rush [&_em]:italic">
-                {STEP_TITLES[step] ?? TITLES[reason]}
-              </SheetTitle>
-              <SheetDescription className="m-0 max-w-[30ch] text-[15.5px] leading-relaxed text-pretty text-ink-3">
-                {description[step]}
-              </SheetDescription>
-            </SheetHeader>
-            {step === "sign-in" && (
-              <SignInStep
-                withGoogle={withGoogle}
-                defaultEmail={email}
-                onDone={() => done()}
-                onUnconfirmed={(address) => {
-                  setEmail(address);
-                  setStep("confirm");
-                }}
-                onSignUp={() => setStep("sign-up")}
-                onForgot={() => setStep("forgot")}
-              />
-            )}
-            {step === "sign-up" && (
-              <SignUpStep
-                defaultEmail={email}
-                onSent={(address) => {
-                  setEmail(address);
-                  setStep("confirm");
-                }}
-                onBack={() => setStep("sign-in")}
-              />
-            )}
-            {step === "confirm" && (
-              <ConfirmStep
-                email={email}
-                onDone={() => done()}
-                onBack={() => setStep("sign-up")}
-              />
-            )}
-            {step === "forgot" && (
-              <ForgotStep
-                defaultEmail={email}
-                onSent={(address) => {
-                  setEmail(address);
-                  setStep("reset");
-                }}
-                onBack={() => setStep("sign-in")}
-              />
-            )}
-            {step === "reset" && (
-              <ResetStep
-                email={email}
-                onDone={() =>
-                  done("Your new password is set. You are signed in.")
-                }
-                onBack={() => setStep("forgot")}
-              />
-            )}
-          </div>
+          {/* Its buttons are xl: every field is as tall. */}
+          <ControlSize size="xl">
+            {/* `my-auto`: centred when it fits, scrolls from the top when not. */}
+            <div className="mx-auto my-auto flex w-full max-w-sm flex-col gap-5">
+              <SheetHeader className="flex-col items-center gap-4 border-0 p-0 text-center">
+                <Logo height={26} tight themed />
+                <SheetTitle className="font-headline text-[40px] leading-[1.05] font-normal tracking-tight text-balance [&_em]:text-rush [&_em]:italic">
+                  {STEP_TITLES[step] ?? TITLES[reason]}
+                </SheetTitle>
+                <SheetDescription className="m-0 max-w-[30ch] text-[15.5px] leading-relaxed text-pretty text-ink-3">
+                  {description[step]}
+                </SheetDescription>
+              </SheetHeader>
+              {step === "sign-in" && (
+                <SignInStep
+                  withGoogle={withGoogle}
+                  defaultEmail={email}
+                  onDone={() => done()}
+                  onUnconfirmed={(address) => {
+                    setEmail(address);
+                    setStep("confirm");
+                  }}
+                  onSignUp={() => setStep("sign-up")}
+                  onForgot={() => setStep("forgot")}
+                />
+              )}
+              {step === "sign-up" && (
+                <SignUpStep
+                  defaultEmail={email}
+                  onSent={(address) => {
+                    setEmail(address);
+                    setStep("confirm");
+                  }}
+                  onBack={() => setStep("sign-in")}
+                />
+              )}
+              {step === "confirm" && (
+                <ConfirmStep
+                  email={email}
+                  onDone={() => done()}
+                  onBack={() => setStep("sign-up")}
+                />
+              )}
+              {step === "forgot" && (
+                <ForgotStep
+                  defaultEmail={email}
+                  onSent={(address) => {
+                    setEmail(address);
+                    setStep("reset");
+                  }}
+                  onBack={() => setStep("sign-in")}
+                />
+              )}
+              {step === "reset" && (
+                <ResetStep
+                  email={email}
+                  onDone={() =>
+                    done("Your new password is set. You are signed in.")
+                  }
+                  onBack={() => setStep("forgot")}
+                />
+              )}
+            </div>
+          </ControlSize>
         </SheetBody>
       </SheetContent>
     </Sheet>

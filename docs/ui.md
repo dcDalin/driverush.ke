@@ -63,6 +63,17 @@ What can be pressed stands up; what you type into or read lies flat
 - A lip is always darker than what it holds up, in both themes. `cn`
   knows the `lip-*` and `rounded-soft` names, so a later one wins.
 
+### Field heights
+
+A field is as tall as the buttons in its form (owner, 2026-12-03): one
+scale for both, `sm` 36px, `default` 44px, `lg` 52px, `xl` 56px. `Input`,
+`SelectTrigger` and the code boxes (`InputOTPSlot`) read it from
+`<ControlSize size="...">` (`app/components/ui/control-size.tsx`), so a
+form whose buttons are `xl` (the sign-in sheet, the pass offers) says so
+once; one field can pass its own (`fieldSize` on `Input`, `size` on
+`SelectTrigger`). Never set a field's height with a class. Phones get 16px
+type in every field, so iOS does not zoom the page on focus.
+
 ## Adding a component
 
 Add it in shadcn's own shape by hand (the kit imports from the `radix-ui`

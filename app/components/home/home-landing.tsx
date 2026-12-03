@@ -166,7 +166,7 @@ function StickyStart({ href, onStart }: { href: string; onStart: () => void }) {
     <div
       aria-hidden={!shown}
       className={cn(
-        "fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-surface/95 px-5 py-2.5 backdrop-blur-sm transition-[opacity,transform] duration-200 md:hidden",
+        "fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-surface/95 px-5 py-2.5 backdrop-blur-sm transition-[opacity,transform] duration-200 md:hidden",
         shown
           ? "translate-y-0 opacity-100"
           : "pointer-events-none translate-y-2 opacity-0",

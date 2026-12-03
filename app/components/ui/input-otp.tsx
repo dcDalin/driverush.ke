@@ -8,6 +8,8 @@ import * as React from "react";
 
 import { cn } from "~/lib/utils";
 
+import { type ControlSizeName, useControlSize } from "./control-size";
+
 function InputOTP({
   className,
   containerClassName,
@@ -36,6 +38,13 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+const SLOT_SIZE: Record<ControlSizeName, string> = {
+  sm: "h-9 w-8 text-[16px]",
+  default: "h-11 w-10",
+  lg: "h-13 w-11",
+  xl: "h-14 w-12 text-[22px]",
+};
+
 function InputOTPSlot({
   index,
   className,
@@ -43,12 +52,15 @@ function InputOTPSlot({
 }: React.ComponentProps<"div"> & { index: number }) {
   const context = React.useContext(OTPInputContext);
   const slot = context?.slots[index];
+  // As tall as the buttons in its form (`control-size.tsx`).
+  const size = useControlSize();
   return (
     <div
       data-slot="input-otp-slot"
       data-active={slot?.isActive}
       className={cn(
-        "relative flex h-12 w-10 items-center justify-center rounded-lg border border-input bg-surface font-mono text-[20px] font-semibold text-ink shadow-xs transition-[border-color,box-shadow] duration-150",
+        "relative flex items-center justify-center rounded-lg border border-input bg-surface font-mono text-[20px] font-semibold text-ink shadow-xs transition-[border-color,box-shadow] duration-150",
+        SLOT_SIZE[size],
         "data-[active=true]:z-10 data-[active=true]:border-rush data-[active=true]:ring-4 data-[active=true]:ring-rush/15",
         "aria-invalid:border-rush",
         className,

@@ -9,6 +9,9 @@ import {
 } from "~/components/brand/icons";
 import { cn } from "~/lib/utils";
 
+import { type ControlSizeName, useControlSize } from "./control-size";
+import { FIELD_SIZE } from "./input";
+
 const Select = SelectPrimitive.Root;
 const SelectGroup = SelectPrimitive.Group;
 const SelectValue = SelectPrimitive.Value;
@@ -20,19 +23,22 @@ const SelectValue = SelectPrimitive.Value;
  */
 function SelectTrigger({
   className,
-  size = "default",
+  size: own,
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
-  size?: "sm" | "default";
+  /** Its own size; left out, the size of its form (`ControlSize`). */
+  size?: ControlSizeName;
 }) {
+  const size = useControlSize(own);
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full min-w-0 items-center justify-between gap-2 rounded-soft border-2 border-input bg-surface px-3.5 text-[14.5px] font-medium text-ink",
-        "data-[size=default]:h-11 data-[size=sm]:h-9 data-[size=sm]:text-[13px]",
+        "flex w-full min-w-0 items-center justify-between gap-2 rounded-soft border-2 border-input bg-surface font-medium text-ink",
+        // As tall as the buttons beside it (`control-size.tsx`).
+        FIELD_SIZE[size],
         "shadow-xs transition-[border-color,box-shadow] duration-150 ease-snap outline-none",
         "data-[placeholder]:font-normal data-[placeholder]:text-ink-4",
         "focus-visible:border-rush focus-visible:ring-4 focus-visible:ring-rush/15",

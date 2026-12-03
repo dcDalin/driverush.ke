@@ -453,7 +453,8 @@ function SchoolCodeForm({
           placeholder="HELTZ"
           autoCapitalize="characters"
           autoComplete="off"
-          className="h-12 min-w-0 flex-1 uppercase"
+          fieldSize="lg"
+          className="min-w-0 flex-1 uppercase"
           aria-invalid={notFound || undefined}
           aria-describedby={notFound ? "school-code-error" : undefined}
         />
@@ -461,7 +462,7 @@ function SchoolCodeForm({
           type="submit"
           variant="paper"
           size="lg"
-          className="h-12 rounded-full px-5"
+          className="rounded-full px-5"
         >
           Find my school
         </Button>

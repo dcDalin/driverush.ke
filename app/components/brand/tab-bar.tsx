@@ -34,14 +34,17 @@ export function TabBar() {
   if (tabBarHidden(pathname)) return null;
   return (
     <>
-      {/* Holds the page clear of the bar. */}
+      {/* Holds the page clear of the bar (4rem, as the bar). */}
       <div
         aria-hidden
-        className="h-[calc(3.75rem+env(safe-area-inset-bottom))] md:hidden"
+        className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden"
       />
+      {/* Solid, so the page never shows through the labels; the current
+          tab in a soft rush pill, its label bolder (owner, 2026-12-03:
+          the bar looked off). */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_16px_-12px_rgb(0_0_0/0.25)] md:hidden"
       >
         <ul className="m-0 grid list-none grid-cols-4 p-0">
           {siteTabs().map((tab) => {
@@ -56,14 +59,19 @@ export function TabBar() {
                     analytics.navTabClicked({ tab: tab.id, from: pathname })
                   }
                   className={cn(
-                    "relative flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors outline-none focus-visible:bg-paper-2",
-                    // The page you are on: its icon in a soft pill.
+                    "group flex h-16 flex-col items-center justify-center gap-1 text-[11.5px] leading-none transition-colors outline-none",
                     on
-                      ? "text-ink [&_svg]:rounded-full [&>span]:bg-paper-2"
-                      : "text-ink-3 hover:text-ink",
+                      ? "font-semibold text-ink"
+                      : "font-medium text-ink-3 hover:text-ink",
                   )}
                 >
-                  <span className="grid h-8 w-14 place-items-center rounded-full transition-colors">
+                  <span
+                    className={cn(
+                      "grid h-8 w-16 place-items-center rounded-full transition-colors",
+                      "group-focus-visible:outline-2 group-focus-visible:outline-rush",
+                      on ? "bg-rush-soft text-rush" : "group-hover:bg-paper-2",
+                    )}
+                  >
                     <Icon icon={ICONS[tab.id]} size={22} />
                   </span>
                   {tab.label}
