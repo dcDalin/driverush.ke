@@ -7,8 +7,9 @@
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { BookIcon, LockIcon } from "~/components/brand/icons";
+import { LockIcon } from "~/components/brand/icons";
 import { ChapterPlate } from "~/components/lesson/chapter-plate";
+import { lessonIcon } from "~/components/lesson/lesson-icons";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
 import type { Stop } from "~/lib/lesson/course-progress";
@@ -52,7 +53,10 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
                     : "text-ink-3",
             )}
           >
-            <Icon icon={s.walled ? LockIcon : BookIcon} size={28} />
+            <Icon
+              icon={s.walled ? LockIcon : lessonIcon(stop.lesson.id)}
+              size={28}
+            />
           </span>
         )}
         <div className="grid min-w-0 gap-0.5">

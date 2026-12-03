@@ -11,8 +11,9 @@
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { BookIcon, LockIcon } from "~/components/brand/icons";
+import { LockIcon } from "~/components/brand/icons";
 import { ChapterPlate } from "~/components/lesson/chapter-plate";
+import { lessonIcon } from "~/components/lesson/lesson-icons";
 import { Badge } from "~/components/ui/badge";
 import {
   HoverCard,
@@ -68,7 +69,10 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
               />
             ) : (
               <span className="rotate-[30deg] transition-transform duration-300 ease-out group-hover:rotate-0 group-focus-visible:rotate-0">
-                <Icon icon={s.walled ? LockIcon : BookIcon} size={28} />
+                <Icon
+                  icon={s.walled ? LockIcon : lessonIcon(stop.lesson.id)}
+                  size={28}
+                />
               </span>
             )}
             {stop.kind === "lesson" && !s.done && stop.percent > 0 ? (
