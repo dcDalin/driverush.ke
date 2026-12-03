@@ -26,6 +26,7 @@ import {
   StarIcon,
 } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
+import { RankMoveLine } from "~/components/leaderboard/rank-move-line";
 import { BestNote, ResultStars, Stat } from "~/components/progress/result-card";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
@@ -602,6 +603,8 @@ function LessonDone({
           keptStars={kept}
           className="-mt-2"
         />
+        {/* A better weekly place on the leaderboards (owner, 2026-12-03). */}
+        <RankMoveLine className="-mt-2" />
         <dl className="m-0 grid w-full grid-cols-3 gap-3">
           <Stat label="Score" value={`${score}%`} />
           <Stat

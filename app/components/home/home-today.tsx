@@ -19,6 +19,7 @@ import { CourseCard } from "~/components/board/board-levels";
 import { freeDriveHref } from "~/components/board/free-drive-row";
 import { useCourseStart } from "~/components/board/use-course-start";
 import { CourseStart } from "~/components/course/course-start";
+import { LeaderboardRowLink } from "~/components/leaderboard/leaderboard-row-link";
 import { TheoryToday } from "~/components/lesson/theory-today";
 import { useTheoryStart } from "~/components/lesson/use-theory-start";
 import { OfferCard } from "~/components/pass/offer-card";
@@ -146,6 +147,7 @@ export function HomeToday() {
           <TheoryToday lessonsDone={theory.done} lessonsTotal={theory.total} />
         ) : null}
         <HomeAccount levelsDone={board.done} lessonsDone={theory.done} />
+        <LeaderboardRowLink />
       </div>
     </section>
   );

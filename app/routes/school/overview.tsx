@@ -27,6 +27,7 @@ import {
 } from "~/components/brand/icons";
 import { TrafficLoader } from "~/components/brand/traffic-loader";
 import { PageHeader, Section, StatTile } from "~/components/console/shell";
+import { TopOfClass } from "~/components/leaderboard/top-of-class";
 import { ClassThisWeek } from "~/components/school/class-overview";
 import {
   Alert,
@@ -414,6 +415,8 @@ export default function SchoolOverview() {
             overview={d.classOverview}
             multiBranch={d.branches.length > 1}
           />
+
+          <TopOfClass schoolId={d.school.id} />
 
           <Section
             title="Newest students"

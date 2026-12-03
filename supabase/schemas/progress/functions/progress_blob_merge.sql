@@ -109,7 +109,10 @@ begin
               case when jsonb_typeof(v_value -> 'ms') = 'number' then (v_value ->> 'ms')::numeric::integer end)
       on conflict (track_id, challenge_id) do update
         set best_score = greatest(t.best_score, excluded.best_score),
-            best_ms = least(t.best_ms, excluded.best_ms)
+            -- The best drive's time, the quicker on a tie (`beats`).
+            best_ms = case when excluded.best_score > t.best_score then excluded.best_ms
+                           when excluded.best_score = t.best_score then least(t.best_ms, excluded.best_ms)
+                           else t.best_ms end
       where t.reset_at is null or (v_reset is not null and v_reset >= t.reset_at);
       v_changed := true;
     end loop;

@@ -18,6 +18,7 @@ import { sql } from "./src/local";
 import { seedBigSchools } from "./src/steps/big-schools";
 import { seedEvents } from "./src/steps/events";
 import { seedFixture } from "./src/steps/fixture";
+import { seedLeaderboards } from "./src/steps/leaderboards";
 import { seedLearners } from "./src/steps/learners";
 import { seedMedia } from "./src/steps/media";
 import { seedNotifications } from "./src/steps/notifications";
@@ -88,6 +89,9 @@ async function main() {
   const events = await step("practice (events)", () =>
     seedEvents(ROOT, learners),
   );
+  const boards = await step("leaderboards: two hidden, two names written", () =>
+    seedLeaderboards(),
+  );
   const big = await step("big schools, and one being set up", () =>
     seedBigSchools(),
   );
@@ -107,6 +111,7 @@ async function main() {
       `${media.uploaded} files uploaded (${media.kept} already in Storage, ` +
       `${media.pruned ?? 0} old ones removed). ` +
       `${promos.promos} promotions live. ` +
+      `${boards.listed} learners on the leaderboards (${boards.hidden} hidden). ` +
       `${bells?.all ?? 0} notifications (${bells?.unread ?? 0} unread, ${bells?.queued ?? 0} emails queued). ` +
       "Every demo account's password: driverush-local-1.",
   );

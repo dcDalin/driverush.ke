@@ -47,6 +47,7 @@ schema_paths = [
   './schemas/_private/set_updated_at.sql',
   './schemas/_private/media_checks.sql',
   './schemas/_private/limits.sql',
+  './schemas/_private/display_names.sql',
 
   # profiles: platform roles and the learner's profile
   './schemas/profiles/enums/app_role.sql',
@@ -109,6 +110,9 @@ schema_paths = [
   './schemas/promos/tables/promo_placements.sql',
   './schemas/promos/tables/promo_audit_events.sql',
 
+  # leaderboards: points per learner, all time and per week (owner, 2026-12-03)
+  './schemas/leaderboards/tables/learner_points.sql',
+
   # functions (helpers before the functions that call them)
   './schemas/profiles/functions/platform_roles.sql',
   './schemas/profiles/functions/custom_access_token_hook.sql',
@@ -150,6 +154,8 @@ schema_paths = [
   './schemas/ledger/functions/ledger_postings.sql',
   './schemas/ledger/functions/ledger_admin.sql',
   './schemas/promos/functions/promos.sql',
+  './schemas/leaderboards/functions/points.sql',
+  './schemas/leaderboards/functions/leaderboards.sql',
 
   # triggers
   './schemas/profiles/triggers/auth_users_triggers.sql',
@@ -172,6 +178,7 @@ schema_paths = [
   './schemas/progress/rls/progress_tables_rls.sql',
   './schemas/ledger/rls/ledger_rls.sql',
   './schemas/promos/rls/promos_rls.sql',
+  './schemas/leaderboards/rls/points_rls.sql',
 
   # realtime: broadcast triggers and who may listen
   './schemas/realtime/school_broadcasts.sql',

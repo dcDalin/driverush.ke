@@ -53,6 +53,10 @@ grant execute on function private.is_active_school(uuid) to anon, authenticated;
 -- The promotions shown now (exclusive liveries and ads; never the deal).
 grant execute on function public.active_promos() to anon, authenticated;
 grant execute on function private.active_promos() to anon, authenticated;
+-- The leaderboards (owner, 2026-12-03): anyone looks; no ids, a school's
+-- board only its people (the private body checks).
+grant execute on function public.leaderboard(text, text, uuid, integer) to anon, authenticated;
+grant execute on function private.leaderboard(text, text, uuid, integer) to anon, authenticated;
 
 -- ── 3c. CHECKs on tables staff write directly (school_liveries) ─────────
 -- A CHECK runs its function as the writer. These only test their own
@@ -69,6 +73,8 @@ grant execute on function private.valid_promo_path(text, uuid, text) to authenti
 grant execute on function private.valid_promo_ref(jsonb, uuid, text) to authenticated;
 grant execute on function private.valid_promo_media(jsonb, uuid) to authenticated;
 grant execute on function private.is_promo_path(text) to authenticated;
+-- The leaderboard name's rule (the CHECK on profiles; learners update their row).
+grant execute on function private.valid_display_name(text) to authenticated;
 
 -- ── 4. Learners, with their own session ─────────────────────────────────
 grant execute on function public.my_entitlement() to authenticated;
@@ -95,6 +101,16 @@ grant execute on function public.choose_track(uuid) to authenticated;
 grant execute on function private.choose_track(uuid) to authenticated;
 grant execute on function private.my_pass_offers() to authenticated;
 grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to authenticated;
+-- Points and leaderboards (owner, 2026-12-03): the learner's own rank,
+-- school, name and switch.
+grant execute on function public.my_leaderboard_rank(text, text, uuid) to authenticated;
+grant execute on function private.my_leaderboard_rank(text, text, uuid) to authenticated;
+grant execute on function public.my_leaderboard_school() to authenticated;
+grant execute on function private.my_leaderboard_school() to authenticated;
+grant execute on function public.my_leaderboard_settings() to authenticated;
+grant execute on function private.my_leaderboard_settings() to authenticated;
+grant execute on function public.set_my_leaderboard_settings(text, boolean) to authenticated;
+grant execute on function private.set_my_leaderboard_settings(text, boolean) to authenticated;
 
 -- ── 5. School owners and admins (each checks the caller's school role) ──
 grant execute on function public.school_create_branch(uuid, text, text) to authenticated;

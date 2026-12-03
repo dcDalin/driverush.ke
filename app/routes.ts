@@ -100,6 +100,10 @@ export default [
     "account/notifications/settings",
     "routes/account-notification-settings.tsx",
   ),
+  // The leaderboards (owner, 2026-12-03): everyone, my school, theory.
+  route("leaderboard", "routes/leaderboard.tsx"),
+  // What others see of the learner: their leaderboard name and switch.
+  route("account/settings", "routes/account-settings.tsx"),
 
   // A driving school's dashboard (owners and branch admins). Signed in only.
   route("school", "routes/school-home.tsx"),
@@ -161,6 +165,10 @@ export default [
   route("api/me/tracks", "routes/api/me.tracks.ts"),
   // The learner's theory lessons as the database counts them (Gonasi's way).
   route("api/me/theory-progress", "routes/api/me.theory-progress.ts"),
+  // The learner's place this week (the end card's "You moved up"), and a
+  // board's top for the school overview.
+  route("api/me/leaderboard-rank", "routes/api/me.leaderboard-rank.ts"),
+  route("api/leaderboard", "routes/api/leaderboard.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
   // The promotions shown now (exclusive liveries and ads), as the board's schools.
   route("api/promos", "routes/api/promos.ts"),

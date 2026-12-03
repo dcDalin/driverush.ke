@@ -98,6 +98,10 @@ const REASONS: Record<string, string> = {
     "Its advertiser is archived. Restore the advertiser first.",
   promo_fixed:
     "A promotion keeps its kind and advertiser. Make a new one instead.",
+  // Leaderboards (leaderboards/functions/leaderboards.sql).
+  invalid_display_name:
+    "Use 2 to 40 characters with a letter, and no email, link or phone number.",
+  bad_board: "That leaderboard does not exist.",
 };
 
 export function reasonFor(error: DbError): string {

@@ -1,8 +1,8 @@
 /**
  * The account menu's way into the rest of DriveRush (owner, 2026-11-26): the
  * learner's own course (the course map, `/learn`: every level and lesson
- * and how far they are; owner, 2026-11-28 and 2026-12-03), their pass, the schools they own or help run, and the console for
- * staff. The places come from `/api/me/places` through a keyed fetcher, the
+ * and how far they are; owner, 2026-11-28 and 2026-12-03), their pass, the leaderboards and their settings (owner, 2026-12-03), the
+ * schools they own or help run, and the console for staff. The places come from `/api/me/places` through a keyed fetcher, the
  * pass from the entitlement the menu already has.
  */
 import * as React from "react";
@@ -16,6 +16,7 @@ import {
   RoadIcon,
   SettingsIcon,
   StarIcon,
+  TrophyIcon,
 } from "~/components/brand/icons";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -91,6 +92,9 @@ export function MyPlaces({
       <Place to="/learn" icon={RoadIcon} onGo={onGo}>
         Your course
       </Place>
+      <Place to="/leaderboard" icon={TrophyIcon} onGo={onGo}>
+        Leaderboards
+      </Place>
       {pass ? (
         <p className="m-0 flex items-center gap-2.5 px-2.5 py-1 text-[13px] text-ink-2">
           <Icon icon={StarIcon} size={16} className="text-amber" />
@@ -124,6 +128,9 @@ export function MyPlaces({
           {invites === 1 ? "A school invites you" : "Schools invite you"}
         </Place>
       ) : null}
+      <Place to="/account/settings" icon={SettingsIcon} onGo={onGo}>
+        Your settings
+      </Place>
       {staff || staffSignInAgain ? (
         <Place
           to="/console"

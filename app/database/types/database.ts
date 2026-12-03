@@ -1129,6 +1129,93 @@ export type Database = {
           },
         ];
       };
+      learner_point_items: {
+        Row: {
+          best: number;
+          best_at: string | null;
+          item_id: string;
+          kind: string;
+          updated_at: string;
+          user_id: string;
+          week_base: number;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          best?: number;
+          best_at?: string | null;
+          item_id: string;
+          kind: string;
+          updated_at?: string;
+          user_id: string;
+          week_base?: number;
+          week_start: string;
+        };
+        Update: {
+          best?: number;
+          best_at?: string | null;
+          item_id?: string;
+          kind?: string;
+          updated_at?: string;
+          user_id?: string;
+          week_base?: number;
+          week_start?: string;
+        };
+        Relationships: [];
+      };
+      learner_points: {
+        Row: {
+          board_points: number;
+          changed_at: string;
+          theory_points: number;
+          total_points: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          board_points?: number;
+          changed_at?: string;
+          theory_points?: number;
+          total_points?: never;
+          user_id: string;
+        };
+        Update: {
+          board_points?: number;
+          changed_at?: string;
+          theory_points?: number;
+          total_points?: never;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      learner_points_week: {
+        Row: {
+          board_gain: number;
+          changed_at: string;
+          theory_gain: number;
+          total_gain: number | null;
+          user_id: string;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          board_gain?: number;
+          changed_at?: string;
+          theory_gain?: number;
+          total_gain?: never;
+          user_id: string;
+          week_start: string;
+        };
+        Update: {
+          board_gain?: number;
+          changed_at?: string;
+          theory_gain?: number;
+          total_gain?: never;
+          user_id?: string;
+          week_start?: string;
+        };
+        Relationships: [];
+      };
       learner_progress: {
         Row: {
           data: NonNullable<Json>;
@@ -2194,26 +2281,32 @@ export type Database = {
         Row: {
           avatar_url: string | null;
           created_at: string;
+          display_name: string | null;
           email: string | null;
           full_name: string | null;
           id: string;
+          leaderboard_visible: boolean;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
+          display_name?: string | null;
           email?: string | null;
           full_name?: string | null;
           id: string;
+          leaderboard_visible?: boolean;
           updated_at?: string;
         };
         Update: {
           avatar_url?: string | null;
           created_at?: string;
+          display_name?: string | null;
           email?: string | null;
           full_name?: string | null;
           id?: string;
+          leaderboard_visible?: boolean;
           updated_at?: string;
         };
         Relationships: [];
@@ -3395,6 +3488,21 @@ export type Database = {
         };
         Returns: undefined;
       };
+      leaderboard: {
+        Args: {
+          p_board: string;
+          p_limit?: number;
+          p_period: string;
+          p_school_id?: string;
+        };
+        Returns: {
+          display_name: string;
+          is_me: boolean;
+          points: number;
+          rank: number;
+          school_name: string;
+        }[];
+      };
       learner_accept_school_link: {
         Args: { p_link_id: string };
         Returns: undefined;
@@ -3461,6 +3569,33 @@ export type Database = {
           school_slug: string;
           tier: string;
           writable: boolean;
+        }[];
+      };
+      my_leaderboard_rank: {
+        Args: { p_board: string; p_period: string; p_school_id?: string };
+        Returns: {
+          entrants: number;
+          listed: boolean;
+          next_rank: number;
+          points: number;
+          points_to_next: number;
+          rank: number;
+        }[];
+      };
+      my_leaderboard_school: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          school_id: string;
+          school_name: string;
+        }[];
+      };
+      my_leaderboard_settings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          default_name: string;
+          display_name: string;
+          leaderboard_visible: boolean;
+          shown_name: string;
         }[];
       };
       my_member_invites: {
@@ -3965,6 +4100,10 @@ export type Database = {
       };
       set_job_secret: {
         Args: { p_name: string; p_value: string };
+        Returns: undefined;
+      };
+      set_my_leaderboard_settings: {
+        Args: { p_display_name?: string; p_visible?: boolean };
         Returns: undefined;
       };
       set_notification_preference: {

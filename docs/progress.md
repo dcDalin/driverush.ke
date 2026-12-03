@@ -210,13 +210,13 @@ five kinds of learner (`seed/src/data/events.ts`): steady, not practising,
 stuck, ready, new. A school's pass is moved back two weeks so the school sees
 practice on its track.
 
-## 10. Privacy wording (draft for the owner)
+## 10. Privacy wording
 
 Shown today on `/pass`, before a learner pays a school: "{School} sees your
 board progress on this pass, your practice time, your road signs and your NTSA
 test date."
 
-Draft for the privacy page, not yet published:
+Published on `/privacy` (2026-12-04, `app/guides/privacy.mdx`) in these words, with the leaderboards:
 
 > **What a driving school sees.** When you get your pass through a driving
 > school, that school sees your progress on that pass: the board levels you
@@ -293,3 +293,19 @@ catalog and the same tables (owner, 2026-12-01).
   (`private.theory_detail`: each chapter's lessons, the weakest skills);
   Insights' `theory_funnel` and `theory_hardest` (the blocks most missed
   first time, at least 5 answers).
+
+## 12. Points
+
+Every best a learner sets also raises their points (owner, 2026-12-03; the
+guide is [leaderboards.md](leaderboards.md)): a driving task's best score to
+the percent times 10, a lesson's best go times 10, per learner (the best on
+any track), never taken back by a reset. `private.apply_learner_event` raises
+a task's or lesson's best from each passed drive or finished lesson, by when
+it happened, so this week's points are the same whatever order phones send
+in; `private.refresh_track_summary` ends with `private.refresh_learner_points`,
+which takes the progress tables' bests as floors and sums the totals into
+`learner_points` and `learner_points_week`.
+
+A task's `best_ms` is the time of its best-scoring drive (the quicker on a
+tie), as the phone's `beats` keeps it, in the derive and in the saved-store
+merge alike.

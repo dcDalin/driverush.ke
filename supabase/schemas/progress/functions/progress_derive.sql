@@ -238,6 +238,13 @@ begin
         p_finished => true,
         p_score => case when jsonb_typeof(p -> 'score') = 'number' then round((p ->> 'score')::numeric)::smallint end,
         p_stars => case when jsonb_typeof(p -> 'stars') = 'number' then round((p ->> 'stars')::numeric)::smallint end);
+      -- Points: the lesson's score, when it was finished.
+      if jsonb_typeof(p -> 'score') = 'number'
+         and exists (select 1 from public.catalog_levels where id = v_levels[1] and kind = 'lesson') then
+        perform private.raise_points(e.user_id, 'theory', v_levels[1],
+                                     private.score_points('theory', (p ->> 'score')::numeric),
+                                     e.occurred_at, e.received_at);
+      end if;
     end if;
 
   when 'task_attempt' then
@@ -278,8 +285,13 @@ begin
                             else greatest(t.best_stars, excluded.best_stars) end,
           best_score = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_score
                             else greatest(t.best_score, excluded.best_score) end,
+          -- The time of the best-scoring drive, the quicker on a tie (as
+          -- `beats` in app/lib/board/score.ts), not the quickest ever.
           best_ms = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_ms
-                         else least(t.best_ms, excluded.best_ms) end,
+                         when not v_passed then t.best_ms
+                         when excluded.best_score > t.best_score then excluded.best_ms
+                         when excluded.best_score = t.best_score then least(t.best_ms, excluded.best_ms)
+                         else t.best_ms end,
           faults = t.faults + excluded.faults,
           serious_faults = t.serious_faults + excluded.serious_faults,
           hints = t.hints + excluded.hints,
@@ -300,6 +312,12 @@ begin
 
     perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
                                  p_attempts => 1, p_passes => case when v_passed then 1 else 0 end);
+    -- Points (leaderboards/functions/points.sql): the drive's score, when it was driven.
+    if v_passed and jsonb_typeof(p -> 'score') = 'number' then
+      perform private.raise_points(e.user_id, 'board', e.challenge_id,
+                                   private.score_points('board', (p ->> 'score')::numeric),
+                                   e.occurred_at, e.received_at);
+    end if;
 
   when 'mock_finished' then
     insert into public.learner_mock_results (id, track_id, user_id, clean, total, passed, fault_count,
@@ -734,6 +752,9 @@ begin
     road_tests_passed = excluded.road_tests_passed, road_tests_total = excluded.road_tests_total,
     ready_at = coalesce(ts.ready_at, excluded.ready_at),
     refreshed_at = excluded.refreshed_at;
+
+  -- The learner's points (leaderboards/functions/points.sql).
+  perform private.refresh_learner_points(v_track.user_id, p_now);
 
   -- Tell the school's dashboard (a data-free message on `school:<id>`) when
   -- something it shows changed: a level, readiness, a mock test, stuck. At

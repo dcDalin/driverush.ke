@@ -24,6 +24,7 @@ and the house rules for code.
 | The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
 | Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
 | Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                |
+| Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
 
 ## What is documented
 
@@ -37,6 +38,7 @@ and the house rules for code.
 | [deploying.md](deploying.md)                   | Setup     | Staging and production from GitHub: every account, key and setting, and where               |
 | [analytics.md](analytics.md)                   | Reference | PostHog and Google Analytics: events, properties, dashboards                                |
 | [progress.md](progress.md)                     | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read        |
+| [leaderboards.md](leaderboards.md)             | Guide     | Points, the weekly and all-time boards, who is listed, names, privacy, the tests            |
 | [lessons.md](lessons.md)                       | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block           |
 | [home.md](home.md)                             | Guide     | The home page: a first visit's one question and button, a learner's Continue, why           |
 | [audit.md](audit.md)                           | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action                |

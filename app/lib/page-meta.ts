@@ -137,6 +137,8 @@ const ROUTES: Record<string, Entry> = {
     group: "Account",
     path: "/account/notifications/settings",
   },
+  "routes/account-settings": { group: "Account", path: "/account/settings" },
+  "routes/leaderboard": { group: "Leaderboards", path: "/leaderboard" },
   "routes/account-notification-stop": {
     group: "Account",
     path: "/account/notifications/stop",

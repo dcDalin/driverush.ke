@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(143);
+select plan(152);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -43,7 +43,9 @@ insert into probed values
   ('school_student_history'), ('school_activity'),
   ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite'),
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
-  ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress');
+  ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress'),
+  ('my_leaderboard_rank'), ('my_leaderboard_school'), ('my_leaderboard_settings'),
+  ('set_my_leaderboard_settings');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -361,6 +363,26 @@ select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select public.se
   'a learner cannot set a switch for a school they do not run');
 select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format($$select public.set_notification_scope(%L, 'all')$$, pg_temp.w('school_a'))), '42501',
   'another school''s admin cannot set a scope for this school');
+
+-- ── Leaderboards (owner, 2026-12-03): a school's board is its people's ──
+select is(tests.sqlstate_as('anon', $$select count(*) from public.my_leaderboard_rank('all', 'week')$$), '42501',
+  'anon has no rank');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_leaderboard_school()'), '42501',
+  'anon has no school board');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_leaderboard_settings()'), '42501',
+  'anon has no leaderboard settings');
+select is(tests.sqlstate_as('anon', $$select public.set_my_leaderboard_settings('Mark K.', true)$$), '42501',
+  'anon changes no leaderboard settings');
+select is(tests.sqlstate_as('anon', format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), '42501',
+  'anon cannot look at a school''s board');
+select is(tests.sqlstate_as(pg_temp.w('learner_b'), format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), '42501',
+  'another school''s student cannot look at a school''s board');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format($$select count(*) from public.my_leaderboard_rank('all', 'all', %L)$$, pg_temp.w('school_a'))), '42501',
+  'another school''s owner cannot ask for a rank on a school''s board');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), 'ok',
+  'a current student looks at their school''s board');
+select is(tests.sqlstate_as('anon', $$select count(*) from public.leaderboard('all', 'week')$$), 'ok',
+  'a guest looks at the everyone board');
 
 select is_empty(
   $$ select fn from tests.function_access

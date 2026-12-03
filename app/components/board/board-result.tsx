@@ -12,6 +12,7 @@ import { useShallow } from "zustand/react/shallow";
 import { BoardSheet } from "~/components/board/board-sheet";
 import { Icon } from "~/components/brand/icon";
 import { GridIcon, PlayIcon, RefreshIcon } from "~/components/brand/icons";
+import { RankMoveLine } from "~/components/leaderboard/rank-move-line";
 import {
   BestNote,
   ResultStars,
@@ -86,6 +87,8 @@ export function DriveResult({
         bestBefore={bestBefore === null ? undefined : scorePercent(bestBefore)}
         className="text-[14px]"
       />
+      {/* A better weekly place on the leaderboards (owner, 2026-12-03). */}
+      <RankMoveLine />
       <dl data-msg="score" className="m-0 grid w-full grid-cols-3 gap-2">
         <Stat label="Score" value={`${percent}%`} />
         <Stat

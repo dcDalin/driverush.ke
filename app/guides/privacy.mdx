@@ -1,10 +1,27 @@
 import { SITE } from "~/lib/site";
 
-DriveRush doesn't have accounts, so we don't ask for your name, email or phone number to use the trainers.
+You can practise on DriveRush without an account. An account is optional: it keeps your progress on any phone, puts your points on the leaderboards, and lets you get a pass or join your driving school.
 
-## What stays on your device
+## Your account
 
-Your progress and settings, such as which signs you know and your light or dark choice, are saved in your own browser's storage. They don't need an account, and clearing your browser's data removes them.
+You can sign in with Google or with an email and a password. With Google we get your name, email address and profile picture from Google. With an email, we send a 6-digit code to confirm it. We never see your Google password, and your DriveRush password is stored only as a scrambled hash.
+
+## What we keep
+
+With an account, we keep:
+
+- **Your progress**: the board levels you finish, each drive's score and mistakes, your mock tests, the road signs you know, your theory lessons and their scores, your streak and the time you practise. The detailed record of each attempt is deleted after 180 days; the totals stay while you have an account.
+- **Your points**: every 1% you score on a level or lesson is 10 points, all time and this week.
+- **Your NTSA test date and result**, if you add them.
+- **Your passes and payments**: what you bought, when, the amount and Paystack's reference. Paystack handles the payment itself, so we never see your card number or your mobile money PIN.
+
+Without an account, your progress stays in your own browser and lasts while the tab is open. Your light or dark choice stays in your browser too.
+
+## What others see
+
+- **The leaderboards** show your name, your driving school and your points. Your name is your first name and the first letter of your surname (like "Mark K."), unless you write your own. They never show your email, your full name or your picture. To change your name or hide yourself, go to [Your settings](/account/settings) and turn off "Show me on leaderboards". You keep your points and still see your own place. Guests and DriveRush staff are never listed.
+- **Your driving school**, once you get your pass through it, sees your progress on that pass: the board levels you finish, your attempts and mistakes, your mock tests, your practice time, the road signs you know, your theory lessons and your NTSA test date if you add it. It never sees your payments or another school's pass. When your pass ends, the school can still see that pass's progress, but nothing new.
+- **DriveRush staff** can see accounts and progress to run the service and help you.
 
 ## What we measure
 
@@ -15,16 +32,27 @@ We use analytics to see which pages get used and where things break:
 
 These tools use cookies or similar storage, and an anonymous identifier, to recognise a returning browser. They also process your IP address as part of normal web traffic. We use this data to improve DriveRush, and we don't sell it.
 
-Your progress may be attached to that anonymous identifier, for example how many signs you've learned, so we can tell whether the trainers are working.
+If you tell DriveRush when your NTSA test is, or how it went, that date and result also go to our analytics. That's how we can tell whether learners who use DriveRush pass. You don't have to answer. If you then tap to add a practice reminder, the reminder (its days and a link back here) goes to your own calendar: Google Calendar if you pick it, or a file your phone opens. We don't see your calendar.
 
-If you tell DriveRush when your NTSA test is, or how it went, that date and result are saved in your browser and also sent to our analytics. That's how we can tell whether learners who use DriveRush pass. You don't have to answer. If you then tap to add a practice reminder, the reminder (its days and a link back here) goes to your own calendar: Google Calendar if you pick it, or a file your phone opens. We don't see your calendar.
+## No ad networks
+
+DriveRush uses no ad networks and sells no data. Some cars and spots on the board carry a driving school's colours or a sponsor's message, sold directly by DriveRush: they learn nothing about you from it.
 
 ## Who else is involved
 
-The site is hosted on Vercel, which handles web requests. PostHog and Google provide the analytics above. A driving school's page shows its branches on a map, whose pictures come from OpenStreetMap: your browser asks openstreetmap.org for them only when that map comes into view, which shares your IP address with it as any web request does. DriveRush shows no ads. These services may process data outside Kenya.
+- **Vercel** hosts the site and handles web requests.
+- **Supabase** keeps accounts and the database.
+- **Paystack** takes payments.
+- **Resend** sends our emails, such as a school's invite or a code to confirm your email.
+- **PostHog** and **Google** provide the analytics above, and Google the sign-in if you choose it.
+- **OpenStreetMap** draws the map on a driving school's page: your browser asks openstreetmap.org for its pictures only when that map comes into view, which shares your IP address with it as any web request does.
+
+These services may process data outside Kenya.
 
 ## Your choices
 
-You can clear your browser's data at any time, block cookies, or use a tracker blocker, and the trainers will still work. To ask about any data we hold, or to ask us to delete it, contact us at <a href={`mailto:${SITE.contact.email}`}>{SITE.contact.email}</a>.
+You can clear your browser's data at any time, block cookies, or use a tracker blocker, and the trainers will still work. You can hide yourself from the leaderboards in [Your settings](/account/settings).
+
+To see the data we hold about you, or to delete your account and everything on it, write to <a href={`mailto:${SITE.contact.email}`}>{SITE.contact.email}</a> from the email on your account. Deleting your account deletes your progress, points and settings; records of payments are kept as the law requires.
 
 If this policy changes, we'll update this page and the date at the top.

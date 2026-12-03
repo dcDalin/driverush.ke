@@ -456,6 +456,80 @@ grant execute on function private.invite_lifetime() to service_role;
 comment on function private.invite_lifetime() is
   'How long an invite (a student''s or a team member''s) stays open after it was last sent: 7 days.';
 
+-- ── supabase/schemas/_private/display_names.sql
+-- ===================================================
+-- FUNCTIONS: the name a learner shows on the leaderboards (owner, 2026-12-03)
+-- ===================================================
+-- A leaderboard shows a first name and the surname's initial ("Mark K."),
+-- never a full name or an email. A learner may write their own name instead
+-- (profiles.display_name), within the rule below. Both are mirrored in
+-- app/lib/leaderboard/display-name.ts (`shortName`, `validDisplayName`):
+-- change one, change both (the unit and pgTAP tests use the same examples).
+-- Listed with the private helpers because profiles' CHECK calls the rule.
+
+-- Whether a leaderboard name is allowed: 2 to 40 characters, already
+-- trimmed with single spaces, at least one letter, and nothing that reaches
+-- a person: no email, no link, no phone number (7 digits or more).
+--
+-- Access:  authenticated (the CHECK on profiles runs as the writer)
+-- Guard:   public (a pure check of its argument; reads no table)
+-- Callers: CHECK on profiles.display_name, private.set_my_leaderboard_settings,
+--          private.short_name
+create or replace function private.valid_display_name(p_name text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_name is not null
+     and char_length(p_name) between 2 and 40
+     and p_name = btrim(p_name)
+     and p_name !~ '\s\s'
+     and p_name !~ '[[:cntrl:]]'
+     and p_name ~ '[[:alpha:]]'
+     and p_name !~ '@'
+     and p_name !~* '(://|https?:|www\.)'
+     and p_name !~* '[[:alnum:]-]\.(com|net|org|ke|co|io|app|me|info|biz|xyz|link|site|online|tv|ly|gg|africa|dev|shop|store)\M'
+     and char_length(regexp_replace(p_name, '[^0-9]', '', 'g')) < 7;
+$$;
+
+-- A full name as the leaderboards show it: the first word and the last
+-- word's initial ("Mark Kamau" is "Mark K."), the first word alone when
+-- there is one, null when there is none or it would break the rule above.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: private.leaderboard_entries, private.my_leaderboard_settings
+create or replace function private.short_name(p_full_name text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  with words as (
+    select regexp_split_to_array(btrim(regexp_replace(coalesce(p_full_name, ''), '\s+', ' ', 'g')), ' ') as w
+  ),
+  shown as (
+    select case
+             when w[1] is null or w[1] = '' then null
+             when cardinality(w) = 1 then left(w[1], 30)
+             else left(w[1], 30) || ' ' || upper(left(w[cardinality(w)], 1)) || '.'
+           end as name
+      from words
+  )
+  select case when private.valid_display_name(name) then name end from shown;
+$$;
+
+revoke all on function private.valid_display_name(text) from public;
+revoke all on function private.short_name(text) from public;
+grant execute on function private.valid_display_name(text) to service_role;
+grant execute on function private.short_name(text) to service_role;
+
+comment on function private.valid_display_name(text) is
+  'Whether a leaderboard name is allowed: 2 to 40 characters, trimmed, a letter, no email, link or phone number.';
+comment on function private.short_name(text) is
+  'A full name as the leaderboards show it: first name and the surname''s initial ("Mark K.").';
+
 -- ── supabase/schemas/profiles/enums/app_role.sql
 -- ===================================================
 -- ENUM: public.app_role
@@ -482,6 +556,13 @@ create table public.profiles (
   avatar_url text check (
     avatar_url is null or (char_length(avatar_url) <= 2048 and avatar_url ~ '^https://[^\s]+$')
   ),
+  -- The name the leaderboards show (owner, 2026-12-03): null shows the
+  -- first name and the surname's initial ("Mark K.", private.short_name).
+  -- Set only through set_my_leaderboard_settings; the rule is
+  -- private.valid_display_name (2 to 40 characters, no email, link or phone).
+  display_name text check (display_name is null or private.valid_display_name(display_name)),
+  -- On the leaderboards unless the learner hides themselves.
+  leaderboard_visible boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -489,7 +570,7 @@ create table public.profiles (
 create index profiles_email_idx on public.profiles (email);
 
 comment on table public.profiles is
-  'One row per account. email mirrors auth.users; learners edit full_name and avatar_url.';
+  'One row per account. email mirrors auth.users; learners edit full_name and avatar_url, and their leaderboard name and visibility through set_my_leaderboard_settings.';
 
 -- ── supabase/schemas/profiles/tables/user_roles.sql
 -- ===================================================
@@ -2609,6 +2690,76 @@ create index promo_audit_events_time_idx on public.promo_audit_events (occurred_
 
 comment on table public.promo_audit_events is
   'The promotions audit: who changed an advertiser, a promotion or a placement, with from/to values. Append-only; staff read.';
+
+-- ── supabase/schemas/leaderboards/tables/learner_points.sql
+-- ===================================================
+-- TABLES: points and leaderboards (owner, 2026-12-03)
+-- ===================================================
+-- Every 1% a learner scores is 10 points: a driving task's best score (0 to
+-- 1,000, shown as a percentage) rounded to the percent and times 10, and a
+-- theory lesson's best score (0 to 100) times 10. Points are a learner's,
+-- not a track's: a task counts its best on any of their tracks, and a best
+-- is never taken back (a reset or an ended pass leaves the points). This
+-- week's points are what the bests rose by since Monday 00:00 in Nairobi:
+-- a new best adds only the difference.
+--
+-- Written only by private.raise_points (from each event, by when it
+-- happened) and private.refresh_learner_points (after every progress
+-- refresh). No client reads them: the leaderboard functions show a name,
+-- a school and points, never an id. The guide: docs/leaderboards.md.
+
+-- One task or lesson for one learner: its best in points, ever, and what
+-- the best was before the week in week_start began (week_base). The week's
+-- gain is best - week_base while week_start is this week; an item untouched
+-- this week gained nothing.
+create table public.learner_point_items (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('board', 'theory')),
+  -- A catalog challenge (board) or lesson level (theory).
+  item_id text not null check (char_length(item_id) between 1 and 80),
+  best smallint not null default 0 check (best between 0 and 1000),
+  week_start date not null,
+  week_base smallint not null default 0 check (week_base between 0 and 1000),
+  best_at timestamptz,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, kind, item_id),
+  check (week_base <= best)
+);
+
+-- A learner's points, all time: what the all-time boards rank.
+create table public.learner_points (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  board_points integer not null default 0 check (board_points >= 0),
+  theory_points integer not null default 0 check (theory_points >= 0),
+  total_points integer generated always as (board_points + theory_points) stored,
+  -- When the points last changed: on a tie, who got there first is shown first.
+  changed_at timestamptz not null default now()
+);
+create index learner_points_board_idx on public.learner_points (board_points desc) where board_points > 0;
+create index learner_points_theory_idx on public.learner_points (theory_points desc) where theory_points > 0;
+create index learner_points_total_idx on public.learner_points (total_points desc) where total_points > 0;
+
+-- A learner's points gained in one week (Monday, Nairobi): what the weekly
+-- boards rank. A row per week a learner raised a best, kept as history.
+create table public.learner_points_week (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  week_start date not null check (extract(isodow from week_start) = 1),
+  board_gain integer not null default 0 check (board_gain >= 0),
+  theory_gain integer not null default 0 check (theory_gain >= 0),
+  total_gain integer generated always as (board_gain + theory_gain) stored,
+  changed_at timestamptz not null default now(),
+  primary key (user_id, week_start)
+);
+create index learner_points_week_board_idx on public.learner_points_week (week_start, board_gain desc);
+create index learner_points_week_theory_idx on public.learner_points_week (week_start, theory_gain desc);
+create index learner_points_week_total_idx on public.learner_points_week (week_start, total_gain desc);
+
+comment on table public.learner_point_items is
+  'Points: one task or lesson for one learner, its best in points ever and before this week.';
+comment on table public.learner_points is
+  'Points: a learner''s points, all time (board, theory, both), for the leaderboards.';
+comment on table public.learner_points_week is
+  'Points: a learner''s points gained in one Nairobi week (from Monday), for the weekly leaderboards.';
 
 -- ── supabase/schemas/profiles/functions/platform_roles.sql
 -- ===================================================
@@ -10902,6 +11053,13 @@ begin
         p_finished => true,
         p_score => case when jsonb_typeof(p -> 'score') = 'number' then round((p ->> 'score')::numeric)::smallint end,
         p_stars => case when jsonb_typeof(p -> 'stars') = 'number' then round((p ->> 'stars')::numeric)::smallint end);
+      -- Points: the lesson's score, when it was finished.
+      if jsonb_typeof(p -> 'score') = 'number'
+         and exists (select 1 from public.catalog_levels where id = v_levels[1] and kind = 'lesson') then
+        perform private.raise_points(e.user_id, 'theory', v_levels[1],
+                                     private.score_points('theory', (p ->> 'score')::numeric),
+                                     e.occurred_at, e.received_at);
+      end if;
     end if;
 
   when 'task_attempt' then
@@ -10942,8 +11100,13 @@ begin
                             else greatest(t.best_stars, excluded.best_stars) end,
           best_score = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_score
                             else greatest(t.best_score, excluded.best_score) end,
+          -- The time of the best-scoring drive, the quicker on a tie (as
+          -- `beats` in app/lib/board/score.ts), not the quickest ever.
           best_ms = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_ms
-                         else least(t.best_ms, excluded.best_ms) end,
+                         when not v_passed then t.best_ms
+                         when excluded.best_score > t.best_score then excluded.best_ms
+                         when excluded.best_score = t.best_score then least(t.best_ms, excluded.best_ms)
+                         else t.best_ms end,
           faults = t.faults + excluded.faults,
           serious_faults = t.serious_faults + excluded.serious_faults,
           hints = t.hints + excluded.hints,
@@ -10964,6 +11127,12 @@ begin
 
     perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
                                  p_attempts => 1, p_passes => case when v_passed then 1 else 0 end);
+    -- Points (leaderboards/functions/points.sql): the drive's score, when it was driven.
+    if v_passed and jsonb_typeof(p -> 'score') = 'number' then
+      perform private.raise_points(e.user_id, 'board', e.challenge_id,
+                                   private.score_points('board', (p ->> 'score')::numeric),
+                                   e.occurred_at, e.received_at);
+    end if;
 
   when 'mock_finished' then
     insert into public.learner_mock_results (id, track_id, user_id, clean, total, passed, fault_count,
@@ -11398,6 +11567,9 @@ begin
     road_tests_passed = excluded.road_tests_passed, road_tests_total = excluded.road_tests_total,
     ready_at = coalesce(ts.ready_at, excluded.ready_at),
     refreshed_at = excluded.refreshed_at;
+
+  -- The learner's points (leaderboards/functions/points.sql).
+  perform private.refresh_learner_points(v_track.user_id, p_now);
 
   -- Tell the school's dashboard (a data-free message on `school:<id>`) when
   -- something it shows changed: a level, readiness, a mock test, stuck. At
@@ -11990,7 +12162,10 @@ begin
               case when jsonb_typeof(v_value -> 'ms') = 'number' then (v_value ->> 'ms')::numeric::integer end)
       on conflict (track_id, challenge_id) do update
         set best_score = greatest(t.best_score, excluded.best_score),
-            best_ms = least(t.best_ms, excluded.best_ms)
+            -- The best drive's time, the quicker on a tie (`beats`).
+            best_ms = case when excluded.best_score > t.best_score then excluded.best_ms
+                           when excluded.best_score = t.best_score then least(t.best_ms, excluded.best_ms)
+                           else t.best_ms end
       where t.reset_at is null or (v_reset is not null and v_reset >= t.reset_at);
       v_changed := true;
     end loop;
@@ -15249,6 +15424,642 @@ comment on function private.audit_promo_change() is
 comment on function private.audit_promo_placement() is
   'Trigger: writes a placement switched on or off to promo_audit_events.';
 
+-- ── supabase/schemas/leaderboards/functions/points.sql
+-- ===================================================
+-- FUNCTIONS: keeping points (owner, 2026-12-03)
+-- ===================================================
+-- A best only rises, from two places:
+--   - each event, when it is derived (private.apply_learner_event): a
+--     driving task passed, a theory lesson finished with its score. It
+--     knows when it happened, so a drive from last week synced today counts
+--     for last week, not this one;
+--   - the progress tables, after every refresh (private.refresh_track_summary
+--     calls private.refresh_learner_points): the saved stores' floors and
+--     lessons from phones that send no attempt. They count as learned now.
+-- The same events in any order give the same bests and the same week.
+-- The rule in words, and the app's copy of it: docs/leaderboards.md,
+-- app/lib/leaderboard/points.ts.
+
+-- The Monday (Nairobi) of the week a moment falls in.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: points and leaderboard functions
+create or replace function private.points_week(p_at timestamptz)
+returns date
+language sql
+immutable
+set search_path = ''
+as $$
+  select date_trunc('week', p_at at time zone 'Africa/Nairobi')::date;
+$$;
+
+-- When a points week begins: its Monday at 00:00 in Nairobi.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: private.raise_points
+create or replace function private.points_week_start(p_week date)
+returns timestamptz
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_week::timestamp at time zone 'Africa/Nairobi';
+$$;
+
+-- A score as points: a task's 0 to 1,000 to the whole percent, times 10
+-- (scorePercent in app/lib/board/score.ts); a lesson's 0 to 100 times 10.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: private.apply_learner_event, private.refresh_learner_points
+create or replace function private.score_points(p_kind text, p_score numeric)
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+           when p_score is null or p_score <= 0 then 0
+           when p_kind = 'board' then (round(least(p_score, 1000) / 10) * 10)::integer
+           else (round(least(p_score, 100)) * 10)::integer
+         end;
+$$;
+
+-- Raises one task's or lesson's best for a learner to p_points, earned at
+-- p_at and learned at p_now. The week is p_now's (never earlier than the
+-- row's): a row from an earlier week first rolls (what it had becomes its
+-- base). Points earned before the week began raise the base too, so they
+-- never count for this week. Nothing is written when nothing changes.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.apply_learner_event, private.refresh_learner_points, tests
+create or replace function private.raise_points(
+  p_user uuid, p_kind text, p_item text, p_points integer, p_at timestamptz, p_now timestamptz
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_week date := private.points_week(p_now);
+  v_points smallint := least(1000, greatest(0, coalesce(p_points, 0)));
+begin
+  if p_user is null or p_item is null or v_points = 0 or p_kind not in ('board', 'theory') then
+    return;
+  end if;
+  insert into public.learner_point_items as i
+    (user_id, kind, item_id, best, week_start, week_base, best_at, updated_at)
+  values (p_user, p_kind, p_item, v_points, v_week,
+          case when p_at < private.points_week_start(v_week) then v_points else 0 end,
+          p_at, p_now)
+  on conflict (user_id, kind, item_id) do update
+    set best = greatest(i.best, v_points),
+        best_at = case when v_points > i.best then p_at else i.best_at end,
+        week_start = greatest(i.week_start, v_week),
+        week_base = greatest(
+          case when i.week_start < v_week then i.best else i.week_base end,
+          case when p_at < private.points_week_start(greatest(i.week_start, v_week)) then v_points else 0 end),
+        updated_at = p_now
+  where v_points > i.best
+     or (p_at < private.points_week_start(greatest(i.week_start, v_week))
+         and v_points > case when i.week_start < v_week then i.best else i.week_base end);
+end;
+$$;
+
+-- Brings a learner's points up to date: raises the bests from the progress
+-- tables (a task's best score on any of their tracks; a lesson's best go,
+-- or its score once finished on a phone that sends no goes), then sums
+-- them, all time and this week, over the tasks and lessons in the course
+-- now. A learner with no points gets no row.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.refresh_track_summary, tests
+create or replace function private.refresh_learner_points(p_user uuid, p_now timestamptz default now())
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_week date := private.points_week(p_now);
+  v_row record;
+begin
+  if p_user is null then return; end if;
+
+  for v_row in
+    select 'board' as kind, t.challenge_id as item, private.score_points('board', max(t.best_score)) as points
+      from public.learner_task_progress as t
+     where t.user_id = p_user and t.best_score > 0
+     group by t.challenge_id
+    union all
+    select 'theory', x.level_id,
+           private.score_points('theory', max(coalesce(x.best_score, case when x.is_completed then x.score end)))
+      from public.learner_lesson_progress as x
+     where x.user_id = p_user
+     group by x.level_id
+  loop
+    if v_row.points > 0 then
+      perform private.raise_points(p_user, v_row.kind, v_row.item, v_row.points, p_now, p_now);
+    end if;
+  end loop;
+
+  with items as (
+    select i.kind, i.best, case when i.week_start = v_week then i.best - i.week_base else 0 end as gain
+      from public.learner_point_items as i
+     where i.user_id = p_user
+       and case i.kind
+             when 'board' then exists (select 1 from public.catalog_challenges as c
+                                        where c.id = i.item_id and c.retired_at is null)
+             else exists (select 1 from public.catalog_levels as l
+                           where l.id = i.item_id and l.kind = 'lesson' and l.retired_at is null)
+           end
+  )
+  select coalesce(sum(best) filter (where kind = 'board'), 0)::integer as board,
+         coalesce(sum(best) filter (where kind = 'theory'), 0)::integer as theory,
+         coalesce(sum(gain) filter (where kind = 'board'), 0)::integer as board_gain,
+         coalesce(sum(gain) filter (where kind = 'theory'), 0)::integer as theory_gain
+    into v_row
+    from items;
+
+  if v_row.board + v_row.theory > 0
+     or exists (select 1 from public.learner_points where user_id = p_user) then
+    insert into public.learner_points as p (user_id, board_points, theory_points, changed_at)
+    values (p_user, v_row.board, v_row.theory, p_now)
+    on conflict (user_id) do update
+      set board_points = excluded.board_points,
+          theory_points = excluded.theory_points,
+          changed_at = excluded.changed_at
+    where (p.board_points, p.theory_points) is distinct from (excluded.board_points, excluded.theory_points);
+  end if;
+
+  if v_row.board_gain + v_row.theory_gain > 0
+     or exists (select 1 from public.learner_points_week where user_id = p_user and week_start = v_week) then
+    insert into public.learner_points_week as w (user_id, week_start, board_gain, theory_gain, changed_at)
+    values (p_user, v_week, v_row.board_gain, v_row.theory_gain, p_now)
+    on conflict (user_id, week_start) do update
+      set board_gain = excluded.board_gain,
+          theory_gain = excluded.theory_gain,
+          changed_at = excluded.changed_at
+    where (w.board_gain, w.theory_gain) is distinct from (excluded.board_gain, excluded.theory_gain);
+  end if;
+end;
+$$;
+
+revoke all on function private.points_week(timestamptz) from public;
+revoke all on function private.points_week_start(date) from public;
+revoke all on function private.score_points(text, numeric) from public;
+revoke all on function private.raise_points(uuid, text, text, integer, timestamptz, timestamptz) from public;
+revoke all on function private.refresh_learner_points(uuid, timestamptz) from public;
+grant execute on function private.points_week(timestamptz) to service_role;
+grant execute on function private.points_week_start(date) to service_role;
+grant execute on function private.score_points(text, numeric) to service_role;
+grant execute on function private.raise_points(uuid, text, text, integer, timestamptz, timestamptz) to service_role;
+grant execute on function private.refresh_learner_points(uuid, timestamptz) to service_role;
+
+comment on function private.points_week(timestamptz) is
+  'The Monday (Nairobi) of the points week a moment falls in.';
+comment on function private.points_week_start(date) is
+  'When a points week begins: its Monday at 00:00 in Nairobi.';
+comment on function private.score_points(text, numeric) is
+  'A score as points: every 1% is 10 (a task''s 0 to 1,000 to the percent, a lesson''s 0 to 100).';
+comment on function private.raise_points(uuid, text, text, integer, timestamptz, timestamptz) is
+  'Raises one task''s or lesson''s best in points for a learner, keeping what it was before the week.';
+comment on function private.refresh_learner_points(uuid, timestamptz) is
+  'Raises a learner''s bests from the progress tables and sums their points, all time and this week.';
+
+-- ── supabase/schemas/leaderboards/functions/leaderboards.sql
+-- ===================================================
+-- FUNCTIONS: the leaderboards (owner, 2026-12-03)
+-- ===================================================
+-- Three boards: everyone, one driving school's current students, and
+-- theory; each this week (from Monday, Nairobi) or all time. A row is a
+-- rank, a name as the leaderboards show it ("Mark K."), the learner's
+-- school and their points: never an id, an email or a full name.
+-- Listed: learners with an account, points above zero, and their switch on
+-- (profiles.leaderboard_visible). Never DriveRush staff, never a guest.
+-- Anyone may look at the everyone and theory boards, guests included; a
+-- school's board is for its owner and admins, its current students and
+-- DriveRush staff. Schools are never ranked against each other.
+-- The guide: docs/leaderboards.md.
+
+-- Whether the caller may look at a school's board: DriveRush staff, the
+-- school's owner or an admin, or one of its current students.
+--
+-- Access:  service_role
+-- Guard:   none (answers for the caller; called by owner-rights functions)
+-- Callers: private.leaderboard, private.my_leaderboard_rank
+create or replace function private.can_read_school_board(p_school_id uuid, p_now timestamptz default now())
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select auth.uid() is not null and (
+    private.is_staff()
+    or private.is_school_member(p_school_id)
+    or exists (select 1 from public.school_student_links as l
+                where l.school_id = p_school_id and l.user_id = auth.uid() and l.status = 'active'
+                  and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now))
+  );
+$$;
+
+-- Everyone on one board, ranked (ties share a rank, the next skips:
+-- 1, 2, 2, 4). p_board is 'board', 'theory' or 'all' (both); p_period
+-- 'week' (gained this week) or 'all'. With a school, only its current
+-- students. The rule of who is listed is above. Ids stay inside the
+-- owner-rights functions that call it.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; returns user ids)
+-- Callers: private.leaderboard, private.my_leaderboard_rank, tests
+create or replace function private.leaderboard_entries(
+  p_board text, p_period text, p_school_id uuid default null, p_now timestamptz default now()
+)
+returns table (user_id uuid, rank integer, points integer, display_name text, changed_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with scores as (
+    select p.user_id,
+           case p_board when 'board' then p.board_points when 'theory' then p.theory_points
+                        else p.total_points end as points,
+           p.changed_at
+      from public.learner_points as p
+     where p_period = 'all'
+    union all
+    select w.user_id,
+           case p_board when 'board' then w.board_gain when 'theory' then w.theory_gain
+                        else w.total_gain end,
+           w.changed_at
+      from public.learner_points_week as w
+     where p_period = 'week' and w.week_start = private.points_week(p_now)
+  ),
+  listed as (
+    select s.user_id, s.points, s.changed_at, pr.display_name, pr.full_name
+      from scores as s
+      join public.profiles as pr on pr.id = s.user_id and pr.leaderboard_visible
+     where s.points > 0
+       and not exists (select 1 from public.user_roles as r
+                        where r.user_id = s.user_id
+                          and r.role in ('driverush_su', 'driverush_admin'))
+       and (p_school_id is null
+            or exists (select 1 from public.school_student_links as l
+                        where l.user_id = s.user_id and l.school_id = p_school_id and l.status = 'active'
+                          and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now)))
+  )
+  select l.user_id,
+         (rank() over (order by l.points desc))::integer,
+         l.points,
+         coalesce(l.display_name, private.short_name(l.full_name), 'Learner'),
+         l.changed_at
+    from listed as l;
+$$;
+
+-- The learner's school as the leaderboards show it: the school of their
+-- latest current enrolment (an active link, its pass running or ended less
+-- than 30 days ago), or the one asked about. Null when none.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.leaderboard, private.my_leaderboard_schools
+create or replace function private.leaderboard_school(
+  p_user uuid, p_school_id uuid default null, p_now timestamptz default now()
+)
+returns table (school_id uuid, school_name text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select s.id, s.name
+    from public.school_student_links as l
+    join public.schools as s on s.id = l.school_id and s.status = 'active'
+   where l.user_id = p_user and l.status = 'active'
+     and (p_school_id is null or l.school_id = p_school_id)
+     and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now)
+   order by l.starts_at desc, s.id
+   limit 1;
+$$;
+
+-- One board's top: rank, name, school, points, and whether the row is the
+-- caller's. Guests may look at the everyone and theory boards.
+--
+-- Access:  anon (anyone; a school's board only its people)
+-- Guard:   public (no ids; a school's board private.can_read_school_board)
+-- Callers: /leaderboard, the school overview's top of the class, /api/leaderboard
+create or replace function private.leaderboard(
+  p_board text, p_period text, p_school_id uuid default null, p_limit integer default 50
+)
+returns table (rank integer, display_name text, school_name text, points integer, is_me boolean)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if p_board is null or p_board not in ('board', 'theory', 'all')
+     or p_period is null or p_period not in ('week', 'all') then
+    raise exception 'bad_board' using errcode = 'P0001';
+  end if;
+  if p_school_id is not null and not private.can_read_school_board(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    with top as (
+      select e.user_id, e.rank, e.display_name, e.points, e.changed_at
+        from private.leaderboard_entries(p_board, p_period, p_school_id) as e
+       order by e.rank, e.changed_at, e.display_name, e.user_id
+       limit least(greatest(coalesce(p_limit, 50), 1), 100)
+    )
+    select t.rank, t.display_name,
+           (select x.school_name from private.leaderboard_school(t.user_id, p_school_id) as x),
+           t.points, coalesce(t.user_id = auth.uid(), false)
+      from top as t
+     order by t.rank, t.changed_at, t.display_name, t.user_id;
+end;
+$$;
+
+-- Access:  anon (anyone; a school's board only its people)
+-- Guard:   public (the private body checks a school's board)
+-- Callers: /leaderboard, the school overview, /api/leaderboard
+create or replace function public.leaderboard(
+  p_board text, p_period text, p_school_id uuid default null, p_limit integer default 50
+)
+returns table (rank integer, display_name text, school_name text, points integer, is_me boolean)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.leaderboard(p_board, p_period, p_school_id, p_limit);
+$$;
+
+-- Where the signed-in learner stands on one board: their rank (null when
+-- not listed: hidden, no points yet, or staff), their points, how many
+-- points behind the next rank up they are and that rank, and how many are
+-- listed. Always one row.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid(); a school's board private.can_read_school_board)
+-- Callers: /leaderboard, /api/me/leaderboard-rank (the end card)
+create or replace function private.my_leaderboard_rank(
+  p_board text, p_period text, p_school_id uuid default null
+)
+returns table (rank integer, points integer, points_to_next integer, next_rank integer,
+               listed boolean, entrants integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_rank integer;
+  v_points integer;
+  v_next_points integer;
+  v_next_rank integer;
+  v_entrants integer;
+begin
+  if v_user is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_board is null or p_board not in ('board', 'theory', 'all')
+     or p_period is null or p_period not in ('week', 'all') then
+    raise exception 'bad_board' using errcode = 'P0001';
+  end if;
+  if p_school_id is not null and not private.can_read_school_board(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  with e as materialized (
+    select x.user_id, x.rank, x.points
+      from private.leaderboard_entries(p_board, p_period, p_school_id) as x
+  ),
+  me as (select e.rank, e.points from e where e.user_id = v_user),
+  nxt as (
+    select min(e.points) as points from e where e.points > (select me.points from me)
+  )
+  select (select count(*)::integer from e), (select me.rank from me), (select me.points from me),
+         (select nxt.points from nxt),
+         (select min(e.rank) from e where e.points = (select nxt.points from nxt))
+    into v_entrants, v_rank, v_points, v_next_points, v_next_rank;
+
+  if v_rank is null then
+    -- Not listed: their own points all the same.
+    if p_period = 'all' then
+      select case p_board when 'board' then p.board_points when 'theory' then p.theory_points
+                          else p.total_points end
+        into v_points from public.learner_points as p where p.user_id = v_user;
+    else
+      select case p_board when 'board' then w.board_gain when 'theory' then w.theory_gain
+                          else w.total_gain end
+        into v_points from public.learner_points_week as w
+       where w.user_id = v_user and w.week_start = private.points_week(now());
+    end if;
+    return query select null::integer, coalesce(v_points, 0), null::integer, null::integer, false, v_entrants;
+    return;
+  end if;
+
+  return query select v_rank, v_points, v_next_points - v_points, v_next_rank, true, v_entrants;
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid())
+-- Callers: /leaderboard, /api/me/leaderboard-rank
+create or replace function public.my_leaderboard_rank(
+  p_board text, p_period text, p_school_id uuid default null
+)
+returns table (rank integer, points integer, points_to_next integer, next_rank integer,
+               listed boolean, entrants integer)
+language sql
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_leaderboard_rank(p_board, p_period, p_school_id);
+$$;
+
+-- The school whose board the signed-in learner is on ("My school"): their
+-- latest current enrolment. None when they have none.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid())
+-- Callers: /leaderboard
+create or replace function private.my_leaderboard_school()
+returns table (school_id uuid, school_name text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query select * from private.leaderboard_school(auth.uid());
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid())
+-- Callers: /leaderboard
+create or replace function public.my_leaderboard_school()
+returns table (school_id uuid, school_name text)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_leaderboard_school();
+$$;
+
+-- The signed-in learner's leaderboard settings: the name they wrote (null
+-- when they use the default), the name shown, and their switch.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid())
+-- Callers: /account/settings
+create or replace function private.my_leaderboard_settings()
+returns table (display_name text, default_name text, shown_name text, leaderboard_visible boolean)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    select p.display_name, private.short_name(p.full_name),
+           coalesce(p.display_name, private.short_name(p.full_name), 'Learner'),
+           p.leaderboard_visible
+      from public.profiles as p
+     where p.id = auth.uid();
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid())
+-- Callers: /account/settings
+create or replace function public.my_leaderboard_settings()
+returns table (display_name text, default_name text, shown_name text, leaderboard_visible boolean)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_leaderboard_settings();
+$$;
+
+-- Changes the signed-in learner's leaderboard name and switch. A null
+-- argument leaves that one as it is; an empty name goes back to the
+-- default ("Mark K."). A name is trimmed, its spaces made single, then
+-- must pass private.valid_display_name (`invalid_display_name`).
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (changes auth.uid()'s own profile only)
+-- Callers: /account/settings
+create or replace function private.set_my_leaderboard_settings(
+  p_display_name text default null, p_visible boolean default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text := btrim(regexp_replace(p_display_name, '\s+', ' ', 'g'));
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_display_name is not null and v_name <> '' and not private.valid_display_name(v_name) then
+    raise exception 'invalid_display_name' using errcode = 'P0001';
+  end if;
+  update public.profiles
+     set display_name = case when p_display_name is null then display_name else nullif(v_name, '') end,
+         leaderboard_visible = coalesce(p_visible, leaderboard_visible)
+   where id = auth.uid();
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body changes auth.uid()'s own profile only)
+-- Callers: /account/settings
+create or replace function public.set_my_leaderboard_settings(
+  p_display_name text default null, p_visible boolean default null
+)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.set_my_leaderboard_settings(p_display_name, p_visible);
+$$;
+
+revoke all on function private.can_read_school_board(uuid, timestamptz) from public;
+revoke all on function private.leaderboard_entries(text, text, uuid, timestamptz) from public;
+revoke all on function private.leaderboard_school(uuid, uuid, timestamptz) from public;
+revoke all on function private.leaderboard(text, text, uuid, integer) from public;
+revoke all on function public.leaderboard(text, text, uuid, integer) from public;
+revoke all on function private.my_leaderboard_rank(text, text, uuid) from public;
+revoke all on function public.my_leaderboard_rank(text, text, uuid) from public;
+revoke all on function private.my_leaderboard_school() from public;
+revoke all on function public.my_leaderboard_school() from public;
+revoke all on function private.my_leaderboard_settings() from public;
+revoke all on function public.my_leaderboard_settings() from public;
+revoke all on function private.set_my_leaderboard_settings(text, boolean) from public;
+revoke all on function public.set_my_leaderboard_settings(text, boolean) from public;
+grant execute on function private.can_read_school_board(uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard_entries(text, text, uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard_school(uuid, uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard(text, text, uuid, integer) to service_role;
+grant execute on function public.leaderboard(text, text, uuid, integer) to service_role;
+grant execute on function private.my_leaderboard_rank(text, text, uuid) to service_role;
+grant execute on function public.my_leaderboard_rank(text, text, uuid) to service_role;
+grant execute on function private.my_leaderboard_school() to service_role;
+grant execute on function public.my_leaderboard_school() to service_role;
+grant execute on function private.my_leaderboard_settings() to service_role;
+grant execute on function public.my_leaderboard_settings() to service_role;
+grant execute on function private.set_my_leaderboard_settings(text, boolean) to service_role;
+grant execute on function public.set_my_leaderboard_settings(text, boolean) to service_role;
+
+comment on function private.can_read_school_board(uuid, timestamptz) is
+  'Whether the caller may look at a school''s leaderboard: staff, its owner or admins, its current students.';
+comment on function private.leaderboard_entries(text, text, uuid, timestamptz) is
+  'Everyone listed on one leaderboard, ranked (user ids: owner-rights callers only).';
+comment on function private.leaderboard_school(uuid, uuid, timestamptz) is
+  'A learner''s school as the leaderboards show it: their latest current enrolment.';
+comment on function private.leaderboard(text, text, uuid, integer) is
+  'One leaderboard''s top: rank, name, school, points, and whether it is the caller (no ids).';
+comment on function public.leaderboard(text, text, uuid, integer) is
+  'One leaderboard''s top: rank, name, school, points, and whether it is the caller (no ids).';
+comment on function private.my_leaderboard_rank(text, text, uuid) is
+  'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
+comment on function public.my_leaderboard_rank(text, text, uuid) is
+  'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
+comment on function private.my_leaderboard_school() is
+  'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
+comment on function public.my_leaderboard_school() is
+  'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
+comment on function private.my_leaderboard_settings() is
+  'The signed-in learner''s leaderboard name (written and shown) and switch.';
+comment on function public.my_leaderboard_settings() is
+  'The signed-in learner''s leaderboard name (written and shown) and switch.';
+comment on function private.set_my_leaderboard_settings(text, boolean) is
+  'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';
+comment on function public.set_my_leaderboard_settings(text, boolean) is
+  'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';
+
 -- ── supabase/schemas/profiles/triggers/auth_users_triggers.sql
 -- ===================================================
 -- TRIGGERS: auth.users and profiles
@@ -16280,6 +17091,31 @@ create policy "promo_audit_events: staff read"
   on public.promo_audit_events for select to authenticated
   using ((select private.is_staff()));
 
+-- ── supabase/schemas/leaderboards/rls/points_rls.sql
+-- ===================================================
+-- ACCESS: public.learner_point_items, public.learner_points, public.learner_points_week
+-- ===================================================
+-- Reads:  No client, the learner included: the leaderboards are read through
+--         leaderboard, my_leaderboard_rank (names, schools and points only,
+--         never an id), and staff through the same functions.
+-- Writes: No client: private.raise_points, private.refresh_learner_points.
+-- Grants: anon: none; authenticated: none
+alter table public.learner_point_items enable row level security;
+alter table public.learner_points enable row level security;
+alter table public.learner_points_week enable row level security;
+
+create policy "learner_point_items: clients no access"
+  on public.learner_point_items for all to anon, authenticated
+  using (false) with check (false);
+
+create policy "learner_points: clients no access"
+  on public.learner_points for all to anon, authenticated
+  using (false) with check (false);
+
+create policy "learner_points_week: clients no access"
+  on public.learner_points_week for all to anon, authenticated
+  using (false) with check (false);
+
 -- ── supabase/schemas/realtime/school_broadcasts.sql
 -- ===================================================
 -- REALTIME: dashboards that update themselves (owner, 2026-11-26)
@@ -16452,6 +17288,10 @@ grant execute on function private.is_active_school(uuid) to anon, authenticated;
 -- The promotions shown now (exclusive liveries and ads; never the deal).
 grant execute on function public.active_promos() to anon, authenticated;
 grant execute on function private.active_promos() to anon, authenticated;
+-- The leaderboards (owner, 2026-12-03): anyone looks; no ids, a school's
+-- board only its people (the private body checks).
+grant execute on function public.leaderboard(text, text, uuid, integer) to anon, authenticated;
+grant execute on function private.leaderboard(text, text, uuid, integer) to anon, authenticated;
 
 -- ── 3c. CHECKs on tables staff write directly (school_liveries) ─────────
 -- A CHECK runs its function as the writer. These only test their own
@@ -16468,6 +17308,8 @@ grant execute on function private.valid_promo_path(text, uuid, text) to authenti
 grant execute on function private.valid_promo_ref(jsonb, uuid, text) to authenticated;
 grant execute on function private.valid_promo_media(jsonb, uuid) to authenticated;
 grant execute on function private.is_promo_path(text) to authenticated;
+-- The leaderboard name's rule (the CHECK on profiles; learners update their row).
+grant execute on function private.valid_display_name(text) to authenticated;
 
 -- ── 4. Learners, with their own session ─────────────────────────────────
 grant execute on function public.my_entitlement() to authenticated;
@@ -16494,6 +17336,16 @@ grant execute on function public.choose_track(uuid) to authenticated;
 grant execute on function private.choose_track(uuid) to authenticated;
 grant execute on function private.my_pass_offers() to authenticated;
 grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to authenticated;
+-- Points and leaderboards (owner, 2026-12-03): the learner's own rank,
+-- school, name and switch.
+grant execute on function public.my_leaderboard_rank(text, text, uuid) to authenticated;
+grant execute on function private.my_leaderboard_rank(text, text, uuid) to authenticated;
+grant execute on function public.my_leaderboard_school() to authenticated;
+grant execute on function private.my_leaderboard_school() to authenticated;
+grant execute on function public.my_leaderboard_settings() to authenticated;
+grant execute on function private.my_leaderboard_settings() to authenticated;
+grant execute on function public.set_my_leaderboard_settings(text, boolean) to authenticated;
+grant execute on function private.set_my_leaderboard_settings(text, boolean) to authenticated;
 
 -- ── 5. School owners and admins (each checks the caller's school role) ──
 grant execute on function public.school_create_branch(uuid, text, text) to authenticated;
