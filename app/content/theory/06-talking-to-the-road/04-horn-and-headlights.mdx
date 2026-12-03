@@ -14,32 +14,35 @@ sources:
 ---
 
 <Choice id="hook" predict>
-  A slow matatu is holding you up outside a hospital. You give it a long hoot. Was that right?
+  A slow <Term id="matatu">matatu</Term> is holding you up outside a hospital. You give it a long hoot. Was that right?
   <Option because="The matatu kept its pace, and the wards heard every second. The hoot changed nothing in front of you.">Yes: it was holding you up</Option>
   <Option because="Nothing in front of you changed either way, and the hospital stayed quiet.">No: not near a hospital, and not to hurry anyone</Option>
   <Option because="Short or long, the matatu kept its pace, and the hospital heard it.">Only a short hoot would be fine</Option>
 </Choice>
 
 <Teach id="horn-and-beam" title='The horn says "I am here"'>
-  **The horn** has one job: to warn someone who has not seen you that you are there, while you are moving. It gives you no right of way and hurries nobody. Keep it quiet when you are stopped, when you are angry, near hospitals and schools, and wherever a No Hooting sign is up.
+  **The horn** has one job: to warn someone who has not seen you that you are there, while you are moving. It gives you no right of way and hurries nobody. Keep it quiet when you are angry, near hospitals and schools, and wherever a <Peek sign="sounding-of-horns-or-sirens-prohibited">No Hooting sign</Peek> is up.
+
+  <Rule source="Traffic Rules, r. 34(3)">While a vehicle is stopped on a road, nobody may sound its horn unless safety needs it.</Rule>
   <Key>Horn: only while moving, only to warn.</Key>
 </Teach>
 
-<Sort id="hoot-or-not" skills="horn" hint="Ask two things: am I moving, and am I warning someone who has not seen me?" bins={["Hoot", "Don't hoot"]} why="Use the horn only while moving, to warn others of your presence; not when stationary, not aggressively, not at a No Hooting sign, near hospitals or schools (handbook, p. 7).">
-  Hoot or don't? Sort each one.
-  <Item bin="Hoot" because="You are moving and he hasn't seen you: the horn warns him you are there.">A man on the verge is about to step out, looking the other way</Item>
-  <Item bin="Don't hoot" because="Not when you are stationary on the road. Nothing changes if you do.">You are stuck in a jam, and nothing is moving</Item>
-  <Item bin="Don't hoot" because="Never in anger, even when the other driver is in the wrong.">A matatu has just cut in front of you</Item>
-  <Item bin="Don't hoot" because="Not near a school, and never to hurry anyone.">To hurry a slow car outside a school</Item>
-  <Item bin="Don't hoot" because="Where the No Hooting sign is up, the horn stays quiet.">Past a No Hooting sign, to say hello to a friend</Item>
-</Sort>
+<Swipe id="hoot-or-dont" skills="horn" hint="Ask two things: am I moving, and am I warning someone who has not seen me?" left="Hoot" right="Don't hoot" why="Use the horn only while moving, to warn others of your presence; not when stationary, not aggressively, not at a No Hooting sign, near hospitals or schools (handbook, p. 7).">
+  Hoot or don't? Swipe each one.
+  <Item side="left" because="You are moving and he hasn't seen you: the horn warns him you are there.">A man on the verge is about to step out, looking the other way</Item>
+  <Item side="right" because="Not when you are stationary on the road. Nothing changes if you do.">You are stuck in a jam, and nothing is moving</Item>
+  <Item side="right" because="Never in anger, even when the other driver is in the wrong.">A matatu has just cut in front of you</Item>
+  <Item side="left" because="You are moving and he has not seen you: the horn warns him you are there.">A cyclist ahead drifts towards your path without looking back</Item>
+  <Item side="right" because="Not near a school, and never to hurry anyone.">To hurry a slow car outside a school</Item>
+  <Item side="right" because="Where the No Hooting sign is up, the horn stays quiet.">Past a No Hooting sign, to say hello to a friend</Item>
+</Swipe>
 
 <TrueFalse id="green-hoot" skills="horn" answer="false" because="Stopped on the road, the horn stays quiet unless safety needs it. A slow start at the lights is not a danger." why="When a motor vehicle is stationary on a road, no one may use its warning instrument except when necessary on grounds of safety (Traffic Rules, r. 34(3)). Do not use the horn when stationary (handbook, p. 7).">
   Stopped at the lights, you may hoot to tell the driver ahead that the light is green.
 </TrueFalse>
 
 <Teach id="dip-the-beam" title="Dip so you never blind anyone">
-  **High beam** lights the road far ahead, but it blinds a driver coming towards you, and a driver ahead sees it in his mirrors. So dip to low beam when an oncoming vehicle is within 150 m, and when you follow one within 60 m.
+  <Term id="high-beam">**High beam**</Term> lights the road far ahead, but it blinds a driver coming towards you, and a driver ahead sees it in his mirrors. So dip to <Term id="dipped-beam">low beam</Term> when an oncoming vehicle is within 150 m, and when you follow one within 60 m.
   <Key>Dip at 150 m meeting, 60 m following.</Key>
 </Teach>
 
@@ -50,12 +53,9 @@ sources:
   <Step>I come up behind a lorry. Within 60 m of it I stay on low beam, so I don't dazzle him in his mirrors.</Step>
 </WorkedExample>
 
-<FillBlank id="dip-oncoming" skills="dipping" why="Use your low beam headlights within 150 metres of an oncoming vehicle, or when following a vehicle within 60 metres (handbook, p. 52).">
-  You dip your headlights when an oncoming vehicle is within <Blank />.
-  <Chip correct>150 m</Chip>
-  <Chip because="60 m is for when you follow a vehicle. Oncoming, you dip from 150 m.">60 m</Chip>
-  <Chip because="At 500 m he is still far off. Dip from 150 m, before your beam dazzles him.">500 m</Chip>
-</FillBlank>
+<TypeIn id="dip-metres" skills="dipping" answer="150" unit="m" why="Use your low beam headlights within 150 metres of an oncoming vehicle, or when following a vehicle within 60 metres (handbook, p. 52).">
+  At night, a vehicle comes towards you. Within how many metres of it do you dip your headlights?
+</TypeIn>
 
 <Choice id="following" skills="dipping" why="Use your low beam headlights when following a vehicle within 60 metres (handbook, p. 52).">
   At night you are 50 m behind a lorry, with your high beam on. What do you do?
@@ -65,7 +65,7 @@ sources:
 </Choice>
 
 <Teach id="hilltops-and-glare" title="Hilltops, bends and glare">
-  On an empty, unlit rural road, use high beam. But dip at a hilltop or a bend, so you can see the glow of lights coming and do not blind them. If an oncoming car's lights dazzle you, do not stare into them.
+  On an empty, unlit rural road, use high beam. But dip at a hilltop or a bend, so you can see the glow of lights coming and do not blind them. If an oncoming car's lights <Term id="dazzle">dazzle</Term> you, do not stare into them, and <Term id="keep-left">keep to your side</Term> of the road.
   <Key>Dazzled? Look up, beyond and a little to the left of the lights.</Key>
 </Teach>
 

@@ -14,14 +14,14 @@ confirm:
 ---
 
 <PredictScene id="hook" scene="bad-wet-turn" predict>
-  It is raining. You're doing 40 km/h, and a left turn into a side road is coming up. A boda boda waits at its mouth. What do you do?
+  It is raining. You're doing 40 km/h, and a left turn into a side road is coming up. A <Term id="boda">boda boda</Term> waits at its mouth. What do you do?
   <Option outcome="slow" because="You slowed on the straight, before the turn. The tyres had grip to spare for the steering, and the car went round on its line.">Slow down now, on the straight, then turn</Option>
   <Option outcome="fast" because="At 40 the wet tyres could not both turn the car and hold its speed. The front slid, the car ran wide, and it hit the boda boda.">Keep your speed and steer round the corner</Option>
 </PredictScene>
 
 <Teach id="grip-budget" title="A tyre has a grip budget">
   <SignArt slug="slippery-road" size="stimulus" />
-  Each tyre grips the road on a patch the size of your hand. That patch can only grip so much, and **braking, steering and speed all share it**. Ask for more than it has, and the tyre slides: that is a skid. A wet road gives about half the grip of a dry one.
+  Each tyre grips the road on a patch the size of your hand. That patch can only grip so much, and **braking, steering and speed all share it**. Ask for more than it has, and the tyre slides: that is a <Term id="skid">skid</Term>. A wet road gives about half the grip of a dry one.
   <Key>Braking, steering and speed share one budget.</Key>
   <Key>Wet road: about half the budget.</Key>
 </Teach>
@@ -39,13 +39,13 @@ confirm:
   <Key>Back slides: the back swings out.</Key>
 </Teach>
 
-<Sort id="front-or-rear" skills="skids" bins={["Front-wheel skid", "Rear-wheel skid"]} why="In a front-wheel skid the vehicle goes off its intended course, often from too much speed into a bend. In a rear-wheel skid the rear swings out as if the vehicle is trying to overtake at the front (handbook, p. 50).">
-  Front-wheel skid or rear-wheel skid? Sort each one.
-  <Item bin="Front-wheel skid" because="Running wide of the turn is the front tyres losing their grip.">You turn the wheel, but the car carries on wide of the bend</Item>
-  <Item bin="Rear-wheel skid" because="The back swinging out is the rear tyres losing their grip.">The back of the car swings out to one side</Item>
-  <Item bin="Front-wheel skid" because="The front tyres can't both steer hard and hold a high speed. They slide first.">Going into a corner far too fast</Item>
-  <Item bin="Rear-wheel skid" because="The back trying to pass the front is a rear-wheel skid.">It feels as if the back is trying to overtake the front</Item>
-</Sort>
+<Swipe id="front-rear-swipe" skills="skids" left="Front-wheel skid" right="Rear-wheel skid" why="In a front-wheel skid the vehicle goes off its intended course, often from too much speed into a bend. In a rear-wheel skid the rear swings out as if the vehicle is trying to overtake at the front (handbook, p. 50).">
+  Front-wheel skid or rear-wheel skid? Swipe each one.
+  <Item side="left" because="Running wide of the turn is the front tyres losing their grip.">You turn the wheel, but the car carries on wide of the bend</Item>
+  <Item side="right" because="The back swinging out is the rear tyres losing their grip.">The back of the car swings out to one side</Item>
+  <Item side="left" because="The front tyres can't both steer hard and hold a high speed. They slide first.">Going into a corner far too fast</Item>
+  <Item side="right" because="The back trying to pass the front is a rear-wheel skid.">It feels as if the back is trying to overtake the front</Item>
+</Swipe>
 
 <WorkedExample id="watch-wet-turn" title="A wet left turn, done right" scene="bad-wet-turn" outcome="slow">
   <Step at={0.6}>Rain, a left turn coming up, and a boda boda waiting at its mouth. The wet tar has given my tyres half their grip.</Step>
@@ -61,7 +61,12 @@ confirm:
 </PredictScene>
 
 <Teach id="getting-out" title="Getting out of a skid">
-  A wheel that is not turning, or is spinning, cannot steer. So first give the tyres back their grip: take your foot off the accelerator, and let the brake off a little. Then steer where you want the car to go, looking down the road. If the back slides to the left, steer left; if it slides right, steer right.
+  A wheel that is <Term id="locked-wheel">not turning</Term>, or is spinning, cannot steer. So first give the tyres back their grip: foot off the accelerator, and let the brake off a little. Then steer where you want the car to go. If the back slides to the left, steer left; if it slides right, steer right.
+
+  <Tip>
+    Look where you want to go: your hands follow your eyes.
+  </Tip>
+
   <Key>Foot off the accelerator. Let the brake off a little.</Key>
   <Key>Steer where you want to go: the same way the back slides.</Key>
 </Teach>

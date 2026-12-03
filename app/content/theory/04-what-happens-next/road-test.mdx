@@ -94,11 +94,15 @@ sources:
   When the road is quiet, you can stop watching so carefully.
 </TrueFalse>
 
-<Sort id="rt-special-care" skills="pedestrians other-road-users" bins={["Vulnerable road user", "Non-motorised road user"]} why="Take special care with vulnerable road users (children, the elderly, persons with disabilities) and with non-motorised ones (horses, donkey carts, handcarts, bicycles, wheelchairs) (handbook, p. 14).">
-  Two groups need special care. **Vulnerable** road users are people easily hurt or slow to react; **non-motorised** ones move with no engine. Sort each one.
-  <Item bin="Vulnerable road user" because="Children are small, quick and hard to see: easily hurt, and they may not look.">A child walking home from school</Item>
-  <Item bin="Vulnerable road user" because="Older people may cross slowly, and may not see or hear you.">An elderly man crossing slowly</Item>
-  <Item bin="Non-motorised road user" because="A donkey cart has no engine: it is non-motorised.">A donkey cart</Item>
-  <Item bin="Non-motorised road user" because="A handcart is pushed, not driven: non-motorised.">A man pushing a handcart</Item>
-  <Item bin="Non-motorised road user" because="A bicycle has no engine: non-motorised.">A cyclist</Item>
-</Sort>
+<Swipe id="rt-special-care-swipe" skills="pedestrians other-road-users" left="Vulnerable" right="Non-motorised" why="Take special care with vulnerable road users (children, the elderly, persons with disabilities) and with non-motorised ones (horses, donkey carts, handcarts, bicycles, wheelchairs) (handbook, p. 14).">
+  Two groups need special care: <Term id="vulnerable-road-user">vulnerable road users</Term>, easily hurt or slow to react, and <Term id="non-motorised">non-motorised</Term> ones, with no engine. Swipe each one to its group.
+  <Item side="left" because="Children are small, quick and hard to see: easily hurt, and they may not look.">A child walking home from school</Item>
+  <Item side="left" because="Older people may cross slowly, and may not see or hear you.">An elderly man crossing slowly</Item>
+  <Item side="right" because="A donkey cart has no engine: it is non-motorised.">A donkey cart</Item>
+  <Item side="right" because="A handcart is pushed, not driven: non-motorised.">A man pushing a handcart</Item>
+  <Item side="right" because="A bicycle has no engine: non-motorised.">A cyclist</Item>
+</Swipe>
+
+<TrueFalse id="rt-cut-in" skills="psv-behaviour keep-left" answer="true" because="It may brake hard for the stage the moment it is in. Keep left and ease off, so you have room to stop behind it." why="Other vehicles can be unpredictable; be prepared to alter your speed even at the very last moment (handbook, p. 39). All drivers keep left unless overtaking (handbook, p. 10).">
+  A matatu overtakes you and cuts in for a stage just ahead. You keep left and ease off to let it in.
+</TrueFalse>

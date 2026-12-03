@@ -21,20 +21,21 @@ confirm:
 </PredictScene>
 
 <Teach id="read-the-clue" title="A hazard sends a clue first">
-  A hazard rarely comes from nowhere. It sends a **clue** first: the ball before the child, the stopped matatu before the passenger who steps out, the boda's front wheel turning before it pulls out.
+  A hazard rarely comes from nowhere. It sends a <Term id="clue">**clue**</Term> first: the ball before the child, the stopped <Term id="matatu">matatu</Term> before the passenger who steps out, the <Term id="boda">boda's</Term> front wheel turning before it pulls out.
 
   The clue comes a few seconds before the danger. Learn to see it, and ask what it could lead to.
   <Key>A clue means someone may come: a ball, a stopped matatu, a person in a parked car.</Key>
 </Teach>
 
-<Sort id="clues" hint="For each one, ask what it could lead to in the next few seconds." skills="predict-hazards" bins={["Expect someone", "Nothing to expect"]} why="Keep your eyes moving and look out for children, cyclists, motorcyclists and pedestrians, and for doors opening on parked cars (handbook, p. 14).">
-  Is it a clue? Sort each one.
-  <Item bin="Expect someone" because="A ball is followed by a child, often without looking.">A ball bounces into the road</Item>
-  <Item bin="Expect someone" because="People get off and cross, often in front of it where you can't see them.">A matatu stopped at a stage</Item>
-  <Item bin="Expect someone" because="Someone inside may open a door into your path.">A person sitting in a parked car</Item>
-  <Item bin="Expect someone" because="At home time the pavement fills with children.">A school gate at 4 pm</Item>
-  <Item bin="Nothing to expect" because="Keep looking, but nothing here is about to move into your path.">An empty, straight road with clear verges</Item>
-</Sort>
+<Swipe id="clue-or-not" hint="For each one, ask what it could lead to in the next few seconds." skills="predict-hazards" left="Expect someone" right="Nothing to expect" why="Keep your eyes moving and look out for children, cyclists, motorcyclists and pedestrians, and for doors opening on parked cars (handbook, p. 14).">
+  Is it a clue? Swipe each one to its side.
+  <Item side="left" because="A ball is followed by a child, often without looking.">A ball bounces into the road</Item>
+  <Item side="left" because="People get off and cross, often in front of it where you can't see them.">A matatu stopped at a stage</Item>
+  <Item side="left" because="Someone inside may open a door into your path.">A person sitting in a parked car</Item>
+  <Item side="left" because="At home time the pavement fills with children.">A school gate at 4 pm</Item>
+  <Item side="right" because="Keep looking, but nothing here is about to move into your path.">An empty, straight road with clear verges</Item>
+  <Item side="right" because="A signpost tells you where the road goes. Nobody is about to step out from it.">A signpost giving the distance to the next town</Item>
+</Swipe>
 
 <PredictScene id="boda" scene="boda-pulls-out" skills="predict-hazards" why="Anything waiting at the mouth of a side road may pull out. Expect it, and be ready to slow down (handbook, pp. 14, 49).">
   A boda boda waits at the mouth of a side road on the right. What is most likely to happen next?
@@ -43,8 +44,12 @@ confirm:
   <Option because="It is facing out of the side road, towards you, not turning round.">It turns back up the side road</Option>
 </PredictScene>
 
+<Estimate id="one-second" min={0} max={40} step={1} unit="m" answer={14} tolerance={2} skills="predict-hazards" why="At 50 km/h the car covers 50,000 m in the 3,600 seconds of an hour: about 14 m every second. That is road gone before your foot even reaches the brake.">
+  Guess first. At 50 km/h, how many metres does your car travel in one second?
+</Estimate>
+
 <Teach id="clue-buys-time" title="The clue gives you time">
-  Seeing a danger and getting your foot to the brake takes a moment, and at 50 km/h the car covers about 14 m every second. Ease off when you see the clue, and that moment is spent early: the car is already slowing when the danger comes. Wait for the danger itself, and you have no road left to stop in.
+  Seeing a danger and getting your foot to the brake takes a moment, and the road you cover meanwhile is your <Term id="thinking-distance">thinking distance</Term>. At 50 km/h that is about 14 m every second. Ease off and <Term id="cover-the-brake">cover the brake</Term> when you see the clue, and that moment is spent early: the car is already slowing when the danger comes. Wait for the danger itself, and you have no road left to stop in.
   <Key>Ease off and cover the brake as soon as you see the clue.</Key>
 </Teach>
 

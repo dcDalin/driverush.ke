@@ -14,13 +14,13 @@ sources:
 ---
 
 <PredictScene id="hook" scene="bad-night-walker" predict>
-  An unlit road at night, 50 km/h on dipped lights. The car coming the other way has bright lights, and for a moment you see nothing past them. What do you do?
+  An unlit road at night, 50 km/h on <Term id="dipped-beam">dipped lights</Term>. The car coming the other way has bright lights, and for a moment you see nothing past them. What do you do?
   <Option outcome="slow" because="You eased off as the glare hit. When the man in dark clothes stepped out from the verge, you had the room to stop short of him.">Ease off now, and look to the left of its lights</Option>
   <Option outcome="keep" because="The glare hid a man in dark clothes stepping out from the verge. You passed him 35 cm away at 50 km/h, and never saw him until then.">Hold your speed: the car will be past in a second</Option>
 </PredictScene>
 
 <Teach id="inside-your-lights" title="Drive inside your lights">
-  At night you see only the road your headlights show. Dipped beam shows about 40 m of it. The faster you go, the more road you need to think and then to brake. At some speed, that is more than your lights show. Then you hit anything just past them before you can stop. That is **overdriving your lights**.
+  At night you see only the road your headlights show. Dipped beam shows about 40 m of it. The faster you go, the more road you need to think and then to brake. At some speed, that is more than your lights show. Then you hit anything just past them before you can stop. That is <Term id="overdriving-lights">**overdriving your lights**</Term>.
   <Key>Drive slowly enough to stop inside the road your lights show.</Key>
 </Teach>
 
@@ -36,21 +36,26 @@ sources:
 </Choice>
 
 <Teach id="dip-for-others" title="Dip for others">
-  Full beam shows more road, but it blinds the driver it shines at. A blinded driver sees nobody. So dip your lights for a car coming towards you. Dip for a car you follow too: your lights fill its mirrors. On a rural road, dip at bends and at the top of a hill, where you meet a driver with no warning.
+  <Term id="full-beam">Full beam</Term> shows more road, but it blinds the driver it shines at. A blinded driver sees nobody. So dip your lights for a car coming towards you. Dip for a car you follow too: your lights fill its mirrors.
+
+  <Tip>
+    On a rural road, dip at bends and at the top of a hill, where you meet a driver with no warning.
+  </Tip>
+
   <Key>Dip within 150 m of a car coming at you, and within 60 m of one you follow.</Key>
 </Teach>
 
-<Sort id="dip-or-full" skills="dazzle night-driving" bins={["Low beam", "Full beam"]} why="Use low beam within 150 m of an oncoming vehicle or within 60 m of one you follow. In rural areas, dip at curves and hilltops; if you can't see any headlights, switch to full beam (handbook, p. 52).">
-  Low beam or full beam? Sort each one.
-  <Item bin="Low beam" because="Within 150 m of an oncoming vehicle, dip, or you blind the driver coming at you.">A car coming towards you, about 150 m away</Item>
-  <Item bin="Low beam" because="Your full beam fills his mirrors and blinds him. Within 60 m of a vehicle you follow, dip.">Following a matatu 50 m ahead</Item>
-  <Item bin="Full beam" because="No lights in sight on a dark road: nobody to dazzle, and full beam shows you the most road.">An empty, unlit country road with no lights in sight</Item>
-  <Item bin="Low beam" because="A driver coming up the other side would meet your full beam right at the crest.">Coming up to the top of a hill on a rural road</Item>
-  <Item bin="Low beam" because="Round a bend, a driver meets your full beam with no warning. Dip at curves.">A bend on a rural road at night</Item>
-</Sort>
+<Swipe id="dip-swipe" skills="dazzle night-driving" left="Low beam" right="Full beam" why="Use low beam within 150 m of an oncoming vehicle or within 60 m of one you follow. In rural areas, dip at curves and hilltops; if you can't see any headlights, switch to full beam (handbook, p. 52).">
+  Low beam or full beam? Swipe each one.
+  <Item side="left" because="Within 150 m of an oncoming vehicle, dip, or you blind the driver coming at you.">A car coming towards you, about 150 m away</Item>
+  <Item side="right" because="No lights in sight on a dark road: nobody to dazzle, and full beam shows you the most road.">An empty, unlit country road with no lights in sight</Item>
+  <Item side="left" because="Your full beam fills his mirrors and blinds him. Within 60 m of a vehicle you follow, dip.">Following a matatu 50 m ahead</Item>
+  <Item side="left" because="A driver coming up the other side would meet your full beam right at the crest.">Coming up to the top of a hill on a rural road</Item>
+  <Item side="left" because="Round a bend, a driver meets your full beam with no warning. Dip at curves.">A bend on a rural road at night</Item>
+</Swipe>
 
 <Teach id="dazzled-card" title="When lights dazzle you">
-  When oncoming lights dazzle you, you cannot see past them. For those seconds you are driving blind. So ease off, and look to the left of the glare, along your own edge of the road. Things the lights hide, like a person in dark clothes, are there all the same.
+  When oncoming lights <Term id="dazzle">dazzle</Term> you, you cannot see past them. For those seconds you are driving blind. So ease off, <Term id="keep-left">keep left</Term>, and look to the left of the glare, along your own edge of the road. Things the lights hide, like a person in dark clothes, are there all the same.
   <Key>Dazzled? Ease off, and look to the left of the lights.</Key>
 </Teach>
 

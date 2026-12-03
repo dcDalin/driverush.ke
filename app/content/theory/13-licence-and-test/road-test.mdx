@@ -75,13 +75,12 @@ sources:
   <Option because="Your supervisor beside you does not change the rule on paying passengers.">Take it, as long as your supervisor sits beside you</Option>
 </Choice>
 
-<Sort id="rt-classes" skills="licence-classes" bins={["B1", "B2", "B3"]} why="B1: light vehicle, automatic only. B2: light vehicle, manual or automatic. Both from 18. B3: professional light vehicle (taxi), from 21 (Driving Licences Rules 2020).">
-  Which licence class? Sort each one.
-  <Item bin="B1" because="B1 is automatics only.">An automatic car, and no manuals</Item>
-  <Item bin="B2" because="B2 covers manual and automatic.">A manual car, for private use</Item>
-  <Item bin="B3" because="Taxi driving for a living is B3.">A taxi, driven for a living</Item>
-  <Item bin="B3" because="B3 starts at 21.">The class you cannot hold until 21</Item>
-</Sort>
+<Match id="rt-classes" skills="licence-classes" why="B1: light vehicle, automatic only. B2: light vehicle, manual or automatic. Both from 18. B3: professional light vehicle (taxi), from 21 (Driving Licences Rules 2020).">
+  Match each licence class to what it lets you drive.
+  <Pair left="B1" right="Automatic cars only, from 18" />
+  <Pair left="B2" right="Manual or automatic cars, from 18" />
+  <Pair left="B3" right="A taxi for a living, from 21" />
+</Match>
 
 <Choice id="rt-luggage" skills="carrying-goods" why="Store luggage away in the boot (handbook, p. 69).">
   You drive four guests from a wedding in Nyeri to Nairobi. Where do their bags go?
@@ -108,12 +107,9 @@ sources:
   If you deny an offence on a Notification of Traffic Offence, you may go to court instead of paying.
 </TrueFalse>
 
-<Choice id="rt-hazmat-classes" skills="hazmat" why="There are 9 classes of hazardous materials (handbook, p. 59).">
+<TypeIn id="rt-hazmat-classes" skills="hazmat" answer="9" also="nine" why="There are 9 classes of hazardous materials, from explosives to miscellaneous dangerous goods (handbook, p. 59).">
   How many classes of hazardous materials are there?
-  <Option correct because="9 classes, from explosives to miscellaneous dangerous goods.">9</Option>
-  <Option because="Those are the four characteristics: flammable, corrosive, reactive, toxic. There are 9 classes.">4</Option>
-  <Option because="There are 9, not 12.">12</Option>
-</Choice>
+</TypeIn>
 
 <Choice id="rt-commercial-hours" skills="driving-hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)).">
   A lorry driver hauling goods from Mombasa: how long may he drive in any 24 hours?

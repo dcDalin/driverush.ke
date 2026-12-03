@@ -101,7 +101,7 @@ export const CORE = {
     term: "Following gap",
     short:
       "The time between the car in front passing a point and you passing it.",
-    more: "Keep at least two seconds on a dry road and four in rain. Count it: pick a mark, and when the car ahead passes it, count to the mark yourself.",
+    more: "Keep about four seconds, and never less in rain or fog. Count it: when the car ahead passes a mark, count until you reach it.",
   },
   "stopping-distance": {
     term: "Stopping distance",

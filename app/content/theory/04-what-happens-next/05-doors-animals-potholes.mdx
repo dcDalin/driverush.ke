@@ -14,14 +14,16 @@ confirm:
 ---
 
 <PredictScene id="hook" scene="wn-herd-on-road" predict>
-  A herder walks his cows along the verge on your side, towards you. You are doing 50. What happens next?
+  A herder walks his cows along the <Term id="verge">verge</Term> on your side, towards you. You are doing 50. What happens next?
   <Option because="One cow wandered out into your lane, towards the grass on the other side.">One of the cows wanders out into the road</Option>
   <Option because="Most of them did. One cow wandered out into your lane, and the herder could not stop it.">They all keep to the verge until you have passed</Option>
   <Option because="He kept walking them along the verge, and one cow wandered out into your lane.">The herder turns them round, away from the road</Option>
 </PredictScene>
 
 <Teach id="animals-by-the-road" title="Animals by the road">
-  Animals go where the grass is, not where the road is clear. A cow on the verge can walk into your lane at any moment, and a herder on foot cannot stop it in time. So slow down as soon as you see them, give them room, and wait if they cross.
+  Animals go where the grass is, not where the road is clear. A cow on the verge can walk into your lane at any moment, and a herder on foot cannot stop it in time. So slow down as soon as you see them or <Peek sign="cattle-crossing-ahead">the cattle crossing sign</Peek>, give them room, and wait if they cross.
+
+  <Rule source="Traffic Rules, r. 73(3)">Animals being led may be passed on whichever side is safer.</Rule>
   <Key>Animals by the road: slow down, give them room, and wait if they cross.</Key>
 </Teach>
 
@@ -57,7 +59,7 @@ confirm:
 </TrueFalse>
 
 <Teach id="puddles" title="A puddle hides what is under it">
-  A puddle may hide a deep pothole that bursts a tyre. Its water can splash people walking by, drown the engine and make your brakes work less well. So keep out of it: steer round it only when the other lane is clear. If it is not clear, slow right down.
+  A puddle may hide a deep pothole that bursts a tyre. Its water can splash people walking by, drown the engine and make your brakes work less well, which makes your <Term id="stopping-distance">stopping distance</Term> longer. So keep out of it: steer round it only when the other lane is clear. If it is not clear, slow right down.
   <Key>A puddle: go round it if the other lane is clear; if not, slow right down.</Key>
 </Teach>
 
@@ -79,4 +81,4 @@ confirm:
   <Item bin="Stop and wait" because="Animals crossing in front of you go at their own pace. Let them reach the other side.">A herd crossing the road in front of you</Item>
 </Sort>
 
-In the first scene, the cow was on the verge for a few seconds before it walked into the road: time enough for a driver who slowed at the clue. A person in a parked car, animals by the road, a puddle: each is a clue. Next: saying what you see, out loud.
+In the first scene, the cow was on the verge for a few seconds before it walked into the road: time enough for a driver who slowed at the clue. A person in a parked car, animals by the road, a puddle: each is a <Term id="clue">clue</Term>. Next: saying what you see, out loud.

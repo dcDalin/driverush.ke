@@ -23,19 +23,20 @@ sources:
 </Choice>
 
 <Teach id="carrying-for-pay" title="Hazardous loads need a licence">
-  Some loads burn, explode, eat through metal or poison. These **hazardous materials** come in **9 classes**: explosives, gases, flammable liquids, corrosives and more. A crash with them hurts far more people than you. So carrying them needs its own licence, special equipment and a vehicle made fit for them. A Class B licence covers the vehicle, not the load.
+  Some loads burn, explode, eat through metal or poison. These <Term id="hazardous-materials">**hazardous materials**</Term> come in **9 classes**: explosives, gases, flammable liquids, corrosives and more. A crash with them hurts far more people than you. So carrying them needs its own licence, special equipment and a vehicle made fit for them.
+  <Careful>A Class B licence covers the vehicle, not the load.</Careful>
   <Key>Petrol, gas, acid, fireworks: a hazardous goods licence first.</Key>
 </Teach>
 
-<Sort id="hazardous" hint="Ask whether it could burn, explode, eat through metal or poison someone." skills="hazmat" bins={["Hazardous material", "Ordinary load"]} why="The 9 classes include explosives, gases, flammable liquids and solids, oxidising, toxic and infectious substances, radioactive material, corrosives and miscellaneous dangerous goods (handbook, p. 59).">
-  Hazardous or ordinary? Sort each load.
-  <Item bin="Hazardous material" because="Petrol is a flammable liquid.">Drums of petrol</Item>
-  <Item bin="Hazardous material" because="Cooking gas is in the gases class.">An LPG gas cylinder</Item>
-  <Item bin="Hazardous material" because="Battery acid is a corrosive.">Car battery acid</Item>
-  <Item bin="Hazardous material" because="Fireworks are explosives, class 1.">A box of fireworks</Item>
-  <Item bin="Ordinary load" because="Grain is in none of the 9 classes.">Sacks of maize</Item>
-  <Item bin="Ordinary load" because="Bottled drinks are an ordinary load.">Crates of soda</Item>
-</Sort>
+<Swipe id="hazardous" hint="Ask whether it could burn, explode, eat through metal or poison someone." skills="hazmat" left="Hazardous material" right="Ordinary load" why="The 9 classes include explosives, gases, flammable liquids and solids, oxidising, toxic and infectious substances, radioactive material, corrosives and miscellaneous dangerous goods (handbook, p. 59).">
+  Hazardous or ordinary? Swipe each load.
+  <Item side="left" because="Petrol is a flammable liquid.">Drums of petrol</Item>
+  <Item side="left" because="Cooking gas is in the gases class.">An LPG gas cylinder</Item>
+  <Item side="left" because="Battery acid is a corrosive.">Car battery acid</Item>
+  <Item side="left" because="Fireworks are explosives, class 1.">A box of fireworks</Item>
+  <Item side="right" because="Grain is in none of the 9 classes.">Sacks of maize</Item>
+  <Item side="right" because="Bottled drinks are an ordinary load.">Crates of soda</Item>
+</Swipe>
 
 <Teach id="weight-and-papers" title="The weight and the paperwork">
   Weight needs more road to stop, so your vehicle has a legal weight limit. Room in the back is not that limit: know it and stay under it. Before you set off with goods, get the sender's name and number, when the load is due, and how it must be secured, fragile goods most of all.
@@ -54,16 +55,15 @@ sources:
 </Choice>
 
 <Teach id="hours-and-courtesy" title="Hours and courtesy">
-  People trust you too. A tired driver reacts late and can fall asleep, so **PSV and commercial drivers may drive at most 8 hours in any 24**. **Courtesy** is patience, attitude and language together. Give passengers time to get on and off: a passenger who is not rushed does not fall.
-  <Key>8 hours of driving in any 24, for PSV and commercial drivers.</Key>
+  People trust you too. A tired driver reacts late and can fall asleep.
+  <Rule source="Traffic Act, s. 66A(1)">No one may drive a <Term id="psv">PSV</Term> or a commercial vehicle for more than 8 hours in total in any 24.</Rule>
+  <Term id="courtesy">**Courtesy**</Term> is patience, attitude and language together. Give passengers time to get on and off: a passenger who is not rushed does not fall.
+  <Key>Courtesy: patience, attitude and language, together.</Key>
 </Teach>
 
-<Choice id="hours" skills="driving-hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)). Work only within these hours, so that you, your passengers and goods are safe from crashes caused by fatigue (handbook, p. 70).">
-  A matatu driver starts at 5 am. By law, how long may he drive in any 24 hours?
-  <Option correct because="8 hours in total, in any 24 hours.">8 hours</Option>
-  <Option because="The law sets 8 hours in total, not 12, however early he starts.">12 hours, if he starts early</Option>
-  <Option because="There is a limit for PSV and commercial drivers: 8 hours in 24. Feeling awake is not the test.">As long as he feels awake enough to drive</Option>
-</Choice>
+<TypeIn id="hours" skills="driving-hours" answer="8" also="eight" unit="hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)). Work only within these hours, so that you, your passengers and goods are safe from crashes caused by fatigue (handbook, p. 70).">
+  A <Term id="matatu">matatu</Term> driver starts at 5 am. By law, how many hours in total may he drive in any 24?
+</TypeIn>
 
 <WorkedExample id="saturday-job" title="A Saturday delivery, thought through">
   <Step>A shop wants maize and soda taken to Machakos. Ordinary loads, so I get the sender's name and number, when it is due, and how to tie it down.</Step>

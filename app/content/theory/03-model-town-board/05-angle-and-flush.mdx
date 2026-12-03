@@ -8,13 +8,13 @@ sources:
 ---
 
 <Choice id="hook" predict>
-  The examiner sends your car into the angle parking zone on the board, where the bays slant off the road the way the traffic flows. Two bays are free. Do you drive in forwards, or reverse in?
+  The examiner sends your car into the angle parking zone on the <Term id="model-town-board">board</Term>, where the bays slant off the road the way the traffic flows. Two bays are free. Do you drive in forwards, or reverse in?
   <Option because="To back into a bay that slants with the flow, you had to swing out across the zone's one-way lane first. The bays are slanted for a car going in nose first.">Reverse in</Option>
   <Option because="You turned straight in, nose first, the way the bays slant. Leaving, you backed out into the zone's one-way flow.">Drive in forwards</Option>
 </Choice>
 
 <Teach id="two-zones" title="Angle parking: in forwards">
-  **Angle parking** (also called controlled) flows one way, with its own entrance and exit. Its bays slant the way the traffic flows. So a car turns in **nose first** in one easy move, and later **reverses out** into the same flow. The bays are small: **small cars only**. Park from the **far end**, so the next car does not have to pass you while you park.
+  <Term id="angle-parking">**Angle parking**</Term> (also called controlled) flows one way, with its own entrance and exit. Its bays slant the way the traffic flows. So a car turns in **nose first** in one easy move, and later **reverses out** into the same flow. The bays are small: **small cars only**. Park from the **far end**, so the next car does not have to pass you while you park.
   <Key>Angle: small cars only, far end first, in forwards, out in reverse.</Key>
 </Teach>
 
@@ -39,16 +39,17 @@ sources:
   In angle parking you take the first free bay you reach.
 </TrueFalse>
 
-<Choice id="test-angle-who" skills="angle-parking" why="Angle parking is strictly for small cars only (saloons) (handbook, p. 12).">
-  Which of these vehicles may park in the angle parking zone on the model town board?
-  <Option correct>A saloon car</Option>
-  <Option because="Angle parking is strictly for small cars, saloons. A matatu goes to the flush zone.">A matatu</Option>
-  <Option because="A trailer may not use either zone, and angle parking is for saloons only.">A pickup with a trailer</Option>
-  <Option because="Angle parking is strictly for small cars. A lorry goes to the flush zone.">A lorry</Option>
-</Choice>
+<Swipe id="test-angle-who" skills="angle-parking" left="May park" right="May not" why="Angle parking is strictly for small cars only (saloons) (handbook, p. 12). Bigger vehicles use the flush zone, which takes every vehicle except tractors and trailers.">
+  The board's angle parking zone. May each one park there? Swipe each one.
+  <Item side="left" because="A saloon is a small car: angle parking is for small cars only.">A saloon car</Item>
+  <Item side="right" because="Angle parking is strictly for small cars. A matatu goes to the flush zone.">A matatu</Item>
+  <Item side="right" because="Angle parking is strictly for small cars. A lorry goes to the flush zone.">A lorry</Item>
+  <Item side="right" because="A trailer may not use either zone, and angle parking is for small cars only.">A pickup towing a trailer</Item>
+</Swipe>
 
 <Teach id="flush-zone" title="Flush parking: in by reverse">
-  **Flush parking** (parallel, or uncontrolled) runs along the left of the road. Cars park in a line, so you **reverse in** to fit the space and **drive out forwards**, seeing the road ahead. It takes **any vehicle except tractors and trailers**. Leave space for the exit, and here too, park from the far end.
+  <Term id="flush-parking">**Flush parking**</Term> (parallel, or uncontrolled) runs along the left of the road, as Kenya <Term id="keep-left">keeps left</Term>. Cars park in a line, so you **reverse in** to fit the space and **drive out forwards**, seeing the road ahead. It takes **any vehicle except tractors and trailers**. Leave space for the exit, and here too, park from the far end.
+  <Careful>Do not swap them: angle bays are in forwards, flush bays in by reverse.</Careful>
   <Key>Flush: any vehicle but tractors and trailers, far end first, in by reverse, out forwards.</Key>
 </Teach>
 

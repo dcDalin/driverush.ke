@@ -24,7 +24,8 @@ confirm:
 </Choice>
 
 <Teach id="read-the-warning" title="The car warns you first">
-  Most faults give a warning before they leave you stranded: a sound, a shake, a light on the dashboard, a needle climbing. Read it early and a small job stays small. So think like a mechanic. What is the **symptom**? Where does it come from: the tyres and steering, the brakes, the lights or the engine? What is the likely **cause**? Is the **fix** one you can do, or a job for qualified help?
+  Most faults give a warning before they leave you stranded: a sound, a shake, a light on the dashboard, a needle climbing. So think like a mechanic. What is the **symptom**? Where does it come from: the tyres and steering, the brakes, the lights or the engine? What is the likely **cause**? Is the **fix** one you can do, or a job for qualified help?
+  <Tip>Read the warning early, and a small job stays small.</Tip>
   <Key>Symptom, then likely cause, then fix it or get help.</Key>
 </Teach>
 
@@ -48,28 +49,30 @@ confirm:
 <WorkedExample id="heavy-steering" title="The steering goes heavy">
   On the way home along Ngong Road, a driver feels something change.
   <Step>The steering suddenly feels heavy. That is the symptom, and it comes from the tyres and steering.</Step>
-  <Step>The likely causes are a puncture or a power steering fault. I pull over somewhere safe and look: the front left tyre is soft.</Step>
-  <Step>A puncture is a fix I can do. Hazard lights on, triangles out, and I change the wheel.</Step>
+  <Step>The likely causes are a puncture or a <Term id="power-steering">power steering</Term> fault. I pull over to the left, somewhere safe, and look: the front left tyre is soft.</Step>
+  <Step>A puncture is a fix I can do. <Term id="hazard-lights">Hazard lights</Term> on, triangles out, and I change the wheel.</Step>
   <Step>Had the tyres been fine, it would be the power steering: a job for a mechanic, not for me at the roadside.</Step>
 </WorkedExample>
 
 <Choice id="hose" skills="faults temperature-gauge" why="Overheating from loss of coolant: tape the hose as a temporary repair (handbook, p. 58).">
-  Halfway up the Kikuyu escarpment the temperature gauge climbs. You stop and find coolant dripping from a split hose. What gets you to a garage?
+  Halfway up the Kikuyu escarpment the <Term id="temperature-gauge">temperature gauge</Term> climbs. You stop and find coolant dripping from a split hose. What gets you to a garage?
   <Option correct because="Tape holds it for now; the garage replaces the hose.">Tape the hose</Option>
   <Option because="The fan's fuse is a different cause of overheating. Here the coolant is leaking out.">Replace the cooling fan's fuse</Option>
   <Option because="A jump-start is for a flat battery, not a leaking hose.">Jump-start the car</Option>
 </Choice>
 
-<Choice id="flat-battery" skills="faults" multiple why="If the starter does not operate because the battery is flat: change the battery, or jump-start it (handbook, p. 58).">
-  You left the lights on all night outside a hotel in Naivasha. In the morning nothing happens when you turn the key. What can get you going? Pick all that can.
-  <Option correct because="Another car's battery gives yours the start it can't give itself.">Jump-start it from another car</Option>
-  <Option correct because="A good battery in place of the flat one starts the car.">Change the battery</Option>
-  <Option because="A battery drained all night stays flat. Jump-start it, or change it.">Wait an hour for the battery to recover by itself</Option>
-  <Option because="Spark plugs cause misfiring. A starter that does nothing is the battery.">Change the spark plugs</Option>
-</Choice>
+<Swipe id="fix-or-help" skills="faults" left="Fix it yourself" right="Get qualified help" why="A puncture: change the wheel. A split hose: tape it for now. A flat battery: jump-start it or change it. A dead lamp: replace the bulb. Heavy steering with sound tyres points to the power steering, and a brake warning light with the fluid level fine needs qualified help (handbook, pp. 57 to 58).">
+  The fault is found. Can you fix it at the roadside, or is it a job for qualified help? Swipe each one.
+  <Item side="left" because="A puncture is a fix you can do: hazard lights on, triangles out, change the wheel.">The steering goes heavy, and a front tyre is flat</Item>
+  <Item side="left" because="Tape holds a split hose for now, and gets you to a garage.">Coolant drips from a split hose</Item>
+  <Item side="left" because="Jump-start it from another car, or change the battery.">The battery is flat after a night with the lights on</Item>
+  <Item side="left" because="A lamp that does not light is most often the bulb: replace it.">A headlamp does not light</Item>
+  <Item side="right" because="Every tyre is fine, so it points to the power steering: a job for a mechanic.">The steering goes heavy, and every tyre is fine</Item>
+  <Item side="right" because="If the brake fluid is not low, the brakes need qualified help before you drive on.">The brake warning light is on, and the fluid level is fine</Item>
+</Swipe>
 
 <Teach id="service-early" title="Service before the warning">
-  You decide whether your car is safe to drive. **Preventive maintenance** works one step before any warning: checks, oiling, adjusting, and new parts for worn ones, so faults are found and fixed before they get out of hand. Each part has its own schedule, and the maker's guide for your car says how often.
+  You decide whether your car is safe to drive. <Term id="preventive-maintenance">**Preventive maintenance**</Term> works one step before any warning: checks, oiling, adjusting, and new parts for worn ones, so faults are found and fixed before they get out of hand. Each part has its own schedule, and the maker's guide for your car says how often.
   <Key>Service each part when the maker's guide says, not when it starts to make a noise.</Key>
 </Teach>
 
@@ -87,4 +90,4 @@ confirm:
   <Option because="Parts wear at different rates. Each has its own schedule in the maker's guide.">Once a year, the same for every part</Option>
 </Choice>
 
-The squeal on a cold morning was a loose fan belt, slipping. Adjusted now, it is a small job; left to slip, it can snap, and the engine overheats halfway up a climb. Symptom, likely cause, then fix it or get help. Next: what a Class B licence lets you carry.
+The squeal on a cold morning was a loose <Term id="fan-belt">fan belt</Term>, slipping. Adjusted now, it is a small job; left to slip, it can snap, and the engine overheats halfway up a climb. Symptom, likely cause, then fix it or get help. Next: what a Class B licence lets you carry.

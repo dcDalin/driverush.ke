@@ -18,7 +18,7 @@ sources:
 ---
 
 <Choice id="hook" predict>
-  Two drivers in Thika town. Kamau does 70 km/h where the limit is 50. Otieno parks on a bend, against the Highway Code's advice, and a matatu runs into his car. What happens to each of them?
+  Two drivers in Thika town. Kamau does 70 km/h where the limit is 50. Otieno parks on a bend, against the Highway Code's advice, and a <Term id="matatu">matatu</Term> runs into his car. What happens to each of them?
   <Option because="Kamau was fined: the town limit is law. Otieno was not fined for ignoring advice, but in court the Code was read out, and he paid for part of the damage.">Both are fined on the spot</Option>
   <Option because="Kamau was fined: the 50 km/h town limit is in the Traffic Act. Otieno was not fined for the advice itself, but in court the Code was read out, and he was found partly to blame for the crash.">Kamau is fined; Otieno is blamed in court</Option>
   <Option because="Kamau broke the Traffic Act, and was fined. A court read the Code against Otieno: advice still counted once there was a crash.">Neither: they were only careless</Option>
@@ -26,19 +26,20 @@ sources:
 
 <Teach id="law-and-advice" title="The Act is law">
   <SignArt slug="speed-limit" size="stimulus" />
-  The **Traffic Act** is passed by Parliament, so it can make something an offence and set a fine for it. The Rules made under it are law too, such as what a sign or a light means. Break the Act or its Rules, and you can be fined.
+  The <Term id="traffic-act">**Traffic Act**</Term> is passed by Parliament, so it can make something an offence and set a fine for it. The Rules made under it are law too, such as what a sign or a light means. Break the Act or its Rules, and you can be fined.
   <Key>The Act and its Rules are law: break them and you can be fined.</Key>
 </Teach>
 
 <Choice id="rules-are-law" hint="Think about what the Rules are made under, and what that means for breaking them." skills="act-vs-code" why="The Traffic Signs Rules are made under the Traffic Act. Breaking them is an offence: up to KSh 2,000 or 6 months on a first conviction (Traffic Signs Rules, r. 24).">
-  "Amber means stop at the line" comes from the Traffic Signs Rules. Is it law?
+  "<Term id="amber">Amber</Term> means stop at the line" comes from the Traffic Signs Rules. Is it law?
   <Option correct because="Rules made under the Traffic Act are law, and breaking them is an offence.">Yes: Rules made under the Act are law</Option>
   <Option because="The Rules carry their own penalties. They are law, not advice, even though the Act itself does not spell them out.">No: only the Act itself is law, and the Rules made under it are advice</Option>
   <Option because="The Rules apply everywhere, whether or not anyone is watching.">Only where a police officer is watching</Option>
 </Choice>
 
 <Teach id="code-is-advice" title="The Code is advice a court reads">
-  The **Highway Code** is advice for every road user, people on foot and cyclists too: how a careful road user behaves. The Minister prepares it and lays it before Parliament. Breaking it alone is no offence. But after a crash, a court asks what a careful driver would have done, and the Code is the answer. So it can still decide who was to blame, and who pays.
+  The <Term id="highway-code">**Highway Code**</Term> is advice for every road user, people on foot and cyclists too: how a careful road user behaves. The Minister prepares it and lays it before Parliament. After a crash, a court asks what a careful driver would have done, and the Code is the answer.
+  <Rule source="Traffic Act, s. 68(3)">Breaking the Code is not by itself an offence, but a court may rely on it to decide who was to blame.</Rule>
   <Key>The Code is advice, but a court can use it against you.</Key>
 </Teach>
 
@@ -54,7 +55,7 @@ sources:
 </TrueFalse>
 
 <Teach id="what-a-road-is" title="What counts as a road">
-  The Act covers more than tarmac. A road is any place vehicles can travel that the public can use: a murram road, a car park, a footpath. A compound or a yard behind a locked gate is not one, because the public cannot get in.
+  The Act covers more than tarmac. A <Term id="road-in-law">road</Term> is any place vehicles can travel that the public can use: a murram road, a car park, a footpath. A compound or a yard behind a locked gate is not one, because the public cannot get in.
   <Key>A road is any place the public can drive, car parks included.</Key>
 </Teach>
 
@@ -74,14 +75,14 @@ sources:
   <Step>I turn into the supermarket car park. Shoppers can drive in, so it is a road in the Act's sense, and the Act still applies.</Step>
 </WorkedExample>
 
-<Sort id="act-or-code" hint="Ask whether breaking it can get you fined. If it can, it is law." skills="act-vs-code" bins={["Traffic Act", "Highway Code"]} why="The Traffic Act sets out the laws that govern road use and some penalties and fines. The Highway Code is information, advice and guides for all road users, prepared by the Minister and laid before the National Assembly (handbook, p. 7; Traffic Act, s. 68).">
-  Which one is it? Sort each line.
-  <Item bin="Traffic Act" because="The Act sets out the laws, and penalties and fines for breaking them.">Sets out offences, penalties and fines</Item>
-  <Item bin="Highway Code" because="The Code gives guidance to every road user, people on foot and cyclists included.">Advice and guides for drivers, people on foot and cyclists</Item>
-  <Item bin="Highway Code" because="The Act itself says the Minister prepares the Code and lays it before the National Assembly.">Prepared by the Minister and laid before Parliament</Item>
-  <Item bin="Highway Code" because="Its purpose is safety, responsible behaviour and courtesy: guidance, not offences.">Its purpose: safety, responsible behaviour and courtesy</Item>
-  <Item bin="Traffic Act" because="Only the law makes something an offence. Breaking the Code alone does not.">Breaking it is an offence</Item>
-</Sort>
+<Swipe id="act-or-code" hint="Ask whether breaking it can get you fined. If it can, it is law." skills="act-vs-code" left="Traffic Act" right="Highway Code" why="The Traffic Act sets out the laws that govern road use and some penalties and fines. The Highway Code is information, advice and guides for all road users, prepared by the Minister and laid before the National Assembly (handbook, p. 7; Traffic Act, s. 68).">
+  Which one is it? Swipe each line.
+  <Item side="left" because="The Act sets out the laws, and penalties and fines for breaking them.">Sets out offences, penalties and fines</Item>
+  <Item side="right" because="The Code gives guidance to every road user, people on foot and cyclists included.">Advice and guides for drivers, people on foot and cyclists</Item>
+  <Item side="right" because="The Act itself says the Minister prepares the Code and lays it before the National Assembly.">Prepared by the Minister and laid before Parliament</Item>
+  <Item side="right" because="Its purpose is safety, responsible behaviour and courtesy: guidance, not offences.">Its purpose: safety, responsible behaviour and courtesy</Item>
+  <Item side="left" because="Only the law makes something an offence. Breaking the Code alone does not.">Breaking it is an offence</Item>
+</Swipe>
 
 <Choice id="test-code" skills="act-vs-code" why="The Highway Code is information, advice and guides for all road users (handbook, p. 7). Breaking it is not itself an offence, but it may be relied on in court (Traffic Act, s. 68(3)).">
   The Highway Code is:

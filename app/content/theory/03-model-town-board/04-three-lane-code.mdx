@@ -10,14 +10,14 @@ confirm:
 ---
 
 <Choice id="hook" predict>
-  A three-lane road meets the roundabout, which has four lanes round the island. There is no lane 4 to come in from. Who takes lane 4's long ways out: back at 180°, and once round then left at 270°?
+  A three-lane road meets the <Term id="roundabout">roundabout</Term>, which has four lanes round the <Term id="roundabout-island">island</Term>. There is no lane 4 to come in from. Who takes lane 4's long ways out: back at 180°, and once round then left at 270°?
   <Option because="Then nobody coming off this road could ever turn back the way they came. Someone has to take them.">Nobody: those ways out are closed from this road</Option>
   <Option because="Lane 1 takes the first exits, straight or left. The long ways round go from the inside, beside the island.">Lane 1, the outside lane</Option>
   <Option because="Lane 3 is the inside lane here, beside the island, so it does lane 4's work as well as its own.">Lane 3, the inside lane</Option>
 </Choice>
 
 <Teach id="why-215" title="Lanes 1 and 2 work as before">
-  The roundabout still has its four lanes, but this road brings only three. **Lanes 1 and 2** work just as on a four-lane road. Lane 1, outside, goes straight or left: 2 ways. Lane 2 goes straight only: 1 way.
+  The roundabout still has its four lanes, but this road brings only three. <Term id="lane-numbers">**Lanes 1 and 2**</Term> work just as on a four-lane road. Lane 1, outside, goes straight or left: 2 ways. Lane 2 goes straight only: 1 way.
   <Key>Lane 1: straight or left. Lane 2: straight only.</Key>
 </Teach>
 
@@ -30,9 +30,9 @@ confirm:
 </BoardLanes>
 
 <Teach id="lane-3-work" title="Lane 3 does lane 4's work">
-  The long ways round belong to the lane **beside the island**. On a three-lane road, that is lane 3. So **lane 3 does its own work and lane 4's**: straight, two ways to turn right (one moves across to lane 4 as it goes round), back at 180°, and once round then left at 270°. That is 5. Only the full circle, 360°, is left out.
+  The long ways round belong to the lane **beside the island**. On a three-lane road, that is lane 3. So **lane 3 does its own work and lane 4's**: straight, two ways to turn right (one moves across to lane 4 as it goes round), back at <Term id="exit-angle">180°</Term>, and once round then left at 270°. That is 5.
+  <Careful>No 360° from a three-lane road: the full circle is lane 4's, on a four-lane road.</Careful>
   <Key>Lane 3: straight, two rights, back 180°, once round then left 270°.</Key>
-  <Key>No 360° from a three-lane road.</Key>
 </Teach>
 
 <WorkedExample id="three-lane-270" title="One car's route: 270 from a three-lane road">
@@ -56,12 +56,13 @@ confirm:
   <Item bin="Not from lane 3" because="Left at 90° is lane 1's, from the outside, on every road.">Left (90°)</Item>
 </Sort>
 
-<Choice id="test-system" skills="three-lane-options" why="Directions on a three-lane road when approaching the roundabout: the system is (2, 1, 5) (handbook, p. 13).">
-  On a three-lane road approaching the roundabout, the system is:
-  <Option correct>2, 1, 5</Option>
-  <Option because="2, 1, 2, 4 is the four-lane road.">2, 1, 2, 4</Option>
-  <Option because="Lane 2 has one option, not two.">2, 2, 5</Option>
-  <Option because="Lane 1 has two options: straight and left.">1, 1, 5</Option>
-</Choice>
+<Match id="four-or-three" skills="three-lane-options four-lane-options" why="Four lanes, 2.1.2.4: lane 1 straight or left, lane 2 straight, lane 3 straight or right, lane 4 right, back, 270° or 360°. Three lanes, 2.1.5: lanes 1 and 2 the same, and lane 3 straight, two rights, back or 270° (handbook, p. 13).">
+  Four-lane road or three-lane road: match each lane to its ways out.
+  <Pair left="Lane 1, either road" right="Straight or left" />
+  <Pair left="Lane 2, either road" right="Straight only" />
+  <Pair left="Lane 3, four-lane road" right="Straight or right" />
+  <Pair left="Lane 4, four-lane road" right="Right, back, 270° or 360°" />
+  <Pair left="Lane 3, three-lane road" right="Straight, two rights, back or 270°" />
+</Match>
 
-Lane 4's long ways out did not close: lane 3, the inside lane, took them. Its own two, plus a second right, back and 270°, make five. Lanes 1 and 2 stay 2 and 1, so the code is 2.1.5. Next: off the roundabout and into the parking zones.
+Lane 4's long ways out did not close: lane 3, the inside lane, took them. Its own two, plus a second right, back and 270°, make five. Lanes 1 and 2 stay 2 and 1, so <Term id="lane-code">the code</Term> is 2.1.5. Next: off the roundabout and into the parking zones.

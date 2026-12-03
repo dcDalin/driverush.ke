@@ -21,7 +21,13 @@ confirm:
 </Choice>
 
 <Teach id="in-gear" title="What coasting is">
-  **Coasting** is rolling with the clutch held down, or in neutral. Then nothing joins the engine to the wheels. Many drivers do it to save fuel, but it saves none: the engine still idles, and idling burns fuel. Pressing the clutch just as the car comes to rest is not coasting. That is part of stopping, so the engine does not stall.
+  <Term id="coasting">**Coasting**</Term> is rolling with the clutch held down, or in <Term id="neutral">neutral</Term>. Then nothing joins the engine to the wheels.
+
+  <Careful>
+    Many drivers coast to save fuel, but it saves none: the engine still idles, and idling burns fuel.
+  </Careful>
+
+  Pressing the clutch just as the car comes to rest is not coasting. That is part of stopping, so the engine does not stall.
   <Key>Coasting saves no fuel.</Key>
   <Key>Press the clutch only as the car comes to rest.</Key>
 </Teach>
@@ -30,17 +36,17 @@ confirm:
   Rolling with the clutch down, or in neutral, saves fuel.
 </TrueFalse>
 
-<Sort id="coasting-or-not" skills="coasting" bins={["Coasting", "Not coasting"]} why="Freewheeling, or coasting, is moving without engine power, with the clutch down or in neutral (handbook, p. 45). Pushing the clutch down as the car comes to rest is part of stopping (p. 34), and a low gear downhill lets the engine brake (p. 37).">
-  Coasting or not? Sort each one.
-  <Item bin="Coasting" because="In neutral nothing joins the engine to the wheels.">Rolling down a hill in neutral</Item>
-  <Item bin="Coasting" because="Clutch down all the way round, the engine is not driving or holding the car.">Clutch held down all the way round a corner</Item>
-  <Item bin="Not coasting" because="Pressing the clutch just as the car stops keeps the engine from stalling. That is stopping.">Clutch down just as the car comes to rest</Item>
-  <Item bin="Not coasting" because="In gear, the engine is joined to the wheels and holds the car back.">In a low gear, foot off the accelerator, going downhill</Item>
-</Sort>
+<Swipe id="coasting-swipe" skills="coasting" left="Coasting" right="Not coasting" why="Freewheeling, or coasting, is moving without engine power, with the clutch down or in neutral (handbook, p. 45). Pushing the clutch down as the car comes to rest is part of stopping (p. 34), and a low gear downhill lets the engine brake (p. 37).">
+  Coasting or not? Swipe each one.
+  <Item side="left" because="In neutral nothing joins the engine to the wheels.">Rolling down a hill in neutral</Item>
+  <Item side="right" because="Pressing the clutch just as the car stops keeps the engine from stalling. That is stopping.">Clutch down just as the car comes to rest</Item>
+  <Item side="left" because="Clutch down all the way round, the engine is not driving or holding the car.">Clutch held down all the way round a corner</Item>
+  <Item side="right" because="In gear, the engine is joined to the wheels and holds the car back.">In a low gear, foot off the accelerator, going downhill</Item>
+</Swipe>
 
 <Teach id="no-control" title="Coasting costs you control">
   <SignArt slug="steep-descent-ahead" size="stimulus" />
-  Downhill, with nothing holding the car back, it gathers speed and needs more road to stop. You cannot accelerate out of trouble, and the brakes do all the work, so they wear faster. In gear, with your foot off the accelerator, the engine holds the car back for you.
+  Downhill, with nothing holding the car back, it gathers speed and needs more road to stop. You cannot accelerate out of trouble, and the brakes do all the work, so they wear faster. In gear, with your foot off the accelerator, the engine <Term id="engine-braking">holds the car back</Term> for you.
   <Key>Coasting: less control, more brake wear.</Key>
   <Key>Stay in gear; downhill, choose a low gear and brake early.</Key>
 </Teach>
@@ -68,12 +74,12 @@ confirm:
 <WorkedExample id="watch-hill" title="Down the hill into Limuru, in gear">
   <Step>A long hill down to a junction. Before the steep part, I change down to a lower gear and lift off the accelerator. The engine now holds the car back.</Step>
   <Step>The car still gathers a little speed, so I brake gently and early, well before the junction.</Step>
-  <Step>A boda boda pulls out near the bottom. In gear, I can brake or pull away: I am not just rolling.</Step>
+  <Step>A <Term id="boda">boda boda</Term> pulls out near the bottom. In gear, I can brake or pull away: I am not just rolling.</Step>
   <Step>Only as the car comes to rest at the junction do I press the clutch, so the engine does not stall.</Step>
 </WorkedExample>
 
 <Teach id="which-brakes" title="Which brakes do the work">
-  The footbrake works all four wheels. As you brake, the car's weight moves forward and presses the front tyres down, so the **front brakes** do most of the work. The **handbrake** works only the **two rear** wheels.
+  The footbrake works all four wheels. As you brake, the car's weight moves forward and presses the front tyres down, so the **front brakes** do most of the work. The <Term id="handbrake">**handbrake**</Term> works only the **two rear** wheels.
   <Key>Braking: the front brakes do most of the work.</Key>
   <Key>The handbrake: the two rear wheels only.</Key>
 </Teach>
@@ -85,11 +91,8 @@ confirm:
   <Option because="The weight shift makes the front ones matter more.">All four equally</Option>
 </Choice>
 
-<Choice id="handbrake-wheels" skills="brakes" why="The handbrake works the two rear brakes (handbook, p. 45).">
-  Which wheels does the handbrake work?
-  <Option correct because="The handbrake works the two rear brakes.">The two rear wheels</Option>
-  <Option because="The front wheels are worked by the footbrake.">The two front wheels</Option>
-  <Option because="The footbrake works all four. The handbrake works only the rear two.">All four wheels</Option>
-</Choice>
+<TypeIn id="handbrake-typed" answer="rear" also="back" skills="brakes" why="The handbrake works the two rear brakes; the footbrake works all four (handbook, p. 45).">
+  The footbrake works all four wheels. The handbrake works only the two ___ wheels. Type the missing word.
+</TypeIn>
 
 Rolling down to Limuru with the clutch down saved no fuel: the engine idled all the way, and the car ran faster with only the brakes to hold it. Stay in gear, brake early, and press the clutch only as you stop. Next: the space around your car.

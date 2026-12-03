@@ -20,7 +20,8 @@ confirm:
 
 <Teach id="nobody-green" title="Nobody has a green">
   <LightArt label="A dead light: no lamp lit" size="lg" />
-  When the lights die, nobody has the turn. Every driver coming up sees the same dark lights. If you take them as yours, so may the matatu driver on your right. So the rule makes everyone do the same thing: **stop at the junction**, as at a STOP sign, however empty it looks.
+  When the <Term id="dead-lights">lights die</Term>, nobody has the turn. Every driver coming up sees the same dark lights. If you take them as yours, so may the matatu driver on your right. So the rule makes everyone do the same thing: **stop at the <Term id="junction">junction</Term>**, as at a <Term id="stop">STOP sign</Term>, however empty it looks.
+  <Careful>A dark light is not a green one, for you or for anyone else.</Careful>
   <Key>Dead lights: stop at the junction, every time.</Key>
 </Teach>
 
@@ -31,7 +32,8 @@ confirm:
 </DeadLights>
 
 <Teach id="wait-for-all" title="Wait until they have stopped">
-  Once you have stopped, **go only when you know the others have stopped**. That means every vehicle, bicycle and person on foot turning or coming towards the junction. Bicycles and people on foot are the easiest to miss, so look for them on purpose. Size, speed or a horn gives nobody the right to go first.
+  Once you have stopped, **go only when you know the others have stopped**. That means every vehicle, bicycle and person on foot turning or coming towards the junction. Size, speed or a horn gives nobody the <Term id="right-of-way">right to go first</Term>.
+  <Tip>Bicycles and people on foot are the easiest to miss, so look for them on purpose.</Tip>
   <Key>Go only once you know everyone else turning or coming has stopped.</Key>
   <Key>Vehicles, bicycles and people on foot all count.</Key>
 </Teach>
@@ -55,14 +57,15 @@ confirm:
   <Step>The matatu stops, the cyclist stops, the woman reaches the pavement. Now I know they have all stopped, so I go.</Step>
 </WorkedExample>
 
-<Sort id="wait-or-go" skills="dead-lights" bins={["Wait", "Go"]} why="You proceed only when the other vehicles, bicycles and pedestrians turning or coming towards the junction have stopped (handbook, p. 42).">
-  You are stopped at dead lights. Wait, or go?
-  <Item bin="Wait" because="It is still coming. Wait until it has stopped.">A matatu is coming fast from your right</Item>
-  <Item bin="Wait" because="Bicycles count too. He is still moving into the junction.">A cyclist is rolling slowly into the junction</Item>
-  <Item bin="Wait" because="People on foot count too. Let her reach the other side.">A woman is halfway across the road ahead of you</Item>
-  <Item bin="Go" because="Everyone has stopped and nobody is crossing: now you may go.">Every vehicle has stopped and nobody is crossing</Item>
-  <Item bin="Go" because="The others have stopped and she is safely across: now you may go.">The others have stopped, and the woman has reached the pavement</Item>
-</Sort>
+<Swipe id="wait-or-go-swipe" skills="dead-lights" left="Wait" right="Go" why="You proceed only when the other vehicles, bicycles and pedestrians turning or coming towards the junction have stopped (handbook, p. 42).">
+  You are stopped at dead lights. Wait, or go? Swipe each one.
+  <Item side="left" because="It is still coming. Wait until it has stopped.">A matatu is coming fast from your right</Item>
+  <Item side="left" because="Bicycles count too. He is still moving into the junction.">A cyclist is rolling slowly into the junction</Item>
+  <Item side="left" because="People on foot count too. Let her reach the other side.">A woman is halfway across the road ahead of you</Item>
+  <Item side="right" because="Everyone has stopped and nobody is crossing: now you may go.">Every vehicle has stopped and nobody is crossing</Item>
+  <Item side="left" because="Size gives nobody the right to go first. Wait until it has stopped like everyone else.">A big lorry hoots and keeps rolling towards the junction</Item>
+  <Item side="right" because="The others have stopped and she is safely across: now you may go.">The others have stopped, and the woman has reached the pavement</Item>
+</Swipe>
 
 <Choice id="test-blackout" skills="dead-lights" why="If traffic signal lights are not working because of an electrical power failure: stop at the intersection, and proceed when you know other turning and approaching vehicles, bicycles or pedestrians have stopped (handbook, p. 42).">
   Traffic signal lights are not working because of a power failure. A driver should:

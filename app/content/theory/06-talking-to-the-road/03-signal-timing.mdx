@@ -19,7 +19,7 @@ sources:
 </PredictScene>
 
 <Teach id="signal-is-a-promise" title="Too late, or too early">
-  Other drivers act on your signal before you act on it. The driver behind starts to slow down, and the driver waiting in a side road decides whether to pull out. Signal **too late**, as you brake, and the driver behind sees your signal and brake lights together, with no time to react. Signal **too early**, before a turning you are not taking, and someone waiting there pulls out, sure you are turning in.
+  Other drivers act on your <Term id="indicator">signal</Term> before you act on it. The driver behind starts to slow down, and the driver waiting in a side road decides whether to pull out. Signal **too late**, as you brake, and the driver behind sees your signal and brake lights together, with no time to react. Signal **too early**, before a turning you are not taking, and someone waiting there pulls out, sure you are turning in.
   <Key>Never signal before a turning you are not taking.</Key>
 </Teach>
 
@@ -36,7 +36,7 @@ sources:
 </TrueFalse>
 
 <Teach id="good-time" title="Signal in good time">
-  So signal straight after the mirrors, in good time for your turning and no other. If you have to wait, check the mirrors again before you signal. Parking just past a junction? Signal once you are past it. And if your brake lights stop working, give the arm signal for slowing down.
+  So signal straight after the mirrors (<Term id="msm">mirror, signal, manoeuvre</Term>), in good time for your turning and no other. If you have to wait, check the mirrors again before you signal. Parking just past a junction? Signal once you are past it. And if your brake lights stop working, give the <Term id="arm-signal">arm signal</Term> for slowing down.
   <Key>Signal straight after the mirrors, in good time.</Key>
 </Teach>
 
@@ -54,12 +54,9 @@ sources:
   <Option because="Pulling in to stop is a change of direction and of speed: MSM, signal included.">Not at all: parking needs no signal</Option>
 </Choice>
 
-<FillBlank id="delay" skills="msm signal-timing" why="It is important that a signal is applied immediately after the mirrors. If there is a delay, the mirror sequence must be repeated (handbook, p. 39).">
-  You checked your mirrors, then had to wait for a gap. Before you signal now, you check the <Blank /> again.
-  <Chip correct>mirrors</Chip>
-  <Chip because="The indicator switch is not what changed. The road behind you did.">indicator switch</Chip>
-  <Chip because="The fuel gauge says nothing about the road behind you.">fuel gauge</Chip>
-</FillBlank>
+<TypeIn id="check-again" skills="msm signal-timing" answer="mirrors" also="mirror" why="It is important that a signal is applied immediately after the mirrors. If there is a delay, the mirror sequence must be repeated (handbook, p. 39).">
+  You checked behind you, then had to wait a while for a gap. Before you signal now, what do you check again?
+</TypeIn>
 
 <Choice id="hand-signal" skills="hand-signals signal-timing" why="Drivers have hand signals for turning or moving out left, turning or moving out right, and slowing down (handbook, pp. 39 to 41); an arm may be put out of the vehicle to give a signal (Traffic Rules, r. 80).">
   Your brake lights have stopped working, and you need to slow down for a junction. How do you tell the driver behind?
@@ -69,7 +66,9 @@ sources:
 </Choice>
 
 <Teach id="trust-the-turn" title="Another driver's signal is only a plan">
-  Other drivers signal too early too. A car signalling left may mean the turning after yours. So a signal tells you what a driver plans to do, not what he will do. Wait until the car turns, or has gone past, before you pull out.
+  Other drivers signal too early too. A car signalling left may mean the turning after yours. So a signal tells you what a driver plans to do, not what he will do.
+
+  <Careful>Never pull out because a car is signalling. Wait until it turns, or has gone past.</Careful>
   <Key>Trust another's signal only once the car turns.</Key>
 </Teach>
 

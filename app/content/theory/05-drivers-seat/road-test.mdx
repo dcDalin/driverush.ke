@@ -68,12 +68,9 @@ sources:
   <Option because="Tyre pressure matters, but this light is about the brakes.">The tyre pressures, all four of them</Option>
 </Choice>
 
-<FillBlank id="rt-neutral" skills="moving-off" why="Before starting the engine, the gear should be in the neutral position (handbook, p. 34).">
-  You get into a car someone else parked. Before you turn the key, the gear lever goes into <Blank />.
-  <Chip correct>neutral</Chip>
-  <Chip because="In first gear the car would jerk forward as the engine starts.">first gear</Chip>
-  <Chip because="In reverse the car would jerk backwards as the engine starts.">reverse</Chip>
-</FillBlank>
+<TypeIn id="rt-neutral-typed" skills="moving-off" answer="neutral" why="Before starting the engine, the gear should be in the neutral position (handbook, p. 34). In gear with the clutch up, the car would jerk as the engine fires.">
+  You get into a car someone else parked. Before you turn the key, where does the gear lever go? Type it.
+</TypeIn>
 
 <Order id="rt-move-off" skills="moving-off biting-point" why="Signal, select the gear, release the handbrake, then let the clutch rise until the engine speed drops slightly (handbook, p. 34).">
   Moving off: put these four steps in order.

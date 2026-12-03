@@ -22,19 +22,19 @@ confirm:
 <Teach id="one-job-each" title="One control, one job">
   Your eyes belong on the road, so your hands and feet must find each control without looking. Each one has a single job.
 
-  Your feet work the pedals: the **accelerator** adds speed, the **foot brake** slows or stops you, and in a manual car you press the **clutch** to change gear. Your hands work the **steering wheel**, which keeps or changes your direction, the **gear lever**, the **handbrake** and the **indicator**.
+  Your feet work the pedals: the **accelerator** adds speed, the **foot brake** slows or stops you, and in a manual car you press the <Term id="clutch">**clutch**</Term> to change gear. Your hands work the **steering wheel**, which keeps or changes your direction, the **gear lever**, the **handbrake** and the <Term id="indicator">**indicator**</Term>.
   <Key>Hands: the wheel, gear lever, handbrake and indicator. Feet: the clutch, brake and accelerator.</Key>
 </Teach>
 
-<Sort id="hands-or-feet" skills="controls" hint="Ask whether it is a pedal, or something you pull, turn or flick." bins={["Your hands", "Your feet"]} why="The steering wheel, gear lever, handbrake, indicator and wiper switch are worked by hand; the clutch, brake and accelerator are pedals (handbook, pp. 21 to 23).">
-  Which do you work it with? Sort each control.
-  <Item bin="Your hands" because="You steer with both hands on the wheel.">Steering wheel</Item>
-  <Item bin="Your hands" because="The handbrake is a lever you pull, not a pedal.">Handbrake</Item>
-  <Item bin="Your hands" because="The indicator is a stalk by the wheel, worked with a finger.">Direction indicator</Item>
-  <Item bin="Your feet" because="The clutch is a pedal.">Clutch</Item>
-  <Item bin="Your feet" because="The foot brake is a pedal, as its name says.">Brake pedal</Item>
-  <Item bin="Your feet" because="The accelerator is the pedal that adds speed.">Accelerator</Item>
-</Sort>
+<Swipe id="hand-or-foot" skills="controls" hint="Ask whether it is a pedal, or something you pull, turn or flick." left="Your hands" right="Your feet" why="The steering wheel, gear lever, handbrake, indicator and wiper switch are worked by hand; the clutch, brake and accelerator are pedals (handbook, pp. 21 to 23).">
+  Which do you work it with? Swipe each control.
+  <Item side="left" because="You steer with both hands on the wheel.">Steering wheel</Item>
+  <Item side="right" because="The clutch is a pedal.">Clutch</Item>
+  <Item side="left" because="The handbrake is a lever you pull, not a pedal.">Handbrake</Item>
+  <Item side="right" because="The foot brake is a pedal, as its name says.">Brake pedal</Item>
+  <Item side="left" because="The indicator is a stalk by the wheel, worked with a finger.">Direction indicator</Item>
+  <Item side="right" because="The accelerator is the pedal that adds speed.">Accelerator</Item>
+</Swipe>
 
 <FillBlank id="clutch" skills="controls six-main-parts" why="The clutch pedal is used to change gears in a manual vehicle (handbook, p. 22).">
   In a manual car, the clutch is used to <Blank />.
@@ -45,7 +45,7 @@ confirm:
 </FillBlank>
 
 <Teach id="stop-then-hold" title="The foot brake stops, the handbrake holds">
-  The **foot brake** slows or stops you, but only while your foot stays on it. The **handbrake** holds the car still once it has stopped, above all on a slope. So you stop with the foot brake, pull the handbrake on, and then your foot can come off.
+  The **foot brake** slows or stops you, but only while your foot stays on it. The <Term id="handbrake">**handbrake**</Term> holds the car still once it has stopped, above all on a slope. So you stop with the foot brake, pull the handbrake on, and then your foot can come off.
   <Key>The foot brake stops the car; the handbrake holds it.</Key>
 </Teach>
 
@@ -66,7 +66,7 @@ confirm:
 </Choice>
 
 <Teach id="tell-and-be-told" title="What shows you, and what tells others">
-  The **mirrors** show what is behind you: the one inside through the rear window, the door mirrors behind and beside you. The **direction indicator** tells others which way you will turn. Instruments such as the **speedometer** and the **temperature gauge** tell you things: you read them, you do not work them.
+  The **mirrors** show what is behind you: the one inside through the rear window, the door mirrors behind and beside you. The **direction indicator** tells others which way you will turn. Instruments such as the **speedometer** and the <Term id="temperature-gauge">**temperature gauge**</Term> tell you things: you read them, you do not work them.
   <Key>The examiner's six: wheel, gear lever, brakes, clutch, accelerator, mirrors.</Key>
 </Teach>
 
@@ -77,13 +77,15 @@ confirm:
   <Option because="The left mirror shows the kerb side, not the right.">The side mirror on the left door</Option>
 </Choice>
 
-<Choice id="test-indicator" skills="controls" why="The direction indicator is used to show you wish to turn: it signals turning left or right (handbook, p. 21).">
-  Which control tells other road users that you wish to turn?
-  <Option correct>The direction indicator</Option>
-  <Option because="The horn warns others that you are there. It does not say which way you are going.">The horn</Option>
-  <Option because="Hazard lights warn of a hazard or a breakdown, not of a turn.">The hazard light switch</Option>
-  <Option because="Flashing your headlights says you are there, not which way you are going.">The headlight flasher</Option>
-</Choice>
+<Match id="one-job" skills="controls six-main-parts" why="The steering wheel keeps or changes your direction, the accelerator increases your speed, the foot brake slows or stops you, the handbrake keeps the car still, the indicator shows you wish to turn, and the clutch is used to change gear (handbook, pp. 21 to 23).">
+  The examiner points at each control. Match it to its one job.
+  <Pair left="Steering wheel" right="Keeps or changes your direction" />
+  <Pair left="Accelerator" right="Adds speed" />
+  <Pair left="Foot brake" right="Slows or stops you" />
+  <Pair left="Handbrake" right="Holds the car still once stopped" />
+  <Pair left="Direction indicator" right="Tells others you will turn" />
+  <Pair left="Clutch" right="Lets you change gear" />
+</Match>
 
 <Sort id="control-or-instrument" skills="controls" bins={["A control: you work it", "An instrument: it tells you"]} why="The dashboard has instruments and controls used to run the vehicle: the speedometer and the temperature gauge tell you things, the rest you work (handbook, pp. 21, 23).">
   Control or instrument? Sort each one.

@@ -31,15 +31,12 @@ sources:
   On a two-way road, one warning triangle goes behind the crash and another goes ahead of it.
 </TrueFalse>
 
-<FillBlank id="rt-triangle-distance" skills="triangles" why="The triangles go not less than 50 m from the vehicle (Traffic Act, s. 53(3)).">
-  Each warning triangle goes at least <Blank /> from the crash.
-  <Chip correct>50 m</Chip>
-  <Chip because="10 m gives a driver at speed almost no time to react.">10 m</Chip>
-  <Chip because="A car's length away is far too close to warn anyone.">5 m</Chip>
-</FillBlank>
+<TypeIn id="rt-triangle-distance" skills="triangles" answer="50" also="fifty" unit="m" why="The triangles go not less than 50 m from the vehicle (Traffic Act, s. 53(3)).">
+  At least how far from the crash does each warning triangle go?
+</TypeIn>
 
 <StoppingDistanceLab id="rt-triangle-50" skills="triangles stopping-distance" mode="challenge" hazardAt={50} why="Stopping distance is thinking plus braking distance, and on a wet road the braking distance is longer (handbook, p. 44). That is why the triangles go at least 50 m from a crash (Traffic Act, s. 53(3)), and further back on a fast road.">
-  It is raining. A crashed matatu blocks your lane, and its warning triangle stands 50 m before it. Pick the fastest speed at which you could still stop once you pass the triangle, then brake.
+  It is raining. A crashed <Term id="matatu">matatu</Term> blocks your lane, and its warning triangle stands 50 m before it. Pick the fastest speed at which you could still stop once you pass the triangle, then brake.
 </StoppingDistanceLab>
 
 <Sort id="rt-numbers" skills="emergency-call" bins={["Police, fire, ambulance", "Kenya Red Cross", "Not a Kenyan number"]} why="999 and 112 reach the emergency services in Kenya, and 1199 is the Kenya Red Cross. 911 is not Kenya's number (handbook, p. 63; Kenya Red Cross / Resuscitation Council 2025).">
@@ -107,13 +104,13 @@ sources:
   <Option because="Never give a casualty medicines.">A painkiller from your first aid kit</Option>
 </Choice>
 
-<Sort id="rt-recovery-or-cpr" skills="recovery-position cpr" bins={["Recovery position", "CPR"]} why="Someone who does not respond but breathes normally goes in the recovery position. Someone who does not respond and is not breathing normally needs CPR (handbook, p. 63; Kenya Red Cross / Resuscitation Council 2025).">
-  Nobody answers you. Recovery position, or CPR?
-  <Item bin="Recovery position" because="Breathing normally: on the side, airway open.">Breathing normally</Item>
-  <Item bin="CPR" because="No breathing: call and start compressions.">Not breathing at all</Item>
-  <Item bin="CPR" because="Gasps now and then are not normal breathing. Start CPR.">Only a slow gasp now and then</Item>
-  <Item bin="Recovery position" because="Breathing normally but has vomited: on the side so it drains out.">Breathing normally, and has vomited</Item>
-</Sort>
+<Swipe id="rt-recovery-or-cpr" skills="recovery-position cpr" left="Recovery position" right="CPR" why="Someone who does not respond but breathes normally goes in the recovery position. Someone who does not respond and is not breathing normally needs CPR (handbook, p. 63; Kenya Red Cross / Resuscitation Council 2025).">
+  Nobody answers you. Recovery position, or CPR? Swipe each one.
+  <Item side="left" because="Breathing normally: on the side, airway open.">Breathing normally</Item>
+  <Item side="right" because="No breathing: call and start compressions.">Not breathing at all</Item>
+  <Item side="right" because="Gasps now and then are not normal breathing. Start CPR.">Only a slow gasp now and then</Item>
+  <Item side="left" because="Breathing normally but has vomited: on the side so it drains out.">Breathing normally, and has vomited</Item>
+</Swipe>
 
 <Choice id="rt-cow" skills="reporting-crashes" why="If any person, dog or cattle is injured, the driver must report the accident to the police within 24 hours (Traffic Act, s. 73(3)).">
   Outside Narok your car hits a cow, which is injured. No person is hurt. Must you report it?

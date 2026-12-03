@@ -18,14 +18,15 @@ confirm:
 ---
 
 <PredictScene id="hook" scene="car-no-brake-lights" predict>
-  You borrowed your uncle's Probox and set off without walking round it. Its brake lights have stopped working. A woman waits at the zebra ahead, and a matatu follows close behind you. You stop for her. What happens behind you?
+  You borrowed your uncle's Probox and set off without walking round it. Its brake lights have stopped working. A woman waits at the <Term id="zebra">zebra</Term> ahead, and a <Term id="matatu">matatu</Term> follows close behind you. You stop for her. What happens behind you?
   <Option because="That is what happened. With no red lights at your back, the matatu driver saw you slowing only as the gap shrank, a second late, and stopped 0.9 m from your bumper.">The matatu stops less than a metre from your bumper</Option>
   <Option because="It stopped 0.9 m from you. With no brake lights, its driver had no warning that you were braking until the gap shrank.">The matatu stops well back, as it always would</Option>
   <Option because="Your own brakes were fine: you stopped short of the zebra. The danger was behind you, from lights nobody had checked.">You can't stop in time for the woman</Option>
 </PredictScene>
 
 <Teach id="find-it-first" title="Find it in the compound, not on the road">
-  From the driver's seat you cannot see your tyres, your brake lights or the spare in the boot. A fault there stays hidden until the road finds it. So walk round the car before every trip, in the same order each time, and again at the end. Start with the tyres. Too much air is as harmful as too little: both make the car unstable.
+  From the driver's seat you cannot see your tyres, your brake lights or the spare in the boot. A fault there stays hidden until the road finds it. So <Term id="walk-around">walk round the car</Term> before every trip, in the same order each time, and again at the end. Start with the tyres: the <Term id="tread">tread</Term> and the <Term id="tyre-pressure">pressure</Term>.
+  <Careful>Too much air is as harmful as too little: both make the car unstable.</Careful>
   <Key>Tyres: tread, pressure, no stones in the tread, wheels fastened, a good spare.</Key>
 </Teach>
 
@@ -43,7 +44,8 @@ confirm:
 </TrueFalse>
 
 <Teach id="lights-need-a-helper" title="Lights need a helper">
-  You can't see your own brake lights or reverse lights from the seat, and the reverse lights come on only when you select reverse. So ask someone to stand behind the car and watch while you press the brake and select reverse. A dead brake light gives the driver behind no warning that you are stopping.
+  You can't see your own brake lights or reverse lights from the seat, and the reverse lights come on only when you select reverse. A dead brake light gives the driver behind no warning that you are stopping.
+  <Tip>Ask someone to stand behind the car and watch while you press the brake, then select reverse.</Tip>
   <Key>Ask someone to watch the brake and reverse lights.</Key>
 </Teach>
 
@@ -55,7 +57,7 @@ confirm:
 </Choice>
 
 <Teach id="kit-and-papers" title="Glass, belts, kit and papers">
-  Then the rest of the outside: the mirrors, the wipers on every setting with washer fluid, the windows, the body and the belts. Last come the emergency kit and the paperwork. The kit is the reflector triangle, the fire extinguisher, the first aid kit, tools and the spare. The paperwork is your licence and the car's registration and insurance.
+  Then the rest of the outside: the mirrors, the wipers on every setting with washer fluid, the windows, the body and the belts. Last come the emergency kit and the paperwork. The kit is the <Term id="warning-triangle">reflector triangle</Term>, the fire extinguisher, the first aid kit, tools and the spare. The paperwork is your licence and the car's registration and insurance.
   <Key>Mirrors, wipers, windows, body and belts; then the emergency kit and the paperwork.</Key>
 </Teach>
 
@@ -84,14 +86,14 @@ confirm:
   <Step>In the boot: a good spare, the triangle, the fire extinguisher and the first aid kit. The insurance is in the glovebox. Now I get in.</Step>
 </WorkedExample>
 
-<Sort id="drive-or-fix" hint="Ask of each one: would it still be fine in the first shower, or the first puncture?" skills="exterior-checks" bins={["Ready to go", "Sort it out first"]} why="Check tread condition and pressure, remove stones from the tread, make sure the lights and wipers work and there is a good spare (handbook, pp. 28 to 29).">
-  You walk round the car. Ready to go, or sort it out first?
-  <Item bin="Sort it out first" because="Worn tread grips less, so you need more road to brake and to turn. Replace ageing tyres.">The front tyres are worn smooth</Item>
-  <Item bin="Sort it out first" because="A stone wedged in the tread can work into the tyre later. Take it out.">A stone is wedged in the tread</Item>
-  <Item bin="Sort it out first" because="Smeared glass in the first shower means driving half blind. Wipers must work on every setting, with washer fluid.">The wipers smear and the washer bottle is empty</Item>
-  <Item bin="Sort it out first" because="A flat spare is no help when a tyre bursts far from a garage.">The spare tyre is flat</Item>
-  <Item bin="Ready to go" because="Clean, set mirrors are what you want before you move off.">The mirrors are clean and set</Item>
-  <Item bin="Ready to go" because="Belts whose clasps click and hold are ready to do their job.">Every belt clicks in and holds</Item>
-</Sort>
+<Swipe id="drive-or-fix" hint="Ask of each one: would it still be fine in the first shower, or the first puncture?" skills="exterior-checks" left="Ready to go" right="Sort it out first" why="Check tread condition and pressure, remove stones from the tread, make sure the lights and wipers work and there is a good spare (handbook, pp. 28 to 29).">
+  You walk round the car. Swipe each one: ready to go, or sort it out first?
+  <Item side="right" because="Worn tread grips less, so you need more road to brake and to turn. Replace ageing tyres.">The front tyres are worn smooth</Item>
+  <Item side="right" because="A stone wedged in the tread can work into the tyre later. Take it out.">A stone is wedged in the tread</Item>
+  <Item side="right" because="Smeared glass in the first shower means driving half blind. Wipers must work on every setting, with washer fluid.">The wipers smear and the washer bottle is empty</Item>
+  <Item side="right" because="A flat spare is no help when a tyre bursts far from a garage.">The spare tyre is flat</Item>
+  <Item side="left" because="Clean, set mirrors are what you want before you move off.">The mirrors are clean and set</Item>
+  <Item side="left" because="Belts whose clasps click and hold are ready to do their job.">Every belt clicks in and holds</Item>
+</Swipe>
 
 The matatu stopped less than a metre from your bumper because your brake lights were dead, and nobody can see their own brake lights from the seat. A walk-around, with someone watching the back, finds that in the compound. Walk round before every trip, and again when you get back. Next: the checks from the seat.

@@ -23,7 +23,7 @@ confirm:
 </Choice>
 
 <Teach id="square" title="A little more speed, a lot more road">
-  Every stop takes two lots of road. First, while you see the child and move your foot, the car runs on at full speed. Twice as fast, twice that road. Then the brakes slow the car down. Twice as fast, **four times** the braking road. So from 50, the whole stop needs **more than twice** the road it needs from 30.
+  Every stop takes <Term id="stopping-distance">two lots of road</Term>. First, while you see the child and move your foot, the car runs on at full speed: the <Term id="thinking-distance">thinking road</Term>. Twice as fast, twice that road. Then the brakes slow the car down. Twice as fast, **four times** the <Term id="braking-distance">braking road</Term>. So from 50, the whole stop needs **more than twice** the road it needs from 30.
   <Key>Twice as fast: twice the thinking road, four times the braking road.</Key>
 </Teach>
 
@@ -44,17 +44,22 @@ confirm:
 
 <Teach id="where-people-are" title="Where people are, slow down">
   <SignArt slug="children-crossing-ahead" size="stimulus" />
-  If your stop runs out of road, the speed you still have is what hits the person. 50 is the most allowed in town, not a safe speed everywhere. At a school gate, a market or a matatu stage, people step out without looking. There, drive well under 50, so your stop is short.
+  If your stop runs out of road, the speed you still have is what hits the person. At a school gate, a market or a <Term id="matatu">matatu</Term> stage, people step out without looking. There, drive well under 50, so your stop is short.
+
+  <Careful>
+    50 is the most allowed in town, not a safe speed everywhere.
+  </Careful>
+
   <Key>50 is the most in town. Where people are, drive well under it.</Key>
 </Teach>
 
-<Sort id="slow-where" skills="speed-and-pedestrians" bins={["Well below 50", "Up to 50, if clear"]} why="Your speed should depend on the legal limit and on the road conditions; people on foot are at great risk (handbook, p. 43). Give special attention to children (p. 14). 50 km/h is the most allowed in a town (Traffic Act, s. 42(3)).">
-  Each place is in town, where the limit is 50. How fast?
-  <Item bin="Well below 50" because="Children come out of a school gate fast and without looking.">Past a school gate at home time</Item>
-  <Item bin="Well below 50" because="People walk in the road on market day, and step out between stalls.">Through a market on market day</Item>
-  <Item bin="Well below 50" because="Passengers get off and cross, often from in front of the matatu.">Past a matatu stage as passengers get off</Item>
-  <Item bin="Up to 50, if clear" because="Wide, clear and quiet: the limit may suit it, if nothing changes.">A wide town road with clear pavements and light traffic</Item>
-</Sort>
+<Swipe id="slow-swipe" skills="speed-and-pedestrians" left="Well below 50" right="Up to 50, if clear" why="Your speed should depend on the legal limit and on the road conditions; people on foot are at great risk (handbook, p. 43). Give special attention to children (p. 14). 50 km/h is the most allowed in a town (Traffic Act, s. 42(3)).">
+  Each place is in town, where the limit is 50. Swipe each one: well below 50, or up to 50 if clear?
+  <Item side="left" because="Children come out of a school gate fast and without looking.">Past a school gate at home time</Item>
+  <Item side="left" because="People walk in the road on market day, and step out between stalls.">Through a market on market day</Item>
+  <Item side="right" because="Wide, clear and quiet: the limit may suit it, if nothing changes.">A wide town road with clear pavements and light traffic</Item>
+  <Item side="left" because="Passengers get off and cross, often from in front of the matatu.">Past a matatu stage as passengers get off</Item>
+</Swipe>
 
 <HazardTap id="tap-ball" scene="ball-between-cars" skills="predict-hazards speed-and-pedestrians" why="A ball in the road warns that a child may follow it. Slow down as soon as you see the clue (handbook, p. 14); the slower you are, the shorter your stop (p. 44).">
   A residential street at 30, cars parked along it. Tap the moment you would start to slow down.

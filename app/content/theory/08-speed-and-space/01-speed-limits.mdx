@@ -18,7 +18,7 @@ confirm:
 ---
 
 <Choice id="hook" predict>
-  You drive into a trading centre on the way to Kitale. Kiosks, a matatu stage, no speed sign in sight. How fast do you go through?
+  You drive into a <Term id="trading-centre">trading centre</Term> on the way to Kitale. Kiosks, a <Term id="matatu">matatu</Term> stage, no speed sign in sight. How fast do you go through?
   <Option because="At 50 you cross about 14 m of road every second, past the kiosks and the stage. A man stepping off a matatu has about a second to see you.">50 km/h</Option>
   <Option because="At 80 you cross about 22 m every second. You were past the stage before anyone stepping off it had looked up.">80 km/h</Option>
   <Option because="What feels safe from the driver's seat is not what feels safe to the woman crossing to the kiosk. You were going faster than you thought.">Whatever feels safe</Option>
@@ -26,20 +26,21 @@ confirm:
 
 <Teach id="limits" title="50 in town, for everyone">
   <SignArt slug="speed-limit" size="stimulus" />
-  In a town or trading centre, people walk, cross the road and step off matatus. So **every vehicle** is held to **50 km/h** there, sign or no sign: cars, matatus, buses and lorries. Even at 50 you cross 14 m of road every second.
+  In a town or trading centre, people walk, cross the road and step off matatus. So **every vehicle** is held to **50 km/h** there, sign or no sign: cars, matatus, buses and lorries. Even at 50 you cross 14 m of road every second.
+
+  <Rule source="Traffic Act, s. 42(3)">
+    No one may drive at more than 50 km/h in a trading centre, township, municipality or city.
+  </Rule>
+
   <Key>50 in any town or trading centre, for every vehicle.</Key>
 </Teach>
 
-<Choice id="test-town-psv" hint="Remember who the town limit is for, and whether a matatu is any different there." skills="speed-limits" why="No one may drive at more than 50 km/h on any road within a trading centre, township, municipality or city (Traffic Act, s. 42(3)). The 80 km/h limit for PSVs is for the open road (Speed Limits Rules).">
-  Unless a sign shows otherwise, the most a matatu may do through a town is:
-  <Option correct because="The town limit is for every vehicle: 50.">50 km/h</Option>
-  <Option because="80 is the matatu's limit on the open road. In town it is 50, like everyone else.">80 km/h</Option>
-  <Option because="30 is the limit for vehicles without pneumatic tyres, not for towns.">30 km/h</Option>
-  <Option because="65 is for a vehicle towing a trailer.">65 km/h</Option>
-</Choice>
+<TypeIn id="town-psv-typed" answer="50" also="fifty" unit="km/h" hint="Remember who the town limit is for, and whether a matatu is any different there." skills="speed-limits" why="No one may drive at more than 50 km/h on any road within a trading centre, township, municipality or city (Traffic Act, s. 42(3)). The 80 km/h limit for PSVs is for the open road (Speed Limits Rules).">
+  Unless a sign shows otherwise, what is the most a matatu may do through a town?
+</TypeIn>
 
 <Teach id="open-road" title="Out of town: by vehicle and road">
-  Out of town, the limit depends on what you drive and on the road. A **car** may do **100** on a road with one lane each way, and **110** on a dual carriageway, where a central reserve keeps oncoming traffic away. **Matatus, buses and lorries** are heavier and need more road to stop: **80**. Anything **towing a trailer**: **65**.
+  Out of town, the limit depends on what you drive and on the road. A **car** may do **100** on a road with one lane each way, and **110** on a <Term id="dual-carriageway">dual carriageway</Term>, where a central reserve keeps oncoming traffic away. **Matatus, buses and lorries** are heavier and need more road to stop: **80**. Anything **towing a trailer**: **65**.
   <Key>A car: 100 on a single carriageway, 110 on a dual one.</Key>
   <Key>Matatus, buses and lorries: 80. Towing a trailer: 65.</Key>
 </Teach>
@@ -51,14 +52,14 @@ confirm:
   <Option because="80 is the limit for matatus, buses and lorries, not cars.">80 km/h</Option>
 </Choice>
 
-<Sort id="which-limit" skills="speed-limits" bins={["50", "80", "100", "110"]} why="50 km/h within any trading centre, township, municipality or city (Traffic Act, s. 42(3)). Motor cars, including cars used for hire: 110 on a dual carriageway, 100 on a single one. Commercial vehicles, matatus, buses and other PSVs, and articulated vehicles: 80 (Speed Limits Rules).">
-  What is the top speed, in km/h, for each?
-  <Item bin="50" because="In a town, 50 is the limit for everyone unless a sign says lower.">A car in Eldoret town</Item>
-  <Item bin="80" because="Matatus are public service vehicles: 80 on the open road, 50 in town.">A matatu on the highway to Nakuru</Item>
-  <Item bin="100" because="A car on a single carriageway highway: 100.">A car on a highway with one lane each way</Item>
-  <Item bin="110" because="A taxi is a car used for hire: it shares the car limits, 110 on a dual carriageway.">A taxi on a dual carriageway</Item>
-  <Item bin="80" because="Lorries are commercial vehicles: 80, however wide the road.">A lorry on a dual carriageway</Item>
-</Sort>
+<Match id="limits-match" skills="speed-limits" why="50 km/h within any trading centre, township, municipality or city (Traffic Act, s. 42(3)). Motor cars, including cars used for hire: 110 on a dual carriageway, 100 on a single one. Commercial vehicles, matatus, buses and other PSVs: 80. Any vehicle drawing one trailer: 65 (Speed Limits Rules).">
+  Match each driver to the top speed, unless a sign says lower.
+  <Pair left="A car in Eldoret town" right="50 km/h" />
+  <Pair left="A matatu on the highway to Nakuru" right="80 km/h" />
+  <Pair left="A car on a highway with one lane each way" right="100 km/h" />
+  <Pair left="A taxi on a dual carriageway" right="110 km/h" />
+  <Pair left="A pickup towing a trailer on the highway" right="65 km/h" />
+</Match>
 
 <WorkedExample id="watch-drive" title="Nairobi to Nakuru in a saloon">
   <Step>Still in town, I keep to 50. People cross here, and the town limit is the same for every vehicle.</Step>
@@ -85,7 +86,7 @@ confirm:
 </Sort>
 
 <Teach id="ceiling" title="A limit is not a target">
-  A limit is the most the law allows, not a speed to aim for. Your speed must also suit the road, the weather and the people about. So you can be under the limit and still too fast: near a side road, a stage or a school, slow down for what might come out.
+  A <Term id="speed-limit">limit</Term> is the most the law allows, not a speed to aim for. Your speed must also suit the road, the weather and the people about. So you can be under the limit and still too fast: near a side road, a stage or a school, slow down for what might come out.
   <Key>Never over the limit, and often well under it.</Key>
 </Teach>
 

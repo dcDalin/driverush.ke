@@ -17,7 +17,8 @@ sources:
 </Choice>
 
 <Teach id="three-jobs" title="Bleeding: press, and keep pressing">
-  **Bleeding** stops when blood clots in the wound, and a clot needs time and pressure to form. Press a clean pad, or your hands, hard on the wound and keep pressing. If blood soaks through, put more cloth on top and press harder. Each time you lift the pad to look, you tear the clot away.
+  **Bleeding** stops when blood clots in the wound, and a <Term id="clot">clot</Term> needs time and pressure to form. Press a clean pad, or your hands, hard on the wound and keep pressing. If blood soaks through, put more cloth on top and press harder.
+  <Careful>Each time you lift the pad to look, you tear the clot away.</Careful>
   <Key>Press hard and keep pressing. Never lift to look.</Key>
 </Teach>
 
@@ -29,7 +30,8 @@ sources:
 </Choice>
 
 <Teach id="cool-a-burn" title="Burns: cool running water">
-  **A burn** keeps burning after the heat has gone, because the skin holds the heat. Cool running water draws it out. Keep the burn under it for 20 minutes, then put a clean cover on it. Put nothing else on a burn: no oil, no toothpaste, no ice.
+  **A burn** keeps burning after the heat has gone, because the skin holds the heat. Cool running water draws it out. Keep the burn under it for 20 minutes, then put a clean cover on it.
+  <Careful>Put nothing else on a burn: no oil, no toothpaste, no ice.</Careful>
   <Key>Burns: cool running water for 20 minutes.</Key>
 </Teach>
 
@@ -40,26 +42,23 @@ sources:
   <Option because="Ice on a burn can hurt the skin more. Use cool running water.">Hold ice on it until it goes numb</Option>
 </Choice>
 
-<FillBlank id="burn-time" skills="burns" why="Cool a burn under cool running water for 20 minutes (Kenya Red Cross / Resuscitation Council 2025). The handbook says only to cool it with cold running water (p. 63).">
-  Cool a burn under running water for <Blank />.
-  <Chip correct>20 minutes</Chip>
-  <Chip because="20 seconds barely touches the heat in the skin. Keep cooling for 20 minutes.">20 seconds</Chip>
-  <Chip because="The pain can ease long before the heat has gone. Cool for the full 20 minutes.">as long as it hurts</Chip>
-</FillBlank>
+<TypeIn id="burn-time" skills="burns" answer="20" also="twenty" unit="minutes" why="Cool a burn under cool running water for 20 minutes (Kenya Red Cross / Resuscitation Council 2025). The handbook says only to cool it with cold running water (p. 63).">
+  For how long do you cool a burn under running water?
+</TypeIn>
 
 <Teach id="shock-card" title="Shock: lie down, keep warm">
-  **Shock** is the body short of blood. It can come on late, even in someone who said they were fine. The skin goes cold, pale and damp, the pulse fast and weak, the breathing quick and shallow. They may yawn or sigh. Lie them down so blood reaches the brain, keep them warm, and stay. Nothing to eat or drink: they may vomit, or need an operation.
+  <Term id="shock">**Shock**</Term> is the body short of blood. It can come on late, even in someone who said they were fine. The skin goes cold, pale and damp, the <Term id="pulse">pulse</Term> fast and weak, the breathing quick and shallow. They may yawn or sigh. Lie them down so blood reaches the brain, keep them warm, and stay. Nothing to eat or drink: they may vomit, or need an operation.
   <Key>Shock: lie down, keep warm, nothing to drink.</Key>
 </Teach>
 
-<Sort id="shock-signs" skills="shock" bins={["A sign of shock", "Not a sign"]} why="The signs of shock are a cold, pale, damp skin; a fast or weak pulse; rapid shallow breathing; feeling sick; yawning or sighing (handbook, p. 64).">
-  A woman from the crash looks unwell. Sort what you see.
-  <Item bin="A sign of shock" because="Cold, pale, damp skin is the classic sign.">Cold, pale, damp skin</Item>
-  <Item bin="A sign of shock" because="The heart races to make up for lost blood.">A fast, weak pulse</Item>
-  <Item bin="A sign of shock" because="Rapid shallow breathing is a sign of shock.">Fast, shallow breathing</Item>
-  <Item bin="A sign of shock" because="It looks harmless, but yawning or sighing is one of the signs of shock.">Yawning and sighing</Item>
-  <Item bin="Not a sign" because="Shock makes the skin cold and pale, not warm and pink.">Warm, pink, dry skin</Item>
-</Sort>
+<Swipe id="shock-signs" skills="shock" left="A sign of shock" right="Not a sign" why="The signs of shock are a cold, pale, damp skin; a fast or weak pulse; rapid shallow breathing; feeling sick; yawning or sighing (handbook, p. 64).">
+  A woman from the crash looks unwell. Swipe each thing you see: a sign of shock, or not?
+  <Item side="left" because="Cold, pale, damp skin is the classic sign.">Cold, pale, damp skin</Item>
+  <Item side="left" because="The heart races to make up for lost blood.">A fast, weak pulse</Item>
+  <Item side="left" because="Rapid shallow breathing is a sign of shock.">Fast, shallow breathing</Item>
+  <Item side="left" because="It looks harmless, but yawning or sighing is one of the signs of shock.">Yawning and sighing</Item>
+  <Item side="right" because="Shock makes the skin cold and pale, not warm and pink.">Warm, pink, dry skin</Item>
+</Swipe>
 
 <WorkedExample id="watch-bleed" title="A deep cut that turns into shock">
   A passenger's leg is cut deep by broken glass after a crash near Thika.

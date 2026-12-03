@@ -53,6 +53,15 @@ sources:
   <Item bin="Must not" because="A red ring with a cross on blue: no parking or waiting."><SignArt slug="parking-or-waiting-prohibited" label="No parking or waiting" size="sm" /></Item>
 </Sort>
 
+<Match id="rt-circles" skills="regulatory-signs mandatory-vs-prohibitory" why="No entry for vehicles (Sch., P1); no U-turn (P22); pass to the left of the sign, the handbook's Keep Left (M5; p. 72); keep to at least the speed shown (M10); the speed limit ends (P30) (Traffic Signs Rules, Sch., Class A).">
+  Match each sign to the order it gives.
+  <Pair leftSign="no-entry" left="Red circle with a white bar" right="No vehicle may go in" />
+  <Pair leftSign="no-u-turn" left="Red ring, U-turn crossed out" right="You must not turn round" />
+  <Pair leftSign="pass-to-the-left" left="Blue circle, arrow down to the left" right="Keep left: pass on its left side" />
+  <Pair leftSign="compulsory-minimum-speed" left="Blue circle with 30" right="Go no slower than 30" />
+  <Pair leftSign="end-of-speed-limit" left="A 40 with black stripes across" right="The 40 limit ends here" />
+</Match>
+
 <Choice id="rt-barrier" skills="warning-signs" why="If a road barrier is in position, every vehicle must stop before it and not go on until it has been raised (Traffic Signs Rules, Sch., W34 and W35).">
   <SignArt slug="rail-crossing-with-barrier" label="A railway crossing with a barrier" size="stimulus" />
   You pass this sign, then reach the crossing. The barrier is down, but you can't see a train. What do you do?

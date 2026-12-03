@@ -25,19 +25,19 @@ confirm:
 </Choice>
 
 <Teach id="early-warning" title="The temperature gauge">
-  The **temperature gauge** shows how hot the engine is. A needle climbing high means it is overheating, usually for one of three reasons: the coolant that carries heat away has leaked out, the fan belt has snapped, or the fuse of the electric cooling fan has blown. Drive on, and the heat keeps building until the engine fails.
+  The <Term id="temperature-gauge">**temperature gauge**</Term> shows how hot the engine is. A needle climbing high means it is overheating, usually for one of three reasons: the <Term id="coolant">coolant</Term> that carries heat away has leaked out, the <Term id="fan-belt">fan belt</Term> has snapped, or the fuse of the electric cooling fan has blown. Drive on, and the heat keeps building until the engine fails.
   <Key>Needle climbing: mirrors, signal, pull in and stop somewhere safe.</Key>
   <Key>Then look for the cause: coolant, the fan belt, the fan's fuse. Fix it, or get help.</Key>
 </Teach>
 
-<Sort id="why-hot" hint="Ask whether each one has anything to do with carrying heat away from the engine." skills="temperature-gauge" bins={["Can make it overheat", "Not a cause of overheating"]} why="An engine overheats when the electric cooling fan's fuse blows, when it loses coolant, or when the fan belt snaps (handbook, p. 58).">
-  The engine is overheating. What could be the cause? Sort each one.
-  <Item bin="Can make it overheat" because="Coolant carries the heat away. Lose it and the engine overheats.">Coolant leaking from a split hose</Item>
-  <Item bin="Can make it overheat" because="A snapped fan belt is one of the three causes to check.">The fan belt has snapped</Item>
-  <Item bin="Can make it overheat" because="If the fuse of the electric cooling fan blows, the fan stops cooling.">The cooling fan's fuse has blown</Item>
-  <Item bin="Not a cause of overheating" because="A dead bulb is a lights fault: it does not heat the engine.">A headlamp bulb has gone</Item>
-  <Item bin="Not a cause of overheating" because="A flat battery stops the car starting. It does not make a running engine hot.">The battery is flat</Item>
-</Sort>
+<Swipe id="hot-or-not" hint="Ask whether each one has anything to do with carrying heat away from the engine." skills="temperature-gauge" left="Can make it overheat" right="Not a cause" why="An engine overheats when the electric cooling fan's fuse blows, when it loses coolant, or when the fan belt snaps (handbook, p. 58).">
+  The engine is overheating. Could each one be the cause? Swipe it.
+  <Item side="left" because="Coolant carries the heat away. Lose it and the engine overheats.">Coolant leaking from a split hose</Item>
+  <Item side="right" because="A dead bulb is a lights fault: it does not heat the engine.">A headlamp bulb has gone</Item>
+  <Item side="left" because="A snapped fan belt is one of the three causes to check.">The fan belt has snapped</Item>
+  <Item side="right" because="A flat battery stops the car starting. It does not make a running engine hot.">The battery is flat</Item>
+  <Item side="left" because="If the fuse of the electric cooling fan blows, the fan stops cooling.">The cooling fan's fuse has blown</Item>
+</Swipe>
 
 <WorkedExample id="watch-needle" title="The needle climbs on Thika Road">
   <Step>The temperature needle is climbing towards H. The engine is warning me while there is still time, so I don't push on home.</Step>
@@ -63,7 +63,9 @@ confirm:
 </Order>
 
 <Teach id="brake-light" title="The brake warning light">
-  The **brake warning light** means the brake fluid is low or a part of the brakes is failing, often before you can feel anything wrong. Like the gauge, it warns you while there is still time to act. So glance at the instruments as you drive, not only before you start.
+  The **brake warning light** means the <Term id="brake-fluid">brake fluid</Term> is low or a part of the brakes is failing. Like the gauge, it warns you while there is still time to act, so glance at the <Term id="dashboard">dashboard</Term> as you drive, not only before you start.
+
+  <Careful>The light often comes on before you can feel anything wrong. Brakes that still feel fine are no reason to wait.</Careful>
   <Key>Brake warning light: check the brake fluid level, and get qualified help.</Key>
 </Teach>
 

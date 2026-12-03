@@ -1,12 +1,13 @@
 ---
 objective: Keep left, and read the lines on the road that say when you may overtake or change lanes.
-idea: Keep left. A broken line may be crossed when the road ahead is clear; a continuous line may not, however empty the road looks.
+idea: Keep left unless overtaking, and come back once past. Cross a broken line only when the road is clear; never cross a continuous one.
 minutes: 5
 sources:
   - handbook: 3
     pages: "10"
 confirm:
   - "The handbook (p. 10) gives the four lines taught here: white continuous and white broken between lanes, yellow continuous and yellow broken down the middle of a two-way road. It also names a double yellow line, saying only that it divides a three-lane road or street into equal parts; the lesson leaves it out until a school confirms how it is taught."
+  - "Coming back to the left once past (the swipe, the worked example and the keep-left film) follows from 'keep left unless overtaking' (p. 10): once past, the overtaking is over."
   - "The overtaking scene's third lesson (be back on your side before the broken line turns continuous) is not in the handbook's words; it follows from 'stick to your side' on a continuous line."
 ---
 
@@ -17,9 +18,14 @@ confirm:
 </OvertakeScene>
 
 <Teach id="read-the-line" title="Keep left">
-  We drive on the left, so **keep left** unless you are overtaking. On a two-way road, the right half belongs to traffic coming towards you. A **yellow** line down the middle splits the two directions.
-  <Key>Keep left unless overtaking.</Key>
+  Kenya drives on the left. So <Term id="keep-left">**keep left**</Term>: stay in the left half of the road unless you are overtaking, and come back to the left once you are past. On a two-way road the right half belongs to traffic coming towards you, and a <Term id="yellow-line">**yellow** line</Term> down the middle splits the two.
+  <Careful>An empty road is no reason to drive down the middle. A car can come round the next bend at any moment.</Careful>
+  <Key>Keep left unless overtaking, even on an empty road.</Key>
 </Teach>
+
+<KeepLeft id="watch-keep-left" mode="watch">
+  A two-way road from above. Watch where each one drives: the boda, the slow lorry, the car stuck behind it, and the traffic coming the other way.
+</KeepLeft>
 
 <Hotspot id="which-side" skills="keep-left" hint="Picture the road from your seat as you turn towards town. Whose half is on your right?" scene="keep-left" why="All drivers need to obey the rules of the roads in Kenya: keep left unless overtaking (handbook, p. 10).">
   You are leaving a petrol station and turning towards town. Tap the lane you drive in.
@@ -28,17 +34,28 @@ confirm:
   <Spot at="middle" because="The line down the middle divides the road in two. You drive on your own side of it, not along it.">Along the middle line</Spot>
 </Hotspot>
 
+<Swipe id="keep-left-or-not" skills="keep-left" left="Correct" right="Wrong" why="Keep left unless overtaking (handbook, p. 10). Once you are past, the overtaking is over, so you come back to the left.">
+  Keep left unless overtaking. Correct or wrong? Swipe each one.
+  <Item side="left" because="Keep left even when the road is empty: the left half is yours.">Driving in the left half of an empty two-way road</Item>
+  <Item side="right" because="The middle is not a lane. A car can come round the next bend at any moment: keep left.">Driving down the middle because nothing is coming</Item>
+  <Item side="left" because="Overtaking is the one time you use the right half, when the line and the road allow it.">Passing a slow lorry where the line allows it and the road ahead is clear</Item>
+  <Item side="right" because="Once you are past, come back to the left. The right half belongs to traffic coming towards you.">Staying in the right half after you have passed the lorry</Item>
+  <Item side="right" because="Round a bend you can't see, a car may be coming in its own half. Keep left all the way round.">Cutting into the right half on a bend you can't see round</Item>
+  <Item side="left" because="That is keeping left: come back as soon as you are safely past.">Coming back to the left once you are safely past</Item>
+</Swipe>
+
 <Teach id="broken-or-continuous" title="Broken or continuous">
   <LineArt kind="yellow-continuous" />
-  A line comes in two kinds. A **broken** line may be crossed, but only when the road ahead is clear. A **continuous** line may not be crossed, however empty the road looks. It is painted where the road ahead hides too much to pass safely, such as a bend, a hill or a junction.
+  A line comes in two kinds. A <Term id="broken-line">**broken** line</Term> may be crossed to <Term id="overtaking">overtake</Term>, but only when the road ahead is clear. A <Term id="continuous-line">**continuous** line</Term> may not be crossed, however empty the road looks. It is painted where the road ahead hides too much to pass safely, such as a bend, a hill or a junction.
+  <Tip>Once past, come back to the left: the less time in the right half, the safer.</Tip>
   <Key>Broken: you may cross it when the road is clear. Continuous: you may not.</Key>
 </Teach>
 
 <WorkedExample id="watch-lorry" title="Behind a slow lorry">
-  <Step>A slow lorry ahead, and a continuous yellow line beside me: a bend is coming that I can't see round. I stay behind it, on my side.</Step>
+  <Step>A slow lorry ahead, and a continuous yellow line beside me: a bend is coming that I can't see round. I keep left and stay behind it.</Step>
   <Step>Past the bend the line turns broken. That allows a pass, but only if the road ahead is clear.</Step>
   <Step>A bus is coming towards me. The line allows a pass, but the road is not clear. I wait.</Step>
-  <Step>The bus goes by, and the road ahead is long and clear. I pass, and I am back on my side well before the line turns continuous again.</Step>
+  <Step>The bus goes by, and the road ahead is long and clear. I pass, and come back to the left once I am safely past, well before the line turns continuous again.</Step>
 </WorkedExample>
 
 <OvertakeScene id="pass" skills="centre-line safe-overtake" mode="pass" why="A yellow continuous line means stick to your side, no overtaking. A yellow broken line means you can overtake if the road is clear (handbook, p. 10).">
@@ -63,16 +80,9 @@ confirm:
 
 <Teach id="white-lines" title="White lines between lanes">
   <LineArt kind="white-broken" />
-  **White** lines split lanes that all go your way. They follow the same rule as yellow. A broken white line: you may change lanes or overtake, if it is clear and safe. A continuous white line: stay in your lane.
+  **White** lines split lanes that all go your way. They follow the same rule as yellow. A broken white line: you may change lanes or overtake, if it is clear and safe. A <Peek line="white-continuous">continuous white line</Peek>: stay in your lane.
   <Key>Yellow splits the two directions. White splits lanes going your way.</Key>
 </Teach>
-
-<Choice id="between-lanes" skills="lane-lines" columns why="On a one-way traffic road, white continuous or broken lines divide the lanes. A white dotted or broken line means you can overtake or change lanes if the road is clear and safe (handbook, p. 10).">
-  On a road where every lane goes your way, which line between the lanes lets you change lanes?
-  <Option correct because="Broken white: you may change lanes or overtake, if it is clear and safe."><LineArt kind="white-broken" /></Option>
-  <Option because="A continuous white line means no changing lanes and no overtaking."><LineArt kind="white-continuous" /></Option>
-  <Option because="Yellow goes down the middle of a two-way road. Between lanes going the same way, the lines are white."><LineArt kind="yellow-continuous" /></Option>
-</Choice>
 
 <Sort id="which-line" skills="lane-lines centre-line" bins={["No overtaking", "Overtake if clear"]} why="Continuous lines, white or yellow, mean no overtaking. Broken lines, white or yellow, let you overtake if the road is clear (handbook, p. 10).">
   Four lines. What does each one say about overtaking?
@@ -82,6 +92,6 @@ confirm:
   <Item bin="Overtake if clear" because="Broken yellow: you may overtake if the road is clear."><LineArt kind="yellow-broken" size="sm" /> Broken yellow</Item>
 </Sort>
 
-Keep left. Yellow down the middle, white between lanes: a broken line may be crossed when the road is clear, a continuous one may not. At the start the road looked empty, but it hid a matatu: that is why the line was continuous.
+Keep left unless overtaking, and come back once past. A broken line may be crossed when the road is clear, a continuous one may not. At the start the road looked empty, but it hid a matatu: that is why the line was continuous.
 
 Next: a free space by a yellow kerb, right outside the shop you need.

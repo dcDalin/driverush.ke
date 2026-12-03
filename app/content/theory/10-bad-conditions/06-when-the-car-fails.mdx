@@ -24,7 +24,7 @@ confirm:
 </Choice>
 
 <Teach id="hold-your-line" title="Hold your line, lose speed gently">
-  A car with a fault still rolls on in a straight line if you let it. The danger is a sudden move: hard braking or a sharp turn of the wheel at speed throws the car off its line, and the fault becomes a crash. So in every failure, grip the wheel, hold your line and lose speed gradually. Then get off the road. If a tyre bursts, it slows the car by itself.
+  A car with a fault still rolls on straight if you let it. The danger is a sudden move: hard braking or a sharp turn of the wheel at speed throws the car off its line, and the fault becomes a crash. So in every failure, hold your line and slow down gradually. Then <Term id="keep-left">keep left</Term> and get off the road. If a <Term id="blowout">tyre bursts</Term>, it slows the car by itself.
   <Key>Grip the wheel and hold your line.</Key>
   <Key>Lose speed gradually: no hard braking, no sharp steering.</Key>
 </Teach>
@@ -37,7 +37,12 @@ confirm:
 </Choice>
 
 <Teach id="brakes-gone" title="When the brakes fail">
-  If the pedal sinks to the floor, pump it quickly: that can bring back some pressure. If it does not, pull the handbrake gently but firmly, with the button held in, so you can ease it if the back wheels start to slide. Once you have stopped, don't drive on. Whatever failed can fail again, so call a mechanic.
+  If the pedal sinks to the floor, pump it quickly: that can bring back some pressure. If it does not, pull the <Term id="handbrake">handbrake</Term> gently but firmly, with the button held in, so you can ease it if the back wheels start to slide.
+
+  <Careful>
+    Once you have stopped, don't drive on. Whatever failed can fail again, so call a mechanic.
+  </Careful>
+
   <Key>Brakes gone: pump, then the handbrake, gently.</Key>
   <Key>Stopped? Don't drive on: call a mechanic.</Key>
 </Teach>
@@ -68,7 +73,7 @@ confirm:
 </Choice>
 
 <Teach id="off-the-tarmac" title="A wheel off the tarmac">
-  If your wheels drop off the edge of the tarmac, take your foot off the accelerator and avoid heavy braking. Steer back onto the tarmac only once the car is under control: a sharp turn back at speed can throw it across the road. After a burst tyre, pull over at a safe speed, then switch on the hazard lights.
+  If your wheels drop off the edge of the tarmac, take your foot off the accelerator and avoid heavy braking. Steer back onto the tarmac only once the car is under control: a sharp turn back at speed can throw it across the road. After a burst tyre, pull over at a safe speed, then switch on the <Term id="hazard-lights">hazard lights</Term>.
   <Key>Wheel off the tarmac: ease off, then steer back once in control.</Key>
 </Teach>
 
@@ -80,12 +85,12 @@ confirm:
   <Option because="More speed makes it harder to hold. Ease off.">Accelerate to drive the wheels back up</Option>
 </Choice>
 
-<Sort id="which-one" skills="brake-failure tyre-blowout off-tarmac" bins={["Brakes fail", "Tyre bursts", "Wheel off the tarmac"]} why="Brake failure: pump the pedal, then the handbrake gently with the button held. Blowout: firm grip, no hard braking, hazard lights once pulled over. Wheel off the tarmac: lift off, avoid heavy braking, steer back once under control (handbook, p. 48).">
-  Which emergency is each step for? Sort them.
-  <Item bin="Brakes fail" because="Pumping can bring back pressure to brakes that have failed.">Pump the brake pedal</Item>
-  <Item bin="Brakes fail" because="The handbrake is the backup when the footbrake has gone.">Handbrake, gently, with the button held in</Item>
-  <Item bin="Tyre bursts" because="With a burst tyre you pull over, then warn others with the hazards.">Hazard lights on once you have pulled over</Item>
-  <Item bin="Wheel off the tarmac" because="A yank back onto the tarmac at speed can throw the car across the road. Wait until it is under control.">Steer back onto the tarmac once under control</Item>
-</Sort>
+<Match id="which-match" skills="brake-failure tyre-blowout off-tarmac" why="Brake failure: pump the pedal, then the handbrake gently with the button held; once stopped, do not drive again, call your mechanic. Blowout: firm grip, no hard braking, let the car slow down. Wheel off the tarmac: lift off, avoid heavy braking, steer back once under control (handbook, p. 48).">
+  Match each emergency to what you do.
+  <Pair left="The brake pedal sinks to the floor" right="Pump it, then the handbrake, gently" />
+  <Pair left="A front tyre bursts at 80" right="Grip the wheel, let the car slow down" />
+  <Pair left="Your left wheels drop off the tarmac" right="Ease off, steer back once in control" />
+  <Pair left="You have stopped after the brakes failed" right="Stay there and call a mechanic" />
+</Match>
 
 On the escarpment, pumping came first because it can bring the footbrake back; the handbrake came next, gently, so the back wheels kept turning. In any failure, hold your line and lose speed gradually. Next: stuck in mud, and lights that die at dusk.

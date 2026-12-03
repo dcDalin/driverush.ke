@@ -14,14 +14,14 @@ sources:
 ---
 
 <Choice id="hook" predict>
-  Early morning on the road over the Kinangop. Thick fog: you can see about 30 m. You switch from low beam to full beam to see further. What happens?
+  Early morning on the road over the Kinangop. Thick fog: you can see about 30 m. You switch from <Term id="dipped-beam">low beam</Term> to <Term id="full-beam">full beam</Term> to see further. What happens?
   <Option because="It feels as if it should. But the droplets threw the brighter light straight back: a white wall, and you saw less.">You see further down the road</Option>
   <Option because="Right. Full beam lit up the fog itself, a bright white wall in front of the glass. Back to low beam, and the road came back.">The fog in front of you turns into a bright white wall</Option>
   <Option because="It changed a lot, for the worse: the droplets threw the light back into your eyes.">Nothing changes: fog is fog</Option>
 </Choice>
 
 <Teach id="cant-see-cant-judge" title="Low and slow in fog">
-  Fog is a cloud of tiny drops of water. Full beam lights up the drops, not the road, and throws a white wall back at you. Low beam and fog lights sit lower and reach under it. In fog everything shows late, so slow down gradually and keep at least four seconds behind. Don't overtake, change lanes or turn across traffic: a gap you can't see, you can't judge.
+  Fog is a cloud of tiny drops of water. Full beam lights up the drops, not the road, and throws a white wall back at you. Low beam and <Term id="fog-lights">fog lights</Term> sit lower and reach under it. In fog everything shows late, so slow down gradually and keep at least four seconds behind. Don't overtake, change lanes or turn across traffic: a gap you can't see, you can't judge.
   <Key>Low beam or fog lights, slow, and four seconds behind.</Key>
   <Key>No overtaking, lane changes or turns across traffic.</Key>
 </Teach>
@@ -51,7 +51,12 @@ sources:
 </WorkedExample>
 
 <Teach id="get-off-the-road" title="When to get off the road">
-  If you can no longer see the edges of the road, the road is no place to be. Pull off it, as far as you can: cars stopped at the roadside are often hit by drivers who can't see well. Then turn the headlights off and the hazard lights on, put out the triangles behind and in front, and wait.
+  If you can no longer see the edges of the road, the road is no place to be. Pull off it, as far as you can. Then turn the headlights off and the <Term id="hazard-lights">hazard lights</Term> on, put out the <Term id="warning-triangle">triangles</Term> behind and in front, and wait.
+
+  <Careful>
+    Cars stopped at the roadside are often hit by drivers who can't see well. Get right off the road.
+  </Careful>
+
   <Key>Can't see the road's edges? Get off the road and wait.</Key>
 </Teach>
 
@@ -68,7 +73,7 @@ sources:
 </TrueFalse>
 
 <Teach id="clean-lights" title="Keep your lights clean">
-  Dust and mud do to your lights what fog does to the road. A film of dirt on the glass can cut a headlight's light by as much as 90%. On a long trip, and on murram most of all, stop now and then and clean your headlights.
+  Dust and mud do to your lights what fog does to the road. A film of dirt on the glass can cut a headlight's light by as much as 90%. On a long trip, and on <Term id="murram">murram</Term> most of all, stop now and then and clean your headlights.
   <Key>Dirty lights lose up to 90% of their light: clean them.</Key>
 </Teach>
 
@@ -79,11 +84,8 @@ sources:
   <Option because="Full beam dazzles oncoming drivers, and it does not shine through the dirt either. Clean the lights.">Use full beam all the way to make up for it</Option>
 </Choice>
 
-<FillBlank id="ninety" skills="dust" why="Mud and dust on your headlights can reduce the light by 90 percent. Stop periodically during long trips and clean your headlights (handbook, p. 54).">
-  Mud and dust on your headlights can cut their light by as much as <Blank />.
-  <Chip correct>90%</Chip>
-  <Chip because="Far more: a film of dust can block nearly all of it, as much as 90%.">10%</Chip>
-  <Chip because="More than half: as much as 90%.">50%</Chip>
-</FillBlank>
+<TypeIn id="ninety-typed" answer="90" also="ninety" unit="%" skills="dust" why="Mud and dust on your headlights can reduce the light by 90 percent. Stop periodically during long trips and clean your headlights (handbook, p. 54).">
+  Mud and dust on your headlights can cut their light. By as much as what per cent?
+</TypeIn>
 
 Full beam turned the fog into a white wall because it lit the drops, not the road. In fog and dust, what you can't see you can't judge: low lights, slow, a long gap, and off the road when it gets worse. Next: when the car stops going where you steer it.
