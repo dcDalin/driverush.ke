@@ -15,7 +15,7 @@
     "build:sponsors": "node scripts/build-sponsor-art.mjs",
     "render:sponsor": "node scripts/render-sponsor-car.mjs",
     "build": "react-router build && node scripts/upload-sourcemaps.mjs",
-    "dev": "react-router dev",
+    "dev": "tsx scripts/dev.ts",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run --project unit",

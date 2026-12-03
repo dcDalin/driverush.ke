@@ -36,10 +36,10 @@ import {
   MoreDays,
   OwnPass,
   OwnPassPreview,
-  PassIncludes,
   SchoolPass,
 } from "~/components/account/pass-offers";
 import { PageHero } from "~/components/page/page-hero";
+import { PassCompare } from "~/components/pass/compare";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -55,7 +55,6 @@ import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { levelById } from "~/lib/board/curriculum";
-import { FREE_LEVELS } from "~/lib/board/paywall";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
@@ -231,10 +230,13 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
               Get the <em>full course</em>
             </>
           }
-          lede={`Everything on the board, from level ${FREE_LEVELS + 1} to the last mock test. On your own, or through your driving school.`}
+          lede="All 59 board levels and the mocks, all 13 theory chapters and unlimited sign rounds. On your own, or through your driving school."
         />
         <AccountColumn>
-          <PassIncludes />
+          <PassCompare
+            price={`KES ${own.price_kes.toLocaleString("en-KE")}`}
+            days={own.days}
+          />
           <OwnPassPreview price={own.price_kes} days={own.days} />
           <p className="m-0 rounded-3xl border border-line bg-surface px-6 py-5 text-[15px] leading-relaxed text-ink-2">
             <strong className="block font-display text-[17px] text-ink">
@@ -290,7 +292,12 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
         lede="Pick how you pay. Through your driving school, or on your own."
       />
       <AccountColumn>
-        <PassIncludes />
+        <PassCompare
+          price={
+            d.own ? `KES ${d.own.price_kes.toLocaleString("en-KE")}` : null
+          }
+          days={days}
+        />
         {d.running.length > 0 && (
           <div className="rounded-3xl border border-success-line bg-success-soft px-5 py-4 text-[14.5px] leading-relaxed text-success-strong">
             {d.running.map((r) => (
