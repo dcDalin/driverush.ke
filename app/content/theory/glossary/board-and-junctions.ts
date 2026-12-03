@@ -119,8 +119,7 @@ export const TERMS = {
   },
   "head-restraint": {
     term: "Head restraint",
-    short:
-      "The padded part on top of your seat back, just behind your head.",
+    short: "The padded part on top of your seat back, just behind your head.",
     more: "When you reverse, turn your head to see past it, as well as using the mirrors.",
   },
   "u-turn": {
