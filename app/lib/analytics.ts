@@ -438,8 +438,12 @@ export const analytics = {
    */
   theoryLessonStarted: (args: {
     lesson: string;
-    from: "lesson" | "home" | "again";
+    from: "lesson" | "home" | "again" | "redo";
   }) => emit("theory_lesson_started", args),
+
+  /** A finished lesson opened to revise (step through, answers shown). */
+  theoryLessonRevised: (args: { lesson: string }) =>
+    emit("theory_lesson_revised", args),
 
   /** A theory lesson was finished. `stars` is 1 to 3, `score` 0 to 100. */
   theoryLessonCompleted: (args: {

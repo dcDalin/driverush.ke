@@ -103,13 +103,196 @@ export function LessonPlayer(props: LessonPlayerProps) {
     };
   }, [ready, blocks, uses]);
   if (!mounted || !ready) return <LoadingPanel label="Opening the lesson" />;
+  return <LessonEntry {...props} />;
+}
+
+/**
+ * A lesson already finished opens on its cover (the best kept, how often
+ * done) with two ways in: revise it (every step with its answer and why,
+ * scenes to watch again, nothing scored) or redo it for a better score.
+ * Anything else (a first time, an attempt part-way) plays at once.
+ */
+function LessonEntry(props: LessonPlayerProps) {
+  const { lessonId, preview = false } = props;
+  const [mode, setMode] = React.useState<"cover" | "revise" | "play">(() => {
+    const s = useTheoryStore.getState();
+    return !preview &&
+      s.lessons[lessonId]?.doneAt &&
+      !activeAttempt(s, lessonId)
+      ? "cover"
+      : "play";
+  });
+  if (mode === "cover") {
+    return (
+      <LessonCover
+        {...props}
+        onRevise={() => {
+          analytics.theoryLessonRevised({ lesson: lessonId });
+          setMode("revise");
+        }}
+        onRedo={() => {
+          const store = useTheoryStore.getState();
+          store.restart(lessonId);
+          lessonStarted(lessonId, store.play[lessonId]?.id);
+          analytics.theoryLessonStarted({ lesson: lessonId, from: "redo" });
+          setMode("play");
+        }}
+      />
+    );
+  }
+  if (mode === "revise") {
+    return <ReviseRun {...props} onDone={() => setMode("cover")} />;
+  }
   return <Player {...props} />;
+}
+
+function LessonCover({
+  lessonId,
+  title,
+  chapterTitle,
+  idea,
+  exitTo,
+  onRevise,
+  onRedo,
+}: LessonPlayerProps & { onRevise: () => void; onRedo: () => void }) {
+  const record = useTheoryStore((s) => s.lessons[lessonId]);
+  const stars = record?.stars ?? 0;
+  const best = record?.best;
+  const times = record?.finished ?? 1;
+  const full = (best ?? 0) >= 100;
+  const last = record?.lastDoneAt
+    ? new Date(record.lastDoneAt).toLocaleDateString("en-KE", {
+        day: "numeric",
+        month: "short",
+      })
+    : null;
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
+      <div className="flex w-full max-w-md flex-col gap-6">
+        <div className="flex flex-col gap-1.5 text-center">
+          <p className="lt-eyebrow m-0">{chapterTitle}</p>
+          <h1 className="lt-title m-0">{title}</h1>
+          {idea ? (
+            <p className="lt-small m-0 mt-1 text-ink-2">
+              <span className="font-semibold text-ink">The idea: </span>
+              {idea}
+            </p>
+          ) : null}
+        </div>
+        <div
+          className="flex items-center justify-center gap-2"
+          aria-label={`Your best: ${stars} of 3 stars`}
+        >
+          {[1, 2, 3].map((n) => (
+            <span
+              key={n}
+              className={cn(
+                "grid size-12 place-items-center rounded-full",
+                n <= stars
+                  ? "bg-kenya-gold text-kenya-gold-foreground"
+                  : "bg-state-todo text-ink-2",
+              )}
+            >
+              <Icon icon={StarIcon} size={24} />
+            </span>
+          ))}
+        </div>
+        <dl className="m-0 grid grid-cols-3 gap-3 text-center">
+          <Stat label="Best" value={best === undefined ? "Done" : `${best}%`} />
+          <Stat label="Times done" value={String(times)} />
+          <Stat label="Last" value={last ?? "Done"} />
+        </dl>
+        <p className="lt-small m-0 text-center text-ink-2">
+          {full
+            ? "Full marks. Revise it any time to keep it fresh."
+            : record?.first !== undefined &&
+                best !== undefined &&
+                best > record.first
+              ? `From ${record.first}% the first time to ${best}% now. Can you reach 100?`
+              : "Redo it any time to beat your score. Your best is always kept."}
+        </p>
+        <div className="flex flex-col gap-3">
+          <Button
+            type="button"
+            size="lg"
+            variant="ink"
+            onClick={onRevise}
+            className="h-auto min-h-12 flex-col gap-0.5 py-2.5"
+          >
+            <span>Revise the lesson</span>
+            <span className="text-[12.5px] font-medium opacity-80">
+              Every step with its answer and why. Nothing scored.
+            </span>
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant="paper"
+            onClick={onRedo}
+            className="h-auto min-h-12 flex-col gap-0.5 py-2.5"
+          >
+            <span>{full ? "Do it again" : "Redo for a better score"}</span>
+            <span className="text-[12.5px] font-medium text-ink-2">
+              A fresh go. Your best stays.
+            </span>
+          </Button>
+          <Button asChild variant="quiet" className="self-center">
+            <Link to={exitTo}>Back to the course</Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Revising: the lesson's steps, all done, stepped through with Next. */
+function ReviseRun({
+  blocks,
+  Body,
+  chapterTitle,
+  title,
+  exitTo,
+  onDone,
+}: LessonPlayerProps & { onDone: () => void }) {
+  const sound = useTheoryStore((s) => s.sound);
+  const store = useTheoryStore.getState;
+  const runner = useBlockRunner({
+    blocks,
+    initialCursor: 0,
+    saved: undefined,
+    preview: false,
+    revise: true,
+    sound,
+    answeredBefore: () => true,
+    onAnswer: () => {},
+    onFinish: onDone,
+  });
+  return (
+    <PlayerFrame
+      runner={runner}
+      blocks={blocks}
+      eyebrow={`Revising: ${chapterTitle}`}
+      title={title}
+      exitTo={exitTo}
+      closeLabel="Stop revising"
+      sound={sound}
+      onSound={() => store().setSound(!sound)}
+    >
+      <Body
+        components={
+          LESSON_COMPONENTS as Record<string, React.ComponentType<never>>
+        }
+      />
+    </PlayerFrame>
+  );
 }
 
 type Finished = {
   stars: number;
   score: number;
   seconds: number;
+  /** The best score before this run (none: a first finish). */
+  bestBefore?: number;
   /** The best stars, kept, when this run earned fewer (else 0). */
   kept: number;
   streak: number | null;
@@ -150,7 +333,7 @@ function Player({
   React.useEffect(() => {
     if (preview || activeAttempt(store(), lessonId)) return;
     store().start(lessonId);
-    lessonStarted(lessonId);
+    lessonStarted(lessonId, store().play[lessonId]?.id);
     analytics.theoryLessonStarted({ lesson: lessonId, from: "lesson" });
   }, [preview, lessonId, store]);
   // A copy merged in from another phone waits until the lesson closes.
@@ -201,7 +384,14 @@ function Player({
       activeAttempt(store(), lessonId)?.blocks[id]?.hash === info.hash,
     onAnswer: (_id, info, result, state, seconds) => {
       store().saveBlock(lessonId, info, { ...result, hash: info.hash, state });
-      blockAnswered(lessonId, info, result, seconds, store().skills);
+      blockAnswered(
+        lessonId,
+        info,
+        result,
+        seconds,
+        store().skills,
+        store().play[lessonId]?.id,
+      );
     },
     onDraft: (id, state) => {
       if (!preview) store().saveDraft(lessonId, id, state);
@@ -210,11 +400,21 @@ function Player({
       feel("done", sound);
       const bestBefore = store().lessons[lessonId]?.stars ?? 0;
       const seconds = playedSeconds();
-      const result = preview
+      const result: {
+        stars: number;
+        score: number;
+        seconds: number;
+        attempt?: string;
+        bestBefore?: number;
+      } = preview
         ? { stars: 0, score: 0, seconds: 0 }
         : { ...store().finish(lessonId, blocks), seconds };
       if (!preview) {
-        lessonFinished(lessonId);
+        lessonFinished(lessonId, {
+          attempt: result.attempt,
+          score: result.score,
+          stars: result.stars,
+        });
         analytics.theoryLessonCompleted({
           lesson: lessonId,
           stars: result.stars,
@@ -268,7 +468,7 @@ function Player({
         exitTo={exitTo}
         onAgain={() => {
           store().restart(lessonId);
-          lessonStarted(lessonId);
+          lessonStarted(lessonId, store().play[lessonId]?.id);
           analytics.theoryLessonStarted({ lesson: lessonId, from: "again" });
           runner.reset();
           setFinished(null);
@@ -310,6 +510,7 @@ function LessonDone({
   stars,
   score,
   seconds,
+  bestBefore,
   kept,
   streak,
   frozen = 0,
@@ -325,6 +526,7 @@ function LessonDone({
   stars: number;
   score: number;
   seconds: number;
+  bestBefore?: number;
   kept: number;
   streak: number | null;
   frozen?: number;
@@ -409,10 +611,17 @@ function LessonDone({
             </div>
           }
         />
-        {kept > 0 ? (
+        {/* A redo: a new best is cheered; otherwise the best is kept, and
+            the way to beat it is offered. */}
+        {bestBefore !== undefined && score > bestBefore ? (
+          <p className="dr-pop m-0 -mt-2 rounded-full bg-success-soft px-3 py-1 text-[15px] font-semibold text-success-strong">
+            New best: {score}% (was {bestBefore}%)
+          </p>
+        ) : bestBefore !== undefined ? (
           <p className="m-0 -mt-2 text-[15px] text-ink-2">
-            Your best, {kept} {kept === 1 ? "star" : "stars"}, is kept on the
-            road.
+            Your best stays {bestBefore}%
+            {kept > 0 ? ` and ${kept} ${kept === 1 ? "star" : "stars"}` : ""}.
+            {bestBefore < 100 ? " Have another go to beat it." : ""}
           </p>
         ) : null}
         <dl className="m-0 grid w-full grid-cols-3 gap-3">
@@ -497,7 +706,7 @@ function LessonDone({
             onClick={onAgain}
             className="self-center"
           >
-            Play it again
+            {score < 100 ? "Redo for a better score" : "Play it again"}
           </Button>
         </div>
       </div>

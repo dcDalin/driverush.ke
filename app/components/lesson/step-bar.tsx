@@ -76,7 +76,8 @@ export function StepBar() {
         {step.viewing ? (
           <>
             <p className="m-0 text-[13.5px] font-semibold text-ink-2">
-              Looking back: step {step.index + 1} of {step.total}
+              {step.revise ? "Revising" : "Looking back"}: step {step.index + 1}{" "}
+              of {step.total}
             </p>
             <div className="flex items-center gap-3">
               {back}
@@ -88,7 +89,9 @@ export function StepBar() {
                 onClick={step.forward}
                 className="min-w-0 flex-1"
               >
-                Next
+                {step.revise && step.index + 1 >= step.total
+                  ? "Done revising"
+                  : "Next"}
                 <Icon icon={ArrowRightIcon} size={18} />
               </Button>
             </div>

@@ -119,6 +119,12 @@ export type RunnerOptions = {
   onDraft?: (id: string, state: unknown) => void;
   /** The last block's Continue (Finish). */
   onFinish: () => void;
+  /**
+   * Revising a finished lesson: every block done, answers and reasons
+   * shown, stepped through from the first with Next; the last Next is
+   * `onFinish`. Nothing is answered or saved.
+   */
+  revise?: boolean;
 };
 
 export function useBlockRunner({
@@ -132,10 +138,13 @@ export function useBlockRunner({
   onAnswer,
   onDraft,
   onFinish,
+  revise = false,
 }: RunnerOptions) {
-  const [cursor, setCursor] = React.useState(initialCursor);
+  const [cursor, setCursor] = React.useState(
+    revise ? blocks.length : initialCursor,
+  );
   // A finished step looked at again (Back), or null for the live one.
-  const [view, setView] = React.useState<number | null>(null);
+  const [view, setView] = React.useState<number | null>(revise ? 0 : null);
   const shownIndex = view ?? cursor;
   const paged = !preview;
   const [footer, setFooterState] = React.useState<{
@@ -253,6 +262,7 @@ export function useBlockRunner({
       saved,
       preview,
       test,
+      revise,
       sound,
       setFooter,
       complete,
@@ -264,6 +274,7 @@ export function useBlockRunner({
       saved,
       preview,
       test,
+      revise,
       sound,
       setFooter,
       complete,
@@ -301,8 +312,14 @@ export function useBlockRunner({
   }, [cursor]);
   /** On a step, towards the live one. */
   const forward = React.useCallback(() => {
+    if (revise) {
+      // Revising: on to the next block; past the last, done.
+      if ((view ?? 0) + 1 >= blocks.length) latest.current.onFinish();
+      else setView((v) => (v ?? 0) + 1);
+      return;
+    }
     setView((v) => (v === null || v + 1 >= cursor ? null : v + 1));
-  }, [cursor]);
+  }, [cursor, revise, view, blocks.length]);
 
   /** Back to the first block, nothing answered (play it again). */
   const reset = React.useCallback(() => {
@@ -459,6 +476,7 @@ export function useBlockRunner({
         index: shownIndex,
         total: blocks.length,
         viewing: view !== null,
+        revise,
         paged,
         back,
         forward,
@@ -474,6 +492,7 @@ export function useBlockRunner({
       openWhy,
       shownIndex,
       view,
+      revise,
       paged,
       back,
       forward,
