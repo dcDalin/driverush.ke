@@ -89,10 +89,18 @@ async function main() {
     ? structuredClone(POSTERS as Record<string, Record<string, string>>)
     : {};
   if (!only.length) {
-    for (const f of readdirSync(out)) rmSync(join(out, f));
+    // Its own files only: the block stills live in a folder beside them.
+    for (const f of readdirSync(out, { withFileTypes: true })) {
+      if (f.isFile()) rmSync(join(out, f.name));
+    }
   }
   const browser = await chromium.launch({
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    // The real GPU: the software renderer never gets the realistic scenes
+    // ready (on a Mac, Metal; elsewhere set SCENE_GL=swiftshader and wait).
+    args:
+      process.env.SCENE_GL === "swiftshader"
+        ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+        : ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"],
   });
   const videos = mkdtempSync(join(tmpdir(), "poster-films-"));
   try {

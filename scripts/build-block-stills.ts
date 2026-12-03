@@ -65,7 +65,12 @@ mkdirSync(out, { recursive: true });
 for (const f of readdirSync(out)) rmSync(join(out, f));
 const stills: Record<string, string> = {};
 const browser = await chromium.launch({
-  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  // The real GPU: the software renderer never gets the realistic scenes
+  // ready (on a Mac, Metal; elsewhere set SCENE_GL=swiftshader and wait).
+  args:
+    process.env.SCENE_GL === "swiftshader"
+      ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+      : ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"],
 });
 try {
   for (const path of pages) {
@@ -83,25 +88,27 @@ try {
     );
     let taken = 0;
     for (const key of keys) {
-      const frame = page.locator(`[data-still-key="${key}"]`).first();
-      await frame.scrollIntoViewIfNeeded();
-      const shown = await page
-        .waitForSelector(`[data-still-key="${key}"][data-still-ready]`, {
-          timeout: 120_000,
-        })
-        .then(() => true)
-        .catch(() => false);
-      if (!shown) {
-        console.warn(`${path}: ${key} did not come up`);
-        continue;
+      // A block can redraw while the page settles: find it afresh, and a
+      // scene that will not come up is reported, never the end of the run.
+      try {
+        const frame = page.locator(`[data-still-key="${key}"]`).first();
+        await frame.scrollIntoViewIfNeeded({ timeout: 30_000 });
+        await page.waitForSelector(
+          `[data-still-key="${key}"][data-still-ready]`,
+          { timeout: 120_000 },
+        );
+        await page.waitForTimeout(600);
+        const webp = toWebp(await frame.screenshot({ type: "png" }));
+        const hash = createHash("sha256").update(webp).digest("hex");
+        const file = `${hash.slice(0, 12)}.webp`;
+        writeFileSync(join(out, file), webp);
+        stills[key] = `/assets/lesson/posters/blocks/${file}`;
+        taken += 1;
+      } catch (error) {
+        console.warn(
+          `${path}: ${key} did not come up (${String(error).split("\n")[0]})`,
+        );
       }
-      await page.waitForTimeout(600);
-      const webp = toWebp(await frame.screenshot({ type: "png" }));
-      const hash = createHash("sha256").update(webp).digest("hex");
-      const file = `${hash.slice(0, 12)}.webp`;
-      writeFileSync(join(out, file), webp);
-      stills[key] = `/assets/lesson/posters/blocks/${file}`;
-      taken += 1;
     }
     console.log(`${path}: ${taken} of ${keys.length} stills`);
     await page.close();
