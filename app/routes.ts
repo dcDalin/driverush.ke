@@ -307,5 +307,6 @@ export default [
     route("iso-shot", "routes/tools/iso-shot.tsx"),
     // And a theory scene in 3D, alone, to check and to photograph.
     route("world", "routes/tools/world.tsx"),
+    route("world-assets", "routes/tools/world-assets.tsx"),
   ]),
 ] satisfies RouteConfig;

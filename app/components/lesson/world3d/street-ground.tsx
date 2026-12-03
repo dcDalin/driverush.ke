@@ -16,6 +16,7 @@ import * as THREE from "three";
 
 import { STREET, type StreetLayout } from "~/lib/lesson/street/street";
 
+import { Tree } from "./models";
 import { Acacias, PowerLine } from "./roadside";
 import { toMetres } from "./sample";
 import { type TextureName, TEXTURES } from "./world-assets.gen";
@@ -238,6 +239,26 @@ export function StreetGround({ layout }: { layout: StreetLayout }) {
         count={8}
         seed={2}
       />
+      {/* Scrub on the verges, a cypress hedge behind the far side. */}
+      {[-8, 14, 33, 52].map((x, i) => (
+        <Tree
+          key={`scrub-${x}`}
+          name={i % 2 ? "scrub" : "bush"}
+          x={x}
+          z={nearEdge + 3.2 + (i % 3) * 0.6}
+          turn={i * 1.7}
+          tier="low"
+        />
+      ))}
+      {[-20, -12, 60, 68].map((x) => (
+        <Tree
+          key={`hedge-${x}`}
+          name="hedge-cypress"
+          x={x}
+          z={farEdge - 3.6}
+          tier="low"
+        />
+      ))}
       {/* Grass to the horizon. */}
       <Flat x0={X0 - 80} x1={X1 + 80} z0={-130} z1={130} y={-0.02}>
         <meshStandardMaterial

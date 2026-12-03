@@ -27,6 +27,7 @@ import { type ActorKind, METRE, restHeight } from "~/lib/lesson/sim/drive";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
 import { PEOPLE, type PersonName, type VehicleName, VEHICLES } from "./catalog";
+import { useBodaBike } from "./models";
 import { emptyPose, poseAt } from "./sample";
 
 export type Clock = { now: () => number };
@@ -285,6 +286,8 @@ export function Boda({
   tier: BoardTier;
 }) {
   const gltf = useGltf(PEOPLE.man.src);
+  // The real motorbike (Pulsar 135, CC BY) when built; else one made here.
+  const bike = useBodaBike(tier);
   const made = React.useMemo(() => {
     const group = new THREE.Group();
     const body = new THREE.Group();
@@ -318,8 +321,10 @@ export function Boda({
       );
       hub.rotation.z = Math.PI / 2;
       wheel.add(hub);
-      body.add(wheel);
-      wheels.push(wheel);
+      if (!bike) {
+        body.add(wheel);
+        wheels.push(wheel);
+      }
     }
     const tank = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.62), red);
     tank.position.set(0, 0.72, -0.18);
@@ -349,7 +354,12 @@ export function Boda({
     });
     const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.04), lamp);
     tail.position.set(0, 0.78, 1.0);
-    body.add(tank, seat, engine, fork, bars, tail);
+    if (bike) {
+      // The model's own wheels and lamps; the made-up parts stay out.
+      body.add(bike.clone(true));
+    } else {
+      body.add(tank, seat, engine, fork, bars, tail);
+    }
     const rider = cloneSkinned(gltf.scene);
     const idle = gltf.animations.find((a) => a.name === PEOPLE.man.clips.idle);
     if (idle) {
@@ -372,7 +382,7 @@ export function Boda({
     castShadows(group, tier === "high");
     if (tier === "low") group.add(blobShadow(2, 0.7));
     return { group, body, wheels, lamp };
-  }, [gltf, tier]);
+  }, [gltf, tier, bike]);
   const scratch = React.useRef(emptyPose());
   const metre = React.useContext(SceneMetre);
   const last = React.useRef<{ x: number; z: number } | null>(null);

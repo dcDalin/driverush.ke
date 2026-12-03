@@ -22,9 +22,10 @@ import {
   PROPS,
 } from "./catalog";
 import { Building, StreetLight } from "./dukas";
-import { AcaciaTree } from "./roadside";
+import { Tree, type TreeName, Zebu } from "./models";
 import { Prop } from "./props";
 import { emptyPose, poseAt } from "./sample";
+import { MODEL_FILES } from "./world-assets.gen";
 
 export type CastMember = {
   id: string;
@@ -92,8 +93,24 @@ export function CastView({
     );
   }
   if ("ball" in look) return <Ball track={track} clock={clock} />;
-  return <Cow track={track} clock={clock} />;
+  return MODEL_FILES.zebu ? (
+    <Zebu track={track} clock={clock} />
+  ) : (
+    <Cow track={track} clock={clock} />
+  );
 }
+
+/** A scene's tree, as the free models draw it: Kenyan roadside kinds. */
+const TREE_OF: Partial<Record<string, TreeName>> = {
+  "tree-large": "acacia",
+  "tree-round": "fruit-tree",
+  "tree-oak": "fruit-tree",
+  "tree-small": "locust",
+  "tree-palm": "locust",
+  bush: "bush",
+  // A field's edge in Kenya is a cypress hedge more often than a fence.
+  fence: "hedge-cypress",
+};
 
 const STANDING: Partial<Record<StandingThing["name"], PersonName>> = {
   "man-stand": "man",
@@ -148,14 +165,20 @@ export function StandingView({
       />
     );
   }
-  if (thing.name.startsWith("tree-")) {
-    const spec = PROPS[thing.name as PropName];
+  if (
+    thing.name.startsWith("tree-") ||
+    thing.name === "bush" ||
+    thing.name === "fence"
+  ) {
+    const kind = TREE_OF[thing.name] ?? "locust";
     return (
-      <AcaciaTree
+      <Tree
+        name={kind}
         x={x}
         z={z}
-        seed={Math.round(thing.x * 13 + thing.y)}
-        height={Math.min(7, spec?.height ?? 6)}
+        y={ground(x, z)}
+        turn={(Math.round(thing.x * 13 + thing.y) % 628) / 100}
+        tier={tier}
       />
     );
   }

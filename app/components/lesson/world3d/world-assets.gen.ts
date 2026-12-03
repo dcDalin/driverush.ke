@@ -57,37 +57,37 @@ export type TextureName = keyof typeof TEXTURES;
 
 export const PEOPLE_FILES = {
   man: {
-    src: "/assets/lesson/world/person-man.e544447940.glb",
+    src: "/assets/lesson/world/person-man.67239d44a6.glb",
     height: 1.76,
-    clips: ["walk", "idle", "run"],
+    clips: ["walk", "idle"],
     credit: "Microsoft Rocketbox, Male_Adult_04 (MIT)",
   },
   "man-2": {
-    src: "/assets/lesson/world/person-man-2.f4e11744cb.glb",
+    src: "/assets/lesson/world/person-man-2.a53c2af7d0.glb",
     height: 1.74,
-    clips: ["walk", "idle", "run"],
+    clips: ["walk", "idle"],
     credit: "Microsoft Rocketbox, Male_Adult_12 (MIT)",
   },
   "man-3": {
-    src: "/assets/lesson/world/person-man-3.479d908cc5.glb",
+    src: "/assets/lesson/world/person-man-3.5d9a4775a9.glb",
     height: 1.72,
-    clips: ["walk", "idle", "run"],
+    clips: ["walk", "idle"],
     credit: "Microsoft Rocketbox, Male_Adult_18 (MIT)",
   },
   woman: {
-    src: "/assets/lesson/world/person-woman.fc5f7434bb.glb",
+    src: "/assets/lesson/world/person-woman.a223e53ccb.glb",
     height: 1.64,
     clips: ["walk", "idle"],
     credit: "Microsoft Rocketbox, Female_Party_02 (MIT)",
   },
   "woman-2": {
-    src: "/assets/lesson/world/person-woman-2.2597b34de5.glb",
+    src: "/assets/lesson/world/person-woman-2.560efda09e.glb",
     height: 1.66,
     clips: ["walk", "idle"],
     credit: "Microsoft Rocketbox, Female_Adult_11 (MIT)",
   },
   child: {
-    src: "/assets/lesson/world/person-child.9e8869d82e.glb",
+    src: "/assets/lesson/world/person-child.a98122d330.glb",
     height: 1.3,
     clips: ["walk", "idle", "run"],
     credit: "Microsoft Rocketbox, Male_Child_02 (MIT)",
@@ -96,7 +96,7 @@ export const PEOPLE_FILES = {
 
 export const ANIMAL_FILES = {
   goat: {
-    src: "/assets/lesson/world/animal-goat.d2ec65bcb9.glb",
+    src: "/assets/lesson/world/animal-goat.5698dcf205.glb",
     length: 1.3,
     credit: "Microsoft Rocketbox, Goat_Brown_01 (MIT)",
   },
@@ -106,12 +106,12 @@ export const ANIMAL_FILES = {
     credit: "Microsoft Rocketbox, Donkey_Grey_01 (MIT)",
   },
   chicken: {
-    src: "/assets/lesson/world/animal-chicken.b131c56eaf.glb",
+    src: "/assets/lesson/world/animal-chicken.1208301f02.glb",
     length: 0.45,
     credit: "Microsoft Rocketbox, Bird_Chicken_Brown_01 (MIT)",
   },
   cow: {
-    src: "/assets/lesson/world/animal-cow.c0e6e05303.glb",
+    src: "/assets/lesson/world/animal-cow.932b451a82.glb",
     length: 2.4,
     credit: "Microsoft Rocketbox, Cow_Brown_01 (MIT)",
   },
@@ -150,10 +150,63 @@ export const SKY_FILES = {
   },
 } as const;
 
+/** Trees and shrubs for every scene, one shared file (`name` is a node). */
+export const VEGETATION: {
+  src: string;
+  trees: Readonly<Record<string, { height: number }>>;
+  credit: string;
+} | null = {
+  src: "/assets/lesson/world/vegetation.8c9f0b2f15.glb",
+  trees: {
+    "hedge-cypress": {
+      height: 2.2,
+    },
+    pine: {
+      height: 13,
+    },
+    locust: {
+      height: 8,
+    },
+    "fruit-tree": {
+      height: 6,
+    },
+    bush: {
+      height: 1.6,
+    },
+    scrub: {
+      height: 1.2,
+    },
+  },
+  credit:
+    "Gravel Rally tree pack (27 trees, 3 seasons) by deni_spa (CC BY 4.0), changed",
+};
+
 /** Sketchfab picks the owner has downloaded (empty until they are in). */
 export const MODEL_FILES: Readonly<
   Record<
     string,
     { src: string; height?: number; length?: number; credit: string }
   >
-> = {};
+> = {
+  boda: {
+    src: "/assets/lesson/world/model-boda.bd6cdc70d6.glb",
+    length: 2,
+    credit: "Pulsar 135 LS by EmanuelRestrepoVelez (CC BY 4.0), changed",
+  },
+  zebu: {
+    src: "/assets/lesson/world/model-zebu.73723307f6.glb",
+    length: 2.3,
+    credit: "Zebu Bull by MilySonaManohar (CC BY 4.0), changed",
+  },
+  acacia: {
+    src: "/assets/lesson/world/model-acacia.ce6389549e.glb",
+    height: 7,
+    credit: "Acacia tree by evolveduk (CC BY 4.0), changed",
+  },
+  barrier: {
+    src: "/assets/lesson/world/model-barrier.caa341873f.glb",
+    length: 2,
+    credit:
+      "concrete road barrier photoscanned by widthRider (CC BY 4.0), changed",
+  },
+};

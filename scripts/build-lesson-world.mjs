@@ -26,23 +26,32 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { NodeIO } from "@gltf-transform/core";
 import {
+  ALL_EXTENSIONS,
   EXTMeshoptCompression,
   EXTTextureWebP,
   KHRMeshQuantization,
 } from "@gltf-transform/extensions";
 import {
   dedup,
+  flatten,
+  join as joinMeshes,
   meshopt,
+  metalRough,
   prune,
   quantize,
   resample,
   simplify,
   weld,
 } from "@gltf-transform/functions";
-import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
+import {
+  MeshoptDecoder,
+  MeshoptEncoder,
+  MeshoptSimplifier,
+} from "meshoptimizer";
 
 const root = join(import.meta.dirname, "..");
 const src =
@@ -173,14 +182,28 @@ if (!existsSync(src)) {
   process.exit(1);
 }
 mkdirSync(out, { recursive: true });
+
+// A section whose sources are not on this machine keeps what was built
+// before (its files and its entries): only what can be rebuilt is.
+const previous = existsSync(gen) ? await import(pathToFileURL(gen).href) : {};
+const have = {
+  tex: Object.values(TEXTURES).every((t) => existsSync(join(src, t.dir))),
+  person: existsSync(join(src, "world/rocketbox")),
+  animal: existsSync(join(src, "world/rocketbox")),
+  prop: existsSync(join(src, "world/polyhaven/models")),
+  sky: existsSync(join(src, "world/polyhaven/hdri")),
+};
 for (const file of readdirSync(out)) {
-  if (/^(tex|person|animal|prop|sky|model)-/.test(file))
-    rmSync(join(out, file));
+  const kind = /^(tex|person|animal|prop|sky)-/.exec(file)?.[1];
+  if (kind && have[kind]) rmSync(join(out, file));
+}
+for (const [kind, ok] of Object.entries(have)) {
+  if (!ok) console.log(`${kind}: no sources here, kept as built`);
 }
 
-const textures = {};
+const textures = have.tex ? {} : { ...previous.TEXTURES };
 let bytes = 0;
-for (const [name, t] of Object.entries(TEXTURES)) {
+for (const [name, t] of have.tex ? Object.entries(TEXTURES) : []) {
   const colour = webp(join(src, t.dir, t.colour), t.size, 80);
   bytes += colour.length;
   const entry = {
@@ -230,13 +253,18 @@ const ANIMALS = {
 
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
+await MeshoptDecoder.ready;
 const io = new NodeIO()
   .registerExtensions([
+    ...ALL_EXTENSIONS,
     EXTMeshoptCompression,
     KHRMeshQuantization,
     EXTTextureWebP,
   ])
-  .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+  .registerDependencies({
+    "meshopt.encoder": MeshoptEncoder,
+    "meshopt.decoder": MeshoptDecoder,
+  });
 
 function convert(fbx) {
   const scratch = mkdtempSync(join(tmpdir(), "lesson-fbx-"));
@@ -334,6 +362,46 @@ async function addClip(doc, fbx, name) {
   }
 }
 
+/**
+ * Vertex colours as RGB only: some packs keep wind weights in the alpha
+ * (0 for most leaves), which three.js takes as transparency, cutting every
+ * leaf away.
+ */
+function rgbColours(doc) {
+  const root = doc.getRoot();
+  for (const mesh of root.listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const colour = prim.getAttribute("COLOR_0");
+      if (!colour || colour.getType() !== "VEC4") continue;
+      const rgb = new Float32Array(colour.getCount() * 3);
+      const el = [];
+      for (let i = 0; i < colour.getCount(); i += 1) {
+        colour.getElement(i, el);
+        rgb.set([el[0], el[1], el[2]], i * 3);
+      }
+      prim.setAttribute(
+        "COLOR_0",
+        doc
+          .createAccessor()
+          .setType("VEC3")
+          .setArray(rgb)
+          .setBuffer(root.listBuffers()[0]),
+      );
+    }
+  }
+}
+
+/** A clip gone, with every key it held (prune leaves them behind). */
+function dropClip(clip) {
+  for (const sampler of clip.listSamplers()) {
+    sampler.getInput()?.dispose();
+    sampler.getOutput()?.dispose();
+    sampler.dispose();
+  }
+  for (const channel of clip.listChannels()) channel.dispose();
+  clip.dispose();
+}
+
 async function pack(doc) {
   for (const a of doc.getRoot().listAnimations()) {
     if (!a.getName() || a.getName().startsWith("Take")) a.dispose();
@@ -346,11 +414,15 @@ async function pack(doc) {
     prune(),
     meshopt({ encoder: MeshoptEncoder, level: "high" }),
   );
+  // Anything orphaned along the way (dropped clips' keys) is not written.
+  for (const a of doc.getRoot().listAccessors()) {
+    if (a.listParents().every((p) => p.propertyType === "Root")) a.dispose();
+  }
   return Buffer.from(await io.writeBinary(doc));
 }
 
-const people = {};
-const animals = {};
+const people = have.person ? {} : { ...previous.PEOPLE_FILES };
+const animals = have.animal ? {} : { ...previous.ANIMAL_FILES };
 if (existsSync(rocketbox)) {
   for (const [name, p] of Object.entries(PEOPLE)) {
     const dir = join(rocketbox, "avatars", p.avatar);
@@ -412,7 +484,7 @@ const PROPS = {
   },
 };
 
-const props = {};
+const props = have.prop ? {} : { ...previous.PROP_FILES };
 const ph = join(src, "world/polyhaven/models");
 if (existsSync(ph)) {
   for (const [name, p] of Object.entries(PROPS)) {
@@ -451,20 +523,29 @@ if (existsSync(ph)) {
 const SKETCHFAB = {
   boda: {
     dir: "pulsar-135",
-    keep: 0.35,
+    keep: 0.25,
+    error: 0.01,
     length: 2.0,
     strip: /decal|logo|bajaj|pulsar|plate/i,
     credit: "Pulsar 135 LS by EmanuelRestrepoVelez (CC BY 4.0), changed",
   },
   bus: {
     dir: "kenyan-bus-nganya",
-    keep: 0.6,
+    // Out until the owner decides: 242k triangles that will not simplify,
+    // and part names that look like a game rip (docs/asset-rights.md).
+    skip: true,
+    keep: 0.03,
+    join: true,
+    error: 0.25,
     length: 8.5,
     strip: /logo|plate/i,
-    credit: "Kenyan Bus/nganya by oluocharnold2005 (CC BY 4.0), changed",
+    credit: "Isuzu NQR Kenyan nganya by samydepapelo3 (CC BY 4.0), changed",
   },
   tuktuk: {
     dir: "auto-rickshaw",
+    // Out: the scan takes its ground and a wall with it.
+    skip: true,
+    texture: 512,
     keep: 0.15,
     length: 2.6,
     strip: /plate/i,
@@ -472,7 +553,14 @@ const SKETCHFAB = {
   },
   zebu: {
     dir: "zebu-bull",
-    keep: 0.4,
+    keep: 0.3,
+    error: 0.01,
+    texture: 256,
+    // One clip, the walk (1.1 s); the other three are 750 KB of grazing.
+    clips: { walk: /Base Layer\.003$/ },
+    // Eyes are a few pixels at our distance; horns need far fewer triangles.
+    dropMeshes: /Eyes/,
+    rotationOnly: true,
     length: 2.3,
     strip: null,
     credit: "Zebu Bull by MilySonaManohar (CC BY 4.0), changed",
@@ -480,12 +568,16 @@ const SKETCHFAB = {
   acacia: {
     dir: "acacia-tree",
     keep: 0.5,
+    texture: 256,
     height: 7,
     strip: null,
     credit: "Acacia tree by evolveduk (CC BY 4.0), changed",
   },
   tree: {
     dir: "realistic-tree",
+    // Too heavy for what it adds: the tree pack's trees are a fifth of it.
+    skip: true,
+    texture: 256,
     keep: 0.4,
     height: 8,
     strip: null,
@@ -501,11 +593,20 @@ const SKETCHFAB = {
   },
 };
 
-const models = {};
+const models = { ...previous.MODEL_FILES };
 const sketchfab = join(src, "world/sketchfab");
 for (const [name, m] of Object.entries(SKETCHFAB)) {
   const dir = join(sketchfab, m.dir);
+  if (m.skip) {
+    const old = models[name]?.src;
+    if (old) rmSync(join(out, basename(old)), { force: true });
+    delete models[name];
+    continue;
+  }
   if (!existsSync(dir)) continue;
+  // Rebuilt from its download: the old file goes.
+  const old = models[name]?.src;
+  if (old) rmSync(join(out, basename(old)), { force: true });
   const found = readdirSync(dir, { recursive: true }).find((f) =>
     /\.(glb|gltf)$/i.test(String(f)),
   );
@@ -528,22 +629,82 @@ for (const [name, m] of Object.entries(SKETCHFAB)) {
       }
     }
   }
+  // Only the clips a scene plays, renamed; the rest dropped.
+  if (m.clips) {
+    const kept = new Set();
+    for (const [clip, pattern] of Object.entries(m.clips)) {
+      const a = root.listAnimations().find((x) => pattern.test(x.getName()));
+      if (a) {
+        a.setName(clip);
+        kept.add(a);
+      }
+    }
+    for (const a of root.listAnimations()) if (!kept.has(a)) dropClip(a);
+  } else {
+    for (const a of root.listAnimations()) dropClip(a);
+  }
+  if (m.dropMeshes) {
+    for (const node of root.listNodes()) {
+      const mesh = node.getMesh();
+      if (mesh && m.dropMeshes.test(mesh.getName())) node.setMesh(null);
+    }
+  }
+  // A walk needs the bones' turns; their moves and stretches only for the root.
+  if (m.rotationOnly) {
+    for (const a of root.listAnimations()) {
+      for (const ch of a.listChannels()) {
+        if (
+          ch.getTargetPath() !== "rotation" &&
+          !/root|hips|pelvis/i.test(ch.getTargetNode()?.getName() ?? "")
+        ) {
+          const sampler = ch.getSampler();
+          ch.dispose();
+          sampler?.getInput()?.dispose();
+          sampler?.getOutput()?.dispose();
+          sampler?.dispose();
+        }
+      }
+    }
+  }
+  rgbColours(doc);
+  // three.js shades a normal map without stored tangents.
+  for (const mesh of root.listMeshes()) {
+    for (const prim of mesh.listPrimitives())
+      prim.setAttribute("TANGENT", null);
+  }
   const base = join(dir, String(found), "..");
   for (const texture of root.listTextures()) {
     const uri = texture.getURI();
     const onDisk = uri ? join(base, decodeURIComponent(uri)) : null;
-    const normal = /nor/i.test(texture.getName() + uri);
+    const normal = /nor/i.test(texture.getName() + (uri ?? ""));
+    const size = normal ? 256 : (m.texture ?? 512);
     if (onDisk && existsSync(onDisk)) {
-      texture
-        .setImage(webpOf(onDisk, normal ? 512 : 1024, 80))
-        .setMimeType("image/webp")
-        .setURI("");
+      texture.setImage(webpOf(onDisk, size, 80)).setMimeType("image/webp");
+    } else if (texture.getImage()) {
+      // Packed inside the GLB: out to a file, shrunk, back in as WebP.
+      const scratch = mkdtempSync(join(tmpdir(), "lesson-tex-"));
+      try {
+        const ext = texture.getMimeType() === "image/png" ? "png" : "jpg";
+        const file = join(scratch, `in.${ext}`);
+        writeFileSync(file, texture.getImage());
+        texture.setImage(webpOf(file, size, 80)).setMimeType("image/webp");
+      } finally {
+        rmSync(scratch, { recursive: true, force: true });
+      }
     }
+    texture.setURI("");
   }
   await doc.transform(
+    metalRough(),
     dedup(),
+    // A model of many small parts is merged, so it can be simplified whole.
+    ...(m.join ? [flatten(), joinMeshes()] : []),
     weld(),
-    simplify({ simplifier: MeshoptSimplifier, ratio: m.keep, error: 0.002 }),
+    simplify({
+      simplifier: MeshoptSimplifier,
+      ratio: m.keep,
+      error: m.error ?? (m.join ? 0.02 : 0.002),
+    }),
   );
   const glb = await pack(doc);
   bytes += glb.length;
@@ -555,6 +716,155 @@ for (const [name, m] of Object.entries(SKETCHFAB)) {
   console.log(`sketchfab ${name}: ${(glb.length / 1024).toFixed(0)} KB`);
 }
 
+// ---- vegetation: one shared file of trees and shrubs (CC BY 4.0) -----------------
+
+/**
+ * The trees from deni_spa's "Gravel Rally tree pack" that pass on a Kenyan
+ * roadside (summer leaves): a cypress hedge, cypresses and plantation pines
+ * as in the highlands, a feathery locust for a roadside shade tree, a fruit
+ * tree for a mango, and scrub for the verges. One file, one set of textures
+ * shared by all, so every scene's greenery is a single small download.
+ */
+const TREES = {
+  "hedge-cypress": { node: "Hedge cypress (summer)", height: 2.2 },
+  pine: { node: "Plantation pine (summer)", height: 13 },
+  locust: { node: "Locust (summer)", height: 8 },
+  "fruit-tree": { node: "Fruit tree (summer)", height: 6 },
+  bush: { node: "Bush (summer)", height: 1.6 },
+  scrub: { node: "Scrub (summer)", height: 1.2 },
+};
+const treePack = join(src, "world/sketchfab/tree-pack");
+let vegetation = previous.VEGETATION ?? null;
+if (existsSync(join(treePack, "scene.gltf"))) {
+  if (vegetation) rmSync(join(out, basename(vegetation.src)), { force: true });
+  const doc = await io.read(join(treePack, "scene.gltf"));
+  const root = doc.getRoot();
+  const wanted = new Map(
+    Object.entries(TREES).map(([name, t]) => [t.node, name]),
+  );
+  const keep = new Set();
+  for (const node of root.listNodes()) {
+    const base = node.getName().replace(/_\d+$/, "");
+    const name = wanted.get(base);
+    if (!name) continue;
+    // Each tree stands at the origin under its own name.
+    node.setName(name).setTranslation([0, 0, 0]);
+    keep.add(node);
+  }
+  // Everything that is not a kept tree, or inside one, goes.
+  const inside = (n) => {
+    for (let p = n; p; p = p.getParentNode?.()) if (keep.has(p)) return true;
+    return false;
+  };
+  const scene = root.listScenes()[0];
+  for (const n of root.listNodes()) {
+    if (!inside(n) && !keep.has(n)) n.setMesh(null);
+  }
+  for (const k of keep) scene.addChild(k);
+  for (const tex of root.listTextures()) {
+    const uri = tex.getURI();
+    const file = uri ? join(treePack, decodeURIComponent(uri)) : null;
+    if (!file || !existsSync(file)) continue;
+    const leaves = /leaves|needles/i.test(uri);
+    const normal = /normal/i.test(uri);
+    tex
+      .setImage(webpOf(file, normal ? 128 : leaves ? 256 : 128, 80, leaves))
+      .setMimeType("image/webp")
+      .setURI("");
+  }
+  // Bark seen from the road does not need a normal map.
+  for (const mat of root.listMaterials()) {
+    if (/bark/i.test(mat.getName())) mat.setNormalTexture(null);
+  }
+  rgbColours(doc);
+  // Not simplified: leaves are cards (two triangles each), which a
+  // simplifier collapses to nothing; the trees are light already.
+  await doc.transform(dedup());
+  for (const a of root.listAnimations()) dropClip(a);
+  const glb = await pack(doc);
+  bytes += glb.length;
+  vegetation = {
+    src: write("vegetation", "glb", glb),
+    trees: Object.fromEntries(
+      Object.entries(TREES).map(([name, t]) => [name, { height: t.height }]),
+    ),
+    credit:
+      "Gravel Rally tree pack (27 trees, 3 seasons) by deni_spa (CC BY 4.0), changed",
+  };
+  console.log(`vegetation: ${(glb.length / 1024).toFixed(0)} KB`);
+}
+
+// ---- slimming what was built before, when its sources are gone ------------------
+
+/** A built GLB with its textures shrunk (WebP in, WebP out). */
+async function slim(src, colour, normal, dropClips = []) {
+  const file = join(out, basename(src));
+  if (!existsSync(file)) return src;
+  const before = readFileSync(file).length;
+  const doc = await io.read(file);
+  for (const a of doc.getRoot().listAnimations()) {
+    if (dropClips.includes(a.getName())) a.dispose();
+  }
+  if (dropClips.length) await doc.transform(prune());
+  const normals = new Set(
+    doc
+      .getRoot()
+      .listMaterials()
+      .map((m) => m.getNormalTexture())
+      .filter(Boolean),
+  );
+  for (const tex of doc.getRoot().listTextures()) {
+    const image = tex.getImage();
+    if (!image) continue;
+    const scratch = mkdtempSync(join(tmpdir(), "lesson-slim-"));
+    try {
+      const mime = tex.getMimeType();
+      const png = join(scratch, "in.png");
+      if (mime === "image/webp") {
+        const webpIn = join(scratch, "in.webp");
+        writeFileSync(webpIn, image);
+        execFileSync("dwebp", [webpIn, "-o", png], { stdio: "ignore" });
+      } else {
+        writeFileSync(
+          join(scratch, mime === "image/png" ? "in.png" : "in.jpg"),
+          image,
+        );
+        if (mime !== "image/png") {
+          execFileSync(
+            "sips",
+            ["-s", "format", "png", join(scratch, "in.jpg"), "--out", png],
+            { stdio: "ignore" },
+          );
+        }
+      }
+      const alpha = /opacity/i.test(tex.getName());
+      tex
+        .setImage(webpOf(png, normals.has(tex) ? normal : colour, 78, alpha))
+        .setMimeType("image/webp");
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }
+  const glb = Buffer.from(await io.writeBinary(doc));
+  if (glb.length >= before) return src;
+  rmSync(file);
+  const name = basename(src).replace(/\.[0-9a-f]{10}\.glb$/, "");
+  return write(name, "glb", glb);
+}
+
+if (!have.person) {
+  // Only a child runs in the scenes: the grown-ups' run clip goes.
+  for (const [name, p] of Object.entries(people)) {
+    const drop = name === "child" ? [] : ["run"];
+    // A person is about fifty pixels tall on a phone.
+    p.src = await slim(p.src, 384, 128, drop);
+    if (drop.length) p.clips = p.clips.filter((c) => !drop.includes(c));
+  }
+}
+if (!have.animal) {
+  for (const a of Object.values(animals)) a.src = await slim(a.src, 256, 128);
+}
+
 // ---- skies: Poly Haven HDRIs (CC0) --------------------------------------------
 
 const SKIES = {
@@ -562,7 +872,7 @@ const SKIES = {
   dusk: "sunset_jhbcentral",
   night: "preller_drive",
 };
-const skies = {};
+const skies = have.sky ? {} : { ...previous.SKY_FILES };
 const hdri = join(src, "world/polyhaven/hdri");
 if (existsSync(hdri)) {
   for (const [light, id] of Object.entries(SKIES)) {
@@ -593,6 +903,13 @@ export const PROP_FILES = ${JSON.stringify(props, null, 2)} as const;
 
 export const SKY_FILES = ${JSON.stringify(skies, null, 2)} as const;
 
+/** Trees and shrubs for every scene, one shared file (\`name\` is a node). */
+export const VEGETATION: {
+  src: string;
+  trees: Readonly<Record<string, { height: number }>>;
+  credit: string;
+} | null = ${JSON.stringify(vegetation, null, 2)};
+
 /** Sketchfab picks the owner has downloaded (empty until they are in). */
 export const MODEL_FILES: Readonly<
   Record<string, { src: string; height?: number; length?: number; credit: string }>
@@ -600,3 +917,43 @@ export const MODEL_FILES: Readonly<
 `,
 );
 console.log(`Textures: ${(bytes / 1024).toFixed(0)} KB`);
+
+// ---- nothing left behind: a built file no list names goes -----------------------
+
+const listed = readFileSync(gen, "utf8");
+for (const file of readdirSync(out)) {
+  if (
+    /^(tex|person|animal|prop|model|vegetation|sky)-?/.test(file) &&
+    !listed.includes(file)
+  ) {
+    rmSync(join(out, file));
+  }
+}
+
+// ---- the budget: what a normal phone on mobile data can carry ------------------
+
+/** Most each file may weigh (KB), by kind. The build fails past it. */
+const BUDGET_KB = {
+  tex: 120,
+  person: 320,
+  animal: 120,
+  prop: 200,
+  model: 320,
+  vegetation: 600,
+  sky: 1900,
+};
+let over = 0;
+for (const file of readdirSync(out)) {
+  const kind = /^(tex|person|animal|prop|model|vegetation|sky)-?/.exec(
+    file,
+  )?.[1];
+  if (!kind) continue;
+  const kb = readFileSync(join(out, file)).length / 1024;
+  if (kb > BUDGET_KB[kind]) {
+    over += 1;
+    console.error(
+      `over budget: ${file} ${kb.toFixed(0)} KB > ${BUDGET_KB[kind]} KB`,
+    );
+  }
+}
+if (over) process.exit(1);
