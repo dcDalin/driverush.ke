@@ -1,6 +1,6 @@
 /**
- * A crossroads whose traffic lights are not working, on the scenes' stage
- * (`iso-stage.tsx`; lesson 1.3), a custom block. The handbook's rule (p. 42): stop at the
+ * A crossroads whose traffic lights are not working, in 3D on the scenes'
+ * stage (`world3d/scene-stage.tsx`; lesson 1.3), a custom block. The handbook's rule (p. 42): stop at the
  * intersection, and proceed when you know other turning and approaching
  * vehicles, bicycles or pedestrians have stopped.
  *
@@ -16,9 +16,10 @@ import "./scenes.css";
 
 import * as React from "react";
 
-import { SignalHeadArt } from "~/components/brand/traffic-loader";
 import { Slider } from "~/components/ui/slider";
+import type { BoardTier } from "~/lib/board/quality";
 import {
+  type Actor as LoopActor,
   ACTORS,
   goodMoment,
   JUNCTION,
@@ -30,41 +31,36 @@ import {
 import {
   chooseRun,
   goLoop,
+  goLoopPoses,
+  type LoopId,
   seenMoving,
   yourMove,
 } from "~/lib/lesson/dead-lights-physics";
-import { round } from "~/lib/lesson/iso";
 import { judgedAt } from "~/lib/lesson/reaction";
 import { trueFalseScore } from "~/lib/lesson/score";
+import { METRE } from "~/lib/lesson/sim/drive";
 import { cn } from "~/lib/utils";
 
 import { Prompt, promptOf } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { whyWith } from "../why";
+import { type Clock, Vehicle } from "../world3d/actors";
+import { Redraw, RedrawOn } from "../world3d/block-clock";
+import type { Shot } from "../world3d/camera";
+import type { CastMember, StandingThing } from "../world3d/cast";
+import { StreetLight } from "../world3d/dukas";
 import {
-  Block,
-  Boda,
-  IsoStage,
-  type IsoVehicle,
-  picturesOf,
-  StageClip,
-  Stand,
-  Thing,
-  useCamera,
-  Vehicle,
-} from "./iso-stage";
+  FlatGround,
+  type GroundSpec,
+  slabHeightAt,
+} from "../world3d/flat-ground";
+import { type LaneLine, LaneLines } from "../world3d/lane-lines";
+import { SceneStage } from "../world3d/scene-stage";
+import { SignalPost } from "../world3d/signal-head";
+import { useSceneClock } from "../world3d/use-scene-clock";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
-import {
-  GRASS,
-  KERB,
-  PAVEMENT,
-  SceneFlag,
-  TAR,
-  WHITE,
-  YELLOW,
-} from "./street-art";
-import { headingsOf, type Track, useTracks } from "./use-tracks";
+import { SceneFlag } from "./street-art";
 
 type Outcome = "through" | "stop";
 
@@ -103,193 +99,233 @@ const LEFT = cx - HALF;
 const RIGHT = cx + HALF;
 const TOP = cy - HALF;
 const BOTTOM = cy + HALF;
+/** Pavements: 12 units wide, a kerb high. */
+const P = 12;
+/** How far the roads run on past the slab (units), so no end shows. */
+const RUN_ON = { x0: -1400, x1: 1800, y0: -1100, y1: 1400 } as const;
 
-/** Everything the scene draws, to fetch before it shows. */
-export const PICTURES = picturesOf(YAW, {
-  // Every way the physics turns them, in every run (a crash's spin too).
-  you: runHeadings("you"),
-  matatu: runHeadings("matatu"),
-  lorry: runHeadings("lorry"),
-  "car-silver": runHeadings("car-silver"),
-  "woman-walk": [0],
-  "man-stand": [90],
-  "block-a": [90],
-  "house-c": [90],
-  "tree-oak": undefined,
-  "tree-round": undefined,
-  "tree-palm": undefined,
-  "tree-small": undefined,
-  lamp: [180],
-});
+/** The lazy loader waits on nothing: the 3D stage loads its own models. */
+export const PICTURES: readonly string[] = [];
 
-/** Every heading one picture takes across the scene's runs. */
-function runHeadings(
-  name: "you" | "matatu" | "lorry" | "car-silver",
-): number[] {
-  const tracks: Track[] = [];
-  for (const set of ["busy", "quiet"] as const) {
-    for (const outcome of ["through", "stop", null] as const) {
-      const run = chooseRun(set, outcome).tracks;
-      if (name === "you") tracks.push(run.you);
-      if (name === "matatu") tracks.push(run.matatu);
-      if (name === "car-silver") tracks.push(run.facing);
-    }
-  }
-  const loop = goLoop();
-  if (name === "matatu") tracks.push(loop.matatu);
-  if (name === "lorry") tracks.push(loop.lorry);
-  if (name === "car-silver") tracks.push(loop.car);
-  if (name === "you") {
-    for (const move of ["waiting", "wrong", "done"] as const) {
-      tracks.push(yourMove(move).track);
-    }
-  }
-  return [...new Set(tracks.flatMap((t) => headingsOf(t)))];
-}
+const GROUND: GroundSpec = {
+  metre: METRE,
+  width: W,
+  height: H,
+  surfaces: [
+    // Red murram round the corners, between the pavements and the grass.
+    ...[
+      { x: RUN_ON.x0, y: TOP - P - 30, w: LEFT - P - RUN_ON.x0 + 30, h: 30 },
+      { x: RIGHT + P - 30, y: TOP - P - 30, w: RUN_ON.x1 - RIGHT, h: 30 },
+      { x: LEFT - P - 30, y: RUN_ON.y0, w: 30, h: TOP - RUN_ON.y0 },
+      { x: RIGHT + P, y: RUN_ON.y0, w: 30, h: TOP - RUN_ON.y0 },
+      { x: RUN_ON.x0, y: BOTTOM + P, w: LEFT - RUN_ON.x0, h: 22 },
+      { x: RIGHT, y: BOTTOM + P, w: RUN_ON.x1 - RIGHT, h: 22 },
+    ].map((r) => ({ ...r, kind: "earth" as const })),
+    {
+      kind: "tar",
+      x: LEFT,
+      y: RUN_ON.y0,
+      w: road,
+      h: RUN_ON.y1 - RUN_ON.y0,
+    },
+    {
+      kind: "tar",
+      x: RUN_ON.x0,
+      y: TOP,
+      w: RUN_ON.x1 - RUN_ON.x0,
+      h: road,
+    },
+  ],
+  // Pavements round each corner, along both roads.
+  slabs: [
+    { x: RUN_ON.x0, y: TOP - P, w: LEFT - RUN_ON.x0, h: P },
+    { x: LEFT - P, y: RUN_ON.y0, w: P, h: TOP - P - RUN_ON.y0 },
+    { x: RIGHT, y: TOP - P, w: RUN_ON.x1 - RIGHT, h: P },
+    { x: RIGHT, y: RUN_ON.y0, w: P, h: TOP - P - RUN_ON.y0 },
+    { x: RUN_ON.x0, y: BOTTOM, w: LEFT - RUN_ON.x0, h: P },
+    { x: LEFT - P, y: BOTTOM + P, w: P, h: RUN_ON.y1 - BOTTOM - P },
+    { x: RIGHT, y: BOTTOM, w: RUN_ON.x1 - RIGHT, h: P },
+    { x: RIGHT, y: BOTTOM + P, w: P, h: RUN_ON.y1 - BOTTOM - P },
+  ].map((s) => ({ ...s, kind: "paving" as const })),
+};
 
-/** Its frame: the table the stage stands on. */
-function Frame({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
-      {children}
-    </div>
-  );
-}
+const m = (units: number) => units / METRE;
+const DASH = [m(12), m(9)] as const;
+
+const LINES: readonly LaneLine[] = [
+  // The yellow line down the middle of each arm.
+  {
+    from: { x: cx, y: RUN_ON.y0 },
+    to: { x: cx, y: TOP - 28 },
+    colour: "yellow",
+    dash: DASH,
+  },
+  {
+    from: { x: cx, y: BOTTOM + 8 },
+    to: { x: cx, y: RUN_ON.y1 },
+    colour: "yellow",
+    dash: DASH,
+  },
+  {
+    from: { x: RUN_ON.x0, y: cy },
+    to: { x: LEFT - 8, y: cy },
+    colour: "yellow",
+    dash: DASH,
+  },
+  {
+    from: { x: RIGHT + 8, y: cy },
+    to: { x: RUN_ON.x1, y: cy },
+    colour: "yellow",
+    dash: DASH,
+  },
+  // Where each arm stops.
+  ...(
+    [
+      [LEFT, YOUR_LINE, cx, YOUR_LINE],
+      [cx, TOP - 26, RIGHT, TOP - 26],
+      [RIGHT + 4, cy, RIGHT + 4, BOTTOM],
+      [LEFT - 4, TOP, LEFT - 4, cy],
+    ] as const
+  ).map(([x1, y1, x2, y2]) => ({
+    from: { x: x1, y: y1 },
+    to: { x: x2, y: y2 },
+    width: 0.4,
+  })),
+  // The crossing on the far arm.
+  ...Array.from({ length: 7 }, (_, i) => ({
+    from: { x: LEFT + 6.5 + i * 11, y: TOP - 21 },
+    to: { x: LEFT + 6.5 + i * 11, y: TOP - 4 },
+    width: m(7),
+  })),
+];
+
+const GROUND_DRAWN = {
+  draw: (
+    <>
+      <FlatGround spec={GROUND} />
+      <LaneLines lines={LINES} metre={METRE} />
+    </>
+  ),
+  at: (x: number, z: number) => slabHeightAt(GROUND, x, z),
+};
 
 /**
- * A traffic light on its pole, its head to you, with nothing lit: the
- * house signal head (the loader's), dark, scaled to the pole.
+ * A town junction: a block of flats and dukas on the far corners and on
+ * along the roads, people waiting, trees. The near corners stay low, so
+ * the junction shows over them.
  */
-function DeadSignal({ x, y }: { x: number; y: number }) {
-  const cam = useCamera();
-  const pole = 30 * cam.rise;
-  const uid = `dl-signal-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  return (
-    <Stand x={x} y={y}>
-      <ellipse cx="2" cy="0.5" rx="5" ry="2" fill="#050608" opacity="0.3" />
-      <rect x="-1.3" y={-pole} width="2.6" height={pole} fill="#5b6068" />
-      <g
-        transform={`translate(-6 ${round(-pole - 25, 2)}) scale(${12 / 64}) translate(-8 -6)`}
-      >
-        <SignalHeadArt uid={uid} lit={NONE} />
-      </g>
-    </Stand>
-  );
-}
+const STANDING: readonly StandingThing[] = [
+  { name: "tree-small", x: 16, y: 14 },
+  { name: "block-a", x: 66, y: 50 },
+  { name: "shop", x: -40, y: 54 },
+  { name: "shop", x: -130, y: 54 },
+  { name: "house-a", x: 296, y: 50 },
+  { name: "tree-oak", x: 350, y: 40 },
+  { name: "shop", x: 430, y: 54 },
+  { name: "shop", x: 520, y: 54 },
+  { name: "tree-round", x: 110, y: -40 },
+  { name: "tree-palm", x: 260, y: -50 },
+  { name: "man-stand", x: RIGHT + 8, y: TOP - 6, heading: 200 },
+  { name: "woman2-stand", x: 20, y: TOP - 18, heading: 80 },
+  { name: "man-stand", x: 104, y: TOP - 20, heading: 60 },
+  { name: "bush", x: 40, y: 250 },
+  { name: "bush", x: 90, y: 262 },
+  { name: "tree-palm", x: 318, y: 282 },
+];
+
+/** Boda bodas waiting for fares at the far-left corner, as at any junction. */
+const WAITING_BODAS: readonly CastMember[] = [
+  [30, TOP - 22, 30],
+  [48, TOP - 24, 50],
+].map(([x, y, r], i) => ({
+  id: `stage-${i}`,
+  look: { boda: true },
+  kind: "boda",
+  track: [
+    { t: 0, x: x!, y: y!, r: r! },
+    { t: 1, x: x!, y: y!, r: r! },
+  ],
+}));
+
+/** The signals drawn half as big again as life, so their lamps read on a phone. */
+const SIGNAL_SCALE = 1.5;
 
 /** No lamp lit: the lights are dead. */
 const NONE: readonly [] = [];
 
-/** Pavement along one edge of a corner, a kerb high. */
-const pave = (x: number, y: number, w: number, h: number) => (
-  <Block x={x} y={y} w={w} h={h} z={2.2} fill={PAVEMENT} side={KERB} />
-);
+/**
+ * The four signal posts, on the corners' pavements, each head facing the
+ * traffic it is for (Kenya keeps left: a primary on your left before the
+ * line, a secondary across the junction).
+ */
+const POSTS: readonly { x: number; y: number; faces: readonly number[] }[] = [
+  // Yours, on the near-left corner.
+  { x: LEFT - 7, y: BOTTOM + 7, faces: [0] },
+  // Across: the arm ahead's primary, and your secondary.
+  { x: RIGHT + 7, y: TOP - 4, faces: [Math.PI, 0.25] },
+  // From your left (heading right), on the far-left corner.
+  { x: LEFT - 7, y: TOP - 4, faces: [-Math.PI / 2] },
+  // From your right (heading left), on the near-right corner.
+  { x: RIGHT + 7, y: BOTTOM + 7, faces: [Math.PI / 2] },
+];
 
 /**
- * The crossroads, with what stands on its far corners; `children` (the
- * traffic) is drawn between the far corners and the near ones, and `near`
- * (your car) last of all.
+ * The crossroads' own 3D (the dead signals and the streetlight), and
+ * anything else of the block's on the same clock.
  */
-function Crossroads({
+function Crossroads3D({
+  clock,
+  tier,
   children,
-  near,
-  onSettled,
 }: {
+  clock: Clock;
+  tier: BoardTier;
   children?: React.ReactNode;
-  near?: React.ReactNode;
-  /** The picture is final (3D up, or not coming): a timing task may start. */
-  onSettled?: (settled: boolean) => void;
 }) {
-  const P = 12;
   return (
-    <IsoStage
-      width={W}
-      height={H}
-      yaw={YAW}
-      top={56}
-      onSettled={onSettled}
-      label="A crossroads from above. Every traffic light is dark. Your car comes up from the bottom of the picture."
-    >
-      <rect width={W} height={H} fill={GRASS} />
-      <rect x={LEFT} width={road} height={H} fill={TAR} />
-      <rect y={TOP} width={W} height={road} fill={TAR} />
-      {/* pavements round each corner */}
-      {pave(0, TOP - P, LEFT, P)}
-      {pave(LEFT - P, 0, P, TOP - P)}
-      {pave(RIGHT, TOP - P, W - RIGHT, P)}
-      {pave(RIGHT, 0, P, TOP - P)}
-      {pave(0, BOTTOM, LEFT, P)}
-      {pave(LEFT - P, BOTTOM + P, P, H - BOTTOM - P)}
-      {pave(RIGHT, BOTTOM, W - RIGHT, P)}
-      {pave(RIGHT, BOTTOM + P, P, H - BOTTOM - P)}
-      {/* the yellow line down the middle of each arm */}
-      <g stroke={YELLOW} strokeWidth="2" strokeDasharray="12 9">
-        <line x1={cx} y1="0" x2={cx} y2={TOP - 28} />
-        <line x1={cx} y1={BOTTOM + 8} x2={cx} y2={H} />
-        <line x1="0" y1={cy} x2={LEFT - 8} y2={cy} />
-        <line x1={RIGHT + 8} y1={cy} x2={W} y2={cy} />
-      </g>
-      {/* where each arm stops */}
-      <g stroke={WHITE} strokeWidth="4">
-        <line x1={LEFT} y1={YOUR_LINE} x2={cx} y2={YOUR_LINE} />
-        <line x1={cx} y1={TOP - 26} x2={RIGHT} y2={TOP - 26} />
-        <line x1={RIGHT + 4} y1={cy} x2={RIGHT + 4} y2={BOTTOM} />
-        <line x1={LEFT - 4} y1={TOP} x2={LEFT - 4} y2={cy} />
-      </g>
-      {/* the crossing on the far arm */}
-      <g fill={WHITE}>
-        {Array.from({ length: 7 }, (_, i) => (
-          <rect
-            key={i}
-            x={LEFT + 3 + i * 11}
-            y={TOP - 21}
-            width="7"
-            height="17"
-          />
-        ))}
-      </g>
-
-      {/* A town junction: buildings and trees on the far corners. */}
-      <Thing name="tree-small" x={16} y={20} />
-      <Thing name="block-a" x={66} y={52} size={0.72} />
-      <Thing name="house-c" x={296} y={46} size={0.72} />
-      <Thing name="tree-oak" x={344} y={84} size={0.85} />
-      <DeadSignal x={LEFT - 30} y={TOP - 14} />
-      <DeadSignal x={RIGHT + 16} y={TOP - 42} />
-      <Thing name="man-stand" x={RIGHT + 8} y={TOP - 8} />
-
-      <StageClip width={W} height={H} tall={26}>
-        {children}
-      </StageClip>
-
-      {/* the near corners */}
-      <DeadSignal x={LEFT - 14} y={BOTTOM + 18} />
-      <DeadSignal x={RIGHT + 18} y={BOTTOM + 16} />
-      <Thing name="lamp" x={RIGHT + 8} y={BOTTOM + 60} heading={180} />
-      <Thing name="tree-round" x={44} y={264} size={0.9} />
-      <Thing name="tree-palm" x={318} y={282} size={0.85} />
-      <StageClip width={W} height={H} tall={26}>
-        {near}
-      </StageClip>
-    </IsoStage>
+    <>
+      {POSTS.map((p) => (
+        <SignalPost
+          key={`${p.x}-${p.y}`}
+          x={m(p.x)}
+          z={m(p.y)}
+          y={0.15}
+          faces={p.faces}
+          lamps={NONE}
+          clock={clock}
+          tier={tier}
+          scale={SIGNAL_SCALE}
+        />
+      ))}
+      <StreetLight
+        position={[m(RIGHT + 8), 0.15, m(BOTTOM + 60)]}
+        rotation={-Math.PI / 2}
+        tier={tier}
+      />
+      {children}
+    </>
   );
 }
 
-/** One of the others at the junction, as its kind is drawn, heading as its track does. */
-function Actor({
-  kind,
-  heading,
-  turns,
-}: {
-  kind: "matatu" | "boda" | "walker" | "lorry" | "car";
-  heading: number;
-  turns?: readonly number[];
-}) {
-  if (kind === "boda") return <Boda heading={heading} />;
-  if (kind === "walker") return <Thing name="woman-walk" heading={heading} />;
-  const name: IsoVehicle = kind === "car" ? "car-silver" : kind;
-  return <Vehicle name={name} heading={heading} turns={turns} />;
-}
+/** The crossroads from your side, turned so your arm comes from the front left. */
+const SHOT: Shot = {
+  box: { x0: 0, x1: m(W), z0: 0, z1: m(H) },
+  tall: 4,
+  yaw: YAW,
+  pitch: 40,
+  trim: 0.14,
+};
+
+const LABEL =
+  "A crossroads. Every traffic light is dark. Your car comes up the near road toward the junction.";
+
+const LOOKS: Record<LoopActor["kind"], Pick<CastMember, "look" | "kind">> = {
+  matatu: { look: { vehicle: "matatu" }, kind: "matatu" },
+  boda: { look: { boda: true }, kind: "boda" },
+  walker: { look: { person: "woman" }, kind: "walker" },
+  lorry: { look: { vehicle: "lorry" }, kind: "lorry" },
+  car: { look: { vehicle: "car-silver" }, kind: "car" },
+};
 
 // ---- choose: what does everyone do? -------------------------------------------
 
@@ -308,36 +344,55 @@ function ChooseScene({
 }) {
   const set = quiet ? "quiet" : "busy";
   const run = chooseRun(set, play.outcome);
-  const move = useTracks(run.tracks, {
-    duration: run.seconds,
-    run: `${play.outcome}-${play.run}`,
-    finished: play.finished || !play.outcome,
-  });
+  const cast = React.useMemo<CastMember[]>(
+    () => [
+      ...WAITING_BODAS,
+      {
+        id: "you",
+        look: { vehicle: "you" },
+        kind: "car",
+        track: run.tracks.you,
+        pose: run.poses.you,
+      },
+      {
+        id: "matatu",
+        look: { vehicle: "matatu" },
+        kind: "matatu",
+        track: run.tracks.matatu,
+        pose: run.poses.matatu,
+      },
+      // The quiet junction's car facing you is parked far up the road:
+      // nobody comes the other way.
+      ...(quiet
+        ? []
+        : [
+            {
+              id: "facing",
+              look: { vehicle: "car-silver" as const },
+              kind: "car" as const,
+              track: run.tracks.facing,
+              pose: run.poses.facing,
+            },
+          ]),
+    ],
+    [run, quiet],
+  );
   return (
-    <Frame>
-      <Crossroads
-        near={
-          <g ref={move.bind("you")} style={move.rest("you")}>
-            <Vehicle name="you" {...move.facing("you")} />
-          </g>
-        }
-      >
-        <g ref={move.bind("facing")} style={move.rest("facing")}>
-          <Vehicle name="car-silver" {...move.facing("facing")} />
-        </g>
-        <g ref={move.bind("matatu")} style={move.rest("matatu")}>
-          <Vehicle name="matatu" {...move.facing("matatu")} />
-        </g>
-      </Crossroads>
-      {run.flag ? (
-        <SceneFlag
-          key={play.run}
-          delay={play.finished ? 0 : Math.round(run.flag.at * 1000)}
-        >
-          {run.flag.text}
-        </SceneFlag>
-      ) : null}
-    </Frame>
+    <SceneStage
+      label={LABEL}
+      shot={SHOT}
+      ground={GROUND_DRAWN}
+      cast={cast}
+      standing={STANDING}
+      playback={{
+        key: `${play.outcome}-${play.run}`,
+        duration: run.seconds,
+        finished: play.finished || !play.outcome,
+      }}
+      flag={run.flag}
+      flagSlot={(f) => <SceneFlag delay={f.delay}>{f.text}</SceneFlag>}
+      extras={(clock, tier) => <Crossroads3D clock={clock} tier={tier} />}
+    />
   );
 }
 
@@ -351,15 +406,32 @@ type GoState = {
 };
 
 /** The others' twelve seconds, played by the physics, to the rules' timetable. */
-const LOOP = goLoop() as Record<string, Track>;
+const LOOP = goLoop();
+const LOOP_POSES = goLoopPoses();
 
 const GOOD = goodMoment();
 
-/** The others, far lanes first, so nearer ones are drawn over them. */
-const DRAW_ORDER = ["walker", "boda", "car", "matatu", "lorry"];
-const DRAWN = [...ACTORS].sort(
-  (a, b) => DRAW_ORDER.indexOf(a.id) - DRAW_ORDER.indexOf(b.id),
-);
+/** The others at the junction, as the loop plays them, and the bodas waiting. */
+const OTHERS: readonly CastMember[] = [
+  ...WAITING_BODAS,
+  ...ACTORS.map((a) => ({
+    id: a.id,
+    ...LOOKS[a.kind],
+    track: LOOP[a.id as LoopId],
+    pose: LOOP_POSES[a.id as LoopId],
+  })),
+];
+
+/** Your car, waiting at your line. */
+const YOU_STILL: CastMember = {
+  id: "you",
+  look: { vehicle: "you" },
+  kind: "car",
+  track: [
+    { t: 0, x: YOU.x, y: YOU.y, r: -90 },
+    { t: 1, x: YOU.x, y: YOU.y, r: -90 },
+  ],
+};
 
 /** The others the learner can see moving at `t`, as the feedback names them. */
 function whoMoves(t: number) {
@@ -380,34 +452,32 @@ function names(list: readonly { name: string }[]): string {
  */
 function GoMoments() {
   const [t, setT] = React.useState(0);
-  const loop = useTracks(LOOP, {
-    duration: PERIOD,
-    loop: true,
-    paused: true,
-    run: "moments",
-    startAt: t,
-  });
   const moving = whoMoves(t);
+  const cast = React.useMemo(() => [...OTHERS, YOU_STILL], []);
   return (
     <div className="flex flex-col gap-3 border-t border-line pt-4">
       <p className="m-0 text-[14px] font-bold text-ink">
         Drag through the moment. When has everyone stopped?
       </p>
-      <Frame>
-        <Crossroads
-          near={
-            <g transform={`translate(${YOU.x} ${YOU.y})`}>
-              <Vehicle name="you" heading={-90} />
-            </g>
-          }
-        >
-          {DRAWN.map((a) => (
-            <g key={a.id} ref={loop.bind(a.id)} style={loop.rest(a.id)}>
-              <Actor kind={a.kind} {...loop.facing(a.id)} />
-            </g>
-          ))}
-        </Crossroads>
-      </Frame>
+      <SceneStage
+        label="The same junction, stopped at the moment the slider shows."
+        shot={SHOT}
+        ground={GROUND_DRAWN}
+        cast={cast}
+        standing={STANDING}
+        playback={{
+          key: "moments",
+          duration: PERIOD,
+          loop: true,
+          paused: true,
+          startAt: t,
+        }}
+        extras={(clock, tier) => (
+          <Crossroads3D clock={clock} tier={tier}>
+            <RedrawOn value={t} />
+          </Crossroads3D>
+        )}
+      />
       <Slider
         min={0}
         max={PERIOD - 0.1}
@@ -462,31 +532,31 @@ function GoTask({
   const over = !s.failed && (s.phase === "done" || block.settled);
   const sheet = React.useMemo(() => whyWith(why, <GoMoments />), [why]);
 
-  // The others only start once the picture is final, and from the start.
+  // The others only start once the picture is final (the stage's clock
+  // stands until then), and from the start.
   const [settled, setSettled] = React.useState(false);
-  const loop = useTracks(LOOP, {
-    duration: PERIOD,
-    loop: true,
-    paused: over || shown !== "waiting" || !active || !settled,
-    run: `${run}-${over}-${settled}`,
-    startAt: over ? GOOD : 0,
-  });
+  const loopNow = React.useRef<() => number>(() => 0);
+  const onClock = React.useCallback((now: () => number) => {
+    loopNow.current = now;
+  }, []);
+  const onReady = React.useCallback(() => setSettled(true), []);
   const mine = yourMove(over ? "done" : shown);
-  const you = useTracks(
-    { you: mine.track },
-    {
-      duration: mine.seconds,
-      run: `${run}-${shown}-${over}`,
-      finished: shown === "waiting" || (over && !pressed),
-    },
-  );
+  // Your own move plays on its own clock: the others' loop stands while
+  // you lurch over the line, or once you are away.
+  const you = useSceneClock({
+    duration: mine.seconds,
+    run: `${run}-${shown}-${over}`,
+    finished: shown === "waiting" || (over && !pressed),
+    ready: settled,
+  });
 
   const go = React.useCallback(() => {
     if (!settled) return;
     // Judged at the moment drawn (the loop's own animation), with a
     // reaction time's grace (`reaction.ts`).
-    const judged = judgedAt(loop.now(), (at) => seenMoving(at).length === 0);
-    const moving = judged.good ? [] : whoMoves(loop.now());
+    const now = loopNow.current();
+    const judged = judgedAt(now, (at) => seenMoving(at).length === 0);
+    const moving = judged.good ? [] : whoMoves(now);
     setPressed(true);
     if (moving.length === 0) {
       cue(sound, "correct");
@@ -533,7 +603,7 @@ function GoTask({
     const next = { misses: s.misses + 1, phase: "wrong" as const };
     setS(next);
     save(next);
-  }, [loop, s, sound, save, complete, sheet, settled, block.test]);
+  }, [s, sound, save, complete, sheet, settled, block.test]);
   // The footer's button is set once per phase; it always presses with the
   // latest picture (a stage that settled after the footer was set).
   const goLatest = React.useRef(go);
@@ -586,31 +656,46 @@ function GoTask({
             : undefined,
       });
     }
-    // `go` changes with the loop's handle every render; the footer only
-    // needs to follow the phase.
+    // `go` changes with the state every render; the footer only needs to
+    // follow the phase.
   }, [active, result, s, caught, setFooter, save, complete, sheet]);
 
   return (
     <div className="flex flex-col gap-4">
-      <Frame>
-        <Crossroads
-          onSettled={setSettled}
-          near={
-            <g ref={you.bind("you")} style={you.rest("you")}>
-              <Vehicle name="you" {...you.facing("you")} />
-            </g>
-          }
-        >
-          {DRAWN.map((a) => (
-            <g key={a.id} ref={loop.bind(a.id)} style={loop.rest(a.id)}>
-              <Actor kind={a.kind} {...loop.facing(a.id)} />
-            </g>
-          ))}
-        </Crossroads>
-        {shown === "wrong" && !over ? (
-          <SceneFlag key={s.misses}>Too soon</SceneFlag>
-        ) : null}
-      </Frame>
+      <SceneStage
+        label={LABEL}
+        shot={SHOT}
+        ground={GROUND_DRAWN}
+        cast={OTHERS}
+        standing={STANDING}
+        playback={{
+          key: `${run}-${over}`,
+          duration: PERIOD,
+          loop: true,
+          paused: over || shown !== "waiting" || !active,
+          startAt: over ? GOOD : 0,
+        }}
+        onClock={onClock}
+        onReady={onReady}
+        extras={(clock, tier) => (
+          <Crossroads3D clock={clock} tier={tier}>
+            <Vehicle
+              name="you"
+              kind="car"
+              track={mine.track}
+              pose={mine.pose}
+              clock={you}
+              tier={tier}
+            />
+            <Redraw clock={you} />
+          </Crossroads3D>
+        )}
+        overlay={() =>
+          shown === "wrong" && !over ? (
+            <SceneFlag key={s.misses}>Too soon</SceneFlag>
+          ) : null
+        }
+      />
       <Prompt>{promptOf(children, [])}</Prompt>
     </div>
   );

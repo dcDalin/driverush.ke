@@ -128,6 +128,12 @@ export type OvertakeRun = {
   seconds: number;
   tracks: { you: Track; lorry: Track; matatu: Track };
   flag: { text: string; at: number } | null;
+  /** The physics' 3D pose for each track's keys (`SimResult.poses`), where it drove. */
+  poses: {
+    you?: readonly number[];
+    lorry?: readonly number[];
+    matatu?: readonly number[];
+  };
 };
 
 const still = (x: number, y: number, r: number): Track => [
@@ -161,6 +167,7 @@ export function overtakeRun(
         matatu: AWAY,
       },
       flag: null,
+      poses: {},
     };
     runs.set(key, run);
     return run;
@@ -210,6 +217,11 @@ export function overtakeRun(
       matatu: traffic ? inPicture(sim.tracks.matatu!) : AWAY,
     },
     flag,
+    poses: {
+      you: sim.poses.you,
+      lorry: sim.poses.lorry,
+      matatu: traffic ? sim.poses.matatu : undefined,
+    },
   };
   runs.set(key, run);
   return run;

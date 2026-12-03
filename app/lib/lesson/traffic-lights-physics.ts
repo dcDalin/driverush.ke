@@ -91,7 +91,15 @@ export type LightsRun = {
   flag: { text: "Crash" | "Near miss"; at: number } | null;
   /** Your car's front, where the run starts (for the distance shown). */
   front: number;
+  /**
+   * The physics' 3D pose for each track's keys (`SimResult.poses`), where
+   * it drove; driven at this scene's bigger-than-life size (`SIZE`).
+   */
+  poses?: { you?: readonly number[]; matatu?: readonly number[] };
 };
+
+/** How much bigger than life the runs drive the cars (the 3D picture draws them true). */
+export const DRAWN_SIZE = SIZE;
 
 const runs = new Map<string, LightsRun>();
 const remember = (key: string, make: () => LightsRun) => {
@@ -153,6 +161,7 @@ export function arriveRun(distance: AmberDistance): LightsRun {
       then: { signal: "amber", at: seconds },
       flag: null,
       front: to,
+      poses: { you: sim.poses.you },
     };
   });
 }
@@ -216,6 +225,7 @@ export function amberRun(distance: AmberDistance, call: AmberCall): LightsRun {
           ? { text: "Near miss", at: close?.t ?? hardest!.t + 0.3 }
           : null,
       front,
+      poses: { you: sim.poses.you, matatu: sim.poses.matatu },
     };
   });
 }
@@ -246,6 +256,7 @@ export function watchRun(signal: "green" | "amber"): LightsRun {
         signal,
         flag: null,
         front: WAITING,
+        poses: { you: sim.poses.you },
       };
     }
     const start = 40;
@@ -270,6 +281,7 @@ export function watchRun(signal: "green" | "amber"): LightsRun {
       signal,
       flag: null,
       front: start,
+      poses: { you: sim.poses.you },
     };
   });
 }
