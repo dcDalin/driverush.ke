@@ -14,7 +14,8 @@
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.school_student_progress, private.school_roster, private.school_class_overview, private.school_student_detail
+-- Callers: private.school_student_progress, private.school_roster, private.school_class_overview, private.school_student_detail,
+--          private.school_theory_overview, private.school_theory_lesson
 create or replace function private.school_progress_rows(
   p_school_id uuid,
   p_branch_id uuid default null,
@@ -131,7 +132,8 @@ as $$
 $$;
 
 -- A learner's theory in full (their own track): each chapter's lessons
--- (finished or not, the lesson's score, when), and their weakest skills.
+-- (finished or not, the lesson's score, when, its goes and their scores),
+-- and their weakest skills.
 -- Used inside the student and learner pages.
 --
 -- Access:  service_role
@@ -159,10 +161,18 @@ as $$
                          from public.catalog_blocks as b
                          left join public.learner_block_progress as bp
                            on bp.track_id = p_own_track_id and bp.level_id = b.level_id and bp.block_id = b.id
-                        where b.level_id = l.id and b.scored and b.retired_at is null)
+                        where b.level_id = l.id and b.scored and b.retired_at is null),
+             -- Its goes (owner, 2026-12-03): begun, finished, and the
+             -- finished ones' best, mean and first scores.
+             'attempts', coalesce(x.attempts, 0),
+             'finished_attempts', coalesce(x.finished_attempts, 0),
+             'best_score', x.best_score,
+             'average_score', x.average_score,
+             'first_score', x.first_score
            ) as lesson
       from public.catalog_levels as l
       left join public.learner_level_progress as lp on lp.track_id = p_own_track_id and lp.level_id = l.id
+      left join public.learner_lesson_progress as x on x.track_id = p_own_track_id and x.level_id = l.id
      where l.kind = 'lesson' and l.retired_at is null
   )
   select jsonb_build_object(
@@ -596,6 +606,152 @@ begin
 end;
 $$;
 
+-- Theory across the class (owner, 2026-12-03): for each lesson of the
+-- course, in course order, how many current students began and finished
+-- it, their mean best score (the lesson's goes; for a lesson finished
+-- before phones sent goes, its block-best score), how many goes finishing
+-- took, their mean first score, and the lesson's hardest blocks (up to 3
+-- scored blocks with the lowest mean first score, answered by 2 or more).
+-- Theory is the learner's own track, as on the student's page.
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (private.is_school_member or is_staff; every branch of the school)
+-- Callers: the school's theory page, the console's school page (session)
+create or replace function private.school_theory_overview(p_school_id uuid, p_branch_id uuid default null)
+returns table (
+  level_id text,
+  title text,
+  unit_id text,
+  unit_title text,
+  learners_started integer,
+  learners_finished integer,
+  avg_best_score integer,
+  avg_attempts numeric,
+  avg_first_score integer,
+  hardest jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_staff() and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  return query
+  with students as (
+    select distinct r.own_track_id as track_id
+      from private.school_progress_rows(p_school_id, p_branch_id, now(), 'current') as r
+     where r.own_track_id is not null
+  ),
+  lessons as (
+    select l.id, l.title, l.unit_id, u.title as unit_title, u.position as unit_position, l.position
+      from public.catalog_levels as l
+      join public.catalog_units as u on u.id = l.unit_id
+     where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
+  ),
+  -- A lesson is begun once opened, a block answered or a go sent.
+  begun as (
+    select lp.track_id, lp.level_id
+      from public.learner_level_progress as lp
+     where lp.track_id in (select s.track_id from students as s)
+       and lp.level_id in (select x.id from lessons as x)
+    union
+    select bp.track_id, bp.level_id
+      from public.learner_block_progress as bp
+     where bp.track_id in (select s.track_id from students as s)
+    union
+    select a.track_id, a.level_id
+      from public.learner_lesson_attempts as a
+     where a.track_id in (select s.track_id from students as s)
+  ),
+  per as (
+    select x.level_id,
+           (count(*) filter (where x.is_completed))::integer as finished,
+           round(avg(coalesce(x.best_score, x.score)) filter (where x.is_completed))::integer as best,
+           round(avg(x.attempts) filter (where x.is_completed and x.attempts > 0), 1) as tries,
+           round(avg(x.first_score) filter (where x.first_score is not null))::integer as first
+      from public.learner_lesson_progress as x
+     where x.track_id in (select s.track_id from students as s)
+     group by x.level_id
+  ),
+  blocks as (
+    select b.level_id, b.id, round(avg(bp.first_score))::integer as first, count(*)::integer as answers,
+           row_number() over (partition by b.level_id order by avg(bp.first_score), b.position) as n
+      from public.catalog_blocks as b
+      join public.learner_block_progress as bp on bp.level_id = b.level_id and bp.block_id = b.id
+     where b.scored and b.retired_at is null and bp.first_score is not null
+       and bp.track_id in (select s.track_id from students as s)
+     group by b.level_id, b.id, b.position
+    having count(*) >= 2
+  )
+  select x.id, x.title, x.unit_id, x.unit_title,
+         (select count(*)::integer from begun where begun.level_id = x.id),
+         coalesce(per.finished, 0),
+         per.best, per.tries, per.first,
+         coalesce((select jsonb_agg(jsonb_build_object('block_id', b.id, 'avg_first_score', b.first,
+                                                       'answers', b.answers) order by b.n)
+                     from blocks as b where b.level_id = x.id and b.n <= 3), '[]'::jsonb)
+    from lessons as x
+    left join per on per.level_id = x.id
+   order by x.unit_position, x.position;
+end;
+$$;
+
+-- One theory lesson across the class: each of its scored blocks, in order,
+-- with how many current students answered it, their mean first and best
+-- scores, their mean tries an answer, and how many were shown the answer
+-- at least once. A level that is not a theory lesson has no rows.
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (private.is_school_member or is_staff; every branch of the school)
+-- Callers: the school's theory page, the console's school page (session)
+create or replace function private.school_theory_lesson(p_school_id uuid, p_level_id text, p_branch_id uuid default null)
+returns table (
+  block_id text,
+  "position" integer,
+  learners_answered integer,
+  avg_first_score integer,
+  avg_best_score integer,
+  avg_tries numeric,
+  revealed_count integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_staff() and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  return query
+  with students as (
+    select distinct r.own_track_id as track_id
+      from private.school_progress_rows(p_school_id, p_branch_id, now(), 'current') as r
+     where r.own_track_id is not null
+  )
+  select b.id, b.position::integer,
+         count(bp.track_id)::integer,
+         round(avg(bp.first_score))::integer,
+         round(avg(bp.best_score))::integer,
+         round(avg(bp.tries::numeric / bp.answers), 1),
+         (count(*) filter (where bp.revealed > 0))::integer
+    from public.catalog_blocks as b
+    join public.catalog_levels as l on l.id = b.level_id
+    left join public.learner_block_progress as bp
+      on bp.level_id = b.level_id and bp.block_id = b.id and bp.answers > 0
+     and bp.track_id in (select s.track_id from students as s)
+   where b.level_id = p_level_id and b.scored and b.retired_at is null
+     and l.course_id = 'theory' and l.kind = 'lesson'
+   group by b.id, b.position
+   order by b.position;
+end;
+$$;
+
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
 -- Guard:   admin (the private body checks membership and filters by branch)
 -- Callers: school dashboard (session)
@@ -704,6 +860,51 @@ as $$
   select private.school_class_overview(p_school_id, p_branch_id);
 $$;
 
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (the private body checks membership and filters by branch)
+-- Callers: the school's theory page, the console's school page (session)
+create or replace function public.school_theory_overview(p_school_id uuid, p_branch_id uuid default null)
+returns table (
+  level_id text,
+  title text,
+  unit_id text,
+  unit_title text,
+  learners_started integer,
+  learners_finished integer,
+  avg_best_score integer,
+  avg_attempts numeric,
+  avg_first_score integer,
+  hardest jsonb
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_theory_overview(p_school_id, p_branch_id);
+$$;
+
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (the private body checks membership and filters by branch)
+-- Callers: the school's theory page, the console's school page (session)
+create or replace function public.school_theory_lesson(p_school_id uuid, p_level_id text, p_branch_id uuid default null)
+returns table (
+  block_id text,
+  "position" integer,
+  learners_answered integer,
+  avg_first_score integer,
+  avg_best_score integer,
+  avg_tries numeric,
+  revealed_count integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_theory_lesson(p_school_id, p_level_id, p_branch_id);
+$$;
+
 revoke all on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) from public;
 revoke all on function private.track_detail(uuid, uuid, timestamptz, timestamptz) from public;
 revoke all on function private.theory_detail(uuid) from public;
@@ -715,9 +916,17 @@ revoke all on function public.school_student_progress(uuid, uuid, text) from pub
 revoke all on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function public.school_student_detail(uuid, uuid) from public;
 revoke all on function public.school_class_overview(uuid, uuid) from public;
+revoke all on function private.school_theory_overview(uuid, uuid) from public;
+revoke all on function private.school_theory_lesson(uuid, text, uuid) from public;
+revoke all on function public.school_theory_overview(uuid, uuid) from public;
+revoke all on function public.school_theory_lesson(uuid, text, uuid) from public;
 grant execute on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) to service_role;
 grant execute on function private.track_detail(uuid, uuid, timestamptz, timestamptz) to service_role;
 grant execute on function private.theory_detail(uuid) to service_role;
+grant execute on function private.school_theory_overview(uuid, uuid) to service_role;
+grant execute on function private.school_theory_lesson(uuid, text, uuid) to service_role;
+grant execute on function public.school_theory_overview(uuid, uuid) to service_role;
+grant execute on function public.school_theory_lesson(uuid, text, uuid) to service_role;
 
 comment on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) is
   'Every enrolled student of a school with their figures (no guard; callers check).';
@@ -741,3 +950,11 @@ comment on function public.school_student_detail(uuid, uuid) is
   'One student''s progress on the school''s track, in full; not_found outside the caller''s branches.';
 comment on function public.school_class_overview(uuid, uuid) is
   'The class at a glance: this week against last, branches, stuck levels, mistakes, weekly minutes, alerts.';
+comment on function private.school_theory_overview(uuid, uuid) is
+  'Theory across the class, lesson by lesson: begun, finished, mean best and first scores, goes to finish, hardest blocks (guarded; rows by branch).';
+comment on function private.school_theory_lesson(uuid, text, uuid) is
+  'One theory lesson across the class, block by block: answered, mean first and best scores, tries, answers shown (guarded; rows by branch).';
+comment on function public.school_theory_overview(uuid, uuid) is
+  'Theory across the class, lesson by lesson: begun, finished, mean best and first scores, goes to finish, hardest blocks.';
+comment on function public.school_theory_lesson(uuid, text, uuid) is
+  'One theory lesson across the class, block by block: answered, mean first and best scores, tries, answers shown.';

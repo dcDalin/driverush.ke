@@ -130,6 +130,8 @@ create table public.learner_block_progress (
   level_id text not null,
   block_id text not null,
   answers integer not null default 0,
+  -- Every answer's score added up: the mean is score_sum / answers.
+  score_sum integer not null default 0,
   first_score smallint check (first_score between 0 and 100),
   best_score smallint not null default 0 check (best_score between 0 and 100),
   best_hash text check (best_hash is null or best_hash ~ '^[0-9a-f]{12}$'),

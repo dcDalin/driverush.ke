@@ -131,6 +131,10 @@ grant execute on function public.school_student_detail(uuid, uuid) to authentica
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;
 grant execute on function private.school_class_overview(uuid, uuid) to authenticated;
+grant execute on function public.school_theory_overview(uuid, uuid) to authenticated;
+grant execute on function private.school_theory_overview(uuid, uuid) to authenticated;
+grant execute on function public.school_theory_lesson(uuid, text, uuid) to authenticated;
+grant execute on function private.school_theory_lesson(uuid, text, uuid) to authenticated;
 grant execute on function public.school_pass_info(uuid) to authenticated;
 grant execute on function private.school_pass_info(uuid) to authenticated;
 grant execute on function public.school_set_pass_price(uuid, integer) to authenticated;

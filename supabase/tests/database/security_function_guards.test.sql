@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(134);
+select plan(137);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -24,6 +24,7 @@ insert into probed values
   ('school_add_student'), ('school_release_student'), ('school_cancel_student_invite'),
   ('school_move_student_branch'), ('school_student_progress'), ('school_members_list'),
   ('school_roster'), ('school_student_detail'), ('school_class_overview'),
+  ('school_theory_overview'), ('school_theory_lesson'),
   ('school_invites'), ('school_invite_counts'),
   ('admin_list_learners'), ('admin_learner_detail'), ('admin_learning_metrics'),
   ('learner_accept_school_link'), ('learner_decline_school_link'), ('my_entitlement'),
@@ -146,6 +147,12 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_s
   'a student who is not the school''s is not found');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.school_class_overview(%L)', pg_temp.w('school_a'))), '42501',
   'a learner cannot read a school''s class overview');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_theory_overview(%L)', pg_temp.w('school_a'))), '42501',
+  'another school''s owner cannot read its theory overview');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_theory_lesson(%L, %L)', pg_temp.w('school_a'), 'stop-or-give-way')), '42501',
+  'a learner cannot read a school''s lesson block by block');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from public.school_theory_overview(%L)', pg_temp.w('school_a'))), 'ok',
+  'its own owner can');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_learners()'), '42501',
   'a school owner cannot list every learner');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.admin_learner_detail(%L)', pg_temp.w('learner_a2'))), '42501',

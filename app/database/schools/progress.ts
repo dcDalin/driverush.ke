@@ -141,6 +141,13 @@ export type TheoryDetail = {
       status: TheoryLessonStatus;
       done_at: string | null;
       score: number | null;
+      /** Goes at it (owner, 2026-12-03); absent from an older read. */
+      attempts?: number;
+      finished_attempts?: number;
+      /** The finished goes' best, mean and first scores. */
+      best_score?: number | null;
+      average_score?: number | null;
+      first_score?: number | null;
     }[];
     /** The chapter's road test, if it has one. */
     road_test?: { passed: boolean; passed_at: string | null } | null;

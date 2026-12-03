@@ -481,6 +481,7 @@ export type Database = {
           last_at: string | null;
           level_id: string;
           revealed: number;
+          score_sum: number;
           seconds: number;
           track_id: string;
           tries: number;
@@ -497,6 +498,7 @@ export type Database = {
           last_at?: string | null;
           level_id: string;
           revealed?: number;
+          score_sum?: number;
           seconds?: number;
           track_id: string;
           tries?: number;
@@ -512,6 +514,7 @@ export type Database = {
           last_at?: string | null;
           level_id?: string;
           revealed?: number;
+          score_sum?: number;
           seconds?: number;
           track_id?: string;
           tries?: number;
@@ -807,13 +810,80 @@ export type Database = {
           },
         ];
       };
+      learner_lesson_attempts: {
+        Row: {
+          attempt_id: string;
+          blocks_answered: number;
+          finished_at: string | null;
+          last_at: string;
+          level_id: string;
+          revealed: number;
+          score: number | null;
+          seconds: number;
+          stars: number | null;
+          started_at: string;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_id: string;
+          blocks_answered?: number;
+          finished_at?: string | null;
+          last_at: string;
+          level_id: string;
+          revealed?: number;
+          score?: number | null;
+          seconds?: number;
+          stars?: number | null;
+          started_at: string;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          attempt_id?: string;
+          blocks_answered?: number;
+          finished_at?: string | null;
+          last_at?: string;
+          level_id?: string;
+          revealed?: number;
+          score?: number | null;
+          seconds?: number;
+          stars?: number | null;
+          started_at?: string;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_lesson_attempts_level_id_fkey";
+            columns: ["level_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_levels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_lesson_attempts_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       learner_lesson_progress: {
         Row: {
+          attempts: number;
+          average_score: number | null;
+          best_score: number | null;
           completed_at: string | null;
           completed_blocks: number;
           completed_weight: number;
+          finished_attempts: number;
+          first_score: number | null;
           is_completed: boolean;
           last_at: string | null;
+          last_score: number | null;
           level_id: string;
           progress_percentage: number;
           score: number | null;
@@ -826,11 +896,17 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
+          average_score?: number | null;
+          best_score?: number | null;
           completed_at?: string | null;
           completed_blocks?: number;
           completed_weight?: number;
+          finished_attempts?: number;
+          first_score?: number | null;
           is_completed?: boolean;
           last_at?: string | null;
+          last_score?: number | null;
           level_id: string;
           progress_percentage?: number;
           score?: number | null;
@@ -842,11 +918,17 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          attempts?: number;
+          average_score?: number | null;
+          best_score?: number | null;
           completed_at?: string | null;
           completed_blocks?: number;
           completed_weight?: number;
+          finished_attempts?: number;
+          first_score?: number | null;
           is_completed?: boolean;
           last_at?: string | null;
+          last_score?: number | null;
           level_id?: string;
           progress_percentage?: number;
           score?: number | null;
@@ -3205,10 +3287,16 @@ export type Database = {
       my_theory_progress: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          attempts: number;
+          average_score: number;
+          best_score: number;
           completed_at: string;
           completed_weight: number;
+          finished_attempts: number;
+          first_score: number;
           is_completed: boolean;
           last_at: string;
+          last_score: number;
           level_id: string;
           progress_percentage: number;
           score: number;
@@ -3542,6 +3630,33 @@ export type Database = {
           total_seconds: number;
           track_id: string;
           user_id: string;
+        }[];
+      };
+      school_theory_lesson: {
+        Args: { p_branch_id?: string; p_level_id: string; p_school_id: string };
+        Returns: {
+          avg_best_score: number;
+          avg_first_score: number;
+          avg_tries: number;
+          block_id: string;
+          learners_answered: number;
+          position: number;
+          revealed_count: number;
+        }[];
+      };
+      school_theory_overview: {
+        Args: { p_branch_id?: string; p_school_id: string };
+        Returns: {
+          avg_attempts: number;
+          avg_best_score: number;
+          avg_first_score: number;
+          hardest: Json;
+          learners_finished: number;
+          learners_started: number;
+          level_id: string;
+          title: string;
+          unit_id: string;
+          unit_title: string;
         }[];
       };
       school_update_branch: {

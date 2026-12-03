@@ -66,16 +66,36 @@ begin
       left join blocks on blocks.level_id = lessons.id
      group by lessons.id, lessons.unit_id
   ),
+  -- Its goes (attempts): begun, finished, and the finished ones' scores.
+  tries as (
+    select a.level_id,
+           count(*)::integer as attempts,
+           (count(*) filter (where a.finished_at is not null))::integer as finished_attempts,
+           (array_agg(a.score order by a.finished_at, a.started_at, a.attempt_id)
+              filter (where a.finished_at is not null and a.score is not null))[1] as first_score,
+           (array_agg(a.score order by a.finished_at desc, a.started_at desc, a.attempt_id desc)
+              filter (where a.finished_at is not null and a.score is not null))[1] as last_score,
+           max(a.score) filter (where a.finished_at is not null) as best_score,
+           round(avg(a.score) filter (where a.finished_at is not null))::smallint as average_score
+      from public.learner_lesson_attempts as a
+     where a.track_id = p_track_id
+     group by a.level_id
+  ),
   rows as (
     select per.*, coalesce(lp.status = 'completed', false) as finished,
-           coalesce(lp.first_completed_at, lp.last_completed_at, lp.last_at) as finished_at
+           coalesce(lp.first_completed_at, lp.last_completed_at, lp.last_at) as finished_at,
+           coalesce(tries.attempts, 0) as attempts,
+           coalesce(tries.finished_attempts, 0) as finished_attempts,
+           tries.first_score, tries.last_score, tries.best_score, tries.average_score
       from per
       left join public.learner_level_progress as lp
         on lp.track_id = p_track_id and lp.level_id = per.id
+      left join tries on tries.level_id = per.id
   )
   insert into public.learner_lesson_progress as x
     (track_id, user_id, level_id, unit_id, total_blocks, completed_blocks, total_weight,
-     completed_weight, progress_percentage, score, is_completed, completed_at, last_at, updated_at)
+     completed_weight, progress_percentage, score, attempts, finished_attempts, first_score,
+     last_score, best_score, average_score, is_completed, completed_at, last_at, updated_at)
   select p_track_id, v_track.user_id, rows.id, rows.unit_id, rows.total_blocks,
          case when rows.finished then rows.total_blocks else rows.completed_blocks end,
          rows.total_weight,
@@ -83,7 +103,8 @@ begin
          case when rows.finished then 100
               when rows.total_weight > 0 then least(99, floor(rows.done_weight * 100.0 / rows.total_weight))
               else 0 end,
-         rows.score, rows.finished,
+         rows.score, rows.attempts, rows.finished_attempts, rows.first_score, rows.last_score,
+         rows.best_score, rows.average_score, rows.finished,
          case when rows.finished then coalesce(rows.finished_at, p_now) end,
          rows.last_at, p_now
     from rows
@@ -95,6 +116,12 @@ begin
         completed_weight = excluded.completed_weight,
         progress_percentage = excluded.progress_percentage,
         score = excluded.score,
+        attempts = excluded.attempts,
+        finished_attempts = excluded.finished_attempts,
+        first_score = excluded.first_score,
+        last_score = excluded.last_score,
+        best_score = excluded.best_score,
+        average_score = excluded.average_score,
         is_completed = excluded.is_completed,
         completed_at = case when excluded.is_completed
                             then coalesce(x.completed_at, excluded.completed_at) end,
@@ -219,7 +246,8 @@ end;
 $$;
 
 -- The signed-in learner's own theory lessons, as the database counts them:
--- one row per lesson they have begun or finished. The phone keeps the same
+-- one row per lesson once theory is begun, with its goes (attempts) and
+-- their scores (first, latest, best, mean of the finished ones). The phone keeps the same
 -- numbers offline and takes the higher of the two (`useTheoryProgress`).
 --
 -- Access:  authenticated (the learner)
@@ -233,6 +261,12 @@ returns table (
   total_weight integer,
   progress_percentage smallint,
   score smallint,
+  attempts integer,
+  finished_attempts integer,
+  first_score smallint,
+  last_score smallint,
+  best_score smallint,
+  average_score smallint,
   is_completed boolean,
   completed_at timestamptz,
   last_at timestamptz
@@ -243,7 +277,8 @@ security definer
 set search_path = ''
 as $$
   select x.level_id, x.unit_id, x.completed_weight, x.total_weight, x.progress_percentage,
-         x.score, x.is_completed, x.completed_at, x.last_at
+         x.score, x.attempts, x.finished_attempts, x.first_score, x.last_score, x.best_score,
+         x.average_score, x.is_completed, x.completed_at, x.last_at
     from public.learner_lesson_progress as x
     join public.learner_tracks as t on t.id = x.track_id
    where t.user_id = (select auth.uid()) and t.school_id is null
@@ -261,6 +296,12 @@ returns table (
   total_weight integer,
   progress_percentage smallint,
   score smallint,
+  attempts integer,
+  finished_attempts integer,
+  first_score smallint,
+  last_score smallint,
+  best_score smallint,
+  average_score smallint,
   is_completed boolean,
   completed_at timestamptz,
   last_at timestamptz
@@ -283,6 +324,6 @@ grant execute on function public.my_theory_progress() to service_role;
 comment on function private.refresh_theory_progress(uuid, timestamptz) is
   'Recomputes one own track''s theory lesson, chapter and course rows from its blocks and levels (Gonasi''s rollups).';
 comment on function private.my_theory_progress() is
-  'The signed-in learner''s own theory lessons: weight answered, of all, percentage, score, finished.';
+  'The signed-in learner''s own theory lessons: weight answered, of all, percentage, score, goes and their scores, finished.';
 comment on function public.my_theory_progress() is
-  'The signed-in learner''s own theory lessons: weight answered, of all, percentage, score, finished.';
+  'The signed-in learner''s own theory lessons: weight answered, of all, percentage, score, goes and their scores, finished.';

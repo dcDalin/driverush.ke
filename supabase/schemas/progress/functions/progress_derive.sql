@@ -110,6 +110,55 @@ begin
 end;
 $$;
 
+-- Adds one event of a theory lesson's go (its attempt id) to that go's row:
+-- started_at the earliest of its events, finished_at its first finish
+-- (which gives the score and stars; a tie keeps the better), counts added.
+-- So the go's events in any order give the same row. Not a lesson: nothing.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.apply_learner_event
+create or replace function private.add_lesson_attempt(
+  p_track uuid, p_user uuid, p_level text, p_attempt uuid, p_at timestamptz,
+  p_finished boolean default false, p_score smallint default null, p_stars smallint default null,
+  p_blocks integer default 0, p_revealed integer default 0, p_seconds integer default 0
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_attempt is null or not exists (select 1 from public.catalog_levels
+                                       where id = p_level and kind = 'lesson') then
+    return;
+  end if;
+  insert into public.learner_lesson_attempts as a
+    (track_id, user_id, level_id, attempt_id, started_at, finished_at, score, stars,
+     blocks_answered, revealed, seconds, last_at)
+  values (p_track, p_user, p_level, p_attempt, p_at,
+          case when p_finished then p_at end,
+          case when p_finished then p_score end,
+          case when p_finished then p_stars end,
+          p_blocks, p_revealed, p_seconds, p_at)
+  on conflict (track_id, level_id, attempt_id) do update
+    set started_at = least(a.started_at, excluded.started_at),
+        finished_at = least(a.finished_at, excluded.finished_at),
+        score = case when excluded.finished_at is null then a.score
+                     when a.finished_at is null or excluded.finished_at < a.finished_at then excluded.score
+                     when excluded.finished_at = a.finished_at then greatest(a.score, excluded.score)
+                     else a.score end,
+        stars = case when excluded.finished_at is null then a.stars
+                     when a.finished_at is null or excluded.finished_at < a.finished_at then excluded.stars
+                     when excluded.finished_at = a.finished_at then greatest(a.stars, excluded.stars)
+                     else a.stars end,
+        blocks_answered = a.blocks_answered + excluded.blocks_answered,
+        revealed = a.revealed + excluded.revealed,
+        seconds = a.seconds + excluded.seconds,
+        last_at = greatest(a.last_at, excluded.last_at);
+end;
+$$;
+
 -- Applies one stored event to the progress tables. Its level, task or sign
 -- must be in the catalog (the caller checks; unknown ones wait, underived).
 --
@@ -150,6 +199,11 @@ begin
           first_started_at = least(lp.first_started_at, e.occurred_at),
           last_revision = greatest(lp.last_revision, e.level_revision),
           last_at = greatest(lp.last_at, e.occurred_at);
+    -- A theory lesson's go begun.
+    if p ? 'attempt' then
+      perform private.add_lesson_attempt(e.track_id, e.user_id, v_levels[1], (p ->> 'attempt')::uuid,
+                                         e.occurred_at);
+    end if;
 
   when 'level_completed' then
     v_levels := private.resolve_levels(e.level_id);
@@ -177,6 +231,14 @@ begin
         perform private.add_activity(e.track_id, e.user_id, e.occurred_at, p_levels => 1);
       end if;
     end loop;
+    -- A theory lesson's go finished, with its end screen's score and stars.
+    if p ? 'attempt' and cardinality(v_levels) > 0 then
+      perform private.add_lesson_attempt(
+        e.track_id, e.user_id, v_levels[1], (p ->> 'attempt')::uuid, e.occurred_at,
+        p_finished => true,
+        p_score => case when jsonb_typeof(p -> 'score') = 'number' then round((p ->> 'score')::numeric)::smallint end,
+        p_stars => case when jsonb_typeof(p -> 'stars') = 'number' then round((p ->> 'stars')::numeric)::smallint end);
+    end if;
 
   when 'task_attempt' then
     if not exists (select 1 from public.catalog_challenges where id = e.challenge_id) then return; end if;
@@ -294,9 +356,9 @@ begin
     select content_hash into v_hash from public.catalog_blocks
      where level_id = e.level_id and id = p ->> 'block';
     insert into public.learner_block_progress as b
-      (track_id, user_id, level_id, block_id, answers, first_score, best_score, best_hash,
+      (track_id, user_id, level_id, block_id, answers, score_sum, first_score, best_score, best_hash,
        tries, revealed, seconds, first_at, last_at)
-    values (e.track_id, e.user_id, e.level_id, p ->> 'block', 1,
+    values (e.track_id, e.user_id, e.level_id, p ->> 'block', 1, (p ->> 'score')::numeric::smallint,
             (p ->> 'score')::numeric::smallint, (p ->> 'score')::numeric::smallint,
             case when coalesce(p ->> 'hash', '') ~ '^[0-9a-f]{12}$' then p ->> 'hash' end,
             (p ->> 'tries')::numeric::integer,
@@ -304,6 +366,7 @@ begin
             coalesce((p ->> 'seconds')::numeric::integer, 0), e.occurred_at, e.occurred_at)
     on conflict (track_id, level_id, block_id) do update
       set answers = b.answers + 1,
+          score_sum = b.score_sum + excluded.score_sum,
           first_score = case when e.occurred_at < b.first_at then excluded.first_score else b.first_score end,
           best_score = case
             when excluded.best_hash is not distinct from v_hash and b.best_hash is distinct from v_hash
@@ -343,6 +406,14 @@ begin
             first_at = least(k.first_at, e.occurred_at),
             last_at = greatest(k.last_at, e.occurred_at);
     end loop;
+    -- The go it was answered in.
+    if p ? 'attempt' then
+      perform private.add_lesson_attempt(
+        e.track_id, e.user_id, e.level_id, (p ->> 'attempt')::uuid, e.occurred_at,
+        p_blocks => 1,
+        p_revealed => case when (p ->> 'revealed')::boolean then 1 else 0 end,
+        p_seconds => coalesce((p ->> 'seconds')::numeric::integer, 0));
+    end if;
     perform private.add_activity(e.track_id, e.user_id, e.occurred_at);
 
   when 'practice_time' then
@@ -689,6 +760,7 @@ revoke all on function private.nairobi_day(timestamptz) from public;
 revoke all on function private.live_streak(integer, date, timestamptz) from public;
 revoke all on function private.resolve_levels(text) from public;
 revoke all on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) from public;
+revoke all on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) from public;
 revoke all on function private.apply_learner_event(public.learner_events) from public;
 revoke all on function private.track_course_state(uuid, text) from public;
 revoke all on function private.track_theory_state(uuid) from public;
@@ -697,6 +769,7 @@ grant execute on function private.nairobi_day(timestamptz) to service_role;
 grant execute on function private.live_streak(integer, date, timestamptz) to service_role;
 grant execute on function private.resolve_levels(text) to service_role;
 grant execute on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) to service_role;
+grant execute on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) to service_role;
 grant execute on function private.apply_learner_event(public.learner_events) to service_role;
 grant execute on function private.track_course_state(uuid, text) to service_role;
 grant execute on function private.track_theory_state(uuid) to service_role;
@@ -706,6 +779,7 @@ comment on function private.nairobi_day(timestamptz) is 'The Nairobi day a momen
 comment on function private.live_streak(integer, date, timestamptz) is 'A streak as it stands today: its days if its last day is today or yesterday, else 0.';
 comment on function private.resolve_levels(text) is 'The catalog levels an id names now (itself, or what it was renamed or split into).';
 comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
+comment on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) is 'Adds one event of a theory lesson''s go to its attempt row (earliest start, first finish, counts).';
 comment on function private.apply_learner_event(public.learner_events) is 'Applies one event to the progress tables: raises bests, adds counts, keeps firsts.';
 comment on function private.track_course_state(uuid, text) is 'Levels done, total, readiness and next level of a track, as the app counts them.';
 comment on function private.track_theory_state(uuid) is 'Theory lessons finished, of how many, the weighted best score in them, skills strong and road tests passed, of how many.';
