@@ -151,18 +151,26 @@ export function WorldCanvas({
   const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     if (state !== "loading") return;
-    // Every file that arrives (three's loading manager) resets the wait.
-    let timer = window.setTimeout(() => setState("failed"), STALLED_MS);
+    // Every file that arrives (three's loading manager) resets the wait,
+    // and a hidden tab (which draws no frames) does not count it at all.
+    let timer = 0;
+    const wait = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState === "hidden") return;
+      timer = window.setTimeout(() => setState("failed"), STALLED_MS);
+    };
+    wait();
     const manager = THREE.DefaultLoadingManager;
     const before = manager.onProgress;
     manager.onProgress = (...args) => {
       before?.(...args);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setState("failed"), STALLED_MS);
+      wait();
     };
+    document.addEventListener("visibilitychange", wait);
     return () => {
       window.clearTimeout(timer);
       manager.onProgress = before;
+      document.removeEventListener("visibilitychange", wait);
     };
   }, [state, attempt]);
 
