@@ -1,0 +1,429 @@
+/**
+ * The course covers' stage (`course-cover.tsx`): a piece of road seen from
+ * above and to one side (`app/lib/lesson/iso.ts`), standing on a slab like
+ * a piece of the Model Town Board on its table, drawn in SVG with cars and
+ * people as pictures (`sprites.ts`). Kept from the theory scenes' old 2.5D
+ * stage when the scenes went 3D (2026-12-03); a cover is a drawing only.
+ *
+ *  - ground (roads, lines, grass) is drawn as plain SVG;
+ *  - `<Block>` raises a part of the ground and shows the sides that face
+ *    you;
+ *  - `<Stand x y>`, `<Vehicle>` and `<Thing>` stand things up at a spot;
+ *  - what is drawn later is drawn in front (`depthOf` sorts a list).
+ */
+
+import * as React from "react";
+
+import {
+  boundsOf,
+  type Camera,
+  camera,
+  frameOf,
+  round,
+  slabSides,
+} from "~/lib/lesson/iso";
+import { cn } from "~/lib/utils";
+
+import { GroundDefs } from "./paint";
+import { ISO, type IsoName } from "./sprites";
+
+const CameraContext = React.createContext<Camera>(camera(0));
+
+/** The camera of the stage this is drawn on. */
+export function useCamera() {
+  return React.useContext(CameraContext);
+}
+
+/** The board's edge, as the slab's sides show it. */
+const SLAB = { top: "#3a3f3a", edge: "#20231f" };
+
+export function IsoStage({
+  width,
+  height,
+  yaw = 0,
+  slab = 9,
+  top = 30,
+  crop,
+  label,
+  className,
+  slice = false,
+  children,
+}: {
+  /** The flat, in the scene's units. */
+  width: number;
+  height: number;
+  /** Degrees the flat is turned in the picture. */
+  yaw?: number;
+  /** How thick the slab looks, in the picture's units. */
+  slab?: number;
+  /** Room above the far edge for things standing on it. */
+  top?: number;
+  /** Show only this part of the picture (its own units), not the whole slab. */
+  crop?: { x: number; y: number; w: number; h: number };
+  /** What the picture shows, for a screen reader. */
+  label: string;
+  className?: string;
+  /** Fill its box, cutting off what does not fit (a cover). */
+  slice?: boolean;
+  children: React.ReactNode;
+}) {
+  const cam = React.useMemo(() => camera(yaw), [yaw]);
+  const box = crop ?? boundsOf(cam, width, height, { top, slab: slab + 6 });
+  const sides = slabSides(cam, width, height, slab);
+  const view = [box.x, box.y, box.w, box.h].map((n) => round(n, 2)).join(" ");
+
+  const svg = (
+    <svg
+      viewBox={view}
+      preserveAspectRatio={slice ? "xMidYMid slice" : undefined}
+      className={cn(
+        "block h-auto w-full transition-opacity duration-300",
+        className,
+      )}
+      role="img"
+      aria-label={label}
+      data-yaw={yaw}
+    >
+      <GroundDefs />
+      <defs>
+        <filter id="iso-soft" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+      </defs>
+      {/* the slab's shadow on the table, then its sides */}
+      {crop ? null : (
+        <g filter="url(#iso-soft)" opacity="0.35" data-slab="">
+          {sides.map((side, i) => (
+            <polygon
+              key={i}
+              points={side.points}
+              fill="#000"
+              transform={`translate(4 ${slab * 0.8})`}
+            />
+          ))}
+        </g>
+      )}
+      {sides.map((side, i) => (
+        <polygon
+          key={i}
+          data-slab=""
+          points={side.points}
+          fill={SLAB.top}
+          style={{ filter: `brightness(${0.55 + side.light})` }}
+          stroke={SLAB.edge}
+          strokeWidth="0.6"
+          strokeLinejoin="round"
+        />
+      ))}
+      <CameraContext.Provider value={cam}>
+        <g transform={cam.ground} data-ground="">
+          {children}
+        </g>
+      </CameraContext.Provider>
+    </svg>
+  );
+  return svg;
+}
+
+/** Stands its children up at a spot on the flat: drawn in the picture's units, y up negative. */
+export function Stand({
+  x = 0,
+  y = 0,
+  children,
+  ...rest
+}: {
+  x?: number;
+  y?: number;
+  children: React.ReactNode;
+} & Omit<React.SVGProps<SVGGElement>, "x" | "y">) {
+  const cam = useCamera();
+  const ref = React.useRef<SVGGElement>(null);
+  return (
+    <g
+      ref={ref}
+      data-upright=""
+      transform={
+        x || y ? `translate(${round(x, 2)} ${round(y, 2)})` : undefined
+      }
+      {...rest}
+    >
+      <g transform={cam.upright}>{children}</g>
+    </g>
+  );
+}
+
+/**
+ * A raised part of the ground, `z` high: its top drawn as `fill`, and the
+ * sides that face you in `side`. Negative `z` sinks it (a slab's sides).
+ */
+export function Block({
+  x,
+  y,
+  w,
+  h,
+  z,
+  fill,
+  side,
+  rx,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  z: number;
+  fill: string;
+  side: string;
+  rx?: number;
+}) {
+  const cam = useCamera();
+  const ref = React.useRef<SVGGElement>(null);
+  const lift = liftOf(cam, z);
+  const corners: [number, number][] = [
+    [x, y],
+    [x + w, y],
+    [x + w, y + h],
+    [x, y + h],
+  ];
+  const faces: React.ReactNode[] = [];
+  for (let i = 0; i < 4; i += 1) {
+    const [x1, y1] = corners[i]!;
+    const [x2, y2] = corners[(i + 1) % 4]!;
+    const nx = y2 - y1;
+    const ny = x1 - x2;
+    const len = Math.hypot(nx, ny) || 1;
+    const facing = cam.b * (nx / len) + cam.d * (ny / len);
+    if (facing <= 0.001) continue;
+    const shade = cam.a * (nx / len) + cam.c * (ny / len);
+    const points = [
+      [x1, y1],
+      [x2, y2],
+      [x2 + lift[0], y2 + lift[1]],
+      [x1 + lift[0], y1 + lift[1]],
+    ]
+      .map(([px, py]) => `${round(px!, 2)},${round(py!, 2)}`)
+      .join(" ");
+    faces.push(
+      <polygon
+        key={i}
+        points={points}
+        fill={side}
+        style={{ filter: `brightness(${round(1 - shade * 0.22, 3)})` }}
+      />,
+    );
+  }
+  return (
+    <g ref={ref} data-upright="">
+      {faces}
+      <rect
+        x={round(x + lift[0], 2)}
+        y={round(y + lift[1], 2)}
+        width={w}
+        height={h}
+        rx={rx}
+        fill={fill}
+      />
+    </g>
+  );
+}
+
+/** The move on the flat that lifts a thing `z` up the picture. */
+export function liftOf(cam: Camera, z: number): [number, number] {
+  // Solve [a c; b d] · v = (0, -z · rise).
+  const sy = -z * cam.rise;
+  const det = cam.a * cam.d - cam.b * cam.c;
+  return [(-cam.c * sy) / det, (cam.a * sy) / det];
+}
+
+/** Sorts things standing on the flat far to near, for drawing in order. */
+export function depthOf<T extends { x: number; y: number }>(
+  cam: Camera,
+  things: readonly T[],
+): T[] {
+  return [...things].sort((p, q) => cam.depth(p.x, p.y) - cam.depth(q.x, q.y));
+}
+
+/** One of the photographed pictures, standing where it stands. */
+function Picture({
+  name,
+  frame,
+  size = 1,
+}: {
+  name: IsoName;
+  frame: number;
+  size?: number;
+}) {
+  const frames = ISO[name] as readonly {
+    src: string;
+    w: number;
+    h: number;
+    ax: number;
+    ay: number;
+  }[];
+  const pic = frames[frame % frames.length]!;
+  return (
+    <image
+      href={pic.src}
+      x={round(-pic.ax * size, 2)}
+      y={round(-pic.ay * size, 2)}
+      width={round(pic.w * size, 2)}
+      height={round(pic.h * size, 2)}
+      preserveAspectRatio="none"
+    />
+  );
+}
+
+/** A tree, a person, a building, a lamp: standing at x, y, facing `heading`. */
+export function Thing({
+  name,
+  x = 0,
+  y = 0,
+  heading = 90,
+  size,
+}: {
+  name: IsoName;
+  x?: number;
+  y?: number;
+  /** Which way its front faces on the flat: 90 is towards you. */
+  heading?: number;
+  size?: number;
+}) {
+  const cam = useCamera();
+  return (
+    <Stand x={x} y={y}>
+      <Picture name={name} frame={frameOf(heading, cam.yaw)} size={size} />
+    </Stand>
+  );
+}
+
+export type IsoVehicle =
+  | "you"
+  | "saloon-white"
+  | "car-silver"
+  | "car-white"
+  | "car-blue"
+  | "car-red"
+  | "matatu";
+
+/** How long and wide each is on the flat, nose to tail (for brake lights). */
+const BODY: Record<IsoVehicle, { length: number; breadth: number; z: number }> =
+  {
+    you: { length: 39, breadth: 18, z: 6 },
+    "saloon-white": { length: 39, breadth: 18, z: 6 },
+    "car-silver": { length: 37, breadth: 18, z: 6 },
+    "car-white": { length: 41, breadth: 18, z: 6 },
+    "car-blue": { length: 40, breadth: 18.5, z: 7 },
+    "car-red": { length: 39, breadth: 18, z: 6 },
+    matatu: { length: 49, breadth: 21, z: 7 },
+  };
+
+/**
+ * A vehicle standing on its spot, heading `heading` (degrees clockwise on
+ * the flat, 0 to the right).
+ */
+export function Vehicle({
+  name,
+  heading,
+  turns,
+  braking,
+}: {
+  name: IsoVehicle;
+  heading: number;
+  turns?: readonly number[];
+  braking?: boolean;
+}) {
+  const cam = useCamera();
+  const ref = React.useRef<SVGGElement>(null);
+  const first = frameOf(heading, cam.yaw);
+  const frames = [first];
+  for (const turn of turns ?? []) {
+    const f = frameOf(turn, cam.yaw);
+    if (!frames.includes(f)) frames.push(f);
+  }
+  const one = frames.length === 1;
+  return (
+    <g ref={ref} data-upright="" transform={cam.upright}>
+      {frames.map((frame) => (
+        <g
+          key={frame}
+          data-frame={one ? undefined : frame}
+          style={one ? undefined : { opacity: frame === first ? 1 : 0 }}
+        >
+          <Picture name={name} frame={frame} />
+          {braking ? (
+            <BrakeLights
+              cam={cam}
+              heading={frame * (360 / ISO[name].length) - cam.yaw}
+              body={BODY[name]}
+            />
+          ) : null}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function BrakeLights({
+  cam,
+  heading,
+  body,
+}: {
+  cam: Camera;
+  heading: number;
+  body: { length: number; breadth: number; z: number };
+}) {
+  const r = (heading * Math.PI) / 180;
+  const dx = Math.cos(r);
+  const dy = Math.sin(r);
+  // Only when its back is towards you.
+  if (cam.depth(dx, dy) > -0.15) return null;
+  const back = -body.length / 2 + 1;
+  const half = body.breadth / 2 - 2.5;
+  const lamps = [-half, half].map((side) => {
+    const px = back * dx - side * dy;
+    const py = back * dy + side * dx;
+    return cam.project(px, py, body.z);
+  });
+  return (
+    <g fill="#ff3b30">
+      {lamps.map(([sx, sy], i) => (
+        <g key={i}>
+          <circle cx={round(sx, 2)} cy={round(sy, 2)} r="5" opacity="0.25" />
+          <circle cx={round(sx, 2)} cy={round(sy, 2)} r="2" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The pictures a scene draws, for fetching before it shows: each thing,
+ * with the headings it takes in the scene (left out: as it stands, 90).
+ * A scene module exports its list as `PICTURES` (`lazy-blocks.tsx`).
+ */
+export function picturesOf(
+  yaw: number,
+  uses: Partial<Record<IsoName, readonly number[]>>,
+): string[] {
+  const urls = new Set<string>();
+  for (const [name, headings] of Object.entries(uses) as [
+    IsoName,
+    readonly number[] | undefined,
+  ][]) {
+    const frames = ISO[name] as readonly { src: string }[];
+    for (const heading of headings ?? [90]) {
+      const pic = frames[frameOf(heading, yaw) % frames.length];
+      if (pic) urls.add(pic.src);
+    }
+  }
+  return [...urls];
+}
+
+// ---- keeping what moves on the slab ------------------------------------------
+
+/*
+ * A car that drives off the end, or a strip of road that scrolls by, is cut
+ * where the slab ends, as if it came from (or went into) the rest of the
+ * road. The cut is the slab and the room above it (`tall` units up), so
+ * things standing near an edge keep their heads. Drawn inside an
+ * `<IsoStage>`, on the flat.
+ */

@@ -24,8 +24,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
-import type { Track } from "~/components/lesson/custom/use-tracks";
 import type { BoardTier } from "~/lib/board/quality";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { Boda, type Clock, SceneMetre } from "./actors";
 import { frame, type Shot } from "./camera";

@@ -303,8 +303,6 @@ export default [
     route("og", "routes/tools/og.tsx"),
     // The same, for the small car pictures in the board's car menu.
     route("car-thumb", "routes/tools/car-thumb.tsx"),
-    // And the theory scenes' cars, people and props, by the scenes' camera.
-    route("iso-shot", "routes/tools/iso-shot.tsx"),
     // And a theory scene in 3D, alone, to check and to photograph.
     route("world", "routes/tools/world.tsx"),
     route("world-assets", "routes/tools/world-assets.tsx"),

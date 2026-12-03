@@ -23,7 +23,7 @@ import type {
 } from "~/lib/lesson/junction-physics";
 
 import type { JunctionStageProps } from "../world3d/junction-world";
-import { SceneFlag } from "./street-art";
+import { SceneFlag } from "../world3d/scene-flag";
 
 export type JunctionOutcome = "roll" | "stop" | "slow";
 

@@ -56,11 +56,11 @@ import {
   slabHeightAt,
 } from "../world3d/flat-ground";
 import { type LaneLine, LaneLines } from "../world3d/lane-lines";
+import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
 import { SignalPost } from "../world3d/signal-head";
 import { useSceneClock } from "../world3d/use-scene-clock";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
-import { SceneFlag } from "./street-art";
 
 type Outcome = "through" | "stop";
 

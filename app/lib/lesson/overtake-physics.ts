@@ -16,7 +16,7 @@
  * car can do from behind a lorry (a real pass takes three or four), so its
  * pass stays drawn to the judge's clock.
  */
-import type { Key, Track } from "~/components/lesson/custom/use-tracks";
+import type { Key, Track } from "~/lib/lesson/sim/track";
 
 import { CAR, LORRY, ROAD_SPEED } from "./overtake";
 import { type Actor, METRE, simulate } from "./sim/drive";

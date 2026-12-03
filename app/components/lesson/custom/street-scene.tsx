@@ -35,12 +35,12 @@ import { stillsFor } from "~/lib/lesson/world/stills";
 import { Prompt, promptOf } from "../kit/parts";
 import { type QuestionState, useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import { SceneFlag } from "../world3d/scene-flag";
 import {
   type StreetPlay,
   StreetStage as StreetStage3D,
 } from "../world3d/street-world";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
-import { SceneFlag } from "./street-art";
 
 /** The lazy loader waits on nothing: each scene loads its own runs and models. */
 export const PICTURES: readonly string[] = [];

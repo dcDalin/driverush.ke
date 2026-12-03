@@ -86,14 +86,15 @@ function offlineList(
  * course, so a scene has its cars with no connection.
  */
 function lessonPictures(): string[] {
-  const custom = path.join(APP_DIR, "components/lesson/custom");
+  // The course covers' ground tiles and pictures (still 2.5D drawings).
+  const cover = path.join(APP_DIR, "components/course/cover");
   const ground = [
-    ...readFileSync(path.join(custom, "ground.gen.ts"), "utf8").matchAll(
+    ...readFileSync(path.join(cover, "ground.ts"), "utf8").matchAll(
       /src:\s*"([^"]+)"/g,
     ),
   ].map((m) => m[1] ?? "");
   const pictures = JSON.parse(
-    readFileSync(path.join(custom, "iso-offline.gen.json"), "utf8"),
+    readFileSync(path.join(cover, "offline.gen.json"), "utf8"),
   ) as string[];
   // The 3D scenes: their models, surfaces and skies, the baked runs, and
   // the board's cars they drive (all named by content or versioned).

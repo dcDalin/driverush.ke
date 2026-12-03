@@ -22,7 +22,7 @@
  * Units: the scenes' own, on the flat (a saloon is 39 long); inside,
  * metres and seconds.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { runOf } from "./runs";
 

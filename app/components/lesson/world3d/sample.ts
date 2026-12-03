@@ -4,8 +4,8 @@
  * height, pitch, roll, wheel turn, steering, brake lamps), read between
  * samples. A track built by hand has no pose: it stands level on the road.
  */
-import type { Key, Track } from "~/components/lesson/custom/use-tracks";
 import { METRE, POSE_STRIDE } from "~/lib/lesson/sim/drive";
+import type { Key, Track } from "~/lib/lesson/sim/track";
 
 /** Scene units to metres (the street scenes' scale, unless given). */
 export const toMetres = (units: number, metre: number = METRE) => units / metre;

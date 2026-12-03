@@ -23,7 +23,7 @@
  * So that nobody leaving crosses a matatu arriving, the car facing you
  * and the lorry both turn left (the near-side turn) when they go.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { JUNCTION, PERIOD, YAW, YOU, YOUR_LINE } from "./dead-lights";
 import { camera } from "./iso";

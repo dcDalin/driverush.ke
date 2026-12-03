@@ -15,7 +15,7 @@
  * at y 45 to 105 (your lane's middle y 60), the cross road x 276 to 336
  * (the matatu's lane, heading down, x 321), your stop line at x 268.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import {
   AMBER_AT,

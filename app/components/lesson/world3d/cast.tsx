@@ -7,9 +7,9 @@ import { useFrame } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
-import type { Track } from "~/components/lesson/custom/use-tracks";
 import type { BoardTier } from "~/lib/board/quality";
 import type { ActorKind } from "~/lib/lesson/sim/drive";
+import type { Track } from "~/lib/lesson/sim/track";
 import type { Look } from "~/lib/lesson/street/street";
 
 import { Ball, Boda, type Clock, Person, SceneMetre, Vehicle } from "./actors";
@@ -20,8 +20,9 @@ import {
   type PersonName,
   type PropName,
   PROPS,
+  type ThingName,
 } from "./catalog";
-import { Building, StreetLight } from "./dukas";
+import { Building, Cone, StreetLight } from "./dukas";
 import { Tree, type TreeName, Zebu } from "./models";
 import { Prop } from "./props";
 import { emptyPose, poseAt } from "./sample";
@@ -38,7 +39,7 @@ export type CastMember = {
 
 export type StandingThing = {
   name:
-    | PropName
+    | ThingName
     | BuildingName
     | "man-stand"
     | "woman-stand"
@@ -152,6 +153,9 @@ export function StandingView({
         standing
       />
     );
+  }
+  if (thing.name === "cone") {
+    return <Cone position={[x, ground(x, z), z]} />;
   }
   if (thing.name === "lamp") {
     // Its arm reaches over the road: toward the far side from the near

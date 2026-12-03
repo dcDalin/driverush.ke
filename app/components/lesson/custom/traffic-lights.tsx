@@ -40,6 +40,7 @@ import {
 } from "~/lib/lesson/lights";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { KIND, POSE_STRIDE, restHeight } from "~/lib/lesson/sim/drive";
+import type { Track } from "~/lib/lesson/sim/track";
 import {
   amberRun,
   arriveRun,
@@ -69,11 +70,10 @@ import {
   slabHeightAt,
 } from "../world3d/flat-ground";
 import { type LaneLine, LaneLines } from "../world3d/lane-lines";
+import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
 import { SignalPost } from "../world3d/signal-head";
 import { REVEAL_AFTER } from "./scene-choice";
-import { SceneFlag } from "./street-art";
-import type { Track } from "./use-tracks";
 
 // ---- the signal head ------------------------------------------------------
 

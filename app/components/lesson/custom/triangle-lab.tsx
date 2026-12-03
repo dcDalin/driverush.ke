@@ -22,6 +22,7 @@ import * as React from "react";
 import { Slider } from "~/components/ui/slider";
 import type { BoardTier } from "~/lib/board/quality";
 import { trueFalseScore } from "~/lib/lesson/score";
+import type { Key } from "~/lib/lesson/sim/track";
 
 import { Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
@@ -32,10 +33,9 @@ import type { GroundSpec, Pt } from "../world3d/flat-ground";
 import { FogReach } from "../world3d/fog-reach";
 import { type PaintStroke, RoadPaint } from "../world3d/road-paint";
 import { Acacias } from "../world3d/roadside";
+import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
 import { HazardLights, WarningTriangle } from "../world3d/warning-triangle";
-import { SceneFlag } from "./street-art";
-import type { Key } from "./use-tracks";
 
 /** The law's distance (m): at least this, ahead and behind. */
 export const TRIANGLE_METRES = 50;

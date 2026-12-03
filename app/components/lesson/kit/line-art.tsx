@@ -4,10 +4,9 @@
  * reading). The lines are `app/lib/lesson/road-lines.ts`;
  * `npm run lessons:check` fails on an unknown one.
  */
+import { TAR, WHITE, YELLOW } from "~/components/course/cover/paint";
 import { isRoadLine, ROAD_LINES } from "~/lib/lesson/road-lines";
 import { cn } from "~/lib/utils";
-
-import { TAR, WHITE, YELLOW } from "../custom/street-art";
 
 export function LineArt({
   kind,

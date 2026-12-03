@@ -12,9 +12,9 @@
  */
 import * as React from "react";
 
-import type { Track } from "~/components/lesson/custom/use-tracks";
 import { CROSSING } from "~/lib/lesson/crossing-physics";
 import { METRE } from "~/lib/lesson/sim/drive";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";

@@ -22,7 +22,7 @@
  */
 import RAPIER from "@dimforge/rapier3d-deterministic-compat";
 
-import type { Key } from "~/components/lesson/custom/use-tracks";
+import type { Key } from "~/lib/lesson/sim/track";
 
 import {
   type Actor,

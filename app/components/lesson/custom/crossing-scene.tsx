@@ -17,8 +17,8 @@ import type * as React from "react";
 import { crossingMoment, crossingRun } from "~/lib/lesson/crossing-physics";
 
 import { CrossingStage } from "../world3d/crossing-world";
+import { SceneFlag } from "../world3d/scene-flag";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
-import { SceneFlag } from "./street-art";
 
 type Outcome = "stop" | "through" | "on";
 

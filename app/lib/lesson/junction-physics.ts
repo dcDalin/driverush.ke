@@ -10,7 +10,7 @@
  * line at y 154). Kenya keeps left, so the near lane (y 110 to 150) is
  * traffic going left, coming from your right.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { type Actor, simulate } from "./sim/drive";
 

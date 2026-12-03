@@ -14,7 +14,7 @@ import {
 
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
-import { BUILDINGS, type PropName, PROPS } from "./catalog";
+import { BUILDINGS, STANDING_HEIGHT, type ThingName } from "./catalog";
 import { SceneStage } from "./scene-stage";
 import { groundAt, STREET_BOX, StreetGround } from "./street-ground";
 
@@ -112,8 +112,9 @@ export function StreetStage({
         .filter(
           (p) =>
             p.y <= STREET.road.bottom ||
-            (p.name in PROPS &&
-              (PROPS[p.name as PropName].height <= 2.5 || p.name === "lamp")) ||
+            (p.name in STANDING_HEIGHT &&
+              (STANDING_HEIGHT[p.name as ThingName] <= 2.5 ||
+                p.name === "lamp")) ||
             p.name.endsWith("-stand"),
         )
         // A building on the far side stands back, its verandah to the

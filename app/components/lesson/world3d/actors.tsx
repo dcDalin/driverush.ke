@@ -19,11 +19,11 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 
 import { carFromGltf } from "~/components/board/car-glb";
 import type { CarModel } from "~/components/board/car-model";
-import type { Track } from "~/components/lesson/custom/use-tracks";
-import { seatRider } from "~/components/lesson/scene3d/rider-pose";
+import { seatRider } from "~/components/lesson/world3d/rider-pose";
 import { BOARD_CARS } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
 import { type ActorKind, METRE, restHeight } from "~/lib/lesson/sim/drive";
+import type { Track } from "~/lib/lesson/sim/track";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
 import { PEOPLE, type PersonName, type VehicleName, VEHICLES } from "./catalog";

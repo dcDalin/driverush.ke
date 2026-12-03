@@ -5,8 +5,8 @@
  * the board this visit, with the school's name board on its roof.
  */
 
-import { ISO } from "~/components/lesson/custom/iso-sprites.gen";
-import { useCamera } from "~/components/lesson/custom/iso-stage";
+import { ISO } from "~/components/course/cover/sprites";
+import { useCamera } from "~/components/course/cover/stage";
 import type { Sponsor } from "~/lib/board/school-catalog";
 import { frameOf, round } from "~/lib/lesson/iso";
 

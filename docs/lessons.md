@@ -297,100 +297,85 @@ A custom block that a second lesson wants becomes a kit block.
 
 A scene that plays an answer out uses `SceneChoice`
 (`app/components/lesson/custom/scene-choice.tsx`: the options, the
-question, what to play) and moves its cars with `useTracks`
-(`app/components/lesson/custom/use-tracks.ts`): where each one is at each
-second, as plain numbers, run as Web Animations. A timed task (press Go,
-press Overtake) is judged on the same numbers, kept in a tested module
-(`app/lib/lesson/dead-lights.ts`, `app/lib/lesson/overtake.ts`). The
-vehicles and colours are `app/components/lesson/custom/street-art.tsx`.
+question, what to play) and draws on `SceneStage`
+(`app/components/lesson/world3d/scene-stage.tsx`). A timed task (press Go,
+press Overtake, tap a hazard) is judged on the scene's own clock
+(`onClock`, `world3d/use-scene-clock.ts`), with its rules in a tested
+module (`app/lib/lesson/dead-lights.ts`, `app/lib/lesson/overtake.ts`).
 
-### How scenes look
+### How scenes look: real 3D, Kenyan streets
 
-Every scene is a little piece of the Model Town Board standing on a slab,
-seen from above and to one side (2.5D): `<IsoStage>` in
-`app/components/lesson/custom/iso-stage.tsx`, with its camera in
-`app/lib/lesson/iso.ts` (35 degrees up, no perspective, turned by the
-scene's `yaw`: -22.5 for junctions and streets, 0 for the long straight
-strips, which keeps their cars big on a phone).
+Every scene is real 3D in React Three Fiber (`app/components/lesson/world3d/`,
+since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
 
-- **The ground is still drawn on the flat**, in the scene's own units, as
-  the old top-down drawings were: the board's tar, green, white and yellow
-  (`TAR`, `GRASS`, `WHITE`, `YELLOW` in `street-art.tsx`, copied from
-  `app/lib/board/full-board.ts`), with the grain of photographed surfaces
-  (Poly Haven, CC0; `npm run build:lesson-ground`). The stage turns the
-  whole flat into the picture with one SVG `matrix()`, so lines and
-  markings stay exact. `<Block>` raises a pavement, a kerb or an island and
-  shows its sides; `<StageClip>` cuts traffic where the slab ends.
-- **Everything standing up is a picture of a 3D model taken by the same
-  camera**, from 16 headings for things that turn:
-  `npm run build:lesson-iso` (the dev server must be running; it drives
-  `/tools/iso-shot` in Playwright's Chromium) writes
-  `public/assets/lesson/iso/` and lists each picture with where it stands
-  in `app/components/lesson/custom/iso-sprites.gen.ts`. Cars are the
-  board's own models in their paints; people, trees, houses, shops, lamps,
-  cones and barriers are Kenney's free kits (CC0; `docs/asset-rights.md`),
-  with leaves recoloured to a Kenyan green and house roofs to mabati red.
-  `<Vehicle name heading>`, `<Thing name heading>` and `<Sign kind>` draw
-  them; `<Boda>` is still drawn by hand (no free model exists). Draw far to
-  near: what is drawn later is in front.
-- **A scene fetches only the pictures it shows** (`PICTURES`, made with
-  `picturesOf`, waited on by `lazy-blocks.tsx`). Every one the course can
-  show is saved for offline from `custom/iso-offline.gen.json`
-  (`npm run build:lesson-offline`; a test fails when it is stale).
+- **The stage** (`scene-stage.tsx`, `world-canvas.tsx`): one canvas, hidden
+  behind the traffic-light loader until the scene is complete (models,
+  textures, sky loaded, shaders compiled, a frame drawn), then faded in.
+  Only then does the scene's clock run, so nothing plays behind the loader.
+  If loading stalls for 20 s (not counting a hidden tab) it offers Try
+  again; a phone that cannot draw 3D (no WebGL, data saver, `?scene=still`)
+  gets the scene's still picture or film instead (below). Quality follows
+  the board's tiers (`tierFor`, `?tier=low|high`): shadows and the real
+  sky only on the high tier.
+- **The ground** is data in the scene's own units (`flat-ground.tsx`,
+  `GroundSpec`): tar, paving, red murram and dry grass as shapes with real
+  textures (Poly Haven, CC0), raised pavements and islands, and paint
+  (lines, zebras, stop lines) drawn once onto one layer. Street scenes
+  build theirs from their `layout` (`street-ground.tsx`), with power poles,
+  acacias, scrub and hedges along the verges (`roadside.tsx`, `models.tsx`).
+- **The cast** (`cast.tsx`, `actors.tsx`): every actor is played from its
+  track and the physics' pose at the clock's moment (`sample.ts`). Cars are
+  the Model Town Board's own models (`carFromGltf`): wheels turn as the
+  physics turned them (locked in a skid), the front pair steers, the body
+  rides on its springs, brake lamps light. People are Microsoft Rocketbox's
+  African avatars walking and standing; the boda is the Pulsar 135 with a
+  rider seated on it (`rider-pose.ts`); cattle are the walking zebu.
+- **Standing things** by name (`StandingThing`): dukas, two-storey blocks
+  and houses with mabati roofs and painted name boards, the Kenyan
+  streetlight and cones are built in the page (`dukas.tsx`); trees and
+  shrubs come from one shared file (`catalog.ts`).
+- **Assets** are built by `npm run build:lesson-world`
+  (`scripts/build-lesson-world.mjs`, sources outside git in
+  `~/Downloads/lesson-assets/world/`), named by content, each under a size
+  budget the build enforces (normal phones on mobile data);
+  `/tools/world-assets` shows every model. Credits: `/credits` and
+  `docs/asset-rights.md`.
+- `/tools/world?scene=<name>` plays any street scene alone (`&t=`, `&run=`,
+  `&tier=`, `&shot=1`).
 
-### In 3D, as the board is drawn
+### Stills for phones without 3D
 
-On a device that can, every stage is also drawn in real 3D with the Model
-Town Board's own engine, laid over its drawing
-(`app/components/lesson/scene3d/stage-3d.tsx`): three.js through React
-Three Fiber, the board's car models (`carFromGltf`), its light, the room
-its paint reflects, its quality tiers (`tierFor`). A scene is still written
-once, as the drawing:
-
-- everything that stands up puts itself on its stage's list
-  (`custom/uprights.ts`) with the element it is drawn in, and the 3D picture
-  follows that element every frame, so a track, a CSS animation or a
-  scrolling strip moves the model as it moves the drawing;
-- the ground is the drawing's own flat, drawn onto a texture
-  (`scene3d/ground.ts`): every lane line and painted word is the one the
-  lesson draws; a moving part of the ground slides as its own layer;
-- a car is the board's (`scene3d/things.tsx`): its wheels roll by the
-  distance it travels, the front pair steers by how fast it turns for its
-  speed, the nose dips under braking, the body leans in a corner, the tail
-  lamps light as it slows; its heading is the physics' track. People are
-  Quaternius' realistic characters (`npm run build:lesson-people`: walk and
-  stand kept, Kenyan skin tones) playing their own walk; the boda is built
-  from parts with the man seated on it (`scene3d/rider-pose.ts`); signs are posts and faces; kerbs are raised blocks; any
-  other upright drawing (a signal head, a label) stands as itself.
-- The camera is the drawing's turn and tilt with a gentle perspective,
-  framed to the same box; `exact` stages (`<Hotspot>`) have none, so the
-  places to tap lie on the picture to the pixel.
-
-It costs little: a stage's 3D is made only when it comes near the screen
-and thrown away when it is far, frames are drawn only while something
-moves, and anything wrong (no WebGL, data saver, a model that would not
-load offline) leaves the drawing showing, which is also what shows while
-the 3D loads. `?scene=2d` turns it off, to compare. The models are copied
-from the kits by `npm run build:lesson-models` into
-`public/assets/lesson/models/` (listed in `scene3d/models.gen.ts`).
+`npm run scenes:posters` (dev server running, `DEV_URL`) photographs every
+street scene at its moments (start, freeze, end, each outcome's end) and
+films the clip a learner taps on, into `public/assets/lesson/posters/`
+(`app/lib/lesson/world/posters.gen.ts`). A stage that cannot draw shows
+the still, or plays the film on the clock the taps are judged by. Other
+blocks show their opening still, photographed from their lessons
+(`app/lib/lesson/world/block-stills.gen.ts`); with no still at all, the
+scene's words show and its clock still runs.
 
 ### How the traffic moves: physics
 
-Cars, matatus, lorries and bodas are driven by a physics engine, not drawn
-along keyframes: `app/lib/lesson/sim/drive.ts`, on planck.js (Box2D, MIT).
-Each vehicle is a body with its real size and mass on the flat. Each step:
+Cars, matatus, lorries and bodas are driven by physics, not drawn along
+keyframes: Rapier 3D, its deterministic build (`app/lib/lesson/sim/engine.ts`,
+behind `simulate` in `app/lib/lesson/sim/drive.ts`). Each vehicle is a rigid
+body with its real size and mass on four sprung ray-cast wheels. Each step:
 the driver steers along a path with pure pursuit (the wheelbase and
 steering lock give a real turning circle); chooses how hard to accelerate
 or brake with the Intelligent Driver Model, keeping a safe gap to whatever
-its rays find ahead (a car crossing its lane counts); stops at a line at a
-steady, comfortable rate; acts on what it saw a reaction time ago; and is
-held to its heading by its tyres only as far as grip allows. Collisions are
-the engine's (momentum, spin); a car that crashed slides to rest. It runs
-at a fixed step and writes each actor's track, so a scene plays it with
-`useTracks` on the compositor and the same inputs always give the same
-picture.
+its rays find ahead; stops at a line at a steady, comfortable rate; acts
+on what it saw a reaction time ago; and brakes no harder than its tyres'
+grip. Collisions are real rigid-body contacts; a car that crashed slides
+to rest on locked wheels. Each sample carries the 3D pose too (body
+height, pitch and roll of the sprung body, wheel turn, steering, brake
+lamps).
 
-A scene's runs live in a pure, tested module beside its rules (the
+A phone never runs the physics: every run a lesson can ask for is baked by
+`npm run scenes:bake` (`app/lib/lesson/world/bake-list.ts`, one file a
+scene in `public/assets/lesson/runs/`), and `runs.test.ts` fails when a
+file is stale. The same inputs give the same run, byte for byte.
+
+A scene's runs come from a pure, tested module beside its rules (the
 junction's is `app/lib/lesson/junction-physics.ts`): one cached run per
 outcome, with what happened. "Crash" is a contact; "Near miss" is someone
 coming within a metre of you or having to brake harder than 4.5 m/s²

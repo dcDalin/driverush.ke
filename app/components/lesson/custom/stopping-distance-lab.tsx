@@ -21,11 +21,11 @@
 
 import * as React from "react";
 
-import type { Key, Track } from "~/components/lesson/custom/use-tracks";
 import { Slider } from "~/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { KIND, POSE_STRIDE, restHeight } from "~/lib/lesson/sim/drive";
+import type { Key, Track } from "~/lib/lesson/sim/track";
 import {
   DRIVER_LABEL,
   type DriverState,
@@ -53,9 +53,9 @@ import {
   useClockWait,
   Words,
 } from "../world3d/lab-road";
+import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
 import { Weather } from "../world3d/weather";
-import { SceneFlag } from "./street-art";
 
 type Mode = "explore" | "conditions" | "driver" | "challenge";
 

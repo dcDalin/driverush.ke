@@ -25,7 +25,7 @@
  * every run is the same up to the freeze and the play carries on from the
  * held picture without a jump (`street.test.ts` holds every scene to that).
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { type Actor, kindSize, METRE, simulate } from "../sim/drive";
 

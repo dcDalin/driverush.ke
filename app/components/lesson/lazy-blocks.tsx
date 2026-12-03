@@ -20,16 +20,6 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Piece = React.ComponentType<any>;
 
-/** A scene's code, and the pictures it draws with (its `PICTURES`). */
-const withCars = <T,>(scene: Promise<T>): Promise<T> =>
-  Promise.all([scene, import("./custom/iso-stage")]).then(([loaded, iso]) =>
-    iso
-      .preloadPictures(
-        (loaded as { PICTURES?: readonly string[] }).PICTURES ?? [],
-      )
-      .then(() => loaded),
-  );
-
 /** A scene that plays baked runs: its bucket's runs first, then its code. */
 const withRuns = <T,>(bucket: string, scene: () => Promise<T>): Promise<T> =>
   import("~/lib/lesson/world/load-runs")
@@ -38,42 +28,39 @@ const withRuns = <T,>(bucket: string, scene: () => Promise<T>): Promise<T> =>
 
 const LOADERS = {
   JunctionScene: () =>
-    withRuns("junction", () =>
-      withCars(import("./custom/junction-scene")),
-    ).then((m) => m.JunctionScene),
-  StoppingDistanceLab: () =>
-    withCars(import("./custom/stopping-distance-lab")).then(
-      (m) => m.StoppingDistanceLab,
+    withRuns("junction", () => import("./custom/junction-scene")).then(
+      (m) => m.JunctionScene,
     ),
+  StoppingDistanceLab: () =>
+    import("./custom/stopping-distance-lab").then((m) => m.StoppingDistanceLab),
   TrafficLights: () =>
-    withRuns("traffic-lights", () =>
-      withCars(import("./custom/traffic-lights")),
-    ).then((m) => m.TrafficLights),
+    withRuns("traffic-lights", () => import("./custom/traffic-lights")).then(
+      (m) => m.TrafficLights,
+    ),
   LightArt: () => import("./custom/traffic-lights").then((m) => m.LightArt),
   SetLights: () => import("./kit/set-lights").then((m) => m.SetLights),
   FollowingGapLab: () =>
-    withRuns("following", () =>
-      withCars(import("./custom/following-gap-lab")),
-    ).then((m) => m.FollowingGapLab),
+    withRuns("following", () => import("./custom/following-gap-lab")).then(
+      (m) => m.FollowingGapLab,
+    ),
   DeadLights: () =>
-    withRuns("dead-lights", () =>
-      withCars(import("./custom/dead-lights")),
-    ).then((m) => m.DeadLights),
+    withRuns("dead-lights", () => import("./custom/dead-lights")).then(
+      (m) => m.DeadLights,
+    ),
   OvertakeScene: () =>
-    withRuns("overtake", () =>
-      withCars(import("./custom/overtake-scene")),
-    ).then((m) => m.OvertakeScene),
+    withRuns("overtake", () => import("./custom/overtake-scene")).then(
+      (m) => m.OvertakeScene,
+    ),
   CrossingScene: () =>
-    withRuns("crossing", () =>
-      withCars(import("./custom/crossing-scene")),
-    ).then((m) => m.CrossingScene),
+    withRuns("crossing", () => import("./custom/crossing-scene")).then(
+      (m) => m.CrossingScene,
+    ),
   PredictScene: () =>
-    withCars(import("./custom/street-scene")).then((m) => m.PredictScene),
-  HazardTap: () =>
-    withCars(import("./custom/street-scene")).then((m) => m.HazardTap),
-  Hotspot: () => withCars(import("./kit/hotspot")).then((m) => m.Hotspot),
+    import("./custom/street-scene").then((m) => m.PredictScene),
+  HazardTap: () => import("./custom/street-scene").then((m) => m.HazardTap),
+  Hotspot: () => import("./kit/hotspot").then((m) => m.Hotspot),
   WorkedExample: () =>
-    withCars(import("./custom/worked-example")).then((m) => m.WorkedExample),
+    import("./custom/worked-example").then((m) => m.WorkedExample),
   TriangleLab: () => import("./custom/triangle-lab").then((m) => m.TriangleLab),
   CprRhythm: () => import("./custom/cpr-rhythm").then((m) => m.CprRhythm),
   MirrorView: () => import("./custom/mirror-view").then((m) => m.MirrorView),

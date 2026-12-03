@@ -8,9 +8,12 @@
  * that changes, a sign).
  */
 import * as React from "react";
+import { useLocation, useSearchParams } from "react-router";
 
+import { BlockContext } from "~/components/lesson/lesson-runtime";
 import type { BoardTier } from "~/lib/board/quality";
 import { METRE } from "~/lib/lesson/sim/drive";
+import { BLOCK_STILLS } from "~/lib/lesson/world/block-stills.gen";
 import { cn } from "~/lib/utils";
 
 import { type Clock, SceneMetre } from "./actors";
@@ -68,6 +71,25 @@ export type SceneStageProps = {
   className?: string;
 };
 
+/** The page a block is on and its id: where its photographed still is filed. */
+function useStillKey(): string | null {
+  const block = React.useContext(BlockContext);
+  const { pathname } = useLocation();
+  return block ? `${pathname}#${block.id}` : null;
+}
+
+function useHoldStart() {
+  const [search] = useSearchParams();
+  return search.get("still") === "start";
+}
+
+function stillOf(
+  key: string | null,
+): { poster?: string; video?: string } | undefined {
+  const poster = key ? BLOCK_STILLS[key] : undefined;
+  return poster ? { poster } : undefined;
+}
+
 export function SceneStage({
   label,
   light = "day",
@@ -90,11 +112,29 @@ export function SceneStage({
   const [ready, setReady] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const film = React.useRef<HTMLVideoElement>(null);
-  const failedNow = React.useCallback(() => setFailed(true), []);
   const shown = React.useCallback(() => {
     setReady(true);
     onReady?.();
   }, [onReady]);
+  // A scene that cannot be drawn still plays: its clock runs (a task is
+  // judged on time, not on pixels) over its still picture or its words.
+  const failedNow = React.useCallback(() => {
+    setFailed(true);
+    shown();
+  }, [shown]);
+  const stillKey = useStillKey();
+  const still = stills ?? stillOf(stillKey);
+  // `?still=start` (the stills' photographer): the scene's first moment, held.
+  const holdStart = useHoldStart();
+  if (holdStart) {
+    playback = {
+      ...playback,
+      startAt: 0,
+      paused: true,
+      finished: false,
+    };
+    flag = null;
+  }
   const clock = useSceneClock({
     duration: playback.duration,
     run: playback.key,
@@ -107,9 +147,7 @@ export function SceneStage({
   React.useEffect(() => {
     // Drawn as a film, the film is the clock.
     onClock?.(
-      failed && stills?.video
-        ? () => film.current?.currentTime ?? 0
-        : clock.now,
+      failed && still?.video ? () => film.current?.currentTime ?? 0 : clock.now,
     );
   });
   // The film follows the play: from the start, paused, or at the end.
@@ -152,6 +190,8 @@ export function SceneStage({
         "scene-frame relative overflow-hidden rounded-soft border border-line",
         className,
       )}
+      data-still-key={stillKey ?? undefined}
+      data-still-ready={ready && !failed ? "" : undefined}
     >
       <WorldCanvas
         label={label}
@@ -160,23 +200,27 @@ export function SceneStage({
         onReady={shown}
         onFail={failedNow}
         fallback={
-          stills?.video ? (
+          still?.video ? (
             <video
               ref={film}
-              src={stills.video}
-              poster={stills.poster}
+              src={still.video}
+              poster={still.poster}
               muted
               playsInline
               preload="auto"
               className="absolute inset-0 size-full object-cover"
             />
-          ) : stills?.poster ? (
+          ) : still?.poster ? (
             <img
-              src={stills.poster}
+              src={still.poster}
               alt=""
               className="absolute inset-0 size-full object-cover"
             />
-          ) : undefined
+          ) : (
+            <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted-foreground">
+              {label}
+            </p>
+          )
         }
         className="aspect-[4/3] w-full sm:aspect-[16/9]"
       >

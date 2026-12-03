@@ -19,7 +19,6 @@
 
 import * as React from "react";
 
-import type { Track } from "~/components/lesson/custom/use-tracks";
 import { Button } from "~/components/ui/button";
 import { Slider } from "~/components/ui/slider";
 import {
@@ -40,6 +39,7 @@ import {
 } from "~/lib/lesson/following-physics";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { KIND } from "~/lib/lesson/sim/drive";
+import type { Track } from "~/lib/lesson/sim/track";
 import { stoppingDistance, type Surface } from "~/lib/lesson/stopping";
 import { cn } from "~/lib/utils";
 
@@ -63,9 +63,9 @@ import {
   Words,
 } from "../world3d/lab-road";
 import { emptyPose, poseAt } from "../world3d/sample";
+import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
 import { Weather } from "../world3d/weather";
-import { SceneFlag } from "./street-art";
 
 /** The lazy loader waits on nothing: the scene loads its own models. */
 export const PICTURES: readonly string[] = [];

@@ -41,6 +41,7 @@ import { type OvertakeRun, overtakeRun } from "~/lib/lesson/overtake-physics";
 import { ROAD_LINES, type RoadLine } from "~/lib/lesson/road-lines";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { KIND, METRE } from "~/lib/lesson/sim/drive";
+import type { Key, Track } from "~/lib/lesson/sim/track";
 import { cn } from "~/lib/utils";
 
 import { Prompt, promptOf } from "../kit/parts";
@@ -60,11 +61,10 @@ import {
   ROAD,
   roadside,
 } from "../world3d/overtake-world";
+import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
 import { useSceneClock } from "../world3d/use-scene-clock";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
-import { SceneFlag } from "./street-art";
-import type { Key, Track } from "./use-tracks";
 
 type Outcome = "overtake" | "wait";
 

@@ -14,7 +14,7 @@
  * The scene is drawn in 3D at real size: `PER_METRE` units a metre, the
  * vehicles as long as they really are (`KIND`), and the run uses it.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { FOLLOW_KMH, gapMetres, stopsInGap } from "./following";
 import { type Actor, KIND, simulate } from "./sim/drive";

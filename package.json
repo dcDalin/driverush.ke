@@ -10,7 +10,6 @@
     "build:car-finish": "node scripts/finish-cars.mjs",
     "build:car-wrap": "node scripts/build-car-wrap.mjs",
     "build:car-thumbs": "node scripts/build-car-thumbs.mjs",
-    "build:lesson-ground": "node scripts/build-lesson-ground.mjs",
     "build:lesson-world": "node scripts/build-lesson-world.mjs",
     "build:celebrations": "node scripts/build-celebrations.mjs",
     "build:sponsors": "node scripts/build-sponsor-art.mjs",
@@ -46,6 +45,7 @@
     "catalog:build": "tsx scripts/catalog-build.ts",
     "scenes:bake": "tsx scripts/bake-scenes.ts",
     "scenes:posters": "tsx scripts/build-scene-posters.ts",
+    "scenes:stills": "tsx scripts/build-block-stills.ts",
     "lessons:check": "tsx scripts/lessons-check.ts",
     "emails:build": "tsx scripts/emails.tsx build",
     "emails:preview": "tsx scripts/emails.tsx preview",
@@ -70,10 +70,7 @@
     "fn:serve": "supabase functions serve",
     "deps:check": "tsx scripts/check-deps.ts",
     "notifications:build": "tsx scripts/notifications-build.ts",
-    "build:lesson-iso": "node scripts/build-lesson-iso.mjs",
-    "build:lesson-offline": "UPDATE_PICTURES=1 vitest run --project unit app/components/lesson/pictures.test.ts",
-    "build:lesson-models": "node scripts/build-lesson-models.mjs",
-    "build:lesson-people": "node scripts/build-lesson-people.mjs"
+    "build:lesson-offline": "UPDATE_PICTURES=1 vitest run --project unit app/components/lesson/pictures.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

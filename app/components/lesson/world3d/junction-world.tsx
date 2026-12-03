@@ -15,10 +15,10 @@
 import * as React from "react";
 import * as THREE from "three";
 
-import type { Key, Track } from "~/components/lesson/custom/use-tracks";
 import type { BoardTier } from "~/lib/board/quality";
 import { CONVOY, ENTRY_X, PERIOD, SPEED } from "~/lib/lesson/junction-gap";
 import { KIND, METRE, POSE_STRIDE } from "~/lib/lesson/sim/drive";
+import type { Key, Track } from "~/lib/lesson/sim/track";
 
 import { Boda, type Clock, Vehicle } from "./actors";
 import type { Shot } from "./camera";

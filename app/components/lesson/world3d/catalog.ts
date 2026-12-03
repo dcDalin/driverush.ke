@@ -7,8 +7,6 @@
  * Swapping a model for a better one is a change here (and its file from
  * `npm run build:lesson-world`); nothing else in the scenes names files.
  */
-import { MODELS } from "~/components/lesson/scene3d/models.gen";
-
 import { PEOPLE_FILES, PROP_FILES } from "./world-assets.gen";
 
 export const VEHICLES = {
@@ -41,39 +39,38 @@ export const PEOPLE = {
 } as const;
 export type PersonName = keyof typeof PEOPLE;
 
-type Recolor = {
-  from: number;
-  to: number;
-  hue: number;
-  sat: number;
-  light: number;
-};
-
-/** A standing thing: its file, how tall it stands (m), and a colour turn. */
-export type PropSpec = { src: string; height: number; recolor?: Recolor };
+/** A standing thing loaded from a file: the file, and how tall it stands (m). */
+export type PropSpec = { src: string; height: number };
 
 const polyHaven = (name: keyof typeof PROP_FILES): PropSpec => ({
   src: PROP_FILES[name].src,
   height: PROP_FILES[name].height,
 });
 
-const kit = (name: keyof typeof MODELS, height: number): PropSpec => {
-  const m = MODELS[name] as { src?: string; recolor?: Recolor };
-  return { src: m.src!, height, recolor: m.recolor };
-};
-
+/** Props loaded from a file (Poly Haven, CC0). */
 export const PROPS = {
-  "tree-large": kit("tree-large", 8),
-  "tree-small": kit("tree-small", 5),
-  "tree-round": kit("tree-round", 7),
-  "tree-palm": kit("tree-palm", 9),
-  "tree-oak": kit("tree-oak", 8),
   bush: polyHaven("shrub"),
   lamp: polyHaven("street-lamp"),
-  cone: kit("cone", 0.7),
-  fence: kit("fence", 1.1),
 } as const;
 export type PropName = keyof typeof PROPS;
+
+/**
+ * Everything a scene may stand up by name, and how tall (m): trees are the
+ * free models' (`models.tsx`), a lamp the Kenyan streetlight and a cone
+ * built in the page (`dukas.tsx`), a fence a cypress hedge.
+ */
+export const STANDING_HEIGHT = {
+  "tree-large": 8,
+  "tree-small": 5,
+  "tree-round": 7,
+  "tree-palm": 9,
+  "tree-oak": 8,
+  bush: 1.4,
+  lamp: 8,
+  cone: 0.7,
+  fence: 2.2,
+} as const;
+export type ThingName = keyof typeof STANDING_HEIGHT;
 
 /** Buildings are built in the page (`dukas.tsx`), not loaded. */
 export const BUILDINGS = {

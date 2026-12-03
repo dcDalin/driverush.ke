@@ -336,3 +336,39 @@ export function StreetLight({
     <primitive object={group} position={position} rotation={[0, rotation, 0]} />
   );
 }
+
+/** A traffic cone: orange, two white reflective bands, a square foot. */
+export function Cone({ position }: { position: [number, number, number] }) {
+  const parts = React.useMemo(() => {
+    const orange = new THREE.MeshStandardMaterial({
+      color: "#f06a12",
+      roughness: 0.55,
+    });
+    const white = new THREE.MeshStandardMaterial({
+      color: "#f2f2ee",
+      roughness: 0.35,
+    });
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.68, 14), orange);
+    body.position.y = 0.38;
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.4), orange);
+    foot.position.y = 0.02;
+    g.add(body, foot);
+    for (const [y, r] of [
+      [0.5, 0.075],
+      [0.33, 0.115],
+    ] as const) {
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(r, r + 0.012, 0.06, 14, 1, true),
+        white,
+      );
+      band.position.y = y;
+      g.add(band);
+    }
+    g.traverse((n) => {
+      if ((n as THREE.Mesh).isMesh) n.castShadow = true;
+    });
+    return g;
+  }, []);
+  return <primitive object={parts} position={position} />;
+}

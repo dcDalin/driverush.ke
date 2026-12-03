@@ -9,7 +9,7 @@
  * 85), your lane the upper one (Kenya keeps left, you head right), the
  * crossing's stripes from x 232 to 272 and your stop line at x 224.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { type Actor, METRE, simulate } from "./sim/drive";
 

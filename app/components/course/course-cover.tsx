@@ -18,14 +18,6 @@
  * They are drawings, not files: nothing to keep in step with a script, and
  * sharp at any size.
  */
-import { CAR, LiveryCar } from "~/components/course/livery-car";
-import {
-  Block,
-  IsoStage,
-  picturesOf,
-  Thing,
-  Vehicle,
-} from "~/components/lesson/custom/iso-stage";
 import {
   GRASS,
   GroundDefs,
@@ -35,7 +27,15 @@ import {
   WHITE,
   YELLOW,
   Zebra,
-} from "~/components/lesson/custom/street-art";
+} from "~/components/course/cover/paint";
+import {
+  Block,
+  IsoStage,
+  picturesOf,
+  Thing,
+  Vehicle,
+} from "~/components/course/cover/stage";
+import { CAR, LiveryCar } from "~/components/course/livery-car";
 import { posterSchool } from "~/lib/board/poster";
 import { camera } from "~/lib/lesson/iso";
 import { cn } from "~/lib/utils";
