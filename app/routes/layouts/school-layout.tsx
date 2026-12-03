@@ -24,7 +24,11 @@ import { DashShell } from "~/components/console/shell";
 import { NotificationBell } from "~/components/notifications/notification-bell";
 import { FrameError } from "~/components/school/frame-error";
 import { SchoolSwitcher } from "~/components/school/school-switcher";
-import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
+import {
+  NeedsSignIn,
+  NothingHere,
+  Notice,
+} from "~/components/school/signed-out";
 import {
   Alert,
   AlertBody,
@@ -103,21 +107,22 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
               body="You can work here once DriveRush hands the school to its owner. We will email you then."
             />
           ) : loaderData.state === "staff" ? (
-            <section className="mx-auto flex max-w-md flex-col items-start gap-4 py-16">
-              <h1 className="font-display text-[28px] font-bold tracking-tight">
-                This is the school's own dashboard
-              </h1>
-              <p className="text-ink-2">
-                DriveRush staff set a school up, hand it to its owner and look
-                inside it from the console. Only the school's owner and admins
-                work here.
-              </p>
-              <Button asChild variant="rush">
-                <Link to={`/console/schools/${loaderData.schoolId}`}>
-                  Open it in the console
-                </Link>
-              </Button>
-            </section>
+            <Notice
+              title="This is the school's own dashboard"
+              body="DriveRush staff set a school up, hand it to its owner and look inside it from the console. Only the school's owner and admins work here."
+              action={
+                <Button
+                  asChild
+                  variant="rush"
+                  size="lg"
+                  className="rounded-full"
+                >
+                  <Link to={`/console/schools/${loaderData.schoolId}`}>
+                    Open it in the console
+                  </Link>
+                </Button>
+              }
+            />
           ) : (
             <NothingHere
               title="Not your school"
@@ -150,7 +155,7 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
       actions={<NotificationBell schoolId={school.id} />}
     >
       {school.status === "suspended" || school.status === "archived" ? (
-        <Alert variant="warn" className="mb-4">
+        <Alert variant="warn">
           <AlertBody>
             <AlertTitle>This school is paused</AlertTitle>
             <AlertDescription>

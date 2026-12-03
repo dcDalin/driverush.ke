@@ -16,7 +16,7 @@ export function OfflineNote({ className }: { className?: string }) {
     <p
       role="status"
       className={cn(
-        "m-0 flex items-start gap-2 text-[13.5px] leading-snug text-ink-2",
+        "m-0 flex items-start gap-2 text-[13.5px] leading-snug text-ink-3",
         className,
       )}
     >

@@ -18,15 +18,17 @@
   }
 }
 
-/* The next stop's ring breathes, so it reads as the one to tap. */
+/* The next stop's ring breathes, so it reads as the one to tap. An
+   outline, so the lip under it (a box-shadow, `raised`) stays put. */
 .course-next {
+  outline: 0 solid color-mix(in oklab, var(--color-rush) 16%, transparent);
+  outline-offset: 2px;
   animation: course-breathe 2.4s ease-in-out infinite;
 }
 
 @keyframes course-breathe {
   50% {
-    box-shadow: 0 0 0 8px
-      color-mix(in oklab, var(--color-rush) 14%, transparent);
+    outline-width: 8px;
   }
 }
 

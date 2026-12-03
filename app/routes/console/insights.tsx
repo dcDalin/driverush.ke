@@ -85,9 +85,9 @@ function Body({ m }: { m: LearningMetrics }) {
   const top = Math.max(1, ...m.funnel.map((f) => f.learners));
   const ntsa = m.outcomes.ntsa_passed + m.outcomes.ntsa_failed;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-10 sm:gap-12">
       <Section title="Activity">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatTile label="Active today" value={m.activity.today} />
           <StatTile label="Active this week" value={m.activity.week} />
           <StatTile label="Active this month" value={m.activity.month} />
@@ -97,7 +97,7 @@ function Body({ m }: { m: LearningMetrics }) {
             note={trend(m.activity.period, m.activity.previous)}
           />
         </div>
-        <div className="rounded-lg border border-line bg-surface p-3">
+        <div className="rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
           <React.Suspense
             fallback={
               <div className="flex h-56 items-center justify-center">
@@ -115,7 +115,7 @@ function Body({ m }: { m: LearningMetrics }) {
       </Section>
 
       <Section title="Growth and passes">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatTile
             label="Sign-ups"
             value={m.growth.signups}
@@ -150,7 +150,7 @@ function Body({ m }: { m: LearningMetrics }) {
       </Section>
 
       <Section title="Outcomes">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatTile
             label="Ready for the test"
             value={m.outcomes.ready_now}
@@ -178,7 +178,7 @@ function Body({ m }: { m: LearningMetrics }) {
         title="The course funnel"
         description="Learners who finished each level, in course order: where people stop."
       >
-        <ol className="m-0 flex list-none flex-col gap-1 rounded-lg border border-line bg-surface p-3">
+        <ol className="m-0 flex list-none flex-col gap-1 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
           {m.funnel.map((f) => (
             <li
               key={f.level_id}
@@ -203,85 +203,81 @@ function Body({ m }: { m: LearningMetrics }) {
         title="Retention"
         description="Of each sign-up week, the share who practised again in the weeks after."
       >
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Signed up</TableHead>
-                <TableHead className="text-right">Learners</TableHead>
-                <TableHead className="text-right">Week 1</TableHead>
-                <TableHead className="text-right">Week 2</TableHead>
-                <TableHead className="text-right">Week 3</TableHead>
-                <TableHead className="text-right">Week 4</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {m.retention.map((r) => (
-                <TableRow key={r.week}>
-                  <TableCell>{WEEK.format(new Date(r.week))}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {r.size}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Signed up</TableHead>
+              <TableHead className="text-right">Learners</TableHead>
+              <TableHead className="text-right">Week 1</TableHead>
+              <TableHead className="text-right">Week 2</TableHead>
+              <TableHead className="text-right">Week 3</TableHead>
+              <TableHead className="text-right">Week 4</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {m.retention.map((r) => (
+              <TableRow key={r.week}>
+                <TableCell>{WEEK.format(new Date(r.week))}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {r.size}
+                </TableCell>
+                {[r.w1, r.w2, r.w3, r.w4].map((n, i) => (
+                  <TableCell key={i} className="text-right tabular-nums">
+                    {pct(n, r.size)}
                   </TableCell>
-                  {[r.w1, r.w2, r.w3, r.w4].map((n, i) => (
-                    <TableCell key={i} className="text-right tabular-nums">
-                      {pct(n, r.size)}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </Section>
 
       <Section
         title="School by school"
         description={`Live schools: enrolled learners (and how many came on their own), practice this week, readiness, and passes sold in ${m.days} days.`}
       >
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>School</TableHead>
-                <TableHead className="text-right">Enrolled</TableHead>
-                <TableHead className="text-right">On their own</TableHead>
-                <TableHead className="text-right">Active</TableHead>
-                <TableHead className="text-right">Readiness</TableHead>
-                <TableHead className="text-right">Ready</TableHead>
-                <TableHead className="text-right">Passes</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>School</TableHead>
+              <TableHead className="text-right">Enrolled</TableHead>
+              <TableHead className="text-right">On their own</TableHead>
+              <TableHead className="text-right">Active</TableHead>
+              <TableHead className="text-right">Readiness</TableHead>
+              <TableHead className="text-right">Ready</TableHead>
+              <TableHead className="text-right">Passes</TableHead>
+              <TableHead className="text-right">Revenue</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {m.schools.map((s) => (
+              <TableRow key={s.school_id}>
+                <TableCell className="font-semibold">{s.name}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {s.enrolled}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {pct(s.self_joined, s.enrolled)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {pct(s.active_week, s.enrolled)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {s.avg_readiness}%
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {s.ready}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {s.passes}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {KES.format(s.revenue_kes)}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {m.schools.map((s) => (
-                <TableRow key={s.school_id}>
-                  <TableCell className="font-semibold">{s.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {s.enrolled}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {pct(s.self_joined, s.enrolled)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {pct(s.active_week, s.enrolled)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {s.avg_readiness}%
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {s.ready}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {s.passes}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {KES.format(s.revenue_kes)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       </Section>
     </div>
   );
@@ -300,7 +296,7 @@ export default function ConsoleInsights({ loaderData }: Route.ComponentProps) {
       />
       <React.Suspense
         fallback={
-          <div className="flex justify-center rounded-lg border border-line bg-surface py-16">
+          <div className="flex justify-center rounded-3xl border border-line bg-surface py-16 shadow-[0_3px_0_0_var(--color-paper-lip)]">
             <TrafficLoader aria-label="Reading the numbers" />
           </div>
         }
@@ -308,7 +304,7 @@ export default function ConsoleInsights({ loaderData }: Route.ComponentProps) {
         <Await
           resolve={loaderData.metrics}
           errorElement={
-            <p className="m-0 rounded-lg border border-dashed border-line px-4 py-6 text-[14px] text-ink-3">
+            <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-8 text-[14px] text-ink-3">
               The numbers did not load. Reload to try again.
             </p>
           }

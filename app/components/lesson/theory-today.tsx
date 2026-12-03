@@ -93,7 +93,7 @@ export function TheoryToday({
     <section
       aria-label="Today"
       className={cn(
-        "flex flex-col gap-3 rounded-soft border border-ink/25 bg-surface p-4",
+        "flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 text-left shadow-[0_3px_0_0_var(--color-paper-lip)]",
         className,
       )}
     >
@@ -114,7 +114,7 @@ export function TheoryToday({
               ? `${days(streak.days)} in a row`
               : "No streak yet"}
           </span>
-          <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-2">
+          <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-3">
             {streakWords}
           </span>
           {streak.freezes > 0 ? (
@@ -133,7 +133,7 @@ export function TheoryToday({
           <span className="font-display text-[17px] font-bold">{ready}%</span>
         </div>
         <Progress value={ready} aria-label={`Theory ready: ${ready}%`} />
-        <span className="text-[12.5px] text-ink-2">
+        <span className="text-[12.5px] text-ink-3">
           Skills you have got right again and again, over days.
         </span>
       </div>
@@ -160,6 +160,7 @@ export function TheoryToday({
               type="button"
               size="sm"
               variant="ink"
+              className="rounded-full"
               disabled={!picked}
               onClick={() => {
                 const next = update({ date: picked, updatedAt: Date.now() });
@@ -185,7 +186,7 @@ export function TheoryToday({
       {said ? <p className="m-0 text-[13.5px] text-ink-2">{said}</p> : null}
 
       {guest && streak.days > 0 ? (
-        <div className="flex items-center gap-3 border-t border-line pt-3">
+        <div className="flex items-center gap-3 rounded-2xl bg-paper-2 px-4 py-3">
           <span className="min-w-0 flex-1 text-[13px] leading-snug text-ink-2">
             This visit only: sign in to keep your streak and your mistakes for
             tomorrow.
@@ -194,7 +195,7 @@ export function TheoryToday({
             type="button"
             size="sm"
             variant="paper"
-            className="shrink-0"
+            className="shrink-0 rounded-full"
             onClick={() => showSignIn("save-progress")}
           >
             Sign in

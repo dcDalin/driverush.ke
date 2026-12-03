@@ -77,7 +77,7 @@ function SignCard({
     <figure
       data-slot="sign-card"
       className={cn(
-        "flex flex-col items-center gap-3 rounded-lg border border-line bg-surface px-5 py-6 text-center",
+        "flex flex-col items-center gap-3 rounded-3xl border border-line bg-surface px-5 py-6 text-center shadow-[0_3px_0_0_var(--color-paper-lip)]",
         className,
       )}
       {...props}
@@ -96,11 +96,11 @@ function SignCard({
         </div>
       )}
       <figcaption className="space-y-1">
-        <div className="font-display text-[13px] font-bold tracking-tight text-ink">
+        <div className="font-display text-[15px] font-semibold tracking-tight text-ink">
           {name}
         </div>
         {classification && (
-          <div className="font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
+          <div className="text-[12px] font-medium tracking-wider text-ink-3 uppercase">
             {classification}
           </div>
         )}

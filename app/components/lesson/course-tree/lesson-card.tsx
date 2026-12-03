@@ -1,6 +1,6 @@
 /**
- * A stop on the columns view (Gonasi's "Columns"): a card with a band of
- * the stop's state along its top, the lesson's icon tilted at its left,
+ * A stop on the columns view (Gonasi's "Columns"): a raised card (the next
+ * one edged in rush), the lesson's icon tilted at its left,
  * its name, and its status and kind as badges at its foot. A tick or a
  * wobbling Play in its corner, as on the path.
  */
@@ -30,14 +30,8 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
       data-state={s.done ? "done" : s.next ? "next" : "todo"}
       data-stop={test ? "road-test" : stop.lesson.id}
       className={cn(
-        "group relative grid raised gap-3 rounded-soft border border-t-4 border-line bg-surface p-4 outline-none lip-tile hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-        s.walled
-          ? "border-t-state-locked/40"
-          : s.next
-            ? "border-t-rush"
-            : s.done
-              ? "border-t-state-done"
-              : "border-t-state-todo",
+        "group relative grid raised gap-3 rounded-3xl border border-line bg-surface p-5 outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush",
+        s.next && "border-rush/60",
       )}
       {...s.warmProps}
     >
@@ -64,7 +58,7 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
           <p className="m-0 text-[11.5px] font-semibold tracking-wide text-ink-3 uppercase">
             {test ? "Road test" : `Lesson ${n}`}
           </p>
-          <h3 className="m-0 text-[16px] leading-snug font-semibold text-ink">
+          <h3 className="m-0 font-display text-[17px] leading-snug font-semibold text-ink">
             {test ? stop.chapter.title : keepWhole(s.title)}
           </h3>
         </div>

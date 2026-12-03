@@ -6,12 +6,14 @@
  * done it already; settling twice changes nothing). Then: their pass and its
  * end date, still waiting for the M-Pesa prompt, or it did not go through.
  * Only the learner who started the payment can open it.
+ *
+ * Each answer is a `PageHero`: the headline, a line, one pill.
  */
 import * as React from "react";
 import { data, Link } from "react-router";
 
-import { SiteNav } from "~/components/brand/site-nav";
-import { NeedsSignIn } from "~/components/school/signed-out";
+import { AccountPage, AccountSignIn } from "~/components/account/account-page";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { getMyPayment } from "~/database/billing/checkout";
 import { getMyEntitlement } from "~/database/entitlement/get-my-entitlement";
@@ -95,99 +97,115 @@ export default function PassDone({ loaderData }: Route.ComponentProps) {
     ? `Go to level ${levelById(d.back)?.n ?? ""}`.trim()
     : "Go to the board";
 
+  const pill = "rounded-full";
   return (
-    <>
-      <SiteNav />
-      <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-24 text-ink sm:px-9">
-        {d.state === "signed-out" ? (
-          <NeedsSignIn
-            title="Your pass"
-            body="Sign in with the account you paid from to see your pass."
-          />
-        ) : (
-          <section className="mx-auto flex max-w-md flex-col items-start gap-4 py-16">
-            {d.state === "paid" && (
+    <AccountPage>
+      {d.state === "signed-out" ? (
+        <AccountSignIn
+          title={
+            <>
+              Your <em>pass</em>
+            </>
+          }
+          body="Sign in with the account you paid from to see your pass."
+        />
+      ) : d.state === "paid" ? (
+        <PageHero
+          size="md"
+          title={
+            <>
+              You have the <em>full course</em>
+            </>
+          }
+          lede={
+            "passEndsAt" in d && d.passEndsAt
+              ? `Your pass runs to ${dateSaid(d.passEndsAt)}. Every level and mock test is open.`
+              : "Every level and mock test is open."
+          }
+          actions={
+            <Button asChild variant="rush" size="lg" className={pill}>
+              <Link to={next} replace>
+                {nextLabel}
+              </Link>
+            </Button>
+          }
+        />
+      ) : d.state === "waiting" ? (
+        <PageHero
+          size="md"
+          title={
+            <>
+              Waiting for <em>M-Pesa</em>
+            </>
+          }
+          lede="Approve the prompt on your phone with your M-Pesa PIN. This page knows once it goes through."
+          actions={
+            <Button asChild variant="rush" size="lg" className={pill}>
+              <Link to="." reloadDocument>
+                Check again
+              </Link>
+            </Button>
+          }
+        />
+      ) : d.state === "failed" ? (
+        <PageHero
+          size="md"
+          title={
+            <>
+              The payment did <em>not go through</em>
+            </>
+          }
+          lede="Nothing was taken. You can try again, by M-Pesa or card."
+          actions={
+            <Button asChild variant="rush" size="lg" className={pill}>
+              <Link to={"retry" in d ? d.retry : "/pass"}>Try again</Link>
+            </Button>
+          }
+        />
+      ) : d.state === "problem" || d.state === "refunded" ? (
+        <PageHero
+          size="md"
+          title={
+            d.state === "refunded" ? (
               <>
-                <h1 className="font-display text-[28px] font-bold tracking-tight">
-                  You have the full course
-                </h1>
-                <p className="m-0 text-ink-2">
-                  {"passEndsAt" in d && d.passEndsAt
-                    ? `Your pass runs to ${dateSaid(d.passEndsAt)}. Every level and mock test is open.`
-                    : "Every level and mock test is open."}
-                </p>
-                <Button asChild variant="rush">
-                  <Link to={next} replace>
-                    {nextLabel}
-                  </Link>
-                </Button>
+                This payment was <em>refunded</em>
               </>
-            )}
-            {d.state === "waiting" && (
+            ) : (
               <>
-                <h1 className="font-display text-[28px] font-bold tracking-tight">
-                  Waiting for M-Pesa
-                </h1>
-                <p className="m-0 text-ink-2">
-                  Approve the prompt on your phone with your M-Pesa PIN. This
-                  page knows once it goes through.
-                </p>
-                <Button asChild variant="rush">
-                  <Link to="." reloadDocument>
-                    Check again
-                  </Link>
-                </Button>
+                We need to look at <em>this payment</em>
               </>
-            )}
-            {d.state === "failed" && (
-              <>
-                <h1 className="font-display text-[28px] font-bold tracking-tight">
-                  The payment did not go through
-                </h1>
-                <p className="m-0 text-ink-2">
-                  Nothing was taken. You can try again, by M-Pesa or card.
-                </p>
-                <Button asChild variant="rush">
-                  <Link to={"retry" in d ? d.retry : "/pass"}>Try again</Link>
-                </Button>
-              </>
-            )}
-            {(d.state === "problem" || d.state === "refunded") && (
-              <>
-                <h1 className="font-display text-[28px] font-bold tracking-tight">
-                  {d.state === "refunded"
-                    ? "This payment was refunded"
-                    : "We need to look at this payment"}
-                </h1>
-                <p className="m-0 text-ink-2">
-                  {d.state === "refunded"
-                    ? "The money went back to you, so this pass is off."
-                    : "Paystack has your payment, but our side could not add your pass. Write to us and we will sort it out."}{" "}
-                  <a
-                    className="underline"
-                    href={`mailto:${SITE.contact.email}`}
-                  >
-                    {SITE.contact.email}
-                  </a>
-                </p>
-              </>
-            )}
-            {d.state === "missing" && (
-              <>
-                <h1 className="font-display text-[28px] font-bold tracking-tight">
-                  No payment here
-                </h1>
-                <p className="m-0 text-ink-2">
-                  This link is not for a payment on this account.
-                </p>
-                <Button asChild variant="paper">
-                  <Link to="/pass">See the passes</Link>
-                </Button>
-              </>
-            )}
-          </section>
-        )}
-      </main>
-    </>
+            )
+          }
+          lede={
+            <>
+              {d.state === "refunded"
+                ? "The money went back to you, so this pass is off."
+                : "Paystack has your payment, but our side could not add your pass. Write to us and we will sort it out."}{" "}
+              <a
+                className="font-semibold text-ink underline decoration-rush decoration-2 underline-offset-4"
+                href={`mailto:${SITE.contact.email}`}
+              >
+                {SITE.contact.email}
+              </a>
+            </>
+          }
+        />
+      ) : (
+        <PageHero
+          size="md"
+          title={
+            <>
+              No payment <em>here</em>
+            </>
+          }
+          lede="This link is not for a payment on this account."
+          actions={
+            <Button asChild variant="rush" size="lg" className={pill}>
+              <Link to="/pass">See the passes</Link>
+            </Button>
+          }
+        />
+      )}
+    </AccountPage>
   );
 }

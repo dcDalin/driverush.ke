@@ -59,18 +59,32 @@ export function NotificationBell({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-[min(92vw,380px)] p-0"
+        sideOffset={8}
+        collisionPadding={12}
+        className="w-[min(92vw,380px)] overflow-hidden rounded-3xl p-0 shadow-lg"
         aria-label="Notifications"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-          <p className="m-0 text-[14px] font-semibold">Notifications</p>
+        <div className="flex items-center justify-between gap-2 border-b border-line py-2.5 pr-2.5 pl-5">
+          <p className="m-0 font-display text-[15px] font-bold">
+            Notifications
+          </p>
           <div className="flex items-center gap-1">
             {n.unread > 0 ? (
-              <Button variant="ghost" size="sm" onClick={n.markAllRead}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-full"
+                onClick={n.markAllRead}
+              >
                 Mark all read
               </Button>
             ) : null}
-            <Button asChild variant="ghost" size="icon-sm">
+            <Button
+              asChild
+              variant="ghost"
+              size="icon-sm"
+              className="rounded-full"
+            >
               <Link
                 to="/account/notifications/settings"
                 aria-label="Notification settings"
@@ -82,11 +96,11 @@ export function NotificationBell({
           </div>
         </div>
         {n.loading ? (
-          <div className="flex items-center gap-2 px-3 py-6 text-[13px] text-ink-3">
+          <div className="flex items-center justify-center gap-2 px-5 py-8 text-[13px] text-ink-3">
             <Spinner aria-hidden /> Loading
           </div>
         ) : n.items.length === 0 ? (
-          <p className="m-0 px-3 py-6 text-center text-[13px] text-ink-3">
+          <p className="m-0 px-5 py-10 text-center text-[14px] text-ink-3">
             Nothing yet. What happens shows here.
           </p>
         ) : (
@@ -121,7 +135,7 @@ export function NotificationBell({
                   {item.path ? (
                     <Link
                       to={item.path}
-                      className="flex gap-2 px-3 py-2.5 hover:bg-paper-2"
+                      className="flex gap-2.5 px-5 py-3 transition-colors hover:bg-paper-2"
                       onClick={() => {
                         if (!item.read_at) n.markRead([item.id]);
                         setOpen(false);
@@ -136,15 +150,20 @@ export function NotificationBell({
                       {body}
                     </Link>
                   ) : (
-                    <div className="flex gap-2 px-3 py-2.5">{body}</div>
+                    <div className="flex gap-2.5 px-5 py-3">{body}</div>
                   )}
                 </li>
               );
             })}
           </ul>
         )}
-        <div className="border-t border-line px-3 py-2">
-          <Button asChild variant="ghost" size="sm" className="w-full">
+        <div className="border-t border-line p-2.5">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="w-full rounded-full"
+          >
             <Link to="/account/notifications" onClick={() => setOpen(false)}>
               See all
             </Link>

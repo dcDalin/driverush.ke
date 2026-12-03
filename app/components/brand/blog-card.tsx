@@ -14,10 +14,10 @@ type BlogCardProps = React.ComponentProps<"article"> & {
 };
 
 /**
- * Newspaper-style post card. Top stub shows category + date, then the title,
- * the lede, and a footer with tone + reading time. Clicks anywhere on the
- * card route to the post — a screen-reader-only "Read" link sits on top so
- * the anchor target is announced clearly.
+ * A post as a card you tap: its category and date, the title, the lede, and
+ * the reading time. The whole card goes to the post (the title's link is
+ * stretched over it), so it stands up on the paper lip and sinks when
+ * pressed, as every card you tap does.
  */
 function BlogCard({ post, compact, className, ...props }: BlogCardProps) {
   return (
@@ -28,14 +28,14 @@ function BlogCard({ post, compact, className, ...props }: BlogCardProps) {
     <article
       data-slot="blog-card"
       className={cn(
-        "group relative flex h-full flex-col rounded-lg border border-line bg-surface transition focus-within:bg-paper-2 hover:bg-paper-2",
-        compact ? "p-5" : "p-6 sm:p-7",
+        "group relative flex h-full raised flex-col rounded-3xl border border-line bg-surface lip-paper hover:border-ink/25 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-rush",
+        compact ? "p-5" : "p-6",
         className,
       )}
       {...props}
     >
-      <div className="mb-4 flex items-center justify-between font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
-        <span className="rounded-full bg-paper-2 px-2.5 py-1 font-semibold tracking-normal text-ink-2 normal-case">
+      <div className="mb-4 flex items-center justify-between gap-3 text-[12.5px] text-ink-3">
+        <span className="rounded-full bg-paper-2 px-2.5 py-1 font-semibold text-ink-2">
           {post.category}
         </span>
         <time dateTime={post.date}>{formatDate(post.date)}</time>
@@ -43,17 +43,16 @@ function BlogCard({ post, compact, className, ...props }: BlogCardProps) {
 
       <h3
         className={cn(
-          "m-0 mb-3 font-display leading-[1.05] font-bold tracking-tight text-ink",
-          compact
-            ? "line-clamp-3 text-lg"
-            : "line-clamp-2 text-2xl sm:text-[26px]",
-          "[&_em]:font-serif [&_em]:font-normal [&_em]:text-rush [&_em]:normal-case",
+          "m-0 mb-2.5 font-display font-semibold tracking-tight text-ink",
+          compact ? "line-clamp-3 text-[17px]" : "line-clamp-2 text-[20px]",
+          "leading-snug",
+          "[&_em]:italic",
         )}
       >
         <Link
           prefetch={linkPrefetch()}
           to={`/blogs/${post.slug}`}
-          className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:[&_::after]:outline focus-visible:[&_::after]:outline-2 focus-visible:[&_::after]:outline-rush"
+          className="outline-none after:absolute after:inset-0 after:rounded-3xl after:content-['']"
         >
           {post.title}
         </Link>
@@ -61,18 +60,19 @@ function BlogCard({ post, compact, className, ...props }: BlogCardProps) {
 
       <p
         className={cn(
-          "m-0 line-clamp-3 font-serif leading-snug text-ink-2",
-          compact ? "text-sm" : "text-base",
+          "m-0 line-clamp-3 text-ink-3",
+          compact ? "text-[14px]" : "text-[15px]",
+          "leading-relaxed",
         )}
       >
         {post.lede}
       </p>
 
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
+      <div className="mt-auto flex items-center justify-between gap-3 pt-5 text-[13px] text-ink-3">
         <span>{post.readingMinutes} min read</span>
-        <span className="inline-flex items-center gap-1.5 text-rush transition-[gap] group-hover:gap-2">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-rush transition-[gap] group-hover:gap-2">
           Read
-          <Icon icon={ArrowRightIcon} size={12} />
+          <Icon icon={ArrowRightIcon} size={14} />
         </span>
       </div>
     </article>

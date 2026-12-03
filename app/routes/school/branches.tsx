@@ -49,7 +49,7 @@ export default function SchoolBranches() {
       <section className="flex flex-col gap-4">
         <h2 className="sr-only">Branches</h2>
         {d.branches.length === 0 ? (
-          <p className="m-0 rounded-lg border border-dashed border-line px-4 py-8 text-center text-[14px] text-ink-3">
+          <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
             {d.canManage
               ? "No branch yet. Add your first one, then add students to it."
               : "No branch yet. The school's owner adds them."}

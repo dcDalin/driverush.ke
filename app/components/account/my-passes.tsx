@@ -14,6 +14,7 @@ import * as React from "react";
 import { useFetcher } from "react-router";
 import { toast } from "sonner";
 
+import { ACCOUNT_CARD } from "~/components/account/account-page";
 import { Icon } from "~/components/brand/icon";
 import { ChevronDownIcon } from "~/components/brand/icons";
 import {
@@ -139,11 +140,18 @@ export function MyPasses({ page = false }: { page?: boolean }) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-1.5",
-        !page && "mb-3 border-b border-line pb-3",
+        "flex flex-col",
+        page
+          ? cn(ACCOUNT_CARD, "gap-4 px-6 py-5")
+          : "mb-3 gap-1.5 border-b border-line pb-3",
       )}
     >
-      <p className="m-0 text-[12px] font-semibold tracking-wide text-ink-3 uppercase">
+      <p
+        className={cn(
+          "m-0 font-semibold tracking-wide text-ink-3 uppercase",
+          page ? "text-[12.5px]" : "text-[12px]",
+        )}
+      >
         Your passes
       </p>
       {tracks.map((track) => (
@@ -152,10 +160,22 @@ export function MyPasses({ page = false }: { page?: boolean }) {
           className="flex items-center justify-between gap-2"
         >
           <div className="min-w-0">
-            <p className="m-0 truncate text-[13px] font-semibold text-ink">
+            <p
+              className={cn(
+                "m-0 truncate font-semibold text-ink",
+                page ? "font-display text-[16px]" : "text-[13px]",
+              )}
+            >
               {trackName(track)}
             </p>
-            <p className="m-0 text-[12px] text-ink-3">{trackState(track)}</p>
+            <p
+              className={cn(
+                "m-0 text-ink-3",
+                page ? "text-[13.5px]" : "text-[12px]",
+              )}
+            >
+              {trackState(track)}
+            </p>
           </div>
           {track.chosen ? (
             <Badge variant="outline">In use</Badge>
@@ -163,7 +183,8 @@ export function MyPasses({ page = false }: { page?: boolean }) {
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant={page ? "paper" : "ghost"}
+              className="rounded-full px-4"
               disabled={busy}
               onClick={() => ask(track)}
             >

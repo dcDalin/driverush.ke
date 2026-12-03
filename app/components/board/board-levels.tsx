@@ -131,31 +131,31 @@ export function CourseCard({
       >
         {/* Only for a learner who has started: a first visit stays one button. */}
         {full && saved && done > 0 && (
-          <dl className="m-0 grid grid-cols-3 gap-2 border-t border-ink/15 pt-3 text-center">
+          <dl className="m-0 grid grid-cols-3 gap-2 rounded-2xl bg-paper-2 px-2 py-3 text-center">
             <div>
-              <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
+              <dt className="text-[11px] font-semibold tracking-wider text-ink-3 uppercase">
                 Board ready
               </dt>
-              <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
+              <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-bold text-ink tabular-nums">
                 {ready}%
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
+              <dt className="text-[11px] font-semibold tracking-wider text-ink-3 uppercase">
                 Days in a row
               </dt>
-              <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
+              <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-bold text-ink tabular-nums">
                 {streak?.days ?? 0}
               </dd>
             </div>
             <div>
-              <dt className="font-mono text-[9.5px] font-bold tracking-widest text-ink-3 uppercase">
+              <dt className="text-[11px] font-semibold tracking-wider text-ink-3 uppercase">
                 Today
               </dt>
               {/* With a test date, today's share of the plan; more than
                   a row of dots holds is said as a count. */}
               {goal > MAX_DOTS ? (
-                <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-extrabold text-ink tabular-nums">
+                <dd className="m-0 mt-0.5 font-display text-[20px] leading-none font-bold text-ink tabular-nums">
                   {Math.min(today, goal)}
                   <span className="text-[13px] text-ink-3"> of {goal}</span>
                 </dd>
@@ -169,7 +169,7 @@ export function CourseCard({
                       key={i}
                       aria-hidden
                       className={cn(
-                        "size-3 rounded-full border border-ink/40",
+                        "size-3 rounded-full border border-line",
                         i < today ? "bg-kenya-green" : "bg-paper-2",
                       )}
                     />
@@ -180,7 +180,7 @@ export function CourseCard({
           </dl>
         )}
         {full && saved && planLine(plan) && (
-          <p className="m-0 text-center text-[14px] font-bold text-ink">
+          <p className="m-0 text-center text-[14px] font-semibold text-ink">
             {planLine(plan)}
           </p>
         )}
@@ -196,7 +196,7 @@ export function CourseCard({
           sponsor={posterSchool()}
           lead="Car by"
           place="course"
-          className="text-ink-2"
+          className="justify-center text-ink-3"
         />
       </CourseStart>
 
@@ -225,12 +225,15 @@ export function BoardLevels({ className }: { className?: string }) {
   const saved = useCourseProgress();
   const units = UNITS.filter((unit) => unit.id !== "mock");
   return (
-    <div id="levels" className={cn("grid scroll-mt-20 gap-5", className)}>
+    <div
+      id="levels"
+      className={cn("grid scroll-mt-20 gap-5 text-left", className)}
+    >
       <CourseCard />
 
-      <div className="grid gap-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="m-0 font-display text-[18px] leading-tight font-extrabold tracking-tight text-ink uppercase">
+      <div className="mx-auto mt-14 grid w-full max-w-3xl gap-6">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <h2 className="m-0 font-headline text-[clamp(32px,4.6vw,48px)] leading-[1.05] font-normal tracking-tight text-ink">
             Units
           </h2>
           <Button variant="quiet-rush" asChild className={quiet}>
@@ -239,7 +242,7 @@ export function BoardLevels({ className }: { className?: string }) {
             </Link>
           </Button>
         </div>
-        <ol className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+        <ol className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
           {units.map((unit, i) => {
             const unitDone = saved
               ? unit.levels.filter((l) => levelDone(l, saved)).length
@@ -251,21 +254,21 @@ export function BoardLevels({ className }: { className?: string }) {
                   prefetch={linkPrefetch()}
                   to={`${BOARD_LEVELS_PATH}#unit-${unit.id}`}
                   className={cn(
-                    "flex h-full min-h-16 raised items-center gap-3 rounded-soft border px-4 py-3 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2",
+                    "flex h-full min-h-16 raised items-center gap-3 rounded-3xl border bg-surface p-5 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush",
                     state === "done"
-                      ? "border-success-line bg-state-done-soft"
+                      ? "border-success-line bg-state-done-soft lip-green"
                       : state === "current"
-                        ? "border-2 border-ink bg-surface"
+                        ? "border-rush/60"
                         : state === "locked"
-                          ? "border-dashed border-neutral-line bg-surface"
-                          : "border-neutral-line bg-surface",
+                          ? "border-dashed border-line"
+                          : "border-line",
                   )}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-widest text-ink-3 uppercase">
+                    <span className="flex items-center gap-2 text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
                       Unit {i + 1}
                       {state === "current" && (
-                        <span className="rounded-soft bg-state-next px-1.5 py-0.5 leading-none text-state-next-foreground">
+                        <span className="rounded-full bg-rush px-2 py-0.5 leading-none text-primary-foreground normal-case">
                           In progress
                         </span>
                       )}
@@ -275,22 +278,20 @@ export function BoardLevels({ className }: { className?: string }) {
                     </span>
                     <span
                       className={cn(
-                        "block font-display text-[16px] leading-tight font-extrabold tracking-tight uppercase",
-                        state === "locked" && "text-neutral-strong",
+                        "mt-1 block font-display text-[18px] leading-tight font-semibold tracking-tight",
+                        state === "locked" && "text-ink-2",
                       )}
                     >
                       {unit.title}
                     </span>
-                    <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-2">
+                    <span className="mt-1 block text-[14px] leading-snug text-ink-3">
                       {unit.blurb}
                     </span>
                   </span>
                   <span
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-bold tabular-nums",
-                      state === "done"
-                        ? "text-success-strong"
-                        : "text-neutral-strong",
+                      "inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums",
+                      state === "done" ? "text-success-strong" : "text-ink-3",
                     )}
                   >
                     {state === "done" && <Icon icon={CheckIcon} size={12} />}
@@ -305,44 +306,51 @@ export function BoardLevels({ className }: { className?: string }) {
                   <Icon
                     icon={ChevronRightIcon}
                     size={18}
-                    className="shrink-0"
+                    className="shrink-0 text-ink-3"
                   />
                 </Link>
               </li>
             );
           })}
         </ol>
-      </div>
 
-      <Link
-        prefetch={linkPrefetch()}
-        to={BOARD_PLAY_PATH}
-        className="flex min-h-16 raised items-center gap-3 rounded-soft border border-ink/25 bg-surface px-4 py-3 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block font-display text-[16px] leading-tight font-extrabold tracking-tight uppercase">
-            Mock test
-          </span>
-          <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-2">
-            Five tasks picked for you, mixed from every unit. Take it any time.
-          </span>
-          {saved?.mockBest && (
-            <span className="mt-1 block font-mono text-[10.5px] font-bold tracking-widest text-ink-3 uppercase">
-              Best: {saved.mockBest.clean} of {saved.mockBest.total} clean
+        <Link
+          prefetch={linkPrefetch()}
+          to={BOARD_PLAY_PATH}
+          className="flex min-h-16 raised items-center gap-3 rounded-3xl border border-line bg-surface p-5 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-[18px] leading-tight font-semibold tracking-tight">
+              Mock test
             </span>
-          )}
-        </span>
-        <Badge variant="rush" className="shrink-0 border px-1.5">
-          Drive
-        </Badge>
-        <Icon icon={ChevronRightIcon} size={18} className="shrink-0" />
-      </Link>
-
-      <Button variant="quiet-rush" asChild className={quiet}>
-        <Link prefetch={linkPrefetch()} to={`${BOARD_PLAY_PATH}?learn=1`}>
-          Explore the board
+            <span className="mt-1 block text-[14px] leading-snug text-ink-3">
+              Five tasks picked for you, mixed from every unit. Take it any
+              time.
+            </span>
+            {saved?.mockBest && (
+              <span className="mt-1.5 block text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
+                Best: {saved.mockBest.clean} of {saved.mockBest.total} clean
+              </span>
+            )}
+          </span>
+          <Badge variant="rush" className="shrink-0 rounded-full px-2.5">
+            Drive
+          </Badge>
+          <Icon
+            icon={ChevronRightIcon}
+            size={18}
+            className="shrink-0 text-ink-3"
+          />
         </Link>
-      </Button>
+
+        <p className="m-0 text-center">
+          <Button variant="quiet-rush" asChild className={quiet}>
+            <Link prefetch={linkPrefetch()} to={`${BOARD_PLAY_PATH}?learn=1`}>
+              Explore the board
+            </Link>
+          </Button>
+        </p>
+      </div>
     </div>
   );
 }

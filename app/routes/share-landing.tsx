@@ -22,10 +22,18 @@ import { Link } from "react-router";
 
 import { SignIcon } from "~/components/brand/art/sign-glyphs";
 import { Icon } from "~/components/brand/icon";
-import { ArrowRightIcon } from "~/components/brand/icons";
+import { ArrowRightIcon, ChevronRightIcon } from "~/components/brand/icons";
 import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
+import { PageHero } from "~/components/page/page-hero";
+import { PageSection } from "~/components/page/page-section";
 import { Button } from "~/components/ui/button";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "~/components/ui/item";
 import { analytics } from "~/lib/analytics";
 import { OG_CARDS, OG_HEIGHT, OG_WIDTH, ogCardPath } from "~/lib/og-cards";
 import { SIGN_GAMES } from "~/lib/road-signs";
@@ -90,56 +98,75 @@ export default function ShareLanding({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <SiteNav />
-      <main className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-9 sm:py-20">
-        <div className="grid justify-items-center gap-6 rounded-lg border border-line bg-surface px-6 py-12 text-center shadow-stamp sm:px-10">
-          {resolved.valid && <SignIcon name="finish" size={64} />}
-          <div>
-            <p className="m-0 font-sans text-[11px] font-medium tracking-wider text-ink-3 uppercase">
+      <main className="min-h-screen text-ink">
+        <PageHero
+          size="md"
+          eyebrow={
+            <span className="flex flex-col items-center gap-5">
+              {resolved.valid && <SignIcon name="finish" size={64} />}
               {resolved.valid ? "Shared with you" : "Sent to you"}
-            </p>
-            <h1 className="m-0 mt-2 font-display text-[clamp(26px,5vw,42px)] leading-[0.95] font-semibold tracking-tight text-ink">
-              {resolved.headline}
-            </h1>
-          </div>
-          <p className="m-0 max-w-lg font-serif text-[17px] leading-snug text-ink-2">
-            {resolved.detail}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button variant="rush" size="lg" asChild>
-              <Link to={resolved.ctaHref}>
-                {resolved.ctaLabel}
-                <Icon icon={ArrowRightIcon} size={16} />
-              </Link>
-            </Button>
-            <Button variant="paper" size="lg" asChild>
-              <Link to="/">See what DriveRush is</Link>
-            </Button>
-          </div>
-        </div>
+            </span>
+          }
+          title={resolved.headline}
+          lede={resolved.detail}
+          actions={
+            <>
+              <Button
+                variant="rush"
+                size="lg"
+                asChild
+                className="rounded-full max-sm:w-full"
+              >
+                <Link to={resolved.ctaHref}>
+                  {resolved.ctaLabel}
+                  <Icon icon={ArrowRightIcon} size={16} />
+                </Link>
+              </Button>
+              <Button variant="quiet" size="lg" asChild>
+                <Link to="/">See what DriveRush is</Link>
+              </Button>
+            </>
+          }
+        />
 
         {/* Every landing, valid or not, offers the full set of front doors.
             A broken payload should still leave someone with somewhere to go. */}
-        <section className="mt-10">
-          <h2 className="m-0 mb-4 text-center font-sans text-[11px] font-medium tracking-wider text-ink-3 uppercase">
-            Free, no signup
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <PageSection
+          title={
+            <>
+              Free, <em>no signup</em>
+            </>
+          }
+          className="pt-4 sm:pt-6"
+        >
+          <ul className="m-0 grid list-none gap-3 p-0 sm:gap-4 md:grid-cols-3">
             {ENTRY_POINTS.map((e) => (
-              <Link
-                key={e.href}
-                to={e.href}
-                className="grid gap-1.5 rounded-lg border border-line bg-surface p-5 shadow-stamp-sm transition-colors outline-none hover:bg-paper-3 focus-visible:bg-paper-3"
-              >
-                <span className="font-display text-[15px] leading-tight font-bold tracking-tight text-ink">
-                  {e.title}
-                </span>
-                <span className="text-[13px] leading-snug text-ink-2">
-                  {e.blurb}
-                </span>
-              </Link>
+              <li key={e.href} className="flex">
+                <Item
+                  asChild
+                  variant="outline"
+                  className="flex-nowrap items-start rounded-2xl p-5 lip-paper hover:border-ink/25"
+                >
+                  <Link to={e.href}>
+                    <ItemContent>
+                      <ItemTitle className="font-display text-[16.5px]">
+                        {e.title}
+                      </ItemTitle>
+                      <ItemDescription className="mt-1 text-[14px] leading-relaxed">
+                        {e.blurb}
+                      </ItemDescription>
+                    </ItemContent>
+                    <Icon
+                      icon={ChevronRightIcon}
+                      size={18}
+                      className="mt-0.5 shrink-0 text-ink-3"
+                    />
+                  </Link>
+                </Item>
+              </li>
             ))}
-          </div>
-        </section>
+          </ul>
+        </PageSection>
       </main>
       <SiteFooter />
     </>

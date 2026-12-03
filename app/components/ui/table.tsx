@@ -11,7 +11,9 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto rounded-lg border border-line bg-surface"
+      // A card, as every card is now (docs/ui.md "The look"): rounded, on
+      // its paper lip.
+      className="relative w-full overflow-x-auto rounded-3xl border border-line bg-surface px-2 shadow-[0_3px_0_0_var(--color-paper-lip)]"
     >
       <table
         data-slot="table"
@@ -26,7 +28,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("bg-paper-2 [&_tr]:border-b [&_tr]:border-line", className)}
+      className={cn("[&_tr]:border-b [&_tr]:border-line", className)}
       {...props}
     />
   );
@@ -47,7 +49,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-line transition-colors hover:bg-paper-2/60",
+        "border-b border-line/70 transition-colors hover:bg-paper-2/60",
         className,
       )}
       {...props}
@@ -60,7 +62,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-9 px-3 text-left align-middle text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-ink-3 uppercase",
+        "h-11 px-3 text-left align-middle text-[12.5px] font-semibold whitespace-nowrap text-ink-3",
         className,
       )}
       {...props}

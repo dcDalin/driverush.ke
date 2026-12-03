@@ -9,12 +9,12 @@ import {
 } from "~/components/brand/icons";
 import { ImageFocusPlayer } from "~/components/brand/image-focus-player";
 import { PelicanSettingsSheet } from "~/components/brand/pelican-settings-sheet";
-import { Rail } from "~/components/brand/rail";
 import { SignCredit } from "~/components/brand/sign-credit";
 import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { TrainerGuide } from "~/components/brand/trainer-guide";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import pelicanJson from "~/data/road-signs-pelican.json";
 import type { ImageFocusData } from "~/lib/image-focus";
@@ -86,35 +86,34 @@ export default function PelicanSigns() {
     <>
       <SiteNav />
       <main className="min-h-screen text-ink">
-        <Rail />
-
-        <div className="mx-auto w-full max-w-3xl px-5 pt-6 pb-20 sm:px-9 sm:pt-10">
-          <div className="mb-6 flex items-center justify-between gap-3">
+        <div className="mx-auto w-full max-w-3xl px-5 pt-4 pb-20 sm:px-9 sm:pt-6">
+          <div className="flex items-center justify-between gap-3">
             <Link
               to="/road-signs"
-              className="inline-flex items-center gap-2 font-sans text-[11px] font-medium tracking-wider text-ink-3 uppercase outline-none hover:text-ink focus-visible:text-ink"
+              className="inline-flex min-h-11 items-center gap-2 text-[14px] font-semibold text-ink-3 outline-none hover:text-ink focus-visible:text-ink"
             >
-              <Icon icon={ArrowLeftIcon} size={14} />
+              <Icon icon={ArrowLeftIcon} size={16} />
               All signs
             </Link>
-            <span className="font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
+            <span className="text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
               Trainer № 01
             </span>
           </div>
 
-          <header className="dr-rise border-b border-line pb-7">
-            <SignCredit size="sm" />
-            <h1 className="m-0 mt-3 font-display text-[clamp(40px,7vw,72px)] leading-[0.9] font-semibold tracking-tighter">
-              Pelican road signs <span className="text-rush">chart</span>
-            </h1>
-            <p className="mt-4 max-w-2xl font-serif text-[clamp(16px,2.2vw,22px)] leading-tight text-ink-2">
-              We zoom into one sign on the chart. Name it before the answer
-              shows, then mark whether you knew it. Misses come back sooner.
-            </p>
-          </header>
+          <PageHero
+            size="md"
+            className="px-0 pt-6 pb-8 sm:px-0 sm:pt-8"
+            eyebrow={<SignCredit size="sm" />}
+            title={
+              <>
+                Pelican road signs <em>chart</em>
+              </>
+            }
+            lede="We zoom into one sign on the chart. Name it before the answer shows, then mark whether you knew it. Misses come back sooner."
+          />
 
           {!ready ? (
-            <div className="relative mt-6 aspect-video w-full overflow-hidden rounded-lg border border-line bg-white">
+            <div className="relative aspect-video w-full overflow-hidden rounded-3xl border border-line bg-white shadow-[0_3px_0_0_var(--color-paper-lip)]">
               {/* In the server's HTML, so the download starts straight away. */}
               <img
                 src={board.imageSrc}
@@ -128,8 +127,8 @@ export default function PelicanSigns() {
               </div>
             </div>
           ) : practiceCount === 0 ? (
-            <div className="mt-6 flex flex-col items-center gap-4 rounded-lg border border-line bg-paper-3 px-6 py-12 text-center">
-              <span className="font-sans text-[11px] font-medium tracking-wider text-ink-3 uppercase">
+            <div className="flex flex-col items-center gap-4 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-[0_3px_0_0_var(--color-paper-lip)]">
+              <span className="text-[15px] font-semibold text-ink-2">
                 No signs match your category filter
               </span>
               <Button
@@ -142,16 +141,16 @@ export default function PelicanSigns() {
               </Button>
             </div>
           ) : (
-            <div className="dr-rise mt-6" style={stagger(1)}>
+            <div className="dr-rise" style={stagger(1)}>
               <ImageFocusPlayer link={link} onStart={startRun} />
             </div>
           )}
 
-          <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-            <span className="font-sans text-[11px] font-medium tracking-wider text-ink-3 uppercase">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <span className="text-[14px] font-semibold text-ink-3">
               Same signs, in 3D
             </span>
-            <Button variant="paper" size="sm" asChild>
+            <Button variant="paper" size="sm" className="rounded-full" asChild>
               <Link to="/road-signs/3d">
                 <Icon icon={Sign3DIcon} size={14} />
                 Spin signs in 3D
@@ -160,7 +159,7 @@ export default function PelicanSigns() {
           </div>
 
           <TrainerGuide
-            name="the Pelican chart"
+            name="Pelican chart"
             codes={PELICAN_CODES}
             steps={[
               {

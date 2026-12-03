@@ -4,9 +4,9 @@
  * wobbling Play on the next one, a lock on one that needs a pass. The road
  * test is a wider node holding the chapter's plate. Its name sits under it.
  *
- * Flat fills and a ring, not Gonasi's thick lower edge: the house buttons
- * carry no stamp (owner, 2026-11-11). A pointer resting on it shows a card
- * with its status; a tap opens it at once, as on Gonasi.
+ * It stands on a lip of its own colour and sinks when pressed, as every
+ * tappable tile does (`raised`, owner 2026-12-02). A pointer resting on it
+ * shows a card with its status; a tap opens it at once, as on Gonasi.
  */
 import { Link } from "react-router";
 
@@ -45,15 +45,15 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
         >
           <span
             className={cn(
-              "course-node relative grid place-items-center rounded-full ring-2 transition-transform duration-300 ease-out group-hover:scale-[1.04] group-active:scale-95",
+              "course-node relative grid raised place-items-center rounded-full border-2 transition-transform duration-300 ease-out group-hover:scale-[1.04]",
               test ? "h-16 w-24 rounded-[22px]" : "size-16",
               s.walled
-                ? "bg-state-locked-soft text-state-locked ring-state-locked/30"
+                ? "border-state-locked/30 bg-state-locked-soft text-state-locked lip-paper"
                 : s.next
-                  ? "bg-rush text-primary-foreground ring-rush/25 ring-offset-0"
+                  ? "border-rush bg-rush text-primary-foreground lip-rush"
                   : s.done
-                    ? "bg-state-done-soft text-state-done ring-state-done/40"
-                    : "bg-surface text-ink-2 ring-state-todo",
+                    ? "border-state-done/40 bg-state-done-soft text-state-done lip-green"
+                    : "border-line bg-surface text-ink-2 lip-tile",
               s.next && "course-next",
             )}
           >
@@ -90,7 +90,7 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
           ) : null}
         </Link>
       </HoverCardTrigger>
-      <HoverCardContent side="right" className="grid w-64 gap-2">
+      <HoverCardContent side="right" className="grid w-64 gap-2 rounded-2xl">
         <p className="m-0 text-[11.5px] font-semibold tracking-wide text-ink-3 uppercase">
           Chapter {stop.chapter.n}
           {test ? " · Road test" : ` · Lesson ${n}`}

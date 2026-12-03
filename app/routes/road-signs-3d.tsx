@@ -7,7 +7,6 @@ import {
   PelicanIcon,
   SettingsIcon,
 } from "~/components/brand/icons";
-import { Rail } from "~/components/brand/rail";
 import { Sign3DPlayer } from "~/components/brand/sign-3d-player";
 import { Sign3DSettingsSheet } from "~/components/brand/sign-3d-settings-sheet";
 import { SignCredit } from "~/components/brand/sign-credit";
@@ -15,6 +14,7 @@ import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { TrainerGuide } from "~/components/brand/trainer-guide";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import signs3dJson from "~/data/road-signs-3d.json";
 import { stagger } from "~/lib/motion";
@@ -85,40 +85,39 @@ export default function ThreeDSigns() {
     <>
       <SiteNav />
       <main className="min-h-screen text-ink">
-        <Rail />
-
-        <div className="mx-auto w-full max-w-3xl px-5 pt-6 pb-20 sm:px-9 sm:pt-10">
-          <div className="mb-6 flex items-center justify-between gap-3">
+        <div className="mx-auto w-full max-w-3xl px-5 pt-4 pb-20 sm:px-9 sm:pt-6">
+          <div className="flex items-center justify-between gap-3">
             <Link
               to="/road-signs"
-              className="inline-flex items-center gap-2 font-mono text-[11px] tracking-widest text-ink-3 uppercase outline-none hover:text-ink focus-visible:text-ink"
+              className="inline-flex min-h-11 items-center gap-2 text-[14px] font-semibold text-ink-3 outline-none hover:text-ink focus-visible:text-ink"
             >
-              <Icon icon={ArrowLeftIcon} size={14} />
+              <Icon icon={ArrowLeftIcon} size={16} />
               All signs
             </Link>
-            <span className="font-mono text-[10.5px] tracking-widest text-ink-3 uppercase">
+            <span className="text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
               Trainer № 02
             </span>
           </div>
 
-          <header className="dr-rise border-b-2 border-ink pb-7">
-            <SignCredit size="sm" />
-            <h1 className="m-0 mt-3 font-display text-[clamp(40px,7vw,72px)] leading-[0.9] font-extrabold tracking-tighter uppercase">
-              3D road <span className="text-rush italic">signs</span>
-            </h1>
-            <p className="mt-4 max-w-2xl font-serif text-[clamp(16px,2.2vw,22px)] leading-tight text-ink-2">
-              One sign at a time, modelled on its post. Spin it and read it from
-              any angle, like on the road, then name it before the answer shows.
-            </p>
-          </header>
+          <PageHero
+            size="md"
+            className="px-0 pt-6 pb-8 sm:px-0 sm:pt-8"
+            eyebrow={<SignCredit size="sm" />}
+            title={
+              <>
+                3D road <em>signs</em>
+              </>
+            }
+            lede="One sign at a time, modelled on its post. Spin it and read it from any angle, like on the road, then name it before the answer shows."
+          />
 
           {!ready ? (
-            <div className="mt-6 flex aspect-video w-full items-center justify-center border-2 border-ink bg-ink">
+            <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-3xl bg-ink">
               <LoadingPanel label="Loading" size="lg" onDark />
             </div>
           ) : practiceCount === 0 ? (
-            <div className="mt-6 flex flex-col items-center gap-4 border-2 border-dashed border-ink bg-paper-3 px-6 py-12 text-center">
-              <span className="font-mono text-[11px] tracking-widest text-ink-3 uppercase">
+            <div className="flex flex-col items-center gap-4 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-[0_3px_0_0_var(--color-paper-lip)]">
+              <span className="text-[15px] font-semibold text-ink-2">
                 No signs match your category filter
               </span>
               <Button
@@ -131,16 +130,16 @@ export default function ThreeDSigns() {
               </Button>
             </div>
           ) : (
-            <div className="dr-rise mt-6" style={stagger(1)}>
+            <div className="dr-rise" style={stagger(1)}>
               <Sign3DPlayer link={link} onStart={startRun} />
             </div>
           )}
 
-          <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-dashed border-ink pt-5">
-            <span className="font-mono text-[11px] tracking-widest text-ink-3 uppercase">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <span className="text-[14px] font-semibold text-ink-3">
               Same signs, on the chart
             </span>
-            <Button variant="paper" size="sm" asChild>
+            <Button variant="paper" size="sm" className="rounded-full" asChild>
               <Link to="/road-signs/pelican">
                 <Icon icon={PelicanIcon} size={14} />
                 Pelican chart

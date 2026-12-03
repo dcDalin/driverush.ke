@@ -3,7 +3,12 @@
  * learner's own pass, a pass through a school (one that invited them, one
  * they are enrolled with, or the one whose code they typed), and 30 more days
  * on their own pass. Paying sends them to Paystack's page.
+ *
+ * Each is a card in the clean look (owner, 2026-12-03): its name, the price
+ * large, what it is, and one pill. Only the `lead` offer's pill is rush, so
+ * the page keeps one main action.
  */
+import type * as React from "react";
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
 import { Button } from "~/components/ui/button";
@@ -16,6 +21,7 @@ import {
 } from "~/components/ui/card";
 import { SelectField, ServerFormProvider } from "~/components/ui/forms/server";
 import { useServerForm } from "~/lib/forms/use-server-form";
+import { cn } from "~/lib/utils";
 import { BuyPassSchema } from "~/schemas/billing";
 
 /** "KES 1,000", or "KES 1,947.50" when there are cents (earnings net of
@@ -28,6 +34,7 @@ function PayForm({
   values,
   label,
   branches,
+  lead,
 }: {
   formKey: string;
   values:
@@ -42,6 +49,8 @@ function PayForm({
   label: string;
   /** A school with more than one branch: the learner picks theirs. */
   branches?: { id: string; name: string }[];
+  /** The page's main offer: its pill is rush. */
+  lead?: boolean;
 }) {
   const { methods, fetcher, formRef, busy } = useServerForm({
     schema: BuyPassSchema,
@@ -55,7 +64,7 @@ function PayForm({
         method="post"
         onSubmit={methods.handleSubmit}
         noValidate
-        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+        className="flex flex-col gap-4"
       >
         <HoneypotInputs />
         {branches && branches.length > 1 && (
@@ -64,15 +73,65 @@ function PayForm({
             label="Your branch"
             placeholder="Pick your branch"
             disabled={busy}
-            triggerClassName="w-full sm:w-56"
+            triggerClassName="w-full"
             options={branches.map((b) => ({ label: b.name, value: b.id }))}
           />
         )}
-        <Button type="submit" variant="rush" isLoading={busy}>
+        <Button
+          type="submit"
+          variant={lead ? "rush" : "paper"}
+          size="xl"
+          isLoading={busy}
+        >
           {label}
         </Button>
       </fetcher.Form>
     </ServerFormProvider>
+  );
+}
+
+/** One offer: its name, the price large, what it is, then its form. */
+function OfferCard({
+  title,
+  price,
+  terms,
+  more,
+  featured,
+  children,
+}: {
+  title: string;
+  price: number;
+  /** The line under the price: "once, for 60 days. No subscription." */
+  terms: string;
+  /** What paying means, in a quieter line. */
+  more?: string;
+  /** The school the learner came to pay: a rush edge. */
+  featured?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card
+      className={cn(
+        "gap-5 rounded-3xl pb-6 shadow-[0_3px_0_0_var(--color-paper-lip)]",
+        featured && "border-rush/70 ring-4 ring-rush/10",
+      )}
+    >
+      <CardHeader className="gap-2 px-6 pt-6">
+        <CardTitle className="text-[19px] font-bold">{title}</CardTitle>
+        <p className="m-0 font-display text-[34px] leading-none font-bold tracking-tight text-ink tabular-nums">
+          {kes(price)}
+        </p>
+        <CardDescription className="text-[15px] leading-relaxed text-ink-2">
+          {terms}
+        </CardDescription>
+        {more ? (
+          <p className="m-0 text-[14px] leading-relaxed text-pretty text-ink-3">
+            {more}
+          </p>
+        ) : null}
+      </CardHeader>
+      <CardContent className="px-6">{children}</CardContent>
+    </Card>
   );
 }
 
@@ -81,32 +140,28 @@ export function OwnPass({
   days,
   level,
   renewFrom,
+  lead,
 }: {
   price: number;
   days: number;
   level?: string;
   /** Their own pass runs: the new one starts when it ends. */
   renewFrom?: string;
+  lead?: boolean;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {renewFrom ? "Renew your own pass" : "On your own"}
-        </CardTitle>
-        <CardDescription>
-          {kes(price)} once, for {days} days
-          {renewFrom ? `, from ${renewFrom}` : ""}. No subscription.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <PayForm
-          formKey="buy-own"
-          label={`Pay ${kes(price)}`}
-          values={{ plan: "learner_pass", level }}
-        />
-      </CardContent>
-    </Card>
+    <OfferCard
+      title={renewFrom ? "Renew your own pass" : "On your own"}
+      price={price}
+      terms={`Once, for ${days} days${renewFrom ? `, from ${renewFrom}` : ""}. No subscription.`}
+    >
+      <PayForm
+        formKey="buy-own"
+        label={`Pay ${kes(price)}`}
+        values={{ plan: "learner_pass", level }}
+        lead={lead}
+      />
+    </OfferCard>
   );
 }
 
@@ -122,6 +177,7 @@ export function SchoolPass({
   level,
   renewFrom,
   featured,
+  lead,
 }: {
   schoolName: string;
   code: string;
@@ -137,38 +193,35 @@ export function SchoolPass({
   renewFrom?: string;
   /** The school the learner came to pay (its invite). */
   featured?: boolean;
+  lead?: boolean;
 }) {
   const only = branches?.length === 1 ? branches[0]?.id : undefined;
   return (
-    <Card className={featured ? "border-2 border-ink" : undefined}>
-      <CardHeader>
-        <CardTitle>
-          {renewFrom ? `Renew ${schoolName}` : `Through ${schoolName}`}
-        </CardTitle>
-        <CardDescription>
-          {kes(price)} once, for {days} days
-          {renewFrom ? ` more, from ${renewFrom}` : ""}
-          {branchName ? `, at ${branchName}` : ""}.{" "}
-          {renewFrom
-            ? "Same progress, same school."
-            : `Paying joins you to ${schoolName} and the board wears their cars. ${schoolName} sees your board progress on this pass, your practice time, your road signs and your NTSA test date.`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <PayForm
-          formKey={`buy-school:${linkId ?? code}:${branchId ?? ""}`}
-          label={`Pay ${kes(price)}`}
-          branches={branchId ? undefined : branches}
-          values={{
-            plan: "school_pass",
-            linkId: linkId ?? "",
-            schoolCode: linkId ? "" : code,
-            branchId: branchId ?? only ?? "",
-            level,
-          }}
-        />
-      </CardContent>
-    </Card>
+    <OfferCard
+      title={renewFrom ? `Renew ${schoolName}` : `Through ${schoolName}`}
+      price={price}
+      featured={featured}
+      terms={`Once, for ${days} days${renewFrom ? ` more, from ${renewFrom}` : ""}${branchName ? `, at ${branchName}` : ""}.`}
+      more={
+        renewFrom
+          ? "Same progress, same school."
+          : `Paying joins you to ${schoolName} and the board wears their cars. ${schoolName} sees your board progress on this pass, your practice time, your road signs and your NTSA test date.`
+      }
+    >
+      <PayForm
+        formKey={`buy-school:${linkId ?? code}:${branchId ?? ""}`}
+        label={`Pay ${kes(price)}`}
+        branches={branchId ? undefined : branches}
+        lead={lead}
+        values={{
+          plan: "school_pass",
+          linkId: linkId ?? "",
+          schoolCode: linkId ? "" : code,
+          branchId: branchId ?? only ?? "",
+          level,
+        }}
+      />
+    </OfferCard>
   );
 }
 
@@ -176,27 +229,25 @@ export function MoreDays({
   price,
   days,
   level,
+  lead,
 }: {
   price: number;
   days: number;
   level?: string;
+  lead?: boolean;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{days} more days</CardTitle>
-        <CardDescription>
-          {kes(price)}, added to your own pass after it ends. For a test date
-          that moved, or another try.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <PayForm
-          formKey="buy-more"
-          label={`Add ${days} days for ${kes(price)}`}
-          values={{ plan: "learner_extension", level }}
-        />
-      </CardContent>
-    </Card>
+    <OfferCard
+      title={`${days} more days`}
+      price={price}
+      terms="Added to your own pass after it ends. For a test date that moved, or another try."
+    >
+      <PayForm
+        formKey="buy-more"
+        label={`Add ${days} days for ${kes(price)}`}
+        values={{ plan: "learner_extension", level }}
+        lead={lead}
+      />
+    </OfferCard>
   );
 }

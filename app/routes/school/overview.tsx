@@ -103,7 +103,7 @@ function ReadyStep({
   check?: string;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5">
       <span
         className={
           done
@@ -261,7 +261,7 @@ export default function SchoolOverview() {
               : "Your school is not on DriveRush's site or its board yet. It goes on once it has a logo, a profile and an open branch."
           }
         >
-          <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
             <ReadyStep
               done={ready.logo}
               label="Upload your logo"
@@ -345,7 +345,7 @@ export default function SchoolOverview() {
       {gettingReady && calm ? null : (
         <Section title="Needs you">
           {calm ? (
-            <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+            <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
               Nothing is waiting.
               {bankWaiting ? " DriveRush is checking the bank you sent." : ""}
             </p>
@@ -383,7 +383,7 @@ export default function SchoolOverview() {
       {d.students.length === 0 && gettingReady ? null : (
         <>
           <Section title="At a glance">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <StatTile
                 label="Students"
                 icon={LearnerIcon}
@@ -427,16 +427,16 @@ export default function SchoolOverview() {
             }
           >
             {latest.length === 0 ? (
-              <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+              <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
                 No students yet. Add this week's class by email: each one gets
                 an email with a link.
               </p>
             ) : (
-              <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+              <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
                 {latest.map((s) => (
                   <li
                     key={s.id}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5"
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">

@@ -54,13 +54,13 @@ export default function FinancePeriods({ loaderData }: Route.ComponentProps) {
       title="Months"
       description="Close a month once its figures are final: nothing can then be dated inside it. A late correction goes in the open month."
     >
-      <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
         {rows.map(({ month, period }) => {
           const closed = Boolean(period?.closed_at);
           return (
             <li
               key={month}
-              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5"
             >
               <span className="flex flex-col">
                 <span className="font-semibold">{monthSaid(month)}</span>

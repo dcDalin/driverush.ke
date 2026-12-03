@@ -96,9 +96,9 @@ export function Sponsorships({
         </CardContent>
       </Card>
       {others.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0 text-[14px]">
+        <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 text-[14px] shadow-[0_3px_0_0_var(--color-paper-lip)]">
           {others.map((p) => (
-            <li key={p.id} className="flex flex-wrap gap-x-3 px-4 py-2.5">
+            <li key={p.id} className="flex flex-wrap gap-x-3 px-5 py-3">
               <span className="font-semibold">
                 {day(p.starts_on)} to{" "}
                 {p.ends_on ? day(p.ends_on) : "no end set"}
@@ -117,7 +117,7 @@ export { kenyaToday };
 
 export function StaffList({ staff, me }: { staff: StaffMember[]; me: string }) {
   return (
-    <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+    <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
       {staff.map((s) => (
         <StaffRow
           key={`${s.userId}-${s.role}`}
@@ -134,7 +134,7 @@ function StaffRow({ member, isMe }: { member: StaffMember; isMe: boolean }) {
     `staff:${member.userId}:${member.role}`,
   );
   return (
-    <li className="flex items-center justify-between gap-3 px-4 py-3">
+    <li className="flex items-center justify-between gap-3 px-5 py-3.5">
       {/* A long email wraps; "Revoke" keeps its place on a phone. */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span className="min-w-0 font-semibold break-all">{member.email}</span>

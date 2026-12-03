@@ -1,8 +1,8 @@
 /**
  * The theory course's chapters and lessons, Gonasi's way (owner,
- * 2026-12-02, replacing the drawn road): every chapter open under a header
- * that sticks while its lessons scroll, the chapter being played marked
- * with a band and a pulsing Play. Two views, kept in the address
+ * 2026-12-02, replacing the drawn road): every chapter open under a serif
+ * header that sticks while its lessons scroll, the chapter being played
+ * marked with a pulsing Play. Two views, kept in the address
  * (`?view=columns`):
  * - Path (the default): round nodes in a gentle zig-zag (`lesson-node.tsx`);
  * - Columns: a card per stop (`lesson-card.tsx`).
@@ -66,8 +66,8 @@ export function CourseTree({
   return (
     <div className={cn("course-tree", !compact && "pb-[40vh]")}>
       {compact ? null : (
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <p className="m-0 text-[13px] font-semibold text-ink-2">
+        <div className="mb-8 flex items-center justify-between gap-3">
+          <p className="m-0 text-[14px] font-semibold text-ink-3">
             {view === "path" ? "The course as a path" : "The course as cards"}
           </p>
           <ToggleGroup
@@ -107,7 +107,7 @@ export function CourseTree({
           key={group.chapter.id}
           id={`chapter-${group.chapter.id}`}
           aria-labelledby={`chapter-${group.chapter.id}-title`}
-          className="mb-10 scroll-mt-20 last:mb-0"
+          className="mb-14 scroll-mt-20 last:mb-0"
         >
           <ChapterHeader
             group={group}
@@ -115,7 +115,7 @@ export function CourseTree({
             nudge={arrival.nudged === group.chapter.id}
           />
           {view === "columns" && !compact ? (
-            <ol className="m-0 mt-4 grid list-none gap-4 p-0">
+            <ol className="m-0 mt-5 grid list-none gap-4 p-0 sm:grid-cols-2">
               {group.stops.map((stop, i) => (
                 <li key={stopKey(stop)} className="scroll-mt-40">
                   <LessonCard stop={stop} n={i + 1} />
@@ -123,7 +123,7 @@ export function CourseTree({
               ))}
             </ol>
           ) : (
-            <ol className="m-0 mt-3 grid list-none justify-items-center gap-5 rounded-soft bg-ink/[0.025] px-2 py-6 dark:bg-paper/[0.03]">
+            <ol className="m-0 mt-2 grid list-none justify-items-center gap-6 px-2 py-8">
               {group.stops.map((stop, i) => (
                 <li
                   key={stopKey(stop)}
@@ -169,18 +169,17 @@ function ChapterHeader({
   return (
     <header
       className={cn(
-        "z-10 border-l-4 py-2 pl-3",
+        "z-10 py-3 text-center",
         sticky &&
           "sticky top-[calc(4rem+env(safe-area-inset-top))] bg-paper/90 backdrop-blur-sm",
-        current ? "border-rush/30" : "border-transparent",
       )}
     >
-      <p className="m-0 font-sans text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase">
+      <p className="m-0 font-sans text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
         Chapter {chapter.n}
         <span aria-hidden> · </span>
         {complete ? "All done" : `${done} of ${total} done`}
       </p>
-      <div className="flex items-center gap-1.5">
+      <div className="mt-1 flex items-center justify-center gap-2">
         {current ? (
           <Icon
             icon={PlayIcon}
@@ -191,7 +190,7 @@ function ChapterHeader({
         <h2
           id={`chapter-${chapter.id}-title`}
           className={cn(
-            "m-0 line-clamp-1 font-display text-[clamp(20px,3.2vw,24px)] leading-tight font-semibold tracking-tight text-ink",
+            "m-0 line-clamp-1 font-headline text-[clamp(28px,4.4vw,36px)] leading-[1.1] font-normal tracking-tight text-ink",
             nudge && "course-nudge",
           )}
         >

@@ -27,20 +27,24 @@ const Container = ({ children }: { children: React.ReactNode }) => (
   <div className="mx-auto w-full max-w-6xl px-5 sm:px-9">{children}</div>
 );
 
+/**
+ * The site's foot: quiet and light, on the page's own ground (owner,
+ * 2026-12-03: clean, like Brilliant), with every link search needs.
+ */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line bg-ink py-12 text-paper">
+    <footer className="mt-10 border-t border-line bg-paper py-16 text-ink-2">
       <Container>
-        <div className="grid gap-6 border-b border-paper/20 pb-7 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+        <div className="grid gap-6 border-b border-line pb-7 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
           <div className="sm:col-span-2 lg:col-span-1">
-            <Logo variant="plain" height={44} tight themed="on-ink" />
+            <Logo variant="plain" height={36} tight themed />
             <p className="mt-4 max-w-sm font-serif text-base leading-snug opacity-80">
               {theoryOn()
                 ? "Learn to drive by doing: driving theory, the Model Town Board and Kenyan road signs, for the NTSA test."
                 : "Practise the Model Town Board and memorise Kenyan road signs for the NTSA test."}
             </p>
 
-            <h3 className="m-0 mt-6 mb-3 font-display text-xs font-bold tracking-widest uppercase">
+            <h3 className="m-0 mt-6 mb-3 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
               Contact
             </h3>
             <ul className="m-0 list-none p-0">
@@ -122,8 +126,8 @@ export function SiteFooter() {
           />
         </div>
 
-        <div className="border-b border-paper/20 py-6">
-          <h3 className="m-0 font-display text-xs font-bold tracking-widest uppercase">
+        <div className="border-b border-line py-6">
+          <h3 className="m-0 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
             Driving schools on the board
           </h3>
           <p className="m-0 mt-2 max-w-xl font-serif text-sm leading-snug opacity-80">
@@ -140,8 +144,8 @@ export function SiteFooter() {
           <BoardSchools className="mt-4" />
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-paper/20 py-5">
-          <SignCredit size="sm" onInk />
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-5">
+          <SignCredit size="sm" />
           <span className="font-sans text-[10.5px] font-medium tracking-wider uppercase opacity-70">
             Based on the{" "}
             <a
@@ -167,7 +171,7 @@ export function SiteFooter() {
         <div className="flex flex-col items-start gap-5 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <PoweredByGonasi
             variant="lockup"
-            tone="on-dark"
+            tone="on-light"
             utmMedium="home_footer"
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-sans text-[11px] font-medium tracking-wider uppercase opacity-60">
@@ -192,7 +196,7 @@ function FooterCol({
 }) {
   return (
     <div>
-      <h3 className="m-0 mb-3 font-display text-xs font-bold tracking-widest uppercase">
+      <h3 className="m-0 mb-3 font-sans text-[12px] font-semibold tracking-wider text-ink uppercase">
         {heading}
       </h3>
       <ul className="m-0 list-none p-0">

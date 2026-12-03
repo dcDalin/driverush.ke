@@ -12,8 +12,10 @@ import { type Page } from "@playwright/test";
 import { expect, say, test } from "../support/teach";
 
 /** The landing page's one button: drawn twice, shown once (phone, desktop). */
+// The page's one button: under the headline, and again under the question
+// once it is answered (the first on the page is the one a visitor meets).
 const mainButton = (page: Page, name: string) =>
-  page.locator("#try-now a:visible", { hasText: name });
+  page.locator("main a:visible", { hasText: name }).first();
 
 async function openLanding(page: Page) {
   await page.goto("/");
@@ -60,16 +62,24 @@ test("a first visit answers the opening question and carries on into lesson 1", 
     page.getByRole("button", { name: "Stop at the line, then go" }),
   ).toBeDisabled();
 
-  await say(page, "Learner", "Back on home, the page is theirs: one Continue");
+  await say(
+    page,
+    "Learner",
+    "Back on home, the page is theirs: what should we do today?",
+  );
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: /^Welcome back/ }),
+    page.getByRole("heading", { level: 1, name: /What should we do today/ }),
+  ).toBeVisible();
+  const courses = page.getByRole("region", { name: "Your courses" });
+  // Theory first, the course they are in: its next lesson, and Continue.
+  await expect(
+    courses
+      .getByText(/Next up: .*(Stop or give way|Red, amber, green)/)
+      .first(),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /^Continue: Stop or give way\?/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Your other courses" }),
+    courses.getByRole("link", { name: "Continue" }).first(),
   ).toBeVisible();
 });
 

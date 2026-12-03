@@ -7,31 +7,32 @@ it off the home page is the board's, as before (`home-hero.tsx`,
 
 ## The journey
 
-**A first visit** lands on one question and one button.
+**A first visit** lands on a headline, one button, and the first question
+(owner, 2026-12-03: "Headline, then the question", clean like Brilliant).
 
-1. The page opens on the first question of the first theory lesson, playable
+1. A centred serif headline ("Pass your driving test. _Learn it by
+   doing._"), one line under it, and one button: "Start lesson 1"
+   (`PageHero`). A quiet "I already have an account" under it.
+2. Just below, the first question of the first theory lesson, playable
    where the visitor lands: a STOP sign, a clear-looking road, "What do you
-   do?". Picking an answer plays it out on the road, as every lesson does.
-2. One button goes on from there: "Start lesson 1", which becomes "Keep
-   going" once the question is answered. No account is asked for.
+   do?". Picking an answer plays it out on the road, as every lesson does,
+   and "Keep going" appears under it. No account is asked for.
 3. "Keep going" hands the answer to the lesson, which opens at its second
    block: nothing is asked twice.
 4. The lesson ends on its stars. The account comes after that, as a way to
    keep what was earned ("Keep your progress", the guest toast).
 
-Under the question, in this order and nothing else: the three courses as
-tiles, how a lesson works in three steps, what it is built on (the NTSA
-handbook, the count of signs, the count of board levels), the button again,
-and the driving schools on the board.
+Under the question, as centred sections (`PageSection`) and nothing else:
+the three courses as tiles, how a lesson works in three cards, what it is
+built on (the NTSA handbook, the count of signs, the count of board
+levels), the button again, and the driving schools on the board.
 
-**A learner who has begun** gets their own page, again with one thing to do:
-Continue, in the course they are in the middle of.
-
-- Theory begun: Continue and the chapter being played (`home-theory.tsx`).
-- Only the board played: the board's card (`home-hero.tsx`).
-- Both: the chapter, then the board's card with its day's drive and test date.
-- Every other course is a tile under that, with how far they are
-  (`home-your-courses.tsx`), and what an account keeps.
+**A learner who has begun** gets "What should we do today?"
+(`home-today.tsx`): every course as a card to swipe through, the one they
+are in first (its picture, how far they are, what is next, one pill
+button), then a few quick things as chips (Review, Mistakes, Today's drive,
+Free drive), then how today is going (`TheoryToday`) and what an account
+keeps (`HomeAccount`).
 
 The server and the first paint always draw the first visit: `/` is built
 ahead of time and is the same file for everyone. The page becomes the
@@ -48,7 +49,7 @@ learner's own once their saved progress is read on the phone.
 | The three courses' pictures                                   | `app/components/course/course-cover.tsx`                                                          |
 | A course page's opening card                                  | `app/components/course/course-start.tsx`                                                          |
 | A course's tile                                               | `app/components/home/course-tile.tsx`                                                             |
-| A returning learner's other courses                           | `app/components/home/home-your-courses.tsx`                                                       |
+| A returning learner's page                                    | `app/components/home/home-today.tsx`                                                              |
 | The top bar's button                                          | `app/components/brand/site-nav.tsx`, `app/components/lesson/use-theory-start.ts`                  |
 | Its events                                                    | `home_demo_answered`, `home_cta_clicked`, `home_course_clicked` in `docs/analytics.md`            |
 | Its tests                                                     | `app/lib/lesson/home-demo.test.ts`, `e2e/specs/landing.spec.ts`, `e2e/specs/course-pages.spec.ts` |

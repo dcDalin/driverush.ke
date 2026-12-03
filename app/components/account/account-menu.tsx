@@ -56,8 +56,13 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
           <Icon icon={ChevronDownIcon} size={14} className="text-ink-3" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
-        <div className="mb-3 flex items-center gap-3 border-b border-line pb-3">
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        collisionPadding={12}
+        className="w-76 rounded-3xl p-5 shadow-lg"
+      >
+        <div className="mb-3 flex items-center gap-3 border-b border-line pb-4">
           <Avatar className="size-10">
             {picture && (
               <AvatarImage src={picture} alt="" referrerPolicy="no-referrer" />
@@ -65,7 +70,7 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
             <AvatarFallback className="text-[16px]">{initial}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <p className="m-0 truncate text-[14px] font-semibold text-ink">
+            <p className="m-0 truncate font-display text-[15px] font-bold text-ink">
               {fullName ?? "Signed in"}
             </p>
             <p className="m-0 truncate text-[12.5px] text-ink-3">
@@ -80,7 +85,7 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
           type="button"
           variant="paper"
           size="sm"
-          className="w-full"
+          className="w-full rounded-full"
           onClick={async () => {
             setMenuOpen(false);
             const { flushProgress } = await import("~/lib/progress/sync");

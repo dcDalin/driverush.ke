@@ -12,7 +12,8 @@ import {
  * browser, so without this a crawler sees a loading panel and nothing else.
  *
  * Sits below the player (the product comes first), with the long sign list
- * folded away in a <details>.
+ * folded away in a <details>. Serif headings, Inter text and room between,
+ * the clean look (owner, 2026-12-03).
  */
 export function TrainerGuide({
   name,
@@ -41,18 +42,23 @@ export function TrainerGuide({
   return (
     <section
       aria-label={`About ${name}`}
-      className="mt-14 grid gap-10 border-t border-line pt-8 font-serif text-[17px] leading-relaxed text-ink-2"
+      className="mt-20 grid gap-14 text-[17px] leading-[1.7] text-ink-2"
     >
       <div>
         <Heading>How the {name} trainer works</Heading>
         <ol className="m-0 grid list-none gap-4 p-0">
           {steps.map((step, i) => (
-            <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-3">
-              <span className="font-mono text-[13px] font-bold text-rush">
-                {String(i + 1).padStart(2, "0")}
+            <li key={step.title} className="grid grid-cols-[2.25rem_1fr] gap-3">
+              <span
+                aria-hidden
+                className="grid size-9 place-items-center rounded-full bg-paper-2 font-headline text-[19px] text-ink"
+              >
+                {i + 1}
               </span>
               <p className="m-0">
-                <strong className="font-sans text-ink">{step.title}.</strong>{" "}
+                <strong className="font-semibold text-ink">
+                  {step.title}.
+                </strong>{" "}
                 {step.body}
               </p>
             </li>
@@ -80,17 +86,21 @@ export function TrainerGuide({
         </ul>
       </div>
 
-      <details className="group rounded-lg border border-line bg-paper-3 font-sans">
-        <summary className="cursor-pointer px-4 py-3 font-display text-[15px] font-bold tracking-tight text-ink">
+      <details className="group overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-display text-[17px] font-semibold tracking-tight text-ink outline-none hover:bg-paper-2 focus-visible:bg-paper-2 [&::-webkit-details-marker]:hidden">
           All {signs.length} signs in this trainer
+          <span
+            aria-hidden
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-paper-2 text-[20px] leading-none font-semibold text-rush before:content-['+'] group-open:before:content-['−']"
+          />
         </summary>
-        <div className="grid gap-6 border-t border-line px-4 py-5">
+        <div className="grid gap-6 px-5 pt-1 pb-6">
           {classes.map(({ id, guide, signs: list }) => (
             <div key={id}>
-              <h3 className="m-0 mb-1 font-display text-[13px] font-bold tracking-tight text-ink">
+              <h3 className="m-0 mb-1 font-display text-[15px] font-semibold tracking-tight text-ink">
                 {guide.label} · {list.length}
               </h3>
-              <p className="m-0 mb-3 text-[13.5px] leading-snug text-ink-2">
+              <p className="m-0 mb-3 text-[14px] leading-snug text-ink-3">
                 {guide.rule}
               </p>
               <ul className="m-0 grid list-none gap-x-4 gap-y-1.5 p-0 text-[14px] sm:grid-cols-2">
@@ -102,7 +112,7 @@ export function TrainerGuide({
                     >
                       {s.name}
                     </Link>{" "}
-                    <span className="font-mono text-[11px] text-ink-3">
+                    <span className="text-[12px] text-ink-3 tabular-nums">
                       {s.code}
                     </span>
                   </li>
@@ -118,7 +128,7 @@ export function TrainerGuide({
 
 function Heading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="m-0 mb-3 font-display text-xl font-bold tracking-tight text-ink">
+    <h2 className="m-0 mb-4 font-headline text-[clamp(28px,3.6vw,34px)] leading-[1.1] font-normal tracking-tight text-ink">
       {children}
     </h2>
   );

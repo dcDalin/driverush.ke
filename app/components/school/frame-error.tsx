@@ -8,7 +8,11 @@
 import * as React from "react";
 import { isRouteErrorResponse } from "react-router";
 
-import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
+import {
+  NeedsSignIn,
+  NothingHere,
+  Notice,
+} from "~/components/school/signed-out";
 import { Button } from "~/components/ui/button";
 import { withPostHog } from "~/lib/analytics";
 
@@ -52,21 +56,20 @@ export function FrameError({ error }: { error: unknown }) {
     );
   }
   return (
-    <section className="mx-auto flex max-w-md flex-col items-start gap-4 py-16">
-      <h1 className="font-display text-[28px] font-bold tracking-tight">
-        Something broke
-      </h1>
-      <p className="text-ink-2">
-        That didn't load. Nothing you saved is lost: reload the page and try
-        again.
-      </p>
-      <Button
-        type="button"
-        variant="rush"
-        onClick={() => window.location.reload()}
-      >
-        Reload
-      </Button>
-    </section>
+    <Notice
+      title="Something broke"
+      body="That didn't load. Nothing you saved is lost: reload the page and try again."
+      action={
+        <Button
+          type="button"
+          variant="rush"
+          size="lg"
+          className="rounded-full"
+          onClick={() => window.location.reload()}
+        >
+          Reload
+        </Button>
+      }
+    />
   );
 }

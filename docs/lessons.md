@@ -543,15 +543,14 @@ first pass.
 With theory on. The page itself, and why it is built the way it is, are
 in `docs/home.md`; in short:
 
-- **A first visit** is a landing page with one thing to do: the first
-  question of lesson 1, playable where the visitor lands, and one button on
-  from it (`app/components/home/home-landing.tsx`). The answer is carried
-  into the lesson (`app/lib/lesson/home-demo.ts`).
-- **A learner who has begun** gets one Continue, in the course they are in
-  the middle of: theory's current chapter (`home-theory.tsx`), or the
-  board's card for a learner who has only played the board. The other
-  courses are tiles under it, saying how far they are
-  (`home-your-courses.tsx`).
+- **A first visit** is a landing page: a headline and one button, then
+  the first question of lesson 1, playable where the visitor lands
+  (`app/components/home/home-landing.tsx`). The answer is carried into the
+  lesson (`app/lib/lesson/home-demo.ts`).
+- **A learner who has begun** gets "What should we do today?": every
+  course a card to swipe through, the one they are in first, with what is
+  next and one pill button, then Review, Mistakes, Today's drive and Free
+  drive as chips (`app/components/home/home-today.tsx`).
 - **The course page** (`/theory`) is Gonasi's learner course page (owner,
   2026-12-02, after a drawn road with a school's car driving it, then the
   same road in 3D, were dropped as looking bad). Beside Continue and the

@@ -46,7 +46,7 @@ function Step({
 }) {
   return (
     // On a phone the action sits under the words, so they get the width.
-    <li className="grid grid-cols-[1.5rem_1fr] items-start gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[1.5rem_1fr_auto] sm:items-center">
+    <li className="grid grid-cols-[1.5rem_1fr] items-start gap-x-3 gap-y-2 px-5 py-3.5 sm:grid-cols-[1.5rem_1fr_auto] sm:items-center">
       <span
         className={
           done
@@ -82,7 +82,7 @@ function Step({
 }
 
 const list =
-  "m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0";
+  "m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)] p-0";
 
 export function SetupChecklist({ school }: { school: ConsoleSchool }) {
   const consoleSchoolPath = useConsoleSchoolPath();

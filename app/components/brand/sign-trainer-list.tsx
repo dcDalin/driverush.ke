@@ -29,7 +29,7 @@ export function SignTrainerList({
   const streak = usePracticeStreak();
   return (
     <div className={className}>
-      <ul className="m-0 grid list-none rounded-lg border border-ink/25 bg-surface p-0">
+      <ul className="m-0 grid list-none gap-3 p-0">
         {SIGN_GAMES.map((game, index) => {
           const saved = progress?.[game.slug] ?? {};
           const counts = signCounts(saved, Object.keys(saved));
@@ -40,7 +40,7 @@ export function SignTrainerList({
             <>
               {/* Both marks sit in the same slot, so the titles line up. */}
               {game.slug === "pelican" ? (
-                <span className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-soft border border-ink/25 bg-white">
+                <span className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-white">
                   <img
                     src={SIGN_BRAND.logo}
                     alt={SIGN_BRAND.name}
@@ -50,15 +50,15 @@ export function SignTrainerList({
                   />
                 </span>
               ) : (
-                <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded-soft border border-ink/25 bg-paper-2 text-ink">
+                <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-2xl border border-line bg-paper-2 text-ink">
                   <Icon icon={game.icon} size={22} />
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-[15px] leading-tight font-bold tracking-tight">
+                <span className="block font-display text-[17px] leading-tight font-semibold tracking-tight">
                   {game.title}
                 </span>
-                <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-2">
+                <span className="mt-1 block text-[14px] leading-snug text-ink-3">
                   {started
                     ? `${counts.known} known · ${counts.learning} learning${counts.due > 0 ? ` · ${counts.due} due` : ""}`
                     : game.blurb}
@@ -67,17 +67,14 @@ export function SignTrainerList({
             </>
           );
           return (
-            <li
-              key={game.slug}
-              className="border-t border-ink/15 first:border-t-0"
-            >
+            <li key={game.slug}>
               {buttons ? (
-                <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 text-ink">
+                <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-line bg-surface p-4 text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]">
                   {body}
                   <Button
                     asChild
                     variant={index === 0 ? "rush" : "paper"}
-                    className="w-full sm:w-auto sm:min-w-40"
+                    className="w-full rounded-full sm:w-auto sm:min-w-40"
                   >
                     <Link
                       prefetch={linkPrefetch()}
@@ -94,7 +91,7 @@ export function SignTrainerList({
                   to={href}
                   aria-label={`${game.title}: ${start}`}
                   className={cn(
-                    "flex min-h-16 items-center gap-3 px-4 py-3 text-ink no-underline transition-colors outline-none hover:bg-paper-2 focus-visible:bg-paper-2",
+                    "flex min-h-16 raised items-center gap-3 rounded-3xl border border-line bg-surface p-4 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush",
                   )}
                 >
                   {body}
@@ -111,7 +108,7 @@ export function SignTrainerList({
       </ul>
       {/* Only for returning learners, so a first visit stays all action. */}
       {streak && streak.days > 0 && (
-        <p className="m-0 mt-2.5 font-sans text-[11px] font-semibold tracking-wider text-ink-2 uppercase">
+        <p className="m-0 mt-3 text-center text-[13px] font-semibold text-ink-2">
           {streak.days} day{streak.days === 1 ? "" : "s"} in a row
           {!streak.practisedToday && (
             <span className="font-normal text-ink-3">

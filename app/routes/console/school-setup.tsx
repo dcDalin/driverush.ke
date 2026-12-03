@@ -27,7 +27,7 @@ export default function SchoolSetup() {
   const paid = active.filter((s) => s.passEndsAt).length;
   return (
     <>
-      <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
+      <dl className="m-0 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-line bg-line-soft shadow-[0_3px_0_0_var(--color-paper-lip)] sm:grid-cols-4">
         <Total
           label="Branches"
           value={open}
@@ -66,14 +66,12 @@ function Total({
   note: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 bg-surface px-3 py-2.5">
-      <dt className="truncate text-[10.5px] font-semibold tracking-[0.08em] text-ink-3 uppercase">
-        {label}
-      </dt>
-      <dd className="m-0 font-display text-[20px] leading-none font-bold tabular-nums">
+    <div className="flex min-w-0 flex-col gap-1.5 bg-surface px-4 py-4 sm:px-5">
+      <dt className="truncate text-[13px] font-medium text-ink-3">{label}</dt>
+      <dd className="m-0 font-display text-[24px] leading-none font-semibold tracking-tight tabular-nums">
         {value}
       </dd>
-      <dd className="m-0 truncate text-[12px] text-ink-3">{note}</dd>
+      <dd className="m-0 truncate text-[13px] text-ink-3">{note}</dd>
     </div>
   );
 }

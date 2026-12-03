@@ -65,7 +65,7 @@ export default function FinancePayouts({ loaderData }: Route.ComponentProps) {
       }
     >
       {payouts.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
           No payouts yet. The nightly job brings in Paystack's.
         </p>
       ) : (

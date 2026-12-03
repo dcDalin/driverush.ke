@@ -95,9 +95,9 @@ function Total({
   note?: string;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-lg border border-line bg-surface p-3 sm:gap-1 sm:p-4">
+    <div className="flex flex-col gap-1.5 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
       <span className="text-[13px] text-ink-3">{label}</span>
-      <span className="font-display text-[19px] font-bold sm:text-[22px]">
+      <span className="font-display text-[22px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[26px]">
         {value}
       </span>
       {note ? <span className="text-[13px] text-ink-3">{note}</span> : null}
@@ -193,18 +193,20 @@ export function PaymentList({
         />
       </FilterBar>
       {rows.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-8 text-center text-[14px] text-ink-3">
+        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
           No payment matches.
         </p>
       ) : (
         <>
-          <ItemGroup className="rounded-lg border border-line bg-surface">
+          <ItemGroup className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
             {rows.map((r, i) => (
               <Item
                 key={r.id}
                 asChild={Boolean(r.school_id)}
                 className={
-                  i > 0 ? "rounded-none border-t border-line" : "rounded-none"
+                  i > 0
+                    ? "rounded-none border-t border-line-soft"
+                    : "rounded-none"
                 }
               >
                 {r.school_id ? (

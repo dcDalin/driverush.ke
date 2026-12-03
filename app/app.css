@@ -20,6 +20,10 @@
     "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
   --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* The big headlines only (a page's hero, a section's title): a serif with
+     an italic for the phrase that matters (owner, 2026-12-03: clean, like
+     Brilliant). One family, two small files. */
+  --font-headline: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-heading: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
   /* Precision has no serif: `font-serif` (ledes, asides) now reads as Inter so
      existing call sites keep working. */

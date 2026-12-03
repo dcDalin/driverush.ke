@@ -68,19 +68,19 @@ function Alerts({
 }) {
   if (alerts.length === 0) {
     return (
-      <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+      <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
         Nobody needs you this week: everyone is practising.
       </p>
     );
   }
   return (
-    <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+    <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
       {alerts.map((alert) => (
         <li key={`${alert.kind}:${alert.link_id}`}>
           <Link
             to={schoolPath(schoolId, `students/${alert.link_id}`)}
             prefetch="intent"
-            className="flex items-center justify-between gap-3 px-4 py-3 outline-none hover:bg-paper-2 focus-visible:bg-paper-2"
+            className="flex items-center justify-between gap-3 px-5 py-3.5 outline-none hover:bg-paper-2 focus-visible:bg-paper-2"
           >
             <span className="min-w-0">
               <span className="block truncate font-semibold">{alert.name}</span>
@@ -103,7 +103,7 @@ function WeeklyMinutes({ weeks }: { weeks: ClassOverview["weeks"] }) {
   const top = Math.max(1, ...weeks.map((w) => w.minutes));
   return (
     <div
-      className="flex h-36 items-end gap-2 rounded-lg border border-line bg-surface p-3"
+      className="flex h-40 items-end gap-2 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5"
       role="img"
       aria-label={`Minutes practised a week: ${weeks.map((w) => `${DATE.format(new Date(w.week))} ${w.minutes}`).join(", ")}`}
     >
@@ -141,17 +141,17 @@ function ListCard({
 }) {
   if (rows.length === 0) {
     return (
-      <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+      <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
         {empty}
       </p>
     );
   }
   return (
-    <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+    <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
       {rows.map((row) => (
         <li
           key={row.key}
-          className="flex items-center justify-between gap-3 px-4 py-2.5 text-[14px]"
+          className="flex items-center justify-between gap-3 px-5 py-3 text-[14px]"
         >
           <span className="min-w-0 truncate">{row.label}</span>
           <span className="shrink-0 text-ink-3 tabular-nums">{row.value}</span>
@@ -175,15 +175,15 @@ function ClassBody({
   const attention = o.stuck + o.inactive;
   if (o.enrolled === 0 && o.ended === 0) {
     return (
-      <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+      <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
         Once your students pay their pass, their practice shows here: who is
         practising, who is stuck and who is ready for the test.
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="flex flex-col gap-10 sm:gap-12">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile
           label="Practised"
           value={`${o.practised_week} of ${o.enrolled}`}
@@ -211,7 +211,7 @@ function ClassBody({
           to={roster(o.stuck > 0 ? "stuck" : "inactive")}
         />
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-10 sm:gap-y-12 lg:grid-cols-2">
         <Section
           title="Look at these first"
           description="Stuck, not practising, a pass ending, or ready to book."
@@ -283,7 +283,7 @@ export function ClassThisWeek({
     >
       <React.Suspense
         fallback={
-          <div className="flex justify-center rounded-lg border border-line bg-surface py-10">
+          <div className="flex justify-center rounded-3xl border border-line bg-surface py-10 shadow-[0_3px_0_0_var(--color-paper-lip)]">
             <TrafficLoader size="sm" aria-label="Reading your class" />
           </div>
         }
@@ -291,7 +291,7 @@ export function ClassThisWeek({
         <Await
           resolve={overview}
           errorElement={
-            <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+            <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
               Your class did not load. Reload to try again.
             </p>
           }

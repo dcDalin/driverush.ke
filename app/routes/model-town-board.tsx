@@ -3,7 +3,9 @@
  * and every unit and level is listed under it. The game is one tap away, on
  * its own page (`/model-town-board/play`). The guide is folded under the
  * levels: still on this page and in the server's HTML, for the learners who
- * arrive searching for how the board works.
+ * arrive searching for how the board works. The clean look (owner,
+ * 2026-12-03): `PageHero` with the course card, then the reading in one
+ * column.
  */
 import { BoardLevels } from "~/components/board/board-levels";
 import { BoardPicture } from "~/components/board/board-picture";
@@ -12,9 +14,11 @@ import {
   BoardSchools,
 } from "~/components/board/sponsor-credit";
 import { useBoardPage } from "~/components/board/use-board-page";
-import { GuideFold } from "~/components/brand/guide-fold";
-import { GuideLayout } from "~/components/brand/guide-layout";
+import { GuideFold, useHashOpens } from "~/components/brand/guide-fold";
 import { MDX } from "~/components/brand/mdx-components";
+import { SiteFooter } from "~/components/brand/site-footer";
+import { SiteNav } from "~/components/brand/site-nav";
+import { PageHero } from "~/components/page/page-hero";
 import { BOARD_QUESTIONS } from "~/data/board-questions";
 import Body from "~/guides/model-town-board.mdx";
 import { COURSE_LEVELS, UNITS } from "~/lib/board/curriculum";
@@ -96,79 +100,98 @@ export function meta(_: Route.MetaArgs) {
 
 export default function ModelTownBoard({ loaderData }: Route.ComponentProps) {
   useBoardPage();
+  useHashOpens();
 
   return (
-    <GuideLayout
-      kicker="Model Town Board Kenya"
-      title={
-        <>
-          Model Town Board <em>simulator.</em>
-        </>
-      }
-      lede={`${COURSE_LEVELS.length} levels on a 3D board you drive yourself, from the lanes to parking. Every rule from the NTSA handbook. ${freeLine()}`}
-      ledeFirstOnly
-      checked={CHECKED}
-      byline={false}
-      lead={<BoardLevels />}
-    >
-      <section aria-labelledby="on-the-board" className="mt-2">
-        <MDX.h2 id="on-the-board" className="mt-6">
-          What is the Model Town Board?
-        </MDX.h2>
-        <MDX.p>
-          The Model Town Board is a table painted as a small town, used in the
-          Kenyan driving test. You move a toy car along its roads to a place the
-          examiner names, and show that you know which lane to use, when to give
-          way and how to park.
-        </MDX.p>
-        <MDX.p>
-          It has a dual carriageway with four lanes each way, a roundabout, a
-          three-lane road, a two-way road, a street, and a parking zone. Lane 1
-          is always the lane by the kerb.{" "}
-          <MDX.a href={`${BOARD_PATH}/diagram`}>See the labelled diagram</MDX.a>
-          .
-        </MDX.p>
-        <MDX.p>
-          Test yourself with{" "}
-          <MDX.a href={`${BOARD_PATH}/questions`}>
-            {loaderData.questionCount} questions and answers
-          </MDX.a>
-          , check{" "}
-          <MDX.a href={`${BOARD_PATH}/lane-options`}>
-            which lane takes which turn
-          </MDX.a>
-          , or{" "}
-          <a
-            href={BOARD_QUESTIONS_PDF}
-            download
-            className="font-semibold text-rush underline-offset-[3px] hover:underline"
+    <>
+      <SiteNav />
+      <main className="min-h-screen pb-16 text-ink">
+        <PageHero
+          size="md"
+          eyebrow="Model Town Board Kenya"
+          title={
+            <>
+              Model Town Board <em>simulator.</em>
+            </>
+          }
+          lede={
+            // The lede is a pitch for a first visit: a learner who has
+            // started the course is not shown it again (`course-label.css`).
+            <span data-first-only="">
+              {`${COURSE_LEVELS.length} levels on a 3D board you drive yourself, from the lanes to parking. Every rule from the NTSA handbook. ${freeLine()}`}
+            </span>
+          }
+        >
+          <BoardLevels />
+        </PageHero>
+
+        <article className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9">
+          <section aria-labelledby="on-the-board">
+            <MDX.h2 id="on-the-board" className="mt-10">
+              What is the <em>Model Town Board?</em>
+            </MDX.h2>
+            <MDX.p>
+              The Model Town Board is a table painted as a small town, used in
+              the Kenyan driving test. You move a toy car along its roads to a
+              place the examiner names, and show that you know which lane to
+              use, when to give way and how to park.
+            </MDX.p>
+            <MDX.p>
+              It has a dual carriageway with four lanes each way, a roundabout,
+              a three-lane road, a two-way road, a street, and a parking zone.
+              Lane 1 is always the lane by the kerb.{" "}
+              <MDX.a href={`${BOARD_PATH}/diagram`}>
+                See the labelled diagram
+              </MDX.a>
+              .
+            </MDX.p>
+            <MDX.p>
+              Test yourself with{" "}
+              <MDX.a href={`${BOARD_PATH}/questions`}>
+                {loaderData.questionCount} questions and answers
+              </MDX.a>
+              , check{" "}
+              <MDX.a href={`${BOARD_PATH}/lane-options`}>
+                which lane takes which turn
+              </MDX.a>
+              , or{" "}
+              <a
+                href={BOARD_QUESTIONS_PDF}
+                download
+                className="font-semibold text-rush underline-offset-[3px] hover:underline"
+              >
+                download the questions as a PDF
+              </a>{" "}
+              to print.
+            </MDX.p>
+            <BoardPicture
+              part="whole"
+              alt="Diagram of the Model Town Board: the dual carriageway, roundabout, three-lane road, two-way road, street and parking zone, numbered to the list below."
+            />
+          </section>
+          <section aria-labelledby="board-schools">
+            <MDX.h2 id="board-schools">
+              The cars <em>on the board</em>
+            </MDX.h2>
+            <MDX.p>
+              Every learner car on the board wears the real colours of a Kenyan
+              driving school, a different one with each new task:{" "}
+              {boardSchoolNames()}. They sponsor the board, which keeps it free
+              with no ads. Tap a logo to visit a school&apos;s site.
+            </MDX.p>
+            <BoardSchools place="board_page" onInk={false} className="my-6" />
+          </section>
+          <GuideFold
+            id="guide"
+            title="Read the guide"
+            hint="How the board works, the lane and route rules, and what you are tested on."
+            className="mt-14"
           >
-            download the questions as a PDF
-          </a>{" "}
-          to print.
-        </MDX.p>
-        <BoardPicture
-          part="whole"
-          alt="Diagram of the Model Town Board: the dual carriageway, roundabout, three-lane road, two-way road, street and parking zone, numbered to the list below."
-        />
-      </section>
-      <section aria-labelledby="board-schools">
-        <MDX.h2 id="board-schools">The cars on the board</MDX.h2>
-        <MDX.p>
-          Every learner car on the board wears the real colours of a Kenyan
-          driving school, a different one with each new task:{" "}
-          {boardSchoolNames()}. They sponsor the board, which keeps it free with
-          no ads. Tap a logo to visit a school&apos;s site.
-        </MDX.p>
-        <BoardSchools place="board_page" onInk={false} className="my-5" />
-      </section>
-      <GuideFold
-        id="guide"
-        title="Read the guide"
-        hint="How the board works, the lane and route rules, and what you are tested on."
-      >
-        <Body />
-      </GuideFold>
-    </GuideLayout>
+            <Body />
+          </GuideFold>
+        </article>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

@@ -127,33 +127,33 @@ function LevelCard({
           onPick?.(level);
         }}
         className={cn(
-          "group relative flex h-full min-h-[76px] items-center gap-3 rounded-soft border p-3 text-ink no-underline transition-[background-color,border-color,transform] outline-none active:scale-[0.99] motion-reduce:transition-none",
+          "group relative flex h-full min-h-[76px] raised items-center gap-3 rounded-2xl border p-3 text-ink no-underline outline-none",
           next
-            ? "border-2 border-ink bg-state-next text-state-next-foreground"
+            ? "border-2 border-rush bg-surface lip-rush hover:bg-paper-2 focus-visible:bg-paper-2"
             : done
-              ? "border-success-line bg-state-done-soft hover:brightness-[0.98] focus-visible:brightness-[0.98]"
+              ? "border-success-line bg-state-done-soft lip-green hover:brightness-[0.98] focus-visible:brightness-[0.98]"
               : locked
-                ? "border-dashed border-neutral-line bg-state-locked-soft hover:bg-paper-2 focus-visible:bg-paper-2"
-                : "border-neutral-line bg-surface hover:border-ink/40 hover:bg-paper-2 focus-visible:bg-paper-2",
+                ? "border-dashed border-line bg-surface lip-paper hover:bg-paper-2 focus-visible:bg-paper-2"
+                : "border-line bg-surface lip-tile hover:bg-paper-2 focus-visible:bg-paper-2",
           now &&
             "ring-[3px] ring-state-now ring-offset-2 ring-offset-background",
-          "focus-visible:ring-2 focus-visible:ring-ink",
+          "focus-visible:ring-2 focus-visible:ring-rush",
         )}
       >
         {/* The level's number, with its state on it. */}
         <span
           aria-hidden
           className={cn(
-            "flex size-11 shrink-0 items-center justify-center rounded-soft font-mono text-[16px] font-bold tabular-nums",
+            "flex size-11 shrink-0 items-center justify-center rounded-xl font-display text-[16px] font-semibold tabular-nums",
             mock
               ? "bg-rush text-white"
               : done
                 ? "bg-state-done text-state-done-foreground"
                 : next
-                  ? "bg-ink text-paper"
+                  ? "bg-rush text-primary-foreground"
                   : locked
-                    ? "bg-state-locked text-state-locked-foreground"
-                    : "border border-neutral-line bg-paper-2 text-ink",
+                    ? "bg-paper-2 text-ink-3"
+                    : "bg-paper-2 text-ink",
           )}
         >
           {mock ? (
@@ -171,25 +171,25 @@ function LevelCard({
             {!mock && (done || locked) && (
               <span
                 aria-hidden
-                className="font-mono text-[10.5px] font-bold text-ink-3 tabular-nums"
+                className="text-[12px] font-semibold text-ink-3 tabular-nums"
               >
                 {level.n}
               </span>
             )}
             <span
               className={cn(
-                "block min-w-0 leading-snug font-bold",
+                "block min-w-0 leading-snug font-semibold",
                 mock
-                  ? "font-display text-[16px] font-extrabold tracking-tight uppercase"
-                  : "text-[14px]",
-                locked && "text-neutral-strong",
+                  ? "font-display text-[17px] tracking-tight"
+                  : "text-[14.5px]",
+                locked && "text-ink-2",
               )}
             >
               {mock ? "Mock test" : level.title}
             </span>
           </span>
           {mock && (
-            <span className="block text-[13px] leading-snug opacity-80">
+            <span className="block text-[13.5px] leading-snug text-ink-3">
               Five tasks picked for you, mixed from every unit. Take it any
               time.
             </span>
@@ -205,14 +205,14 @@ function LevelCard({
               <span
                 aria-hidden
                 className={cn(
-                  "font-mono text-[10px] font-bold tracking-widest uppercase",
+                  "text-[11px] font-semibold tracking-wider uppercase",
                   now
                     ? "text-state-now"
                     : done
                       ? "text-success-strong"
                       : next
-                        ? "text-state-next-foreground"
-                        : "text-neutral-strong",
+                        ? "text-rush"
+                        : "text-ink-3",
                 )}
               >
                 {now ? "Playing" : STATE_WORD[state]}
@@ -241,7 +241,7 @@ function LevelCard({
             icon={ChevronRightIcon}
             size={20}
             aria-hidden
-            className="shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+            className="shrink-0 text-rush transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
           />
         )}
       </Link>
@@ -252,7 +252,7 @@ function LevelCard({
 /** What each look means, once, above the units. */
 function StateKey() {
   const item =
-    "inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-widest text-ink-3";
+    "inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-3";
   return (
     <p className="m-0 flex flex-wrap gap-x-4 gap-y-1.5" aria-hidden>
       <span className={item}>
@@ -262,15 +262,15 @@ function StateKey() {
         Done
       </span>
       <span className={item}>
-        <span className="size-4 rounded-[4px] bg-state-next ring-1 ring-ink" />
+        <span className="size-4 rounded-[4px] border-2 border-rush bg-surface" />
         Next
       </span>
       <span className={item}>
-        <span className="size-4 rounded-[4px] border border-neutral-line bg-surface" />
+        <span className="size-4 rounded-[4px] border border-line bg-surface" />
         Not done
       </span>
       <span className={item}>
-        <span className="flex size-4 items-center justify-center rounded-[4px] bg-state-locked text-state-locked-foreground">
+        <span className="flex size-4 items-center justify-center rounded-[4px] border border-dashed border-line bg-paper-2 text-ink-3">
           <Icon icon={LockIcon} size={11} />
         </span>
         Ahead
@@ -333,7 +333,7 @@ export function LevelPicker({
   };
 
   return (
-    <div ref={root} className={cn("grid gap-6", className)}>
+    <div ref={root} className={cn("grid gap-12", className)}>
       <div
         className={cn(
           "sticky z-10 -mx-1 grid gap-2 bg-background px-1 py-2",
@@ -356,14 +356,14 @@ export function LevelPicker({
                 href={`#unit-${unit.id}`}
                 onClick={(event) => jump(event, unit.id)}
                 className={cn(
-                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-soft border px-3 text-[13px] font-bold no-underline transition-colors outline-none hover:bg-paper-2 focus-visible:bg-paper-2",
+                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold no-underline transition-colors outline-none hover:bg-paper-2 focus-visible:bg-paper-2",
                   state === "done"
                     ? "border-success-line bg-state-done-soft text-ink"
                     : state === "current"
-                      ? "border-2 border-ink bg-state-next text-state-next-foreground hover:bg-state-next focus-visible:bg-state-next"
+                      ? "border-rush bg-surface text-rush"
                       : state === "locked"
-                        ? "border-dashed border-neutral-line bg-surface text-neutral-strong"
-                        : "border-neutral-line bg-surface text-ink",
+                        ? "border-dashed border-line bg-surface text-ink-3"
+                        : "border-line bg-surface text-ink",
                 )}
               >
                 {!mock &&
@@ -375,7 +375,7 @@ export function LevelPicker({
                   ) : state === "locked" ? (
                     <Icon icon={LockIcon} size={13} />
                   ) : (
-                    <span className="font-mono text-[11px] tabular-nums opacity-70">
+                    <span className="text-[12px] tabular-nums opacity-70">
                       {i + 1}
                     </span>
                   ))}
@@ -383,12 +383,12 @@ export function LevelPicker({
                 {!mock && saved && (
                   <span
                     className={cn(
-                      "font-mono text-[10.5px] tabular-nums",
+                      "text-[12px] tabular-nums",
                       state === "done"
                         ? "text-success-strong"
                         : state === "current"
                           ? "opacity-80"
-                          : "text-neutral-strong",
+                          : "text-ink-3",
                     )}
                   >
                     {count}/{unit.levels.length}
@@ -414,17 +414,17 @@ export function LevelPicker({
             className="scroll-mt-40"
           >
             {!mock && (
-              <header className="mb-3">
-                <p className="m-0 font-mono text-[10px] font-bold tracking-widest text-ink-3 uppercase">
+              <header className="mb-5">
+                <p className="m-0 text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
                   Unit {i + 1} · {unit.levels.length} levels
                 </p>
                 <h2
                   id={`unit-${unit.id}-title`}
-                  className="m-0 mt-0.5 font-display text-[20px] leading-tight font-extrabold tracking-tight text-ink uppercase"
+                  className="m-0 mt-1 font-headline text-[clamp(28px,3.6vw,36px)] leading-[1.1] font-normal tracking-tight text-ink"
                 >
                   {unit.title}
                 </h2>
-                <p className="m-0 mt-1 text-[14px] leading-snug text-ink-2">
+                <p className="m-0 mt-1.5 text-[15px] leading-snug text-ink-3">
                   {unit.blurb}
                 </p>
                 {saved && (
@@ -436,7 +436,7 @@ export function LevelPicker({
                       aria-label={`${unit.title}: levels done`}
                       className="h-1.5 flex-1"
                     />
-                    <span className="shrink-0 font-mono text-[10.5px] font-bold tracking-widest text-ink-3 uppercase tabular-nums">
+                    <span className="shrink-0 text-[12px] font-semibold text-ink-3 tabular-nums">
                       {count} of {unit.levels.length} done
                     </span>
                   </div>
@@ -448,7 +448,7 @@ export function LevelPicker({
                 Mock test
               </h2>
             )}
-            <ol className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            <ol className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {unit.levels.map((level) => (
                 <LevelCard
                   key={level.id}

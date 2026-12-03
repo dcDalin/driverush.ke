@@ -70,7 +70,7 @@ export function PassPanel({
         </Alert>
       ) : null}
       {info && ready ? (
-        <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+        <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6">
           <CodeAndLink
             code={info.code}
             schoolName={schoolName}
@@ -97,7 +97,7 @@ export function PassPanel({
           ) : null}
         </div>
       ) : !canManage ? (
-        <p className="m-0 rounded-lg border border-line bg-surface p-4 text-[14px] text-ink-2">
+        <p className="m-0 rounded-3xl border border-line bg-surface p-5 text-[14px] text-ink-2 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6">
           {schoolName} does not take payments yet. Your school's owner adds the
           school's bank, then learners can pay through you.
         </p>
@@ -260,7 +260,9 @@ export function StreamedEarnings({
 }) {
   const waiting = ready ? (
     <section className="flex flex-col gap-4">
-      <h2 className="font-display text-[20px] font-bold">Earnings</h2>
+      <h2 className="m-0 font-display text-[19px] font-semibold tracking-tight">
+        Earnings
+      </h2>
       <LoadingPanel label="Reading earnings" size="sm" />
     </section>
   ) : null;
@@ -270,7 +272,9 @@ export function StreamedEarnings({
         resolve={rows}
         errorElement={
           <section className="flex flex-col gap-2">
-            <h2 className="font-display text-[20px] font-bold">Earnings</h2>
+            <h2 className="m-0 font-display text-[19px] font-semibold tracking-tight">
+              Earnings
+            </h2>
             <p className="m-0 text-[14px] text-ink-3">
               {staff ? "The" : "Your"} earnings did not load. Reload the page to
               try again.
@@ -299,7 +303,9 @@ export function EarningsPanel({
   const totals = earningsTotals(rows);
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="font-display text-[20px] font-bold">Earnings</h2>
+      <h2 className="m-0 font-display text-[19px] font-semibold tracking-tight">
+        Earnings
+      </h2>
       <div className="grid grid-cols-2 gap-3">
         <Total
           label="This month"
@@ -324,11 +330,11 @@ export function EarningsPanel({
             : "No learner has paid through you yet. Share your link with this week's class."}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul className="flex flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
           {rows.slice(0, 50).map((r) => (
             <li
               key={r.payment_id}
-              className="flex items-center gap-3 px-4 py-3 text-[14px]"
+              className="flex items-center gap-3 px-5 py-3.5 text-[14px]"
             >
               {/* The email gets the width; the day and branch go under it. */}
               <span className="flex min-w-0 flex-1 flex-col">
@@ -368,9 +374,9 @@ function Total({
   learners: number;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-lg border border-line bg-surface p-3 sm:gap-1 sm:p-4">
+    <div className="flex flex-col gap-1.5 rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
       <span className="text-[13px] text-ink-3">{label}</span>
-      <span className="font-display text-[20px] font-bold sm:text-[24px]">
+      <span className="font-display text-[22px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[26px]">
         {kes(kesEarned)}
       </span>
       <span className="text-[13px] text-ink-3">

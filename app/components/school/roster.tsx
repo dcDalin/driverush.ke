@@ -113,7 +113,7 @@ export function RosterList({
     navigation.location?.pathname === schoolPath(schoolId, "students");
   if (students.length === 0) {
     return (
-      <p className="m-0 rounded-lg border border-dashed border-line px-4 py-8 text-center text-[14px] text-ink-3">
+      <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
         {filtered
           ? "No student matches. Clear the filters."
           : "No student has joined yet. Add your class by email; each one shows here once they pay their pass."}
@@ -125,8 +125,8 @@ export function RosterList({
       aria-busy={loading}
       className={
         loading
-          ? "rounded-lg border border-line bg-surface opacity-60 transition-opacity"
-          : "rounded-lg border border-line bg-surface"
+          ? "overflow-hidden rounded-3xl border border-line bg-surface opacity-60 shadow-[0_3px_0_0_var(--color-paper-lip)] transition-opacity"
+          : "overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]"
       }
     >
       {students.map((row, i) => (
@@ -134,7 +134,7 @@ export function RosterList({
           key={row.link_id}
           asChild
           className={
-            i > 0 ? "rounded-none border-t border-line" : "rounded-none"
+            i > 0 ? "rounded-none border-t border-line-soft" : "rounded-none"
           }
         >
           <Link
