@@ -95,7 +95,24 @@ function lessonPictures(): string[] {
   const pictures = JSON.parse(
     readFileSync(path.join(custom, "iso-offline.gen.json"), "utf8"),
   ) as string[];
-  return [...ground, ...pictures];
+  // The 3D scenes: their models, surfaces and skies, the baked runs, and
+  // the board's cars they drive (all named by content or versioned).
+  const filesIn = (file: string, pattern: RegExp) =>
+    [...readFileSync(path.join(APP_DIR, file), "utf8").matchAll(pattern)].map(
+      (m) => m[1] ?? "",
+    );
+  const world = [
+    ...filesIn(
+      "components/lesson/world3d/world-assets.gen.ts",
+      /"(\/assets\/lesson\/world\/[^"]+)"/g,
+    ),
+    ...filesIn(
+      "lib/lesson/world/runs.gen.ts",
+      /"(\/assets\/lesson\/runs\/[^"]+)"/g,
+    ),
+    ...filesIn("lib/board/cars.ts", /src:\s*"(\/assets\/board\/cars\/[^"]+)"/g),
+  ];
+  return [...new Set([...ground, ...pictures, ...world])];
 }
 
 /**
