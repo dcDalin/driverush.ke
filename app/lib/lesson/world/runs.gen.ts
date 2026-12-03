@@ -1,121 +1,66 @@
 // Written by `npm run scenes:bake`. Do not edit.
 
 export const RUN_FILES: Readonly<Record<string, string>> = {
-  crossing: "/assets/lesson/runs/crossing.1cweaj10bqiof.json",
+  "crossing": "/assets/lesson/runs/crossing.1cweaj10bqiof.json",
   "dead-lights": "/assets/lesson/runs/dead-lights.1tp8wqk19zihc.json",
-  following: "/assets/lesson/runs/following.0161dlm11giwf.json",
-  junction: "/assets/lesson/runs/junction.178guk608dlvf.json",
-  overtake: "/assets/lesson/runs/overtake.0emyc7p03fq1n.json",
-  "street-bad-dusk-boda":
-    "/assets/lesson/runs/street-bad-dusk-boda.1671wiz0iw5s3.json",
-  "street-bad-night-walker":
-    "/assets/lesson/runs/street-bad-night-walker.0j9cxcx0r4qnn.json",
-  "street-bad-wet-matatu":
-    "/assets/lesson/runs/street-bad-wet-matatu.0mb3pq116rj1k.json",
-  "street-bad-wet-turn":
-    "/assets/lesson/runs/street-bad-wet-turn.19ivwhb1b0rm4.json",
-  "street-bad-wet-turn-car":
-    "/assets/lesson/runs/street-bad-wet-turn-car.10oy5cw14fr3f.json",
-  "street-ball-between-cars":
-    "/assets/lesson/runs/street-ball-between-cars.1cq9wte1m3lng.json",
-  "street-boda-on-your-left":
-    "/assets/lesson/runs/street-boda-on-your-left.079t4yr1wxh08.json",
-  "street-boda-pulls-out":
-    "/assets/lesson/runs/street-boda-pulls-out.1xfk4zl1qsrxp.json",
-  "street-car-dead-indicator":
-    "/assets/lesson/runs/street-car-dead-indicator.06cwjz91ip44w.json",
-  "street-car-no-brake-lights":
-    "/assets/lesson/runs/street-car-no-brake-lights.1x0zl7b0ols0o.json",
-  "street-car-worn-tyres":
-    "/assets/lesson/runs/street-car-worn-tyres.03jl8kj01mqt7.json",
-  "street-cows-crossing":
-    "/assets/lesson/runs/street-cows-crossing.1i39lgg1030u6.json",
-  "street-crash-onlookers":
-    "/assets/lesson/runs/street-crash-onlookers.131a5890hk5is.json",
-  "street-crash-run-across":
-    "/assets/lesson/runs/street-crash-run-across.1okx8gg132sdi.json",
-  "street-crossing-stop-before":
-    "/assets/lesson/runs/street-crossing-stop-before.1hiwhud0hw3i8.json",
+  "following": "/assets/lesson/runs/following.1m3vh700j6517.json",
+  "junction": "/assets/lesson/runs/junction.178guk608dlvf.json",
+  "overtake": "/assets/lesson/runs/overtake.0emyc7p03fq1n.json",
+  "street-bad-dusk-boda": "/assets/lesson/runs/street-bad-dusk-boda.1671wiz0iw5s3.json",
+  "street-bad-night-walker": "/assets/lesson/runs/street-bad-night-walker.0j9cxcx0r4qnn.json",
+  "street-bad-wet-matatu": "/assets/lesson/runs/street-bad-wet-matatu.0mb3pq116rj1k.json",
+  "street-bad-wet-turn": "/assets/lesson/runs/street-bad-wet-turn.19ivwhb1b0rm4.json",
+  "street-bad-wet-turn-car": "/assets/lesson/runs/street-bad-wet-turn-car.10oy5cw14fr3f.json",
+  "street-ball-between-cars": "/assets/lesson/runs/street-ball-between-cars.1cq9wte1m3lng.json",
+  "street-boda-on-your-left": "/assets/lesson/runs/street-boda-on-your-left.079t4yr1wxh08.json",
+  "street-boda-pulls-out": "/assets/lesson/runs/street-boda-pulls-out.1xfk4zl1qsrxp.json",
+  "street-car-dead-indicator": "/assets/lesson/runs/street-car-dead-indicator.06cwjz91ip44w.json",
+  "street-car-no-brake-lights": "/assets/lesson/runs/street-car-no-brake-lights.1x0zl7b0ols0o.json",
+  "street-car-worn-tyres": "/assets/lesson/runs/street-car-worn-tyres.03jl8kj01mqt7.json",
+  "street-cows-crossing": "/assets/lesson/runs/street-cows-crossing.1i39lgg1030u6.json",
+  "street-crash-onlookers": "/assets/lesson/runs/street-crash-onlookers.131a5890hk5is.json",
+  "street-crash-run-across": "/assets/lesson/runs/street-crash-run-across.1okx8gg132sdi.json",
+  "street-crossing-stop-before": "/assets/lesson/runs/street-crossing-stop-before.1hiwhud0hw3i8.json",
   "street-door-side": "/assets/lesson/runs/street-door-side.0mnru4y0pmgop.json",
-  "street-jo-being-overtaken":
-    "/assets/lesson/runs/street-jo-being-overtaken.1kohtgh1297na.json",
-  "street-jo-car-at-the-side-road":
-    "/assets/lesson/runs/street-jo-car-at-the-side-road.1o42zuc0w3k8y.json",
-  "street-jo-cut-the-corner":
-    "/assets/lesson/runs/street-jo-cut-the-corner.0lu2gq00suqtl.json",
-  "street-jo-walker-in-the-side-road":
-    "/assets/lesson/runs/street-jo-walker-in-the-side-road.0zy4fv70w1i9o.json",
-  "street-matatu-stage":
-    "/assets/lesson/runs/street-matatu-stage.15o4ltx1acodu.json",
-  "street-matatu-stops-anywhere":
-    "/assets/lesson/runs/street-matatu-stops-anywhere.1cg9i5d0byboy.json",
-  "street-seat-move-off":
-    "/assets/lesson/runs/street-seat-move-off.027u03h1p2wxn.json",
-  "street-seat-rt-pull-round":
-    "/assets/lesson/runs/street-seat-rt-pull-round.1xav4lv0r5j89.json",
-  "street-seat-rt-stop":
-    "/assets/lesson/runs/street-seat-rt-stop.1mce5j80hy6kl.json",
-  "street-seat-stop-at-duka":
-    "/assets/lesson/runs/street-seat-stop-at-duka.0o2lrp50j2ahf.json",
-  "street-signs-cattle-ahead":
-    "/assets/lesson/runs/street-signs-cattle-ahead.1ay1ord1e8cn0.json",
-  "street-signs-children-ahead":
-    "/assets/lesson/runs/street-signs-children-ahead.1uiro0t0xvha8.json",
-  "street-signs-school-ahead":
-    "/assets/lesson/runs/street-signs-school-ahead.1ltk6ep01hwdq.json",
-  "street-signs-zebra-ahead":
-    "/assets/lesson/runs/street-signs-zebra-ahead.1eoc16w0wjej6.json",
-  "street-talk-early-signal":
-    "/assets/lesson/runs/street-talk-early-signal.1d9gr9g1iid3a.json",
-  "street-talk-misleading-signal":
-    "/assets/lesson/runs/street-talk-misleading-signal.1k2xk7q0k92qh.json",
-  "street-talk-pull-out-boda":
-    "/assets/lesson/runs/street-talk-pull-out-boda.1hv3tt016qbyq.json",
-  "street-talk-right-turn-behind":
-    "/assets/lesson/runs/street-talk-right-turn-behind.1e87zq211od3z.json",
-  "street-talk-turn-no-warning":
-    "/assets/lesson/runs/street-talk-turn-no-warning.08je0xz01seeb.json",
-  "street-wn-ball-across":
-    "/assets/lesson/runs/street-wn-ball-across.07rtkf21pyimh.json",
-  "street-wn-boda-at-stage":
-    "/assets/lesson/runs/street-wn-boda-at-stage.1l850w50qc0hr.json",
-  "street-wn-boda-filtering":
-    "/assets/lesson/runs/street-wn-boda-filtering.12f9bnd11eqbh.json",
-  "street-wn-boda-wrong-way":
-    "/assets/lesson/runs/street-wn-boda-wrong-way.17j4cxd0m1w9o.json",
-  "street-wn-child-behind-lorry":
-    "/assets/lesson/runs/street-wn-child-behind-lorry.0x631w40ukecm.json",
-  "street-wn-child-behind-matatu":
-    "/assets/lesson/runs/street-wn-child-behind-matatu.0h4fv3j1pgz44.json",
-  "street-wn-crosses-to-matatu":
-    "/assets/lesson/runs/street-wn-crosses-to-matatu.09uhaqn0rhe92.json",
-  "street-wn-dusk-child":
-    "/assets/lesson/runs/street-wn-dusk-child.1qms3ex0lojj4.json",
-  "street-wn-dusk-walker":
-    "/assets/lesson/runs/street-wn-dusk-walker.1b4p1l11uc52c.json",
-  "street-wn-herd-on-road":
-    "/assets/lesson/runs/street-wn-herd-on-road.1sra1tm07d5up.json",
-  "street-wn-matatu-cuts-in":
-    "/assets/lesson/runs/street-wn-matatu-cuts-in.1fazkja10rae6.json",
-  "street-wn-matatu-pulls-out":
-    "/assets/lesson/runs/street-wn-matatu-pulls-out.0rozoqz1xl9os.json",
-  "street-wn-matatu-stage-crowd":
-    "/assets/lesson/runs/street-wn-matatu-stage-crowd.0u8amyw0s6twp.json",
-  "street-wn-oncoming-overtaker":
-    "/assets/lesson/runs/street-wn-oncoming-overtaker.0qtfhdu1ajqh4.json",
-  "street-wn-school-run":
-    "/assets/lesson/runs/street-wn-school-run.0vg1cus0c21ht.json",
-  "street-wn-trading-centre":
-    "/assets/lesson/runs/street-wn-trading-centre.1r6hqzk10adv7.json",
-  "street-wn-trading-centre-boda":
-    "/assets/lesson/runs/street-wn-trading-centre-boda.0riopst1y5dtp.json",
-  "street-you-cut-off":
-    "/assets/lesson/runs/street-you-cut-off.151mv9p1h09ax.json",
-  "street-you-drift-off":
-    "/assets/lesson/runs/street-you-drift-off.010do6z0bd3vg.json",
-  "street-you-matatu-cuts-in":
-    "/assets/lesson/runs/street-you-matatu-cuts-in.09pws3613cw56.json",
-  "street-you-phone-pickup":
-    "/assets/lesson/runs/street-you-phone-pickup.0i29n7i011n3k.json",
+  "street-jo-being-overtaken": "/assets/lesson/runs/street-jo-being-overtaken.1kohtgh1297na.json",
+  "street-jo-car-at-the-side-road": "/assets/lesson/runs/street-jo-car-at-the-side-road.1o42zuc0w3k8y.json",
+  "street-jo-cut-the-corner": "/assets/lesson/runs/street-jo-cut-the-corner.0lu2gq00suqtl.json",
+  "street-jo-walker-in-the-side-road": "/assets/lesson/runs/street-jo-walker-in-the-side-road.0zy4fv70w1i9o.json",
+  "street-matatu-stage": "/assets/lesson/runs/street-matatu-stage.15o4ltx1acodu.json",
+  "street-matatu-stops-anywhere": "/assets/lesson/runs/street-matatu-stops-anywhere.1cg9i5d0byboy.json",
+  "street-seat-move-off": "/assets/lesson/runs/street-seat-move-off.027u03h1p2wxn.json",
+  "street-seat-rt-pull-round": "/assets/lesson/runs/street-seat-rt-pull-round.1xav4lv0r5j89.json",
+  "street-seat-rt-stop": "/assets/lesson/runs/street-seat-rt-stop.1mce5j80hy6kl.json",
+  "street-seat-stop-at-duka": "/assets/lesson/runs/street-seat-stop-at-duka.0o2lrp50j2ahf.json",
+  "street-signs-cattle-ahead": "/assets/lesson/runs/street-signs-cattle-ahead.1ay1ord1e8cn0.json",
+  "street-signs-children-ahead": "/assets/lesson/runs/street-signs-children-ahead.1uiro0t0xvha8.json",
+  "street-signs-school-ahead": "/assets/lesson/runs/street-signs-school-ahead.1ltk6ep01hwdq.json",
+  "street-signs-zebra-ahead": "/assets/lesson/runs/street-signs-zebra-ahead.1eoc16w0wjej6.json",
+  "street-talk-early-signal": "/assets/lesson/runs/street-talk-early-signal.1d9gr9g1iid3a.json",
+  "street-talk-misleading-signal": "/assets/lesson/runs/street-talk-misleading-signal.1k2xk7q0k92qh.json",
+  "street-talk-pull-out-boda": "/assets/lesson/runs/street-talk-pull-out-boda.1hv3tt016qbyq.json",
+  "street-talk-right-turn-behind": "/assets/lesson/runs/street-talk-right-turn-behind.1e87zq211od3z.json",
+  "street-talk-turn-no-warning": "/assets/lesson/runs/street-talk-turn-no-warning.08je0xz01seeb.json",
+  "street-wn-ball-across": "/assets/lesson/runs/street-wn-ball-across.07rtkf21pyimh.json",
+  "street-wn-boda-at-stage": "/assets/lesson/runs/street-wn-boda-at-stage.1l850w50qc0hr.json",
+  "street-wn-boda-filtering": "/assets/lesson/runs/street-wn-boda-filtering.12f9bnd11eqbh.json",
+  "street-wn-boda-wrong-way": "/assets/lesson/runs/street-wn-boda-wrong-way.17j4cxd0m1w9o.json",
+  "street-wn-child-behind-lorry": "/assets/lesson/runs/street-wn-child-behind-lorry.0x631w40ukecm.json",
+  "street-wn-child-behind-matatu": "/assets/lesson/runs/street-wn-child-behind-matatu.0h4fv3j1pgz44.json",
+  "street-wn-crosses-to-matatu": "/assets/lesson/runs/street-wn-crosses-to-matatu.09uhaqn0rhe92.json",
+  "street-wn-dusk-child": "/assets/lesson/runs/street-wn-dusk-child.1qms3ex0lojj4.json",
+  "street-wn-dusk-walker": "/assets/lesson/runs/street-wn-dusk-walker.1b4p1l11uc52c.json",
+  "street-wn-herd-on-road": "/assets/lesson/runs/street-wn-herd-on-road.1sra1tm07d5up.json",
+  "street-wn-matatu-cuts-in": "/assets/lesson/runs/street-wn-matatu-cuts-in.1fazkja10rae6.json",
+  "street-wn-matatu-pulls-out": "/assets/lesson/runs/street-wn-matatu-pulls-out.0rozoqz1xl9os.json",
+  "street-wn-matatu-stage-crowd": "/assets/lesson/runs/street-wn-matatu-stage-crowd.0u8amyw0s6twp.json",
+  "street-wn-oncoming-overtaker": "/assets/lesson/runs/street-wn-oncoming-overtaker.0qtfhdu1ajqh4.json",
+  "street-wn-school-run": "/assets/lesson/runs/street-wn-school-run.0vg1cus0c21ht.json",
+  "street-wn-trading-centre": "/assets/lesson/runs/street-wn-trading-centre.1r6hqzk10adv7.json",
+  "street-wn-trading-centre-boda": "/assets/lesson/runs/street-wn-trading-centre-boda.0riopst1y5dtp.json",
+  "street-you-cut-off": "/assets/lesson/runs/street-you-cut-off.151mv9p1h09ax.json",
+  "street-you-drift-off": "/assets/lesson/runs/street-you-drift-off.010do6z0bd3vg.json",
+  "street-you-matatu-cuts-in": "/assets/lesson/runs/street-you-matatu-cuts-in.09pws3613cw56.json",
+  "street-you-phone-pickup": "/assets/lesson/runs/street-you-phone-pickup.0i29n7i011n3k.json",
   "traffic-lights": "/assets/lesson/runs/traffic-lights.06w28ba15ctml.json",
 };

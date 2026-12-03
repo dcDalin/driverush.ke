@@ -1,24 +1,25 @@
 /**
- * The following-gap lab (lesson 6.3), a custom block. You are behind a
- * lorry at 80 km/h.
+ * The following-gap lab (lesson 6.3), a custom block, in 3D on the scenes'
+ * stage (`SceneStage`): a long straight Kenyan highway past a trading
+ * centre or two. You are behind a lorry at 80 km/h.
  *
- * - `mode="explore"`: set how far back you are, press Count, and a roadside
- *   post passes the lorry's back and then your bonnet while the count runs
- *   in real time. Count three different distances (not scored). The view
- *   travels with the two vehicles, so the post is what moves.
- * - `mode="challenge"`: a wet road. Pick your gap in seconds, press Go, and a
- *   crate falls off the lorry and stays where it lands. The view is the
- *   road's now: your car covers its thinking distance, then brakes.
+ * - `mode="explore"`: set how far back you are, press Count, and the two of
+ *   you drive on at 80 km/h with the camera riding along, past a roadside
+ *   post: it passes the lorry's back and then your bonnet while the count
+ *   runs in real time, on the picture's own clock. Count three different
+ *   distances (not scored).
+ * - `mode="challenge"`: a wet road (rain, a shiny tar). Pick your gap in
+ *   seconds, press Go, and a crate falls off the lorry and stays where it
+ *   lands. The view is the road's now: your car covers its thinking
+ *   distance, then brakes, played by the physics (`following-physics.ts`),
+ *   the road it used painted grey then red as it goes.
  *
- * The rules and figures are `app/lib/lesson/following.ts`. The road is
- * on the scenes' stage (`iso-stage.tsx`): laid out on the flat as the
- * drawing from above was (400 by 96, the road at y 30 to 90), seen from in
- * front on a longer slab, the picture cut to the 400 the lab uses.
+ * The rules and figures are `app/lib/lesson/following.ts`.
  */
-import "./following-gap-lab.css";
 
 import * as React from "react";
 
+import type { Track } from "~/components/lesson/custom/use-tracks";
 import { Button } from "~/components/ui/button";
 import { Slider } from "~/components/ui/slider";
 import {
@@ -30,275 +31,102 @@ import {
   stopsInGap,
 } from "~/lib/lesson/following";
 import {
+  CRATE,
   frontAtEnd,
   gapRun,
+  LANE,
   PER_METRE,
   START,
 } from "~/lib/lesson/following-physics";
-import { round } from "~/lib/lesson/iso";
 import { trueFalseScore } from "~/lib/lesson/score";
+import { KIND } from "~/lib/lesson/sim/drive";
 import { stoppingDistance, type Surface } from "~/lib/lesson/stopping";
 import { cn } from "~/lib/utils";
 
 import { Prompt } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import type { Shot } from "../world3d/camera";
+import type { CastMember } from "../world3d/cast";
 import {
-  Block,
-  IsoStage,
-  picturesOf,
-  Stand,
-  Thing,
-  useCamera,
-  Vehicle,
-} from "./iso-stage";
-import { PHONE_YAW, roadView } from "./lab-frame";
-import {
-  GRASS,
-  KERB,
-  LENGTH,
-  PAVEMENT,
-  SceneFlag,
-  TAR,
-  YELLOW,
-} from "./street-art";
-import { usePhone } from "./use-phone";
-import { headingsOf, useTracks } from "./use-tracks";
+  CountPost,
+  Crate,
+  kenyanRoadside,
+  labGround,
+  type LabRoad,
+  RideAlong,
+  roadEdges,
+  Roadside,
+  RoadStrip,
+  ShotLight,
+  useClockWait,
+  Words,
+} from "../world3d/lab-road";
+import { emptyPose, poseAt } from "../world3d/sample";
+import { SceneStage } from "../world3d/scene-stage";
+import { Weather } from "../world3d/weather";
+import { SceneFlag } from "./street-art";
+
+/** The lazy loader waits on nothing: the scene loads its own models. */
+export const PICTURES: readonly string[] = [];
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six"];
 const MIN = GAPS[0];
 const MAX = GAPS[GAPS.length - 1] ?? 6;
 
-/** The vehicles are drawn a little big, so they read on a phone. */
-const SCALE = 1.35;
-/** The middle of the lane both vehicles are in (the upper one: keep left). */
-const LANE = 45;
+/**
+ * The road in metres: the physics' lane (`LANE` units) is your lane, the
+ * far one (Kenya keeps left). The cast plays in the physics' units
+ * (`PER_METRE` a metre); the ground and the roadside are in metres.
+ */
+const PM = PER_METRE;
+const ROAD: LabRoad = { length: 520, lane: LANE / PM };
+const EDGES = roadEdges(ROAD);
+const TOWNS = [
+  [52, 104],
+  [250, 300],
+  [430, 476],
+] as const;
+const ROADSIDE = kenyanRoadside(ROAD, -40, ROAD.length + 60, TOWNS, 8);
+const GROUND = labGround(ROAD, TOWNS);
+const TAR = { x0: -60, x1: ROAD.length + 60, z0: EDGES.far, z1: EDGES.near };
+const CAR = KIND.car.length;
+const LORRY = KIND.lorry.length;
+const SPEED = FOLLOW_KMH / 3.6;
+/** Your car's front at the start (m). */
+const FRONT = START / PM;
 
-const YAW = 0;
-const FLAT = { x: -160, y: -60, w: 760, h: 176 };
+/** A shot along the lane from behind your car to `ahead` (m along the road). */
+function shotTo(ahead: number): Shot {
+  return {
+    box: {
+      x0: FRONT - CAR - 2,
+      x1: ahead,
+      z0: EDGES.far - 3,
+      z1: EDGES.near + 1.5,
+    },
+    tall: 2.5,
+    yaw: -74,
+    pitch: 11,
+    trim: 0.05,
+  };
+}
 
-/** On a phone the road turns into the picture over a deeper flat (`lab-frame.ts`). */
-const PHONE_FLAT = { x: -160, y: -300, w: 760, h: 660 };
-
-const FRAMES = {
-  wide: {
-    yaw: YAW,
-    flat: FLAT,
-    view: roadView(YAW, FLAT, [-4, 404], [0, 116]),
-  },
-  phone: {
-    yaw: PHONE_YAW,
-    flat: PHONE_FLAT,
-    view: roadView(PHONE_YAW, PHONE_FLAT, [-4, 404], [20, 100]),
-  },
-};
-
-/** Everything the lab draws, to fetch before it shows. */
-const USES = {
-  // Every way the physics turns them (a car that hits the crate may slew).
-  you: runHeadings("you"),
-  lorry: runHeadings("lorry"),
-  "house-a": [90],
-  "house-b": [90],
-  "tree-large": undefined,
-  "tree-round": undefined,
-  bush: undefined,
-  lamp: [90],
-};
-export const PICTURES = [
-  ...new Set([...picturesOf(YAW, USES), ...picturesOf(PHONE_YAW, USES)]),
+/** A track at a steady 80 km/h from `x` (m, its middle) for `seconds`. */
+const cruise = (x: number, seconds: number): Track => [
+  { t: 0, x: x * PM, y: LANE, r: 0 },
+  { t: seconds, x: (x + SPEED * seconds) * PM, y: LANE, r: 0 },
 ];
-
-function runHeadings(id: "you" | "lorry"): number[] {
-  const seen = new Set<number>([0]);
-  for (const surface of ["wet", "dry"] as const) {
-    for (const gap of GAPS) {
-      for (const r of headingsOf(gapRun(gap, surface).tracks[id])) seen.add(r);
-    }
-  }
-  return [...seen];
-}
-
-/** The lorry, with its back at `x`. */
-function Lorry({ x }: { x: number }) {
-  // `x` is the lorry's back: the count starts when the post passes it.
-  return (
-    <g
-      transform={`translate(${x + (LENGTH.lorry * SCALE) / 2} ${LANE}) scale(${SCALE})`}
-    >
-      <Vehicle name="lorry" heading={0} />
-    </g>
-  );
-}
-
-/** Your car, with its front at `front`. */
-function Car({ front }: { front: number }) {
-  return (
-    <g
-      transform={`translate(${front - (LENGTH.you * SCALE) / 2} ${LANE}) scale(${SCALE})`}
-    >
-      <Vehicle name="you" heading={0} />
-    </g>
-  );
-}
-
-/** The flat: grass, the road, raised pavements (the centre line is the caller's). */
-function Ground({ flat, wet }: { flat: typeof FLAT; wet?: boolean }) {
-  const left = flat.x;
-  return (
-    <g>
-      <rect x={left} y={flat.y} width={flat.w} height={flat.h} fill={GRASS} />
-      <rect x={left} y="30" width={flat.w} height="60" fill={TAR} />
-      {wet ? (
-        // A wet road's sheen.
-        <rect
-          x={left}
-          y="30"
-          width={flat.w}
-          height="60"
-          fill="#9cc7ff"
-          opacity="0.12"
-        />
-      ) : null}
-      <Block
-        x={left}
-        y={20}
-        w={flat.w}
-        h={10}
-        z={2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={left}
-        y={90}
-        w={flat.w}
-        h={10}
-        z={2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-    </g>
-  );
-}
-
-/** Houses and trees along the road, far side and near, from `from` on. */
-function Roadside({
-  from = -160,
-  phone = false,
-}: {
-  from?: number;
-  phone?: boolean;
-}) {
-  const things = [];
-  for (let x = from, i = 0; x < 820; x += 92, i += 1) {
-    const far = i % 3;
-    things.push(
-      far === 0 ? (
-        <Thing key={`f${x}`} name="house-a" x={x} y={-8} size={0.62} />
-      ) : far === 1 ? (
-        <Thing key={`f${x}`} name="tree-large" x={x} y={8} size={0.8} />
-      ) : (
-        <Thing key={`f${x}`} name="house-b" x={x} y={-6} size={0.62} />
-      ),
-    );
-  }
-  for (let x = from + 46, i = 0; x < 820; x += 138, i += 1) {
-    things.push(
-      <Thing
-        key={`n${x}`}
-        name={i % 2 === 0 ? "bush" : "tree-round"}
-        x={x}
-        y={i % 2 === 0 ? 106 : 112}
-        size={i % 2 === 0 ? 1 : 0.7}
-      />,
-    );
-  }
-  if (phone) {
-    // What the turned view shows beyond the first rows.
-    for (let x = from + 30, i = 0; x < 820; x += 120, i += 1) {
-      things.push(
-        <Thing
-          key={`b${x}`}
-          name={i % 2 === 0 ? "tree-large" : "house-b"}
-          x={x}
-          y={-70}
-          size={i % 2 === 0 ? 0.8 : 0.62}
-        />,
-        <Thing
-          key={`v${x}`}
-          name={i % 2 === 0 ? "tree-round" : "bush"}
-          x={x + 60}
-          y={170}
-          size={i % 2 === 0 ? 0.7 : 1}
-        />,
-      );
-    }
-  }
-  return <g>{things}</g>;
-}
-
-/** Rain, in the air over the road. */
-function Rain() {
-  return (
-    <g stroke="#9cc7ff" strokeWidth="1.2" opacity="0.5">
-      {Array.from({ length: 16 }, (_, i) => (
-        <Stand key={i} x={12 + i * 25} y={i % 2 === 0 ? 40 : 70}>
-          <line x1="3" y1={-46 - (i % 3) * 8} x2="-1" y2={-36 - (i % 3) * 8} />
-        </Stand>
-      ))}
-    </g>
-  );
-}
-
-/** The crate that falls off the lorry: a box standing on the road. */
-function Crate({ x, y = LANE }: { x: number; y?: number }) {
-  const cam = useCamera();
-  const tall = round(11 * cam.rise, 2);
-  const deep = round(11 * cam.d, 2);
-  return (
-    <Stand x={x + 6} y={y}>
-      <ellipse cx="2" cy="1" rx="8" ry="2.6" fill="#050608" opacity="0.32" />
-      <polygon
-        points={`-6,${-tall} 6,${-tall} 6,${-tall - deep} -6,${-tall - deep}`}
-        fill="#d9a05a"
-        stroke="#7a4f1c"
-        strokeWidth="0.8"
-      />
-      <rect
-        x="-6"
-        y={-tall}
-        width="12"
-        height={tall}
-        fill="#c98a3c"
-        stroke="#7a4f1c"
-        strokeWidth="0.8"
-      />
-      <line
-        x1="-6"
-        y1={-tall / 2}
-        x2="6"
-        y2={-tall / 2}
-        stroke="#7a4f1c"
-        strokeWidth="0.8"
-      />
-    </Stand>
-  );
-}
 
 // ---- explore: count the gap ------------------------------------------------
 
-/** Road units per second of gap, and where the lorry's back is. */
-const PER_SECOND = 45;
-const LORRY_BACK = 312;
-const POST_FROM = 404;
+/** Seconds from Count until the post passes the lorry's back. */
+const LEAD = 1.2;
 
 type ExploreState = { gap: number; counted: number[] };
 
 function Explore({ children }: { children?: React.ReactNode }) {
   const block = useBlock();
-  const phone = usePhone();
-  const shot = phone ? FRAMES.phone : FRAMES.wide;
   const [s, setS] = React.useState<ExploreState>(
     () =>
       (block.savedState as ExploreState | undefined) ?? {
@@ -309,9 +137,13 @@ function Explore({ children }: { children?: React.ReactNode }) {
   // The count in flight: whole seconds so far, or null when nothing runs.
   const [count, setCount] = React.useState<number | null>(null);
   const [shown, setShown] = React.useState<number | null>(null);
-  const post = React.useRef<SVGGElement>(null);
-  const scenery = React.useRef<SVGGElement>(null);
+  // Each Count is a new drive; moving the slider puts everyone back.
+  const [drive, setDrive] = React.useState(0);
   const frame = React.useRef(0);
+  const now = React.useRef<(() => number) | null>(null);
+  const onClock = React.useCallback((read: () => number) => {
+    now.current = read;
+  }, []);
   const { active, result, complete, setFooter, save } = block;
   // The latest state, for the count and the slider (saved outside the
   // setter: saving updates the lesson, never allowed while rendering).
@@ -324,26 +156,25 @@ function Explore({ children }: { children?: React.ReactNode }) {
   React.useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const run = () => {
-    const gap = s.gap;
-    const lead = (POST_FROM - LORRY_BACK) / PER_SECOND;
-    const started = performance.now();
     setCount(0);
     setShown(null);
+    setDrive((d) => d + 1);
+  };
+
+  // The count reads the picture's clock (it stands until the scene is
+  // shown), from the commit that started the drive.
+  React.useEffect(() => {
+    if (count === null || drive === 0) return;
+    const gap = latestS.current.gap;
     let last = 0;
-    const tick = (now: number) => {
-      const t = (now - started) / 1000;
-      const x = POST_FROM - t * PER_SECOND;
-      post.current?.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
-      scenery.current?.setAttribute(
-        "transform",
-        `translate(${(x - POST_FROM).toFixed(1)} 0)`,
-      );
-      const whole = Math.max(0, Math.min(gap, Math.floor(t - lead)));
+    const tick = () => {
+      const t = now.current?.() ?? 0;
+      const whole = Math.max(0, Math.min(gap, Math.floor(t - LEAD)));
       if (whole !== last) {
         last = whole;
         setCount(whole);
       }
-      if (t - lead < gap) {
+      if (t - LEAD < gap) {
         frame.current = requestAnimationFrame(tick);
         return;
       }
@@ -361,7 +192,10 @@ function Explore({ children }: { children?: React.ReactNode }) {
       save(next);
     };
     frame.current = requestAnimationFrame(tick);
-  };
+    return () => cancelAnimationFrame(frame.current);
+    // Once per drive: the count's own updates must not restart it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drive]);
 
   React.useEffect(() => {
     if (!active || result) return;
@@ -383,90 +217,71 @@ function Explore({ children }: { children?: React.ReactNode }) {
     }
   }, [active, result, done, s.counted.length, complete, setFooter]);
 
+  // Where everyone is as the drive starts (m): your front, the lorry's
+  // back the gap ahead, the post a moment beyond it.
+  const lorryBack = FRONT + gapMetres(s.gap);
+  const post = lorryBack + LEAD * SPEED;
+  const seconds = LEAD + s.gap + 0.8;
+  const cast = React.useMemo<CastMember[]>(
+    () => [
+      {
+        id: "lorry",
+        look: { vehicle: "lorry" },
+        kind: "lorry",
+        track: cruise(lorryBack + LORRY / 2, seconds),
+      },
+      {
+        id: "you",
+        look: { vehicle: "you" },
+        kind: "car",
+        track: cruise(FRONT - CAR / 2, seconds),
+      },
+    ],
+    [lorryBack, seconds],
+  );
+  const shot = React.useMemo(() => shotTo(post + 5), [post]);
+  const along = React.useCallback(
+    (t: number) => SPEED * Math.min(t, seconds),
+    [seconds],
+  );
   const counting = count !== null;
-  const carFront = LORRY_BACK - s.gap * PER_SECOND;
   const verdict = shown === null ? null : gapVerdict(shown);
 
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
       <div className="rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
-        <IsoStage
-          width={shot.flat.w}
-          height={shot.flat.h}
-          yaw={shot.yaw}
-          crop={shot.view}
+        <SceneStage
           label={`Your car is ${Math.round(gapMetres(s.gap))} metres behind a lorry at ${FOLLOW_KMH} km/h.`}
-        >
-          <g transform={`translate(${-shot.flat.x} ${-shot.flat.y})`}>
-            <Ground flat={shot.flat} />
-            <g className={cn("gap-dashes", !active && "gap-dashes-still")}>
-              <line
-                x1={shot.flat.x}
-                y1="60"
-                x2={shot.flat.x + shot.flat.w + 48}
-                y2="60"
-                stroke={YELLOW}
-                strokeWidth="2"
-                strokeDasharray="14 10"
+          metre={PM}
+          shot={shot}
+          ground={GROUND}
+          cast={cast}
+          playback={{
+            key: `${drive}-${s.gap}`,
+            duration: seconds,
+            // Stands at the start until Count, and holds where the count
+            // ended until the slider moves.
+            paused: !counting,
+          }}
+          onClock={onClock}
+          extras={(clock, tier) => (
+            <>
+              <RideAlong shot={shot} clock={clock} along={along} />
+              <ShotLight box={shot.box} clock={clock} along={along} />
+              <Roadside
+                road={ROAD}
+                items={ROADSIDE}
+                tier={tier}
+                clock={clock}
               />
-            </g>
-            {/* the houses and trees go by with the post */}
-            <g ref={scenery}>
-              <Roadside phone={phone} />
-            </g>
-            {/* the post beside the road: the fixed mark you count from */}
-            <g ref={post} transform={`translate(${POST_FROM} 0)`}>
-              <line
-                x1="0"
-                y1="30"
-                x2="0"
-                y2="90"
-                stroke="#ffb224"
-                strokeWidth="1.5"
-                strokeDasharray="3 3"
-                opacity="0.8"
-              />
-              {/* on the near pavement, so the lorry never hides it; lit up
-                  while the count is at 0 */}
-              <Stand y={95}>
-                <ellipse
-                  cx="2"
-                  cy="0.5"
-                  rx="5"
-                  ry="2"
-                  fill="#050608"
-                  opacity="0.3"
-                />
-                <rect x="-1.6" y="-30" width="3.2" height="30" fill="#c9ced6" />
-                {count === 0 ? (
-                  <rect
-                    x="-12"
-                    y="-48"
-                    width="24"
-                    height="22"
-                    rx="5"
-                    fill="none"
-                    stroke="#fff"
-                    strokeWidth="2.5"
-                  />
-                ) : null}
-                <rect
-                  x="-8"
-                  y="-44"
-                  width="16"
-                  height="14"
-                  rx="2.5"
-                  fill="#ffb224"
-                  stroke="#7a4a00"
-                  strokeWidth="1"
-                />
-              </Stand>
-            </g>
-            <Lorry x={LORRY_BACK} />
-            <Car front={carFront} />
-          </g>
-        </IsoStage>
+              {/* the post beside the road: the fixed mark you count from,
+                  on your side's shoulder so the lorry never hides it; lit
+                  up while the count is at 0 */}
+              <CountPost road={ROAD} x={post} lit={count === 0} />
+            </>
+          )}
+        />
         <div
           className="mt-2 flex min-h-11 items-center gap-3 text-white"
           aria-live="polite"
@@ -528,11 +343,8 @@ function Explore({ children }: { children?: React.ReactNode }) {
           onValueChange={([v]) => {
             if (v === undefined) return;
             setShown(null);
-            post.current?.setAttribute(
-              "transform",
-              `translate(${POST_FROM} 0)`,
-            );
-            scenery.current?.removeAttribute("transform");
+            // Everyone back to the start.
+            setDrive(0);
             const next = { ...latestS.current, gap: v };
             latestS.current = next;
             setS(next);
@@ -574,8 +386,6 @@ function Challenge({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
-  const phone = usePhone();
-  const shot = phone ? FRAMES.phone : FRAMES.wide;
   const [s, setS] = React.useState<ChallengeState>(
     () =>
       (block.savedState as ChallengeState | undefined) ?? {
@@ -594,9 +404,18 @@ function Challenge({
     save(next);
   };
 
-  // The verdict waits for the drive: the stop (or the hit) plays first.
-  const watching = React.useRef<number | undefined>(undefined);
-  React.useEffect(() => () => window.clearTimeout(watching.current), []);
+  // The verdict waits for the drive: the stop (or the hit) plays first,
+  // on the picture's own clock.
+  const now = React.useRef<(() => number) | null>(null);
+  const drawn = React.useRef(false);
+  const onClock = React.useCallback((read: () => number) => {
+    now.current = read;
+  }, []);
+  const onReady = React.useCallback(() => {
+    drawn.current = true;
+  }, []);
+  const runKey = `${run}-${s.gap}-${s.phase === "choosing" ? "set" : "go"}`;
+  const waitFor = useClockWait(now, drawn, runKey);
 
   const judge = React.useCallback(() => {
     if (inTime) {
@@ -644,16 +463,17 @@ function Challenge({
     const end = run.tracks.you.at(-1)?.x ?? 0;
     const still =
       run.tracks.you.find((k) => Math.abs(k.x - end) < 0.5)?.t ?? run.seconds;
-    const ms = block.preview
-      ? 0
-      : Math.round(
-          (run.hitAt === null ? still : Math.min(still, run.hitAt + 0.9)) *
-            1000,
-        ) + 300;
-    window.clearTimeout(watching.current);
-    watching.current = window.setTimeout(() => judgeLatest.current(), ms);
+    waitFor(
+      block.preview
+        ? 0
+        : run.hitAt === null
+          ? still
+          : Math.min(still, run.hitAt + 0.9),
+      () => judgeLatest.current(),
+      block.preview ? 0 : 300,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, surface, setFooter, block.preview]);
+  }, [s, surface, setFooter, block.preview, waitFor]);
   const judgeLatest = React.useRef(judge);
   React.useLayoutEffect(() => {
     judgeLatest.current = judge;
@@ -710,141 +530,141 @@ function Challenge({
 
   const played = s.phase !== "choosing" || block.settled;
   const moving = played && run > 0;
-  const crate = START + have * PER_METRE;
-  const thinkEnd = START + stop.thinking * PER_METRE;
-  const stopAt = START + stop.total * PER_METRE;
+  const crate = FRONT + have;
+  const thinkEnd = FRONT + stop.thinking;
+  const stopAt = FRONT + stop.total;
   const hit = played && !inTime;
   // The moves are the physics' (`following-physics.ts`): you react, then
   // brake as the lesson's model does; the lorry drives on; hit the crate
-  // and it is shoved along. The bars keep time with it, and run to where
+  // and it is shoved along. The strips keep time with it, and run to where
   // the car really ends up (a car that hits the crate slides on with it).
   const physics = gapRun(s.gap, surface);
-  const rest = inTime ? Math.min(stopAt, crate) : frontAtEnd(physics);
-  const you = physics.tracks.you;
-  const restAt =
-    you.find((k) => Math.abs(k.x - (you.at(-1)?.x ?? 0)) < 0.5)?.t ??
-    physics.seconds;
-  const tracks = useTracks(physics.tracks, {
-    duration: physics.seconds,
-    // Back to the start while you choose again (Try again).
-    run: `${run}-${s.gap}-${s.phase === "choosing" ? "set" : "go"}`,
-    finished: played && !moving,
-    paused: !played,
-  });
-  const brakeMs = Math.max(
-    120,
-    Math.round((inTime ? physics.braking : restAt - 0.75) * 1000),
+  const rest = inTime ? Math.min(stopAt, crate) : frontAtEnd(physics) / PM;
+  const cast = React.useMemo<CastMember[]>(
+    () => [
+      {
+        id: "lorry",
+        look: { vehicle: "lorry" },
+        kind: "lorry",
+        track: physics.tracks.lorry,
+        pose: physics.poses.lorry,
+      },
+      {
+        id: "you",
+        look: { vehicle: "you" },
+        kind: "car",
+        track: physics.tracks.you,
+        pose: physics.poses.you,
+      },
+    ],
+    [physics],
   );
-  const timing = {
-    "--brake-ms": `${brakeMs}ms`,
-    // A steady stop covers ground as 2u - u²: this curve is that.
-    "--brake-ease": "cubic-bezier(0.33, 0.67, 0.67, 1)",
-    "--hit-at": `${Math.round((physics.hitAt ?? 0) * 1000)}ms`,
-  } as React.CSSProperties;
+  // Your car's front at a moment of the run (m).
+  const front = React.useMemo(() => {
+    const scratch = emptyPose();
+    return (t: number) =>
+      poseAt(physics.tracks.you, undefined, t, scratch, PM).x + CAR / 2;
+  }, [physics]);
+  const crateAt = React.useMemo(() => {
+    const scratch = emptyPose();
+    return (t: number) => {
+      const p = poseAt(physics.tracks.crate, undefined, t, scratch, PM);
+      return { x: p.x, z: p.z };
+    };
+  }, [physics]);
+  // The view: from behind your car to the crate (and the lorry that drops
+  // it), or to where you stop, whichever is farther.
+  const shot = React.useMemo(
+    () => shotTo(Math.max(crate + CRATE / PM + LORRY + 3, stopAt + 4)),
+    [crate, stopAt],
+  );
+  const wet = surface === "wet";
 
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
       <div className="relative rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
-        <IsoStage
-          key={run}
-          width={shot.flat.w}
-          height={shot.flat.h}
-          yaw={shot.yaw}
-          crop={shot.view}
-          wet={surface === "wet"}
+        <SceneStage
           label={
             played
               ? `With a gap of ${s.gap} seconds you ${inTime ? "stop before" : "hit"} the crate.`
               : `Your car is ${s.gap} seconds behind a lorry on a wet road.`
           }
-        >
-          <g transform={`translate(${-shot.flat.x} ${-shot.flat.y})`}>
-            <Ground flat={shot.flat} wet={surface === "wet"} />
-            <line
-              x1={shot.flat.x}
-              y1="60"
-              x2={shot.flat.x + shot.flat.w}
-              y2="60"
-              stroke={YELLOW}
-              strokeWidth="2"
-              strokeDasharray="14 10"
-            />
-            <Roadside phone={phone} />
-            {/* the road you used: grey while you react, red while you brake */}
-            {played ? (
-              <g>
-                <rect
-                  className={cn(moving && "gap-bar")}
-                  style={timing}
-                  x={START}
-                  y="53"
-                  height="5"
-                  width={Math.max(0, Math.min(thinkEnd, rest) - START)}
-                  fill="#9aa0a6"
+          metre={PM}
+          shot={shot}
+          ground={GROUND}
+          cast={cast}
+          playback={{
+            key: runKey,
+            duration: physics.seconds,
+            finished: played && !moving,
+            paused: !played,
+          }}
+          onClock={onClock}
+          onReady={onReady}
+          flag={moving && hit ? { text: "Hit", at: physics.hitAt ?? 0 } : null}
+          flagSlot={(flag) => (
+            <SceneFlag delay={flag.delay}>{flag.text}</SceneFlag>
+          )}
+          extras={(clock, tier) => (
+            <>
+              <ShotLight box={shot.box} />
+              <Roadside
+                road={ROAD}
+                items={ROADSIDE}
+                tier={tier}
+                clock={clock}
+              />
+              <Weather wet={wet} box={shot.box} road={TAR} tier={tier} />
+              {/* the road you used: grey while you react, red while you
+                  brake, as the car covers it */}
+              {played ? (
+                <group key={`bars-${runKey}`}>
+                  <RoadStrip
+                    clock={clock}
+                    from={FRONT}
+                    to={Math.min(thinkEnd, rest)}
+                    reach={front}
+                    z={ROAD.lane}
+                    width={0.9}
+                    colour="#9aa0a6"
+                    outline
+                  />
+                  <RoadStrip
+                    clock={clock}
+                    from={Math.min(thinkEnd, rest)}
+                    to={rest}
+                    reach={front}
+                    z={ROAD.lane}
+                    width={0.9}
+                    colour="#e5484d"
+                    outline
+                  />
+                </group>
+              ) : null}
+              <Crate
+                track={physics.tracks.crate}
+                clock={clock}
+                shown={played}
+                size={CRATE / PM}
+              />
+              {/* the "!" rides with the crate as it is shoved along */}
+              {hit ? (
+                <Words
+                  text="!"
+                  alert
+                  x={crate}
+                  z={ROAD.lane}
+                  y={2}
+                  size={1.3}
+                  clock={clock}
+                  from={physics.hitAt ?? 0}
+                  follow={crateAt}
                 />
-                <rect
-                  className={cn(moving && "gap-bar gap-bar-late")}
-                  style={timing}
-                  x={Math.min(thinkEnd, rest)}
-                  y="53"
-                  height="5"
-                  width={Math.max(0, rest - thinkEnd)}
-                  fill="#e5484d"
-                />
-              </g>
-            ) : null}
-            <g ref={tracks.bind("lorry")} style={tracks.rest("lorry")}>
-              <g transform={`scale(${SCALE})`}>
-                <Vehicle name="lorry" {...tracks.facing("lorry")} />
-              </g>
-            </g>
-            {played ? (
-              <g ref={tracks.bind("crate")} style={tracks.rest("crate")}>
-                <g className={cn(moving && "gap-crate")}>
-                  <g
-                    className={cn(moving && hit && "gap-knock")}
-                    style={timing}
-                  >
-                    <Crate x={-6} y={0} />
-                  </g>
-                </g>
-                {/* the "!" rides with the crate as it is shoved along */}
-                {hit ? (
-                  <Stand x={0} y={0}>
-                    <g className={cn(moving && "gap-hit")} style={timing}>
-                      <circle cx="0" cy="-34" r="9" fill="#e5484d" />
-                      <text
-                        x="0"
-                        y="-29.5"
-                        textAnchor="middle"
-                        fontSize="13"
-                        fontWeight="700"
-                        fill="#fff"
-                      >
-                        !
-                      </text>
-                    </g>
-                  </Stand>
-                ) : null}
-              </g>
-            ) : null}
-            <g ref={tracks.bind("you")} style={tracks.rest("you")}>
-              <g transform={`scale(${SCALE})`}>
-                <Vehicle name="you" {...tracks.facing("you")} />
-              </g>
-            </g>
-            {surface === "wet" ? <Rain /> : null}
-          </g>
-        </IsoStage>
-        {moving && hit ? (
-          <SceneFlag
-            key={`hit-${run}`}
-            delay={Math.round((physics.hitAt ?? 0) * 1000)}
-          >
-            Hit
-          </SceneFlag>
-        ) : null}
+              ) : null}
+            </>
+          )}
+        />
         <div className="mt-2 flex min-h-[2.6rem] flex-wrap content-start gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white">
           {played ? (
             <>
