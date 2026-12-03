@@ -28,6 +28,30 @@ export function itemsScore(items: number, mistakes: number): number {
 }
 
 /**
+ * A typed answer (`<TypeIn>`): 100 first time, 25 off for each miss, never
+ * below 0.
+ */
+export function typeInScore(misses: number): number {
+  return Math.max(0, 100 - 25 * misses);
+}
+
+/**
+ * A guess on a scale (`<Estimate>`): 100 within `tolerance` of the answer,
+ * then falling in a straight line to 0 at three times the tolerance.
+ */
+export function estimateScore(
+  guess: number,
+  answer: number,
+  tolerance: number,
+): number {
+  const off = Math.abs(guess - answer);
+  if (tolerance <= 0) return off === 0 ? 100 : 0;
+  if (off <= tolerance) return 100;
+  if (off >= 3 * tolerance) return 0;
+  return Math.round((100 * (3 * tolerance - off)) / (2 * tolerance));
+}
+
+/**
  * The lesson's score: its scored blocks' scores, weighted. A self-rated
  * card is left out: an honest "I missed it" never costs a star.
  */

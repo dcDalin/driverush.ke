@@ -6,12 +6,14 @@
  */
 import type * as React from "react";
 
-import { BoardLanes } from "./kit/board-lanes";
 import { Careful, Rule, Tip } from "./kit/callouts";
 import { Choice, Option } from "./kit/choice";
+import { Estimate } from "./kit/estimate";
 import { ExaminerAsks } from "./kit/examiner-asks";
 import { Blank, Chip, FillBlank } from "./kit/fill-blank";
+import { KeepLeft } from "./kit/keep-left";
 import { Order, Step } from "./kit/order";
+import { Pair, Region } from "./kit/pair";
 import { Read } from "./kit/read";
 import { Card, Reveal } from "./kit/reveal";
 import { Item, Sort } from "./kit/sort";
@@ -19,6 +21,7 @@ import { Spot } from "./kit/spot";
 import { Key, Teach } from "./kit/teach";
 import { Peek, Term } from "./kit/term";
 import { TrueFalse } from "./kit/true-false";
+import { TypeIn } from "./kit/type-in";
 import { LAZY_PIECES } from "./lazy-blocks";
 import { LessonBlock } from "./lesson-block";
 
@@ -36,8 +39,16 @@ export const BLOCK_COMPONENTS = {
   Sort,
   Order,
   ExaminerAsks,
-  BoardLanes,
+  TypeIn,
+  Estimate,
+  KeepLeft,
   Teach,
+  // One block, two names: the board's lanes, drawn and driven.
+  BoardLanes: LAZY_PIECES.LaneRoutes,
+  LaneRoutes: LAZY_PIECES.LaneRoutes,
+  Swipe: LAZY_PIECES.Swipe,
+  Match: LAZY_PIECES.Match,
+  FocusQuiz: LAZY_PIECES.FocusQuiz,
   WorkedExample: LAZY_PIECES.WorkedExample,
   JunctionScene: LAZY_PIECES.JunctionScene,
   StoppingDistanceLab: LAZY_PIECES.StoppingDistanceLab,
@@ -93,6 +104,8 @@ export const LESSON_COMPONENTS = {
   Item,
   Step,
   Spot,
+  Pair,
+  Region,
   Key,
   SignArt: LAZY_PIECES.SignArt,
   LightArt: LAZY_PIECES.LightArt,

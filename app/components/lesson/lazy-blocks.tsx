@@ -66,6 +66,14 @@ const LOADERS = {
   MirrorView: () => import("./custom/mirror-view").then((m) => m.MirrorView),
   HeadlightReach: () =>
     import("./custom/headlight-reach").then((m) => m.HeadlightReach),
+  // The board's roundabout, drawn from its own paint and lane maths.
+  LaneRoutes: () => import("./kit/lane-routes").then((m) => m.LaneRoutes),
+  BoardLanes: () => import("./kit/lane-routes").then((m) => m.LaneRoutes),
+  // A card stack dragged with framer-motion.
+  Swipe: () => import("./kit/swipe").then((m) => m.Swipe),
+  // Its left cards may be signs, which bring the sign chart.
+  Match: () => import("./kit/match").then((m) => m.Match),
+  FocusQuiz: () => import("./kit/focus-quiz").then((m) => m.FocusQuiz),
   LineArt: () => import("./kit/line-art").then((m) => m.LineArt),
   SignArt: () => import("./kit/sign-art").then((m) => m.SignArt),
 } satisfies Record<string, () => Promise<Piece>>;

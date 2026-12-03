@@ -1,0 +1,347 @@
+/**
+ * `/tools/blocks`: every newer lesson block, each with sample content,
+ * played in the lesson's own runtime (its frame, its buttons and feedback
+ * under it), one small lesson per block so each can be played at once.
+ * For looking at a block on a phone before a lesson uses it, and for
+ * photographing it. Development only: a build answers 404.
+ *
+ *   ?only=<Tag>   just that block (Swipe, TypeIn, Match, FocusQuiz,
+ *                 Estimate, LaneRoutes, KeepLeft)
+ *   &answered=1   the block shown answered (as the authoring preview does)
+ */
+import "~/components/lesson/lesson-type.css";
+
+import * as React from "react";
+import { data, useSearchParams } from "react-router";
+
+import { LESSON_COMPONENTS } from "~/components/lesson/lesson-components";
+import {
+  ActionsContext,
+  type BlockActionsState,
+  type Footer,
+  LessonContext,
+  type LessonRuntime,
+} from "~/components/lesson/lesson-runtime";
+import { Button } from "~/components/ui/button";
+import { BLOCK_TYPES, type BlockName } from "~/lib/lesson/block-types";
+import type { SavedLesson } from "~/lib/lesson/theory-store";
+
+import type { Route } from "./+types/blocks";
+
+export function loader() {
+  if (!import.meta.env.DEV) throw data(null, { status: 404 });
+  return null;
+}
+
+export function meta(_: Route.MetaArgs) {
+  return [
+    { title: "Lesson blocks | Tools" },
+    { name: "robots", content: "noindex,nofollow" },
+  ];
+}
+
+const {
+  LessonBlock,
+  Swipe,
+  Item,
+  TypeIn,
+  Match,
+  Pair,
+  FocusQuiz,
+  Region,
+  Estimate,
+  LaneRoutes,
+  BoardLanes,
+  KeepLeft,
+  SignArt,
+} = LESSON_COMPONENTS;
+
+type Sample = { tag: BlockName; id: string; body: React.ReactNode };
+
+const SAMPLES: Sample[] = [
+  {
+    tag: "Swipe",
+    id: "swipe",
+    body: (
+      <Swipe
+        id="swipe"
+        left="Legal"
+        right="Not legal"
+        why="Kenya keeps left: you overtake on the right, and never where a sign or a solid line says no (handbook, p. 52)."
+      >
+        Is it legal? Swipe each one.
+        <Item
+          side="left"
+          because="Overtaking is done on the right, once the road ahead is clear."
+        >
+          Overtaking a slow lorry on its right
+        </Item>
+        <Item
+          side="right"
+          because="This sign means no overtaking until the end of its zone."
+        >
+          <SignArt
+            slug="overtaking-of-four-wheeled-vehicles-prohibited"
+            size="sm"
+          />{" "}
+          Overtaking past this sign
+        </Item>
+        <Item
+          side="right"
+          because="A solid white line in the middle may not be crossed."
+        >
+          Crossing a solid centre line to pass
+        </Item>
+        <Item side="left" because="Keep left unless you are overtaking.">
+          Driving in the left lane on a two-way road
+        </Item>
+      </Swipe>
+    ),
+  },
+  {
+    tag: "TypeIn",
+    id: "type-in",
+    body: (
+      <TypeIn
+        id="type-in"
+        answer="50"
+        also="fifty"
+        unit="km/h"
+        why="In a built-up area the limit is 50 km/h unless a sign says otherwise (Traffic Act, s. 42)."
+        hint="It is the same in every Kenyan town."
+      >
+        What is the speed limit in a town, unless a sign says otherwise?
+      </TypeIn>
+    ),
+  },
+  {
+    tag: "Match",
+    id: "match",
+    body: (
+      <Match
+        id="match"
+        why="A sign's shape and colour say what kind of sign it is (handbook, p. 20)."
+      >
+        Match each sign to what it tells you.
+        <Pair leftSign="stop" left="Stop" right="Stop, then go when clear" />
+        <Pair
+          leftSign="give-way"
+          left="Give way"
+          right="Let the main road go first"
+        />
+        <Pair
+          leftSign="overtaking-of-four-wheeled-vehicles-prohibited"
+          left="No overtaking"
+          right="Do not pass here"
+        />
+        <Pair left="Amber light" right="Stop unless too close to stop" />
+      </Match>
+    ),
+  },
+  {
+    tag: "Estimate",
+    id: "estimate",
+    body: (
+      <Estimate
+        id="estimate"
+        min={0}
+        max={120}
+        step={1}
+        unit="m"
+        answer={53}
+        tolerance={6}
+        why="At 80 km/h a car travels about 17 m while you react and about 36 m while it brakes on a dry road (handbook, p. 44)."
+      >
+        At 80 km/h on a dry road, how many metres does a car need to stop?
+      </Estimate>
+    ),
+  },
+  {
+    tag: "LaneRoutes",
+    id: "lane-routes",
+    body: (
+      <LaneRoutes
+        id="lane-routes"
+        lanes={4}
+        lane={4}
+        why="Lane 4 has four options: right (90°), back (180°), once round then left (270°), or once round then straight (360°) (handbook, p. 13)."
+      >
+        Which ways out may lane 4 of the four-lane road take?
+      </LaneRoutes>
+    ),
+  },
+  {
+    tag: "BoardLanes",
+    id: "board-lanes",
+    body: (
+      <BoardLanes
+        id="board-lanes"
+        lanes={3}
+        lane={3}
+        why="Lane 3 of the three-lane road has five options (handbook, p. 13)."
+      >
+        The same block by its old name: lane 3 of the three-lane road.
+      </BoardLanes>
+    ),
+  },
+  {
+    tag: "FocusQuiz",
+    id: "focus-quiz",
+    body: (
+      <FocusQuiz
+        id="focus-quiz"
+        image="/assets/road-signs/road-signs.v2.svg"
+        alt="The chart of road signs"
+      >
+        Name each sign in your head, then show it.
+        <Region x={7.135} y={2.5} w={6.719} h={12.778} label="Bend left">
+          Ease off and keep left.
+        </Region>
+        <Region x={7.135} y={15.926} w={6.719} h={12.778} label="Bend right" />
+        <Region
+          x={7.135}
+          y={29.444}
+          w={6.719}
+          h={12.778}
+          label="Successive bends to the left"
+        />
+      </FocusQuiz>
+    ),
+  },
+  {
+    tag: "KeepLeft",
+    id: "keep-left",
+    body: (
+      <KeepLeft id="keep-left" mode="watch">
+        Watch where each one drives.
+      </KeepLeft>
+    ),
+  },
+];
+
+/** One block played on its own, as the only block of a small lesson. */
+function Play({ sample, answered }: { sample: Sample; answered: boolean }) {
+  const type = BLOCK_TYPES[sample.tag];
+  const blocks = React.useMemo(
+    () => [
+      {
+        id: sample.id,
+        type: sample.tag,
+        scored: type.scored,
+        weight: type.weight,
+        hash: "sample",
+        skills: [],
+      },
+    ],
+    [sample, type],
+  );
+  const [run, setRun] = React.useState(0);
+  const [saved, setSaved] = React.useState<SavedLesson | undefined>();
+  const [shown, setShown] = React.useState<Footer | null>(null);
+  const [feedbacks, setFeedbacks] = React.useState<Record<string, Footer>>({});
+  const again = React.useCallback(() => {
+    setSaved(undefined);
+    setShown(null);
+    setFeedbacks({});
+    setRun((r) => r + 1);
+  }, []);
+
+  const lesson: LessonRuntime = React.useMemo(
+    () => ({
+      blocks,
+      active: answered ? 1 : 0,
+      saved,
+      preview: answered,
+      sound: false,
+      setFooter: (_id, footer) => setShown(footer),
+      complete: (id, result, feedback) => {
+        const footer: Footer = {
+          tone: "neutral",
+          ...feedback,
+          primary: { label: "Play again", onClick: again },
+        };
+        setSaved((s) => ({
+          startedAt: s?.startedAt ?? 0,
+          ...s,
+          blocks: { ...s?.blocks, [id]: { ...result, hash: "sample" } },
+        }));
+        setFeedbacks((f) => ({ ...f, [id]: footer }));
+        setShown(footer);
+      },
+      saveState: (id, state) =>
+        setSaved((s) => ({
+          startedAt: s?.startedAt ?? 0,
+          blocks: s?.blocks ?? {},
+          ...s,
+          drafts: { ...s?.drafts, [id]: state },
+        })),
+    }),
+    [blocks, saved, answered, again],
+  );
+  const actions: BlockActionsState = React.useMemo(
+    () => ({
+      activeId: sample.id,
+      shown,
+      feedbacks,
+      last: true,
+      streak: 0,
+      openWhy: () => {},
+      step: {
+        index: 0,
+        total: 1,
+        viewing: false,
+        paged: false,
+        back: () => {},
+        forward: () => {},
+      },
+    }),
+    [sample.id, shown, feedbacks],
+  );
+
+  return (
+    <section data-sample={sample.tag} className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <h2 className="m-0 font-display text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+          {sample.tag}
+        </h2>
+        <Button type="button" variant="quiet" size="sm" onClick={again}>
+          Reset
+        </Button>
+      </div>
+      <LessonContext value={lesson}>
+        <ActionsContext value={actions}>
+          <div key={run} className="flex flex-col">
+            <LessonBlock id={sample.id}>{sample.body}</LessonBlock>
+          </div>
+        </ActionsContext>
+      </LessonContext>
+    </section>
+  );
+}
+
+export default function BlocksTool() {
+  const [params] = useSearchParams();
+  const only = params.get("only");
+  const answered = params.get("answered") === "1";
+  const shown = only ? SAMPLES.filter((s) => s.tag === only) : SAMPLES;
+  // In the browser only, as a lesson plays: a card stack is mixed afresh
+  // each attempt, which the server cannot know.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-10 bg-paper px-4 py-6">
+      <header className="flex flex-col gap-1">
+        <h1 className="lt-heading m-0">Lesson blocks</h1>
+        <p className="lt-small m-0 text-ink-2">
+          The newer blocks with sample content, each its own small lesson. How
+          to write them: <code>docs/lessons.md</code>.
+        </p>
+      </header>
+      {mounted
+        ? shown.map((sample) => (
+            <Play key={sample.id} sample={sample} answered={answered} />
+          ))
+        : null}
+    </main>
+  );
+}

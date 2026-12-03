@@ -28,12 +28,15 @@ import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { cue } from "./use-question";
 
 type ItemProps = {
-  bin: string;
+  /** The bin it goes in (`<Sort>`). */
+  bin?: string;
+  /** The way it is swiped (`<Swipe>`). */
+  side?: "left" | "right";
   because?: string;
   children?: React.ReactNode;
 };
 
-/** One thing to sort (read by `<Sort>`). */
+/** One thing to sort (read by `<Sort>`, and by `<Swipe>`). */
 export function Item(_: ItemProps) {
   return null;
 }

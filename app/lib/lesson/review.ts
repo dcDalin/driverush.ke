@@ -178,7 +178,11 @@ export function isSceneItem(b: Pick<ReviewBlock, "type">): boolean {
   const type = (BLOCK_TYPES as Record<string, { kind: string } | undefined>)[
     b.type
   ];
-  return type?.kind === "custom" || b.type === "BoardLanes";
+  return (
+    type?.kind === "custom" ||
+    b.type === "BoardLanes" ||
+    b.type === "LaneRoutes"
+  );
 }
 
 /**
