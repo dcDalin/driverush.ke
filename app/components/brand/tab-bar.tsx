@@ -1,5 +1,5 @@
 /**
- * The phone's way around the site: four tabs fixed to the bottom of every
+ * The phone's way around the site: five tabs fixed to the bottom of every
  * page, the current one marked. It replaces the menu button, so a learner can
  * always see where they are and get anywhere in one tap. Wide screens use the
  * links in the top bar instead. The games cover it while they are open.
@@ -9,6 +9,7 @@ import { Link, useLocation } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import {
   BookIcon,
+  GridIcon,
   HomeIcon,
   type IconDef,
   RoadIcon,
@@ -26,6 +27,7 @@ const ICONS: Record<SiteTabId, IconDef> = {
   board: RoadIcon,
   signs: WarningIcon,
   guides: BookIcon,
+  learn: GridIcon,
 };
 
 export function TabBar() {
@@ -46,7 +48,7 @@ export function TabBar() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_16px_-12px_rgb(0_0_0/0.25)] md:hidden"
       >
-        <ul className="m-0 grid list-none grid-cols-4 p-0">
+        <ul className="m-0 grid list-none grid-cols-5 p-0">
           {siteTabs().map((tab) => {
             const on = tab.id === current;
             return (
@@ -67,7 +69,7 @@ export function TabBar() {
                 >
                   <span
                     className={cn(
-                      "grid h-8 w-16 place-items-center rounded-full transition-colors",
+                      "grid h-8 w-14 place-items-center rounded-full transition-colors",
                       "group-focus-visible:outline-2 group-focus-visible:outline-rush",
                       on ? "bg-rush-soft text-rush" : "group-hover:bg-paper-2",
                     )}

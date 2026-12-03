@@ -30,6 +30,15 @@ function board(r: () => number) {
         { score: Math.floor(r() * 1000), ms: Math.floor(r() * 90_000) },
       ]),
     ),
+    plays: Object.fromEntries(
+      pick(TASKS).map((t) => [t, 1 + Math.floor(r() * 6)]),
+    ),
+    firstScores: Object.fromEntries(
+      pick(TASKS).map((t) => [
+        t,
+        { score: Math.floor(r() * 1000), at: 1000 + Math.floor(r() * 3) },
+      ]),
+    ),
     progress: Object.fromEntries(
       pick(TASKS).map((t) => [
         t,
@@ -202,6 +211,34 @@ describe("mergeStore", () => {
     expect(merged.state.settings).toEqual({ sound: true });
   });
 
+  it("board: a task's passes are the most counted, its first pass the earliest", () => {
+    const a = JSON.stringify({
+      state: {
+        plays: { "turn-left": 4 },
+        firstScores: { "turn-left": { score: 700, at: 2000 } },
+      },
+      version: 1,
+    });
+    const b = JSON.stringify({
+      state: {
+        plays: { "turn-left": 2, "u-turn": 1 },
+        firstScores: {
+          "turn-left": { score: 550, at: 1000 },
+          "u-turn": { score: 900, at: 3000 },
+        },
+      },
+      version: 1,
+    });
+    const merged = JSON.parse(mergeStore("board", a, b)) as {
+      state: Record<string, unknown>;
+    };
+    expect(merged.state.plays).toEqual({ "turn-left": 4, "u-turn": 1 });
+    expect(merged.state.firstScores).toEqual({
+      "turn-left": { score: 550, at: 1000 },
+      "u-turn": { score: 900, at: 3000 },
+    });
+  });
+
   it("board: a reset on one phone is not undone by the other's older progress", () => {
     const reset = JSON.stringify({
       state: {
@@ -252,6 +289,25 @@ describe("mergeStore", () => {
       stop: { box: 0, lastAt: 300 },
       give: { box: 2, lastAt: 100 },
     });
+  });
+
+  it("signs: today's rounds are the later day's, on one day the most", () => {
+    const at = (rounds: unknown) =>
+      JSON.stringify({ state: { rounds }, version: 1 });
+    const merged = (a: unknown, b: unknown) =>
+      (
+        JSON.parse(mergeStore("signs3d", at(a), at(b))) as {
+          state: { rounds?: unknown };
+        }
+      ).state.rounds;
+    const monday = { day: "2026-12-07", count: 3 };
+    const mondayOther = { day: "2026-12-07", count: 1 };
+    const tuesday = { day: "2026-12-08", count: 1 };
+    expect(merged(monday, mondayOther)).toEqual(monday);
+    expect(merged(mondayOther, monday)).toEqual(monday);
+    expect(merged(monday, tuesday)).toEqual(tuesday);
+    expect(merged(tuesday, monday)).toEqual(tuesday);
+    expect(merged(monday, undefined)).toEqual(monday);
   });
 
   it("streak, daily drive, test and proud", () => {

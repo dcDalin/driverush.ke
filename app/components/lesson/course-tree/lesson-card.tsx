@@ -10,6 +10,7 @@ import { Icon } from "~/components/brand/icon";
 import { LockIcon } from "~/components/brand/icons";
 import { ChapterPlate } from "~/components/lesson/chapter-plate";
 import { lessonIcon } from "~/components/lesson/lesson-icons";
+import { FreeBadge, PassBadge } from "~/components/pass/pass-badge";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
 import type { Stop } from "~/lib/lesson/course-progress";
@@ -45,7 +46,7 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
             className={cn(
               "shrink-0 rotate-[30deg] transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:rotate-0",
               s.walled
-                ? "text-state-locked"
+                ? "text-kenya-gold"
                 : s.next
                   ? "text-rush"
                   : s.done
@@ -86,12 +87,17 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
         {stop.kind === "lesson" ? (
           <Stars stars={stop.stars} className="mr-auto" />
         ) : null}
-        <Badge
-          variant={s.next ? "rush" : "outline"}
-          className="transition-colors group-hover:border-ink/30"
-        >
-          {s.next ? s.action : s.status}
-        </Badge>
+        {s.walled ? (
+          <PassBadge decorative />
+        ) : (
+          <Badge
+            variant={s.next ? "rush" : "outline"}
+            className="transition-colors group-hover:border-ink/30"
+          >
+            {s.next ? s.action : s.status}
+          </Badge>
+        )}
+        {s.markFree && !s.done ? <FreeBadge decorative /> : null}
         <Badge
           variant="outline"
           className="transition-colors group-hover:border-ink/30"

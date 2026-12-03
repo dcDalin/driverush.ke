@@ -124,8 +124,8 @@ One Paystack account. Test mode serves staging, live mode serves production.
 
 - Channels: M-PESA and card.
 - Split payments with subaccounts must be on for the account (each school's
-  bank is a subaccount; DriveRush keeps KES 300 a pass and the school's share
-  pays Paystack's fee).
+  bank is a subaccount; DriveRush keeps the school's deal, KES 300 a pass
+  unless agreed otherwise, and the school's share pays Paystack's fee).
 - Live mode needs the business verified (KYC) before it takes money.
 - For the staging rehearsal: a Paystack test bank account for the owner to
   send, and Paystack's test cards and test M-PESA number for the learner.
@@ -161,27 +161,26 @@ Environment variables. "Preview" means the Preview scope limited to the
 branch `staging`, so feature previews never reach the staging database.
 `VITE_` values are read at build time: a change needs a new deploy.
 
-| Name                                                                                             | Staging (Preview, branch `staging`)    | Production                        |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------- | --------------------------------- |
-| `SUPABASE_URL`, `VITE_SUPABASE_URL`                                                              | staging project URL                    | production project URL            |
-| `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`                                      | staging publishable key                | production publishable key        |
-| `SUPABASE_SERVICE_ROLE_KEY`                                                                      | staging secret key                     | production secret key             |
-| `SESSION_SECRET`, `HONEYPOT_SECRET`                                                              | 32+ random characters each             | different 32+ random characters   |
-| `APP_ORIGIN`                                                                                     | `https://staging.driverush.ke`         | `https://driverush.ke`            |
-| `CRON_SECRET`                                                                                    | 16+ random characters                  | 16+ random characters             |
-| `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`                                                 | test keys                              | live keys                         |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                                                   | as above                               | as above                          |
-| `EMAIL_TOKEN_SECRET`                                                                             | the staging GitHub secret's value      | the production one's value        |
-| `VITE_AUTH_GOOGLE`                                                                               | `on`                                   | `on`                              |
-| `VITE_PASSES`                                                                                    | `on`                                   | empty until launch day, then `on` |
-| `VITE_APP_ENV`                                                                                   | `staging`                              | (not set)                         |
-| `VITE_PUBLIC_POSTHOG_PROJECT_TOKEN`, `VITE_PUBLIC_POSTHOG_HOST`, `VITE_PUBLIC_GA_MEASUREMENT_ID` | optional (events are labelled staging) | as today                          |
+| Name                                                                                             | Staging (Preview, branch `staging`)    | Production                      |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------- | ------------------------------- |
+| `SUPABASE_URL`, `VITE_SUPABASE_URL`                                                              | staging project URL                    | production project URL          |
+| `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PUBLISHABLE_KEY`                                      | staging publishable key                | production publishable key      |
+| `SUPABASE_SERVICE_ROLE_KEY`                                                                      | staging secret key                     | production secret key           |
+| `SESSION_SECRET`, `HONEYPOT_SECRET`                                                              | 32+ random characters each             | different 32+ random characters |
+| `APP_ORIGIN`                                                                                     | `https://staging.driverush.ke`         | `https://driverush.ke`          |
+| `CRON_SECRET`                                                                                    | 16+ random characters                  | 16+ random characters           |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`                                                 | test keys                              | live keys                       |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                                                   | as above                               | as above                        |
+| `EMAIL_TOKEN_SECRET`                                                                             | the staging GitHub secret's value      | the production one's value      |
+| `VITE_AUTH_GOOGLE`                                                                               | `on`                                   | `on`                            |
+| `VITE_APP_ENV`                                                                                   | `staging`                              | (not set)                       |
+| `VITE_PUBLIC_POSTHOG_PROJECT_TOKEN`, `VITE_PUBLIC_POSTHOG_HOST`, `VITE_PUBLIC_GA_MEASUREMENT_ID` | optional (events are labelled staging) | as today                        |
 
 Never set `MAILPIT_URL` or `PAYSTACK_API_BASE` on Vercel.
 
-Schools only take students where passes are on: a learner joins a school by
-paying it (owner, 2026-11-30). With `VITE_PASSES` empty, production shows no
-pass for sale and no school can enrol anyone yet.
+A learner joins a school by paying it (owner, 2026-11-30). The paywall has
+no switch of its own (owner, 2026-12-03): it is on wherever accounts are,
+and passes are for sale wherever `PAYSTACK_SECRET_KEY` is set.
 
 Project settings:
 
@@ -263,6 +262,6 @@ address: personas become `you+staging-owner@…`, so their emails reach you.
    it, a learner pays through the school with a test card and with test
    M-PESA, and Paystack's dashboard shows the split
    ([schools/payments.md](schools/payments.md)).
-8. The same for production on `main`, with live keys and `VITE_PASSES`
-   empty until launch day; then the go-live checklist in
+8. The same for production on `main`, with live keys; then the go-live
+   checklist in
    [schools/operations.md](schools/operations.md).

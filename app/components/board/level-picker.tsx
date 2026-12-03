@@ -20,6 +20,7 @@ import {
   PlayIcon,
   StarIcon,
 } from "~/components/brand/icons";
+import { FreeBadge, PassBadge } from "~/components/pass/pass-badge";
 import { Badge, type BadgeProps } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
 import {
@@ -35,8 +36,10 @@ import {
   type UnitState,
   unitState,
 } from "~/lib/board/curriculum";
+import { freeInUnit, levelFree } from "~/lib/board/paywall";
 import { passHref, usePaywall } from "~/lib/board/use-paywall";
 import { BOARD_PLAY_PATH, levelHref } from "~/lib/board-guides";
+import { bestPercent } from "~/lib/learn/course-map";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { useCourseProgress } from "~/lib/use-course-progress";
 import { cn } from "~/lib/utils";
@@ -57,7 +60,7 @@ const STATE_WORD: Record<LevelState, string> = {
   done: "Done",
   next: "Start",
   open: "Not done",
-  locked: "Locked",
+  locked: "Ahead",
 };
 
 /** The same, read out with the level's name. */
@@ -65,22 +68,28 @@ const STATE_SAID: Record<LevelState, string> = {
   done: "Done",
   next: "Next",
   open: "Not done",
-  locked: "Ahead of you, locked",
+  locked: "Ahead of you",
 };
 
-function LevelCard({
+export function LevelCard({
   level,
   state,
   now,
   stars,
+  pct = null,
   replace,
   onPick,
   onLocked,
   walled = false,
+  free = false,
 }: {
   level: Level;
   /** Needs a pass (`~/lib/board/use-paywall`): opens the pass page instead. */
   walled?: boolean;
+  /** Say "Free" on it (the course map, for a learner without a pass). */
+  free?: boolean;
+  /** A drive's best score out of 100, once passed. */
+  pct?: number | null;
   /** Before saved progress is read, every level shows as open. */
   state: LevelState;
   /** The level the game is on, when the picker is open over it. */
@@ -93,7 +102,7 @@ function LevelCard({
   const mock = level.kind === "mock";
   const done = state === "done";
   const next = state === "next";
-  const locked = state === "locked";
+  const locked = state === "locked" && !walled;
   // No picture of the board: it gave the route away before the level began.
   return (
     <li className={cn(mock && "col-span-full")}>
@@ -115,7 +124,7 @@ function LevelCard({
         aria-label={
           mock
             ? undefined
-            : `Level ${level.n}: ${level.title}. ${now ? "Playing now. " : ""}${STATE_SAID[state]}.`
+            : `Level ${level.n}: ${level.title}. ${now ? "Playing now. " : ""}${walled ? "Needs a pass." : `${STATE_SAID[state]}.`}${free && !walled ? " Free." : ""}${pct != null && !walled ? ` Best ${pct}%.` : ""}`
         }
         onClick={(event) => {
           if (walled && !now) return;
@@ -128,13 +137,15 @@ function LevelCard({
         }}
         className={cn(
           "group relative flex h-full min-h-[76px] raised items-center gap-3 rounded-2xl border p-3 text-ink no-underline outline-none",
-          next
-            ? "border-2 border-rush bg-surface lip-rush hover:bg-paper-2 focus-visible:bg-paper-2"
-            : done
-              ? "border-success-line bg-state-done-soft lip-green hover:brightness-[0.98] focus-visible:brightness-[0.98]"
-              : locked
-                ? "border-dashed border-line bg-surface lip-paper hover:bg-paper-2 focus-visible:bg-paper-2"
-                : "border-line bg-surface lip-tile hover:bg-paper-2 focus-visible:bg-paper-2",
+          walled && !now
+            ? "border-kenya-gold/70 bg-surface lip-paper hover:bg-paper-2 focus-visible:bg-paper-2"
+            : next
+              ? "border-2 border-rush bg-surface lip-rush hover:bg-paper-2 focus-visible:bg-paper-2"
+              : done
+                ? "border-success-line bg-state-done-soft lip-green hover:brightness-[0.98] focus-visible:brightness-[0.98]"
+                : locked
+                  ? "border-dashed border-line bg-surface lip-paper hover:bg-paper-2 focus-visible:bg-paper-2"
+                  : "border-line bg-surface lip-tile hover:bg-paper-2 focus-visible:bg-paper-2",
           now &&
             "ring-[3px] ring-state-now ring-offset-2 ring-offset-background",
           "focus-visible:ring-2 focus-visible:ring-rush",
@@ -145,18 +156,22 @@ function LevelCard({
           aria-hidden
           className={cn(
             "flex size-11 shrink-0 items-center justify-center rounded-xl font-display text-[16px] font-semibold tabular-nums",
-            mock
-              ? "bg-rush text-white"
-              : done
-                ? "bg-state-done text-state-done-foreground"
-                : next
-                  ? "bg-rush text-primary-foreground"
-                  : locked
-                    ? "bg-paper-2 text-ink-3"
-                    : "bg-paper-2 text-ink",
+            walled
+              ? "bg-kenya-gold text-kenya-gold-foreground"
+              : mock
+                ? "bg-rush text-white"
+                : done
+                  ? "bg-state-done text-state-done-foreground"
+                  : next
+                    ? "bg-rush text-primary-foreground"
+                    : locked
+                      ? "bg-paper-2 text-ink-3"
+                      : "bg-paper-2 text-ink",
           )}
         >
-          {mock ? (
+          {walled ? (
+            <Icon icon={LockIcon} size={17} />
+          ) : mock ? (
             <Icon icon={PlayIcon} size={18} />
           ) : done ? (
             <Icon icon={CheckIcon} size={20} />
@@ -168,7 +183,7 @@ function LevelCard({
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center gap-1.5">
-            {!mock && (done || locked) && (
+            {!mock && (done || locked || walled) && (
               <span
                 aria-hidden
                 className="text-[12px] font-semibold text-ink-3 tabular-nums"
@@ -182,7 +197,7 @@ function LevelCard({
                 mock
                   ? "font-display text-[17px] tracking-tight"
                   : "text-[14.5px]",
-                locked && "text-ink-2",
+                (locked || walled) && "text-ink-2",
               )}
             >
               {mock ? "Mock test" : level.title}
@@ -201,7 +216,9 @@ function LevelCard({
             >
               {KIND_LABEL[level.kind]}
             </Badge>
-            {!mock && (
+            {walled ? <PassBadge decorative /> : null}
+            {free && !walled && !done ? <FreeBadge decorative /> : null}
+            {!mock && !walled && (
               <span
                 aria-hidden
                 className={cn(
@@ -221,8 +238,8 @@ function LevelCard({
             {level.kind === "drive" && stars > 0 && (
               <span
                 role="img"
-                aria-label={`Best: ${stars} of 3 stars`}
-                className="inline-flex gap-0.5"
+                aria-label={`Best: ${stars} of 3 stars${pct != null ? `, ${pct}%` : ""}`}
+                className="inline-flex items-center gap-0.5"
               >
                 {[1, 2, 3].map((n) => (
                   <Icon
@@ -232,6 +249,11 @@ function LevelCard({
                     className={n <= stars ? "text-kenya-gold" : "opacity-25"}
                   />
                 ))}
+                {pct != null ? (
+                  <span className="ml-1 text-[11.5px] font-semibold text-ink-3 tabular-nums">
+                    {pct}%
+                  </span>
+                ) : null}
               </span>
             )}
           </span>
@@ -250,7 +272,7 @@ function LevelCard({
 }
 
 /** What each look means, once, above the units. */
-function StateKey() {
+function StateKey({ pass }: { pass: boolean }) {
   const item =
     "inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-3";
   return (
@@ -275,6 +297,14 @@ function StateKey() {
         </span>
         Ahead
       </span>
+      {pass ? (
+        <span className={item}>
+          <span className="flex size-4 items-center justify-center rounded-[4px] bg-kenya-gold text-kenya-gold-foreground">
+            <Icon icon={LockIcon} size={11} />
+          </span>
+          Needs a pass
+        </span>
+      ) : null}
     </p>
   );
 }
@@ -285,6 +315,7 @@ export function LevelPicker({
   onPick,
   reveal = false,
   stripClassName,
+  showFree = false,
   className,
 }: {
   /** The level the game is on, when the picker is open over it. */
@@ -296,6 +327,8 @@ export function LevelPicker({
   reveal?: boolean;
   /** Where the unit strip sticks: under the site's bar, or at the top of a sheet. */
   stripClassName?: string;
+  /** Mark the free levels too (where a learner weighs free and paid). */
+  showFree?: boolean;
   className?: string;
 }) {
   const saved = useCourseProgress();
@@ -303,6 +336,8 @@ export function LevelPicker({
   const root = React.useRef<HTMLDivElement>(null);
   const inGame = current != null;
   const paywall = usePaywall();
+  /** Locks show: passes are on sale and this learner has none. */
+  const walls = paywall.on && paywall.ready && !paywall.full;
   const skip = useSkipAhead({
     next,
     replace,
@@ -398,7 +433,7 @@ export function LevelPicker({
             );
           })}
         </nav>
-        {saved && <StateKey />}
+        {saved && <StateKey pass={walls} />}
       </div>
 
       {UNITS.map((unit, i) => {
@@ -417,6 +452,14 @@ export function LevelPicker({
               <header className="mb-5">
                 <p className="m-0 text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
                   Unit {i + 1} · {unit.levels.length} levels
+                  {walls ? (
+                    <span data-unit-free>
+                      {" · "}
+                      {freeInUnit(unit.id) === unit.levels.length
+                        ? "All free"
+                        : `${freeInUnit(unit.id)} of ${unit.levels.length} free`}
+                    </span>
+                  ) : null}
                 </p>
                 <h2
                   id={`unit-${unit.id}-title`}
@@ -460,10 +503,16 @@ export function LevelPicker({
                       ? (saved.bestStars[level.challenge] ?? 0)
                       : 0
                   }
+                  pct={
+                    level.kind === "drive"
+                      ? bestPercent(saved, level.challenge)
+                      : null
+                  }
                   replace={replace}
                   onPick={onPick}
                   onLocked={skip.ask}
                   walled={paywall.walled(level)}
+                  free={showFree && walls && levelFree(level)}
                 />
               ))}
             </ol>

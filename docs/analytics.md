@@ -96,12 +96,14 @@ theory section further down has lesson 1's first question, playable. These
 events are its funnel, with `$pageview` on `/` before them and
 `board_level_started` (or `theory_lesson_started`) after.
 
-| Event                 | Fires when                                                        | Key properties                                                                                                                |
-| --------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `home_cta_clicked`    | One of the landing page's buttons is pressed                      | `cta` (`start_board`, `start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`, `theory`), `answered` |
-| `home_demo_answered`  | The landing page's theory question is answered                    | `choice` (`roll`, `stop`), `ms` since the question was drawn                                                                  |
-| `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)                                      |
-| `pass_offer_clicked`  | A way to `/pass` is taken                                         | `surface` (`level_done`: the end of the last free level, `wall`: a locked level, `home`: the price section), `signed_in`      |
+| Event                 | Fires when                                                        | Key properties                                                                                                                                                                                           |
+| --------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `home_cta_clicked`    | One of the landing page's buttons is pressed                      | `cta` (`start_board`, `start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`, `theory`), `answered`                                                                            |
+| `home_demo_answered`  | The landing page's theory question is answered                    | `choice` (`roll`, `stop`), `ms` since the question was drawn                                                                                                                                             |
+| `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)                                                                                                                 |
+| `pass_offer_clicked`  | A way to `/pass` is taken                                         | `surface` (`level_done`: the end of a free level whose Next is locked, `wall`: a locked level, `lesson_wall`: a locked lesson, `home`: the price section), `signed_in`                                   |
+| `offer_shown`         | A pass offer is shown (PostHog only)                              | `surface` (`board_wall`, `lesson_wall`, `signs_limit`: a wall met; `level_done`, `chapter_done`, `streak`: an offer after value, one a session), `signed_in`, `school` (a school's invite offered first) |
+| `offer_clicked`       | That offer's button is pressed (PostHog only)                     | the same                                                                                                                                                                                                 |
 
 The sign check is on the Signs page (`/road-signs`), not on home:
 

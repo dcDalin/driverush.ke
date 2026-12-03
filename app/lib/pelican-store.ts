@@ -36,6 +36,7 @@ import {
 } from "./pelican-settings";
 import { bumpPracticeStreak } from "./practice-streak";
 import { emitEvent } from "./progress/events/emit";
+import type { DayRounds } from "./signs/limits";
 import {
   BUZZ,
   buzz,
@@ -210,6 +211,11 @@ type PelicanState = {
   inProgressRun: InProgressRun | null;
   /** When progress was last reset (ms): older boxes from another phone stay gone. */
   resetAt?: number;
+  /**
+   * Rounds started today, Kenya's day (`~/lib/signs/limits`): without a
+   * pass, 3 a day. Synced with the account like the boxes.
+   */
+  rounds?: DayRounds;
   // ---- transient ----
   board: ImageFocusData | null;
   assetStatus: AssetStatus;
@@ -744,6 +750,7 @@ export const usePelicanStore = create<PelicanState>()(
         progress: s.progress,
         inProgressRun: s.inProgressRun,
         resetAt: s.resetAt,
+        rounds: s.rounds,
       }),
       // Settings/defaults churned a lot during early dev — for any saved blob
       // older than v6, drop prefs back to the current defaults but keep the
@@ -756,6 +763,7 @@ export const usePelicanStore = create<PelicanState>()(
           settings?: PelicanUserSettings;
           progress?: SignProgress;
           inProgressRun?: InProgressRun | null;
+          rounds?: DayRounds;
         } | null;
         const progress = prev?.progress ?? {};
         const base =
@@ -770,6 +778,7 @@ export const usePelicanStore = create<PelicanState>()(
           // Honour an existing save only if it's a v8+ blob (matches the
           // current InProgressRun shape).
           inProgressRun: version >= 8 ? (prev?.inProgressRun ?? null) : null,
+          rounds: prev?.rounds,
         };
       },
       onRehydrateStorage: () => (state) => {

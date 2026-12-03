@@ -73,7 +73,6 @@
       "name": "dev-passes",
       "runtimeExecutable": "env",
       "runtimeArgs": [
-        "VITE_PASSES=on",
         "PAYSTACK_SECRET_KEY=sk_test_localpreview",
         "npm",
         "run",
@@ -89,7 +88,6 @@
       "name": "personas",
       "runtimeExecutable": "env",
       "runtimeArgs": [
-        "VITE_PASSES=on",
         "PAYSTACK_SECRET_KEY=sk_test_e2e_fake",
         "PAYSTACK_API_BASE=http://127.0.0.1:5738",
         "APP_ORIGIN=http://localhost:5739",

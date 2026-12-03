@@ -8,6 +8,7 @@ import {
   NOT_FOUND_GROUP,
   pageMeta,
 } from "./page-meta";
+import type { OfferSurface } from "./pass/offer";
 import { getPostHog, startPostHog, withPostHog } from "./posthog";
 
 /**
@@ -428,9 +429,28 @@ export const analytics = {
    * page's price section. `signed_in` whether the learner already was.
    */
   passOfferClicked: (args: {
-    surface: "level_done" | "wall" | "home";
+    surface: "level_done" | "wall" | "lesson_wall" | "home";
     signed_in: boolean;
   }) => emit("pass_offer_clicked", args),
+
+  /**
+   * A pass offer was shown (owner, 2026-12-03; PostHog only): `surface` is
+   * where (`board_wall`, `lesson_wall`, `signs_limit`: a wall met;
+   * `level_done`, `chapter_done`, `streak`: an offer card after value, at
+   * most one a session). `school` when the offer was a school's invite.
+   */
+  offerShown: (args: {
+    surface: OfferSurface;
+    signed_in: boolean;
+    school?: boolean;
+  }) => emit("offer_shown", args, false),
+
+  /** The same offer's button was pressed (PostHog only). */
+  offerClicked: (args: {
+    surface: OfferSurface;
+    signed_in: boolean;
+    school?: boolean;
+  }) => emit("offer_clicked", args, false),
 
   /**
    * A theory lesson was begun: a new attempt, not a return to one. `from`

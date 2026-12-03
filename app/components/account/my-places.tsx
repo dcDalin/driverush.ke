@@ -1,7 +1,7 @@
 /**
  * The account menu's way into the rest of DriveRush (owner, 2026-11-26): the
- * learner's own course (every level and how far they are; owner,
- * 2026-11-28), their pass, the schools they own or help run, and the console for
+ * learner's own course (the course map, `/learn`: every level and lesson
+ * and how far they are; owner, 2026-11-28 and 2026-12-03), their pass, the schools they own or help run, and the console for
  * staff. The places come from `/api/me/places` through a keyed fetcher, the
  * pass from the entitlement the menu already has.
  */
@@ -20,7 +20,7 @@ import {
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { useEntitlement } from "~/lib/auth/entitlement";
-import { passesOn } from "~/lib/board/use-paywall";
+import { paywallOn } from "~/lib/board/use-paywall";
 import type { loader } from "~/routes/api/me.places";
 
 export const PLACES_PATH = "/api/me/places";
@@ -81,14 +81,14 @@ export function MyPlaces({
   const staff = places.data?.staff ?? false;
   const staffSignInAgain = places.data?.staffSignInAgain ?? false;
   const pass = entitlement?.full_access ? entitlement.pass_ends_at : null;
-  const offerPass = !pass && passesOn();
+  const offerPass = !pass && paywallOn();
 
   return (
     <nav
       aria-label="Your places"
       className="mb-3 flex flex-col gap-1 border-b border-line pb-3"
     >
-      <Place to="/model-town-board/levels" icon={RoadIcon} onGo={onGo}>
+      <Place to="/learn" icon={RoadIcon} onGo={onGo}>
         Your course
       </Place>
       {pass ? (

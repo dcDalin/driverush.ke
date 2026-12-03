@@ -1,6 +1,7 @@
 /**
  * `/model-town-board/play`: the board game and nothing else. `?level=<id>`
- * opens one level of the course, `?task=<id>` starts one task, `?learn=1`
+ * opens one level of the course, `?task=<id>` starts one task (walled with
+ * its level, `playTarget`), `?learn=1`
  * opens the board to explore, `?free=1` is free drive (no task, every rule
  * said and counted; `&from=` names where it was opened), and with none of
  * them it is a round of mixed tasks. `?school=<id>` names the driving school on the board, and follows it
@@ -19,13 +20,9 @@ import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import { analytics } from "~/lib/analytics";
 import { challengeById } from "~/lib/board/challenges";
-import {
-  ALL_LEVELS,
-  type Level,
-  levelById,
-  MOCK_LEVEL_ID,
-} from "~/lib/board/curriculum";
+import type { Level } from "~/lib/board/curriculum";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
+import { playTarget } from "~/lib/board/paywall";
 import {
   enterPlay,
   schoolHeld,
@@ -119,12 +116,16 @@ export default function BoardPlay() {
 
   // The paywall (`~/lib/board/use-paywall`): a locked level shows the pass
   // card instead of starting. The mixed round with no task is the mock test.
+  // A `?task=` is its drive level's (owner, 2026-12-03: no way round the
+  // wall), except today's drive, one task a day for everyone.
   const gate = usePaywall();
-  const target: Level | undefined = level
-    ? levelById(level)
-    : !learn && !free && !task
-      ? ALL_LEVELS.find((l) => l.id === MOCK_LEVEL_ID)
-      : undefined;
+  const target: Level | undefined = playTarget({
+    level,
+    task,
+    learn,
+    free,
+    daily,
+  });
   // Counted once as the page opens, so starting the free try does not lock
   // the try already running.
   const triesAtOpen = React.useRef<number | null>(null);

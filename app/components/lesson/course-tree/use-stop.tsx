@@ -8,17 +8,24 @@ import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import type { Stop } from "~/lib/lesson/course-progress";
 import { stopAction, stopStatus, stopTitle } from "~/lib/lesson/course-tree";
 import {
-  FREE_CHAPTERS,
   lessonFree,
+  roadTestFree,
   useLessonWall,
 } from "~/lib/lesson/theory-paywall";
+
+/**
+ * Whether the tree also marks the free stops "Free" (the course map, for a
+ * learner without a pass, where free and paid are weighed side by side).
+ */
+export const ShowFreeContext = React.createContext(false);
 
 export function useStop(stop: Stop) {
   const free =
     stop.kind === "lesson"
       ? lessonFree(stop.chapter, stop.lesson)
-      : stop.chapter.n <= FREE_CHAPTERS;
+      : roadTestFree(stop.chapter);
   const walled = useLessonWall(free);
+  const showFree = React.useContext(ShowFreeContext);
   const title = stopTitle(stop);
   const file = stop.kind === "lesson" ? stop.lesson.file : null;
   const warm = React.useCallback(() => {
@@ -26,6 +33,8 @@ export function useStop(stop: Stop) {
   }, [file]);
   return {
     walled,
+    /** Say "Free" on it: the map asks, and it is free. */
+    markFree: showFree && free,
     title,
     status: stopStatus(stop, walled),
     action: stopAction(stop),

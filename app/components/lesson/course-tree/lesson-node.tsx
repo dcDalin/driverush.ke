@@ -14,6 +14,7 @@ import { Icon } from "~/components/brand/icon";
 import { LockIcon } from "~/components/brand/icons";
 import { ChapterPlate } from "~/components/lesson/chapter-plate";
 import { lessonIcon } from "~/components/lesson/lesson-icons";
+import { FreeBadge, PassBadge } from "~/components/pass/pass-badge";
 import { Badge } from "~/components/ui/badge";
 import {
   HoverCard,
@@ -49,7 +50,7 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
               "course-node relative grid raised place-items-center rounded-full border-2 transition-transform duration-300 ease-out group-hover:scale-[1.04]",
               test ? "h-16 w-24 rounded-[22px]" : "size-16",
               s.walled
-                ? "border-state-locked/30 bg-state-locked-soft text-state-locked lip-paper"
+                ? "border-kenya-gold/60 bg-surface text-kenya-gold lip-paper"
                 : s.next
                   ? "border-rush bg-rush text-primary-foreground lip-rush"
                   : s.done
@@ -95,6 +96,11 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
           {stop.kind === "lesson" ? (
             <Stars stars={stop.stars} size={13} className="-mt-1" />
           ) : null}
+          {s.walled ? (
+            <PassBadge decorative className="-mt-1" />
+          ) : s.markFree && !s.done ? (
+            <FreeBadge decorative className="-mt-1" />
+          ) : null}
         </Link>
       </HoverCardTrigger>
       <HoverCardContent side="right" className="grid w-64 gap-2 rounded-2xl">
@@ -106,9 +112,13 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
           {test ? `Road test: ${stop.chapter.title}` : keepWhole(s.title)}
         </p>
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant={s.done ? "green" : s.next ? "rush" : "outline"}>
-            {s.status}
-          </Badge>
+          {s.walled ? (
+            <PassBadge />
+          ) : (
+            <Badge variant={s.done ? "green" : s.next ? "rush" : "outline"}>
+              {s.status}
+            </Badge>
+          )}
           {stop.kind === "lesson" && !s.done && stop.percent > 0 ? (
             <Badge variant="outline">{stop.percent}%</Badge>
           ) : null}

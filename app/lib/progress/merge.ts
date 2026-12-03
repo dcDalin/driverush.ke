@@ -7,9 +7,12 @@
  * `merge.test.ts` checks it):
  *
  *   board    levels read: union; best stars, scores, mock test: the best;
+ *            times each task was passed: the most; its first pass: the
+ *            earliest;
  *            each task's review box: the latest; today's count: that day's
  *            most; places and settings: this phone's.
- *   signs    each sign's box: the latest (pelican, 3D); a run in progress
+ *   signs    each sign's box: the latest (pelican, 3D); today's rounds:
+ *            the later day's, on the same day the most; a run in progress
  *            and settings: this phone's.
  *   streak   the latest day; on the same day the most days; best: the most.
  *   daily    the latest day; on the same day a clean pass wins.
@@ -27,6 +30,8 @@
  * come from the copy with the newer reset only; timed ones (review boxes)
  * from both, if after the reset.
  */
+import { mergeRounds } from "~/lib/signs/limits";
+
 import type { ProgressStore } from "./keys";
 
 type Obj = Record<string, unknown>;
@@ -125,6 +130,16 @@ function mergeBoard(local: Obj, cloud: Obj): Obj {
     side(cloud, fromC, "bestScores"),
     (x, y) => best(x, y, (v) => (isObj(v) ? [num(v.score), -num(v.ms)] : [0])),
   );
+  out.plays = byKey(
+    side(local, fromL, "plays"),
+    side(cloud, fromC, "plays"),
+    (x, y) => Math.max(num(x), num(y)),
+  );
+  out.firstScores = byKey(
+    side(local, fromL, "firstScores"),
+    side(cloud, fromC, "firstScores"),
+    (x, y) => best(x, y, (v) => (isObj(v) ? [-num(v.at), num(v.score)] : [0])),
+  );
   const mockL = side(local, fromL, "mockBest");
   const mockC = side(cloud, fromC, "mockBest");
   out.mockBest =
@@ -149,7 +164,14 @@ function mergeBoard(local: Obj, cloud: Obj): Obj {
   }
   if (resetAt) out.resetAt = resetAt;
   // Only what either copy has: an empty field neither saved is no change.
-  for (const key of ["learned", "bestStars", "bestScores", "progress"]) {
+  for (const key of [
+    "learned",
+    "bestStars",
+    "bestScores",
+    "plays",
+    "firstScores",
+    "progress",
+  ]) {
     if (!(key in local) && !(key in cloud)) delete out[key];
   }
   return out;
@@ -160,6 +182,11 @@ function mergeSigns(local: Obj, cloud: Obj): Obj {
   const out: Obj = { ...cloud, ...local };
   if ("progress" in local || "progress" in cloud)
     out.progress = boxes(local.progress, cloud.progress, resetAt);
+  if ("rounds" in local || "rounds" in cloud) {
+    const rounds = mergeRounds(local.rounds, cloud.rounds);
+    if (rounds) out.rounds = rounds;
+    else delete out.rounds;
+  }
   if (resetAt) out.resetAt = resetAt;
   return out;
 }

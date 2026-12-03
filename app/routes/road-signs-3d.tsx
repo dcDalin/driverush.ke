@@ -19,6 +19,8 @@ import { Button } from "~/components/ui/button";
 import signs3dJson from "~/data/road-signs-3d.json";
 import { stagger } from "~/lib/motion";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
+import type { DayRounds } from "~/lib/signs/limits";
+import { useSignRounds } from "~/lib/signs/use-sign-rounds";
 import type { Signs3DData } from "~/lib/signs-3d";
 import { getPracticeSigns, useSigns3DStore } from "~/lib/signs-3d-store";
 import { breadcrumbLd, pageMeta, ROAD_SIGN_KEYWORDS } from "~/lib/site";
@@ -58,6 +60,9 @@ export function meta(_: Route.MetaArgs) {
   ];
 }
 
+/** The day's rounds, saved in the trainer's own (synced) store. */
+const saveRounds = (rounds: DayRounds) => useSigns3DStore.setState({ rounds });
+
 export default function ThreeDSigns() {
   const assetStatus = useSigns3DStore((s) => s.assetStatus);
   const start = useSigns3DStore((s) => s.start);
@@ -74,9 +79,18 @@ export default function ThreeDSigns() {
   }, []);
 
   const ready = assetStatus === "ready";
-  const { link, startRun } = useTrainerLink(board.signs, {
-    ready,
+  // Without a pass, 3 rounds a day (owner, 2026-12-03): every new run
+  // goes through the day's count (`~/lib/signs/use-sign-rounds`).
+  const rounds = useSigns3DStore((s) => s.rounds);
+  const gate = useSignRounds({
+    trainer: "signs3d",
+    rounds,
+    save: saveRounds,
     start,
+  });
+  const { link, startRun } = useTrainerLink(board.signs, {
+    ready: ready && gate.ready,
+    start: gate.begin,
     exit,
   });
   const practiceCount = getPracticeSigns(board, categories).length;
@@ -131,7 +145,7 @@ export default function ThreeDSigns() {
             </div>
           ) : (
             <div className="dr-rise" style={stagger(1)}>
-              <Sign3DPlayer link={link} onStart={startRun} />
+              <Sign3DPlayer link={link} onStart={startRun} gate={gate} />
             </div>
           )}
 

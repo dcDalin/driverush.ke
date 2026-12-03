@@ -18,6 +18,10 @@ import {
 import { ImageFocusStage } from "~/components/brand/image-focus-stage";
 import { MissTip } from "~/components/brand/miss-tip";
 import { RevealCountdown } from "~/components/brand/reveal-countdown";
+import {
+  RoundsLeftNote,
+  SignsLimitCard,
+} from "~/components/brand/signs-limit-card";
 import { TrainerReadyPanel } from "~/components/brand/trainer-ready-panel";
 import { TrainerResultCard } from "~/components/brand/trainer-result-card";
 import { Button } from "~/components/ui/button";
@@ -37,6 +41,7 @@ import {
   usePelicanStore,
 } from "~/lib/pelican-store";
 import { useActiveTime } from "~/lib/progress/events/active-time";
+import type { SignRounds } from "~/lib/signs/use-sign-rounds";
 import { type RunScope, runTally } from "~/lib/trainer-rounds";
 import { cn } from "~/lib/utils";
 
@@ -74,11 +79,17 @@ export function ImageFocusPlayer({
   className,
   link,
   onStart,
+  gate,
 }: {
   className?: string;
   /** A deep link to honour, if the learner arrived on one. */
   link: RunScope | null;
   onStart: (scope?: RunScope) => void;
+  /**
+   * The day's free rounds (`~/lib/signs/use-sign-rounds`): a new run goes
+   * through `begin`, and at the limit the ready card is the limit card.
+   */
+  gate?: SignRounds;
 }) {
   useActiveTime("pelican");
   const s = usePelicanStore(
@@ -121,6 +132,12 @@ export function ImageFocusPlayer({
     })),
   );
   const region = s.queue[s.pos];
+  // Another run from the result card is a new round: past the day's free
+  // rounds it closes the overlay, and the ready card says why.
+  const again = (scope?: RunScope) => {
+    if (!gate) return s.start(scope);
+    if (!gate.begin(scope)) s.exit();
+  };
   const focusedView =
     s.phase === "focused" || s.phase === "revealed" || s.phase === "missed";
 
@@ -205,17 +222,31 @@ export function ImageFocusPlayer({
           animationDuration={s.board.settings.animationDuration}
           className="bg-white"
         />
-        <TrainerReadyPanel
-          link={link}
-          poolSize={total}
-          chartSize={total}
-          selfGrading={settings.selfGrading}
-          counts={counts}
-          savedRun={savedRun}
-          onStart={onStart}
-          onResume={() => s.resumeRun()}
-          onSettings={() => s.setSettingsOpen(true)}
-        />
+        {gate?.limited ? (
+          <SignsLimitCard
+            trainer="pelican"
+            gate={gate}
+            known={counts.known}
+            total={total}
+            savedRun={savedRun}
+            onResume={() => s.resumeRun()}
+          />
+        ) : (
+          <>
+            <TrainerReadyPanel
+              link={link}
+              poolSize={total}
+              chartSize={total}
+              selfGrading={settings.selfGrading}
+              counts={counts}
+              savedRun={savedRun}
+              onStart={onStart}
+              onResume={() => s.resumeRun()}
+              onSettings={() => s.setSettingsOpen(true)}
+            />
+            {gate ? <RoundsLeftNote gate={gate} /> : null}
+          </>
+        )}
       </div>
     );
   }
@@ -414,11 +445,9 @@ export function ImageFocusPlayer({
                 firstTry: tally.firstTry,
               },
             }}
-            onDrill={() => s.start({ kind: "drill", ids: s.runMissed })}
+            onDrill={() => again({ kind: "drill", ids: s.runMissed })}
             onNext={() =>
-              s.start(
-                s.runScope.kind === "chart" ? { kind: "chart" } : undefined,
-              )
+              again(s.runScope.kind === "chart" ? { kind: "chart" } : undefined)
             }
             onResetMastery={() => usePelicanStore.getState().resetProgress()}
             onExit={() => s.exit()}

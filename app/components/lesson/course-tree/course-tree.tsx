@@ -47,12 +47,18 @@ export function CourseTree({
   stops,
   ready,
   compact = false,
+  arrive = true,
 }: {
   chapters: readonly TheoryChapter[];
   stops: readonly Stop[];
   /** The learner's progress has been read (the first render has none). */
   ready: boolean;
   compact?: boolean;
+  /**
+   * Scroll to the learner's place when the page opens (the course page).
+   * Off where the tree is one part of a longer page (the course map).
+   */
+  arrive?: boolean;
 }) {
   const [view, setView] = useTabParam(VIEWS, "path", "view");
   const groups = React.useMemo(
@@ -61,10 +67,10 @@ export function CourseTree({
   );
   const shown = compact ? groups.filter((g) => g.current).slice(0, 1) : groups;
   const drawn = shown.length > 0 ? shown : groups.slice(-1);
-  const arrival = useArrival(groups, ready && !compact);
+  const arrival = useArrival(groups, ready && !compact && arrive);
 
   return (
-    <div className={cn("course-tree", !compact && "pb-[40vh]")}>
+    <div className={cn("course-tree", !compact && arrive && "pb-[40vh]")}>
       {compact ? null : (
         <div className="mb-8 flex items-center justify-between gap-3">
           <p className="m-0 text-[14px] font-semibold text-ink-3">
@@ -143,7 +149,7 @@ export function CourseTree({
         </section>
       ))}
 
-      {compact ? null : (
+      {compact || !arrive ? null : (
         <p className="m-0 mt-10 text-center text-[14px] text-ink-3">
           More chapters are on the way.
         </p>

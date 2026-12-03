@@ -35,7 +35,9 @@ export function isNavLinkActive(
 }
 
 /**
- * The site's four places. The phone's tab bar and the top bar's links are both
+ * The site's places: four, then the course map (`/learn`, owner 2026-12-03:
+ * everything to study, free and with a pass, on one page). The phone's tab
+ * bar and the top bar's links are both
  * built from this list, so they always agree. Typed addresses (`href`): a
  * route that moves or is renamed fails the typecheck here.
  */
@@ -44,10 +46,12 @@ export const SITE_TABS = [
   { id: "board", label: "Board", href: href("/model-town-board") },
   { id: "signs", label: "Signs", href: href("/road-signs") },
   { id: "guides", label: "Guides", href: href("/guides") },
+  { id: "learn", label: "Learn", href: href("/learn") },
 ] as const;
 
 /**
- * With theory on (`VITE_THEORY`): Home, Board, Signs, Theory. The order is
+ * With theory on (`VITE_THEORY`): Home, Board, Signs, Theory, then Learn
+ * (the map of all three). The order is
  * what learners and schools value most (owner, 2026-12-03: the board first,
  * then the signs, then theory). Guides move under Theory (its tab lights on
  * a general reading page) and stay in the footer.
@@ -57,6 +61,7 @@ export const THEORY_TABS = [
   { id: "board", label: "Board", href: href("/model-town-board") },
   { id: "signs", label: "Signs", href: href("/road-signs") },
   { id: "theory", label: "Theory", href: href("/theory") },
+  { id: "learn", label: "Learn", href: href("/learn") },
 ] as const;
 
 export type SiteTabId =
@@ -96,6 +101,7 @@ export function activeTab(
 ): SiteTabId | null {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return "home";
+  if (isNavLinkActive("/learn", path, "")) return "learn";
   // With theory on, general reading pages belong to Theory (Guides live
   // there); a course's own guides to that course.
   const reading: SiteTabId = theory ? "theory" : "guides";

@@ -36,7 +36,6 @@ let initialized: Record<string, unknown>[] = [];
 
 beforeAll(() => {
   ({ emails, initialized } = stubNetwork());
-  process.env.VITE_PASSES = "on";
 });
 
 afterAll(() => {
@@ -138,7 +137,6 @@ describe("the site links point at", () => {
       expect(sent!.html).toContain("https://driverush.ke/");
     } finally {
       vi.unstubAllEnvs();
-      process.env.VITE_PASSES = "on";
     }
   });
 
@@ -166,7 +164,6 @@ describe("the site links point at", () => {
       );
     } finally {
       vi.unstubAllEnvs();
-      process.env.VITE_PASSES = "on";
     }
   });
 });
@@ -340,7 +337,6 @@ describe("the developer tools' file writes", () => {
       expect(signs3dWrites()).toBe(false);
     } finally {
       vi.unstubAllEnvs();
-      process.env.VITE_PASSES = "on";
     }
   });
 });

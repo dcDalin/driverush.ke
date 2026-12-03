@@ -1,13 +1,12 @@
 /**
  * The ports and settings of the persona specs' servers (`playwright.config.ts`):
- * the app on 5739 with passes on, the fake Paystack on 5738, the nightly
+ * the app on 5739, the fake Paystack on 5738, the nightly
  * job's secret. In DriveRush's block of ports (5730-5742).
  */
 export const PERSONAS_PORT = 5739;
 export const FAKE_PAYSTACK_PORT = 5738;
 
 export const PERSONAS_ENV = {
-  VITE_PASSES: "on",
   PAYSTACK_SECRET_KEY: "sk_test_e2e_fake",
   // The timestamped Paystack-Signature, checked first, as on the real thing.
   PAYSTACK_WEBHOOK_SECRET: "whsec_e2e_fake_0123456789",

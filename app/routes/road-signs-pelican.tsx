@@ -22,6 +22,8 @@ import { stagger } from "~/lib/motion";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
 import { getPracticeRegions, usePelicanStore } from "~/lib/pelican-store";
 import { SIGN_COUNT } from "~/lib/road-signs";
+import type { DayRounds } from "~/lib/signs/limits";
+import { useSignRounds } from "~/lib/signs/use-sign-rounds";
 import { breadcrumbLd, pageMeta, ROAD_SIGN_KEYWORDS } from "~/lib/site";
 import { useTrainerLink } from "~/lib/use-trainer-link";
 
@@ -58,6 +60,9 @@ export function meta(_: Route.MetaArgs) {
   ];
 }
 
+/** The day's rounds, saved in the trainer's own (synced) store. */
+const saveRounds = (rounds: DayRounds) => usePelicanStore.setState({ rounds });
+
 export default function PelicanSigns() {
   const assetStatus = usePelicanStore((s) => s.assetStatus);
   const start = usePelicanStore((s) => s.start);
@@ -75,9 +80,18 @@ export default function PelicanSigns() {
   }, []);
 
   const ready = assetStatus === "ready";
-  const { link, startRun } = useTrainerLink(board.regions, {
-    ready,
+  // Without a pass, 3 rounds a day (owner, 2026-12-03): every new run
+  // goes through the day's count (`~/lib/signs/use-sign-rounds`).
+  const rounds = usePelicanStore((s) => s.rounds);
+  const gate = useSignRounds({
+    trainer: "pelican",
+    rounds,
+    save: saveRounds,
     start,
+  });
+  const { link, startRun } = useTrainerLink(board.regions, {
+    ready: ready && gate.ready,
+    start: gate.begin,
     exit,
   });
   const practiceCount = getPracticeRegions(board, categories).length;
@@ -142,7 +156,7 @@ export default function PelicanSigns() {
             </div>
           ) : (
             <div className="dr-rise" style={stagger(1)}>
-              <ImageFocusPlayer link={link} onStart={startRun} />
+              <ImageFocusPlayer link={link} onStart={startRun} gate={gate} />
             </div>
           )}
 

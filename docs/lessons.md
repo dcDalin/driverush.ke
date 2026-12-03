@@ -567,8 +567,10 @@ is stored and counted: `docs/progress.md`, section 11.
 - Scored blocks name the skills they test (`skills="stop-sign give-way-sign"`,
   ids from `app/content/theory/skills.ts`); `lessons:check` fails on a
   scored block naming none or an unknown one.
-- With `VITE_PASSES=on`, chapters 1 to 3 and the first lesson of every other
-  chapter are free; the rest need a pass (`app/lib/lesson/theory-paywall.ts`).
+- Chapters 1 to 3 and the first lesson of every other chapter are free;
+  the rest need a pass (`app/lib/lesson/theory-paywall.ts`), wherever
+  accounts are on (owner, 2026-12-03: no launch switch). A locked lesson
+  shows the gold Pass chip on the course and the course map (`/learn`).
 - How far through each lesson, chapter and the course a learner is, is
   Gonasi's progress: block weight answered, of all
   (`docs/progress.md`, section 11). The course page shows it: a chapter's

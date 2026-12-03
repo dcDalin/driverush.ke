@@ -4,8 +4,8 @@
  * lesson of every other chapter, as a taste. Everything else needs full
  * access (`hasFullAccess`), the same pass that opens the board.
  *
- * Only with `VITE_PASSES=on` (the owner's launch switch). Theory lives on
- * the learner's own track, so a school pass that ended does not make it
+ * On wherever accounts are (owner, 2026-12-03: no launch switch). Theory
+ * lives on the learner's own track, so a school pass that ended does not make it
  * read-only (unlike the board, `trackEnded`).
  */
 import * as React from "react";
@@ -13,7 +13,8 @@ import * as React from "react";
 import type { TheoryChapter, TheoryLesson } from "~/content/theory/course";
 import { hasFullAccess, useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
-import { passesOn } from "~/lib/board/use-paywall";
+import { paywallOn } from "~/lib/board/use-paywall";
+import type { Stop } from "~/lib/lesson/course-progress";
 
 /** The chapters anyone can play in full without a pass. */
 export const FREE_CHAPTERS = 3;
@@ -23,6 +24,18 @@ export function lessonFree(
   lesson: Pick<TheoryLesson, "id">,
 ): boolean {
   return chapter.n <= FREE_CHAPTERS || chapter.lessons[0]?.id === lesson.id;
+}
+
+/** A chapter's road test is free with the chapter (chapters 1 to 3). */
+export function roadTestFree(chapter: Pick<TheoryChapter, "n">): boolean {
+  return chapter.n <= FREE_CHAPTERS;
+}
+
+/** Free without a pass, for a stop on the course (a lesson or a road test). */
+export function stopFree(stop: Stop): boolean {
+  return stop.kind === "lesson"
+    ? lessonFree(stop.chapter, stop.lesson)
+    : roadTestFree(stop.chapter);
 }
 
 export function lessonPaywalled(
@@ -36,7 +49,7 @@ export function lessonPaywalled(
 export function useLessonWall(free: boolean): boolean {
   const session = useSession();
   const entitlement = useEntitlement();
-  const on = passesOn() && session.status !== "off";
+  const on = paywallOn() && session.status !== "off";
   const known =
     session.status === "signed-out" ||
     (session.status === "signed-in" && entitlement !== null);
