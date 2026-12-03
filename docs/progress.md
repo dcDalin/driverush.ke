@@ -272,6 +272,18 @@ catalog and the same tables (owner, 2026-12-01).
   (`lessonWeight`, `weightPercent` in `app/lib/lesson/course-progress.ts`,
   from `app/lib/lesson/lesson-blocks.gen.ts`), and the course page and
   theory home take the higher of the two for each lesson.
+- **Attempts** (owner, 2026-12-03). A learner may redo a finished lesson
+  for a better score, so every go is kept: each attempt has an id
+  (`SavedLesson.id`) sent with its `level_started`, `block_answered` and
+  `level_completed` (with the attempt's `score` and `stars`), all optional
+  for older phones. `learner_lesson_attempts` holds one row per attempt
+  (started, finished, score, stars, blocks, reveals, time), built in any
+  order. `learner_lesson_progress` adds `attempts`, `finished_attempts`
+  and the first, last, best and average scores; `learner_block_progress`
+  keeps `score_sum` for a block's average. Schools read the class through
+  `school_theory_overview` (per lesson: begun, finished, mean best, mean
+  goes, mean first go, the three hardest blocks) and `school_theory_lesson`
+  (per block), on their Theory page (`docs/schools/console.md`).
 - **The summary** (own track, as signs): `theory_done` of `theory_total`
   lessons, `theory_score` (the weighted mean of the best block scores in
   finished lessons; a block answered on older words counts 0), `skills_strong`

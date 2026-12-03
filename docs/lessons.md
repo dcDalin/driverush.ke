@@ -77,6 +77,53 @@ shape. Gonasi's "+N pts" chip is left out: the course has no points.
 The motion is in `app/components/lesson/lesson-play.css`, transform and
 opacity only.
 
+### Small screens, type and guidance (owner, 2026-12-03)
+
+- **One type system** (`app/components/lesson/lesson-type.css`): lesson and
+  card titles in Instrument Serif, reading in Inter, labels and buttons in
+  Inter Tight, as classes (`lt-title`, `lt-heading`, `lt-body`,
+  `lt-prompt`, `lt-tile`, `lt-small`, `lt-eyebrow`). Sizes are fluid
+  (`clamp`) and tighten on short screens (`max-height: 740px`) and passport
+  or very narrow ones (`max-height: 620px`, `max-width: 330px`): a shorter
+  scene frame (`lt-scene`), shorter answer tiles, a slimmer bar at the
+  foot. Use the classes, not fixed pixel sizes, in any block.
+  `.lesson-prose` sets Markdown as a page (lists, strong, em, links); a
+  `> quote` becomes a `<Rule>`. `<Rule source>`, `<Tip>` and `<Careful>`
+  are callouts inside reading (`kit/callouts.tsx`).
+- **The newest reveal in view.** Whatever a step reveals (a card turned,
+  a worked step, a "why", a light's meaning) glides into view above the bar
+  (`useRevealRef` in `app/components/lesson/glide.ts`); a block that
+  reveals something new gives it the ref.
+- **Watch first, then answer** (`kit/answer-gate.tsx`). A scene question's
+  answers are blurred and out of reach, with a plain reason, until the
+  scene is on screen (`SceneShownContext`, set by `SceneStage`) and, for a
+  prediction, until it has played to its freeze on its own clock
+  (`useWatchGate`); the amber question waits for the car to arrive. Answers
+  that open rise into view and the first nudges; the bar's main button
+  pulses once it can be pressed (`data-nudge`).
+
+### Tap for more: `<Term>` and `<Peek>`
+
+`<Term id="give-way">give way</Term>` (dotted underline) opens what a course
+word means: a picture, the usual mistake, the rule it comes from. The words
+are data: `app/content/theory/glossary.ts` (the core) and one file per part
+of the course in `app/content/theory/glossary/`. `<Peek sign|light|line|scene>`
+shows what something looks like. A sheet on a phone, a card under a mouse,
+fetched on the first tap (`kit/term.tsx`, `kit/term-panel.tsx`).
+`lessons:check` holds every `Term` to the glossary, once per lesson; put it
+on a word's first use.
+
+### Revise and redo (owner, 2026-12-03)
+
+A finished lesson opens on its cover (`LessonCover` in `lesson-player.tsx`):
+the best stars and score, how often done, first go to best, and two ways
+in. **Revise** steps through every block with its answer and why (scenes
+still play and loop their lesson, words still tap, nothing is scored or
+saved; `revise` in `useBlockRunner`). **Redo for a better score** starts a
+fresh scored attempt; the best is never lowered, and the end card cheers a
+new best or says the best stays. Each attempt has an id sent with its
+events, so schools see attempts and averages (`docs/progress.md`).
+
 ### Sound and haptics
 
 `app/components/lesson/feel.ts` is the one place a lesson makes a sound or

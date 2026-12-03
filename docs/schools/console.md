@@ -423,6 +423,17 @@ The owner reads everything; an admin reads what they did themselves (a
 student's whole history is on the student's page). Nothing here can be
 changed or removed, by anyone. More: [the audit trail](../audit.md).
 
+### Theory: `/school/:schoolId/theory`
+
+`app/routes/school/theory.tsx`, `app/components/school/theory-board.tsx`
+(owner, 2026-12-03). Every theory lesson across the school's current
+students: how many began and finished it, their mean best and first-go
+scores, the goes it took (learners can redo a lesson to beat their score),
+and the steps the class finds hardest; a lesson opens step by step
+(`?lesson=`). Owners and admins; staff read the same on the console
+school's Theory tab. Reads: `school_theory_overview`,
+`school_theory_lesson` (`app/database/schools/theory.ts`).
+
 ### Passes: `/school/:schoolId/passes`
 
 `app/routes/school/passes.tsx`, `app/components/school/pass-panel.tsx`.
