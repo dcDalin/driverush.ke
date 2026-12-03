@@ -13,6 +13,7 @@ import {
   PeopleIcon,
   PinIcon,
   SchoolIcon,
+  TrafficLightIcon,
   WalletIcon,
 } from "~/components/brand/icons";
 import type { DashGroup } from "~/components/console/shell";
@@ -52,6 +53,14 @@ export function schoolNav(
           to: schoolPath(schoolId, "students"),
           icon: LearnerIcon,
           description: "Everyone you have added, their progress and pass.",
+        },
+        {
+          id: "theory",
+          label: "Theory",
+          to: schoolPath(schoolId, "theory"),
+          icon: TrafficLightIcon,
+          description:
+            "Each theory lesson across your students: scores, goes, the hardest steps.",
         },
         {
           id: "invites",

@@ -232,6 +232,7 @@ function SchoolPage({
           },
           { label: "Sponsorship", to: to("sponsorship") },
           { label: "Invites", to: to("invites") },
+          { label: "Theory", to: to("theory") },
           { label: "Activity", to: to("activity") },
         ]}
       />

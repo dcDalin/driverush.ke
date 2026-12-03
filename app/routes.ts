@@ -119,6 +119,7 @@ export default [
       route("students.csv", "routes/school/students-export.ts"),
       // Who did what (owner, 2026-11-30): the owner all, an admin their own.
       route("activity", "routes/school/activity.tsx"),
+      route("theory", "routes/school/theory.tsx"),
       // Every invite and where it stands (owner, 2026-12-01).
       route("invites", "routes/school/invites.tsx"),
       // The owner's statement, from the school's book in the ledger.
@@ -220,6 +221,7 @@ export default [
             route("bank", "routes/console/school-bank.tsx"),
           ]),
           route("activity", "routes/console/school-activity.tsx"),
+          route("theory", "routes/console/school-theory.tsx"),
           route("invites", "routes/console/school-invites.tsx"),
           route("sponsorship", "routes/console/school-sponsorship.tsx", [
             route("new", "routes/console/school-sponsorship-new.tsx"),
@@ -306,5 +308,7 @@ export default [
     // And a theory scene in 3D, alone, to check and to photograph.
     route("world", "routes/tools/world.tsx"),
     route("world-assets", "routes/tools/world-assets.tsx"),
+    // Every newer lesson block with sample content (development only).
+    route("blocks", "routes/tools/blocks.tsx"),
   ]),
 ] satisfies RouteConfig;
