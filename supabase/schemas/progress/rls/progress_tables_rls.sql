@@ -63,3 +63,18 @@ alter table public.learner_skill_progress enable row level security;
 create policy "learner_skill_progress: staff read"
   on public.learner_skill_progress for select to authenticated
   using ((select private.is_staff()));
+
+alter table public.learner_lesson_progress enable row level security;
+create policy "learner_lesson_progress: staff read"
+  on public.learner_lesson_progress for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_chapter_progress enable row level security;
+create policy "learner_chapter_progress: staff read"
+  on public.learner_chapter_progress for select to authenticated
+  using ((select private.is_staff()));
+
+alter table public.learner_course_progress enable row level security;
+create policy "learner_course_progress: staff read"
+  on public.learner_course_progress for select to authenticated
+  using ((select private.is_staff()));

@@ -165,7 +165,7 @@ function ChapterHeader({
   sticky: boolean;
   nudge: boolean;
 }) {
-  const { chapter, done, total, current, complete } = group;
+  const { chapter, done, total, current, complete, percent } = group;
   return (
     <header
       className={cn(
@@ -177,7 +177,9 @@ function ChapterHeader({
       <p className="m-0 font-sans text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
         Chapter {chapter.n}
         <span aria-hidden> · </span>
-        {complete ? "All done" : `${done} of ${total} done`}
+        {complete
+          ? "All done"
+          : `${done} of ${total} done${percent > 0 ? ` · ${percent}%` : ""}`}
       </p>
       <div className="mt-1 flex items-center justify-center gap-2">
         {current ? (

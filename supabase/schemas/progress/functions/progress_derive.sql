@@ -530,6 +530,9 @@ begin
   select * into v_old from public.learner_track_summary where track_id = p_track_id;
   select id into v_own from public.learner_tracks where user_id = v_track.user_id and school_id is null;
 
+  -- Theory's lesson, chapter and course rows (own track only), Gonasi's way.
+  perform private.refresh_theory_progress(p_track_id, p_now);
+
   select * into v_state from private.track_course_state(p_track_id);
 
   -- The days that count for this track: its own, plus sign practice on the

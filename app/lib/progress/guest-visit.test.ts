@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { authCookieName, guestVisitScript, VISIT_GAP_MS } from "./guest-visit";
-import {
-  ACCOUNTS_SEEN_KEY,
-  LEGACY_KEY,
-  VISIT_ALIVE_KEY,
-  VISIT_KEY,
-} from "./keys";
+import { authCookieName, guestVisitScript } from "./guest-visit";
+import { ACCOUNTS_SEEN_KEY, LEGACY_KEY, VISIT_KEY } from "./keys";
 
 const URL = "http://127.0.0.1:54721";
 
@@ -26,15 +21,12 @@ function run(
   session: ReturnType<typeof memory>,
   cookie = "",
 ) {
-  // No real timers or page events in a test: the tab's heartbeat is off.
   new Function(
     "localStorage",
     "sessionStorage",
     "document",
-    "setInterval",
-    "addEventListener",
     guestVisitScript(URL),
-  )(local, session, { cookie }, undefined, undefined);
+  )(local, session, { cookie });
 }
 
 describe("the guest visit script", () => {
@@ -94,24 +86,5 @@ describe("the guest visit script", () => {
     const local = memory({ [ACCOUNTS_SEEN_KEY]: "1", "driverush:board": "{}" });
     run(local, memory(), "sb-127-auth-token-code-verifier=x");
     expect(local.getItem("driverush:board")).toBeNull();
-  });
-
-  it("keeps progress when a second tab opens during the visit", () => {
-    const local = memory({ [ACCOUNTS_SEEN_KEY]: "1" });
-    run(local, memory());
-    local.setItem("driverush:theory", '{"state":{"done":1}}');
-    // A new tab: its own session storage, the same local storage.
-    run(local, memory());
-    expect(local.getItem("driverush:theory")).toBe('{"state":{"done":1}}');
-  });
-
-  it("marks the visit alive, and starts a new one once every tab has been closed a while", () => {
-    const local = memory({ [ACCOUNTS_SEEN_KEY]: "1" });
-    run(local, memory());
-    expect(Number(local.getItem(VISIT_ALIVE_KEY))).toBeGreaterThan(0);
-    local.setItem("driverush:theory", "{}");
-    local.setItem(VISIT_ALIVE_KEY, String(Date.now() - VISIT_GAP_MS - 1000));
-    run(local, memory());
-    expect(local.getItem("driverush:theory")).toBeNull();
   });
 });

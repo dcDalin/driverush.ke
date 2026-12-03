@@ -77,9 +77,9 @@ export function HomeAccount({
             ) : (
               <>
                 {savedCount(levelsDone, lessonsDone)}{" "}
-                {earned === 1 ? "is" : "are"} kept for this visit only. Sign in
-                to keep {earned === 1 ? "it" : "them"}, your streak and your
-                mistakes, on any phone.
+                {earned === 1 ? "is" : "are"} kept only while this tab is open.
+                Sign in and {earned === 1 ? "it is saved" : "they are saved"},
+                with your streak and mistakes, on any phone.
               </>
             )}
           </span>

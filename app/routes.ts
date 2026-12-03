@@ -151,6 +151,8 @@ export default [
   route("api/me/notifications", "routes/api/me.notifications.ts"),
   route("api/me/places", "routes/api/me.places.ts"),
   route("api/me/tracks", "routes/api/me.tracks.ts"),
+  // The learner's theory lessons as the database counts them (Gonasi's way).
+  route("api/me/theory-progress", "routes/api/me.theory-progress.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
   // Asked by the GA head script once a visit, and by the shell after a form:
   // the per-visitor answers the prerendered pages can't carry.

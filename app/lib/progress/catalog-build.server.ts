@@ -426,6 +426,30 @@ export function buildCatalog(
 }
 
 /**
+ * Every live block of every live theory lesson, by lesson, in order: its id,
+ * its words' hash and its weight. The phone works out how far through a
+ * lesson a learner is from these, by the same rule the database uses
+ * (`private.refresh_theory_progress`): a block counts once it was answered
+ * on its words as they are now.
+ */
+export function lessonBlocks(
+  catalog: Pick<Catalog, "levels" | "blocks">,
+): Record<string, { id: string; hash: string; weight: number }[]> {
+  const live = catalog.levels
+    .filter((l) => l.kind === "lesson" && !l.retired)
+    .sort((a, b) => a.position - b.position);
+  return Object.fromEntries(
+    live.map((level) => [
+      level.id,
+      (catalog.blocks ?? [])
+        .filter((b) => b.level === level.id && !b.retired)
+        .sort((a, b) => a.position - b.position)
+        .map((b) => ({ id: b.id, hash: b.hash, weight: b.weight })),
+    ]),
+  );
+}
+
+/**
  * Every theory question a review may ask (`app/lib/lesson/review.ts`): the
  * scored blocks of live lessons and road tests (their own questions), in
  * course order, with their skills.

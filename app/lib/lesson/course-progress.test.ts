@@ -6,7 +6,9 @@ import {
   courseStops,
   lessonsDone,
   nextStop,
+  type Stop,
   theoryStarted,
+  weightPercent,
 } from "./course-progress";
 
 const CHAPTERS: TheoryChapter[] = [
@@ -187,5 +189,100 @@ describe("the theory path", () => {
       },
     });
     expect(nextStop(stops)).toBeNull();
+  });
+});
+
+describe("how far through a lesson (Gonasi's way)", () => {
+  const BLOCKS = {
+    a: [
+      { id: "x", hash: "aaaaaaaaaaaa", weight: 5 },
+      { id: "y", hash: "bbbbbbbbbbbb", weight: 3 },
+      { id: "z", hash: "cccccccccccc", weight: 2 },
+    ],
+    b: [{ id: "q", hash: "dddddddddddd", weight: 4 }],
+    c: [{ id: "r", hash: "eeeeeeeeeeee", weight: 1 }],
+  };
+  const lesson = (stops: Stop[], id: string) =>
+    stops.find((s) => s.kind === "lesson" && s.lesson.id === id) as Extract<
+      Stop,
+      { kind: "lesson" }
+    >;
+
+  it("counts the weight of the blocks answered on their words as they are now", () => {
+    const stops = courseStops(
+      CHAPTERS,
+      {
+        ...empty,
+        lessons: {
+          a: {
+            blocks: {
+              x: { score: 100, hash: "aaaaaaaaaaaa" },
+              // Answered before its words changed: does not count.
+              y: { score: 100, hash: "000000000000" },
+            },
+          },
+        },
+      },
+      BLOCKS,
+    );
+    expect(lesson(stops, "a")).toMatchObject({
+      weightDone: 5,
+      weightTotal: 10,
+      percent: 50,
+    });
+  });
+
+  it("is 100 only once the lesson is finished", () => {
+    const all = {
+      x: { score: 100, hash: "aaaaaaaaaaaa" },
+      y: { score: 100, hash: "bbbbbbbbbbbb" },
+      z: { score: 100, hash: "cccccccccccc" },
+    };
+    const playing = courseStops(
+      CHAPTERS,
+      { ...empty, lessons: { a: { blocks: all } } },
+      BLOCKS,
+    );
+    expect(lesson(playing, "a").percent).toBe(99);
+    const finished = courseStops(
+      CHAPTERS,
+      { ...empty, lessons: { a: { blocks: {}, doneAt: 1 } } },
+      BLOCKS,
+    );
+    expect(lesson(finished, "a").percent).toBe(100);
+  });
+
+  it("gives a chapter the share of its lessons' weight", () => {
+    const stops = courseStops(
+      CHAPTERS,
+      { ...empty, lessons: { a: { blocks: {}, doneAt: 1 } } },
+      BLOCKS,
+    );
+    const one = stops.filter((s) => s.chapter.id === "one");
+    // 10 of a's 10 and 0 of b's 4.
+    expect(weightPercent(one)).toBe(71);
+    expect(weightPercent(stops.filter((s) => s.chapter.id === "two"))).toBe(0);
+  });
+
+  it("takes the database's count when it is ahead of the phone", () => {
+    const stops = courseStops(CHAPTERS, empty, BLOCKS, {
+      a: { weightDone: 8, done: false, doneAt: null },
+      b: { weightDone: 4, done: true, doneAt: "2026-12-02T08:00:00Z" },
+    });
+    expect(lesson(stops, "a").percent).toBe(80);
+    expect(lesson(stops, "b")).toMatchObject({ state: "done", percent: 100 });
+  });
+
+  it("keeps the phone's count when it is ahead of the database", () => {
+    const stops = courseStops(
+      CHAPTERS,
+      {
+        ...empty,
+        lessons: { a: { blocks: { x: { score: 1, hash: "aaaaaaaaaaaa" } } } },
+      },
+      BLOCKS,
+      { a: { weightDone: 2, done: false, doneAt: null } },
+    );
+    expect(lesson(stops, "a").weightDone).toBe(5);
   });
 });

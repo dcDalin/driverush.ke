@@ -50,7 +50,7 @@ export function HomeToday() {
   const name =
     session.status === "signed-in" ? whoIs(session.user).firstName : null;
   const theory = useTheoryStart();
-  const progress = useTheoryProgress();
+  const progress = useTheoryProgress({ server: true });
   const board = useCourseStart();
   const signs = useSignProgress();
   const daily = useDailyDrive();

@@ -1,19 +1,24 @@
 /**
- * How far through the course: a ring with the share of lessons done, and
- * the counts beside it (lessons, and plates earned at road tests).
+ * How far through the course: a ring with the share played, by block weight
+ * as on Gonasi (`weightPercent`), and the counts beside it (lessons
+ * finished, and plates earned at road tests).
  */
 export function ProgressRing({
   done,
   total,
+  percent,
   plates,
   chapters,
 }: {
   done: number;
   total: number;
+  /** The course played, 0 to 100; without it, the share of lessons done. */
+  percent?: number;
   plates: number;
   chapters: number;
 }) {
-  const share = total > 0 ? done / total : 0;
+  const share =
+    percent !== undefined ? percent / 100 : total > 0 ? done / total : 0;
   const r = 24;
   const around = 2 * Math.PI * r;
   return (
@@ -22,7 +27,7 @@ export function ProgressRing({
         viewBox="0 0 60 60"
         className="size-[60px] shrink-0 -rotate-90"
         role="img"
-        aria-label={`${Math.round(share * 100)}% of the lessons done`}
+        aria-label={`${Math.round(share * 100)}% of the course played`}
       >
         <circle
           cx={30}

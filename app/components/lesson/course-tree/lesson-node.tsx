@@ -71,6 +71,9 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
                 <Icon icon={s.walled ? LockIcon : BookIcon} size={28} />
               </span>
             )}
+            {stop.kind === "lesson" && !s.done && stop.percent > 0 ? (
+              <PartRing percent={stop.percent} />
+            ) : null}
             <CornerBadge
               done={s.done}
               next={s.next}
@@ -102,6 +105,9 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
           <Badge variant={s.done ? "green" : s.next ? "rush" : "outline"}>
             {s.status}
           </Badge>
+          {stop.kind === "lesson" && !s.done && stop.percent > 0 ? (
+            <Badge variant="outline">{stop.percent}%</Badge>
+          ) : null}
           <Badge variant="outline">{test ? "Road test" : "Lesson"}</Badge>
         </div>
         {test && !s.done ? (
@@ -111,5 +117,32 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
         ) : null}
       </HoverCardContent>
     </HoverCard>
+  );
+}
+
+/**
+ * A lesson part played: a ring round its node, filled to its share (the
+ * weight of its blocks answered), as Gonasi's course ring.
+ */
+function PartRing({ percent }: { percent: number }) {
+  const r = 35;
+  const around = 2 * Math.PI * r;
+  return (
+    <svg
+      viewBox="0 0 76 76"
+      aria-hidden
+      className="pointer-events-none absolute -inset-1.5 size-[calc(100%+0.75rem)] -rotate-90"
+    >
+      <circle
+        cx={38}
+        cy={38}
+        r={r}
+        fill="none"
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeDasharray={`${((percent / 100) * around).toFixed(1)} ${around.toFixed(1)}`}
+        className="stroke-state-done"
+      />
+    </svg>
   );
 }

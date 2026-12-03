@@ -50,17 +50,23 @@ test("a first visit answers the opening question and carries on into lesson 1", 
   await say(
     page,
     "Guest",
-    "Keeps going: the lesson opens at its second question",
+    "Keeps going: the lesson opens on that question, their answer picked",
   );
   await mainButton(page, "Keep going").click();
   await expect(page).toHaveURL(/\/theory\/reading-the-road\/stop-or-give-way/);
-  await expect(
-    page.getByText("A different sign and a broken line."),
-  ).toBeVisible();
-  // The answer given on the home page is the lesson's first block, done.
+  // A guest is told, on every lesson page, that nothing is kept.
+  await expect(page.getByTestId("guest-banner")).toContainText(
+    "Your progress is not saved.",
+  );
+  // The answer given on the home page is carried in, not asked again: one
+  // tap on Lock it in plays it out with the lesson's own verdict.
   await expect(
     page.getByRole("button", { name: "Stop at the line, then go" }),
-  ).toBeDisabled();
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Lock it in" }).click();
+  await expect(
+    page.getByText(/the boda boda you could not see went past/).first(),
+  ).toBeVisible();
 
   await say(
     page,

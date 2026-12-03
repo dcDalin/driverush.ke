@@ -256,6 +256,22 @@ catalog and the same tables (owner, 2026-12-01).
   as they are now: a best scored on older words stops counting, whatever
   order answers arrive in. `learner_skill_progress` keeps the latest box.
   Theory seconds share the daily cap.
+- **Lesson, chapter and course progress, Gonasi's way** (owner, 2026-12-02).
+  `learner_lesson_progress`, `learner_chapter_progress` and
+  `learner_course_progress` (`supabase/schemas/progress/tables/learner_theory_progress.sql`)
+  roll the blocks up as Gonasi's block, lesson, chapter and course progress
+  do: a lesson's share is the weight of its blocks answered on their words as
+  they are now, of its whole weight (the catalog's `weight`), and only a
+  finished lesson is 100; a chapter's and the course's are their lessons'
+  weight; the course row says where to carry on (`continue_level_id`, the
+  first lesson or road test not done). `private.refresh_theory_progress`
+  recomputes a track's rows from scratch inside every summary refresh, so
+  they are as commutative as the block rows. The learner reads their own
+  lessons with `my_theory_progress()` (`/api/me/theory-progress`); staff
+  read the tables. The phone counts the same way offline
+  (`lessonWeight`, `weightPercent` in `app/lib/lesson/course-progress.ts`,
+  from `app/lib/lesson/lesson-blocks.gen.ts`), and the course page and
+  theory home take the higher of the two for each lesson.
 - **The summary** (own track, as signs): `theory_done` of `theory_total`
   lessons, `theory_score` (the weighted mean of the best block scores in
   finished lessons; a block answered on older words counts 0), `skills_strong`

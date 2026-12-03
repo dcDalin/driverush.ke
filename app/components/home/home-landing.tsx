@@ -110,8 +110,19 @@ export function HomeLanding() {
   /** The page's one button, wherever it is pressed. */
   const start = (surface: "hero" | "closing" | "sticky") => {
     const answered = choice !== null;
-    if (answered && loaded.current) {
-      seedHomeDemo(loaded.current.blocks, choice);
+    if (choice !== null) {
+      if (loaded.current) {
+        seedHomeDemo(loaded.current.blocks, choice);
+      } else if (lesson.file) {
+        // Pressed before the lesson's chunk arrived (a quick tap, a slow
+        // phone): the lesson page waits for the same chunk before its
+        // player starts, so the answer is handed over as it lands rather
+        // than dropped.
+        const picked = choice;
+        void loadLesson(lesson.file)
+          .then((mod) => seedHomeDemo(mod.blocks, picked))
+          .catch(() => {});
+      }
     }
     analytics.homeCtaClicked({
       cta: answered ? "keep_going" : "start_lesson",
