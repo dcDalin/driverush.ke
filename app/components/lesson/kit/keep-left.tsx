@@ -128,12 +128,14 @@ function Road({ still }: { still: boolean }) {
       <rect x="100" y="0" width="120" height="300" fill="#2b2d31" />
       <rect x="96" y="0" width="4" height="300" fill="#d9d2b8" />
       <rect x="220" y="0" width="4" height="300" fill="#d9d2b8" />
+      {/* A two-way road: its centre line is yellow (white divides lanes
+          going the same way), broken where overtaking is allowed. */}
       <line
         x1="160"
         x2="160"
         y1="-20"
         y2="320"
-        stroke="#f4f4ee"
+        stroke="#f2c230"
         strokeWidth="2.5"
         strokeDasharray="16 14"
       />
