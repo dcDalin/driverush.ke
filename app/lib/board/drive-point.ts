@@ -55,7 +55,7 @@ export function drivePoint(challenge: BoardChallenge): string | null {
               one.fullCircle === challenge.option.fullCircle)),
       );
       if (option) {
-        return `${TURN_LABEL[challenge.turn]} from lane ${lane}: ${lowerFirst(option.how)}`;
+        return `${TURN_LABEL[challenge.turn]} from lane ${lane}: ${lowerFirst(option.steps)}`;
       }
     }
     return null;

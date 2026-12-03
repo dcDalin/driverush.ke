@@ -10,49 +10,18 @@ import * as React from "react";
 import * as THREE from "three";
 
 import { analytics } from "~/lib/analytics";
-import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
-import { usePromos } from "~/lib/promos/store";
-import { adsFor, pickByWeight, type Promo } from "~/lib/promos/types";
+import type { Promo } from "~/lib/promos/types";
 
-import { promosOff } from "./livery";
+import { adPicture, useLessonSceneAd } from "./scene-ad";
 
-const PATIENCE = 8000;
-const pictures = new Map<string, Promise<THREE.Texture | null>>();
-const loader = new THREE.TextureLoader().setCrossOrigin("anonymous");
-
-function picture(url: string): Promise<THREE.Texture | null> {
-  let p = pictures.get(url);
-  if (!p) {
-    p = Promise.race([
-      loader.loadAsync(url).then((t) => {
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
-        return t;
-      }),
-      new Promise<null>((done) =>
-        window.setTimeout(() => done(null), PATIENCE),
-      ),
-    ]).catch(() => null);
-    pictures.set(url, p);
-  }
-  return p;
-}
-
-/** One roll per page visit: every scene in a lesson shows the same ad. */
-let roll: number | null = null;
-
-/** The ad a street scene's hoarding shows for this learner, if any. */
+/**
+ * The ad a street scene's hoarding shows for this learner, if any: only
+ * when the visit's one ad touch is the hoarding (`scene-ad.ts`), else it
+ * is on a duka's name board.
+ */
 export function useBillboardAd(): Promo | null {
-  const entitlement = useEntitlement();
-  const list = usePromos();
-  return React.useMemo(() => {
-    if (!seesPromotions(entitlement) || promosOff()) return null;
-    roll ??= Math.random();
-    return pickByWeight(
-      adsFor(list, "billboard").filter((p) => p.billboard),
-      roll,
-    );
-  }, [entitlement, list]);
+  const ad = useLessonSceneAd();
+  return ad?.slot === "billboard" ? ad.promo : null;
 }
 
 /** Board size in metres (3:1, as the picture), and how high its foot stands. */
@@ -72,7 +41,7 @@ export function Billboard({
   z: number;
   lesson?: string;
 }) {
-  const art = ad.billboard ? React.use(picture(ad.billboard.src)) : null;
+  const art = ad.billboard ? React.use(adPicture(ad.billboard.src)) : null;
   const made = React.useMemo(() => {
     const steel = new THREE.MeshStandardMaterial({
       color: "#8b9096",

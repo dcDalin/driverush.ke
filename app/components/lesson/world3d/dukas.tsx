@@ -6,14 +6,21 @@
  * small house under a pitched mabati roof. No free model looks like these,
  * and these cost almost nothing to download.
  *
- * The names on the boards are made-up Swahili words, no real business.
+ * The names on the boards are made-up Swahili words, no real business,
+ * except one: when the visit's one ad touch is a shop board
+ * (`useLessonSceneAd`, free learners only), the first duka or block in the
+ * scene carries the ad's picture as its board instead.
  */
 import { useTexture } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
+import { analytics } from "~/lib/analytics";
 import type { BoardTier } from "~/lib/board/quality";
+import type { Promo } from "~/lib/promos/types";
 
+import { adPicture, useLessonSceneAd } from "./scene-ad";
 import { TEXTURES } from "./world-assets.gen";
 
 export type BuildingKind = "duka" | "block" | "house";
@@ -119,6 +126,36 @@ function boardTexture(text: string, bg: string, fg: string) {
   return t;
 }
 
+/** Which building holds each scene's shop-board ad: the first to ask. */
+const shopBoardHolder = new WeakMap<THREE.Scene, string>();
+
+function claimShopBoard(scene: THREE.Scene, id: string): boolean {
+  const holder = shopBoardHolder.get(scene);
+  if (holder === undefined) shopBoardHolder.set(scene, id);
+  return (holder ?? id) === id;
+}
+
+/**
+ * The ad this building's name board carries, if the visit's one ad touch
+ * is a shop board and this is the scene's first building with a board.
+ */
+function useShopBoardAd(hasBoard: boolean): Promo | null {
+  const ad = useLessonSceneAd();
+  const scene = useThree((s) => s.scene);
+  const id = React.useId();
+  const wanted = hasBoard && ad?.slot === "shop_board";
+  React.useEffect(() => {
+    if (!wanted) return;
+    claimShopBoard(scene, id);
+    return () => {
+      if (shopBoardHolder.get(scene) === id) shopBoardHolder.delete(scene);
+    };
+  }, [wanted, scene, id]);
+  return wanted && ad.promo.shopBoard && claimShopBoard(scene, id)
+    ? ad.promo
+    : null;
+}
+
 /**
  * One building, its front facing +z (toward the road when the scene
  * turns it: `rotation`), its back-left corner at the origin's left.
@@ -137,6 +174,18 @@ export function Building({
   tier: BoardTier;
 }) {
   const s = useSurfaces();
+  const ad = useShopBoardAd(kind !== "house");
+  // The scene waits for the ad's picture behind its loader (at most 8 s);
+  // without it the duka keeps its painted name.
+  const art = ad?.shopBoard ? React.use(adPicture(ad.shopBoard.src)) : null;
+  React.useEffect(() => {
+    if (!ad || !art) return;
+    analytics.promoShown({
+      promo: ad.slug,
+      place: "shop_board",
+      lesson: window.location.pathname,
+    });
+  }, [ad, art]);
   const group = React.useMemo(() => {
     const g = new THREE.Group();
     const wall = WALLS[pick(seed, WALLS.length)]!;
@@ -236,17 +285,43 @@ export function Building({
       for (const x of [-w / 2, 0, w / 2]) {
         box(0.1, 2.7, 0.1, timber, x * 0.95, 1.35, front + deep - 0.1);
       }
-      // The name board, hand painted, on the wall above the lean-to.
-      const b = BOARDS[pick(seed + 3, BOARDS.length)]!;
-      const board = new THREE.Mesh(
-        new THREE.PlaneGeometry(Math.min(w - 0.6, 6.5), 0.9),
-        new THREE.MeshStandardMaterial({
-          map: boardTexture(b.text, b.bg, b.fg),
-          roughness: 0.8,
-        }),
-      );
-      board.position.set(0, kind === "block" ? 3.4 : 3.0, front + 0.02);
-      g.add(board);
+      const boardY = kind === "block" ? 3.4 : 3.0;
+      if (art && ad?.shopBoard) {
+        // The ad's own board, true to its picture's shape, standing on
+        // the lean-to's front edge on a dark backing, as a company's sign
+        // does over a duka's verandah: in full view of the road.
+        const bh = 1.1;
+        const bw = Math.min(
+          (bh * ad.shopBoard.width) / ad.shopBoard.height,
+          w - 0.6,
+        );
+        const edgeY = 2.75 - Math.sin(0.12) * (deep / 2);
+        const y = edgeY + 0.04 + bh / 2;
+        const z = front + deep - 0.04;
+        const backing = new THREE.MeshStandardMaterial({
+          color: "#2a2d33",
+          roughness: 0.7,
+        });
+        box(bw + 0.1, bh + 0.1, 0.06, backing, 0, y, z - 0.03);
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(bw, bh),
+          new THREE.MeshStandardMaterial({ map: art, roughness: 0.75 }),
+        );
+        sign.position.set(0, y, z + 0.005);
+        g.add(sign);
+      } else {
+        // The name board, hand painted, on the wall above the lean-to.
+        const b = BOARDS[pick(seed + 3, BOARDS.length)]!;
+        const board = new THREE.Mesh(
+          new THREE.PlaneGeometry(Math.min(w - 0.6, 6.5), 0.9),
+          new THREE.MeshStandardMaterial({
+            map: boardTexture(b.text, b.bg, b.fg),
+            roughness: 0.8,
+          }),
+        );
+        board.position.set(0, boardY, front + 0.02);
+        g.add(board);
+      }
     }
     if (kind === "block") {
       // A balcony along the upper floor, with a rail.
@@ -274,7 +349,7 @@ export function Building({
       }
     }
     return g;
-  }, [kind, seed, s, tier]);
+  }, [kind, seed, s, tier, art, ad]);
   return (
     <primitive object={group} position={position} rotation={[0, rotation, 0]} />
   );

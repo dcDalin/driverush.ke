@@ -150,6 +150,28 @@ board takes it), `billboard`, `shopBoard`, `logo`, `banner` (each
 exclusive livery (those with no running school pass) is decided where the
 board picks a livery, not here.
 
+### Where ads show, and to whom
+
+Paid ads are shown to free learners only (`seesPromotions`: no pass
+running), never on a running pass's board or scenes, and never with
+`?promos=off` (the stills' photographers) or in a `/tools/og` still. A
+scene carries at most **one ad touch** besides the learner's car (owner,
+2026-12-03): `pickSceneAd` (`app/lib/promos/scene-ad.ts`) takes the places
+a scene has room for and draws one (ad, place) by weight, an ad in two
+places no likelier than one in a single place.
+
+| Place               | Where                                                                                                                                                                            | When it is drawn                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `billboard`         | A hoarding behind the far verge of a lesson's street scene (`world3d/billboard.tsx`)                                                                                             | One roll per page visit: every scene in the lesson shows the same |
+| `shop_board`        | The first duka or block in a lesson scene: the ad's picture as a sign on its verandah, instead of a painted name (`dukas.tsx`)                                                   | The same roll as the hoarding: a visit shows one or the other     |
+| `roof_board`        | The roof of every car standing on the board's roads (a lane lesson's line-up, a task's other cars), never the learner's own, never a car in a school's paint (`board-table.tsx`) | One roll per task                                                 |
+| `board_room_banner` | The classroom's banners round the board (`hangBanner`, `board-room.ts`), only when no school hangs its own there                                                                 | The same roll as the roof boards: a task shows one or the other   |
+
+The lesson places share `useLessonSceneAd` (`app/components/lesson/world3d/scene-ad.ts`).
+Each scene waits for its ad's picture behind its loader, at most 8 s, then
+goes without. Every showing is counted once per view with
+`analytics.promoShown({ promo, place })`.
+
 ## The bucket
 
 `promo-media` is public, 5 MB a file, WebP, PNG and JPEG only (SVG can

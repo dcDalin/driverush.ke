@@ -293,7 +293,7 @@ function Board({
         o.exitLane === focusLine.exit &&
         WAYS.find((w) => w.key === focusLine.key)?.turn === o.turn,
     );
-    return option?.how ?? null;
+    return option?.words ?? null;
   }, [explain, focusLine, arm, lane]);
 
   return (

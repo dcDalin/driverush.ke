@@ -681,7 +681,7 @@ function LanesLevel({
             </ItemTitle>
             {!compact && (
               <ItemDescription className="mt-0.5">
-                {car.option.how}
+                {car.option.words}
               </ItemDescription>
             )}
             {!car.option.confirmed && (

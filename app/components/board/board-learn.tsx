@@ -477,7 +477,7 @@ export function BoardLearn({
                                 {option.degrees}
                               </span>
                             </ItemTitle>
-                            <ItemDescription>{option.how}</ItemDescription>
+                            <ItemDescription>{option.steps}</ItemDescription>
                             {!option.confirmed && (
                               <ItemDescription className="font-semibold text-kenya-gold">
                                 {UNSURE_NOTE}
