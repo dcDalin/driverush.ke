@@ -18,13 +18,13 @@ import { useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
-import { type TextureName, TEXTURES } from "./world-assets.gen";
+import { TEXTURES } from "./world-assets.gen";
 
 export type Pt = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
 type Shape = Rect | { points: readonly Pt[] };
 
-export type Surface = { kind: Exclude<TextureName, "grass"> | "grass" } & Shape;
+export type Surface = { kind: GroundName } & Shape;
 export type Slab = Rect & {
   /** Metres above the road (a kerb is 0.15). */
   height?: number;
@@ -59,18 +59,22 @@ export type GroundSpec = {
 };
 
 const COLOURS = { white: "#ecebe4", yellow: "#e2ad1f", red: "#c8231c" };
-const TINT: Record<TextureName, string> = {
+const TINT: Record<GroundName, string> = {
   tar: "#8a8a8a",
   paving: "#d8d4ca",
   earth: "#e2c7b0",
-  grass: "#b9c8a0",
+  grass: "#d6cf9a",
 };
+
+/** The surfaces a ground can be made of (the rest are buildings'). */
+const GROUND_NAMES = ["tar", "paving", "earth", "grass"] as const;
+type GroundName = (typeof GROUND_NAMES)[number];
 
 const isRect = (s: Shape): s is Rect => "w" in s;
 
 /** One surface's texture set, tiled by the metre in world space. */
 function useSurfaceMaps() {
-  const names = Object.keys(TEXTURES) as TextureName[];
+  const names = GROUND_NAMES;
   const urls = names.flatMap((n) => {
     const t = TEXTURES[n];
     return t.normal ? [t.colour, t.normal] : [t.colour];
@@ -79,7 +83,7 @@ function useSurfaceMaps() {
   const gl = useThree((s) => s.gl);
   return React.useMemo(() => {
     const out = {} as Record<
-      TextureName,
+      GroundName,
       { map: THREE.Texture; normalMap: THREE.Texture | null; metres: number }
     >;
     let i = 0;
@@ -128,8 +132,8 @@ function shapeGeometry(shape: Shape, metre: number, metres: number) {
 
 function useMaterials(maps: ReturnType<typeof useSurfaceMaps>) {
   return React.useMemo(() => {
-    const out = {} as Record<TextureName, THREE.MeshStandardMaterial>;
-    for (const n of Object.keys(maps) as TextureName[]) {
+    const out = {} as Record<GroundName, THREE.MeshStandardMaterial>;
+    for (const n of GROUND_NAMES) {
       out[n] = new THREE.MeshStandardMaterial({
         map: maps[n].map,
         normalMap: maps[n].normalMap,

@@ -14,7 +14,7 @@ import {
 
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
-import { PROPS, type PropName } from "./catalog";
+import { BUILDINGS, type PropName, PROPS } from "./catalog";
 import { SceneStage } from "./scene-stage";
 import { groundAt, STREET_BOX, StreetGround } from "./street-ground";
 
@@ -36,6 +36,9 @@ export type StreetPlay = {
   /** Look for the hidden ones from this moment on (a clip's lead-in). */
   sightFrom?: number;
 };
+
+/** Where a far-side building's middle stands (units): its front 2 m behind the pavement. */
+const BUILDING_Y = STREET.pavement.far - (2 + 3) * STREET.metre;
 
 const SHOT: Shot = {
   box: STREET_BOX,
@@ -100,13 +103,21 @@ export function StreetStage({
   // and the road: only low ones (people, bushes, lamps) are kept there.
   const standing = React.useMemo(
     () =>
-      ((scene.props ?? []) as readonly StandingThing[]).filter(
-        (p) =>
-          p.y <= STREET.road.bottom ||
-          !(p.name in PROPS) ||
-          PROPS[p.name as PropName].height <= 2.5 ||
-          p.name === "lamp",
-      ),
+      ((scene.props ?? []) as readonly StandingThing[])
+        .filter(
+          (p) =>
+            p.y <= STREET.road.bottom ||
+            (p.name in PROPS &&
+              (PROPS[p.name as PropName].height <= 2.5 || p.name === "lamp")) ||
+            p.name.endsWith("-stand"),
+        )
+        // A building on the far side stands back, its verandah to the
+        // pavement's back edge.
+        .map((p) =>
+          p.name in BUILDINGS && p.y < STREET.road.top
+            ? { ...p, y: BUILDING_Y, heading: 90 }
+            : p,
+        ),
     [scene.props],
   );
   return (

@@ -9,6 +9,8 @@
  */
 import { MODELS } from "~/components/lesson/scene3d/models.gen";
 
+import { PEOPLE_FILES, PROP_FILES } from "./world-assets.gen";
+
 export const VEHICLES = {
   you: { car: "saloon", paint: "#e89a00" },
   "car-silver": { car: "hatchback", paint: "#c3c8cf" },
@@ -22,27 +24,20 @@ export const VEHICLES = {
 } as const;
 export type VehicleName = keyof typeof VEHICLES;
 
+/** Rocketbox's people (MIT): African Kenyans, with walk, idle (and run) clips. */
+const person = (name: keyof typeof PEOPLE_FILES) => ({
+  src: PEOPLE_FILES[name].src,
+  height: PEOPLE_FILES[name].height,
+  clips: { walk: "walk", idle: "idle" },
+});
+
 export const PEOPLE = {
-  man: {
-    src: MODELS["man-walk"].src,
-    height: 1.74,
-    clips: { walk: "walk", idle: "idle" },
-  },
-  woman: {
-    src: MODELS["woman-walk"].src,
-    height: 1.64,
-    clips: { walk: "walk", idle: "idle" },
-  },
-  woman2: {
-    src: MODELS["woman2-walk"].src,
-    height: 1.66,
-    clips: { walk: "walk", idle: "idle" },
-  },
-  child: {
-    src: MODELS["child-walk"].src,
-    height: 1.22,
-    clips: { walk: "walk", idle: "idle" },
-  },
+  man: person("man"),
+  "man-2": person("man-2"),
+  "man-3": person("man-3"),
+  woman: person("woman"),
+  woman2: person("woman-2"),
+  child: person("child"),
 } as const;
 export type PersonName = keyof typeof PEOPLE;
 
@@ -57,6 +52,11 @@ type Recolor = {
 /** A standing thing: its file, how tall it stands (m), and a colour turn. */
 export type PropSpec = { src: string; height: number; recolor?: Recolor };
 
+const polyHaven = (name: keyof typeof PROP_FILES): PropSpec => ({
+  src: PROP_FILES[name].src,
+  height: PROP_FILES[name].height,
+});
+
 const kit = (name: keyof typeof MODELS, height: number): PropSpec => {
   const m = MODELS[name] as { src?: string; recolor?: Recolor };
   return { src: m.src!, height, recolor: m.recolor };
@@ -68,14 +68,19 @@ export const PROPS = {
   "tree-round": kit("tree-round", 7),
   "tree-palm": kit("tree-palm", 9),
   "tree-oak": kit("tree-oak", 8),
-  bush: kit("bush", 1.4),
-  lamp: kit("lamp", 6.5),
-  shop: kit("shop", 6),
-  "house-a": kit("house-a", 5.5),
-  "house-b": kit("house-b", 5.5),
-  "block-a": kit("block-a", 10),
-  "block-b": kit("block-b", 10),
+  bush: polyHaven("shrub"),
+  lamp: polyHaven("street-lamp"),
   cone: kit("cone", 0.7),
   fence: kit("fence", 1.1),
 } as const;
 export type PropName = keyof typeof PROPS;
+
+/** Buildings are built in the page (`dukas.tsx`), not loaded. */
+export const BUILDINGS = {
+  shop: "duka",
+  "block-a": "block",
+  "block-b": "block",
+  "house-a": "house",
+  "house-b": "house",
+} as const;
+export type BuildingName = keyof typeof BUILDINGS;

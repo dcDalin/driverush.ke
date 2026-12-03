@@ -13,7 +13,15 @@ import type { ActorKind } from "~/lib/lesson/sim/drive";
 import type { Look } from "~/lib/lesson/street/street";
 
 import { Ball, Boda, type Clock, Person, SceneMetre, Vehicle } from "./actors";
-import { PEOPLE, type PersonName, type PropName, PROPS } from "./catalog";
+import {
+  type BuildingName,
+  BUILDINGS,
+  PEOPLE,
+  type PersonName,
+  type PropName,
+  PROPS,
+} from "./catalog";
+import { Building, StreetLight } from "./dukas";
 import { Prop } from "./props";
 import { emptyPose, poseAt } from "./sample";
 
@@ -27,7 +35,13 @@ export type CastMember = {
 };
 
 export type StandingThing = {
-  name: PropName | "man-stand" | "woman-stand" | "woman2-stand" | "child-stand";
+  name:
+    | PropName
+    | BuildingName
+    | "man-stand"
+    | "woman-stand"
+    | "woman2-stand"
+    | "child-stand";
   /** Scene units. */
   x: number;
   y: number;
@@ -118,6 +132,29 @@ export function StandingView({
         tier={tier}
         ground={ground}
         standing
+      />
+    );
+  }
+  if (thing.name === "lamp") {
+    // Its arm reaches over the road: toward the far side from the near
+    // pavement, toward you from the far one.
+    const toward = thing.y > 85 ? Math.PI : 0;
+    return (
+      <StreetLight
+        position={[x, ground(x, z), z]}
+        rotation={toward}
+        tier={tier}
+      />
+    );
+  }
+  if (thing.name in BUILDINGS) {
+    return (
+      <Building
+        kind={BUILDINGS[thing.name as BuildingName]}
+        seed={Math.round(thing.x * 31 + thing.y * 7)}
+        position={[x, 0, z]}
+        rotation={((90 - (thing.heading ?? 90)) * Math.PI) / 180}
+        tier={tier}
       />
     );
   }

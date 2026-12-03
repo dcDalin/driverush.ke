@@ -7,8 +7,11 @@
  *
  * Textures: Poly Haven's PBR maps (CC0), colour and normal, as WebP at a
  * size the scene needs (`TEXTURES`). Needs `sips` (macOS) and `cwebp`.
- * Models: see `MODELS` (glTF through gltf-transform; added as they are
- * approved).
+ * People and animals: Microsoft Rocketbox (MIT), FBX converted with
+ * FBX2glTF (`FBX2GLTF`, default the npm package's binary under
+ * `<sources>/tools`), textures attached as WebP, the walk, idle and run
+ * clips merged in with the root's travel taken out (the scene moves them),
+ * meshopt-packed. See `PEOPLE` and `ANIMALS`.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -22,7 +25,22 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+
+import { NodeIO } from "@gltf-transform/core";
+import {
+  EXTMeshoptCompression,
+  EXTTextureWebP,
+  KHRMeshQuantization,
+} from "@gltf-transform/extensions";
+import {
+  meshopt,
+  prune,
+  quantize,
+  resample,
+  weld,
+} from "@gltf-transform/functions";
+import { MeshoptEncoder } from "meshoptimizer";
 
 const root = join(import.meta.dirname, "..");
 const src =
@@ -32,29 +50,32 @@ const gen = join(root, "app/components/lesson/world3d/world-assets.gen.ts");
 
 /** Surface: its maps, the pixels kept, and how many metres one tile covers. */
 const TEXTURES = {
+  // Worn, sun-bleached tar, as most Kenyan roads are.
   tar: {
-    dir: "textures/asphalt_02",
+    dir: "world/polyhaven/textures/worn_asphalt",
     colour: "diff.jpg",
     normal: "nor.jpg",
     size: 512,
     metres: 3.5,
-    credit: "Poly Haven, asphalt_02 (CC0)",
+    credit: "Poly Haven, worn_asphalt (CC0)",
   },
+  // Dry, patchy roadside grass.
   grass: {
-    dir: "textures/grass_ground",
+    dir: "world/polyhaven/textures/sparse_grass",
     colour: "diff.jpg",
     normal: "nor.jpg",
     size: 512,
     metres: 3,
-    credit: "Poly Haven, grass_ground (CC0)",
+    credit: "Poly Haven, sparse_grass (CC0)",
   },
+  // Red murram with stones, the verge of every Kenyan road.
   earth: {
-    dir: "textures/cracked_red_ground",
+    dir: "world/polyhaven/textures/red_laterite_soil_stones",
     colour: "diff.jpg",
     normal: "nor.jpg",
     size: 512,
-    metres: 3,
-    credit: "Poly Haven, cracked_red_ground (CC0)",
+    metres: 2.5,
+    credit: "Poly Haven, red_laterite_soil_stones (CC0)",
   },
   paving: {
     dir: "textures/concrete_pavement",
@@ -63,6 +84,39 @@ const TEXTURES = {
     size: 512,
     metres: 2,
     credit: "Poly Haven, concrete_pavement (CC0)",
+  },
+  // A duka's walls, mabati roof and shutters.
+  plaster: {
+    dir: "world/polyhaven/textures/painted_plaster_wall",
+    colour: "diff.jpg",
+    normal: "nor.jpg",
+    size: 512,
+    metres: 2.5,
+    credit: "Poly Haven, painted_plaster_wall (CC0)",
+  },
+  mabati: {
+    dir: "world/polyhaven/textures/corrugated_iron",
+    colour: "diff.jpg",
+    normal: "nor.jpg",
+    size: 512,
+    metres: 1.5,
+    credit: "Poly Haven, corrugated_iron (CC0)",
+  },
+  "mabati-rust": {
+    dir: "world/polyhaven/textures/rusty_corrugated_iron",
+    colour: "diff.jpg",
+    normal: "nor.jpg",
+    size: 512,
+    metres: 1.5,
+    credit: "Poly Haven, rusty_corrugated_iron (CC0)",
+  },
+  shutter: {
+    dir: "world/polyhaven/textures/painted_metal_shutter",
+    colour: "diff.jpg",
+    normal: "nor.jpg",
+    size: 512,
+    metres: 2.5,
+    credit: "Poly Haven, painted_metal_shutter (CC0)",
   },
 };
 
@@ -86,6 +140,26 @@ function webp(file, size, quality) {
   }
 }
 
+function webpOf(file, size, quality, alpha = false) {
+  // sips reads TGA; it writes PNG so an alpha channel survives to cwebp.
+  const scratch = mkdtempSync(join(tmpdir(), "lesson-world-"));
+  try {
+    const png = join(scratch, "in.png");
+    execFileSync(
+      "sips",
+      ["-s", "format", "png", "-Z", String(size), file, "--out", png],
+      { stdio: "ignore" },
+    );
+    const done = join(scratch, "out.webp");
+    const args = ["-q", String(quality)];
+    if (alpha) args.push("-alpha_q", "90");
+    execFileSync("cwebp", [...args, png, "-o", done], { stdio: "ignore" });
+    return readFileSync(done);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 function write(name, ext, buf) {
   const file = `${name}.${hashOf(buf)}.${ext}`;
   writeFileSync(join(out, file), buf);
@@ -98,7 +172,7 @@ if (!existsSync(src)) {
 }
 mkdirSync(out, { recursive: true });
 for (const file of readdirSync(out)) {
-  if (file.startsWith("tex-")) rmSync(join(out, file));
+  if (/^(tex|person|animal|prop|sky)-/.test(file)) rmSync(join(out, file));
 }
 
 const textures = {};
@@ -120,6 +194,268 @@ for (const [name, t] of Object.entries(TEXTURES)) {
   textures[name] = entry;
 }
 
+// ---- people and animals (Rocketbox, MIT) -------------------------------------
+
+const rocketbox = join(src, "world/rocketbox");
+const fbx2gltf =
+  process.env.FBX2GLTF ??
+  join(src, "tools/node_modules/fbx2gltf/bin/Darwin/FBX2glTF");
+
+/** Who: the avatar's folder, its clips (by sex), how tall they stand (m). */
+const PEOPLE = {
+  man: { avatar: "Male_Adult_04", clips: "m", height: 1.76 },
+  "man-2": { avatar: "Male_Adult_12", clips: "m", height: 1.74 },
+  "man-3": { avatar: "Male_Adult_18", clips: "m", height: 1.72 },
+  woman: { avatar: "Female_Party_02", clips: "f", height: 1.64 },
+  "woman-2": { avatar: "Female_Adult_11", clips: "f", height: 1.66 },
+  child: { avatar: "Male_Child_02", clips: "m", height: 1.3 },
+};
+const CLIPS = {
+  m: {
+    walk: "m_walk_neutral_01",
+    idle: "m_idle_neutral_01",
+    run: "m_run_fast_01",
+  },
+  f: { walk: "f_walk_neutral_01", idle: "f_idle_neutral_01" },
+};
+const ANIMALS = {
+  goat: { dir: "Goat_Brown_01", length: 1.3 },
+  donkey: { dir: "Donkey_Grey_01", length: 1.9 },
+  chicken: { dir: "Bird_Chicken_Brown_01", length: 0.45 },
+  cow: { dir: "Cow_Brown_01", length: 2.4 },
+};
+
+await MeshoptEncoder.ready;
+const io = new NodeIO()
+  .registerExtensions([
+    EXTMeshoptCompression,
+    KHRMeshQuantization,
+    EXTTextureWebP,
+  ])
+  .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+
+function convert(fbx) {
+  const scratch = mkdtempSync(join(tmpdir(), "lesson-fbx-"));
+  const outBase = join(scratch, "out");
+  execFileSync(fbx2gltf, ["--binary", "--input", fbx, "--output", outBase], {
+    stdio: "ignore",
+  });
+  return { file: `${outBase}.glb`, scratch };
+}
+
+/** The textures beside a model, by material: `<prefix>_<part>_color.tga`. */
+function attachTextures(doc, dir, size) {
+  const files = readdirSync(dir).filter((f) => f.endsWith(".tga"));
+  for (const material of doc.getRoot().listMaterials()) {
+    const name = material.getName().toLowerCase();
+    const colour = files.find((f) => f.toLowerCase() === `${name}_color.tga`);
+    if (colour) {
+      const opacity = name.includes("opacity");
+      const tex = doc
+        .createTexture(`${name}-colour`)
+        .setImage(
+          webpOf(join(dir, colour), opacity ? size / 2 : size, 80, opacity),
+        )
+        .setMimeType("image/webp");
+      material.setBaseColorTexture(tex).setBaseColorFactor([1, 1, 1, 1]);
+      if (opacity) material.setAlphaMode("MASK").setAlphaCutoff(0.5);
+    }
+    const normal = files.find((f) => f.toLowerCase() === `${name}_normal.tga`);
+    if (normal) {
+      const tex = doc
+        .createTexture(`${name}-normal`)
+        .setImage(webpOf(join(dir, normal), size / 2, 85))
+        .setMimeType("image/webp");
+      material.setNormalTexture(tex);
+    }
+    material.setRoughnessFactor(0.85).setMetallicFactor(0);
+  }
+}
+
+/** Copies one clip into `doc`, bone by bone (Rocketbox's rigs share names). */
+async function addClip(doc, fbx, name) {
+  const { file, scratch } = convert(fbx);
+  try {
+    const clipDoc = await io.read(file);
+    const nodes = new Map(
+      doc
+        .getRoot()
+        .listNodes()
+        .map((n) => [n.getName(), n]),
+    );
+    const [from] = clipDoc.getRoot().listAnimations();
+    if (!from) throw new Error(`${fbx}: no clip`);
+    const clip = doc.createAnimation(name);
+    const buffer = doc.getRoot().listBuffers()[0];
+    const copy = (acc) =>
+      doc
+        .createAccessor()
+        .setType(acc.getType())
+        .setArray(acc.getArray().slice())
+        .setBuffer(buffer);
+    for (const channel of from.listChannels()) {
+      const target = nodes.get(channel.getTargetNode()?.getName());
+      if (!target) continue;
+      const path = channel.getTargetPath();
+      const sampler = channel.getSampler();
+      const output = copy(sampler.getOutput());
+      // The root walks forward in the file: the scene moves it instead,
+      // so only its bob up and down is kept.
+      if (target.getName() === "Bip01" && path === "translation") {
+        const a = output.getArray();
+        const x0 = a[0];
+        const z0 = a[2];
+        for (let i = 0; i < a.length; i += 3) {
+          a[i] = x0;
+          a[i + 2] = z0;
+        }
+      }
+      const s = doc
+        .createAnimationSampler()
+        .setInput(copy(sampler.getInput()))
+        .setOutput(output)
+        .setInterpolation(sampler.getInterpolation());
+      clip
+        .addSampler(s)
+        .addChannel(
+          doc
+            .createAnimationChannel()
+            .setTargetNode(target)
+            .setTargetPath(path)
+            .setSampler(s),
+        );
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+async function pack(doc) {
+  for (const a of doc.getRoot().listAnimations()) {
+    if (!a.getName() || a.getName().startsWith("Take")) a.dispose();
+  }
+  await doc.transform(
+    prune(),
+    resample(),
+    weld(),
+    quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeWeight: 8 }),
+    prune(),
+    meshopt({ encoder: MeshoptEncoder, level: "high" }),
+  );
+  return Buffer.from(await io.writeBinary(doc));
+}
+
+const people = {};
+const animals = {};
+if (existsSync(rocketbox)) {
+  for (const [name, p] of Object.entries(PEOPLE)) {
+    const dir = join(rocketbox, "avatars", p.avatar);
+    const { file, scratch } = convert(join(dir, `${p.avatar}.fbx`));
+    try {
+      const doc = await io.read(file);
+      attachTextures(doc, dir, 1024);
+      for (const [clip, base] of Object.entries(CLIPS[p.clips])) {
+        await addClip(doc, join(rocketbox, "clips", `${base}.fbx`), clip);
+      }
+      const glb = await pack(doc);
+      bytes += glb.length;
+      people[name] = {
+        src: write(`person-${name}`, "glb", glb),
+        height: p.height,
+        clips: Object.keys(CLIPS[p.clips]),
+        credit: `Microsoft Rocketbox, ${p.avatar} (MIT)`,
+      };
+      console.log(`person ${name}: ${(glb.length / 1024).toFixed(0)} KB`);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }
+  for (const [name, a] of Object.entries(ANIMALS)) {
+    const dir = join(rocketbox, "animals", a.dir);
+    const fbx = readdirSync(dir).find((f) => f.endsWith(".fbx"));
+    const { file, scratch } = convert(join(dir, fbx));
+    try {
+      const doc = await io.read(file);
+      attachTextures(doc, dir, 512);
+      const glb = await pack(doc);
+      bytes += glb.length;
+      animals[name] = {
+        src: write(`animal-${name}`, "glb", glb),
+        length: a.length,
+        credit: `Microsoft Rocketbox, ${basename(a.dir)} (MIT)`,
+      };
+      console.log(`animal ${name}: ${(glb.length / 1024).toFixed(0)} KB`);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }
+}
+
+// ---- props: Poly Haven models (CC0) ------------------------------------------
+
+/** A glTF from Poly Haven: its folder, how tall it stands (m). */
+const PROPS = {
+  "street-lamp": {
+    dir: "street_lamp_02",
+    height: 7,
+    credit: "Poly Haven, street_lamp_02 (CC0)",
+  },
+  shrub: { dir: "shrub_03", height: 1.3, credit: "Poly Haven, shrub_03 (CC0)" },
+  football: {
+    dir: "football",
+    height: 0.22,
+    credit: "Poly Haven, football (CC0)",
+  },
+};
+
+const props = {};
+const ph = join(src, "world/polyhaven/models");
+if (existsSync(ph)) {
+  for (const [name, p] of Object.entries(PROPS)) {
+    const dir = join(ph, p.dir);
+    const gltf = readdirSync(dir).find((f) => f.endsWith(".gltf"));
+    const doc = await io.read(join(dir, gltf));
+    for (const texture of doc.getRoot().listTextures()) {
+      const uri = texture.getURI();
+      const file = uri && existsSync(join(dir, uri)) ? join(dir, uri) : null;
+      if (!file) continue;
+      const normal = /nor/i.test(uri);
+      texture
+        .setImage(webpOf(file, normal ? 256 : 512, normal ? 85 : 80))
+        .setMimeType("image/webp")
+        .setURI("");
+    }
+    const glb = await pack(doc);
+    bytes += glb.length;
+    props[name] = {
+      src: write(`prop-${name}`, "glb", glb),
+      height: p.height,
+      credit: p.credit,
+    };
+    console.log(`prop ${name}: ${(glb.length / 1024).toFixed(0)} KB`);
+  }
+}
+
+// ---- skies: Poly Haven HDRIs (CC0) --------------------------------------------
+
+const SKIES = {
+  day: "rural_asphalt_road",
+  dusk: "sunset_jhbcentral",
+  night: "preller_drive",
+};
+const skies = {};
+const hdri = join(src, "world/polyhaven/hdri");
+if (existsSync(hdri)) {
+  for (const [light, id] of Object.entries(SKIES)) {
+    const buf = readFileSync(join(hdri, `${id}_1k.hdr`));
+    bytes += buf.length;
+    skies[light] = {
+      src: write(`sky-${light}`, "hdr", buf),
+      credit: `Poly Haven, ${id} (CC0)`,
+    };
+  }
+}
+
 writeFileSync(
   gen,
   `/**
@@ -129,6 +465,14 @@ writeFileSync(
 export const TEXTURES = ${JSON.stringify(textures, null, 2)} as const;
 
 export type TextureName = keyof typeof TEXTURES;
+
+export const PEOPLE_FILES = ${JSON.stringify(people, null, 2)} as const;
+
+export const ANIMAL_FILES = ${JSON.stringify(animals, null, 2)} as const;
+
+export const PROP_FILES = ${JSON.stringify(props, null, 2)} as const;
+
+export const SKY_FILES = ${JSON.stringify(skies, null, 2)} as const;
 `,
 );
 console.log(`Textures: ${(bytes / 1024).toFixed(0)} KB`);

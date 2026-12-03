@@ -10,17 +10,24 @@
  * gradient lit into reflections), one sun with real shadows on a phone
  * that can afford them, and a little haze toward the horizon.
  */
+import { Environment } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import { LoadingPanel } from "~/components/brand/traffic-loader";
+import { Button } from "~/components/ui/button";
 import { type BoardTier, tierFor } from "~/lib/board/quality";
 import { cn } from "~/lib/utils";
 
-/** How long a scene may take to be ready before the still picture shows. */
-const GIVE_UP_MS = 12000;
+import { SKY_FILES } from "./world-assets.gen";
+
+/**
+ * A scene gives up (its still picture shows) when its loading has stood
+ * still this long: a slow line that is still bringing files in waits.
+ */
+const STALLED_MS = 20000;
 
 export type Light = "day" | "dusk" | "night";
 
@@ -137,11 +144,23 @@ export function WorldCanvas({
   React.useEffect(() => {
     if (state === "ready") onReady?.();
   }, [state, onReady]);
+  const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     if (state !== "loading") return;
-    const timer = window.setTimeout(() => setState("failed"), GIVE_UP_MS);
-    return () => window.clearTimeout(timer);
-  }, [state]);
+    // Every file that arrives (three's loading manager) resets the wait.
+    let timer = window.setTimeout(() => setState("failed"), STALLED_MS);
+    const manager = THREE.DefaultLoadingManager;
+    const before = manager.onProgress;
+    manager.onProgress = (...args) => {
+      before?.(...args);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setState("failed"), STALLED_MS);
+    };
+    return () => {
+      window.clearTimeout(timer);
+      manager.onProgress = before;
+    };
+  }, [state, attempt]);
 
   const sky = SKY[light];
   if (state === "failed" || !drawable) {
@@ -151,7 +170,23 @@ export function WorldCanvas({
         role="img"
         aria-label={label}
       >
-        {fallback ?? null}
+        {fallback ??
+          (drawable ? (
+            <div className="absolute inset-0 grid place-items-center gap-3 p-6 text-center">
+              <p className="text-sm text-muted-foreground">
+                The scene did not load.
+              </p>
+              <Button
+                variant="paper"
+                onClick={() => {
+                  setState("loading");
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : null)}
       </div>
     );
   }
@@ -166,6 +201,7 @@ export function WorldCanvas({
     >
       {tier === null ? null : (
         <Canvas
+          key={attempt}
           frameloop={live && state === "ready" ? "always" : "demand"}
           dpr={tier === "high" ? [1, 1.75] : [1, 1.25]}
           shadows={tier === "high" ? "soft" : false}
@@ -189,6 +225,7 @@ export function WorldCanvas({
         >
           <Lights light={light} tier={tier} />
           <React.Suspense fallback={null}>
+            {tier === "high" ? <SkyLight light={light} /> : null}
             {children(tier)}
             <Ready onReady={ready} />
           </React.Suspense>
@@ -238,13 +275,20 @@ function Lights({ light, tier }: { light: Light; tier: BoardTier }) {
   const { gl, scene } = useThree();
   const sky = SKY[light];
   React.useEffect(() => {
+    scene.fog = new THREE.Fog(new THREE.Color(sky.bottom), 70, 240);
+    // A phone that can afford it is lit by a real sky (`SkyLight`); the
+    // rest by a soft studio light worked out in the page.
+    if (tier === "high") {
+      return () => {
+        scene.fog = null;
+      };
+    }
     const pmrem = new THREE.PMREMGenerator(gl);
     const room = new RoomEnvironment();
     const env = pmrem.fromScene(room, 0.04).texture;
     scene.environment = env;
     scene.environmentIntensity =
       light === "night" ? 0.08 : light === "dusk" ? 0.35 : 0.6;
-    scene.fog = new THREE.Fog(new THREE.Color(sky.bottom), 70, 240);
     return () => {
       scene.environment = null;
       scene.fog = null;
@@ -252,7 +296,7 @@ function Lights({ light, tier }: { light: Light; tier: BoardTier }) {
       room.dispose();
       pmrem.dispose();
     };
-  }, [gl, scene, light, sky.bottom]);
+  }, [gl, scene, light, sky.bottom, tier]);
   const sun = React.useMemo(() => {
     const d = new THREE.DirectionalLight(
       light === "dusk" ? "#ffc58f" : light === "night" ? "#8fa3ff" : "#fff6e8",
@@ -279,5 +323,17 @@ function Lights({ light, tier }: { light: Light; tier: BoardTier }) {
       <primitive object={sun} />
       <primitive object={sun.target} />
     </>
+  );
+}
+
+/** A real sky's light (Poly Haven's HDRIs, CC0) on everything in the scene. */
+function SkyLight({ light }: { light: Light }) {
+  return (
+    <Environment
+      files={SKY_FILES[light].src}
+      environmentIntensity={
+        light === "night" ? 0.35 : light === "dusk" ? 0.7 : 0.85
+      }
+    />
   );
 }

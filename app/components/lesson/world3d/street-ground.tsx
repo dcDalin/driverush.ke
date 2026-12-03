@@ -232,7 +232,7 @@ export function StreetGround({ layout }: { layout: StreetLayout }) {
           map={grass.map}
           normalMap={grass.normalMap}
           roughness={1}
-          color="#b9c8a0"
+          color="#d6cf9a"
         />
       </Flat>
       {/* Murram verges beside each pavement. */}
