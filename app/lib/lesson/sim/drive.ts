@@ -167,8 +167,12 @@ export type Actor = {
   cruise: number;
   /** Seconds before it sets off (it stands still till then). */
   waitFor?: number;
-  /** From `t` seconds on, it wants this speed instead (m/s): it puts its foot down. */
-  then?: { t: number; cruise: number };
+  /**
+   * From `t` seconds on, it wants this speed instead (m/s): it puts its foot
+   * down, or lifts off. Slowing to it, it brakes as hard as the gap to its
+   * new speed asks, unless `rate` (m/s²) says how gently it eases off.
+   */
+  then?: { t: number; cruise: number; rate?: number };
   stops?: readonly Stop[];
   /** Brakes for what is in front of it. A driver who is not looking does not. */
   looks?: boolean;

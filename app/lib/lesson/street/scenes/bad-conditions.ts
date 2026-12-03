@@ -19,7 +19,7 @@ import {
 /** Wet tar: the tyres' grip (`sim/drive.ts`; dry tar is about 0.8). */
 const WET = 0.5;
 /** Tyres worn smooth, on a wet road. */
-const WORN_WET = 0.3;
+const WORN_WET = 0.25;
 
 export const scenes = {
   /**
@@ -55,11 +55,13 @@ export const scenes = {
         id: "boda",
         kind: "boda",
         look: { boda: true },
+        // Waiting a little back from the mouth, on the outside of your
+        // turn: where a car that runs wide ends up.
         path: [
-          { x: 316, y: -200 },
-          { x: 316, y: 30 },
+          { x: 310, y: -200 },
+          { x: 310, y: 30 },
         ],
-        from: 226,
+        from: 212,
         speed: 0,
         cruise: 0,
         looks: false,
@@ -216,16 +218,18 @@ export const scenes = {
     props: [
       { name: "tree-large", x: 40, y: 10 },
       { name: "shop", x: 180, y: 8, heading: 90 },
-      { name: "man-stand", x: 330, y: 30, heading: 180 },
+      { name: "man-stand", x: 455, y: 30, heading: 180 },
       { name: "tree-round", x: 380, y: 14 },
       { name: "bush", x: 120, y: 156 },
       { name: "lamp", x: 260, y: 138, heading: 270 },
     ],
     actors: [
-      you(-88, 50, {
+      // A dry-day gap: 1.2 s. You brake a reaction time after its brake
+      // lights come on.
+      you(-155, 50, {
         grip: WET,
         looks: false,
-        brakeAt: { t: 1.5, decel: 6.5 },
+        brakeAt: { t: 2.6, decel: 6.5 },
       }),
       {
         id: "matatu",
@@ -233,27 +237,30 @@ export const scenes = {
         look: { vehicle: "matatu" },
         path: [
           { x: -400, y: lane.yours },
-          { x: 230, y: lane.yours },
-          { x: 300, y: 52 },
+          { x: 330, y: lane.yours },
+          { x: 400, y: 52 },
           { x: 1400, y: 52 },
         ],
-        from: alongYours(30),
+        from: alongYours(81),
         speed: kmh(50),
         cruise: kmh(50),
         reaction: 0.3,
-        stops: [{ at: alongYours(330), hold: Infinity, rate: 6.5, after: 1.3 }],
+        stops: [{ at: alongYours(465), hold: Infinity, rate: 6.5, after: 1.3 }],
         looks: false,
         mark: true,
       },
     ],
-    seconds: 5,
+    seconds: 6,
     freeze: 1.4,
     teach: {
       watch: "Watch the matatu and the man at the roadside",
       moments: [
         { at: 0.6, actor: "matatu", text: "A man waves: it will stop here" },
-        { at: 1.8, actor: "you", text: "Braking at once, as on a dry day" },
-        { at: 3.1, actor: "you", text: "Wet tar: same brakes, more road" },
+        { at: 2.7, actor: "you", text: "Braking at once, as on a dry day" },
+        { at: 4.2, actor: "you", text: "Wet tar: same brakes, more road" },
+      ],
+      guides: [
+        { kind: "gap", behind: "you", ahead: "matatu", from: 0, to: 2.6 },
       ],
     },
   },
@@ -375,21 +382,23 @@ export const scenes = {
    */
   "car-worn-tyres": {
     label:
-      "Light rain on a busy road. You follow a matatu at 50 km/h, at your usual gap. Your front tyres are worn smooth. Ahead, a woman at the roadside waves the matatu down.",
+      "Light rain on a busy road. You follow a matatu at 40 km/h, at your usual gap. Your front tyres are worn smooth. Ahead, a woman at the roadside waves the matatu down.",
     layout: { centre: "solid" },
     props: [
       { name: "tree-large", x: 40, y: 10 },
       { name: "tree-palm", x: 170, y: 12 },
-      { name: "woman2-stand", x: 350, y: 30, heading: 180 },
+      { name: "woman2-stand", x: 470, y: 30, heading: 180 },
       { name: "bush", x: 120, y: 156 },
       { name: "tree-small", x: 260, y: 160 },
     ],
     actors: [
-      you(-60, 50, {
+      // Your usual gap, 1.4 s. Dropping back starts at the freeze (the
+      // decision a reaction time before it shows).
+      you(-116, 40, {
         grip: WORN_WET,
         looks: false,
-        then: { t: 1.1, cruise: kmh(30) },
-        brakeAt: { t: 3, decel: 6.5 },
+        then: { t: 0.4, cruise: kmh(15), rate: 2.5 },
+        brakeAt: { t: 2.9, decel: 6.5 },
       }),
       {
         id: "matatu",
@@ -397,34 +406,38 @@ export const scenes = {
         look: { vehicle: "matatu" },
         path: [
           { x: -400, y: lane.yours },
-          { x: 250, y: lane.yours },
-          { x: 320, y: 52 },
+          { x: 340, y: lane.yours },
+          { x: 410, y: 52 },
           { x: 1400, y: 52 },
         ],
-        from: alongYours(30),
-        speed: kmh(50),
-        cruise: kmh(50),
+        from: alongYours(83),
+        speed: kmh(40),
+        cruise: kmh(40),
         grip: WET,
         reaction: 0.3,
-        stops: [{ at: alongYours(360), hold: Infinity, rate: 4.5, after: 2.4 }],
+        stops: [{ at: alongYours(490), hold: Infinity, rate: 4.5, after: 1.9 }],
         looks: false,
         mark: true,
       },
     ],
     seconds: 6,
-    freeze: 1,
+    freeze: 1.15,
     outcomes: {
       back: { change: {} },
-      same: { change: { you: { then: undefined } } },
+      same: {
+        change: { you: { then: undefined, brakeAt: { t: 3.1, decel: 6.5 } } },
+      },
     },
     teach: {
       watch: "Watch the matatu and the woman ahead of it",
       moments: [
-        { at: 1.2, actor: "you", text: "Worn tyres, wet road: little grip" },
-        { at: 2.4, actor: "matatu", text: "Waved down: a stop is coming" },
+        { at: 0.6, actor: "matatu", text: "Waved down: a stop is coming" },
+        { at: 1.6, actor: "you", text: "Worn tyres, wet road: little grip" },
         { at: 3.6, actor: "you", text: "Smooth tyres need far more road" },
       ],
-      guides: [{ kind: "gap", behind: "you", ahead: "matatu", from: 0, to: 5 }],
+      guides: [
+        { kind: "gap", behind: "you", ahead: "matatu", from: 0, to: 3.4 },
+      ],
     },
   },
 
@@ -446,33 +459,36 @@ export const scenes = {
       { name: "bush", x: 380, y: 158 },
     ],
     actors: [
-      you(-60, 40, {
+      // Slowing gently to turn, with no signal showing.
+      you(-110, 40, {
         looks: false,
-        then: { t: 0.3, cruise: kmh(22) },
+        then: { t: 0.3, cruise: kmh(22), rate: 2.5 },
         path: [
           { x: -400, y: lane.yours },
-          { x: 210, y: lane.yours },
-          { x: 286, y: 104 },
-          { x: 300, y: 240 },
+          { x: 250, y: lane.yours },
+          { x: 310, y: 104 },
+          { x: 316, y: 240 },
         ],
       }),
       {
+        // Behind you in your lane at the freeze; it pulls out to pass only
+        // after it.
         id: "boda",
         kind: "boda",
         look: { boda: true },
         path: [
           { x: -400, y: lane.yours },
-          { x: 60, y: lane.yours },
-          { x: 140, y: lane.oncoming },
+          { x: 160, y: lane.yours },
+          { x: 230, y: lane.oncoming },
           { x: 1400, y: lane.oncoming },
         ],
         from: alongYours(-160),
-        speed: kmh(50),
-        cruise: kmh(50),
-        enters: 2,
+        speed: kmh(42),
+        cruise: kmh(42),
+        enters: 1.8,
         looks: false,
         // It sees you cross its path only once you turn, and brakes hard.
-        brakeAt: { t: 5, decel: 7 },
+        brakeAt: { t: 4.8, decel: 7 },
         mark: true,
       },
     ],
@@ -482,8 +498,8 @@ export const scenes = {
       watch: "Watch the boda behind you as you slow",
       moments: [
         { at: 1.6, actor: "you", text: "Slowing, but no signal shows" },
-        { at: 3.0, actor: "boda", text: "He sees only a car slowing" },
-        { at: 4.4, actor: "boda", text: "Your turn crosses his path" },
+        { at: 3.3, actor: "boda", text: "He sees only a car slowing" },
+        { at: 5.0, actor: "boda", text: "Your turn crosses his path" },
       ],
     },
   },

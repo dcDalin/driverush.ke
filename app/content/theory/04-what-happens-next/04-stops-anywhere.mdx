@@ -16,7 +16,7 @@ sources:
 ---
 
 <PredictScene id="hook" scene="matatu-stops-anywhere" predict>
-  You are following a matatu at 50. Ahead, a woman at the roadside waves at it. What happens next?
+  You are following a matatu at 40. Ahead, a woman at the roadside waves at it. What happens next?
   <Option because="It braked hard and stopped right there for her, with no signal.">The matatu brakes hard and stops for her</Option>
   <Option because="It did not drive on. It braked hard and stopped for her, with no signal.">The matatu drives on to the next stage</Option>
   <Option because="She stayed on the verge. The matatu braked hard and stopped for her, with no signal.">The woman steps out into the road</Option>
@@ -46,14 +46,14 @@ sources:
 </Teach>
 
 <WorkedExample id="watch-wave" title="Following a matatu" scene="matatu-stops-anywhere" outcome="brake">
-  <Step at={0.5}>I'm following a matatu at 50. Ahead, a woman at the roadside waves at it. That wave is a fare.</Step>
-  <Step at={1.3}>It will stop for her, hard and with no signal. So I ease off now and cover the brake.</Step>
-  <Step at={2.2}>There it goes: it brakes and pulls in for her. I'm already slowing, so a firm brake is enough.</Step>
-  <Step at={3.8}>I stop well behind it, with room to spare.</Step>
+  <Step at={0.5}>I'm following a matatu at 40. Ahead, a woman at the roadside waves at it. That wave is a fare.</Step>
+  <Step at={1.2}>It will stop for her, hard and with no signal. So I ease off now and cover the brake.</Step>
+  <Step at={3.1}>There it goes: it brakes and pulls in for her. I'm already slowing, so a firm brake is enough.</Step>
+  <Step at={5.2}>I stop well behind it, with room to spare.</Step>
 </WorkedExample>
 
 <PredictScene id="brake" scene="wn-matatu-stage-crowd" skills="psv-behaviour" hint="What does a crowd at a stage mean to a matatu driver, and when will you know?" why="The higher the speed, the less time to stop; keep a safe following distance (handbook, pp. 43, 46). Seen early, a sudden stop ahead is only a firm brake.">
-  You are following a matatu at 50 km/h. Ahead on your side, people wait at a stage. What do you do?
+  You are following a matatu at 40 km/h. Ahead on your side, people wait at a stage. What do you do?
   <Option outcome="brake" correct because="It pulled in hard for the stage, with no signal. You had eased off, and stopped behind it with room to spare.">Ease off now, ready to brake</Option>
   <Option outcome="late" because="It pulled in hard for the stage. You waited for its brake lights, braked too late, and ran into the back of it.">Keep your speed until its brake lights come on</Option>
 </PredictScene>

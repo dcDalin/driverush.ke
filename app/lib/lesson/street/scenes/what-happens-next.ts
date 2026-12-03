@@ -102,8 +102,13 @@ export const scenes = {
       { name: "bush", x: 300, y: 156 },
     ],
     actors: [
+      // Slows right down from the freeze (the decision a reaction time
+      // before it shows), ready to stop short of the matatu's nose, and
+      // waits there for the man; it looks along its way out round the
+      // matatu, not into its back.
       you(-10, 40, {
-        brakeAt: { t: 1.6, decel: 4.5 },
+        stops: [{ at: 659, hold: 0, until: 5.2, rate: 4.5, after: 0.25 }],
+        sees: "path",
         path: [
           { x: -400, y: lane.yours },
           { x: 160, y: lane.yours },
@@ -127,12 +132,12 @@ export const scenes = {
       },
     ],
     seconds: 5.5,
-    freeze: 1.5,
+    freeze: 1,
     outcomes: {
       slow: { change: {} },
       pass: {
         change: {
-          you: { brakeAt: undefined },
+          you: { stops: undefined },
           // He sees the car at the last moment and stops, a step out.
           man: {
             stops: [
@@ -171,7 +176,7 @@ export const scenes = {
    */
   "boda-on-your-left": {
     label:
-      "You are about to turn left into a side road. A boda boda is coming up fast behind you, on your left, between your car and the kerb.",
+      "Slow traffic, standing in a queue. You are about to turn left into a side road. A boda boda is coming up fast behind you, on your left, between the queue and the kerb.",
     layout: { centre: "broken", sideRoad: { x: 300, width: 64, side: "far" } },
     props: [
       { name: "block-a", x: 120, y: 6, heading: 90 },
@@ -191,6 +196,10 @@ export const scenes = {
           { x: 300, y: -200 },
         ],
       }),
+      // The slow queue you are in: standing traffic ahead and behind.
+      parked("queue-ahead", 345, "car-blue", lane.yours + 6),
+      parked("queue-front", 405, "car-white", lane.yours + 6),
+      parked("queue-behind", 172, "car-grey", lane.yours + 6),
       {
         id: "boda",
         kind: "boda",
@@ -240,55 +249,68 @@ export const scenes = {
   },
 
   /**
-   * 4.4: you follow a matatu at 50 km/h. Someone on the verge waves; the
-   * matatu stops for her, hard, with no warning.
+   * 4.4: you follow a matatu at 40 km/h, a second behind. Someone on the
+   * verge waves; the matatu stops for her, hard, with no warning. "brake"
+   * (the story) eases off at once and opens the gap past 2 s before it
+   * stops; "late" keeps the second and brakes at its brake lights.
    */
   "matatu-stops-anywhere": {
     label:
-      "You are following a matatu at 50 km/h. Ahead, a woman at the side of the road waves it down.",
+      "You are following a matatu at 40 km/h, a little close. Ahead, a woman at the side of the road waves it down.",
     layout: { centre: "solid" },
     props: [
       { name: "tree-large", x: 40, y: 10 },
       { name: "tree-palm", x: 170, y: 12 },
-      { name: "woman2-stand", x: 330, y: 30, heading: 180 },
+      { name: "woman2-stand", x: 430, y: 30, heading: 180 },
       { name: "tree-round", x: 380, y: 14 },
       { name: "bush", x: 120, y: 156 },
       { name: "tree-small", x: 260, y: 160 },
     ],
     actors: [
-      you(-60, 50, { looks: false, brakeAt: { t: 1.5, decel: 6.5 } }),
+      // A second behind it. Seeing the wave, you ease off from the freeze
+      // (the decision a reaction time before it shows), and cover the brake.
+      you(-122, 40, {
+        looks: false,
+        then: { t: 0.45, cruise: kmh(25), rate: 2.5 },
+        brakeAt: { t: 3.6, decel: 3.5 },
+      }),
       {
         id: "matatu",
         kind: "matatu",
         look: { vehicle: "matatu" },
         path: [
           { x: -400, y: lane.yours },
-          { x: 230, y: lane.yours },
-          { x: 300, y: 52 },
+          { x: 330, y: lane.yours },
+          { x: 400, y: 52 },
           { x: 1400, y: 52 },
         ],
-        from: alongYours(30),
-        speed: kmh(50),
-        cruise: kmh(50),
+        from: alongYours(21),
+        speed: kmh(40),
+        cruise: kmh(40),
         reaction: 0.3,
-        stops: [{ at: alongYours(330), hold: Infinity, rate: 6.5, after: 1.3 }],
+        stops: [{ at: alongYours(460), hold: Infinity, rate: 6.5, after: 2.6 }],
         looks: false,
         mark: true,
       },
     ],
-    seconds: 5,
-    freeze: 1.4,
+    seconds: 6,
+    freeze: 1.2,
     outcomes: {
       brake: { change: {} },
-      late: { change: { you: { brakeAt: { t: 2.3, decel: 6.5 } } } },
+      late: {
+        change: { you: { then: undefined, brakeAt: { t: 4.1, decel: 6.5 } } },
+      },
     },
-    hazard: { actor: "matatu", from: 0.4, to: 1.9 },
+    hazard: { actor: "matatu", from: 0.4, to: 2.6 },
     teach: {
       watch: "Watch the matatu and the roadside ahead",
       moments: [
         { at: 0.5, actor: "matatu", text: "A wave is a fare: it will stop" },
-        { at: 1.8, actor: "matatu", text: "It brakes hard, with no signal" },
-        { at: 3.1, actor: "you", text: "Watch the fare, not the lights" },
+        { at: 3.1, actor: "matatu", text: "It brakes hard, with no signal" },
+        { at: 4.6, actor: "you", text: "Watch the fare, not the lights" },
+      ],
+      guides: [
+        { kind: "gap", behind: "you", ahead: "matatu", from: 0, to: 3.6 },
       ],
     },
   },
@@ -851,12 +873,13 @@ export const scenes = {
     },
   },
   /**
-   * Road test: at dusk on a rural road, a man walking along the verge on
-   * your side turns and starts across, without looking back.
+   * Road test: at dusk on a rural road, a man walking towards you along
+   * the verge on your side turns and starts across, towards the people
+   * waiting on the other side.
    */
   "wn-dusk-walker": {
     label:
-      "A rural road at dusk, at 50 km/h. A man in dark clothes walks along the verge on your side, with his back to you. Across the road, two people wait by the verge.",
+      "A rural road at dusk, at 50 km/h. A man in dark clothes walks along the verge on your side, towards you. Across the road, two people wait by the verge.",
     layout: { centre: "broken" },
     light: "dusk",
     props: [
@@ -899,8 +922,9 @@ export const scenes = {
   },
 
   /**
-   * Road test: a car coming the other way pulls out from behind a lorry to
-   * overtake it, onto your side of the road.
+   * Road test: a car coming the other way, tucked in close behind a lorry
+   * at its speed, pulls out to overtake it, onto your side of the road.
+   * The story slows and keeps left; it passes a metre off.
    */
   "wn-oncoming-overtaker": {
     label:
@@ -914,14 +938,15 @@ export const scenes = {
       { name: "tree-small", x: 300, y: 160 },
     ],
     actors: [
+      // Slows once it pulls out, and keeps left to make room.
       you(-120, 40, {
         path: [
           { x: -400, y: lane.yours },
-          { x: -20, y: lane.yours },
-          { x: 40, y: 54 },
-          { x: 1400, y: 54 },
+          { x: 50, y: lane.yours },
+          { x: 130, y: 50 },
+          { x: 1400, y: 50 },
         ],
-        brakeAt: { t: 0.7, decel: 5.5 },
+        brakeAt: { t: 1.5, decel: 4 },
       }),
       {
         id: "lorry",
@@ -931,43 +956,47 @@ export const scenes = {
           { x: 1400, y: lane.oncoming },
           { x: -400, y: lane.oncoming },
         ],
-        from: 1400 - 370,
-        speed: kmh(25),
-        cruise: kmh(25),
+        from: 1400 - 360,
+        speed: kmh(30),
+        cruise: kmh(30),
         looks: false,
       },
       {
+        // Tucked in close behind the lorry at its speed (the clue), then out
+        // into your lane to pass it, foot down.
         id: "overtaker",
         kind: "car",
         look: { vehicle: "car-red" },
         path: [
           { x: 1400, y: lane.oncoming },
-          { x: 515, y: lane.oncoming },
-          { x: 460, y: 82 },
-          { x: 130, y: 82 },
-          { x: 75, y: lane.oncoming },
-          { x: -400, y: lane.oncoming },
+          { x: 330, y: lane.oncoming },
+          { x: 250, y: 80 },
+          { x: -220, y: 80 },
+          { x: -300, y: lane.oncoming },
+          { x: -700, y: lane.oncoming },
         ],
-        from: 1400 - 485,
-        speed: kmh(60),
-        cruise: kmh(60),
+        from: 1400 - 463,
+        speed: kmh(30),
+        cruise: kmh(30),
+        then: { t: 0.8, cruise: kmh(60) },
+        reaction: 0.2,
         looks: false,
         mark: true,
       },
     ],
     seconds: 5,
     freeze: 0.6,
-    hazard: { actor: "overtaker", from: 0.3, to: 1.4 },
+    hazard: { actor: "overtaker", from: 0.6, to: 2 },
     teach: {
       watch: "Watch the lorry and what is behind it",
       moments: [
         {
-          at: 0.2,
+          at: 0.5,
           actor: "overtaker",
-          text: "A car pulls out to pass the lorry",
+          text: "Tucked in close: it may pull out",
         },
-        { at: 1.4, actor: "overtaker", text: "In your lane, coming at you" },
-        { at: 2.7, actor: "you", text: "Slowed and kept left: room for it" },
+        { at: 1.6, actor: "overtaker", text: "Out it comes, into your lane" },
+        { at: 3.2, actor: "you", text: "Slowed and kept left: room for it" },
       ],
     },
   },
@@ -1169,45 +1198,53 @@ export const scenes = {
    */
   "wn-matatu-stage-crowd": {
     label:
-      "You are following a matatu at 50 km/h. Ahead on your side, people are waiting at a matatu stage.",
-    layout: { centre: "solid", stage: { from: 290, to: 390 } },
+      "You are following a matatu at 40 km/h, a little close. Ahead on your side, people are waiting at a matatu stage.",
+    layout: { centre: "solid", stage: { from: 390, to: 490 } },
     props: [
       { name: "tree-large", x: 40, y: 10 },
       { name: "shop", x: 180, y: 8, heading: 90 },
-      { name: "woman-stand", x: 305, y: 30, heading: 180 },
-      { name: "man-stand", x: 330, y: 28, heading: 180 },
-      { name: "woman2-stand", x: 352, y: 30, heading: 180 },
+      { name: "woman-stand", x: 405, y: 30, heading: 180 },
+      { name: "man-stand", x: 430, y: 28, heading: 180 },
+      { name: "woman2-stand", x: 452, y: 30, heading: 180 },
       { name: "bush", x: 120, y: 156 },
       { name: "tree-small", x: 260, y: 160 },
     ],
     actors: [
-      you(-60, 50, { looks: false, brakeAt: { t: 1.5, decel: 6.5 } }),
+      // As in "matatu-stops-anywhere": a second behind, easing off from
+      // the freeze and covering the brake.
+      you(-122, 40, {
+        looks: false,
+        then: { t: 0.45, cruise: kmh(25), rate: 2.5 },
+        brakeAt: { t: 3.6, decel: 3.5 },
+      }),
       {
         id: "matatu",
         kind: "matatu",
         look: { vehicle: "matatu" },
         path: [
           { x: -400, y: lane.yours },
-          { x: 230, y: lane.yours },
-          { x: 300, y: 52 },
+          { x: 330, y: lane.yours },
+          { x: 400, y: 52 },
           { x: 1400, y: 52 },
         ],
-        from: alongYours(30),
-        speed: kmh(50),
-        cruise: kmh(50),
+        from: alongYours(21),
+        speed: kmh(40),
+        cruise: kmh(40),
         reaction: 0.3,
-        stops: [{ at: alongYours(335), hold: Infinity, rate: 6.5, after: 1.3 }],
+        stops: [{ at: alongYours(465), hold: Infinity, rate: 6.5, after: 2.6 }],
         looks: false,
         mark: true,
       },
     ],
-    seconds: 5,
-    freeze: 1.4,
+    seconds: 6,
+    freeze: 1.2,
     outcomes: {
       brake: { change: {} },
-      late: { change: { you: { brakeAt: { t: 2.3, decel: 6.5 } } } },
+      late: {
+        change: { you: { then: undefined, brakeAt: { t: 4.1, decel: 6.5 } } },
+      },
     },
-    hazard: { actor: "matatu", from: 0.4, to: 1.9 },
+    hazard: { actor: "matatu", from: 0.4, to: 2.6 },
     teach: {
       watch: "Watch the matatu and the stage ahead",
       moments: [
@@ -1216,8 +1253,11 @@ export const scenes = {
           actor: "matatu",
           text: "A crowd at the stage: it will stop",
         },
-        { at: 1.8, actor: "matatu", text: "Hard in, with no signal" },
-        { at: 3.1, actor: "you", text: "Seen early, it's only a firm brake" },
+        { at: 3.1, actor: "matatu", text: "Hard in, with no signal" },
+        { at: 4.6, actor: "you", text: "Seen early, it's only a firm brake" },
+      ],
+      guides: [
+        { kind: "gap", behind: "you", ahead: "matatu", from: 0, to: 3.6 },
       ],
     },
   },

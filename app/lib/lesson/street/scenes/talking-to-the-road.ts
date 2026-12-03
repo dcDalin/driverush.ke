@@ -4,7 +4,7 @@
  * wrong moment tells the driver waiting to pull out.
  */
 import { lane, you } from "../helpers";
-import { kmh, type StreetScene } from "../street";
+import { alongYours, kmh, type StreetScene } from "../street";
 
 export const scenes = {
   /**
@@ -57,9 +57,11 @@ export const scenes = {
         change: {
           you: {
             brakeAt: undefined,
-            stops: [{ at: 655, hold: 0.3, rate: 4, after: 0.3 }],
-            then: { t: 4, cruise: kmh(12) },
+            // Eases off gently from the freeze to a turning speed.
+            then: { t: 0.3, cruise: kmh(15), rate: 2.5 },
           },
+          // He sees the signal and the slowing, and drops back.
+          behind: { headway: 1.5, then: { t: 0.3, cruise: kmh(22), rate: 2 } },
         },
       },
     },
@@ -235,9 +237,11 @@ export const scenes = {
         change: {
           you: {
             brakeAt: undefined,
-            stops: [{ at: 655, hold: 0.3, rate: 4, after: 0.3 }],
-            then: { t: 4, cruise: kmh(12) },
+            // Eases off gently from the freeze to a turning speed.
+            then: { t: 0.3, cruise: kmh(15), rate: 2.5 },
           },
+          // He sees the signal and the slowing, and drops back.
+          behind: { headway: 1.5, then: { t: 0.3, cruise: kmh(22), rate: 2 } },
         },
       },
     },
@@ -290,18 +294,28 @@ export const scenes = {
           { x: -400, y: lane.yours },
           { x: 1400, y: lane.yours },
         ],
-        from: 400 - 70,
+        from: 400 - 120,
         speed: kmh(40),
         cruise: kmh(40),
         reaction: 0.75,
         mark: true,
       },
     ],
-    seconds: 5,
+    seconds: 6.5,
     freeze: 0.9,
     outcomes: {
-      go: { change: { you: { then: { t: 1, cruise: kmh(20) } } } },
-      wait: { change: { you: { then: { t: 3.6, cruise: kmh(20) } } } },
+      // You pull out at the freeze (the decision a reaction time before it
+      // shows), sure it is turning, into its path: it sees you come out,
+      // stops hard just short of your back bumper, then follows you.
+      go: {
+        change: {
+          you: { then: { t: 0.15, cruise: kmh(20) }, looks: false },
+          signaller: {
+            stops: [{ at: alongYours(238), hold: 0.6, rate: 7, after: 1.5 }],
+          },
+        },
+      },
+      wait: { change: { you: { then: { t: 4, cruise: kmh(20) } } } },
     },
     signals: [{ actor: "signaller", side: "left", from: 0, to: 5 }],
     teach: {

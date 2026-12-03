@@ -514,6 +514,10 @@ function drive(
   const a = kind.accel;
   const b = kind.brake;
   let want = v0 <= 0.01 ? -b * 2 : a * (1 - Math.pow(Math.max(0, v) / v0, 4));
+  // Easing off to a lower speed at a stated rate, not stamping on it.
+  const easing =
+    d.spec.then && t >= d.spec.then.t ? d.spec.then.rate : undefined;
+  if (easing !== undefined && v0 > 0.01) want = Math.max(want, -easing);
   const gapTo = (gap: number, closing: number, s0: number) => {
     const sStar =
       s0 +

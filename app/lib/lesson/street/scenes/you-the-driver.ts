@@ -10,7 +10,7 @@ export const scenes = {
    * 9.1: a long straight road out of town. You are tired and your eyes
    * close for a moment (a micro-sleep): the car drifts over the centre
    * line as a lorry comes the other way. You jolt awake as it passes,
-   * a hand's width away, and pull back into your lane.
+   * less than half a metre away, and pull back into your lane.
    */
   "you-drift-off": {
     label:
