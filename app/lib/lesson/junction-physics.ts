@@ -81,6 +81,8 @@ export type JunctionRun = {
   crashes: readonly { t: number; a: string; b: string }[];
   /** The hardest each road user braked (for the tests). */
   hardest: Readonly<Record<string, { brake: number; t: number }>>;
+  /** Each one's 3D pose, sample for sample (`SimResult.poses`). */
+  poses?: Readonly<Record<string, readonly number[]>>;
 };
 
 function you(play: JunctionPlay): Actor {
@@ -188,6 +190,7 @@ export function junctionRun(
     },
     crashes: sim.crashes,
     hardest: sim.hardest,
+    poses: sim.poses,
     flag: crash
       ? { text: "Crash", at: crash.t }
       : scare !== null

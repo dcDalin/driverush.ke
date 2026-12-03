@@ -1,5 +1,5 @@
 /**
- * A side road joining a two-way main road, from above (lesson 1.1), a custom
+ * A side road joining a two-way main road, in 3D (lesson 1.1), a custom
  * block. Kenya drives on the left, so your car comes up the left half of the
  * side road and the near lane's traffic comes from your right.
  *
@@ -12,7 +12,7 @@
 import * as React from "react";
 
 import { closestPass, judgeGo } from "~/lib/lesson/junction-gap";
-import { joinedAt, junctionRun } from "~/lib/lesson/junction-physics";
+import { joinedAt } from "~/lib/lesson/junction-physics";
 import { pickScore, trueFalseScore } from "~/lib/lesson/score";
 
 import { Option } from "../kit/choice";
@@ -25,49 +25,16 @@ import {
 } from "../kit/parts";
 import { cue, useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { picturesOf } from "./iso-stage";
+import { JunctionStage } from "../world3d/junction-world";
 import {
   type JunctionOutcome as Outcome,
   JunctionRoad as Road,
   type JunctionSign as Sign,
-  YAW,
 } from "./junction-road";
 import { REVEAL_AFTER } from "./scene-choice";
-import { headingsOf } from "./use-tracks";
 
-/** Everything the scene draws, to fetch before it shows. */
-export const PICTURES = picturesOf(YAW, {
-  // Every way the physics turns them, in every choice.
-  you: runHeadings("you"),
-  matatu: runHeadings("matatu"),
-  "car-blue": [0],
-  "car-silver": [180],
-  "tree-large": undefined,
-  "tree-small": undefined,
-  "tree-oak": undefined,
-  "tree-round": undefined,
-  bush: undefined,
-  "house-a": undefined,
-  "house-b": undefined,
-  shop: undefined,
-  lamp: [90, 180],
-});
-
-function runHeadings(id: "you" | "matatu"): number[] {
-  const plays = [
-    "roll",
-    "stop",
-    "slow",
-    "join",
-    "wait",
-    "still",
-    "lurch",
-  ] as const;
-  return plays.flatMap((play) => {
-    const track = junctionRun(play, { boda: true, traffic: true }).tracks[id];
-    return track ? headingsOf(track) : [];
-  });
-}
+/** The lazy loader waits on nothing: the scene loads its own models. */
+export const PICTURES: readonly string[] = [];
 
 export function JunctionScene({
   sign,
@@ -161,6 +128,7 @@ function ChooseTask({
         // One run per Check: the verdict landing does not restart it.
         runKey={`${q.phase === "answering" ? "idle" : "play"}-${q.checks}`}
         boda={Boolean(boda) && !block.settled}
+        stage={JunctionStage}
       />
       <Prompt>{prompt}</Prompt>
       <div role="group" className="flex flex-col gap-3">
@@ -209,33 +177,28 @@ function GapTask({
   const [run, setRun] = React.useState(0);
   // After a too-soon Go: when the nearest vehicle goes by (the near miss).
   const [missAt, setMissAt] = React.useState<number | undefined>(undefined);
-  // The traffic only starts once the picture is final: the strip (and so
-  // the clock it is judged on) starts again from 0 then.
+  // When Go was pressed, on the scene's clock: your car's play starts then,
+  // while the traffic goes on.
+  const [pressedAt, setPressedAt] = React.useState<number | undefined>(
+    undefined,
+  );
+  // Go counts only once the picture is up: the scene's clock (and so the
+  // traffic it is judged on) stands until then.
   const [settled, setSettled] = React.useState(false);
-  const strip = React.useRef<SVGGElement>(null);
-  const started = React.useRef(0);
+  const clock = React.useRef<() => number>(() => 0);
   const joining = React.useRef(0);
   React.useEffect(() => () => window.clearTimeout(joining.current), []);
   const { active, result, complete, setFooter, save, sound } = block;
 
-  React.useEffect(() => {
-    started.current = performance.now();
-  }, [run]);
-
-  // The press is judged on the moment the strip is drawn at: its own CSS
-  // animation's time, so the picture and the verdict cannot disagree.
-  const stripSeconds = () => {
-    const animation = strip.current?.getAnimations?.()[0];
-    const ms = Number(animation?.currentTime ?? NaN);
-    return Number.isFinite(ms)
-      ? ms / 1000
-      : (performance.now() - started.current) / 1000;
-  };
+  // The press is judged on the moment the traffic is drawn at: the
+  // scene's own clock, so the picture and the verdict cannot disagree.
+  const stripSeconds = () => clock.current();
 
   const go = React.useCallback(() => {
     if (!settled) return;
     const now = stripSeconds();
     const judged = judgeGo(now);
+    setPressedAt(now);
     if (judged.good) {
       // The car pulls out and turns in; the verdict lands once it is in
       // its lane, so the learner sees the gap was good.
@@ -293,7 +256,7 @@ function GapTask({
       setS(next);
       save(next);
     }
-    // `stripSeconds` reads the strip's own animation when pressed.
+    // `stripSeconds` reads the scene's clock when pressed.
   }, [
     s,
     sound,
@@ -331,6 +294,7 @@ function GapTask({
           label: "Try again",
           onClick: () => {
             setS({ ...s, phase: "waiting" });
+            setPressedAt(undefined);
             setRun((r) => r + 1);
           },
         },
@@ -377,13 +341,16 @@ function GapTask({
         // Joining and then done is one drive: the verdict must not restart it.
         runKey={`gap-${run}-${s.phase === "joining" ? "done" : s.phase}`}
         convoy={{
-          paused: !settled,
-          run: settled ? run + 1000 : run,
-          ref: strip,
+          run,
+          pressedAt,
           missAt,
+          onClock: (now) => {
+            clock.current = now;
+          },
         }}
         onSettled={setSettled}
         boda={false}
+        stage={JunctionStage}
       />
       <Prompt>{prompt}</Prompt>
     </div>

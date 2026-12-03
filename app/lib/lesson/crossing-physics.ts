@@ -144,6 +144,8 @@ export type CrossingRun = {
   seconds: number;
   tracks: { you: Track; walker: Track };
   flag: { text: string; at: number } | null;
+  /** Each one's 3D pose, sample for sample (`SimResult.poses`). */
+  poses?: Readonly<Record<string, readonly number[]>>;
 };
 
 const runs = new Map<CrossingOutcome | "waiting", CrossingRun>();
@@ -186,6 +188,7 @@ export function crossingRun(outcome: CrossingOutcome | null): CrossingRun {
   const run: CrossingRun = {
     seconds,
     tracks: { you: youTrack, walker: sim.tracks.child! },
+    poses: sim.poses && { you: sim.poses.you!, walker: sim.poses.child! },
     flag: crash
       ? { text: "Crash", at: crash.t }
       : outcome === "on"
