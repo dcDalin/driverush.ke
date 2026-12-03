@@ -150,6 +150,26 @@
     "description": "DriveRush could not approve your bank."
   },
   {
+    "key": "deal_changed",
+    "audience": "school",
+    "category": "Money",
+    "default_in_app": true,
+    "default_email": false,
+    "roles": ["owner"],
+    "label": "Your deal with DriveRush",
+    "description": "DriveRush set what it keeps of each pass."
+  },
+  {
+    "key": "deal_ending",
+    "audience": "school",
+    "category": "Money",
+    "default_in_app": true,
+    "default_email": true,
+    "roles": ["owner"],
+    "label": "Your deal ends soon",
+    "description": "A month before your deal with DriveRush ends."
+  },
+  {
     "key": "price_changed",
     "audience": "school",
     "category": "Money",
@@ -238,6 +258,16 @@
     "roles": [],
     "label": "A bank to check",
     "description": "A school sent its bank."
+  },
+  {
+    "key": "deal_ending_staff",
+    "audience": "staff",
+    "category": "Console",
+    "default_in_app": true,
+    "default_email": true,
+    "roles": [],
+    "label": "A school's deal ends soon",
+    "description": "A month before a school's deal ends."
   },
   {
     "key": "school_handed_over",

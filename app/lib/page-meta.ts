@@ -57,6 +57,7 @@ const ROUTES: Record<string, Entry> = {
     path: "/model-town-board",
   },
   "routes/board-play": { group: "Board game", path: "/model-town-board/play" },
+  "routes/learn": { group: "Course map", path: "/learn" },
   "routes/theory": { group: "Theory course", path: "/theory" },
   "theory-review": { group: "Theory review", path: "/theory/review" },
   "theory-mistakes": { group: "Theory review", path: "/theory/mistakes" },
@@ -245,6 +246,11 @@ const ROUTES: Record<string, Entry> = {
     group: "Console",
     template: "/console/schools/:schoolId/payments/code",
     path: "/console/schools/:schoolId/payments/code",
+  },
+  "routes/console/school-deal": {
+    group: "Console",
+    template: "/console/schools/:schoolId/payments/deal",
+    path: "/console/schools/:schoolId/payments/deal",
   },
   "routes/console/school-bank": {
     group: "Console",
@@ -437,6 +443,11 @@ const ROUTES: Record<string, Entry> = {
     group: "School dashboard",
     template: "/school/:schoolId/passes",
     path: "/school/:schoolId/passes",
+  },
+  "routes/school/agreement": {
+    group: "School dashboard",
+    template: "/school/:schoolId/agreement",
+    path: "/school/:schoolId/agreement",
   },
   "routes/school/team": {
     group: "School dashboard",

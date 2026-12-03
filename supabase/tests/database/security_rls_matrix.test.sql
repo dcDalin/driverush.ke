@@ -11,7 +11,7 @@
 -- ===================================================
 begin;
 
-select plan(48);
+select plan(53);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -138,6 +138,18 @@ select is(tests.value_as(pg_temp.w('owner_b'), 'select count(*) from public.scho
   'school_payment_settings: another school''s owner does not');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$update public.school_payment_settings set price_kes = 999 where school_id = %L$$, pg_temp.w('school_a'))), '42501',
   'school_payment_settings: not even the owner writes it directly');
+insert into public.school_deals (school_id, driverush_share_kes, starts_on, ends_on)
+values (pg_temp.w('school_a')::uuid, 300, current_date, current_date + 180);
+select is(tests.value_as(pg_temp.w('owner_a'), 'select count(*) from public.school_deals'), '1',
+  'school_deals: the owner reads their school''s');
+select is(tests.value_as(pg_temp.w('admin_a1'), 'select count(*) from public.school_deals'), '1',
+  'school_deals: an admin reads it too (the Agreement page)');
+select is(tests.value_as(pg_temp.w('owner_b'), 'select count(*) from public.school_deals'), '0',
+  'school_deals: another school''s owner does not');
+select is(tests.value_as(pg_temp.w('learner_a1'), 'select count(*) from public.school_deals'), '0',
+  'school_deals: a learner does not');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format($$update public.school_deals set driverush_share_kes = 50 where school_id = %L$$, pg_temp.w('school_a'))), '42501',
+  'school_deals: no client writes it');
 
 select * from finish();
 rollback;

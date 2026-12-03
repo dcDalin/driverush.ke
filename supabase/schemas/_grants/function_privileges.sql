@@ -147,6 +147,8 @@ grant execute on function public.school_pass_info(uuid) to authenticated;
 grant execute on function private.school_pass_info(uuid) to authenticated;
 grant execute on function public.school_set_pass_price(uuid, integer) to authenticated;
 grant execute on function private.school_set_pass_price(uuid, integer) to authenticated;
+grant execute on function public.school_acknowledge_deal(uuid) to authenticated;
+grant execute on function private.school_acknowledge_deal(uuid) to authenticated;
 grant execute on function public.school_earnings(uuid, uuid) to authenticated;
 grant execute on function public.school_resend_student_invite(uuid) to authenticated;
 grant execute on function private.school_resend_student_invite(uuid) to authenticated;
@@ -182,8 +184,8 @@ grant execute on function public.school_activity(uuid, uuid, text, uuid, integer
 grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
 
 -- ── 6. DriveRush console (each checks is_staff or is_su) ────────────────
-grant execute on function public.admin_create_school(text, text, text) to authenticated;
-grant execute on function private.admin_create_school(text, text, text) to authenticated;
+grant execute on function public.admin_create_school(text, text, text, integer, integer) to authenticated;
+grant execute on function private.admin_create_school(text, text, text, integer, integer) to authenticated;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function public.admin_hand_over_school(uuid, text, boolean) to authenticated;
@@ -206,6 +208,10 @@ grant execute on function public.admin_set_school_payments(uuid, text, text, tex
 grant execute on function private.admin_set_school_payments(uuid, text, text, text, text, boolean) to authenticated;
 grant execute on function public.admin_review_bank(uuid, boolean, text) to authenticated;
 grant execute on function private.admin_review_bank(uuid, boolean, text) to authenticated;
+grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
+grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
+grant execute on function public.admin_mark_deal_notified(uuid) to authenticated;
+grant execute on function private.admin_mark_deal_notified(uuid) to authenticated;
 grant execute on function public.admin_list_bank_requests() to authenticated;
 grant execute on function private.admin_list_bank_requests() to authenticated;
 grant execute on function public.admin_list_payments(text, text, integer, integer, uuid) to authenticated;

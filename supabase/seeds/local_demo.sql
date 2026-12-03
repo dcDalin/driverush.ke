@@ -22,6 +22,8 @@
 -- signing up joins nothing, so each owner and admin accepts their invite.
 -- Heltz (code HELTZ, KES 700) and Top Gear (TOPGEAR, KES 600) take passes;
 -- their subaccount codes are made up (Paystack test mode needs real ones).
+-- DriveRush keeps KES 300 of each Heltz pass and KES 250 of each Top Gear
+-- one (their deals).
 
 create function pg_temp.seed_user(p_email text, p_name text)
 returns uuid
@@ -133,6 +135,17 @@ begin
     (v_heltz, 'HELTZ', 700, 'ACCT_local_heltz', 'Equity ••4321'),
     (v_topgear, 'TOPGEAR', 600, 'ACCT_local_topgear', 'KCB ••1188');
 
+  -- Each school's deal with DriveRush (owner, 2026-12-03): what DriveRush
+  -- keeps of each pass, for six months. Heltz keeps the usual KES 300 (its
+  -- owner has read it); Top Gear agreed KES 250 and has not read it yet.
+  insert into public.school_deals (school_id, driverush_share_kes, starts_on, ends_on, note,
+                                   notified_at, acknowledged_at, acknowledged_by)
+  values
+    (v_heltz, 300, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
+     null, now(), now(), (select id from auth.users where email = 'owner@heltz.test')),
+    (v_topgear, 250, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
+     'Launch partner rate.', now(), null, null);
+
   -- Rows are stored as the app saves them: { json: <the store's saved value> },
   -- on the learner's own track (a school track copies the board when paid).
   insert into public.learner_progress (user_id, track_id, store, data, version)
@@ -163,7 +176,7 @@ begin
   -- the link is made as she pays ("Joined by themselves").
   insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
                                driverush_share_kes, school_share_kes, provider, provider_ref)
-  select u.id, v_topgear, v_thika, p.id, 600, 300, 300, 'paystack', 'dr_local_fatma'
+  select u.id, v_topgear, v_thika, p.id, 600, 250, 350, 'paystack', 'dr_local_fatma'
     from auth.users as u, public.plans as p
    where u.email = 'fatma@learner.test' and p.code = 'school_pass';
   perform private.settle_payment('dr_local_fatma', 600, 10.50, '{"seed": true}'::jsonb);

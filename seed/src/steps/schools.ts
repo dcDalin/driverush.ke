@@ -42,6 +42,8 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
       p_name: spec.name,
       p_slug: spec.slug,
       p_owner_email: spec.owner.email,
+      // Its first deal with DriveRush (owner, 2026-12-03).
+      p_share_kes: spec.deal.shareKes,
     }),
   );
   if (spec.owner.joins === "after")
@@ -126,7 +128,49 @@ async function seedSchool(spec: SchoolSpec): Promise<SeededSchool> {
     }),
   );
 
+  await seedDeal(spec, id);
+
   return { spec, id, branches, actorFor, passCode };
+}
+
+/**
+ * The school's deal after its first (owner, 2026-12-03): one changed by
+ * staff (a second deal, the history), and the owner's "I've read this".
+ */
+async function seedDeal(spec: SchoolSpec, schoolId: string) {
+  const su = await signInAs("su@driverush.test");
+  if (spec.deal.changedTo) {
+    must(
+      `admin_set_school_deal ${spec.slug}`,
+      await su.rpc("admin_set_school_deal", {
+        p_school_id: schoolId,
+        p_share_kes: spec.deal.changedTo.shareKes,
+        p_note: spec.deal.changedTo.note,
+      }),
+    );
+  }
+  if (spec.deal.acknowledged) {
+    const { data: deal } = await su
+      .from("school_deals")
+      .select("id")
+      .eq("school_id", schoolId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (deal) {
+      const owner = await signInAs(spec.owner.email);
+      must(
+        `school_acknowledge_deal ${spec.slug}`,
+        await owner.rpc("school_acknowledge_deal", { p_deal_id: deal.id }),
+      );
+    }
+  }
+  note({
+    email: spec.owner.email,
+    who: "school owner",
+    where: spec.slug,
+    state: `deal: DriveRush keeps KES ${spec.deal.changedTo?.shareKes ?? spec.deal.shareKes}${spec.deal.changedTo ? ` (was ${spec.deal.shareKes})` : ""}${spec.deal.acknowledged ? ", read" : ", not read yet"}`,
+  });
 }
 
 export async function seedSchools() {

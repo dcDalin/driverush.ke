@@ -9,6 +9,10 @@ how much) are left out on purpose: they live in
   2026-11-30): every owner and admin invite waits for the person's yes on
   `/school` or the school switcher (`school_accept_member_invite`), whether or
   not they have an account. Signing up joins nothing.
+- **Agreement:** A school's deal with DriveRush written out: the dashboard's
+  Agreement page (`/school/:schoolId/agreement`), the PDF
+  (`agreement.pdf`) and the DealNotice email say the same words
+  (`deal-words.ts`). [Payments](payments.md#the-deal-owner-2026-12-03).
 - **Active (school):** The status of a school that invites learners and whose
   owner and admins can work. It is public only once it is also ready (see
   _Readiness_). [Reference](reference.md#31-school-status).
@@ -76,6 +80,11 @@ how much) are left out on purpose: they live in
   alone (`school_invite_declines`): to the school the invite stays pending
   until it lapses, and "Email again" sends nothing. A team invite declined is
   different: the school sees it, as "Declined" on the Team page for 30 days.
+- **Deal:** What DriveRush keeps of each pass a learner buys through a school
+  (owner, 2026-12-03): KES 50 to 800, set by staff per school for a term
+  (6 months), never edited (a change is a new deal, `school_deals`). The one
+  in force is the latest that has started; the owner says they read it.
+  [Payments](payments.md#the-deal-owner-2026-12-03).
 - **Default branch:** The branch an admin was assigned. Forms that add or
   move a student start there (`defaultBranchId` in
   `app/lib/school/branches.ts`); it limits nothing.
@@ -158,9 +167,9 @@ how much) are left out on purpose: they live in
 - **Manifest (`board_schools`):** The one list the app reads of every public
   school: profile, open branches, whether it sponsors today, and its live
   livery. Cached by the server and the CDN. [Media](media.md#how-it-reaches-phones-and-stays-cheap).
-- **Min price:** The lowest price a school may set, `private.school_min_price()`:
-  DriveRush's share plus a minimum for the school. There is no ceiling.
-  [Payments](payments.md).
+- **Min price:** The lowest price a school may set, `private.school_min_price(school)`:
+  DriveRush's share (the school's deal) plus a minimum for the school. There
+  is no ceiling. [Payments](payments.md).
 - **Modal route:** A change drawn as a modal over its page, with its own
   address (`/school/:schoolId/team/add`), never a dialog kept in state.
   [Console guide](console.md).

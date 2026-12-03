@@ -57,14 +57,14 @@ create temp table refs (k text primary key, ref text);
 insert into refs values ('public', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_pass'));
 create function pg_temp.r(k text) returns text language sql as $$ select ref from refs where refs.k = r.k $$;
 
-select is((pg_temp.pay(pg_temp.r('public'))).amount_kes, 1000, 'a public pass is KES 1,000');
-select is((pg_temp.pay(pg_temp.r('public'))).driverush_share_kes, 1000, 'all of it to DriveRush');
+select is((pg_temp.pay(pg_temp.r('public'))).amount_kes, 1200, 'a public pass is KES 1,200');
+select is((pg_temp.pay(pg_temp.r('public'))).driverush_share_kes, 1200, 'all of it to DriveRush');
 select is((pg_temp.pay(pg_temp.r('public'))).status, 'pending'::public.payment_status, 'pending until Paystack says so');
 select ok(pg_temp.r('public') ~ '^dr_[0-9a-f]{32}$', 'with our own reference for Paystack');
 
 insert into refs values ('school_b_to_a', pg_temp.checkout(pg_temp.w('learner_b'), 'school_pass', 'PASSA', pg_temp.w('a2')));
 select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).amount_kes, 700, 'a school pass is the school''s price');
-select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).school_share_kes, 400, 'the school keeps the price less DriveRush''s KES 300');
+select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).school_share_kes, 400, 'the school keeps the price less DriveRush''s KES 300 (the default deal)');
 select is((pg_temp.pay(pg_temp.r('school_b_to_a'))).branch_id::text, pg_temp.w('a2'), 'for the branch the learner chose');
 
 -- A school invites learner_free; the invite's checkout pays that school.
@@ -107,7 +107,7 @@ select is(pg_temp.ent(pg_temp.w('learner_free'), 'tier'), 'paid', 'the learner h
 insert into refs values ('short', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_pass'));
 select is(tests.sqlstate_as('service', format($$select private.settle_payment(%L, 999, 0, '{}')$$, pg_temp.r('short'))),
   'P0001', 'a payment for the wrong amount is refused (amount_mismatch)');
-select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select private.settle_payment(%L, 1000, 0, '{}')$$, pg_temp.r('short'))),
+select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select private.settle_payment(%L, 1200, 0, '{}')$$, pg_temp.r('short'))),
   '42501', 'a learner cannot settle their own payment');
 
 insert into refs values ('ext', pg_temp.checkout(pg_temp.w('learner_free'), 'learner_extension'));

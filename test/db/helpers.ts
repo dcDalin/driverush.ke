@@ -124,13 +124,15 @@ export async function schoolIdBySlug(slug: string) {
 /**
  * The learner pays a school's pass, as the webhook leaves it (owner,
  * 2026-11-30: paying is how a learner joins a school): a payment row, then
- * `settle_payment` with the service role.
+ * `settle_payment` with the service role. DriveRush's share is the school's
+ * deal (owner, 2026-12-03): KES 300 unless a test set another.
  */
 export async function payThroughSchool(
   userId: string,
   schoolId: string,
   branchId: string,
   amountKes = 700,
+  shareKes = 300,
 ) {
   const service = serviceClient();
   const plan = await service
@@ -145,8 +147,8 @@ export async function payThroughSchool(
     branch_id: branchId,
     plan_id: plan.data!.id,
     amount_kes: amountKes,
-    driverush_share_kes: 300,
-    school_share_kes: amountKes - 300,
+    driverush_share_kes: shareKes,
+    school_share_kes: amountKes - shareKes,
     provider: "paystack",
     provider_ref: reference,
   });
@@ -162,7 +164,8 @@ export async function payThroughSchool(
 }
 
 /**
- * The learner pays for a pass of their own (KES 1,000, on their own track),
+ * The learner pays for a pass of their own (the plan's price, KES 1,200, on
+ * their own track),
  * as the webhook leaves it.
  */
 export async function payOwnPass(userId: string) {

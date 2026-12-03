@@ -233,7 +233,7 @@ test("a learner with their own pass is told of it, pays a school too, and switch
   await learner.goto("/guides");
   await signUp(learner, email);
   await learner.goto("/pass");
-  await learner.getByRole("button", { name: "Pay KES 1,000" }).click();
+  await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
   await payOnPaystack(learner);
 
   await addStudent(
@@ -282,7 +282,7 @@ test("su refunds DriveRush's own pass; a school pass has no refund", async ({
   await learner.goto("/guides");
   await signUp(learner, email);
   await learner.goto("/pass");
-  await learner.getByRole("button", { name: "Pay KES 1,000" }).click();
+  await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
   await payOnPaystack(learner);
 
   const su = await as("su@driverush.test");
@@ -302,7 +302,7 @@ test("su refunds DriveRush's own pass; a school pass has no refund", async ({
     learner.getByRole("heading", { name: "Level 17 needs a pass" }),
   ).toBeVisible();
   await su.goto("/console/finance/journal?kind=refund");
-  await expect(su.getByText(/Pass refunded, KES 1000/).first()).toBeVisible();
+  await expect(su.getByText(/Pass refunded, KES 1200/).first()).toBeVisible();
 
   // A payment through a school opens the school, never a refund.
   await say(

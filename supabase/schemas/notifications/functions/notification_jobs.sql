@@ -228,8 +228,9 @@ end;
 $$;
 
 -- What time brings, once a day (06:00 Nairobi): a pass ending in a week and
--- in a day (the learner; the school a week ahead), a student with a running
--- pass quiet for a week, a student who became ready. Only rows in today's
+-- in a day (the learner; the school a week ahead), a school's deal ending
+-- within 30 days (its owner and staff), a student with a running pass quiet
+-- for a week, a student who became ready. Only rows in today's
 -- window are read (indexed ranges, never the whole history), and the
 -- dedupe key makes a second run a no-op. Returns how many were made.
 --
@@ -282,6 +283,33 @@ begin
                where l.school_id = v_row.school_id and l.user_id = v_row.user_id and l.status = 'active') as x
        where x.made is not null;
     end if;
+  end loop;
+
+  -- A school's deal ending within 30 days (owner, 2026-12-03): its owner
+  -- and DriveRush staff, once per deal, while it is the school's latest (a
+  -- newer deal already set says nothing). Only deals ending in the window.
+  for v_row in
+    select d.id, d.school_id, d.ends_on, sc.name as school_name
+      from public.school_deals as d
+      join public.schools as sc on sc.id = d.school_id and sc.status <> 'archived'
+     where d.ends_on > private.nairobi_day(p_now)
+       and d.ends_on <= private.nairobi_day(p_now) + 30
+       and not exists (select 1 from public.school_deals as later
+                        where later.school_id = d.school_id
+                          and later.created_at > d.created_at)
+  loop
+    select count(*)::integer + v_count into v_count
+      from private.notify_school_people(v_row.school_id, null, null, array['owner']::public.school_role[]) as p
+     where private.notify(p.user_id, 'deal_ending', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_on),
+             '/school/' || v_row.school_id::text || '/agreement',
+             'deal-ending:' || v_row.id::text) is not null;
+    select count(*)::integer + v_count into v_count
+      from private.staff_people() as st
+     where private.notify(st.user_id, 'deal_ending_staff', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_on),
+             '/console/schools/' || v_row.school_id::text || '/payments',
+             'deal-ending:' || v_row.id::text) is not null;
   end loop;
 
   -- Quiet for a week, with a running pass: told once, on the day it crosses.

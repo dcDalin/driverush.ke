@@ -44,6 +44,12 @@ const REASONS: Record<string, string> = {
   payments_not_set_up:
     "Add your bank first: your price is saved with your payment details.",
   nothing_to_review: "There is no bank waiting for review.",
+  // A school's deal (billing/functions/school_deals.sql).
+  share_out_of_range: "DriveRush's share is KES 50 to KES 800 a pass.",
+  bad_term: "A deal runs 1 to 24 months.",
+  deal_backdated:
+    "A deal starts today or later (within a year), never in the past.",
+  deal_immutable: "A deal is never changed. Set a new one instead.",
   // Settling (the payment flow, never shown to a learner as such).
   amount_mismatch: "Paystack's amount is not this payment's amount.",
   refunded: "That payment was refunded.",

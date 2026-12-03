@@ -9,6 +9,7 @@
  */
 import { isStaffRole } from "~/database/auth/roles";
 import { bankWaiting, requestSchoolBank } from "~/database/billing/bank.server";
+import { acknowledgeDeal } from "~/database/billing/deals";
 import { setPassPrice } from "~/database/billing/school";
 import { inviteDeclined } from "~/database/learner/declines.server";
 import { reasonFor, type Result } from "~/database/result";
@@ -46,7 +47,11 @@ import {
 } from "~/lib/payments/subaccounts.server";
 import { INVITE_DAYS } from "~/lib/school/invites";
 import { afterResponse } from "~/lib/server/after-response.server";
-import { RequestBankSchema, SetPassPriceSchema } from "~/schemas/billing";
+import {
+  DealActionSchema,
+  RequestBankSchema,
+  SetPassPriceSchema,
+} from "~/schemas/billing";
 import {
   AddAdminSchema,
   AddBranchSchema,
@@ -67,7 +72,11 @@ import {
 /** A 5 MB logo and its form fields. */
 const MAX_BODY_BYTES = LOGO_MAX_BYTES + 512 * 1024;
 
-/** What DriveRush staff may change for a school (never students, price or bank). */
+/**
+ * What DriveRush staff may change for a school: never students, the price,
+ * the bank, or the owner's word that they read their deal
+ * (`acknowledge-deal`; staff set the deal itself in the console).
+ */
 const STAFF_INTENTS = new Set([
   "add-branch",
   "update-branch",
@@ -97,6 +106,7 @@ const DONE = {
   "update-branch-details": "Branch details saved.",
   "upload-logo": "Logo saved.",
   "set-pass-price": "Price saved. New payments use it.",
+  "acknowledge-deal": "Thank you. DriveRush sees that you have read it.",
   "request-bank":
     "Bank sent to DriveRush. We check it with you, then your learners can pay.",
   "resend-student": `Sent again. The invite is open for another ${INVITE_DAYS} days.`,
@@ -485,6 +495,14 @@ export async function schoolAction(
     return reply(
       await schools.moveStudent(supabase, v.linkId, v.branchId),
       DONE[v.intent],
+    );
+  }
+  // The owner says they read their deal (the database checks the owner).
+  const deal = DealActionSchema.safeParse(fields);
+  if (deal.success) {
+    return reply(
+      await acknowledgeDeal(supabase, deal.data.dealId),
+      DONE["acknowledge-deal"],
     );
   }
   const member = MemberActionSchema.safeParse(fields);

@@ -2,7 +2,8 @@
  * `/pass`: buy the full course (owner, 2026-11-25), and how a learner joins a
  * driving school (owner, 2026-11-30: pay to join).
  *
- *   On your own        KES 1,000, 60 days, on their own progress
+ *   On your own        KES 1,200, 60 days, on their own progress (owner,
+ *                      2026-12-03; the price is the plan's)
  *   Through a school   the school's own price (no ceiling), 60 days: the
  *                      school whose invite they opened (`?invite=<link>`,
  *                      from the account menu or the invite email), a school
@@ -46,6 +47,7 @@ import {
   listMyPassOffers,
   listPassPlans,
   passSchoolByCode,
+  shareOf,
 } from "~/database/billing/checkout";
 import { acceptSchoolInvite } from "~/database/learner/school-invites";
 import { listMyTracks } from "~/database/learner/tracks";
@@ -270,6 +272,12 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
       : null;
   // One main action: the first offer on the page carries the rush pill.
   const lead = schoolOffers[0]?.link_id ?? (codeOffer ? "code" : "own");
+  // What DriveRush keeps of the school passes shown: each school's own deal
+  // (owner, 2026-12-03).
+  const shares = new Set(
+    [...schoolOffers, ...(codeOffer ? [codeOffer] : [])].map(shareOf),
+  );
+  const [onlyShare] = shares;
   return (
     <AccountPage>
       <PageHero
@@ -376,9 +384,11 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
         <p className="m-0 mt-2 text-center text-[13.5px] leading-relaxed text-pretty text-ink-3">
           You pay on Paystack&apos;s page: approve the M-Pesa prompt on your
           phone, or use a card.
-          {d.school?.driverush_share_kes
-            ? ` A school pass costs what your school set; DriveRush keeps ${kes(d.school.driverush_share_kes)} of it.`
-            : ""}
+          {shares.size === 1 && onlyShare
+            ? ` A school pass costs what your school set; DriveRush keeps ${kes(onlyShare)} of it.`
+            : shares.size > 1
+              ? " A school pass costs what your school set; DriveRush keeps a part agreed with each school."
+              : ""}
         </p>
         <Button asChild variant="quiet" className="self-center">
           <Link to={back}>

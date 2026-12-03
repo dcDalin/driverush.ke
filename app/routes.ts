@@ -50,6 +50,9 @@ export default [
 
   // Permanent guides. MDX bodies live in `app/guides/`.
   // Theory lessons (the LMS), behind VITE_THEORY while they are built.
+  // The course map (owner, 2026-12-03): everything a learner can study,
+  // free and with a pass, from the phone's own progress.
+  route("learn", "routes/learn.tsx"),
   route("theory", "routes/theory.tsx"),
   route("theory/review", "routes/theory-session.tsx", {
     id: "theory-review",
@@ -124,6 +127,9 @@ export default [
       route("invites", "routes/school/invites.tsx"),
       // The owner's statement, from the school's book in the ledger.
       route("money", "routes/school/money.tsx"),
+      // The school's deal with DriveRush, and its PDF (owner, 2026-12-03).
+      route("agreement", "routes/school/agreement.tsx"),
+      route("agreement.pdf", "routes/school/agreement-pdf.ts"),
       route("passes", "routes/school/passes.tsx", [
         route("price", "routes/school/pass-price.tsx"),
         route("bank", "routes/school/pass-bank.tsx"),
@@ -221,6 +227,8 @@ export default [
             route("review/:decision", "routes/console/school-bank-review.tsx"),
             route("code", "routes/console/school-code.tsx"),
             route("bank", "routes/console/school-bank.tsx"),
+            // A new deal: what DriveRush keeps of each pass (owner, 2026-12-03).
+            route("deal", "routes/console/school-deal.tsx"),
           ]),
           route("activity", "routes/console/school-activity.tsx"),
           route("theory", "routes/console/school-theory.tsx"),

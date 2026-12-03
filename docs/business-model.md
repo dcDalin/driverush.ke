@@ -16,8 +16,8 @@ drivers, free to start and free of ads. Learners pay for a 60-day pass that
 opens the whole course. They can buy it on their own, or through their
 driving school at a price the school chooses. When a learner pays through a
 school, Paystack splits the money at the moment of payment: DriveRush keeps a
-fixed KES 300 and the rest goes straight to the school's bank. Schools pay
-DriveRush nothing, ever. A school that sells passes gets its learners' board
+flat share set in the school's deal (KES 300 unless agreed otherwise) and the
+rest goes straight to the school's bank. Schools pay DriveRush nothing, ever. A school that sells passes gets its learners' board
 progress on its dashboard and its own cars and logo on their board. A
 learner can hold several passes at once (their own, and one per school),
 each with its own board progress, and chooses which one to play.
@@ -34,27 +34,30 @@ each with its own board progress, and chooses which one to play.
 
 ## 3. What is free and what is paid
 
-| Free for everyone, no account needed                               | Needs a pass (60 days)   |
-| ------------------------------------------------------------------ | ------------------------ |
-| Model Town Board levels 1 to 16 (up to the first graded drive)     | Levels 17 to 59          |
-| One try at the mock test                                           | Every further mock test  |
-| Free drive, today's drive, task links, the mixed round, learn mode | (nothing else is locked) |
-| Both road-sign trainers, the 83 signs, every guide                 |                          |
+| Free for everyone, no account needed                                        | Needs a pass (60 days)           |
+| --------------------------------------------------------------------------- | -------------------------------- |
+| Model Town Board units 1 and 2, and the first level of every other          | The other 43 levels              |
+| One try at the mock test                                                    | Every further mock test          |
+| Free drive, today's drive, learn mode                                       | A task link to a locked level    |
+| Theory chapters 1 to 3, and the first lesson of every chapter               | The other lessons and road tests |
+| The road-sign trainers, 3 rounds a day each; the 83 sign pages, every guide | Unlimited trainer rounds         |
 
-The lock is `app/lib/board/paywall.ts`. It only applies when the build has
-`VITE_PASSES=on`, the owner's launch switch. Until then nothing is locked and
-no pass is for sale (owner, 2026-11-25).
+The locks are `app/lib/board/paywall.ts` (`levelFree`),
+`app/lib/lesson/theory-paywall.ts` and `app/lib/signs/limits.ts` (owner,
+2026-12-03). They apply wherever the build has accounts: there is no launch
+switch, seeds and real sign-ins stand in for the real world. The compare
+card (`app/components/pass/compare.tsx`) says the same in the app.
 
 A guest's progress lasts one visit; an account keeps it on every phone
 (owner decision; `app/lib/progress/guest-visit.ts`).
 
 ## 4. The three passes
 
-| Pass         | Price                                | Days                           | Money goes to                                 | Who can buy                                           |
-| ------------ | ------------------------------------ | ------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
-| Own pass     | KES 1,000                            | 60                             | All DriveRush                                 | Any signed-in learner with a confirmed email          |
-| School pass  | The school's price, at least KES 350 | 60                             | KES 300 DriveRush, the rest the school's bank | A learner the school invited, or anyone with its code |
-| 30 more days | KES 300                              | 30, added after their own pass | All DriveRush                                 | A learner whose own pass has ever run                 |
+| Pass         | Price                                                  | Days                           | Money goes to                                                                          | Who can buy                                           |
+| ------------ | ------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Own pass     | KES 1,200                                              | 60                             | All DriveRush                                                                          | Any signed-in learner with a confirmed email          |
+| School pass  | The school's price, at least its deal's share + KES 50 | 60                             | The deal's share to DriveRush (KES 50 to 800, usually 300), the rest the school's bank | A learner the school invited, or anyone with its code |
+| 30 more days | KES 300                                                | 30, added after their own pass | All DriveRush                                                                          | A learner whose own pass has ever run                 |
 
 - Every pass is one payment, never a subscription that renews by itself
   (owner, 2026-11-25).
@@ -65,29 +68,44 @@ A guest's progress lasts one visit; an account keeps it on every phone
   2026-11-30). A school pass is renewed at the school's own price, so a
   school never loses a sale to a cheaper extension.
 - Prices live in one migration, `supabase/migrations/20261124080100_reference_plans.sql`:
-  KES 1,000 and 60 days for the own pass; KES 300 DriveRush share and KES 50
-  minimum school share for the school pass; KES 300 and 30 days for the
-  extension.
+  KES 1,200 and 60 days for the own pass (owner, 2026-12-03; it was 1,000);
+  for the school pass, the KES 300 a new school's deal starts at
+  (`default_share_kes`), a deal's 6-month term (`deal_months`) and the KES 50
+  minimum school share; KES 300 and 30 days for the extension. What
+  DriveRush keeps of each school's pass is that school's deal (section 5).
 
-## 5. A school's price and the split
+## 5. A school's deal, its price and the split
+
+**The deal** (owner, 2026-12-03). What DriveRush keeps of each pass a learner
+buys through a school is a deal DriveRush staff set when they create the
+school's account: from KES 50 to KES 800 a pass, KES 300 unless agreed
+otherwise, for a term (6 months by default), and subject to change. The
+school is told by email, with the agreement attached as a PDF, and the deal
+lives on its dashboard (Agreement), where the owner says they have read it.
+Every change is a new deal, told the same way. A deal past its end carries
+on until a new one is set; the owner and staff hear 30 days before it ends.
+How it works: [payments](schools/payments.md#the-deal-owner-2026-12-03).
 
 A school sets any whole-shilling price it likes, with no ceiling, as long as
-it is at least **DriveRush's share plus KES 50**: KES 350 today
-(`private.school_min_price()`; owner, 2026-11-26). The KES 50 floor is there
-so the school's part can always cover Paystack's fee.
+it is at least **its deal's share plus KES 50**: KES 350 on the usual deal
+(`private.school_min_price(school)`; owner, 2026-11-26). The KES 50 floor is
+there so the school's part can always cover Paystack's fee. A new deal that
+puts a school's price below its floor stops its sales until the owner sets a
+new price; the owner's dashboard and the console say so.
 
 Each school pass is split by Paystack at the moment of payment
-(`bearer: "subaccount"`, `transaction_charge` = KES 300):
+(`bearer: "subaccount"`, `transaction_charge` = the deal's share S):
 
 ```text
 learner pays the school's price P
-  ├── DriveRush receives      KES 300 exactly (never touched by fees)
-  └── the school receives     P − 300 − Paystack's fee, paid to its bank by Paystack
+  ├── DriveRush receives      KES S exactly (never touched by fees)
+  └── the school receives     P − S − Paystack's fee, paid to its bank by Paystack
 ```
 
 Worked examples. Paystack's fee depends on the channel and is whatever
 Paystack charges on the day; the books record the real fee of each payment.
-KES 10.50 is the fee the local tests and seed use.
+KES 10.50 is the fee the local tests and seed use. On the usual deal
+(S = KES 300):
 
 | School's price | DriveRush keeps | Paystack's fee (example) | School receives |
 | -------------- | --------------- | ------------------------ | --------------- |
@@ -111,14 +129,14 @@ accounts are left out of the list (`app/lib/payments/paystack.server.ts`).
 
 ## 6. How DriveRush earns
 
-| Source                  | Per sale               | Notes                                                                                                                                       |
-| ----------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| School pass             | KES 300                | The school sets and keeps the rest                                                                                                          |
-| Own pass                | KES 1,000 less the fee | Paystack's fee is DriveRush's cost                                                                                                          |
-| 30 more days            | KES 300 less the fee   |                                                                                                                                             |
-| School sponsorship      | Agreed with the school | A period when a school's cars take turns on the board for guests and free learners; its price is agreed outside the app (owner, 2026-11-21) |
-| Ads                     | None                   | DriveRush shows no ads (owner, 2026-11-11)                                                                                                  |
-| Fees charged to schools | None                   | No setup fee, no prepay, no invoices (owner, 2026-11-25)                                                                                    |
+| Source                  | Per sale                                       | Notes                                                                                                                                       |
+| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| School pass             | The school's deal (KES 50 to 800, usually 300) | The school sets its price and keeps the rest                                                                                                |
+| Own pass                | KES 1,200 less the fee                         | Paystack's fee is DriveRush's cost                                                                                                          |
+| 30 more days            | KES 300 less the fee                           |                                                                                                                                             |
+| School sponsorship      | Agreed with the school                         | A period when a school's cars take turns on the board for guests and free learners; its price is agreed outside the app (owner, 2026-11-21) |
+| Ads                     | None                                           | DriveRush shows no ads (owner, 2026-11-11)                                                                                                  |
+| Fees charged to schools | None                                           | No setup fee, no prepay, no invoices (owner, 2026-11-25)                                                                                    |
 
 **The books.** DriveRush keeps double-entry books on accrual (owner,
 2026-11-28): a pass is service owed until its days pass, so a sale is
@@ -183,7 +201,7 @@ A worked timeline for one learner, Amina:
 | Day | What happens                                                                           | Her tracks                                             | In use |
 | --- | -------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------ |
 | 0   | Signs up, plays levels 1 to 12 free                                                    | own (board at 12)                                      | own    |
-| 3   | Buys her own pass, KES 1,000                                                           | own (pass to day 63)                                   | own    |
+| 3   | Buys her own pass, KES 1,200                                                           | own (pass to day 63)                                   | own    |
 | 10  | Heltz invites her; `/pass` says her own pass ends in 53 days; she pays Heltz's KES 700 | own; Heltz (copy at 20, pass to day 70)                | Heltz  |
 | 30  | Switches to her own track to try a level alone                                         | own (board at 25); Heltz (board at 34)                 | own    |
 | 63  | Her own pass ends                                                                      | own (free levels only; nothing is lost); Heltz running | own    |
@@ -197,18 +215,21 @@ her own track, never which track she was using, and never her own pass.
 ### A school, from nothing to its first payout
 
 1. **Staff create it** in the console, usually with no owner yet: it starts in
-   set-up, hidden everywhere.
+   set-up, hidden everywhere. Its first deal is made with it (what DriveRush
+   keeps of each pass, KES 300 unless agreed otherwise, for 6 months).
 2. **Staff set it up** for schools that are not tech savvy (owner,
    2026-11-28): profile and logo, branches, admins (held, not emailed yet),
    its livery (its cars), a sponsorship if it sponsors.
 3. **Hand-over** to the owner's email. The owner and the held admins are
-   emailed; the owner's email lists what is done and what is left.
+   emailed; the owner's email lists what is done and what is left, and a
+   second email brings the school's deal with the agreement as a PDF.
 4. **The owner gets it ready**: "Get your school ready" on their overview.
    A school is public (on the site, on the board, able to sell) only when it
    is active with a logo, a tagline or about text, and an open branch
    (`private.is_active_school`).
 5. **The owner sends the bank; staff approve it.** The school's code and
-   price (KES 700 suggested, any price from KES 350) are now live.
+   price (KES 700 suggested, any price from its deal's share plus KES 50)
+   are now live.
 6. **Branch admins invite learners** (one, or up to 200 pasted at once; at
    most 500 new invites a day per school).
 7. **Learners pay to join.** Each payment splits at Paystack.
@@ -244,62 +265,65 @@ her own track, never which track she was using, and never her own pass.
 Every row is enforced by the database or the server, and tested
 (`supabase/tests/database/tracks.test.sql` unless a file is named).
 
-| Case                                                        | What happens                                                                                     |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| An invite for an email that already has an account          | Still only an invite with no account on it; the school cannot tell (`student_links.test.sql`)    |
-| A new sign-up with one invite waiting                       | Nothing starts; they are asked (`student_links.test.sql`)                                        |
-| "Join" without paying                                       | Refused, `payment_required`                                                                      |
-| Paying someone else's invite                                | Refused, `bad_invite` (`passes.test.sql`)                                                        |
-| Paying a lapsed or withdrawn invite                         | Refused, `bad_invite`                                                                            |
-| A school pass with neither invite nor code                  | Refused, `bad_code`                                                                              |
-| A school that is not public, or whose payments are off      | Sells nothing; its code finds nothing                                                            |
-| A school with two branches, paid by code                    | The learner picks the branch (`branch_required` otherwise)                                       |
-| Saying no, then paying the invite anyway                    | Enrolled; the no is removed                                                                      |
-| A declined invite sent again                                | Counted as sent, but no email goes (`test/routes/school-invites.test.ts`)                        |
-| Paying while another pass runs                              | A second pass, its own 60 days, from today                                                       |
-| Paying the same school again                                | A renewal on the same track, from the old end; no new copy                                       |
-| Paying a second school while on the first                   | The new track copies the first school's board, not the own one                                   |
-| Buying their own pass while on a school track               | Goes on the own track, which carries on as it was                                                |
-| 30 more days with only school passes                        | Refused, `extension_not_allowed`                                                                 |
-| The checkout started twice within 30 minutes                | The same try and the same Paystack page, not a second payment                                    |
-| More than 10 checkouts in an hour                           | Refused, `too_many_tries`                                                                        |
-| An unconfirmed email paying                                 | Refused, `email_unconfirmed`                                                                     |
-| Paystack's webhook and the return page both arrive          | One pass; settling twice changes nothing (`passes.test.sql`)                                     |
-| Paystack's amount differs from the payment's                | Not settled; logged for staff; the webhook does not retry (`amount_mismatch`)                    |
-| Paystack could not be asked, or the database was busy       | The webhook answers 500 and Paystack sends it again                                              |
-| A webhook that never arrives                                | The return page asks Paystack; the nightly job asks again for payments pending over half an hour |
-| A refund                                                    | Only after Paystack confirms it; that pass stops; enrolment stays (`ledger.test.sql`)            |
-| Saving progress on an ended track                           | Refused by the database (`security_rls_matrix.test.sql`)                                         |
-| Saving a shared store (streak) on a school track            | Refused: shared stores live only on the own track                                                |
-| Writing on another learner's track, or choosing it          | Refused (`security_rls_matrix.test.sql`, `security_function_guards.test.sql`)                    |
-| A school reading another school's track of the same learner | Never: each sees only its own                                                                    |
-| A learner enrolled at two schools, released by one          | The other enrolment is untouched                                                                 |
-| A school suspended                                          | Cars off the board; the pass still opens the course                                              |
-| A refunded payment settled again                            | Refused (`passes.test.sql`)                                                                      |
-| An account deleted                                          | Its tracks and progress go with it                                                               |
-| An account from before tracks                               | Answered normally; its first payment makes its own track                                         |
-| A school's price set below a raised floor                   | Its checkout is refused until the school sets a new price (`price_below_share`)                  |
-| A school invites more than 500 new students in a day        | Refused, `invite_limit` (`invite_limits.test.sql`)                                               |
-| An invite sent a sixth time, or twice in 10 minutes         | Refused (`invite_limits.test.sql`)                                                               |
+| Case                                                        | What happens                                                                                                                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| An invite for an email that already has an account          | Still only an invite with no account on it; the school cannot tell (`student_links.test.sql`)                                |
+| A new sign-up with one invite waiting                       | Nothing starts; they are asked (`student_links.test.sql`)                                                                    |
+| "Join" without paying                                       | Refused, `payment_required`                                                                                                  |
+| Paying someone else's invite                                | Refused, `bad_invite` (`passes.test.sql`)                                                                                    |
+| Paying a lapsed or withdrawn invite                         | Refused, `bad_invite`                                                                                                        |
+| A school pass with neither invite nor code                  | Refused, `bad_code`                                                                                                          |
+| A school that is not public, or whose payments are off      | Sells nothing; its code finds nothing                                                                                        |
+| A school with two branches, paid by code                    | The learner picks the branch (`branch_required` otherwise)                                                                   |
+| Saying no, then paying the invite anyway                    | Enrolled; the no is removed                                                                                                  |
+| A declined invite sent again                                | Counted as sent, but no email goes (`test/routes/school-invites.test.ts`)                                                    |
+| Paying while another pass runs                              | A second pass, its own 60 days, from today                                                                                   |
+| Paying the same school again                                | A renewal on the same track, from the old end; no new copy                                                                   |
+| Paying a second school while on the first                   | The new track copies the first school's board, not the own one                                                               |
+| Buying their own pass while on a school track               | Goes on the own track, which carries on as it was                                                                            |
+| 30 more days with only school passes                        | Refused, `extension_not_allowed`                                                                                             |
+| The checkout started twice within 30 minutes                | The same try and the same Paystack page, not a second payment                                                                |
+| More than 10 checkouts in an hour                           | Refused, `too_many_tries`                                                                                                    |
+| An unconfirmed email paying                                 | Refused, `email_unconfirmed`                                                                                                 |
+| Paystack's webhook and the return page both arrive          | One pass; settling twice changes nothing (`passes.test.sql`)                                                                 |
+| Paystack's amount differs from the payment's                | Not settled; logged for staff; the webhook does not retry (`amount_mismatch`)                                                |
+| Paystack could not be asked, or the database was busy       | The webhook answers 500 and Paystack sends it again                                                                          |
+| A webhook that never arrives                                | The return page asks Paystack; the nightly job asks again for payments pending over half an hour                             |
+| A refund                                                    | Only after Paystack confirms it; that pass stops; enrolment stays (`ledger.test.sql`)                                        |
+| Saving progress on an ended track                           | Refused by the database (`security_rls_matrix.test.sql`)                                                                     |
+| Saving a shared store (streak) on a school track            | Refused: shared stores live only on the own track                                                                            |
+| Writing on another learner's track, or choosing it          | Refused (`security_rls_matrix.test.sql`, `security_function_guards.test.sql`)                                                |
+| A school reading another school's track of the same learner | Never: each sees only its own                                                                                                |
+| A learner enrolled at two schools, released by one          | The other enrolment is untouched                                                                                             |
+| A school suspended                                          | Cars off the board; the pass still opens the course                                                                          |
+| A refunded payment settled again                            | Refused (`passes.test.sql`)                                                                                                  |
+| An account deleted                                          | Its tracks and progress go with it                                                                                           |
+| An account from before tracks                               | Answered normally; its first payment makes its own track                                                                     |
+| A school's price set below a raised floor (a new deal)      | Its checkout is refused until the school sets a new price (`price_below_share`); the owner sees it (`school_deals.test.sql`) |
+| A deal set with a start in the past                         | Refused, `deal_backdated` (`school_deals.test.sql`)                                                                          |
+| A deal past its end with no new one                         | It carries on; the owner and staff were told 30 days before (`deal_ending`)                                                  |
+| A school invites more than 500 new students in a day        | Refused, `invite_limit` (`invite_limits.test.sql`)                                                                           |
+| An invite sent a sixth time, or twice in 10 minutes         | Refused (`invite_limits.test.sql`)                                                                                           |
 
 ## 11. The numbers
 
-| What                               | Value                         | Where                                |
-| ---------------------------------- | ----------------------------- | ------------------------------------ |
-| Own pass                           | KES 1,000, 60 days            | reference plans migration            |
-| School pass                        | the school's price, 60 days   | `school_payment_settings.price_kes`  |
-| DriveRush's share of a school pass | KES 300                       | reference plans migration            |
-| Lowest school price                | KES 350 (share + 50)          | `private.school_min_price()`         |
-| Suggested school price             | KES 700                       | `school_request_bank`                |
-| 30 more days                       | KES 300                       | reference plans migration            |
-| Free levels                        | 1 to 16, one mock test        | `app/lib/board/paywall.ts`           |
-| Progress kept per pass             | the board                     | `private.track_stores()`             |
-| An invite lapses                   | 7 days after it was last sent | `school_student_links.expires_at`    |
-| Sending an invite                  | 5 times, 10 minutes apart     | `private.invite_resend`              |
-| New invites per school per day     | 500                           | `private.student_invite_daily_cap()` |
-| Checkouts per learner per hour     | 10                            | `private.checkout_hourly_cap()`      |
-| A started checkout is reused for   | 30 minutes                    | `start_pass_checkout`                |
-| Admins per school                  | 50, pending invites included  | `private.assert_admin_room`          |
+| What                               | Value                                  | Where                                 |
+| ---------------------------------- | -------------------------------------- | ------------------------------------- |
+| Own pass                           | KES 1,200, 60 days                     | reference plans migration             |
+| School pass                        | the school's price, 60 days            | `school_payment_settings.price_kes`   |
+| DriveRush's share of a school pass | the school's deal, KES 50 to 800       | `school_deals` (`private.deal_share`) |
+| A new school's first deal          | KES 300 for 6 months                   | reference plans migration             |
+| Lowest school price                | the deal's share + 50 (KES 350 on 300) | `private.school_min_price(school)`    |
+| Suggested school price             | KES 700                                | `school_request_bank`                 |
+| 30 more days                       | KES 300                                | reference plans migration             |
+| Free levels                        | 1 to 16, one mock test                 | `app/lib/board/paywall.ts`            |
+| Progress kept per pass             | the board                              | `private.track_stores()`              |
+| An invite lapses                   | 7 days after it was last sent          | `school_student_links.expires_at`     |
+| Sending an invite                  | 5 times, 10 minutes apart              | `private.invite_resend`               |
+| New invites per school per day     | 500                                    | `private.student_invite_daily_cap()`  |
+| Checkouts per learner per hour     | 10                                     | `private.checkout_hourly_cap()`       |
+| A started checkout is reused for   | 30 minutes                             | `start_pass_checkout`                 |
+| Admins per school                  | 50, pending invites included           | `private.assert_admin_room`           |
 
 ## 12. Decisions, in order
 
@@ -322,8 +346,6 @@ Every row is enforced by the database or the server, and tested
   today.
 - **Sponsorship's price** is agreed outside the app, and the privacy policy
   wording for it is not approved yet.
-- **Launch copy.** `VITE_PASSES=on` waits for the site's "free" wording to
-  change; until then no pass is sold and no school can enrol anyone.
 - **Defaults to confirm** (taken 2026-11-30 without an explicit answer): the
   30 more days are for the own pass only; a pass that ends stays the one in
   use until the learner switches; a released learner keeps the school's cars

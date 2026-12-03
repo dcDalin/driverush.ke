@@ -284,10 +284,18 @@ Never put a school's art back in `public/`.
 
 The prices are the plan rows in
 `supabase/migrations/20261124080100_reference_plans.sql`: the own pass, the
-extension, and the school pass's `driverush_share_kes` and
-`min_school_share_kes`, which `private.school_min_price()` adds up. Before
-the hosted push, edit that file and run `npm run db:reset`; after it, a new
-idempotent `*_reference_*.sql` migration. A price change never alters a
+extension, and the school pass's `default_share_kes` (a new school's first
+deal), `deal_months` (a deal's term) and `min_school_share_kes`. Before the
+hosted push, edit that file and run `npm run db:reset`; after it, a new
+idempotent `*_reference_*.sql` migration.
+
+What DriveRush keeps of one school's passes is not a price rule but that
+school's deal (owner, 2026-12-03): staff change it in the console ("Change
+deal" on its Payments tab), never in a migration.
+`private.school_min_price(school)` adds the deal's share and
+`min_school_share_kes`. The share's range (KES 50 to 800) is the
+`school_deals` CHECK and `DEAL_SHARE_MIN`/`DEAL_SHARE_MAX` in
+`app/schemas/billing.ts`; change both together. A price change never alters a
 payment already started, and a school price below a raised floor is refused
 at checkout until the school sets a new one. Update the worked numbers in
 `supabase/tests/database/passes.test.sql` and `test/routes/passes.test.ts`,

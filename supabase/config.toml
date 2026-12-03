@@ -72,6 +72,7 @@ schema_paths = [
   './schemas/billing/tables/learner_subscriptions.sql',
   './schemas/billing/tables/school_subscriptions.sql',
   './schemas/billing/tables/school_payment_settings.sql',
+  './schemas/billing/tables/school_deals.sql',
 
   # students: a school's invite to a learner, by email; enrolled once paid
   './schemas/students/enums/student_enums.sql',
@@ -135,6 +136,7 @@ schema_paths = [
   './schemas/students/functions/learner_links.sql',
   './schemas/students/functions/student_months.sql',
   './schemas/billing/functions/my_entitlement.sql',
+  './schemas/billing/functions/school_deals.sql',
   './schemas/billing/functions/passes.sql',
   './schemas/billing/functions/school_passes.sql',
   './schemas/progress/functions/catalog_sync.sql',

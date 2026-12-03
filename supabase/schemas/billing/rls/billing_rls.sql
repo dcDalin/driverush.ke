@@ -89,3 +89,17 @@ alter table public.school_payment_settings enable row level security;
 create policy "school_payment_settings: owner or staff read"
   on public.school_payment_settings for select to authenticated
   using ((select private.is_staff()) or private.is_school_owner(school_id));
+
+-- ===================================================
+-- ACCESS: public.school_deals
+-- ===================================================
+-- Reads:  The school's owner and admins (its Agreement page); DriveRush staff.
+-- Writes: No client: admin_set_school_deal, admin_create_school (staff),
+--         admin_mark_deal_notified (staff), school_acknowledge_deal (owner).
+--         Append-only (private.school_deals_append_only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.school_deals enable row level security;
+
+create policy "school_deals: school team or staff read"
+  on public.school_deals for select to authenticated
+  using ((select private.is_staff()) or school_id in (select private.my_school_ids()));

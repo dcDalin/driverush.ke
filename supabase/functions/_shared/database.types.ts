@@ -2531,6 +2531,57 @@ export type Database = {
           },
         ];
       };
+      school_deals: {
+        Row: {
+          acknowledged_at: string | null;
+          acknowledged_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          driverush_share_kes: number;
+          ends_on: string;
+          id: string;
+          note: string | null;
+          notified_at: string | null;
+          school_id: string;
+          starts_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          driverush_share_kes: number;
+          ends_on: string;
+          id?: string;
+          note?: string | null;
+          notified_at?: string | null;
+          school_id: string;
+          starts_on: string;
+        };
+        Update: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          driverush_share_kes?: number;
+          ends_on?: string;
+          id?: string;
+          note?: string | null;
+          notified_at?: string | null;
+          school_id?: string;
+          starts_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_deals_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       school_invite_declines: {
         Row: {
           declined_at: string;
@@ -3109,7 +3160,13 @@ export type Database = {
         Returns: undefined;
       };
       admin_create_school: {
-        Args: { p_name: string; p_owner_email: string; p_slug: string };
+        Args: {
+          p_months?: number;
+          p_name: string;
+          p_owner_email: string;
+          p_share_kes?: number;
+          p_slug: string;
+        };
         Returns: string;
       };
       admin_end_sponsorship: {
@@ -3219,6 +3276,10 @@ export type Database = {
         }[];
       };
       admin_livery_draft_get: { Args: { p_livery_id: string }; Returns: Json };
+      admin_mark_deal_notified: {
+        Args: { p_deal_id: string };
+        Returns: undefined;
+      };
       admin_payment_totals: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3268,6 +3329,16 @@ export type Database = {
           sponsoring: number;
           total: number;
         }[];
+      };
+      admin_set_school_deal: {
+        Args: {
+          p_months?: number;
+          p_note?: string;
+          p_school_id: string;
+          p_share_kes: number;
+          p_starts_on?: string;
+        };
+        Returns: string;
       };
       admin_set_school_payments: {
         Args: {
@@ -3442,6 +3513,7 @@ export type Database = {
           branch_id: string;
           branch_name: string;
           code: string;
+          driverush_share_kes: number;
           link_id: string;
           linked: boolean;
           price_kes: number;
@@ -3521,6 +3593,7 @@ export type Database = {
         Args: { p_code: string };
         Returns: {
           branches: Json;
+          driverush_share_kes: number;
           price_kes: number;
           school_id: string;
           school_name: string;
@@ -3546,6 +3619,10 @@ export type Database = {
       school_accept_member_invite: {
         Args: { p_invite_id: string };
         Returns: string;
+      };
+      school_acknowledge_deal: {
+        Args: { p_deal_id: string };
+        Returns: undefined;
       };
       school_activity: {
         Args: {
@@ -3684,6 +3761,7 @@ export type Database = {
           min_price_kes: number;
           pending_account_name: string;
           pending_bank_label: string;
+          price_below_min: boolean;
           price_kes: number;
           ready: boolean;
           requested_at: string;
@@ -4023,6 +4101,8 @@ export type Database = {
         | "price_changed"
         | "bank_sent"
         | "bank_reviewed"
+        | "deal_set"
+        | "deal_acknowledged"
         | "livery_published"
         | "school_status_changed";
       school_role: "owner" | "admin";
@@ -4252,6 +4332,8 @@ export const Constants = {
         "price_changed",
         "bank_sent",
         "bank_reviewed",
+        "deal_set",
+        "deal_acknowledged",
         "livery_published",
         "school_status_changed",
       ],

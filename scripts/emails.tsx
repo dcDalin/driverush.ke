@@ -19,6 +19,7 @@ import {
   adminEmail,
   adminRemovedEmail,
   bankDecisionEmail,
+  dealNoticeEmail,
   inviteWithdrawnEmail,
   ownerEmail,
   studentEmail,
@@ -75,6 +76,19 @@ if (mode === "build") {
       approved: false,
       bank: "KCB ••1188",
       note: "The account name does not match the school.",
+      origin,
+    }),
+    // A school's deal with DriveRush (the agreement PDF rides along).
+    "deal-notice": dealNoticeEmail({
+      school,
+      shareKes: 300,
+      minSchoolShareKes: 50,
+      startsOn: "2026-12-03",
+      endsOn: "2027-06-03",
+      note: "Launch partner rate.",
+      first: true,
+      priceKes: 700,
+      schoolId: "sample",
       origin,
     }),
     // A notification email (the Edge Function's): the bell's words.

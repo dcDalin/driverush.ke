@@ -30,10 +30,12 @@ track the learner chose (owner, 2026-11-30; see below).
 
 An invite opens nothing. A pass (`learner_subscriptions`, 60 days, or a
 30-day extension) opens the course past the free levels: bought alone (KES
-1,000) or through a school at the school's own price (no ceiling; at least
-DriveRush's KES 300 plus KES 50 for the school,
-`private.school_min_price()`). DriveRush keeps KES 300 whole: the school's
-share pays Paystack's fee. Paying a school's pass is how a learner joins it.
+1,200) or through a school at the school's own price (no ceiling; at least
+DriveRush's share plus KES 50 for the school,
+`private.school_min_price(school)`). DriveRush's share is the school's deal
+(`school_deals`, KES 50 to 800, usually 300; `billing/functions/school_deals.sql`,
+read in the app through `app/database/billing/deals.ts`), kept whole: the
+school's share pays Paystack's fee. Paying a school's pass is how a learner joins it.
 The functions are `billing/functions/passes.sql` (checkout, settle, fail,
 refund) and `school_passes.sql` (code, price, earnings, the bank: the owner
 asks with `school_request_bank` through the server, staff approve with

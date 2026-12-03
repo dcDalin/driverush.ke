@@ -2,7 +2,8 @@
  * Everything a school's dashboard shows, read once by its frame
  * (`layouts/school-layout.tsx`) and shared with the pages under it: the
  * school, the caller's place in it, branches, team, invites, students with
- * their progress, the pass set-up and earnings, and (owner and staff) the
+ * their progress, the pass set-up, its deals with DriveRush and earnings,
+ * and (owner and staff) the
  * profile and logos. Earnings (up to 1,000 payments) and the class at a
  * glance are promises the pages show with `<Await>`: the frame draws
  * without waiting for them. `signed-out`, `not-member` and `staff` are drawn by the
@@ -12,6 +13,7 @@
  * give it its livery and hand it over; the dashboard belongs to the school.
  * Their read-only look inside is in the console (`school-inside.tsx`).
  */
+import { listSchoolDeals } from "~/database/billing/deals";
 import {
   type EarningRow,
   getSchoolPassInfo,
@@ -59,16 +61,19 @@ export async function loadSchool(
   // not manage the school.
   const earningsRead = settle(listSchoolEarnings(supabase, schoolId));
   const classRead = settle(getClassOverview(supabase, schoolId));
-  const [dashboard, profileRead, passInfoRead, bankList] = await Promise.all([
-    getSchoolDashboard(supabase, {
-      schoolId,
-      userId: caller.userId,
-      role: caller.role,
-    }),
-    settle(getSchoolProfile(supabase, schoolId)),
-    settle(getSchoolPassInfo(supabase, schoolId)),
-    paymentsOn ? kenyanBanks() : Promise.resolve([]),
-  ]);
+  const [dashboard, profileRead, passInfoRead, dealsRead, bankList] =
+    await Promise.all([
+      getSchoolDashboard(supabase, {
+        schoolId,
+        userId: caller.userId,
+        role: caller.role,
+      }),
+      settle(getSchoolProfile(supabase, schoolId)),
+      settle(getSchoolPassInfo(supabase, schoolId)),
+      // The school's deals with DriveRush (owner, 2026-12-03): a few rows.
+      settle(listSchoolDeals(supabase, schoolId)),
+      paymentsOn ? kenyanBanks() : Promise.resolve([]),
+    ]);
   if (!dashboard) return { state: "not-member" as const };
   const { role, ...school } = dashboard;
   if (role === "staff" && !asStaff) {
@@ -84,6 +89,7 @@ export async function loadSchool(
   const canManage = role === "owner" || role === "staff";
   const profile = canManage ? unwrap(profileRead) : null;
   const passInfo = unwrap(passInfoRead);
+  const deals = unwrap(dealsRead);
   const earnings: Promise<EarningRow[]> = earningsRead.then(unwrap);
   const classOverview: Promise<ClassOverview> = classRead.then(unwrap);
   const banks = canManage ? bankList : [];
@@ -100,6 +106,7 @@ export async function loadSchool(
     canManage,
     profile,
     passInfo,
+    deals,
     earnings,
     classOverview,
     paymentsOn,

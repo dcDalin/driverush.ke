@@ -181,7 +181,7 @@ update public.payments set checkout_url = 'https://checkout.paystack.com/try1' w
 select is(pg_temp.checkout(pg_temp.p('pia'), 'school_pass', 'TRKB', pg_temp.w('b1')), (select ref from again),
   'asking again within 30 minutes returns the same try and its page, not a new payment');
 insert into public.payments (payer_user_id, plan_id, amount_kes, driverush_share_kes, school_share_kes, provider, provider_ref)
-select pg_temp.p('pia'), pl.id, 1000, 1000, 0, 'paystack', 'dr_flood_' || g
+select pg_temp.p('pia'), pl.id, 1200, 1200, 0, 'paystack', 'dr_flood_' || g
   from generate_series(1, 10) as g, public.plans as pl where pl.code = 'learner_pass';
 select is(pg_temp.refused(pg_temp.p('pia'), 'learner_pass'), 'P0001',
   'ten tries in an hour is the limit (too_many_tries)');

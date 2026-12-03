@@ -142,10 +142,14 @@ missing backticked path, a broken link or an em dash in the docs.
   `full_access`, `pass_ends_at`, `writable`, `other_running`): the school's
   livery on a running school pass, otherwise the usual turns.
   `hasFullAccess()` (a pass is running on the chosen track) is the one gate
-  for locked content; `app/lib/board/paywall.ts` says what is locked (past
-  level 16, a second mock test) and `use-paywall.ts` asks it in the game and
-  the level lists, only when the build has `VITE_PASSES=on` (the owner's
-  launch switch).
+  for locked content; `app/lib/board/paywall.ts` says what is locked
+  (`levelFree`: units 1 and 2 and the first level of every other unit are
+  free, plus one mock try; a `?task=` is its level's) and `use-paywall.ts`
+  asks it in the game and the level lists, wherever accounts are on (owner,
+  2026-12-03: no launch switch). Sign trainers: 3 rounds a day each without
+  a pass (`app/lib/signs/limits.ts`, counted in the synced sign stores).
+  What is free and paid is said by one compare card
+  (`app/components/pass/compare.tsx`); the course map is `/learn`.
 - Pay to join (owner, 2026-11-30): a school's add (`school_add_student`) is
   a private invite with no account on it. The learner joins only by paying
   the school's pass: Join (account menu, `/account/schools`) and the invite
@@ -243,9 +247,17 @@ missing backticked path, a broken link or an em dash in the docs.
   alone.
 - Payments (owner, 2026-11-25/26; `docs/schools/payments.md`): learners buy 60-day
   passes through Paystack (`app/lib/payments/`); schools pay nothing and earn
-  through a Paystack subaccount split. A school sets any price at or above
-  `private.school_min_price()` (DriveRush's KES 300 + KES 50), no ceiling; the
-  school's share pays Paystack's fee (`bearer: "subaccount"`). The owner sends
+  through a Paystack subaccount split. The own pass is KES 1,200 (owner,
+  2026-12-03). DriveRush's share of a school pass is the school's deal
+  (owner, 2026-12-03; `school_deals`, append-only): KES 50 to 800 (300 by
+  default), set by staff at "New school" and changed with "Change deal" on
+  its console Payments tab, for a term (6 months), emailed to the owner as
+  the DealNotice with the agreement PDF (`sendDealNotice`), read on
+  `/school/:schoolId/agreement` (and `agreement.pdf`) where the owner says
+  they read it; the owner and staff hear 30 days before it ends. A school
+  sets any price at or above `private.school_min_price(school)` (its deal's
+  share + KES 50), no ceiling; the school's share pays Paystack's fee
+  (`bearer: "subaccount"`). The owner sends
   the bank, staff approve it (`school_request_bank`, `admin_review_bank`).
   Paying a school's pass is how a learner joins it (owner, 2026-11-30); a
   school pass needs an invite or enrolment (`p_link_id` of
@@ -255,7 +267,7 @@ missing backticked path, a broken link or an em dash in the docs.
   renewals, `rejoin`), `/pass/done`,
   `/api/webhooks/paystack` (signature-gated), the dashboard's Passes tab, the
   console's Payments page (every payment, month totals, banks to check). Env:
-  `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `VITE_PASSES`.
+  `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`.
   `.claude/launch.json` `dev-passes` runs it locally with passes on.
 - Emails DriveRush sends itself (student and team invites, hand-overs,
   removals, bank decisions): `app/lib/email/`, Resend with `RESEND_API_KEY` and

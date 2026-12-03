@@ -82,13 +82,20 @@ $$;
 -- hidden from learners, the board and the site while staff prepare its
 -- profile, branches and livery, until admin_hand_over_school.
 --
+-- Its first deal is made with it (owner, 2026-12-03): what DriveRush keeps
+-- of each pass (p_share_kes, KES 50 to 800; the plan's default_share_kes
+-- when null) for p_months months (the plan's deal_months when null), from
+-- today.
+--
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
 -- Callers: DriveRush console (session)
 create or replace function private.admin_create_school(
   p_name text,
   p_slug text,
-  p_owner_email text
+  p_owner_email text,
+  p_share_kes integer default null,
+  p_months integer default null
 )
 returns uuid
 language plpgsql
@@ -111,6 +118,12 @@ begin
          then 'setup'::public.school_status else 'active'::public.school_status end
   )
   returning id into v_school_id;
+
+  perform private.set_school_deal(
+    v_school_id,
+    coalesce(p_share_kes, (select (p.limits ->> 'default_share_kes')::integer
+                             from public.plans as p where p.code = 'school_pass'), 300),
+    null, p_months, null);
 
   if nullif(btrim(coalesce(p_owner_email, '')), '') is not null then
     perform private.set_school_owner(v_school_id, lower(btrim(p_owner_email))::extensions.citext, auth.uid());
@@ -340,14 +353,16 @@ $$;
 create or replace function public.admin_create_school(
   p_name text,
   p_slug text,
-  p_owner_email text
+  p_owner_email text,
+  p_share_kes integer default null,
+  p_months integer default null
 )
 returns uuid
 language sql
 security invoker
 set search_path = ''
 as $$
-  select private.admin_create_school(p_name, p_slug, p_owner_email);
+  select private.admin_create_school(p_name, p_slug, p_owner_email, p_share_kes, p_months);
 $$;
 
 -- Access:  authenticated (DriveRush su or admin)
@@ -459,26 +474,26 @@ comment on function public.admin_list_schools(text, text, text, text, integer, i
 
 revoke all on function private.step_down_owner(uuid, uuid, boolean) from public;
 revoke all on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) from public;
-revoke all on function private.admin_create_school(text, text, text) from public;
+revoke all on function private.admin_create_school(text, text, text, integer, integer) from public;
 revoke all on function private.admin_set_school_status(uuid, public.school_status) from public;
-revoke all on function public.admin_create_school(text, text, text) from public;
+revoke all on function public.admin_create_school(text, text, text, integer, integer) from public;
 revoke all on function public.admin_set_school_status(uuid, public.school_status) from public;
 grant execute on function private.step_down_owner(uuid, uuid, boolean) to service_role;
 grant execute on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) to service_role;
-grant execute on function private.admin_create_school(text, text, text) to service_role;
+grant execute on function private.admin_create_school(text, text, text, integer, integer) to service_role;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to service_role;
-grant execute on function public.admin_create_school(text, text, text) to service_role;
+grant execute on function public.admin_create_school(text, text, text, integer, integer) to service_role;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to service_role;
 
 comment on function private.step_down_owner(uuid, uuid, boolean) is
   'The school''s old owner steps down: kept as an admin of every open branch, or removed.';
 comment on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) is
   'Makes an email the school owner now (confirmed account) or by invite; replaces the current owner.';
-comment on function private.admin_create_school(text, text, text) is
-  'DriveRush staff: creates a school and sets its owner by email.';
+comment on function private.admin_create_school(text, text, text, integer, integer) is
+  'DriveRush staff: creates a school with its first deal, and sets its owner by email.';
 comment on function private.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
-comment on function public.admin_create_school(text, text, text) is
-  'DriveRush staff: creates a school and sets its owner by email.';
+comment on function public.admin_create_school(text, text, text, integer, integer) is
+  'DriveRush staff: creates a school with its first deal, and sets its owner by email.';
 comment on function public.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';

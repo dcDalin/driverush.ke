@@ -7,12 +7,22 @@
  *   - a bank its owner sent, waiting: staff call the school, check it against
  *     the bank letter (Paystack cannot check a Kenyan account number), then
  *     approve it or turn it down with a reason the owner reads;
+ *   - its deal with DriveRush (owner, 2026-12-03): what DriveRush keeps of
+ *     each pass, for how long, whether the owner has read it, every deal
+ *     before it, and "Change deal";
  *   - what it earned.
  */
 import { Link } from "react-router";
 
 import { kes } from "~/components/account/pass-offers";
+import { DealFacts, DealHistory } from "~/components/school/deal";
 import { StreamedEarnings } from "~/components/school/pass-panel";
+import {
+  Alert,
+  AlertBody,
+  AlertDescription,
+  AlertTitle,
+} from "~/components/ui/alert";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -22,11 +32,20 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import type { SchoolDeal } from "~/database/billing/deals";
 import type { EarningRow, SchoolPassInfo } from "~/database/billing/school";
 import {
   useConsoleSchoolPath,
   useConsoleSu,
 } from "~/lib/console/use-console-school";
+import {
+  currentDeal,
+  daySaid,
+  kesSaid,
+  minSchoolShareOf,
+  momentSaid,
+  upcomingDeal,
+} from "~/lib/payments/deal";
 
 const WHEN = new Intl.DateTimeFormat("en-KE", {
   timeZone: "Africa/Nairobi",
@@ -39,11 +58,13 @@ const WHEN = new Intl.DateTimeFormat("en-KE", {
 export function SchoolPaymentsBlock({
   schoolId,
   payments,
+  deals,
   earnings,
   paymentsOn,
 }: {
   schoolId: string;
   payments: SchoolPassInfo | null;
+  deals: SchoolDeal[];
   earnings: Promise<EarningRow[]>;
   paymentsOn: boolean;
 }) {
@@ -116,8 +137,94 @@ export function SchoolPaymentsBlock({
           ) : null}
         </CardContent>
       </Card>
+      <DealCard schoolId={schoolId} payments={payments} deals={deals} />
       <StreamedEarnings rows={earnings} ready={live} staff />
     </div>
+  );
+}
+
+function DealCard({
+  schoolId,
+  payments,
+  deals,
+}: {
+  schoolId: string;
+  payments: SchoolPassInfo | null;
+  deals: SchoolDeal[];
+}) {
+  const consoleSchoolPath = useConsoleSchoolPath();
+  const deal = currentDeal(deals);
+  const next = upcomingDeal(deals);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          DriveRush's deal
+          {deal ? (
+            deal.acknowledged_at ? (
+              <Badge variant="green">read by the owner</Badge>
+            ) : (
+              <Badge variant="amber">not read yet</Badge>
+            )
+          ) : null}
+        </CardTitle>
+        <CardDescription>
+          What DriveRush keeps of each pass a learner buys through this school,
+          for a term. A change is a new deal: the owner is emailed the agreement
+          and reads it on their dashboard.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {deal ? (
+          <DealFacts
+            deal={deal}
+            minSchoolShareKes={minSchoolShareOf(payments)}
+          />
+        ) : (
+          <p className="m-0 text-[14px] text-ink-2">
+            No deal yet: DriveRush keeps{" "}
+            {kesSaid(payments?.driverush_share_kes ?? 300)} a pass.
+          </p>
+        )}
+        {next ? (
+          <p className="m-0 text-[14px] text-ink-2">
+            Next: {kesSaid(next.driverush_share_kes)} a pass from{" "}
+            {daySaid(next.starts_on)}.
+          </p>
+        ) : null}
+        {deal && !deal.notified_at ? (
+          <p className="m-0 text-[13px] text-ink-3">
+            Not emailed to the owner yet. A school being set up gets it at the
+            hand-over.
+          </p>
+        ) : deal?.notified_at ? (
+          <p className="m-0 text-[13px] text-ink-3">
+            Emailed {momentSaid(deal.notified_at)}.
+          </p>
+        ) : null}
+        {payments?.price_below_min ? (
+          <Alert>
+            <AlertBody>
+              <AlertTitle>The school's price is below its minimum</AlertTitle>
+              <AlertDescription>
+                It charges {kesSaid(payments.price_kes)}, below{" "}
+                {kesSaid(payments.min_price_kes)}. Learners cannot pay through
+                it until the owner sets a new price.
+              </AlertDescription>
+            </AlertBody>
+          </Alert>
+        ) : null}
+        <Button asChild size="sm" variant="paper" className="self-start">
+          <Link
+            to={consoleSchoolPath(schoolId, "payments/deal")}
+            preventScrollReset
+          >
+            Change deal
+          </Link>
+        </Button>
+        {deals.length > 0 ? <DealHistory deals={deals} staff /> : null}
+      </CardContent>
+    </Card>
   );
 }
 

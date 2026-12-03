@@ -1,0 +1,123 @@
+/**
+ * A school's deal with DriveRush (owner, 2026-12-03), drawn the same on the
+ * school's Agreement and Passes pages and the console's Payments tab: its
+ * facts at a glance, and every deal the school has had.
+ */
+import { Badge } from "~/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
+import type { SchoolDeal } from "~/database/billing/deals";
+import {
+  daySaid,
+  DEAL_STATE_LABEL,
+  type DealState,
+  dealState,
+  kesSaid,
+  momentSaid,
+} from "~/lib/payments/deal";
+
+const STATE_BADGE: Record<DealState, "green" | "cyan" | "amber" | "outline"> = {
+  "in-force": "green",
+  upcoming: "cyan",
+  ended: "amber",
+  replaced: "outline",
+};
+
+export function DealStateBadge({
+  deal,
+  deals,
+}: {
+  deal: SchoolDeal;
+  deals: readonly SchoolDeal[];
+}) {
+  const state = dealState(deal, deals);
+  return <Badge variant={STATE_BADGE[state]}>{DEAL_STATE_LABEL[state]}</Badge>;
+}
+
+/** DriveRush's share, the school's lowest price and the term. */
+export function DealFacts({
+  deal,
+  minSchoolShareKes,
+}: {
+  deal: SchoolDeal;
+  minSchoolShareKes: number;
+}) {
+  return (
+    <dl className="m-0 grid gap-x-6 gap-y-1 text-[14px] sm:grid-cols-[auto_1fr]">
+      <dt className="text-ink-3">DriveRush keeps</dt>
+      <dd className="m-0 font-semibold">
+        {kesSaid(deal.driverush_share_kes)} a pass
+      </dd>
+      <dt className="text-ink-3">Lowest price</dt>
+      <dd className="m-0">
+        {kesSaid(deal.driverush_share_kes + minSchoolShareKes)}
+      </dd>
+      <dt className="text-ink-3">Runs</dt>
+      <dd className="m-0">
+        {daySaid(deal.starts_on)} to {daySaid(deal.ends_on)}
+      </dd>
+    </dl>
+  );
+}
+
+/** Every deal, newest first, with where each stands. */
+export function DealHistory({
+  deals,
+  staff = false,
+}: {
+  deals: readonly SchoolDeal[];
+  /** Staff also see whether the notice went out. */
+  staff?: boolean;
+}) {
+  if (!deals.length) {
+    return (
+      <p className="m-0 text-[14px] text-ink-3">
+        No deal yet: DriveRush keeps its usual share.
+      </p>
+    );
+  }
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>DriveRush keeps</TableHead>
+          <TableHead>From</TableHead>
+          <TableHead>To</TableHead>
+          <TableHead>Where it stands</TableHead>
+          {staff ? <TableHead>Emailed</TableHead> : null}
+          <TableHead>Read by the owner</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {deals.map((deal) => (
+          <TableRow key={deal.id}>
+            <TableCell className="font-semibold">
+              {kesSaid(deal.driverush_share_kes)}
+            </TableCell>
+            <TableCell>{daySaid(deal.starts_on)}</TableCell>
+            <TableCell>{daySaid(deal.ends_on)}</TableCell>
+            <TableCell>
+              <DealStateBadge deal={deal} deals={deals} />
+            </TableCell>
+            {staff ? (
+              <TableCell>
+                {deal.notified_at ? momentSaid(deal.notified_at) : "Not yet"}
+              </TableCell>
+            ) : null}
+            <TableCell>
+              {deal.acknowledged_at
+                ? momentSaid(deal.acknowledged_at)
+                : "Not yet"}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

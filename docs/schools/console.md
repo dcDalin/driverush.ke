@@ -70,12 +70,16 @@ opens the page behind it.
 | School name              | as learners will read it                                              |
 | Short name (for links)   | the slug in its public page's address, and the start of its pass code |
 | Owner's email (optional) | leave it empty to set the school up first                             |
+| DriveRush keeps (KES)    | the school's deal: KES 50 to 800 a pass, 300 unless agreed otherwise  |
+| For (months)             | the deal's term, 6 by default                                         |
 
 - **Without an email** the school starts **in set-up**: hidden from learners,
   the board and the site, and nobody is emailed about it until you hand it
   over. This is the usual way.
 - **With an email** it is live at once and its owner is emailed (added if
-  they have an account, invited if not).
+  they have an account, invited if not), with a second email: the deal, the
+  agreement attached as a PDF. A school set up first sends it at the
+  hand-over.
 
 Either way the console opens the new school's page.
 
@@ -207,6 +211,16 @@ How a livery is made: [media.md](media.md).
 - **Set the bank yourself** (`app/routes/console/school-bank.tsx`, **su
   only**): for a bank already checked with the school. It goes live at once,
   with no review.
+- **DriveRush's deal** (owner, 2026-12-03): what DriveRush keeps of each
+  pass, its term, whether the owner has read it and when it was emailed, a
+  warning when the school's price is below its minimum, and every deal
+  before it.
+- **Change deal** (`app/routes/console/school-deal.tsx`): a new deal, KES 50
+  to 800 a pass, from today or a later day (never earlier), for some months,
+  with a note the school reads. It warns when the new share puts the
+  school's price below its minimum (learners could not pay until the owner
+  sets a new one). The owner is emailed the agreement; a school in set-up
+  gets it at the hand-over.
 
 You never set a school's **price**: that is its owner's.
 
@@ -443,16 +457,29 @@ school's Theory tab. Reads: `school_theory_overview`,
   What learners pay, what you earn from each pass (less Paystack's fee) and
   what DriveRush keeps.
 - **Change price** (owner, `app/routes/school/pass-price.tsx`): any price at
-  or above DriveRush's share plus a little (KES 350 today), with no ceiling.
+  or above DriveRush's share plus a little (KES 350 on the usual KES 300
+  deal), with no ceiling.
   New payments use it.
 - **Your bank** (owner, `app/routes/school/pass-bank.tsx`): bank, account
   number, account name, "Send to DriveRush". DriveRush calls you to check it
   ("DriveRush is checking"), then approves it or tells you why not. While a
   change waits, the bank already being paid keeps being paid. One bank waits
   at a time.
+- **Your deal with DriveRush:** what it keeps of each pass and until when,
+  with "Read the agreement". A warning shows when a new deal left your
+  price below your minimum.
 - **Earnings:** every pass paid through the school, every branch (admins
   too). Paystack pays the school's share to its bank itself, about two
   working days after each payment; there is no balance to withdraw.
+
+### Agreement: `/school/:schoolId/agreement`
+
+`app/routes/school/agreement.tsx` (owner and admins; in the owner's menu,
+with a dot until they have read it). The deal with DriveRush in plain words
+(the same as the email and the PDF), a new deal set to start later, every
+deal before it, **I've read this** (the owner only, once), **Print** (only
+the deal goes to paper) and **Download PDF** (`agreement.pdf`,
+`app/routes/school/agreement-pdf.ts`).
 
 Until DriveRush opens passes, the page says so and the code starts working
 on that day.
@@ -540,7 +567,7 @@ school added.
 `app/routes/pass.tsx`, back from Paystack at `app/routes/pass-done.tsx`.
 Sixty days of the full course (everything past level 16):
 
-- **On your own:** KES 1,000.
+- **On your own:** KES 1,200.
 - **Through a school:** its own price, for the invite you opened
   (`/pass?invite=`), another school waiting for you, a school you are with
   (to renew), or the school whose code you typed or whose link you followed

@@ -1054,6 +1054,60 @@ create index school_payment_settings_pending_idx
 comment on table public.school_payment_settings is
   'A school''s pass code, price (no ceiling, at least school_min_price) and Paystack subaccount, with a bank change waiting for staff.';
 
+-- ── supabase/schemas/billing/tables/school_deals.sql
+-- ===================================================
+-- TABLE: public.school_deals
+-- ===================================================
+-- What DriveRush keeps of each pass a learner buys through a school (owner,
+-- 2026-12-03): a deal DriveRush staff set when they create the school's
+-- account, from KES 50 to KES 800 per student, for a term (6 months by
+-- default, the school_pass plan's deal_months), subject to change. Every
+-- change is a new row, told to the school the same way (an email with the
+-- agreement as a PDF, and the dashboard's Agreement page).
+--
+-- The deal in force is the latest one that has started (private.current_deal,
+-- by Kenyan date). One whose term has run out still holds until DriveRush
+-- sets a new one; the nightly job tells the owner and staff 30 days before
+-- (deal_ending). A school with no deal yet pays the plan's default_share_kes.
+--
+-- Append-only (private.school_deals_append_only): rows are never changed,
+-- except notified_at (the server sent the notice) and acknowledged_at /
+-- acknowledged_by (the owner read it), each set once by its function; never
+-- removed, unless with the school itself (the test suites' clean-up).
+create table public.school_deals (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools (id) on delete cascade,
+  driverush_share_kes smallint not null check (driverush_share_kes between 50 and 800),
+  starts_on date not null,
+  ends_on date not null,
+  note text check (note is null or char_length(note) between 1 and 500),
+  created_by uuid references auth.users (id) on delete set null,
+  -- The moment itself (clock_timestamp): two deals set in one transaction
+  -- keep their order.
+  created_at timestamptz not null default clock_timestamp(),
+  -- The notice (email and PDF) went to the owner.
+  notified_at timestamptz,
+  -- The owner pressed "I've read this".
+  acknowledged_at timestamptz,
+  acknowledged_by uuid references auth.users (id) on delete set null,
+  check (ends_on > starts_on),
+  check (acknowledged_by is null or acknowledged_at is not null)
+);
+
+-- The school's deals, newest first (the deal in force, the history).
+create index school_deals_school_idx
+  on public.school_deals (school_id, starts_on desc, created_at desc);
+-- The nightly job: deals ending in the next 30 days.
+create index school_deals_ends_idx on public.school_deals (ends_on);
+create index school_deals_created_by_idx on public.school_deals (created_by);
+create index school_deals_acknowledged_by_idx
+  on public.school_deals (acknowledged_by) where acknowledged_by is not null;
+
+comment on table public.school_deals is
+  'What DriveRush keeps of each school pass (KES 50 to 800), per school, for a term. Append-only; set by staff (admin_set_school_deal).';
+comment on column public.school_deals.driverush_share_kes is
+  'DriveRush''s flat share of each pass a learner buys through the school; the school keeps the rest and pays Paystack''s fee from it.';
+
 -- ── supabase/schemas/students/enums/student_enums.sql
 -- ===================================================
 -- ENUMS: students
@@ -1200,7 +1254,7 @@ comment on table public.school_invite_declines is
 -- ENUMS: the school's audit trail
 -- ===================================================
 -- Who did what in a school (owner, 2026-11-30): every change to its
--- students, team, branches, profile, price and bank, and every learner who
+-- students, team, branches, profile, price, bank and deal, and every learner who
 -- joined, renewed or left. Values change only together with the functions
 -- that write them (in the same migration).
 
@@ -1233,6 +1287,9 @@ create type public.school_audit_action as enum (
   'price_changed',
   'bank_sent',
   'bank_reviewed',
+  -- DriveRush's share of each pass (owner, 2026-12-03)
+  'deal_set',
+  'deal_acknowledged',
   'livery_published',
   'school_status_changed'
 );
@@ -4210,13 +4267,20 @@ $$;
 -- hidden from learners, the board and the site while staff prepare its
 -- profile, branches and livery, until admin_hand_over_school.
 --
+-- Its first deal is made with it (owner, 2026-12-03): what DriveRush keeps
+-- of each pass (p_share_kes, KES 50 to 800; the plan's default_share_kes
+-- when null) for p_months months (the plan's deal_months when null), from
+-- today.
+--
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
 -- Callers: DriveRush console (session)
 create or replace function private.admin_create_school(
   p_name text,
   p_slug text,
-  p_owner_email text
+  p_owner_email text,
+  p_share_kes integer default null,
+  p_months integer default null
 )
 returns uuid
 language plpgsql
@@ -4239,6 +4303,12 @@ begin
          then 'setup'::public.school_status else 'active'::public.school_status end
   )
   returning id into v_school_id;
+
+  perform private.set_school_deal(
+    v_school_id,
+    coalesce(p_share_kes, (select (p.limits ->> 'default_share_kes')::integer
+                             from public.plans as p where p.code = 'school_pass'), 300),
+    null, p_months, null);
 
   if nullif(btrim(coalesce(p_owner_email, '')), '') is not null then
     perform private.set_school_owner(v_school_id, lower(btrim(p_owner_email))::extensions.citext, auth.uid());
@@ -4468,14 +4538,16 @@ $$;
 create or replace function public.admin_create_school(
   p_name text,
   p_slug text,
-  p_owner_email text
+  p_owner_email text,
+  p_share_kes integer default null,
+  p_months integer default null
 )
 returns uuid
 language sql
 security invoker
 set search_path = ''
 as $$
-  select private.admin_create_school(p_name, p_slug, p_owner_email);
+  select private.admin_create_school(p_name, p_slug, p_owner_email, p_share_kes, p_months);
 $$;
 
 -- Access:  authenticated (DriveRush su or admin)
@@ -4587,27 +4659,27 @@ comment on function public.admin_list_schools(text, text, text, text, integer, i
 
 revoke all on function private.step_down_owner(uuid, uuid, boolean) from public;
 revoke all on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) from public;
-revoke all on function private.admin_create_school(text, text, text) from public;
+revoke all on function private.admin_create_school(text, text, text, integer, integer) from public;
 revoke all on function private.admin_set_school_status(uuid, public.school_status) from public;
-revoke all on function public.admin_create_school(text, text, text) from public;
+revoke all on function public.admin_create_school(text, text, text, integer, integer) from public;
 revoke all on function public.admin_set_school_status(uuid, public.school_status) from public;
 grant execute on function private.step_down_owner(uuid, uuid, boolean) to service_role;
 grant execute on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) to service_role;
-grant execute on function private.admin_create_school(text, text, text) to service_role;
+grant execute on function private.admin_create_school(text, text, text, integer, integer) to service_role;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to service_role;
-grant execute on function public.admin_create_school(text, text, text) to service_role;
+grant execute on function public.admin_create_school(text, text, text, integer, integer) to service_role;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to service_role;
 
 comment on function private.step_down_owner(uuid, uuid, boolean) is
   'The school''s old owner steps down: kept as an admin of every open branch, or removed.';
 comment on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) is
   'Makes an email the school owner now (confirmed account) or by invite; replaces the current owner.';
-comment on function private.admin_create_school(text, text, text) is
-  'DriveRush staff: creates a school and sets its owner by email.';
+comment on function private.admin_create_school(text, text, text, integer, integer) is
+  'DriveRush staff: creates a school with its first deal, and sets its owner by email.';
 comment on function private.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
-comment on function public.admin_create_school(text, text, text) is
-  'DriveRush staff: creates a school and sets its owner by email.';
+comment on function public.admin_create_school(text, text, text, integer, integer) is
+  'DriveRush staff: creates a school with its first deal, and sets its owner by email.';
 comment on function public.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
 
@@ -5891,6 +5963,16 @@ begin
                              case when (new.detail ->> 'approved')::boolean then 'bank_approved' else 'bank_refused' end,
                              new.school_id, v_params, v_base || '/passes', v_dedupe, new.actor_id, new.id)
          from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
+    when 'deal_set' then
+      -- DriveRush set what it keeps of each pass (owner, 2026-12-03): the
+      -- owner hears, and reads it on the Agreement page.
+      perform private.notify(p.user_id, 'deal_changed', new.school_id,
+                             jsonb_strip_nulls(jsonb_build_object(
+                               'school', v_school, 'actor', v_actor,
+                               'price', (new.detail ->> 'share_kes')::integer,
+                               'starts', new.detail ->> 'starts_on', 'ends', new.detail ->> 'ends_on')),
+                             v_base || '/agreement', v_dedupe, new.actor_id, new.id)
+         from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
     when 'price_changed' then
       perform private.notify(p.user_id, 'price_changed', new.school_id, v_params,
                              v_base || '/passes', v_dedupe, new.actor_id, new.id)
@@ -6519,8 +6601,9 @@ end;
 $$;
 
 -- What time brings, once a day (06:00 Nairobi): a pass ending in a week and
--- in a day (the learner; the school a week ahead), a student with a running
--- pass quiet for a week, a student who became ready. Only rows in today's
+-- in a day (the learner; the school a week ahead), a school's deal ending
+-- within 30 days (its owner and staff), a student with a running pass quiet
+-- for a week, a student who became ready. Only rows in today's
 -- window are read (indexed ranges, never the whole history), and the
 -- dedupe key makes a second run a no-op. Returns how many were made.
 --
@@ -6573,6 +6656,33 @@ begin
                where l.school_id = v_row.school_id and l.user_id = v_row.user_id and l.status = 'active') as x
        where x.made is not null;
     end if;
+  end loop;
+
+  -- A school's deal ending within 30 days (owner, 2026-12-03): its owner
+  -- and DriveRush staff, once per deal, while it is the school's latest (a
+  -- newer deal already set says nothing). Only deals ending in the window.
+  for v_row in
+    select d.id, d.school_id, d.ends_on, sc.name as school_name
+      from public.school_deals as d
+      join public.schools as sc on sc.id = d.school_id and sc.status <> 'archived'
+     where d.ends_on > private.nairobi_day(p_now)
+       and d.ends_on <= private.nairobi_day(p_now) + 30
+       and not exists (select 1 from public.school_deals as later
+                        where later.school_id = d.school_id
+                          and later.created_at > d.created_at)
+  loop
+    select count(*)::integer + v_count into v_count
+      from private.notify_school_people(v_row.school_id, null, null, array['owner']::public.school_role[]) as p
+     where private.notify(p.user_id, 'deal_ending', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_on),
+             '/school/' || v_row.school_id::text || '/agreement',
+             'deal-ending:' || v_row.id::text) is not null;
+    select count(*)::integer + v_count into v_count
+      from private.staff_people() as st
+     where private.notify(st.user_id, 'deal_ending_staff', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_on),
+             '/console/schools/' || v_row.school_id::text || '/payments',
+             'deal-ending:' || v_row.id::text) is not null;
   end loop;
 
   -- Quiet for a week, with a running pass: told once, on the day it crosses.
@@ -8279,19 +8389,300 @@ comment on function private.my_entitlement() is
 comment on function public.my_entitlement() is
   'The signed-in learner''s chosen track now: tier (school, paid or free), its pass, whether it may be saved, and pending invites.';
 
+-- ── supabase/schemas/billing/functions/school_deals.sql
+-- ===================================================
+-- FUNCTIONS: a school's deal with DriveRush (owner, 2026-12-03)
+-- ===================================================
+-- DriveRush keeps a flat share of each pass a learner buys through a school.
+-- The share is a deal DriveRush staff set per school (KES 50 to 800), for a
+-- term (6 months by default), subject to change: every change is a new deal
+-- (public.school_deals, append-only), audited (`deal_set`) and told to the
+-- owner (the `deal_changed` notification, and the server's email with the
+-- agreement as a PDF). The owner reads it on the dashboard's Agreement page
+-- and says they have read it (school_acknowledge_deal).
+--
+-- The deal in force is the latest that has started, by Kenyan date
+-- (current_deal); a school without one pays the plan's default_share_kes.
+-- The checkout, the school's minimum price and what the dashboard shows all
+-- read it here (deal_share).
+
+-- The deal in force for a school today: the latest that has started (by
+-- Kenyan date), even past its end until a new one is set. A row of nulls
+-- when the school has none.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: deal_share
+create or replace function private.current_deal(p_school_id uuid)
+returns public.school_deals
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select d.* from public.school_deals as d
+   where d.school_id = p_school_id
+     and d.starts_on <= private.kenya_today()
+   order by d.starts_on desc, d.created_at desc
+   limit 1;
+$$;
+
+-- What DriveRush keeps of each pass through this school today: its deal's
+-- share, or the plan's default for a school with no deal.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: school_min_price, start_pass_checkout, school_pass_info, pass_school_by_code, my_pass_offers, set_school_deal
+create or replace function private.deal_share(p_school_id uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (private.current_deal(p_school_id)).driverush_share_kes::integer,
+    (select (p.limits ->> 'default_share_kes')::integer from public.plans as p where p.code = 'school_pass'),
+    300
+  );
+$$;
+
+-- Records a new deal and audits it (`deal_set`, which tells the owner).
+-- The share is KES 50 to 800; it starts today or later (never backdated),
+-- within a year, and runs p_months (1 to 24) months. Returns the deal.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; its callers check the caller)
+-- Callers: admin_set_school_deal, admin_create_school
+create or replace function private.set_school_deal(
+  p_school_id uuid,
+  p_share_kes integer,
+  p_starts_on date,
+  p_months integer,
+  p_note text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := private.kenya_today();
+  v_starts date := coalesce(p_starts_on, private.kenya_today());
+  v_months integer := coalesce(
+    p_months,
+    (select (p.limits ->> 'deal_months')::integer from public.plans as p where p.code = 'school_pass'),
+    6
+  );
+  v_from integer := private.deal_share(p_school_id);
+  v_id uuid;
+  v_ends date;
+begin
+  if p_share_kes is null or p_share_kes < 50 or p_share_kes > 800 then
+    raise exception 'share_out_of_range' using errcode = 'P0001';
+  end if;
+  if v_months < 1 or v_months > 24 then
+    raise exception 'bad_term' using errcode = 'P0001';
+  end if;
+  -- A deal is never backdated: payments already made keep their split.
+  if v_starts < v_today or v_starts > v_today + 365 then
+    raise exception 'deal_backdated' using errcode = 'P0001';
+  end if;
+  v_ends := (v_starts + make_interval(months => v_months))::date;
+  insert into public.school_deals (school_id, driverush_share_kes, starts_on, ends_on, note, created_by)
+  values (p_school_id, p_share_kes, v_starts, v_ends, nullif(btrim(coalesce(p_note, '')), ''), auth.uid())
+  returning id into v_id;
+  perform private.audit(p_school_id, 'deal_set', p_detail => jsonb_build_object(
+    'deal_id', v_id, 'share_kes', p_share_kes, 'from_share_kes', v_from,
+    'starts_on', v_starts, 'ends_on', v_ends));
+  return v_id;
+end;
+$$;
+
+-- DriveRush staff set a school's deal: what DriveRush keeps of each pass
+-- (KES 50 to 800), from p_starts_on (today when null, never earlier) for
+-- p_months months (the plan's deal_months when null). A new row every time;
+-- the owner is told (deal_changed) and the server emails the agreement.
+--
+-- Access:  authenticated (DriveRush su or admin)
+-- Guard:   admin (private.is_staff)
+-- Callers: DriveRush console (session); the seed
+create or replace function private.admin_set_school_deal(
+  p_school_id uuid,
+  p_share_kes integer,
+  p_starts_on date default null,
+  p_months integer default null,
+  p_note text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status public.school_status;
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select s.status into v_status from public.schools as s where s.id = p_school_id;
+  if v_status is null then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if v_status = 'archived' then
+    raise exception 'school_inactive' using errcode = 'P0001';
+  end if;
+  return private.set_school_deal(p_school_id, p_share_kes, p_starts_on, p_months, p_note);
+end;
+$$;
+
+-- The server sent a deal's notice (the email with the agreement): marks it
+-- once. Staff only, since staff make the changes that send it.
+--
+-- Access:  authenticated (DriveRush su or admin)
+-- Guard:   admin (private.is_staff)
+-- Callers: DriveRush console (session, after the email)
+create or replace function private.admin_mark_deal_notified(p_deal_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  update public.school_deals set notified_at = now()
+   where id = p_deal_id and notified_at is null;
+end;
+$$;
+
+-- The owner says they have read their school's deal: recorded once, with
+-- who and when. Only the school's owner (never an admin, never staff).
+--
+-- Access:  authenticated (the school's owner)
+-- Guard:   school (private.is_school_owner)
+-- Callers: school dashboard Agreement page (session)
+create or replace function private.school_acknowledge_deal(p_deal_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_deal public.school_deals;
+begin
+  select * into v_deal from public.school_deals as d where d.id = p_deal_id;
+  if v_deal.id is null or not private.is_school_owner(v_deal.school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_deal.acknowledged_at is not null then
+    return;
+  end if;
+  update public.school_deals
+     set acknowledged_at = now(), acknowledged_by = auth.uid()
+   where id = p_deal_id;
+  perform private.audit(v_deal.school_id, 'deal_acknowledged',
+                        p_detail => jsonb_build_object('deal_id', p_deal_id));
+end;
+$$;
+
+-- Access:  authenticated (DriveRush su or admin)
+-- Guard:   admin (the private body checks private.is_staff)
+-- Callers: DriveRush console (session); the seed
+create or replace function public.admin_set_school_deal(
+  p_school_id uuid,
+  p_share_kes integer,
+  p_starts_on date default null,
+  p_months integer default null,
+  p_note text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_set_school_deal(p_school_id, p_share_kes, p_starts_on, p_months, p_note);
+$$;
+
+-- Access:  authenticated (DriveRush su or admin)
+-- Guard:   admin (the private body checks private.is_staff)
+-- Callers: DriveRush console (session, after the email)
+create or replace function public.admin_mark_deal_notified(p_deal_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_mark_deal_notified(p_deal_id);
+$$;
+
+-- Access:  authenticated (the school's owner)
+-- Guard:   school (the private body checks private.is_school_owner)
+-- Callers: school dashboard Agreement page (session)
+create or replace function public.school_acknowledge_deal(p_deal_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_acknowledge_deal(p_deal_id);
+$$;
+
+revoke all on function private.current_deal(uuid) from public;
+revoke all on function private.deal_share(uuid) from public;
+revoke all on function private.set_school_deal(uuid, integer, date, integer, text) from public;
+revoke all on function private.admin_set_school_deal(uuid, integer, date, integer, text) from public;
+revoke all on function public.admin_set_school_deal(uuid, integer, date, integer, text) from public;
+revoke all on function private.admin_mark_deal_notified(uuid) from public;
+revoke all on function public.admin_mark_deal_notified(uuid) from public;
+revoke all on function private.school_acknowledge_deal(uuid) from public;
+revoke all on function public.school_acknowledge_deal(uuid) from public;
+grant execute on function private.current_deal(uuid) to service_role;
+grant execute on function private.deal_share(uuid) to service_role;
+grant execute on function private.set_school_deal(uuid, integer, date, integer, text) to service_role;
+grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to service_role;
+grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to service_role;
+grant execute on function private.admin_mark_deal_notified(uuid) to service_role;
+grant execute on function public.admin_mark_deal_notified(uuid) to service_role;
+grant execute on function private.school_acknowledge_deal(uuid) to service_role;
+grant execute on function public.school_acknowledge_deal(uuid) to service_role;
+
+comment on function private.current_deal(uuid) is
+  'The deal in force for a school today: the latest that has started (Kenyan date).';
+comment on function private.deal_share(uuid) is
+  'What DriveRush keeps of each pass through a school today: its deal''s share, else the plan default.';
+comment on function private.set_school_deal(uuid, integer, date, integer, text) is
+  'Records a new deal (KES 50 to 800, never backdated) and audits it (deal_set).';
+comment on function private.admin_set_school_deal(uuid, integer, date, integer, text) is
+  'Staff: a new deal for a school (DriveRush''s share of each pass, for a term). Returns the deal.';
+comment on function public.admin_set_school_deal(uuid, integer, date, integer, text) is
+  'Staff: a new deal for a school (DriveRush''s share of each pass, for a term). Returns the deal.';
+comment on function private.admin_mark_deal_notified(uuid) is
+  'Staff (the server, after the email): the deal''s notice went to the owner.';
+comment on function public.admin_mark_deal_notified(uuid) is
+  'Staff (the server, after the email): the deal''s notice went to the owner.';
+comment on function private.school_acknowledge_deal(uuid) is
+  'School owner only: they have read the deal (recorded once).';
+comment on function public.school_acknowledge_deal(uuid) is
+  'School owner only: they have read the deal (recorded once).';
+
 -- ── supabase/schemas/billing/functions/passes.sql
 -- ===================================================
 -- FUNCTIONS: a learner buys a pass (Paystack)
 -- ===================================================
 -- Owner, 2026-11-25. Three plans (reference rows in
 -- migrations/*_reference_plans.sql):
---   learner_pass       KES 1,000 for 60 days, all to DriveRush
+--   learner_pass       KES 1,200 for 60 days, all to DriveRush (owner,
+--                      2026-12-03)
 --   school_pass        the school's own price for 60 days, no ceiling (owner,
---                      2026-11-26); DriveRush keeps limits.driverush_share_kes
---                      (300), the rest settles to the school's bank (Paystack
---                      subaccount), which pays Paystack's fee. The price is at
---                      least the share plus limits.min_school_share_kes (50),
---                      private.school_min_price()
+--                      2026-11-26); DriveRush keeps the share of the school's
+--                      deal (owner, 2026-12-03: KES 50 to 800, set by staff,
+--                      private.deal_share), the rest settles to the school's
+--                      bank (Paystack subaccount), which pays Paystack's fee.
+--                      The price is at least the share plus
+--                      limits.min_school_share_kes (50),
+--                      private.school_min_price(school)
 --   learner_extension  KES 300 for 30 days, all to DriveRush, for a learner
 --                      whose own track has had a pass (the extension is for
 --                      the own track only; a school track renews at the
@@ -8322,6 +8713,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
+  driverush_share_kes integer,
   branches jsonb
 )
 language sql
@@ -8329,7 +8721,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select s.id, s.name, s.slug, ps.price_kes,
+  select s.id, s.name, s.slug, ps.price_kes, private.deal_share(s.id),
          coalesce((
            select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'town', b.town) order by b.name)
              from public.school_branches as b
@@ -8358,6 +8750,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
+  driverush_share_kes integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
@@ -8377,7 +8770,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select s.id, s.name, ps.code::text, ps.price_kes, b.id, b.name,
+    select s.id, s.name, ps.code::text, ps.price_kes, private.deal_share(s.id), b.id, b.name,
            l.status = 'active', l.id, t.id,
            case when t.id is not null then private.track_pass_ends_at(t.id) end
       from public.school_student_links as l
@@ -8520,10 +8913,12 @@ begin
     end if;
 
     v_amount := v_settings.price_kes;
-    v_share := (v_plan.limits ->> 'driverush_share_kes')::integer;
-    -- A school price set before the minimum went up is refused, not raised
+    -- DriveRush's share is the school's deal in force today (owner,
+    -- 2026-12-03), fixed on the payment now.
+    v_share := private.deal_share(v_school.id);
+    -- A school price set before its deal went up is refused, not raised
     -- behind the learner's back: the school sets a new price.
-    if v_share is null or v_share <= 0 or v_amount < private.school_min_price() then
+    if v_share is null or v_share <= 0 or v_amount < private.school_min_price(v_school.id) then
       raise exception 'price_below_share' using errcode = 'P0001';
     end if;
   else
@@ -8771,6 +9166,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
+  driverush_share_kes integer,
   branches jsonb
 )
 language sql
@@ -8790,6 +9186,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
+  driverush_share_kes integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
@@ -8934,27 +9331,29 @@ comment on function private.refund_payment(text, jsonb) is
 -- earnings are a read of the payments.
 --
 -- Owner, 2026-11-26: a school sets any price at or above
--- private.school_min_price() (DriveRush's share plus a little for the school,
--- which pays Paystack's fee from its share). The owner asks for the bank; staff
--- approve it.
+-- private.school_min_price(school) (DriveRush's share plus a little for the
+-- school, which pays Paystack's fee from its share). The owner asks for the
+-- bank; staff approve it.
+--
+-- Owner, 2026-12-03: DriveRush's share is the school's own deal
+-- (school_deals.sql, private.deal_share), so each school has its own floor.
 
--- The lowest price a school may set: DriveRush's share plus the school's
--- minimum, both from the school_pass plan.
+-- The lowest price a school may set: its deal's share plus the school's
+-- minimum (min_school_share_kes of the school_pass plan).
 --
 -- Access:  service_role
--- Guard:   none (the grant is the gate; reads the public plans only)
--- Callers: school_pass_info, school_set_pass_price, school_request_bank, start_pass_checkout
-create or replace function private.school_min_price()
+-- Guard:   none (the grant is the gate; reads the school's deal and the public plans)
+-- Callers: school_pass_info, school_set_pass_price, school_request_bank, admin_set_school_payments, start_pass_checkout
+create or replace function private.school_min_price(p_school_id uuid)
 returns integer
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select coalesce((p.limits ->> 'driverush_share_kes')::integer, 0)
-       + coalesce((p.limits ->> 'min_school_share_kes')::integer, 0)
-    from public.plans as p
-   where p.code = 'school_pass';
+  select private.deal_share(p_school_id)
+       + coalesce((select (p.limits ->> 'min_school_share_kes')::integer
+                     from public.plans as p where p.code = 'school_pass'), 0);
 $$;
 
 -- A free pass code from a school's short name: HELTZ, then HELTZ2, HELTZ3.
@@ -8998,6 +9397,7 @@ returns table (
   price_kes integer,
   driverush_share_kes integer,
   min_price_kes integer,
+  price_below_min boolean,
   ready boolean,
   bank_label text,
   account_name text,
@@ -9014,16 +9414,21 @@ set search_path = ''
 as $$
 declare
   v_owner_view boolean;
+  v_min integer;
 begin
   if not (private.is_school_member(p_school_id) or private.is_staff()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   v_owner_view := private.is_school_owner(p_school_id) or private.is_staff();
+  v_min := private.school_min_price(p_school_id);
   return query
     select ps.code::text,
            ps.price_kes,
-           (select (p.limits ->> 'driverush_share_kes')::integer from public.plans as p where p.code = 'school_pass'),
-           private.school_min_price(),
+           private.deal_share(p_school_id),
+           v_min,
+           -- A deal that went up past the school's price: checkout refuses
+           -- (price_below_share) until the owner sets a new price.
+           ps.price_kes < v_min,
            ps.is_active and ps.paystack_subaccount_code is not null,
            case when v_owner_view then ps.bank_label end,
            case when v_owner_view then ps.account_name end,
@@ -9054,7 +9459,7 @@ begin
   if not private.owns_open_school(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if p_price_kes is null or p_price_kes < private.school_min_price() or p_price_kes > 1000000 then
+  if p_price_kes is null or p_price_kes < private.school_min_price(p_school_id) or p_price_kes > 1000000 then
     raise exception 'price_out_of_range' using errcode = 'P0001';
   end if;
   update public.school_payment_settings
@@ -9160,7 +9565,7 @@ begin
     school_id, code, price_kes, pending_subaccount_code, pending_bank_label,
     pending_account_name, requested_by, requested_at, updated_by
   ) values (
-    p_school_id, private.new_pass_code(v_slug), greatest(700, private.school_min_price()),
+    p_school_id, private.new_pass_code(v_slug), greatest(700, private.school_min_price(p_school_id)),
     btrim(p_subaccount_code), btrim(p_bank_label), nullif(btrim(p_account_name), ''),
     p_actor, now(), p_actor
   )
@@ -9276,7 +9681,7 @@ begin
     school_id, code, price_kes, paystack_subaccount_code, bank_label, account_name,
     is_active, updated_by, reviewed_by, reviewed_at
   ) values (
-    p_school_id, upper(btrim(p_code)), greatest(700, private.school_min_price()), v_new,
+    p_school_id, upper(btrim(p_code)), greatest(700, private.school_min_price(p_school_id)), v_new,
     nullif(btrim(p_bank_label), ''), nullif(btrim(coalesce(p_account_name, '')), ''),
     coalesce(p_is_active, true), auth.uid(),
     case when v_new is not null then auth.uid() end,
@@ -9447,6 +9852,7 @@ returns table (
   price_kes integer,
   driverush_share_kes integer,
   min_price_kes integer,
+  price_below_min boolean,
   ready boolean,
   bank_label text,
   account_name text,
@@ -9628,7 +10034,7 @@ as $$
   select * from private.admin_payment_totals();
 $$;
 
-revoke all on function private.school_min_price() from public;
+revoke all on function private.school_min_price(uuid) from public;
 revoke all on function private.new_pass_code(text) from public;
 revoke all on function private.school_pass_info(uuid) from public;
 revoke all on function public.school_pass_info(uuid) from public;
@@ -9648,7 +10054,7 @@ revoke all on function private.admin_list_payments(text, text, integer, integer,
 revoke all on function public.admin_list_payments(text, text, integer, integer, uuid) from public;
 revoke all on function private.admin_payment_totals() from public;
 revoke all on function public.admin_payment_totals() from public;
-grant execute on function private.school_min_price() to service_role;
+grant execute on function private.school_min_price(uuid) to service_role;
 grant execute on function private.new_pass_code(text) to service_role;
 grant execute on function private.school_pass_info(uuid) to service_role;
 grant execute on function public.school_pass_info(uuid) to service_role;
@@ -9669,18 +10075,18 @@ grant execute on function public.admin_list_payments(text, text, integer, intege
 grant execute on function private.admin_payment_totals() to service_role;
 grant execute on function public.admin_payment_totals() to service_role;
 
-comment on function private.school_min_price() is
-  'The lowest school pass price: DriveRush''s share plus the school''s minimum (school_pass plan).';
+comment on function private.school_min_price(uuid) is
+  'The lowest pass price for a school: its deal''s share plus the school''s minimum (school_pass plan).';
 comment on function private.new_pass_code(text) is
   'A free pass code made from a school''s short name.';
 comment on function private.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, minimum and readiness; the bank (live and waiting) to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function public.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, minimum and readiness; the bank (live and waiting) to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function private.school_set_pass_price(uuid, integer) is
-  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is
-  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function private.school_earnings(uuid, uuid) is
   'School team: settled payments through the school, by branch for admins.';
 comment on function public.school_earnings(uuid, uuid) is
@@ -14910,6 +15316,54 @@ create or replace trigger school_student_links_pass_end
   before insert or update of status on public.school_student_links
   for each row execute function private.on_link_active_pass_end();
 
+-- A school's deals are append-only (owner, 2026-12-03): a change is a new
+-- deal. Only notified_at and acknowledged_at / acknowledged_by are ever
+-- filled in, once each (admin_mark_deal_notified, school_acknowledge_deal);
+-- created_by and acknowledged_by go to null with a removed account.
+-- Rows go only with their school (the test suites' clean-up; the app
+-- archives schools and never deletes one).
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on school_deals
+create or replace function private.school_deals_append_only()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    if not exists (select 1 from public.schools where id = old.school_id) then
+      return old;
+    end if;
+    raise exception 'deal_immutable' using errcode = 'P0001';
+  end if;
+  -- Who made or read it goes to null when that account is removed (the
+  -- foreign keys' set null); nothing else moves.
+  if (to_jsonb(new) - array['notified_at', 'acknowledged_at', 'acknowledged_by', 'created_by'])
+       is distinct from (to_jsonb(old) - array['notified_at', 'acknowledged_at', 'acknowledged_by', 'created_by'])
+     or (new.created_by is distinct from old.created_by and new.created_by is not null)
+     or (old.notified_at is not null and new.notified_at is distinct from old.notified_at)
+     or (old.acknowledged_at is not null and new.acknowledged_at is distinct from old.acknowledged_at)
+     or (old.acknowledged_by is not null and new.acknowledged_by is distinct from old.acknowledged_by
+         and new.acknowledged_by is not null) then
+    raise exception 'deal_immutable' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.school_deals_append_only() from public;
+grant execute on function private.school_deals_append_only() to service_role;
+
+comment on function private.school_deals_append_only() is
+  'Trigger: a school''s deals are never changed or removed (only notified and acknowledged, once).';
+
+create or replace trigger school_deals_append_only
+  before update or delete on public.school_deals
+  for each row execute function private.school_deals_append_only();
+
 -- ── supabase/schemas/progress/triggers/progress_triggers.sql
 -- ===================================================
 -- TRIGGERS: progress
@@ -15401,6 +15855,20 @@ create policy "school_payment_settings: owner or staff read"
   on public.school_payment_settings for select to authenticated
   using ((select private.is_staff()) or private.is_school_owner(school_id));
 
+-- ===================================================
+-- ACCESS: public.school_deals
+-- ===================================================
+-- Reads:  The school's owner and admins (its Agreement page); DriveRush staff.
+-- Writes: No client: admin_set_school_deal, admin_create_school (staff),
+--         admin_mark_deal_notified (staff), school_acknowledge_deal (owner).
+--         Append-only (private.school_deals_append_only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.school_deals enable row level security;
+
+create policy "school_deals: school team or staff read"
+  on public.school_deals for select to authenticated
+  using ((select private.is_staff()) or school_id in (select private.my_school_ids()));
+
 -- ── supabase/schemas/students/rls/school_student_links_rls.sql
 -- ===================================================
 -- ACCESS: public.school_student_links
@@ -15822,7 +16290,7 @@ create policy "promo_audit_events: staff read"
 --
 --   school:<school_id>  a payment through the school settled or was refunded,
 --                       a student was added, joined, moved or left, an admin
---                       or invite changed, its bank or price changed
+--                       or invite changed, its bank, price or deal changed
 --   console             any payment, any bank waiting for a check
 --
 -- The message says only which table changed and how: never a name, an email
@@ -15836,7 +16304,7 @@ create policy "promo_audit_events: staff read"
 -- Access:  trigger (never called directly; service_role only)
 -- Guard:   none (the grant is the gate)
 -- Callers: triggers on payments, school_student_links, school_members,
---          school_member_invites, school_payment_settings
+--          school_member_invites, school_payment_settings, school_deals
 create or replace function private.broadcast_school_change()
 returns trigger
 language plpgsql
@@ -15896,6 +16364,11 @@ create or replace trigger school_member_invites_broadcast
 
 create or replace trigger school_payment_settings_broadcast
   after insert or update on public.school_payment_settings
+  for each row execute function private.broadcast_school_change();
+
+-- A new deal, or the owner reading one (owner, 2026-12-03).
+create or replace trigger school_deals_broadcast
+  after insert or update on public.school_deals
   for each row execute function private.broadcast_school_change();
 
 -- ===================================================
@@ -16073,6 +16546,8 @@ grant execute on function public.school_pass_info(uuid) to authenticated;
 grant execute on function private.school_pass_info(uuid) to authenticated;
 grant execute on function public.school_set_pass_price(uuid, integer) to authenticated;
 grant execute on function private.school_set_pass_price(uuid, integer) to authenticated;
+grant execute on function public.school_acknowledge_deal(uuid) to authenticated;
+grant execute on function private.school_acknowledge_deal(uuid) to authenticated;
 grant execute on function public.school_earnings(uuid, uuid) to authenticated;
 grant execute on function public.school_resend_student_invite(uuid) to authenticated;
 grant execute on function private.school_resend_student_invite(uuid) to authenticated;
@@ -16108,8 +16583,8 @@ grant execute on function public.school_activity(uuid, uuid, text, uuid, integer
 grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
 
 -- ── 6. DriveRush console (each checks is_staff or is_su) ────────────────
-grant execute on function public.admin_create_school(text, text, text) to authenticated;
-grant execute on function private.admin_create_school(text, text, text) to authenticated;
+grant execute on function public.admin_create_school(text, text, text, integer, integer) to authenticated;
+grant execute on function private.admin_create_school(text, text, text, integer, integer) to authenticated;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function public.admin_hand_over_school(uuid, text, boolean) to authenticated;
@@ -16132,6 +16607,10 @@ grant execute on function public.admin_set_school_payments(uuid, text, text, tex
 grant execute on function private.admin_set_school_payments(uuid, text, text, text, text, boolean) to authenticated;
 grant execute on function public.admin_review_bank(uuid, boolean, text) to authenticated;
 grant execute on function private.admin_review_bank(uuid, boolean, text) to authenticated;
+grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
+grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
+grant execute on function public.admin_mark_deal_notified(uuid) to authenticated;
+grant execute on function private.admin_mark_deal_notified(uuid) to authenticated;
 grant execute on function public.admin_list_bank_requests() to authenticated;
 grant execute on function private.admin_list_bank_requests() to authenticated;
 grant execute on function public.admin_list_payments(text, text, integer, integer, uuid) to authenticated;
@@ -16265,6 +16744,7 @@ grant select on public.school_member_branches to authenticated;
 grant select on public.school_member_invites to authenticated;
 grant select on public.school_members to authenticated;
 grant select on public.school_payment_settings to authenticated;
+grant select on public.school_deals to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
 grant select on public.school_audit_events to authenticated;

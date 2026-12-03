@@ -4,6 +4,11 @@
  * Without an email the school starts in set-up, hidden from everyone until
  * staff hand it over; with one it is live at once. Either way the console
  * opens the new school's page.
+ *
+ * Its first deal comes with it (owner, 2026-12-03): what DriveRush keeps of
+ * each pass (KES 50 to 800, 300 unless agreed otherwise) and for how many
+ * months (6). The owner is emailed the agreement with their invite, or at
+ * the hand-over.
  */
 import * as React from "react";
 import { HoneypotInputs } from "remix-utils/honeypot/react";
@@ -20,6 +25,7 @@ import { InputField, ServerFormProvider } from "~/components/ui/forms/server";
 import { requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { useServerForm } from "~/lib/forms/use-server-form";
+import { DEAL_SHARE_MAX, DEAL_SHARE_MIN } from "~/schemas/billing";
 import { CreateSchoolSchema } from "~/schemas/console";
 
 import type { Route } from "./+types/school-new";
@@ -64,6 +70,8 @@ export default function SchoolNew() {
       name: "",
       slug: "",
       ownerEmail: "",
+      shareKes: 300,
+      months: 6,
     },
   });
   // The short name follows the name until staff type their own.
@@ -116,6 +124,33 @@ export default function SchoolNew() {
                 placeholder: "owner@school.co.ke",
               }}
             />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <InputField
+                name="shareKes"
+                label="DriveRush keeps (KES a pass)"
+                description={`The deal: KES ${DEAL_SHARE_MIN} to ${DEAL_SHARE_MAX}. Usually 300.`}
+                disabled={busy}
+                inputProps={{
+                  type: "number",
+                  inputMode: "numeric",
+                  min: DEAL_SHARE_MIN,
+                  max: DEAL_SHARE_MAX,
+                  step: 10,
+                }}
+              />
+              <InputField
+                name="months"
+                label="For (months)"
+                description="Then it carries on until a new deal."
+                disabled={busy}
+                inputProps={{
+                  type: "number",
+                  inputMode: "numeric",
+                  min: 1,
+                  max: 24,
+                }}
+              />
+            </div>
           </RouteModalBody>
           <RouteModalFooter closeTo={closeTo} busy={busy}>
             <Button type="submit" variant="rush" isLoading={busy}>

@@ -2,10 +2,12 @@
  * A school dashboard's map: the side menu's groups and pages for one school
  * and one person. Everyone who runs the school gets students, passes,
  * activity, the team and the branches (an admin reads the last two; owner,
- * 2026-11-30); the owner also gets the profile and the money.
+ * 2026-11-30); the owner also gets the profile, the money and the agreement
+ * with DriveRush (owner, 2026-12-03).
  */
 import {
   BookIcon,
+  FolderIcon,
   GridIcon,
   HistoryIcon,
   LearnerIcon,
@@ -26,9 +28,12 @@ export function schoolNav(
   {
     canManage,
     bankNeeded,
+    dealToRead = false,
   }: {
     canManage: boolean;
     /** No bank yet: learners cannot pay. */ bankNeeded: boolean;
+    /** The owner has not said they read the deal in force. */
+    dealToRead?: boolean;
   },
 ): DashGroup[] {
   const groups: DashGroup[] = [
@@ -137,6 +142,17 @@ export function schoolNav(
               icon: SchoolIcon,
               description:
                 "What learners read about you, logos, branch details.",
+            },
+            // The school's deal with DriveRush (owner, 2026-12-03); admins
+            // reach it from the Passes page.
+            {
+              id: "agreement",
+              label: "Agreement",
+              to: schoolPath(schoolId, "agreement"),
+              icon: FolderIcon,
+              description:
+                "Your deal with DriveRush: what it keeps of each pass, for how long.",
+              badge: dealToRead ? 1 : 0,
             },
           ]
         : []),

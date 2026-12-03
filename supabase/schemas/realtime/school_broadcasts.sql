@@ -7,7 +7,7 @@
 --
 --   school:<school_id>  a payment through the school settled or was refunded,
 --                       a student was added, joined, moved or left, an admin
---                       or invite changed, its bank or price changed
+--                       or invite changed, its bank, price or deal changed
 --   console             any payment, any bank waiting for a check
 --
 -- The message says only which table changed and how: never a name, an email
@@ -21,7 +21,7 @@
 -- Access:  trigger (never called directly; service_role only)
 -- Guard:   none (the grant is the gate)
 -- Callers: triggers on payments, school_student_links, school_members,
---          school_member_invites, school_payment_settings
+--          school_member_invites, school_payment_settings, school_deals
 create or replace function private.broadcast_school_change()
 returns trigger
 language plpgsql
@@ -81,6 +81,11 @@ create or replace trigger school_member_invites_broadcast
 
 create or replace trigger school_payment_settings_broadcast
   after insert or update on public.school_payment_settings
+  for each row execute function private.broadcast_school_change();
+
+-- A new deal, or the owner reading one (owner, 2026-12-03).
+create or replace trigger school_deals_broadcast
+  after insert or update on public.school_deals
   for each row execute function private.broadcast_school_change();
 
 -- ===================================================

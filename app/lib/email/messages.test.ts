@@ -4,6 +4,7 @@ import {
   adminEmail,
   adminRemovedEmail,
   bankDecisionEmail,
+  dealNoticeEmail,
   inviteWithdrawnEmail,
   ownerEmail,
   studentEmail,
@@ -120,6 +121,93 @@ describe("sendEmail", () => {
     const r = await sendEmail(email, { source: {} });
     expect(r).toEqual({ sent: false, via: "none" });
     spy.mockRestore();
+  });
+});
+
+describe("a school's deal (DealNotice)", () => {
+  const input = {
+    school: "Heltz",
+    shareKes: 250,
+    minSchoolShareKes: 50,
+    startsOn: "2026-12-03",
+    endsOn: "2027-06-03",
+    note: null,
+    priceKes: 700,
+    schoolId: "school-1",
+    origin: "https://driverush.ke",
+  };
+
+  it("says the deal in plain words, with the agreement's link", () => {
+    const m = dealNoticeEmail({ ...input, first: true });
+    expect(m.subject).toBe("Your agreement with DriveRush: KES 250 a pass");
+    expect(m.text).toContain("DriveRush keeps KES 250 of each pass");
+    expect(m.text).toContain("at least KES 300");
+    expect(m.text).toContain("from 3 December 2026 to 3 June 2027");
+    expect(m.text).toContain("The agreement is attached as a PDF.");
+    expect(m.html.match(/href="([^"]+)"/)?.[1]).toBe(
+      "https://driverush.ke/school/school-1/agreement",
+    );
+    expect(m.text).not.toContain("—");
+  });
+
+  it("names a change and when it starts", () => {
+    const m = dealNoticeEmail({
+      ...input,
+      first: false,
+      startsOn: "2027-01-01",
+    });
+    expect(m.subject).toBe(
+      "Your deal with DriveRush changes: KES 250 a pass from 1 January 2027",
+    );
+    expect(m.html).toContain("Your deal with DriveRush is changing");
+  });
+});
+
+describe("attachments", () => {
+  const email = {
+    to: "a@b.test",
+    subject: "Deal",
+    text: "t",
+    html: "<p>t</p>",
+    attachments: [
+      {
+        filename: "deal.pdf",
+        contentBase64: "JVBERi0=",
+        contentType: "application/pdf",
+      },
+    ],
+  };
+
+  it("go to Resend as base64 content", async () => {
+    const f = vi.fn(async () => new Response("{}", { status: 200 }));
+    await sendEmail(email, {
+      source: { RESEND_API_KEY: "re_test1" },
+      fetchFn: f,
+    });
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).attachments).toEqual([
+      {
+        filename: "deal.pdf",
+        content: "JVBERi0=",
+        content_type: "application/pdf",
+      },
+    ]);
+  });
+
+  it("go to Mailpit in its own shape", async () => {
+    const f = vi.fn(async () => new Response("{}", { status: 200 }));
+    await sendEmail(email, {
+      source: { MAILPIT_URL: "http://127.0.0.1:54724" },
+      fetchFn: f,
+    });
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).Attachments).toEqual([
+      {
+        Filename: "deal.pdf",
+        Content: "JVBERi0=",
+        ContentType: "application/pdf",
+      },
+    ]);
   });
 });
 

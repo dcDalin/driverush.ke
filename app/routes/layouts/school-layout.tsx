@@ -40,6 +40,7 @@ import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
+import { currentDeal } from "~/lib/payments/deal";
 import { useLiveRevalidate } from "~/lib/realtime/use-live-revalidate";
 import { schoolAction } from "~/lib/school/action.server";
 import { rememberSchool } from "~/lib/school/last-school.server";
@@ -133,19 +134,22 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
       </>
     );
   }
-  const { school, canManage, passInfo, role, paymentsOn } = loaderData;
+  const { school, canManage, passInfo, role, paymentsOn, deals } = loaderData;
   // Only while passes are on sale: until then there is nothing to be paid.
   const bankNeeded =
     paymentsOn &&
     canManage &&
     !passInfo?.ready &&
     !passInfo?.pending_bank_label;
+  // The owner has a deal with DriveRush to read (owner, 2026-12-03).
+  const dealToRead =
+    role === "owner" && Boolean(currentDeal(deals)?.acknowledged_at === null);
   return (
     <DashShell
       home={schoolPath(school.id)}
       title={school.name}
       tag="School"
-      groups={schoolNav(school.id, { canManage, bankNeeded })}
+      groups={schoolNav(school.id, { canManage, bankNeeded, dealToRead })}
       roleLabel={role === "staff" ? "DriveRush staff" : ROLE_LABEL[role]}
       switcher={
         role === "staff" ? undefined : (

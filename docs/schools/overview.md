@@ -89,7 +89,7 @@ chooses what they hear, per kind and per school
 
 - **A pass:** the whole course opens. Levels 1 to 16 are free for everyone;
   a pass unlocks the rest and the second mock test, for 60 days. A learner
-  buys one from DriveRush (KES 1,000) or through a school, at the school's
+  buys one from DriveRush (KES 1,200) or through a school, at the school's
   price. Paying a school's pass is how they join it.
 - **One progress per pass.** Each pass keeps its own board progress. A
   school's pass starts as a copy of where the learner was, so nothing is
@@ -105,8 +105,15 @@ chooses what they hear, per kind and per school
 ### 5. The money
 
 A school sets any price it likes, as long as it is at least DriveRush's share
-plus a small minimum for the school (KES 300 + KES 50 today). There is no
-ceiling.
+plus a small minimum for the school (KES 300 + KES 50 on the usual deal).
+There is no ceiling.
+
+DriveRush's share is the school's deal (owner, 2026-12-03): set by DriveRush
+staff when they create the school, from KES 50 to KES 800 a pass (300 unless
+agreed otherwise), for a term (6 months by default), and subject to change.
+The owner gets it by email with the agreement as a PDF, reads it on the
+dashboard's Agreement page and says they have read it; every change is a new
+deal, told the same way.
 
 When a learner pays a school's price through Paystack, Paystack splits the
 payment: DriveRush's fixed share comes to DriveRush, the rest goes straight to

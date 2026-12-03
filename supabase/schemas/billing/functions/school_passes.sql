@@ -7,27 +7,29 @@
 -- earnings are a read of the payments.
 --
 -- Owner, 2026-11-26: a school sets any price at or above
--- private.school_min_price() (DriveRush's share plus a little for the school,
--- which pays Paystack's fee from its share). The owner asks for the bank; staff
--- approve it.
+-- private.school_min_price(school) (DriveRush's share plus a little for the
+-- school, which pays Paystack's fee from its share). The owner asks for the
+-- bank; staff approve it.
+--
+-- Owner, 2026-12-03: DriveRush's share is the school's own deal
+-- (school_deals.sql, private.deal_share), so each school has its own floor.
 
--- The lowest price a school may set: DriveRush's share plus the school's
--- minimum, both from the school_pass plan.
+-- The lowest price a school may set: its deal's share plus the school's
+-- minimum (min_school_share_kes of the school_pass plan).
 --
 -- Access:  service_role
--- Guard:   none (the grant is the gate; reads the public plans only)
--- Callers: school_pass_info, school_set_pass_price, school_request_bank, start_pass_checkout
-create or replace function private.school_min_price()
+-- Guard:   none (the grant is the gate; reads the school's deal and the public plans)
+-- Callers: school_pass_info, school_set_pass_price, school_request_bank, admin_set_school_payments, start_pass_checkout
+create or replace function private.school_min_price(p_school_id uuid)
 returns integer
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select coalesce((p.limits ->> 'driverush_share_kes')::integer, 0)
-       + coalesce((p.limits ->> 'min_school_share_kes')::integer, 0)
-    from public.plans as p
-   where p.code = 'school_pass';
+  select private.deal_share(p_school_id)
+       + coalesce((select (p.limits ->> 'min_school_share_kes')::integer
+                     from public.plans as p where p.code = 'school_pass'), 0);
 $$;
 
 -- A free pass code from a school's short name: HELTZ, then HELTZ2, HELTZ3.
@@ -71,6 +73,7 @@ returns table (
   price_kes integer,
   driverush_share_kes integer,
   min_price_kes integer,
+  price_below_min boolean,
   ready boolean,
   bank_label text,
   account_name text,
@@ -87,16 +90,21 @@ set search_path = ''
 as $$
 declare
   v_owner_view boolean;
+  v_min integer;
 begin
   if not (private.is_school_member(p_school_id) or private.is_staff()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   v_owner_view := private.is_school_owner(p_school_id) or private.is_staff();
+  v_min := private.school_min_price(p_school_id);
   return query
     select ps.code::text,
            ps.price_kes,
-           (select (p.limits ->> 'driverush_share_kes')::integer from public.plans as p where p.code = 'school_pass'),
-           private.school_min_price(),
+           private.deal_share(p_school_id),
+           v_min,
+           -- A deal that went up past the school's price: checkout refuses
+           -- (price_below_share) until the owner sets a new price.
+           ps.price_kes < v_min,
            ps.is_active and ps.paystack_subaccount_code is not null,
            case when v_owner_view then ps.bank_label end,
            case when v_owner_view then ps.account_name end,
@@ -127,7 +135,7 @@ begin
   if not private.owns_open_school(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if p_price_kes is null or p_price_kes < private.school_min_price() or p_price_kes > 1000000 then
+  if p_price_kes is null or p_price_kes < private.school_min_price(p_school_id) or p_price_kes > 1000000 then
     raise exception 'price_out_of_range' using errcode = 'P0001';
   end if;
   update public.school_payment_settings
@@ -233,7 +241,7 @@ begin
     school_id, code, price_kes, pending_subaccount_code, pending_bank_label,
     pending_account_name, requested_by, requested_at, updated_by
   ) values (
-    p_school_id, private.new_pass_code(v_slug), greatest(700, private.school_min_price()),
+    p_school_id, private.new_pass_code(v_slug), greatest(700, private.school_min_price(p_school_id)),
     btrim(p_subaccount_code), btrim(p_bank_label), nullif(btrim(p_account_name), ''),
     p_actor, now(), p_actor
   )
@@ -349,7 +357,7 @@ begin
     school_id, code, price_kes, paystack_subaccount_code, bank_label, account_name,
     is_active, updated_by, reviewed_by, reviewed_at
   ) values (
-    p_school_id, upper(btrim(p_code)), greatest(700, private.school_min_price()), v_new,
+    p_school_id, upper(btrim(p_code)), greatest(700, private.school_min_price(p_school_id)), v_new,
     nullif(btrim(p_bank_label), ''), nullif(btrim(coalesce(p_account_name, '')), ''),
     coalesce(p_is_active, true), auth.uid(),
     case when v_new is not null then auth.uid() end,
@@ -520,6 +528,7 @@ returns table (
   price_kes integer,
   driverush_share_kes integer,
   min_price_kes integer,
+  price_below_min boolean,
   ready boolean,
   bank_label text,
   account_name text,
@@ -701,7 +710,7 @@ as $$
   select * from private.admin_payment_totals();
 $$;
 
-revoke all on function private.school_min_price() from public;
+revoke all on function private.school_min_price(uuid) from public;
 revoke all on function private.new_pass_code(text) from public;
 revoke all on function private.school_pass_info(uuid) from public;
 revoke all on function public.school_pass_info(uuid) from public;
@@ -721,7 +730,7 @@ revoke all on function private.admin_list_payments(text, text, integer, integer,
 revoke all on function public.admin_list_payments(text, text, integer, integer, uuid) from public;
 revoke all on function private.admin_payment_totals() from public;
 revoke all on function public.admin_payment_totals() from public;
-grant execute on function private.school_min_price() to service_role;
+grant execute on function private.school_min_price(uuid) to service_role;
 grant execute on function private.new_pass_code(text) to service_role;
 grant execute on function private.school_pass_info(uuid) to service_role;
 grant execute on function public.school_pass_info(uuid) to service_role;
@@ -742,18 +751,18 @@ grant execute on function public.admin_list_payments(text, text, integer, intege
 grant execute on function private.admin_payment_totals() to service_role;
 grant execute on function public.admin_payment_totals() to service_role;
 
-comment on function private.school_min_price() is
-  'The lowest school pass price: DriveRush''s share plus the school''s minimum (school_pass plan).';
+comment on function private.school_min_price(uuid) is
+  'The lowest pass price for a school: its deal''s share plus the school''s minimum (school_pass plan).';
 comment on function private.new_pass_code(text) is
   'A free pass code made from a school''s short name.';
 comment on function private.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, minimum and readiness; the bank (live and waiting) to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function public.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, minimum and readiness; the bank (live and waiting) to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function private.school_set_pass_price(uuid, integer) is
-  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is
-  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function private.school_earnings(uuid, uuid) is
   'School team: settled payments through the school, by branch for admins.';
 comment on function public.school_earnings(uuid, uuid) is

@@ -58,10 +58,10 @@ select isnt(pg_temp.settle(pg_temp.r('school'), 15), null, 'a school pass settle
 
 create temp table b as select private.ledger_platform_book() as dr, private.ledger_school_book(pg_temp.w('school_a')::uuid) as sa;
 
--- ── DriveRush's own pass: KES 1,000, fee 15 ─────────────────────────────
-select is(pg_temp.line((select dr from b), pg_temp.r('own'), '1020', 'debit'), 985.00, 'Paystack holds 985 for us');
+-- ── DriveRush's own pass: KES 1,200, fee 15 ─────────────────────────────
+select is(pg_temp.line((select dr from b), pg_temp.r('own'), '1020', 'debit'), 1185.00, 'Paystack holds 1,185 for us');
 select is(pg_temp.line((select dr from b), pg_temp.r('own'), '5010', 'debit'), 15.00, 'we pay the 15 fee');
-select is(pg_temp.line((select dr from b), pg_temp.r('own'), '2010', 'credit'), 1000.00, 'all 1,000 is unearned at the sale');
+select is(pg_temp.line((select dr from b), pg_temp.r('own'), '2010', 'credit'), 1200.00, 'all 1,200 is unearned at the sale');
 
 -- ── A school pass: KES 1,000, DriveRush 300, school 700, fee 15 ─────────
 select is(pg_temp.line((select dr from b), pg_temp.r('school'), '1020', 'debit'), 300.00, 'our share at Paystack: 300, whole');
@@ -89,7 +89,7 @@ select is(tests.sqlstate_as('service', format($$select private.post_entry(%L, cu
   'an entry that does not balance is refused');
 
 -- ── Earned over the pass's days ─────────────────────────────────────────
-select is((select amount_kes from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('own'))).id), 1000.00,
+select is((select amount_kes from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('own'))).id), 1200.00,
   'the own pass is earned over its days');
 select is((select revenue_code from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('school'))).id), '4020',
   'the school pass''s 300 is a platform fee, earned the same way');
@@ -99,7 +99,7 @@ update public.revenue_schedules
  where payment_id = (pg_temp.pay(pg_temp.r('own'))).id;
 select ok(private.ledger_recognise(private.nairobi_date(now() - interval '1 day')) >= 1, 'the nightly job earns what is due');
 select ok((select recognised_kes from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('own'))).id)
-          between 480 and 500, 'about half the own pass is earned at day 30');
+          between 580 and 600, 'about half the own pass is earned at day 30');
 select is(private.ledger_recognise(private.nairobi_date(now() - interval '1 day')), 0, 'running it again the same day moves nothing');
 update public.revenue_schedules set starts_at = now() - interval '61 days', ends_at = now() - interval '1 day'
  where payment_id = (pg_temp.pay(pg_temp.r('school'))).id;
@@ -114,7 +114,7 @@ create temp table earned as select recognised_kes as kes from public.revenue_sch
 select tests.run_as('service', format('select public.refund_payment(%L, ''{}'')', pg_temp.r('own')));
 select ok(pg_temp.line((select dr from b), pg_temp.r('own'), '4090', 'debit') >= (select kes from earned),
   'the part already earned is a refund against revenue');
-select is(pg_temp.line((select dr from b), pg_temp.r('own'), '1020', 'credit'), 1000.00, 'the whole 1,000 leaves Paystack');
+select is(pg_temp.line((select dr from b), pg_temp.r('own'), '1020', 'credit'), 1200.00, 'the whole 1,200 leaves Paystack');
 select is((select status from public.revenue_schedules where payment_id = (pg_temp.pay(pg_temp.r('own'))).id), 'stopped',
   'and nothing more is earned on it');
 select is(pg_temp.line((select dr from b), pg_temp.r('own'), '2010', 'debit')

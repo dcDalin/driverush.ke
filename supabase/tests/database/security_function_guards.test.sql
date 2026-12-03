@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(137);
+select plan(143);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -33,6 +33,7 @@ insert into probed values
   ('admin_set_sponsorship'), ('admin_end_sponsorship'),
   ('start_pass_checkout'), ('school_pass_info'), ('school_set_pass_price'), ('school_earnings'),
   ('admin_set_school_payments'), ('my_pass_offers'),
+  ('admin_set_school_deal'), ('admin_mark_deal_notified'), ('school_acknowledge_deal'),
   ('admin_hand_over_school'), ('admin_list_schools'), ('admin_school_counts'),
   ('admin_review_bank'), ('admin_list_bank_requests'), ('admin_list_payments'), ('admin_payment_totals'),
   ('school_resend_student_invite'), ('school_resend_member_invite'),
@@ -248,6 +249,21 @@ select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_set
   'DriveRush staff cannot set a school''s price');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_review_bank(%L, true, null)', pg_temp.w('school_a'))), '42501',
   'a school owner cannot approve their own bank');
+-- A school's deal (owner, 2026-12-03): staff set it, the owner reads it.
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_set_school_deal(%L, 50)', pg_temp.w('school_a'))), '42501',
+  'a school owner cannot set their own deal');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_set_school_deal(%L, 400)', pg_temp.w('school_a'))), 'ok',
+  'DriveRush staff set a school''s deal');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_mark_deal_notified(%L)', gen_random_uuid())), '42501',
+  'a school owner cannot mark a notice sent');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_mark_deal_notified(%L)', gen_random_uuid())), 'ok',
+  'staff mark a notice sent');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_acknowledge_deal(%L)',
+  (select private.set_school_deal(pg_temp.w('school_a')::uuid, 300, null, null, null)))), '42501',
+  'staff cannot say they read a school''s deal');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)',
+  (select id from public.school_deals where school_id = pg_temp.w('school_a')::uuid order by created_at desc limit 1))), 'ok',
+  'the owner does');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_bank_requests()'), '42501',
   'a school owner cannot list bank requests');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), $$select count(*) from public.admin_list_payments(null, null, 20, 0)$$), '42501',

@@ -1,11 +1,12 @@
 /**
  * The pass forms: a learner paying (alone, through their school, or for 30
- * more days), a school owner setting their price, and staff turning on a
- * school's payments. The database checks every rule again.
+ * more days), a school owner setting their price, staff turning on a
+ * school's payments and setting its deal, and the owner reading the deal.
+ * The database checks every rule again.
  */
 import { z } from "zod";
 
-import { IdSchema } from "./fields";
+import { IdSchema, OptionalDaySchema } from "./fields";
 
 /** HELTZ-style: what a school hands its learners. */
 export const SchoolCodeSchema = z
@@ -119,4 +120,45 @@ export const PaymentFiltersSchema = z.object({
     .enum(["any", "pending", "succeeded", "failed", "refunded"])
     .catch("any"),
   page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+
+/**
+ * DriveRush's share of each pass through a school (owner, 2026-12-03): KES
+ * 50 to 800, the same range the database holds (school_deals).
+ */
+export const DEAL_SHARE_MIN = 50;
+export const DEAL_SHARE_MAX = 800;
+
+export const DealShareSchema = z.coerce
+  .number({ message: "Type DriveRush's share in shillings." })
+  .int("Whole shillings, like 300.")
+  .min(DEAL_SHARE_MIN, `At least KES ${DEAL_SHARE_MIN}.`)
+  .max(DEAL_SHARE_MAX, `At most KES ${DEAL_SHARE_MAX}.`);
+
+/** A deal's term in months (6 by default). */
+export const DealMonthsSchema = z.coerce
+  .number({ message: "Type how many months." })
+  .int("Whole months.")
+  .min(1, "At least 1 month.")
+  .max(24, "At most 24 months.");
+
+/**
+ * Staff change a school's deal: a new one, from today or a later day (never
+ * backdated), with an optional note the school reads.
+ */
+export const SetDealSchema = z.object({
+  intent: z.literal("set-deal"),
+  schoolId: IdSchema,
+  shareKes: DealShareSchema,
+  months: DealMonthsSchema,
+  /** Empty: today. */
+  startsOn: OptionalDaySchema,
+  note: z.string().trim().max(500, "At most 500 characters.").default(""),
+});
+export type SetDealSchemaTypes = z.infer<typeof SetDealSchema>;
+
+/** The owner says they have read a deal (one tap). */
+export const DealActionSchema = z.object({
+  intent: z.literal("acknowledge-deal"),
+  dealId: IdSchema,
 });

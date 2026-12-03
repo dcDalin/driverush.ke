@@ -23,6 +23,12 @@ export async function createSchool(
     name: string;
     slug: string;
     ownerEmail: string;
+    /**
+     * Its first deal: what DriveRush keeps of each pass, and for how long
+     * (the plan's default_share_kes and deal_months when left out).
+     */
+    shareKes?: number;
+    months?: number;
   },
 ) {
   return toResult(
@@ -30,6 +36,8 @@ export async function createSchool(
       p_name: school.name,
       p_slug: school.slug,
       p_owner_email: school.ownerEmail,
+      p_share_kes: school.shareKes,
+      p_months: school.months,
     }),
   );
 }

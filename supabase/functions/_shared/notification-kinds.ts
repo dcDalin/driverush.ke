@@ -21,6 +21,7 @@ export type NotificationParams = {
   count?: number;
   price?: number;
   ends?: string;
+  starts?: string;
   level?: string;
   days?: number;
   role?: string;
@@ -237,6 +238,34 @@ export const KINDS: readonly KindDef[] = [
     body: () => "Open Passes to see why, and send it again.",
   },
   {
+    key: "deal_changed",
+    audience: "school",
+    category: "Money",
+    inApp: true,
+    // The owner also gets the agreement itself by email, with its PDF.
+    email: false,
+    roles: ["owner"],
+    label: "Your deal with DriveRush",
+    description: "DriveRush set what it keeps of each pass.",
+    title: (p) =>
+      `DriveRush keeps KES ${(p.price ?? 0).toLocaleString("en-KE")} of each pass`,
+    body: (p) =>
+      `From ${day(p.starts)} to ${day(p.ends)}. Read your agreement.`,
+  },
+  {
+    key: "deal_ending",
+    audience: "school",
+    category: "Money",
+    inApp: true,
+    email: true,
+    roles: ["owner"],
+    label: "Your deal ends soon",
+    description: "A month before your deal with DriveRush ends.",
+    title: (p) => `Your deal with DriveRush ends ${day(p.ends)}`,
+    body: () =>
+      "DriveRush will talk to you about the next one. Until then this one carries on.",
+  },
+  {
     key: "price_changed",
     audience: "school",
     category: "Money",
@@ -344,6 +373,17 @@ export const KINDS: readonly KindDef[] = [
     description: "A school sent its bank.",
     title: (p) => `${p.school ?? "A school"} sent a bank to check`,
     body: () => "Open Payments in the console.",
+  },
+  {
+    key: "deal_ending_staff",
+    audience: "staff",
+    category: "Console",
+    inApp: true,
+    email: true,
+    label: "A school's deal ends soon",
+    description: "A month before a school's deal ends.",
+    title: (p) => `${p.school ?? "A school"}'s deal ends ${day(p.ends)}`,
+    body: () => "Set the next one on its Payments tab.",
   },
   {
     key: "school_handed_over",

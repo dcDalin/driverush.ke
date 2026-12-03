@@ -116,6 +116,12 @@ export function eventWords(
       return d.approved
         ? "approved the school's bank"
         : "did not approve the bank";
+    case "deal_set":
+      return typeof d.share_kes === "number"
+        ? `set DriveRush's share to KES ${d.share_kes.toLocaleString("en-KE")} a pass`
+        : "set a new deal";
+    case "deal_acknowledged":
+      return "read the deal with DriveRush";
     case "livery_published":
       return "put the school's cars on the board";
     case "school_status_changed":
@@ -144,6 +150,7 @@ export const ACTIVITY_FILTERS: { value: AuditAction | "all"; label: string }[] =
     { value: "branch_updated", label: "Branches changed" },
     { value: "price_changed", label: "Price changes" },
     { value: "bank_sent", label: "Bank sent" },
+    { value: "deal_set", label: "Deals with DriveRush" },
   ];
 
 /** How a learner came to the school, in a few words. */

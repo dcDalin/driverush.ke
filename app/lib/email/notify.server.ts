@@ -10,12 +10,13 @@ import {
   adminEmail,
   adminRemovedEmail,
   bankDecisionEmail,
+  dealNoticeEmail,
   inviteWithdrawnEmail,
   ownerEmail,
   studentEmail,
   studentReleasedEmail,
 } from "./messages";
-import { sendEmail } from "./send.server";
+import { type Attachment, sendEmail } from "./send.server";
 
 /**
  * The site links open: the configured one, never the request's Host
@@ -66,4 +67,13 @@ export function tellInviteWithdrawn(
   input: Parameters<typeof inviteWithdrawnEmail>[0],
 ) {
   return sendEmail({ to, ...inviteWithdrawnEmail(input) });
+}
+
+/** A school's deal, with its agreement attached as a PDF. */
+export function tellDeal(
+  to: string,
+  input: Parameters<typeof dealNoticeEmail>[0],
+  pdf: Attachment,
+) {
+  return sendEmail({ to, ...dealNoticeEmail(input), attachments: [pdf] });
 }

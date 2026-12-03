@@ -131,8 +131,8 @@ hand-over (`emailHeldInvites` in `app/lib/school/action.server.ts`).
 
 ### 1.5 Passes locally
 
-Passes are off until `VITE_PASSES=on` (a build-time switch) and a
-`PAYSTACK_SECRET_KEY` is set.
+The paywall is on wherever accounts are (no switch, owner 2026-12-03);
+passes are for sale once a `PAYSTACK_SECRET_KEY` is set.
 
 - **`dev-passes`** in `.claude/launch.json` runs the dev server on 5731 with
   passes on and a placeholder key: the pages and the paywall work, every
@@ -200,8 +200,8 @@ push to main:
   types, the advisors, `db:lint`, the db and route suites, the pen test, the
   full demo seed (`db:sync`, `seed:typecheck`, `db:seed -- --yes`), and pgTAP
   with the db and route suites again on the seeded database.
-- **e2e:** starts the stack, seeds the full demo, builds with
-  `VITE_PASSES=on` and runs `npm run test:e2e` against the build. A failed
+- **e2e:** starts the stack, seeds the full demo, builds and runs
+  `npm run test:e2e` against the build. A failed
   run keeps the Playwright report for 7 days.
 
 ## 3. Going live (the hosted cutover)
@@ -302,8 +302,6 @@ text, and an open branch (`private.is_active_school`).
       `notify-daily` and `prune-notifications`.
 - [ ] The first live payout matches the bank statement (settlement units
       are read as subunits and are not yet confirmed).
-- [ ] Set `VITE_PASSES=on` and redeploy, once the site's "free" copy is
-      changed. Until then no school can enrol anyone: joining is paying.
 
 ## 4. Watching it
 
