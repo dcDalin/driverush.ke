@@ -175,7 +175,10 @@ function PredictStage({
             : {
                 run: runOf(play.outcome!),
                 key: `${play.outcome}-${play.run}`,
+                outcome: play.outcome === STORY ? null : play.outcome,
                 startAt: freeze,
+                // Again: the whole story, so the clue is seen too.
+                loopFrom: 0,
                 finished: play.finished,
                 marked: markedOf(scene),
               }
@@ -188,12 +191,17 @@ function PredictStage({
                 play.outcome === STORY ? "end" : `end-${play.outcome}`,
               )
         }
+        // Captions only on the answer: before it, they would tell.
+        teach={!deciding}
         // First watch the road; while it plays, just watch; then decide.
         cue={
           !deciding
             ? undefined
             : waiting
-              ? { text: "Tap Watch, then decide what happens" }
+              ? {
+                  text: "Tap Watch, then decide what happens",
+                  watch: scene.teach?.watch,
+                }
               : playing
                 ? null
                 : undefined
@@ -339,11 +347,15 @@ export function HazardTap({
             clock.current = now;
           }}
           done={after && block.active && judged}
+          teach={after}
           cue={
             after
               ? null
               : playing === "ready"
-                ? { text: "Tap Start, then watch the road", point: "down" }
+                ? {
+                    text: "Tap Start, then watch the road",
+                    point: "down",
+                  }
                 : playing === "playing"
                   ? { text: "Tap the moment you would slow down" }
                   : null

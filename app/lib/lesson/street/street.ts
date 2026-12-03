@@ -91,6 +91,7 @@ export type StreetLayout = {
   /** A zebra crossing: its left edge and width (units). */
   zebra?: { x: number; width: number };
   /** A side road off your side (far) or the oncoming side (near): its middle x and width. */
+  /** A side road joining: `x` is its middle, `width` across it. */
   sideRoad?: { x: number; width: number; side: "far" | "near" };
   /** A matatu stage on the far pavement: where it starts and ends (x). */
   stage?: { from: number; to: number };
@@ -158,6 +159,84 @@ export type StreetScene = {
   hidden?: readonly string[];
   /** Words over the picture at a moment of the run, when it says nothing else. */
   flags?: Record<string, { text: string; at: number }>;
+  /** How the scene teaches (`SceneTeach`): what to watch, moments, guides. */
+  teach?: SceneTeach;
+  /**
+   * Indicators: a vehicle's lamps on one side blinking from `from` to `to`
+   * (seconds of the story). Only in the outcomes named (`""` the story),
+   * or in every run when `in` is left out. A look, not the physics: it
+   * changes no run.
+   */
+  signals?: readonly StreetSignal[];
+};
+
+export type StreetSignal = {
+  actor: string;
+  side: "left" | "right";
+  from: number;
+  to: number;
+  in?: readonly string[];
+};
+
+/** A vehicle's indicators in one run (the story, `null`, or an outcome). */
+export function signalsFor(
+  scene: StreetScene,
+  outcome: string | null,
+): Record<string, StreetSignal[]> {
+  const out: Record<string, StreetSignal[]> = {};
+  for (const s of scene.signals ?? []) {
+    if (s.in && !s.in.includes(outcome ?? "")) continue;
+    (out[s.actor] ??= []).push(s);
+  }
+  return out;
+}
+
+/**
+ * A guide drawn on the road while the scene teaches (after the answer):
+ *
+ *  - `gap`: the space between a car (`behind`) and the one it follows
+ *    (`ahead`), drawn on the tar with its time in seconds, as it changes;
+ *  - `spot`: a place on the road ringed, with its words ("Stop here");
+ *  - `zone`: an area shaded, with its words ("Blind spot").
+ *
+ * Places are in the scene's units; times in seconds of the story.
+ */
+export type TeachGuide =
+  | { kind: "gap"; behind: string; ahead: string; from: number; to: number }
+  | {
+      kind: "spot";
+      x: number;
+      y: number;
+      text: string;
+      from: number;
+      to: number;
+    }
+  | {
+      kind: "zone";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      text: string;
+      from: number;
+      to: number;
+    };
+
+/**
+ * How a scene teaches, written by a teacher: what to watch before it plays,
+ * the moments that matter (slowed down and captioned on who matters, after
+ * the answer), and guides drawn on the road.
+ */
+export type SceneTeach = {
+  /**
+   * Where to look before it plays ("Keep your eyes on the matatu"): shown
+   * on a prediction (`<PredictScene>`), never on a tap test, where finding
+   * it is the test.
+   */
+  watch?: string;
+  /** Seconds of the story; `actor` is ringed; `text` is a few words. */
+  moments: readonly { at: number; actor?: string; text: string }[];
+  guides?: readonly TeachGuide[];
 };
 
 export type StreetRun = {
@@ -383,6 +462,20 @@ export function withLeadIn(scene: StreetScene, lead: number): StreetScene {
       Object.fromEntries(
         Object.entries(scene.flags).map(([k, f]) => [k, shift(f)]),
       ),
+    signals: scene.signals?.map((s) => ({
+      ...s,
+      from: s.from + lead,
+      to: s.to + lead,
+    })),
+    teach: scene.teach && {
+      ...scene.teach,
+      moments: scene.teach.moments.map(shift),
+      guides: scene.teach.guides?.map((g) => ({
+        ...g,
+        from: g.from + lead,
+        to: g.to + lead,
+      })),
+    },
     outcomes:
       scene.outcomes &&
       Object.fromEntries(

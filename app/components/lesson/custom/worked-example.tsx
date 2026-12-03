@@ -117,6 +117,8 @@ export function WorkedExample({
       {scene && run ? (
         <StreetStage
           scene={scene}
+          // Its steps say it: no captions of the scene's own over them.
+          teach={false}
           play={{
             run: runUpTo(run, playTo),
             key: `step-${current}`,

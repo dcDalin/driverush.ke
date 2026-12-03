@@ -20,6 +20,8 @@ export type SceneAsk = {
   text: string;
   /** Where to do it: the answers or button under the scene, or here. */
   point?: "down" | "none";
+  /** Where to look before it plays ("Watch the matatu at the stage"). */
+  watch?: string;
 };
 
 /** Set by a question under a scene while it waits for an answer. */
@@ -28,10 +30,15 @@ export const SceneAskContext = React.createContext<SceneAsk | null>(null);
 export function SceneCue({ ask }: { ask: SceneAsk }) {
   return (
     <div
-      className="scene-cue pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3"
+      className="scene-cue pointer-events-none absolute inset-x-0 bottom-3 flex flex-col items-center gap-1.5 px-3"
       role="status"
       aria-live="polite"
     >
+      {ask.watch ? (
+        <span className="max-w-full rounded-full bg-ink/85 px-3 py-1 text-center text-[12px] font-medium text-paper shadow-md sm:text-[13px]">
+          {ask.watch}
+        </span>
+      ) : null}
       <span
         className={cn(
           "flex items-center gap-2 rounded-full bg-amber px-3.5 py-1.5 text-[13px] font-semibold text-amber-foreground shadow-md sm:text-sm",

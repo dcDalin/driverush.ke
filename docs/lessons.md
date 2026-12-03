@@ -420,11 +420,45 @@ the marker over the one to watch once answered.
 - The story itself (no outcome) must not crash, led in or not.
   "Near miss" is anyone moving coming within a metre of you.
 
-Tune a new scene by running its physics in a test and reading where
-everyone is each second (the street tests show how); then look at it in
-the preview with `?scene=2d` and in 3D. Each scene fetches its own
-pictures when it shows (`useScenePictures`), and they are all saved for
-offline (`OFFLINE_PICTURES`).
+Tune a new scene with `npm run scenes:explain <name>`: which lessons play
+it, and where everyone is and how fast each second, for the story and
+every outcome. Then look at it with `/tools/world?scene=<name>`, and on a
+phone that cannot draw 3D with `?scene=still`. Its baked run, models and
+stills are saved for offline with the rest of the course
+(`lessonPictures()` in `vite.config.ts`).
+
+### How a scene teaches
+
+A scene is the lesson, so it is played like one (`world3d/teach.tsx`,
+`world3d/scene-cue.tsx`):
+
+- **Your turn.** While a scene waits for the learner, an amber pill over
+  it says what to do ("Tap Watch, then decide what happens", "Tap the
+  moment you would slow down", "Set your gap below, then tap Go") and the
+  frame glows. A question under a scene says it through
+  `SceneAskContext`; a block with its own buttons passes `cue`.
+- **Where to look.** A prediction shows the scene's `teach.watch` line
+  above the pill before it plays ("Watch the gaps between the parked
+  cars"). A tap test never does: finding the hazard is the test.
+- **The moments.** Once answered (never before: they would tell), the
+  replay eases to a crawl at each of `teach.moments`, rings the actor on
+  the road and floats a few words over them ("A ball: the clue"). One
+  caption shows at a time. A prediction's answer plays on from the freeze;
+  Watch again and the loop replay the whole story, clue and all. A scene
+  with no `teach` falls back to its run's own moments (the crash, the
+  near miss, who was hidden until now).
+- **Guides** (`teach.guides`) are drawn on the road while it teaches: a
+  `gap` between two cars with its live seconds (red under 2 s, amber
+  under 3, green above), a `spot` ringed with words, a `zone` shaded.
+- **Again, slowly.** Watch again and half speed sit over every answered
+  scene (`SceneControls`).
+- **Done.** A scene that is answered and in play replays its lesson on a
+  loop, pauses when it scrolls away, and nudges on ("Got it? Tap
+  Continue"); a crash jolts the camera (none for reduced motion).
+
+Every street scene carries its `teach`, written by a teacher (captions at
+most 34 characters, the watch line at most 60, no em dashes, times inside
+the run, a hazard scene's clue by the window's end): `teach.test.ts`.
 
 ### A new picture for `<Hotspot>`
 

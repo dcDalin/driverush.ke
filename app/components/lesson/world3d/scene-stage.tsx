@@ -13,6 +13,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { BlockContext } from "~/components/lesson/lesson-runtime";
 import type { BoardTier } from "~/lib/board/quality";
 import { METRE } from "~/lib/lesson/sim/drive";
+import type { TeachGuide } from "~/lib/lesson/street/street";
 import { BLOCK_STILLS } from "~/lib/lesson/world/block-stills.gen";
 import { cn } from "~/lib/utils";
 
@@ -29,10 +30,13 @@ import {
 import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
 import { type SceneAsk, SceneAskContext, SceneCue } from "./scene-cue";
 import {
+  captionWindows,
   CoachMark,
   CrashJolt,
+  SceneCaption,
   SceneControls,
   SceneDoneContext,
+  TeachGuides,
   type TeachMoment,
 } from "./teach";
 import { type SceneClock, useSceneClock } from "./use-scene-clock";
@@ -44,6 +48,8 @@ export type ScenePlayback = {
   /** Seconds the run lasts. */
   duration: number;
   startAt?: number;
+  /** Where Watch again and the done loop start (left out, `startAt`). */
+  loopFrom?: number;
   finished?: boolean;
   paused?: boolean;
   loop?: boolean;
@@ -86,12 +92,20 @@ export type SceneStageProps = {
    * when the learner watches the answer, and every time it replays.
    */
   moments?: readonly TeachMoment[];
+  /** Guides drawn on the road while it teaches (a gap, a spot, a zone). */
+  guides?: readonly TeachGuide[];
   /**
    * The learner is done with this scene (answered, and it is the step in
    * play): it replays its lesson on a loop and nudges them on. Left out, a
    * question under the scene says so (`SceneDoneContext`).
    */
   done?: boolean;
+  /**
+   * Whether the moments and guides teach now. Left out: whenever the
+   * learner is not asked for anything. A block sets it when it knows
+   * better (never while a prediction is still being made).
+   */
+  teach?: boolean;
   className?: string;
 };
 
@@ -148,7 +162,9 @@ export function SceneStage({
   stills,
   cue,
   moments: given,
+  guides = [],
   done: doneProp,
+  teach,
   className,
 }: SceneStageProps) {
   // A block that names no moments still teaches its run's own: the crash
@@ -167,6 +183,7 @@ export function SceneStage({
         : []),
     [given, flag, marked, cast],
   );
+  const captions = React.useMemo(() => captionWindows(moments), [moments]);
   const asked = React.useContext(SceneAskContext);
   const doneAsked = React.useContext(SceneDoneContext);
   const done = doneProp ?? doneAsked;
@@ -207,11 +224,12 @@ export function SceneStage({
   const looping = done && !playback.finished && !holdStart;
   // Teaching moments slow the play down once the learner is watching an
   // answer (never while they are still deciding: that would tell them).
-  const teaching = !task && !holdStart;
+  const teaching = (teach ?? !task) && !holdStart;
   const clock = useSceneClock({
     duration: playback.duration,
     run: playback.key,
     startAt: playback.startAt ?? 0,
+    loopFrom: playback.loopFrom,
     finished: playback.finished ?? false,
     paused: (playback.paused ?? false) || (looping && !visible),
     loop: (playback.loop ?? false) || looping,
@@ -338,18 +356,28 @@ export function SceneStage({
                 </React.Fragment>
               ) : null,
             )}
-            {moments.map((m) => {
+            {moments.map((m, i) => {
               const track = m.actor ? byId.get(m.actor) : undefined;
               return track ? (
                 <CoachMark
                   key={`${m.at}-${m.actor}`}
                   moment={m}
+                  window={captions[i]!}
                   track={track}
                   clock={clock}
                   active={teaching}
                 />
               ) : null;
             })}
+            {guides.length ? (
+              <TeachGuides
+                guides={guides}
+                tracks={byId}
+                clock={clock}
+                active={teaching}
+                captions={captions}
+              />
+            ) : null}
             {flag && /crash/i.test(flag.text) && !holdStart ? (
               <CrashJolt at={flag.at} clock={clock} />
             ) : null}
@@ -358,6 +386,17 @@ export function SceneStage({
         )}
       </WorldCanvas>
       {overlay?.(clock, ready)}
+      {moments.map((m, i) =>
+        !m.actor || !byId.has(m.actor) ? (
+          <SceneCaption
+            key={`${m.at}-caption`}
+            moment={m}
+            window={captions[i]!}
+            clock={clock}
+            active={teaching && ready && !failed}
+          />
+        ) : null,
+      )}
       {controls ? <SceneControls clock={clock} /> : null}
       {ready && ask && !holdStart ? (
         <SceneCue key={ask.text} ask={ask} />

@@ -75,6 +75,14 @@ export const scenes = {
       },
     },
     hazard: { actor: "child", from: 0, to: 1.9 },
+    teach: {
+      watch: "Watch the pavement on your side of the road",
+      moments: [
+        { at: 0.9, actor: "child", text: "Children by the road: the clue" },
+        { at: 2.1, actor: "child", text: "The sign warned you of her" },
+        { at: 3.4, actor: "you", text: "Your speed at the sign decided it" },
+      ],
+    },
   },
   /**
    * 2.3's tap: a rural road just past a "Cattle crossing ahead" sign, at
@@ -131,6 +139,13 @@ export const scenes = {
     ],
     seconds: 5,
     hazard: { actor: "cow-a", from: 1, to: 2.4 },
+    teach: {
+      moments: [
+        { at: 1.1, actor: "cow-a", text: "It turns for the road: brake" },
+        { at: 2.5, actor: "cow-a", text: "Cows don't wait for cars" },
+        { at: 3.8, actor: "you", text: "Stopped short, with room to spare" },
+      ],
+    },
   },
 
   /**
@@ -182,6 +197,13 @@ export const scenes = {
         },
       },
     },
+    teach: {
+      watch: "Watch the zebra, and the woman waiting by it",
+      moments: [
+        { at: 0.3, actor: "woman", text: "Someone at the zebra: ease off" },
+        { at: 1.6, actor: "woman", text: "The zebra is hers: give way" },
+      ],
+    },
   },
 
   /**
@@ -231,6 +253,13 @@ export const scenes = {
     ],
     seconds: 5,
     hazard: { actor: "child", from: 0.8, to: 2.4 },
+    teach: {
+      moments: [
+        { at: 0.9, actor: "child", text: "She turns to run: the moment" },
+        { at: 2.2, actor: "child", text: "Far side or not, she reaches you" },
+        { at: 3.6, actor: "you", text: "Slowed at the sign: stopped short" },
+      ],
+    },
   },
 
   /**
@@ -271,5 +300,13 @@ export const scenes = {
       },
     ],
     seconds: 11,
+    teach: {
+      watch: "Watch the man at the edge of the zebra",
+      moments: [
+        { at: 1, actor: "man", text: "Facing the road: about to cross" },
+        { at: 4.5, actor: "you", text: "Stopped short of the stripes" },
+        { at: 9.9, actor: "you", text: "He is across: now you go" },
+      ],
+    },
   },
 } satisfies Record<string, StreetScene>;

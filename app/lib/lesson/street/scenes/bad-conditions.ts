@@ -72,6 +72,14 @@ export const scenes = {
       slow: { change: {} },
       fast: { change: { you: { then: undefined } } },
     },
+    teach: {
+      watch: "Watch the turn on your left and who waits there",
+      moments: [
+        { at: 0.5, actor: "you", text: "Wet tar: half the grip" },
+        { at: 1.7, actor: "you", text: "Slow here, on the straight" },
+        { at: 3.0, actor: "boda", text: "On the outside, where skids go" },
+      ],
+    },
   },
 
   /**
@@ -123,6 +131,14 @@ export const scenes = {
     outcomes: {
       slow: { change: {} },
       fast: { change: { you: { then: undefined } } },
+    },
+    teach: {
+      watch: "Watch the turn ahead and the car waiting in it",
+      moments: [
+        { at: 0.5, actor: "you", text: "Rain: the tyres grip half as well" },
+        { at: 1.7, actor: "you", text: "Slow before the turn, not in it" },
+        { at: 3.0, actor: "car", text: "Right where a wide turn ends" },
+      ],
     },
   },
 
@@ -177,6 +193,14 @@ export const scenes = {
       slow: { change: {} },
       keep: { change: { you: { brakeAt: undefined } } },
     },
+    teach: {
+      watch: "Watch the road past the oncoming lights",
+      moments: [
+        { at: 0.6, actor: "man", text: "On your verge, back to you" },
+        { at: 1.8, actor: "car", text: "Its glare hides your side" },
+        { at: 3.0, actor: "man", text: "Dark clothes show up late" },
+      ],
+    },
   },
 
   /**
@@ -224,6 +248,14 @@ export const scenes = {
     ],
     seconds: 5,
     freeze: 1.4,
+    teach: {
+      watch: "Watch the matatu and the man at the roadside",
+      moments: [
+        { at: 0.6, actor: "matatu", text: "A man waves: it will stop here" },
+        { at: 1.8, actor: "you", text: "Braking at once, as on a dry day" },
+        { at: 3.1, actor: "you", text: "Wet tar: same brakes, more road" },
+      ],
+    },
   },
 
   /**
@@ -266,6 +298,14 @@ export const scenes = {
     ],
     seconds: 5,
     hazard: { actor: "boda", from: 0.6, to: 2.2 },
+    teach: {
+      watch: "Watch the dark side road on your right",
+      moments: [
+        { at: 0.7, actor: "boda", text: "A boda in the dark, no lights" },
+        { at: 2.0, actor: "boda", text: "Moving: it will cross your lane" },
+        { at: 3.3, actor: "you", text: "Slowed early: room as it crosses" },
+      ],
+    },
   },
 
   // ---- chapter 11, your car ------------------------------------------------
@@ -315,6 +355,17 @@ export const scenes = {
     ],
     seconds: 5,
     freeze: 1.3,
+    teach: {
+      watch: "Watch the matatu behind you as you stop",
+      moments: [
+        { at: 1.2, actor: "you", text: "Braking: no red lights show" },
+        { at: 2.4, actor: "matatu", text: "It sees you slow a second late" },
+        { at: 3.6, actor: "you", text: "Check the lights before you go" },
+      ],
+      guides: [
+        { kind: "gap", behind: "matatu", ahead: "you", from: 0, to: 3.4 },
+      ],
+    },
   },
 
   /**
@@ -365,6 +416,15 @@ export const scenes = {
     outcomes: {
       back: { change: {} },
       same: { change: { you: { then: undefined } } },
+    },
+    teach: {
+      watch: "Watch the matatu and the woman ahead of it",
+      moments: [
+        { at: 1.2, actor: "you", text: "Worn tyres, wet road: little grip" },
+        { at: 2.4, actor: "matatu", text: "Waved down: a stop is coming" },
+        { at: 3.6, actor: "you", text: "Smooth tyres need far more road" },
+      ],
+      guides: [{ kind: "gap", behind: "you", ahead: "matatu", from: 0, to: 5 }],
     },
   },
 
@@ -418,6 +478,14 @@ export const scenes = {
     ],
     seconds: 6,
     freeze: 3.5,
+    teach: {
+      watch: "Watch the boda behind you as you slow",
+      moments: [
+        { at: 1.6, actor: "you", text: "Slowing, but no signal shows" },
+        { at: 3.0, actor: "boda", text: "He sees only a car slowing" },
+        { at: 4.4, actor: "boda", text: "Your turn crosses his path" },
+      ],
+    },
   },
 
   // ---- chapter 12, at a crash ----------------------------------------------
@@ -462,6 +530,14 @@ export const scenes = {
     ],
     seconds: 5,
     freeze: 1.2,
+    teach: {
+      watch: "Watch the man on the pavement on your side",
+      moments: [
+        { at: 0.7, actor: "man", text: "Eyes on the crash, not the road" },
+        { at: 1.9, actor: "man", text: "He sees you too late: he freezes" },
+        { at: 3.4, actor: "you", text: "One crash nearly made two" },
+      ],
+    },
   },
 
   /**
@@ -512,5 +588,13 @@ export const scenes = {
     ],
     seconds: 5,
     hazard: { actor: "woman", from: 0.8, to: 2.3 },
+    teach: {
+      watch: "Watch the people standing in the road",
+      moments: [
+        { at: 0.9, actor: "woman", text: "Watching the crash, not you" },
+        { at: 2.2, actor: "woman", text: "Stepping back into your lane" },
+        { at: 3.4, actor: "you", text: "Slowed for the crowd: room to stop" },
+      ],
+    },
   },
 } satisfies Record<string, StreetScene>;

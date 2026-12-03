@@ -63,6 +63,18 @@ export const scenes = {
         },
       },
     },
+    signals: [{ actor: "you", side: "left", from: 0.4, to: 6, in: ["msm"] }],
+    teach: {
+      watch: "Watch the car close behind you",
+      moments: [
+        { at: 2, actor: "you", text: "Brake lights: his first warning" },
+        { at: 3.3, actor: "behind", text: "Too late now to slow gently" },
+        { at: 4.6, actor: "behind", text: "Half a metre from your boot" },
+      ],
+      guides: [
+        { kind: "gap", behind: "behind", ahead: "you", from: 0, to: 1.5 },
+      ],
+    },
   },
 
   /**
@@ -113,6 +125,15 @@ export const scenes = {
       look: { change: { you: { then: { t: 3.2, cruise: kmh(20) } } } },
     },
     hazard: { actor: "boda", from: 0.5, to: 2.2 },
+    signals: [{ actor: "you", side: "right", from: 0, to: 5 }],
+    teach: {
+      watch: "Watch the road behind you, on your right",
+      moments: [
+        { at: 0.9, actor: "boda", text: "Close and coming: wait for it" },
+        { at: 2.8, actor: "boda", text: "Blind spot: turn your head" },
+        { at: 4.1, actor: "boda", text: "Let it pass, then go" },
+      ],
+    },
   },
 
   /**
@@ -154,6 +175,15 @@ export const scenes = {
     seconds: 5,
     freeze: 1,
     hazard: { actor: "waiting", from: 0.9, to: 1.9 },
+    signals: [{ actor: "you", side: "left", from: 0, to: 5 }],
+    teach: {
+      watch: "Watch the car waiting in the side road",
+      moments: [
+        { at: 0.5, actor: "waiting", text: "Your signal points at his road" },
+        { at: 1.7, actor: "waiting", text: "So he takes it as his gap" },
+        { at: 3, actor: "you", text: "Signal only for your turning" },
+      ],
+    },
   },
 
   /**
@@ -211,6 +241,17 @@ export const scenes = {
         },
       },
     },
+    signals: [{ actor: "you", side: "right", from: 0.4, to: 6, in: ["msm"] }],
+    teach: {
+      watch: "Keep an eye on the car behind you",
+      moments: [
+        { at: 2, actor: "behind", text: "He knows only what he sees" },
+        { at: 3.3, actor: "behind", text: "He brakes once he sees you slow" },
+      ],
+      guides: [
+        { kind: "gap", behind: "behind", ahead: "you", from: 0, to: 1.5 },
+      ],
+    },
   },
 
   /**
@@ -261,6 +302,15 @@ export const scenes = {
     outcomes: {
       go: { change: { you: { then: { t: 1, cruise: kmh(20) } } } },
       wait: { change: { you: { then: { t: 3.6, cruise: kmh(20) } } } },
+    },
+    signals: [{ actor: "signaller", side: "left", from: 0, to: 5 }],
+    teach: {
+      watch: "Watch the red car coming from your right",
+      moments: [
+        { at: 0.5, actor: "signaller", text: "Signalling left: but where to?" },
+        { at: 1.9, actor: "signaller", text: "A signal is not a turn" },
+        { at: 3.2, actor: "signaller", text: "Its turning was further on" },
+      ],
     },
   },
 } satisfies Record<string, StreetScene>;

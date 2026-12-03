@@ -12,7 +12,15 @@ import type { ActorKind } from "~/lib/lesson/sim/drive";
 import type { Track } from "~/lib/lesson/sim/track";
 import type { Look } from "~/lib/lesson/street/street";
 
-import { Ball, Boda, type Clock, Person, SceneMetre, Vehicle } from "./actors";
+import {
+  Ball,
+  Boda,
+  type Clock,
+  type Indicator,
+  Person,
+  SceneMetre,
+  Vehicle,
+} from "./actors";
 import {
   type BuildingName,
   BUILDINGS,
@@ -35,6 +43,8 @@ export type CastMember = {
   track: Track;
   /** The physics' pose for each key of the track (`SimResult.poses`). */
   pose?: readonly number[];
+  /** Its indicators blinking, by side and seconds of the run. */
+  signals?: readonly Indicator[];
 };
 
 export type StandingThing = {
@@ -76,6 +86,7 @@ export function CastView({
         pose={pose}
         clock={clock}
         tier={tier}
+        signals={member.signals}
       />
     );
   }

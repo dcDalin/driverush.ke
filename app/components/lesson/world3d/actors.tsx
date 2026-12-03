@@ -11,7 +11,7 @@
  *  - A boda boda is a motorbike with a rider astride, leaning into a bend.
  *  - A ball rolls; a cow walks.
  */
-import { useFrame, useLoader } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -94,6 +94,43 @@ function blobShadow(length: number, width: number) {
   return mesh;
 }
 
+/** A vehicle's indicators on one side, blinking from `from` to `to` (s). */
+export type Indicator = { side: "left" | "right"; from: number; to: number };
+
+/** How fast indicators blink (s on, s off), and their amber. */
+const BLINK = 0.36;
+
+/**
+ * The indicator lamps of a vehicle (front and back corners and a side
+ * repeater, each side), in metres from its middle in its own frame (nose down −z, its
+ * left −x), at `high` above the ground.
+ */
+function indicatorLamps(halfLength: number, halfWidth: number, high: number) {
+  const material = new THREE.MeshBasicMaterial({
+    color: "#ffa21a",
+    toneMapped: false,
+  });
+  // Larger than life: a phone shows a car a few dozen pixels long.
+  const geometry = new THREE.SphereGeometry(0.17, 12, 8);
+  const lamps = { left: new THREE.Group(), right: new THREE.Group() };
+  for (const side of ["left", "right"] as const) {
+    const out = side === "left" ? -1 : 1;
+    // Front and back corners, and the repeater on the side by the front wheel.
+    const spots: [number, number][] = [
+      [out * (halfWidth - 0.12), -halfLength + 0.1],
+      [out * (halfWidth - 0.12), halfLength - 0.1],
+      [out * (halfWidth + 0.02), -halfLength * 0.55],
+    ];
+    for (const [x, z] of spots) {
+      const lamp = new THREE.Mesh(geometry, material);
+      lamp.position.set(x, high, z);
+      lamps[side].add(lamp);
+    }
+    lamps[side].visible = false;
+  }
+  return lamps;
+}
+
 /** The board's cars point their nose down −z: a heading θ on the flat is this turn. */
 const yawOf = (heading: number) => -(heading + Math.PI / 2);
 
@@ -105,6 +142,7 @@ export function Vehicle({
   clock,
   tier,
   ground = () => 0,
+  signals,
 }: {
   name: VehicleName;
   kind: ActorKind;
@@ -113,6 +151,7 @@ export function Vehicle({
   clock: Clock;
   tier: BoardTier;
   ground?: (x: number, z: number) => number;
+  signals?: readonly Indicator[];
 }) {
   const spec = VEHICLES[name];
   const car = BOARD_CARS.find((c) => c.id === spec.car) ?? BOARD_CARS[0];
@@ -134,8 +173,27 @@ export function Vehicle({
     const fit = KIND[kind].length / Math.max(size.z, 1e-3);
     body.scale.setScalar(fit);
     if (tier === "low") group.add(blobShadow(size.z * fit, size.x * fit));
-    return { group, body, model };
+    // Indicators at the drawn body's corners (the model's middle is not
+    // always its origin), in the group's metres, riding with the body.
+    const centre = box.getCenter(new THREE.Vector3());
+    const lamps = indicatorLamps(
+      (size.z * fit) / 2,
+      (size.x * fit) / 2,
+      (box.min.y + size.y * 0.42) * fit,
+    );
+    for (const side of [lamps.left, lamps.right]) {
+      side.position.set(centre.x * fit, 0, centre.z * fit);
+      group.add(side);
+    }
+    return { group, body, model, lamps };
   }, [gltf, spec.paint, tier, kind]);
+  // Blinking while the scene stands still (a freeze): ask for its frames.
+  const invalidate = useThree((s) => s.invalidate);
+  React.useEffect(() => {
+    if (!signals?.length) return;
+    const id = window.setInterval(invalidate, (BLINK * 1000) / 2);
+    return () => window.clearInterval(id);
+  }, [signals, invalidate]);
   const scratch = React.useRef(emptyPose());
   const metre = React.useContext(SceneMetre);
   const last = React.useRef<{
@@ -179,6 +237,15 @@ export function Vehicle({
       hub.rotation.y = -clamp(p.steer, -MAX_STEER, MAX_STEER);
     }
     userData.tail.emissiveIntensity = p.braking ? 2.6 : 0.5;
+    if (signals?.length) {
+      const t = clock.now();
+      const lit = Math.floor(performance.now() / 1000 / BLINK) % 2 === 0;
+      for (const side of ["left", "right"] as const) {
+        made.lamps[side].visible =
+          lit &&
+          signals.some((s) => s.side === side && t >= s.from && t <= s.to);
+      }
+    }
   });
 
   return <primitive object={made.group} />;

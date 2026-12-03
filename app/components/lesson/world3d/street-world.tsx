@@ -7,6 +7,7 @@ import * as React from "react";
 
 import {
   firstSeen,
+  signalsFor,
   STREET,
   type StreetRun,
   type StreetScene,
@@ -24,8 +25,12 @@ export type StreetPlay = {
   run: StreetRun;
   /** Restart whenever this changes. */
   key: string;
+  /** Which run this is (an outcome's name, `null` the story): its signals. */
+  outcome?: string | null;
   /** Seconds into the run to start from. */
   startAt?: number;
+  /** Where Watch again and the done loop start (the whole story). */
+  loopFrom?: number;
   /** Show the end, without the journey. */
   finished?: boolean;
   paused?: boolean;
@@ -64,6 +69,7 @@ export function StreetStage({
   onReady,
   cue,
   done,
+  teach,
 }: {
   scene: StreetScene;
   play: StreetPlay;
@@ -75,6 +81,8 @@ export function StreetStage({
   cue?: SceneAsk | null;
   /** The learner is done: replay the lesson and nudge on (`SceneStage`). */
   done?: boolean;
+  /** Whether its moments and guides teach now (`SceneStage`). */
+  teach?: boolean;
   /** Draws the run's flag over the picture once it is due. */
   flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
 }) {
@@ -83,6 +91,10 @@ export function StreetStage({
   const seen = React.useMemo(
     () => (play.reveal ? {} : firstSeen(scene, run, sightFrom)),
     [scene, run, play.reveal, sightFrom],
+  );
+  const signals = React.useMemo(
+    () => signalsFor(scene, play.outcome ?? null),
+    [scene, play.outcome],
   );
   const cast = React.useMemo<CastMember[]>(
     () =>
@@ -100,10 +112,11 @@ export function StreetStage({
             kind: actor.kind,
             track,
             pose: run.poses?.[actor.id],
+            signals: signals[actor.id],
           },
         ];
       }),
-    [scene, run, seen],
+    [scene, run, seen, signals],
   );
   const moments = React.useMemo(
     () => momentsOf(scene, run, play.sightFrom ?? 0),
@@ -151,6 +164,7 @@ export function StreetStage({
         key: play.key,
         duration: run.seconds,
         startAt: play.startAt,
+        loopFrom: play.loopFrom,
         finished: play.finished,
         paused: play.paused,
       }}
@@ -161,7 +175,9 @@ export function StreetStage({
       onReady={onReady}
       cue={cue}
       done={done}
+      teach={teach}
       moments={moments}
+      guides={scene.teach?.guides}
     />
   );
 }
@@ -194,6 +210,10 @@ export function momentsOf(
   run: StreetRun,
   sightFrom: number,
 ): TeachMoment[] {
+  // A teacher wrote this scene's moments: those, as written.
+  if (scene.teach) {
+    return [...scene.teach.moments].sort((a, b) => a.at - b.at);
+  }
   const out: TeachMoment[] = [];
   const byId = new Map(scene.actors.map((a) => [a.id, a]));
   if (scene.hazard) {

@@ -21,6 +21,8 @@ export type SceneClockOptions = {
   /** Start again from `startAt` whenever this changes. */
   run: string | number;
   startAt?: number;
+  /** Where a replay or a loop starts (left out, `startAt`). */
+  loopFrom?: number;
   /** Show where everything ends up, without the journey. */
   finished?: boolean;
   /** The scene is on screen and complete: the clock may run. */
@@ -53,6 +55,7 @@ const SLOW = 0.4;
 export function useSceneClock(options: SceneClockOptions): SceneClock {
   const { duration, loop = false, paused = false, run, ready } = options;
   const startAt = options.startAt ?? 0;
+  const loopFrom = options.loopFrom ?? startAt;
   const finished = options.finished ?? false;
   const [slow, setSlowState] = React.useState(false);
   // A replay of a run that had ended starts the ticking again.
@@ -63,6 +66,8 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
     going: false,
     rate: 1,
     from: startAt,
+    /** Where this pass began: a moment before it is not slowed for. */
+    pass: startAt,
   });
   const slowAt = React.useRef(options.slowAt ?? []);
   slowAt.current = options.slowAt ?? [];
@@ -76,8 +81,8 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const at = finished || still ? duration : startAt;
-    Object.assign(state.current, { at, rest: 0, from: startAt });
-  }, [run, startAt, finished, duration, loop]);
+    Object.assign(state.current, { at, rest: 0, from: loopFrom, pass: at });
+  }, [run, startAt, loopFrom, finished, duration, loop]);
 
   const go = ready && !paused && !finished;
   React.useEffect(() => {
@@ -92,6 +97,7 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       // Slower near a teaching moment: eased in and out, never a jolt.
       let rate = slowRef.current ? SLOW : 1;
       for (const m of slowAt.current) {
+        if (m < s.pass) continue;
         const d = s.at - m;
         if (d > -BEFORE && d < AFTER) {
           const edge = Math.min(d + BEFORE, AFTER - d, 0.35) / 0.35;
@@ -101,7 +107,10 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       s.rate = rate;
       if (s.rest > 0) {
         s.rest -= dt;
-        if (s.rest <= 0) s.at = s.from;
+        if (s.rest <= 0) {
+          s.at = s.from;
+          s.pass = s.from;
+        }
       } else {
         s.at += dt * rate;
         if (s.at >= duration) {
@@ -132,7 +141,8 @@ export function useSceneClock(options: SceneClockOptions): SceneClock {
       now: read,
       running: () => state.current.going,
       replay: () => {
-        Object.assign(state.current, { at: state.current.from, rest: 0 });
+        const from = state.current.from;
+        Object.assign(state.current, { at: from, rest: 0, pass: from });
         setReplays((n) => n + 1);
       },
       setSlow: setSlowState,

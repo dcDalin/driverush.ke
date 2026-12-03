@@ -62,6 +62,15 @@ export const scenes = {
         change: { you: { stops: undefined, brakeAt: { t: 1.5, decel: 7 } } },
       },
     },
+    signals: [{ actor: "you", side: "left", from: 0.4, to: 5.5, in: ["msm"] }],
+    teach: {
+      watch: "Watch the matatu behind you as you stop",
+      moments: [
+        { at: 0.3, actor: "behind", text: "Close behind: mirror first" },
+        { at: 2, actor: "behind", text: "He reacts to what you show him" },
+        { at: 3.8, actor: "behind", text: "See how close he came" },
+      ],
+    },
   },
 
   /**
@@ -108,6 +117,15 @@ export const scenes = {
     outcomes: {
       go: { change: { you: { then: { t: 0.9, cruise: kmh(20) } } } },
       wait: { change: { you: { then: { t: 3.5, cruise: kmh(20) } } } },
+    },
+    signals: [{ actor: "you", side: "right", from: 0, to: 6 }],
+    teach: {
+      watch: "Watch the car coming up behind you",
+      moments: [
+        { at: 0.6, actor: "car", text: "Not far back, and not slowing" },
+        { at: 2.4, actor: "car", text: "A signal does not make room" },
+        { at: 4.4, actor: "you", text: "Now the road behind is clear" },
+      ],
     },
   },
 
@@ -158,6 +176,15 @@ export const scenes = {
         change: { you: { stops: undefined, brakeAt: { t: 1.7, decel: 7 } } },
       },
     },
+    signals: [{ actor: "you", side: "left", from: 0.4, to: 5.5, in: ["msm"] }],
+    teach: {
+      watch: "Watch the car behind you as you slow",
+      moments: [
+        { at: 0.3, actor: "behind", text: "A car close behind: mirror first" },
+        { at: 2.2, actor: "behind", text: "He only knows what you show him" },
+        { at: 4.4, actor: "behind", text: "How much room did he have left?" },
+      ],
+    },
   },
 
   /**
@@ -204,6 +231,15 @@ export const scenes = {
     outcomes: {
       go: { change: { you: { then: { t: 0.9, cruise: kmh(18) } } } },
       wait: { change: { you: { then: { t: 3.4, cruise: kmh(18) } } } },
+    },
+    signals: [{ actor: "you", side: "right", from: 0, to: 6 }],
+    teach: {
+      watch: "Watch the matatu coming up behind you",
+      moments: [
+        { at: 0.6, actor: "matatu", text: "Matatu coming, not slowing" },
+        { at: 2.4, actor: "matatu", text: "Your signal is not right of way" },
+        { at: 4.3, actor: "you", text: "Clear behind: room to pull out" },
+      ],
     },
   },
 } satisfies Record<string, StreetScene>;
