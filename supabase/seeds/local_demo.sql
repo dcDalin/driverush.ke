@@ -14,9 +14,11 @@
 --   amina@learner.test             enrolled with Heltz, Nairobi CBD: paid KES 700 through Heltz
 --   brian@learner.test             invited by Heltz, Westlands (joins by paying)
 --   chebet@learner.test            invited by both schools (2 pending)
---   dan@learner.test               own pass (staff grant), no school
---   esther@learner.test            free account
+--   dan@learner.test               own pass (staff grant), no school; invited Esther and
+--                                  Fatma with his link: Fatma paid, so he earned 7 free days
+--   esther@learner.test            free account (joined through Dan's invite, not paid)
 --   fatma@learner.test             joined Top Gear by herself (its code, no invite): KES 600
+--                                  (joined through Dan's invite)
 --
 -- Schools, branches, invites and links are made first, the accounts last;
 -- signing up joins nothing, so each owner and admin accepts their invite.
@@ -171,6 +173,13 @@ begin
      set added_by = m.user_id
     from public.school_members as m
    where m.school_id = l.school_id and m.role = 'owner' and l.added_by is null;
+
+  -- Dan invited two friends with his link (owner, 2026-12-03): both made
+  -- an account through it (claim_referral does this on the site); Fatma's
+  -- payment below earns him 7 free days, after his own pass.
+  update public.profiles
+     set referred_by = v_dan, referred_at = now()
+   where email in ('esther@learner.test', 'fatma@learner.test');
 
   -- Fatma found Top Gear on her own and paid with its code: no invite, so
   -- the link is made as she pays ("Joined by themselves").

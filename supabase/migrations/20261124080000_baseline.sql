@@ -530,6 +530,111 @@ comment on function private.valid_display_name(text) is
 comment on function private.short_name(text) is
   'A full name as the leaderboards show it: first name and the surname''s initial ("Mark K.").';
 
+-- ── supabase/schemas/_private/invite_codes.sql
+-- ===================================================
+-- FUNCTIONS: learner invite codes and the referral rules (owner, 2026-12-03)
+-- ===================================================
+-- Every account has a short code for its invite link (driverush.ke/i/<code>):
+-- 8 characters from an alphabet with nothing that reads like something else
+-- (no 0/O, 1/I/L). Mirrored by INVITE_ALPHABET and the constants in
+-- app/lib/invites/code.ts (the unit and db tests check both). Listed with
+-- the private helpers because profiles' default calls the code maker.
+
+-- The alphabet of invite codes: digits 2 to 9 and the capitals without I,
+-- L and O (31 characters).
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.new_invite_code, the CHECK on profiles.invite_code (tests)
+create or replace function private.invite_code_alphabet()
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select '23456789ABCDEFGHJKMNPQRSTUVWXYZ'::text;
+$$;
+
+-- A new invite code no profile has: 8 characters drawn from the alphabet
+-- with pgcrypto's random bytes, drawn again on the rare clash.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: the default of profiles.invite_code (handle_new_user)
+create or replace function private.new_invite_code()
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_alphabet constant text := private.invite_code_alphabet();
+  v_bytes bytea;
+  v_code text;
+begin
+  loop
+    v_bytes := extensions.gen_random_bytes(8);
+    v_code := '';
+    for i in 0..7 loop
+      v_code := v_code || substr(v_alphabet, (get_byte(v_bytes, i) % 31) + 1, 1);
+    end loop;
+    exit when not exists (select 1 from public.profiles as p where p.invite_code = v_code);
+  end loop;
+  return v_code;
+end;
+$$;
+
+-- How long after an account is made a friend's invite may still be
+-- recorded on it (owner, 2026-12-03: only a new account counts as invited).
+-- Mirrored by CLAIM_HOURS in app/lib/invites/code.ts.
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.claim_referral
+create or replace function private.referral_claim_window()
+returns interval
+language sql
+immutable
+set search_path = ''
+as $$
+  select interval '24 hours';
+$$;
+
+-- The days an inviter earns when a friend they invited buys a pass (owner,
+-- 2026-12-03: "the inviter gets 7 free days"). Mirrored by REWARD_DAYS in
+-- app/lib/invites/code.ts.
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.reward_referral
+create or replace function private.referral_reward_days()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select 7;
+$$;
+
+revoke all on function private.invite_code_alphabet() from public;
+revoke all on function private.new_invite_code() from public;
+revoke all on function private.referral_claim_window() from public;
+revoke all on function private.referral_reward_days() from public;
+grant execute on function private.invite_code_alphabet() to service_role;
+grant execute on function private.new_invite_code() to service_role;
+grant execute on function private.referral_claim_window() to service_role;
+grant execute on function private.referral_reward_days() to service_role;
+
+comment on function private.invite_code_alphabet() is
+  'The invite codes'' alphabet: 2-9 and A-Z without I, L and O (31 characters).';
+comment on function private.new_invite_code() is
+  'A new 8-character invite code no profile has (profiles.invite_code''s default).';
+comment on function private.referral_claim_window() is
+  'How long after sign-up a friend''s invite may still be recorded on an account (24 hours).';
+comment on function private.referral_reward_days() is
+  'The free days an inviter earns when an invited friend buys a pass (7).';
+
 -- ── supabase/schemas/profiles/enums/app_role.sql
 -- ===================================================
 -- ENUM: public.app_role
@@ -563,14 +668,28 @@ create table public.profiles (
   display_name text check (display_name is null or private.valid_display_name(display_name)),
   -- On the leaderboards unless the learner hides themselves.
   leaderboard_visible boolean not null default true,
+  -- The code of the learner's invite link, driverush.ke/i/<code> (owner,
+  -- 2026-12-03): 8 characters, no look-alikes (private.new_invite_code).
+  invite_code text not null default private.new_invite_code() unique
+    check (invite_code ~ '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$'),
+  -- Who invited this account, recorded once by claim_referral within 24
+  -- hours of sign-up, never the account itself and never changed after
+  -- (trigger private.profiles_referral_guard). Null when their inviter's
+  -- account is removed.
+  referred_by uuid references auth.users (id) on delete set null,
+  referred_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (referred_by is null or referred_by <> id),
+  check ((referred_by is null) or (referred_at is not null))
 );
 
 create index profiles_email_idx on public.profiles (email);
+-- The inviter's friends (my_referrals), and the foreign key.
+create index profiles_referred_by_idx on public.profiles (referred_by);
 
 comment on table public.profiles is
-  'One row per account. email mirrors auth.users; learners edit full_name and avatar_url, and their leaderboard name and visibility through set_my_leaderboard_settings.';
+  'One row per account. email mirrors auth.users; learners edit full_name and avatar_url, and their leaderboard name and visibility through set_my_leaderboard_settings. invite_code and referred_by are the learner invites (claim_referral).';
 
 -- ── supabase/schemas/profiles/tables/user_roles.sql
 -- ===================================================
@@ -1020,8 +1139,10 @@ comment on table public.learner_tracks is
 -- 2026-11-30): passes on different tracks run in parallel from purchase; a
 -- pass bought while another on the same track runs starts when it ends.
 --
--- Written by settle_payment (source payment, with its payment_id) or by
--- DriveRush staff (source grant) only.
+-- Written by settle_payment (source payment, with its payment_id), by
+-- DriveRush staff (source grant), or by private.reward_referral (source
+-- referral: the 7 free days an inviter earns when a friend they invited
+-- buys a pass, owner 2026-12-03; its row in referral_rewards) only.
 create table public.learner_subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -1030,14 +1151,14 @@ create table public.learner_subscriptions (
   status public.subscription_status not null default 'active',
   starts_at timestamptz not null default now(),
   ends_at timestamptz not null,
-  source text not null default 'payment' check (source in ('payment', 'grant')),
+  source text not null default 'payment' check (source in ('payment', 'grant', 'referral')),
   payment_id uuid unique references public.payments (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   foreign key (track_id, user_id)
     references public.learner_tracks (id, user_id) on delete cascade,
   check (ends_at > starts_at),
-  check (source = 'grant' or payment_id is not null or status = 'cancelled')
+  check (source in ('grant', 'referral') or payment_id is not null or status = 'cancelled')
 );
 
 create index learner_subscriptions_user_idx on public.learner_subscriptions (user_id, ends_at);
@@ -1049,7 +1170,7 @@ create index learner_subscriptions_ending_idx
   on public.learner_subscriptions (ends_at) where status = 'active';
 
 comment on table public.learner_subscriptions is
-  'A learner''s passes (60 days, or a 30-day extension), each on a track. Payment flow or staff grants only.';
+  'A learner''s passes (60 days, or a 30-day extension), each on a track. Payment flow, staff grants or referral rewards only.';
 
 -- ── supabase/schemas/billing/tables/school_subscriptions.sql
 -- ===================================================
@@ -2760,6 +2881,45 @@ comment on table public.learner_points is
   'Points: a learner''s points, all time (board, theory, both), for the leaderboards.';
 comment on table public.learner_points_week is
   'Points: a learner''s points gained in one Nairobi week (from Monday), for the weekly leaderboards.';
+
+-- ── supabase/schemas/referrals/tables/referral_rewards.sql
+-- ===================================================
+-- TABLE: public.referral_rewards
+-- ===================================================
+-- The free days a learner earned by inviting a friend (owner, 2026-12-03:
+-- "when an invited friend buys a pass, the inviter gets 7 free days"). One
+-- row per friend, ever, made in the same transaction as the friend's first
+-- settled payment (private.reward_referral, from settle_payment): paid only
+-- on a real purchase, so it cannot be gamed. The days are a pass on the
+-- inviter's own track (learner_subscriptions, source referral).
+--
+-- Append-only: a refund of the friend's payment only marks it reversed
+-- (reversed_at, reason) and takes back the days still to come
+-- (private.reverse_referral, from refund_payment). Rows go only with the
+-- inviter's account.
+create table public.referral_rewards (
+  id uuid primary key default gen_random_uuid(),
+  inviter_id uuid not null references auth.users (id) on delete cascade,
+  -- Null once the friend's account is removed (the days stay earned).
+  friend_id uuid unique references auth.users (id) on delete set null,
+  payment_id uuid references public.payments (id) on delete set null,
+  subscription_id uuid references public.learner_subscriptions (id) on delete set null,
+  days integer not null check (days between 1 and 60),
+  granted_at timestamptz not null default now(),
+  reversed_at timestamptz,
+  reason text check (reason is null or char_length(reason) between 2 and 200),
+  check (friend_id is null or friend_id <> inviter_id),
+  check ((reversed_at is null) = (reason is null))
+);
+
+create index referral_rewards_inviter_idx on public.referral_rewards (inviter_id, granted_at);
+create index referral_rewards_payment_idx on public.referral_rewards (payment_id);
+create index referral_rewards_subscription_idx on public.referral_rewards (subscription_id);
+-- The console's numbers over a period (admin_referral_stats).
+create index referral_rewards_granted_idx on public.referral_rewards (granted_at);
+
+comment on table public.referral_rewards is
+  'Free days earned by inviting a friend who bought a pass: one per friend, append-only, reversed on a refund.';
 
 -- ── supabase/schemas/profiles/functions/platform_roles.sql
 -- ===================================================
@@ -9119,8 +9279,9 @@ $$;
 -- On the same track the pass starts when the running one ends; other
 -- tracks are not touched. A school pass enrols the learner with that school
 -- (their invite, or a new enrolment). The new pass's track becomes the
--- chosen one. Returns the pass. Settling twice returns the same pass and
--- changes nothing.
+-- chosen one. A learner a friend invited earns that friend 7 free days
+-- (private.reward_referral, once per friend). Returns the pass. Settling
+-- twice returns the same pass and changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -9243,6 +9404,10 @@ begin
     end if;
   end if;
 
+  -- A friend invited them (owner, 2026-12-03): their first pass earns the
+  -- inviter 7 free days, once per friend (referrals/functions/referrals.sql).
+  perform private.reward_referral(v_pay.id);
+
   return v_sub_id;
 end;
 $$;
@@ -9272,7 +9437,8 @@ $$;
 -- Money went back to the learner (refunded in the Paystack dashboard): the
 -- payment is refunded and its pass stops counting (its track turns
 -- read-only if no other pass runs on it). The enrolment stays, so the school
--- sees the pass ended. Refunding twice changes nothing.
+-- sees the pass ended. A referral reward the payment earned is reversed
+-- (private.reverse_referral). Refunding twice changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -9305,6 +9471,8 @@ begin
   update public.learner_subscriptions
      set status = 'cancelled'
    where payment_id = v_pay.id;
+  -- The free days it earned the friend who invited them come back off.
+  perform private.reverse_referral(v_pay.id, 'refunded');
 end;
 $$;
 
@@ -16060,6 +16228,373 @@ comment on function private.set_my_leaderboard_settings(text, boolean) is
 comment on function public.set_my_leaderboard_settings(text, boolean) is
   'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';
 
+-- ── supabase/schemas/referrals/functions/referrals.sql
+-- ===================================================
+-- FUNCTIONS: learner invites (referrals; owner, 2026-12-03)
+-- ===================================================
+-- Every learner has an invite link, driverush.ke/i/<invite_code>. A friend
+-- who opens it and makes an account within a day is recorded as invited
+-- (claim_referral, once). When that friend buys a pass (any pass: their own,
+-- 30 more days, or a school's), the inviter earns 7 free days of the full
+-- course on their own track (reward_referral, from settle_payment, once per
+-- friend). A refund takes the days back (reverse_referral, from
+-- refund_payment). Learners see their link, friends and days through
+-- my_referrals; staff the numbers through admin_referral_stats. Never an
+-- email: a friend is "Mark K." (their leaderboard name if they wrote one).
+-- The guide is docs/invites.md.
+
+-- Records who invited the signed-in learner, from the code of the link they
+-- opened (the dr_ref cookie). Once only, and only on an account made in the
+-- last 24 hours (private.referral_claim_window): an older account was not
+-- brought by the link. Never the learner themselves, nor someone they
+-- invited. The same code again answers again (idempotent); another code
+-- after one was recorded is refused. Returns the inviter's name as the
+-- leaderboards show it.
+--
+-- Access:  authenticated (the learner who opened the link)
+-- Guard:   self (changes auth.uid()'s own profile only)
+-- Callers: /api/me/referral (session, once after sign-in when the cookie is there)
+create or replace function private.claim_referral(p_code text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_me public.profiles;
+  v_inviter public.profiles;
+  v_created timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v_inviter from public.profiles as p
+   where p.invite_code = upper(btrim(coalesce(p_code, '')));
+  if v_inviter.id is null then
+    raise exception 'invite_unknown' using errcode = 'P0001';
+  end if;
+  select * into v_me from public.profiles as p where p.id = v_uid for update;
+  if v_me.id is null then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if v_inviter.id = v_uid or v_inviter.referred_by = v_uid then
+    raise exception 'invite_self' using errcode = 'P0001';
+  end if;
+  if v_me.referred_by is not null then
+    if v_me.referred_by = v_inviter.id then
+      return coalesce(v_inviter.display_name, private.short_name(v_inviter.full_name), 'your friend');
+    end if;
+    raise exception 'invite_already' using errcode = 'P0001';
+  end if;
+  select coalesce(u.created_at, v_me.created_at) into v_created from auth.users as u where u.id = v_uid;
+  if v_created is null or v_created < now() - private.referral_claim_window() then
+    raise exception 'invite_too_late' using errcode = 'P0001';
+  end if;
+
+  update public.profiles
+     set referred_by = v_inviter.id, referred_at = now()
+   where id = v_uid;
+  return coalesce(v_inviter.display_name, private.short_name(v_inviter.full_name), 'your friend');
+end;
+$$;
+
+-- Access:  authenticated (the learner who opened the link)
+-- Guard:   self (the private body changes auth.uid()'s own profile only)
+-- Callers: /api/me/referral (session)
+create or replace function public.claim_referral(p_code text)
+returns text
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.claim_referral(p_code);
+$$;
+
+-- A friend's payment settled: if someone invited them and they have earned
+-- no one a reward yet, the inviter gets their free days (referral_reward_days,
+-- 7) as a pass on their own track. It starts when the passes running on that
+-- track end (a running pass is extended by 7 days), or now. If the track the
+-- inviter chose has no pass running, their own track becomes the chosen one,
+-- as a new pass does. The inviter is told (referral_rewarded). Returns the
+-- reward, or null when there is none to give. Calling it again for the same
+-- friend gives nothing more.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.settle_payment (the same transaction)
+create or replace function private.reward_referral(p_payment_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pay public.payments;
+  v_friend public.profiles;
+  v_days integer := private.referral_reward_days();
+  v_track uuid;
+  v_chosen uuid;
+  v_start timestamptz;
+  v_end timestamptz;
+  v_sub uuid;
+  v_id uuid;
+begin
+  select * into v_pay from public.payments as p where p.id = p_payment_id;
+  if v_pay.id is null or v_pay.status <> 'succeeded' or v_pay.payer_user_id is null then
+    return null;
+  end if;
+  -- The friend's row, locked: two payments settling at once reward once.
+  select * into v_friend from public.profiles as p where p.id = v_pay.payer_user_id for update;
+  if v_friend.referred_by is null or v_friend.referred_by = v_friend.id then
+    return null;
+  end if;
+  if exists (select 1 from public.referral_rewards as r where r.friend_id = v_friend.id) then
+    return null;
+  end if;
+
+  v_track := private.ensure_own_track(v_friend.referred_by);
+  select greatest(now(), coalesce(max(s.ends_at), now())) into v_start
+    from public.learner_subscriptions as s
+   where s.track_id = v_track and s.status = 'active' and s.ends_at > now();
+  v_end := v_start + make_interval(days => v_days);
+
+  insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
+  select v_friend.referred_by, v_track, p.id, v_start, v_end, 'referral'
+    from public.plans as p where p.code = 'referral_days'
+  returning id into v_sub;
+  if v_sub is null then
+    raise exception 'unknown_plan' using errcode = 'P0001';
+  end if;
+
+  insert into public.referral_rewards (inviter_id, friend_id, payment_id, subscription_id, days)
+  values (v_friend.referred_by, v_friend.id, v_pay.id, v_sub, v_days)
+  returning id into v_id;
+
+  -- Free days are no use on a track that is not loaded: if the inviter's
+  -- chosen track has no pass running, their own one is chosen.
+  v_chosen := private.chosen_track_id(v_friend.referred_by);
+  if v_chosen is distinct from v_track and not private.track_running(v_chosen) then
+    update public.learner_tracks set chosen_at = clock_timestamp() where id = v_track;
+  end if;
+
+  perform private.notify(v_friend.referred_by, 'referral_rewarded', null,
+    jsonb_strip_nulls(jsonb_build_object(
+      'friend', coalesce(v_friend.display_name, private.short_name(v_friend.full_name)),
+      'days', v_days, 'ends', private.track_pass_ends_at(v_track))),
+    '/account/invites', 'referral:' || v_id::text, v_friend.id);
+  return v_id;
+end;
+$$;
+
+-- A friend's payment was refunded: its reward is marked reversed (with the
+-- reason) and the days not yet used are taken back. A reward not started is
+-- cancelled; one running ends now; one already over stays as it was. Returns
+-- how many rewards were reversed. Reversing twice changes nothing.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.refund_payment (the same transaction)
+create or replace function private.reverse_referral(p_payment_id uuid, p_reason text)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_reward public.referral_rewards;
+  v_sub public.learner_subscriptions;
+  v_count integer := 0;
+begin
+  for v_reward in
+    select * from public.referral_rewards as r
+     where r.payment_id = p_payment_id and r.reversed_at is null
+     for update
+  loop
+    update public.referral_rewards
+       set reversed_at = now(), reason = left(coalesce(nullif(btrim(p_reason), ''), 'refunded'), 200)
+     where id = v_reward.id;
+    select * into v_sub from public.learner_subscriptions as s
+     where s.id = v_reward.subscription_id
+     for update;
+    if v_sub.id is not null and v_sub.status = 'active' and v_sub.ends_at > now() then
+      if v_sub.starts_at >= now() then
+        update public.learner_subscriptions set status = 'cancelled' where id = v_sub.id;
+      else
+        update public.learner_subscriptions set ends_at = now() where id = v_sub.id;
+      end if;
+    end if;
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+
+-- The signed-in learner's invites: their code, how many friends made an
+-- account through it and how many bought a pass, the days earned (not taken
+-- back), and each friend as the leaderboards name them ("Mark K.") with
+-- when they joined and, once they paid, when the days were earned
+-- (newest first). Never an email or an id.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid() only)
+-- Callers: /account/invites, the invite nudges (session)
+create or replace function private.my_referrals()
+returns table (
+  invite_code text,
+  friends_joined integer,
+  friends_paid integer,
+  days_earned integer,
+  friends jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    with f as (
+      select coalesce(p.display_name, private.short_name(p.full_name), 'A friend') as name,
+             p.referred_at,
+             case when r.reversed_at is null then r.granted_at end as paid_at,
+             r.days
+        from public.profiles as p
+        left join public.referral_rewards as r on r.friend_id = p.id and r.inviter_id = v_uid
+       where p.referred_by = v_uid
+    )
+    select me.invite_code,
+           (select count(*) from f)::integer,
+           (select count(*) from f where f.paid_at is not null)::integer,
+           (select coalesce(sum(r.days), 0) from public.referral_rewards as r
+             where r.inviter_id = v_uid and r.reversed_at is null)::integer,
+           coalesce((select jsonb_agg(jsonb_build_object(
+                               'name', f.name, 'joined_at', f.referred_at, 'paid_at', f.paid_at)
+                             order by f.referred_at desc)
+                       from (select * from f order by f.referred_at desc limit 200) as f), '[]'::jsonb)
+      from public.profiles as me
+     where me.id = v_uid;
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid() only)
+-- Callers: /account/invites, the invite nudges (session)
+create or replace function public.my_referrals()
+returns table (
+  invite_code text,
+  friends_joined integer,
+  friends_paid integer,
+  days_earned integer,
+  friends jsonb
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_referrals();
+$$;
+
+-- How learner invites are doing over the last p_days days (1 to 366): the
+-- accounts made through a friend's link, the friends who bought a pass and
+-- the days that earned, rewards taken back by a refund, and how many
+-- learners brought someone. Counts only.
+--
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   admin (private.is_staff)
+-- Callers: DriveRush console, Insights (session)
+create or replace function private.admin_referral_stats(p_days integer default 30)
+returns table (
+  joined integer,
+  paid integer,
+  days_granted integer,
+  reversed integer,
+  inviters integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_since timestamptz := now() - make_interval(days => least(greatest(coalesce(p_days, 30), 1), 366));
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    select (select count(*) from public.profiles as p
+             where p.referred_by is not null and p.referred_at >= v_since)::integer,
+           (select count(*) from public.referral_rewards as r
+             where r.granted_at >= v_since and r.reversed_at is null)::integer,
+           (select coalesce(sum(r.days), 0) from public.referral_rewards as r
+             where r.granted_at >= v_since and r.reversed_at is null)::integer,
+           (select count(*) from public.referral_rewards as r
+             where r.reversed_at >= v_since)::integer,
+           (select count(distinct p.referred_by) from public.profiles as p
+             where p.referred_by is not null and p.referred_at >= v_since)::integer;
+end;
+$$;
+
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   admin (the private body checks private.is_staff)
+-- Callers: DriveRush console, Insights (session)
+create or replace function public.admin_referral_stats(p_days integer default 30)
+returns table (
+  joined integer,
+  paid integer,
+  days_granted integer,
+  reversed integer,
+  inviters integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.admin_referral_stats(p_days);
+$$;
+
+revoke all on function private.claim_referral(text) from public;
+revoke all on function public.claim_referral(text) from public;
+revoke all on function private.reward_referral(uuid) from public;
+revoke all on function private.reverse_referral(uuid, text) from public;
+revoke all on function private.my_referrals() from public;
+revoke all on function public.my_referrals() from public;
+revoke all on function private.admin_referral_stats(integer) from public;
+revoke all on function public.admin_referral_stats(integer) from public;
+grant execute on function private.claim_referral(text) to service_role;
+grant execute on function public.claim_referral(text) to service_role;
+grant execute on function private.reward_referral(uuid) to service_role;
+grant execute on function private.reverse_referral(uuid, text) to service_role;
+grant execute on function private.my_referrals() to service_role;
+grant execute on function public.my_referrals() to service_role;
+grant execute on function private.admin_referral_stats(integer) to service_role;
+grant execute on function public.admin_referral_stats(integer) to service_role;
+
+comment on function private.claim_referral(text) is
+  'Learner: records who invited them (the code of the link they opened), once, within 24 hours of sign-up; returns the inviter''s name.';
+comment on function public.claim_referral(text) is
+  'Learner: records who invited them (the code of the link they opened), once, within 24 hours of sign-up; returns the inviter''s name.';
+comment on function private.reward_referral(uuid) is
+  'Payment flow: a settled payment by an invited friend gives the inviter 7 free days on their own track, once per friend.';
+comment on function private.reverse_referral(uuid, text) is
+  'Payment flow: a refunded payment''s referral reward is reversed and its unused days taken back.';
+comment on function private.my_referrals() is
+  'Learner: their invite code, friends joined and paid, days earned, and each friend as "Mark K." (no emails).';
+comment on function public.my_referrals() is
+  'Learner: their invite code, friends joined and paid, days earned, and each friend as "Mark K." (no emails).';
+comment on function private.admin_referral_stats(integer) is
+  'Staff: learner invites over the last days: accounts made through a link, friends who paid, days granted, reversed, inviters.';
+comment on function public.admin_referral_stats(integer) is
+  'Staff: learner invites over the last days: accounts made through a link, friends who paid, days granted, reversed, inviters.';
+
 -- ── supabase/schemas/profiles/triggers/auth_users_triggers.sql
 -- ===================================================
 -- TRIGGERS: auth.users and profiles
@@ -16388,6 +16923,100 @@ create or replace trigger promos_audit
 create or replace trigger promo_placements_audit
   after insert or update or delete on public.promo_placements
   for each row execute function private.audit_promo_placement();
+
+-- ── supabase/schemas/referrals/triggers/referral_triggers.sql
+-- ===================================================
+-- TRIGGERS: learner invites (owner, 2026-12-03)
+-- ===================================================
+
+-- Who invited an account is set once and never changed: from null to an
+-- inviter (claim_referral; the seed), never to the account itself, and back
+-- to null only when the inviter's account is removed (the foreign key's
+-- set null). An invite code is never changed either.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on profiles
+create or replace function private.profiles_referral_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.invite_code is distinct from old.invite_code then
+    raise exception 'invite_code_immutable' using errcode = 'P0001';
+  end if;
+  if new.referred_by is distinct from old.referred_by then
+    if old.referred_by is not null
+       and not (new.referred_by is null
+                and not exists (select 1 from auth.users as u where u.id = old.referred_by)) then
+      raise exception 'invite_already' using errcode = 'P0001';
+    end if;
+    if new.referred_by = new.id then
+      raise exception 'invite_self' using errcode = 'P0001';
+    end if;
+  end if;
+  if new.referred_at is distinct from old.referred_at and old.referred_at is not null then
+    raise exception 'invite_already' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.profiles_referral_guard() from public;
+grant execute on function private.profiles_referral_guard() to service_role;
+
+comment on function private.profiles_referral_guard() is
+  'Trigger: who invited an account is set once (never the account itself) and its invite code never changes.';
+
+create or replace trigger profiles_referral_guard
+  before update of invite_code, referred_by, referred_at on public.profiles
+  for each row execute function private.profiles_referral_guard();
+
+-- A referral reward is append-only: only reversed_at and its reason are
+-- ever filled in, once (reverse_referral); the friend, payment and pass go
+-- to null only with what they point at (the foreign keys' set null). Rows
+-- go only with the inviter's account.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on referral_rewards
+create or replace function private.referral_rewards_append_only()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    if not exists (select 1 from auth.users as u where u.id = old.inviter_id) then
+      return old;
+    end if;
+    raise exception 'reward_immutable' using errcode = 'P0001';
+  end if;
+  if (to_jsonb(new) - array['reversed_at', 'reason', 'friend_id', 'payment_id', 'subscription_id'])
+       is distinct from (to_jsonb(old) - array['reversed_at', 'reason', 'friend_id', 'payment_id', 'subscription_id'])
+     or (new.friend_id is distinct from old.friend_id and new.friend_id is not null)
+     or (new.payment_id is distinct from old.payment_id and new.payment_id is not null)
+     or (new.subscription_id is distinct from old.subscription_id and new.subscription_id is not null)
+     or (old.reversed_at is not null
+         and (new.reversed_at is distinct from old.reversed_at or new.reason is distinct from old.reason)) then
+    raise exception 'reward_immutable' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.referral_rewards_append_only() from public;
+grant execute on function private.referral_rewards_append_only() to service_role;
+
+comment on function private.referral_rewards_append_only() is
+  'Trigger: a referral reward is never changed or removed (only reversed, once).';
+
+create or replace trigger referral_rewards_append_only
+  before update or delete on public.referral_rewards
+  for each row execute function private.referral_rewards_append_only();
 
 -- ── supabase/schemas/profiles/rls/profiles_rls.sql
 -- ===================================================
@@ -17116,6 +17745,21 @@ create policy "learner_points_week: clients no access"
   on public.learner_points_week for all to anon, authenticated
   using (false) with check (false);
 
+-- ── supabase/schemas/referrals/rls/referral_rewards_rls.sql
+-- ===================================================
+-- ACCESS: public.referral_rewards
+-- ===================================================
+-- Reads:  The inviter reads their own rewards; DriveRush staff read all.
+--         The learner's page reads my_referrals (names, never ids or emails).
+-- Writes: No client: reward_referral (settle_payment) and reverse_referral
+--         (refund_payment), service role; append-only (a trigger).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.referral_rewards enable row level security;
+
+create policy "referral_rewards: inviter or staff read"
+  on public.referral_rewards for select to authenticated
+  using (inviter_id = (select auth.uid()) or (select private.is_staff()));
+
 -- ── supabase/schemas/realtime/school_broadcasts.sql
 -- ===================================================
 -- REALTIME: dashboards that update themselves (owner, 2026-11-26)
@@ -17346,6 +17990,12 @@ grant execute on function public.my_leaderboard_settings() to authenticated;
 grant execute on function private.my_leaderboard_settings() to authenticated;
 grant execute on function public.set_my_leaderboard_settings(text, boolean) to authenticated;
 grant execute on function private.set_my_leaderboard_settings(text, boolean) to authenticated;
+-- Learner invites (owner, 2026-12-03): recording who invited them, once,
+-- and their own link, friends and days.
+grant execute on function public.claim_referral(text) to authenticated;
+grant execute on function private.claim_referral(text) to authenticated;
+grant execute on function public.my_referrals() to authenticated;
+grant execute on function private.my_referrals() to authenticated;
 
 -- ── 5. School owners and admins (each checks the caller's school role) ──
 grant execute on function public.school_create_branch(uuid, text, text) to authenticated;
@@ -17497,6 +18147,8 @@ grant execute on function public.admin_learner_detail(uuid) to authenticated;
 grant execute on function private.admin_learner_detail(uuid) to authenticated;
 grant execute on function public.admin_learning_metrics(integer) to authenticated;
 grant execute on function private.admin_learning_metrics(integer) to authenticated;
+grant execute on function public.admin_referral_stats(integer) to authenticated;
+grant execute on function private.admin_referral_stats(integer) to authenticated;
 
 -- ── supabase/schemas/_grants/table_privileges.sql
 -- ===================================================
@@ -17591,6 +18243,8 @@ grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes
   on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;
+-- Learner invites: the inviter's own rewards, staff all (no client writes).
+grant select on public.referral_rewards to authenticated;
 grant select on public.school_branches to authenticated;
 grant select on public.school_member_branches to authenticated;
 grant select on public.school_member_invites to authenticated;

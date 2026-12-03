@@ -6,7 +6,8 @@
  *   today, and the Pass chip for unlimited ones.
  * - `SignsLimitCard`, in place of the ready card once the day's rounds are
  *   played: what the learner did today, that tomorrow brings 3 more, what
- *   a pass opens (`PassCompare`) and the way to it. The sign pages, the
+ *   a pass opens (`PassCompare`) and the way to it, or inviting a friend
+ *   (their pass earns days free). The sign pages, the
  *   chart and the other trainer stay a tap away: nothing else is locked.
  */
 import { Link } from "react-router";
@@ -17,6 +18,7 @@ import { PassCompare } from "~/components/pass/compare";
 import { PassOfferButton } from "~/components/pass/offer-card";
 import { PassBadge } from "~/components/pass/pass-badge";
 import { Button } from "~/components/ui/button";
+import { REWARD_DAYS } from "~/lib/invites/code";
 import { FREE_SIGN_ROUNDS, type SignTrainer } from "~/lib/signs/limits";
 import type { SignRounds } from "~/lib/signs/use-sign-rounds";
 import { cn } from "~/lib/utils";
@@ -100,6 +102,14 @@ export function SignsLimitCard({
       </div>
       <PassCompare compact />
       <PassOfferButton surface="signs_limit" />
+      {/* Or a friend's pass (owner, 2026-12-03): it earns days free. */}
+      <p className="m-0 -mt-2 text-[14px] text-ink-2">
+        Or{" "}
+        <Button asChild variant="quiet-rush">
+          <Link to="/account/invites">invite a friend</Link>
+        </Button>
+        : when they get a pass, you get {REWARD_DAYS} days free.
+      </p>
       <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
         {savedRun && onResume ? (
           <Button type="button" variant="paper" size="sm" onClick={onResume}>

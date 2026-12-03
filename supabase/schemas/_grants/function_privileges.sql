@@ -111,6 +111,12 @@ grant execute on function public.my_leaderboard_settings() to authenticated;
 grant execute on function private.my_leaderboard_settings() to authenticated;
 grant execute on function public.set_my_leaderboard_settings(text, boolean) to authenticated;
 grant execute on function private.set_my_leaderboard_settings(text, boolean) to authenticated;
+-- Learner invites (owner, 2026-12-03): recording who invited them, once,
+-- and their own link, friends and days.
+grant execute on function public.claim_referral(text) to authenticated;
+grant execute on function private.claim_referral(text) to authenticated;
+grant execute on function public.my_referrals() to authenticated;
+grant execute on function private.my_referrals() to authenticated;
 
 -- ── 5. School owners and admins (each checks the caller's school role) ──
 grant execute on function public.school_create_branch(uuid, text, text) to authenticated;
@@ -262,3 +268,5 @@ grant execute on function public.admin_learner_detail(uuid) to authenticated;
 grant execute on function private.admin_learner_detail(uuid) to authenticated;
 grant execute on function public.admin_learning_metrics(integer) to authenticated;
 grant execute on function private.admin_learning_metrics(integer) to authenticated;
+grant execute on function public.admin_referral_stats(integer) to authenticated;
+grant execute on function private.admin_referral_stats(integer) to authenticated;

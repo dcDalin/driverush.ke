@@ -625,6 +625,43 @@ export const analytics = {
     emit("share_landing_viewed", args);
   },
 
+  // ----- learner invites (owner, 2026-12-03; docs/invites.md) -----
+  // shared → opened → claimed → a friend's pass is the invite funnel; the
+  // reward itself is in the database (referral_rewards).
+
+  /**
+   * The learner sent their invite link: `channel` is `copy`, `whatsapp` or
+   * `native` (the phone's share sheet); `surface` where they did it.
+   */
+  inviteShared: (args: {
+    channel: "copy" | "whatsapp" | "native";
+    surface: string;
+  }) =>
+    emit("invite_shared", args, {
+      name: "share",
+      params: { method: args.channel, content_type: "invite" },
+    }),
+
+  /**
+   * Someone arrived through a friend's invite link (`/i/:code`). Also marks
+   * this browser, once and for good (`arrived_via_invite`, a super
+   * property), so what they do next can be tied back to the invite.
+   */
+  inviteOpened: () => {
+    withPostHog((posthog) =>
+      posthog.register_once({ arrived_via_invite: true }),
+    );
+    emit("invite_opened", {});
+  },
+
+  /**
+   * A new account asked to be recorded as invited (PostHog only):
+   * `claimed`, or `refused` with the database's `reason` (an old account,
+   * their own link, already invited, a wrong code).
+   */
+  referralClaimed: (args: { status: "claimed" | "refused"; reason?: string }) =>
+    emit("referral_claimed", args, false),
+
   // ----- the NTSA test itself -----
   // The card on the course page asks when the test is and, once that day has
   // passed, how it went. The result is the number that says DriveRush works.

@@ -4,8 +4,10 @@ import { COURSE_LEVELS, learnedKey } from "~/lib/board/curriculum";
 
 import {
   boardMoment,
+  claimInviteLine,
   claimOffer,
   offerShown,
+  pickCard,
   pickMoment,
   sayList,
   streakMoment,
@@ -111,5 +113,69 @@ describe("pickMoment", () => {
   it("says lists the way a person would", () => {
     expect(sayList(["Routes", "Parking"])).toBe("Routes and parking");
     expect(sayList(["Parking"])).toBe("Parking");
+  });
+});
+
+describe("the invite nudge (owner, 2026-12-03)", () => {
+  const free = {
+    moment: null,
+    invitesOn: true,
+    signedIn: true,
+    full: false,
+    practised: true,
+  };
+  const moment = streakMoment(3)!;
+
+  it("is the session's card for a free learner who has practised, when no offer applies", () => {
+    expect(pickCard(free)).toEqual({ kind: "invite" });
+  });
+
+  it("gives way to a pass offer: never both", () => {
+    expect(pickCard({ ...free, moment })).toEqual({ kind: "offer", moment });
+  });
+
+  it("is never shown to a learner with a pass, a guest, someone who has not practised, or with passes off", () => {
+    expect(pickCard({ ...free, full: true })).toBeNull();
+    expect(pickCard({ ...free, full: true, moment })).toBeNull();
+    expect(pickCard({ ...free, signedIn: false })).toBeNull();
+    expect(pickCard({ ...free, practised: false })).toBeNull();
+    expect(pickCard({ ...free, invitesOn: false })).toBeNull();
+  });
+
+  it("takes the session's one card like an offer: one card a session in all", () => {
+    const tab = session();
+    expect(claimOffer(tab, "invite")).toBe(true);
+    expect(claimOffer(tab, "streak")).toBe(false);
+    const other = session();
+    expect(claimOffer(other, "level_done")).toBe(true);
+    expect(claimOffer(other, "invite")).toBe(false);
+  });
+});
+
+describe("the end card's invite line", () => {
+  const line = { invitesOn: true, signedIn: true, full: false, stars: 3 };
+
+  it("shows once a session after three stars, for a signed-in learner without a pass", () => {
+    const tab = session();
+    expect(claimInviteLine(tab, line)).toBe(true);
+    expect(claimInviteLine(tab, line)).toBe(false);
+  });
+
+  it("does not take the session's offer card", () => {
+    const tab = session();
+    expect(claimInviteLine(tab, line)).toBe(true);
+    expect(claimOffer(tab, "level_done")).toBe(true);
+  });
+
+  it("never below three stars, with a pass, for a guest, with passes off or storage blocked", () => {
+    expect(claimInviteLine(session(), { ...line, stars: 2 })).toBe(false);
+    expect(claimInviteLine(session(), { ...line, full: true })).toBe(false);
+    expect(claimInviteLine(session(), { ...line, signedIn: false })).toBe(
+      false,
+    );
+    expect(claimInviteLine(session(), { ...line, invitesOn: false })).toBe(
+      false,
+    );
+    expect(claimInviteLine(null, line)).toBe(false);
   });
 });

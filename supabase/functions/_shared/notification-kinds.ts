@@ -25,6 +25,8 @@ export type NotificationParams = {
   level?: string;
   days?: number;
   role?: string;
+  /** A friend the learner invited, as the leaderboards name them. */
+  friend?: string;
 };
 
 export type KindDef = {
@@ -326,6 +328,21 @@ export const KINDS: readonly KindDef[] = [
     description: "A week and a day before your pass ends.",
     title: (p) => `Your pass ends ${day(p.ends)}`,
     body: () => "Renew to keep the whole course.",
+  },
+  {
+    key: "referral_rewarded",
+    audience: "learner",
+    category: "Your pass",
+    inApp: true,
+    email: true,
+    label: "A friend you invited got a pass",
+    description: "You earned free days for inviting them.",
+    title: (p) =>
+      `${p.friend ?? "A friend you invited"} got a pass: you earned ${p.days ?? 7} free days`,
+    body: (p) =>
+      p.ends
+        ? `The full course is yours until ${day(p.ends)}.`
+        : "The full course is yours for those days.",
   },
   {
     key: "released_by_school",

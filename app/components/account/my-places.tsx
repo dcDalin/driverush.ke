@@ -1,7 +1,7 @@
 /**
  * The account menu's way into the rest of DriveRush (owner, 2026-11-26): the
  * learner's own course (the course map, `/learn`: every level and lesson
- * and how far they are; owner, 2026-11-28 and 2026-12-03), their pass, the leaderboards and their settings (owner, 2026-12-03), the
+ * and how far they are; owner, 2026-11-28 and 2026-12-03), their pass, the leaderboards, their invite link and their settings (owner, 2026-12-03), the
  * schools they own or help run, and the console for staff. The places come from `/api/me/places` through a keyed fetcher, the
  * pass from the entitlement the menu already has.
  */
@@ -13,6 +13,7 @@ import {
   ChevronRightIcon,
   GridIcon,
   MailIcon,
+  PeopleIcon,
   RoadIcon,
   SettingsIcon,
   StarIcon,
@@ -95,6 +96,12 @@ export function MyPlaces({
       <Place to="/leaderboard" icon={TrophyIcon} onGo={onGo}>
         Leaderboards
       </Place>
+      {/* Learner invites (owner, 2026-12-03): a friend's pass earns days. */}
+      {paywallOn() ? (
+        <Place to="/account/invites" icon={PeopleIcon} onGo={onGo}>
+          Invite friends
+        </Place>
+      ) : null}
       {pass ? (
         <p className="m-0 flex items-center gap-2.5 px-2.5 py-1 text-[13px] text-ink-2">
           <Icon icon={StarIcon} size={16} className="text-amber" />

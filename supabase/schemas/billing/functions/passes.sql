@@ -298,8 +298,9 @@ $$;
 -- On the same track the pass starts when the running one ends; other
 -- tracks are not touched. A school pass enrols the learner with that school
 -- (their invite, or a new enrolment). The new pass's track becomes the
--- chosen one. Returns the pass. Settling twice returns the same pass and
--- changes nothing.
+-- chosen one. A learner a friend invited earns that friend 7 free days
+-- (private.reward_referral, once per friend). Returns the pass. Settling
+-- twice returns the same pass and changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -422,6 +423,10 @@ begin
     end if;
   end if;
 
+  -- A friend invited them (owner, 2026-12-03): their first pass earns the
+  -- inviter 7 free days, once per friend (referrals/functions/referrals.sql).
+  perform private.reward_referral(v_pay.id);
+
   return v_sub_id;
 end;
 $$;
@@ -451,7 +456,8 @@ $$;
 -- Money went back to the learner (refunded in the Paystack dashboard): the
 -- payment is refunded and its pass stops counting (its track turns
 -- read-only if no other pass runs on it). The enrolment stays, so the school
--- sees the pass ended. Refunding twice changes nothing.
+-- sees the pass ended. A referral reward the payment earned is reversed
+-- (private.reverse_referral). Refunding twice changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -484,6 +490,8 @@ begin
   update public.learner_subscriptions
      set status = 'cancelled'
    where payment_id = v_pay.id;
+  -- The free days it earned the friend who invited them come back off.
+  perform private.reverse_referral(v_pay.id, 'refunded');
 end;
 $$;
 

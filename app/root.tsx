@@ -22,6 +22,10 @@ import { HoneypotProvider } from "remix-utils/honeypot/react";
 import { AccountShell } from "~/components/account/account-shell";
 import { EntitlementLivery } from "~/components/account/entitlement-livery";
 import { ProgressSync } from "~/components/account/progress-sync";
+import {
+  InviteWelcome,
+  ReferralClaim,
+} from "~/components/account/referral-claim";
 import { NavigationProgressBar } from "~/components/brand/navigation-progress-bar";
 import { TabBar } from "~/components/brand/tab-bar";
 import { TrafficLoader } from "~/components/brand/traffic-loader";
@@ -389,6 +393,9 @@ export default function App() {
       <AccountShell />
       {/* Saves a signed-in learner's progress; nudges a guest to sign in. */}
       <ProgressSync />
+      {/* A friend's invite link: the welcome, then the claim once signed in. */}
+      <InviteWelcome />
+      <ReferralClaim />
       {/* The board's livery for the learner's school, plan or neither. */}
       <EntitlementLivery />
     </>

@@ -90,6 +90,8 @@ grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes
   on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;
+-- Learner invites: the inviter's own rewards, staff all (no client writes).
+grant select on public.referral_rewards to authenticated;
 grant select on public.school_branches to authenticated;
 grant select on public.school_member_branches to authenticated;
 grant select on public.school_member_invites to authenticated;

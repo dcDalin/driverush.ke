@@ -2285,7 +2285,10 @@ export type Database = {
           email: string | null;
           full_name: string | null;
           id: string;
+          invite_code: string;
           leaderboard_visible: boolean;
+          referred_at: string | null;
+          referred_by: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -2296,7 +2299,10 @@ export type Database = {
           email?: string | null;
           full_name?: string | null;
           id: string;
+          invite_code?: string;
           leaderboard_visible?: boolean;
+          referred_at?: string | null;
+          referred_by?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -2306,7 +2312,10 @@ export type Database = {
           email?: string | null;
           full_name?: string | null;
           id?: string;
+          invite_code?: string;
           leaderboard_visible?: boolean;
+          referred_at?: string | null;
+          referred_by?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -2446,6 +2455,58 @@ export type Database = {
             columns: ["advertiser_id"];
             isOneToOne: false;
             referencedRelation: "advertisers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      referral_rewards: {
+        Row: {
+          days: number;
+          friend_id: string | null;
+          granted_at: string;
+          id: string;
+          inviter_id: string;
+          payment_id: string | null;
+          reason: string | null;
+          reversed_at: string | null;
+          subscription_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          days: number;
+          friend_id?: string | null;
+          granted_at?: string;
+          id?: string;
+          inviter_id: string;
+          payment_id?: string | null;
+          reason?: string | null;
+          reversed_at?: string | null;
+          subscription_id?: string | null;
+        };
+        Update: {
+          days?: number;
+          friend_id?: string | null;
+          granted_at?: string;
+          id?: string;
+          inviter_id?: string;
+          payment_id?: string | null;
+          reason?: string | null;
+          reversed_at?: string | null;
+          subscription_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "referral_rewards_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "referral_rewards_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_subscriptions";
             referencedColumns: ["id"];
           },
         ];
@@ -3398,6 +3459,16 @@ export type Database = {
         Args: { p_livery_id: string };
         Returns: undefined;
       };
+      admin_referral_stats: {
+        Args: { p_days?: number };
+        Returns: {
+          days_granted: number;
+          inviters: number;
+          joined: number;
+          paid: number;
+          reversed: number;
+        }[];
+      };
       admin_reopen_period: {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;
@@ -3476,6 +3547,7 @@ export type Database = {
           school_name: string;
         }[];
       };
+      claim_referral: { Args: { p_code: string }; Returns: string };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       fail_payment: {
         Args: { p_raw: Json; p_reference: string };
@@ -3656,6 +3728,16 @@ export type Database = {
           school_name: string;
           track_ends_at: string;
           track_id: string;
+        }[];
+      };
+      my_referrals: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          days_earned: number;
+          friends: Json;
+          friends_joined: number;
+          friends_paid: number;
+          invite_code: string;
         }[];
       };
       my_school_invites: {

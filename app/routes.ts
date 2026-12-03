@@ -104,6 +104,10 @@ export default [
   route("leaderboard", "routes/leaderboard.tsx"),
   // What others see of the learner: their leaderboard name and switch.
   route("account/settings", "routes/account-settings.tsx"),
+  // Learner invites (owner, 2026-12-03): the learner's link, the friends
+  // who joined and the free days earned; `/i/<code>` is the link itself:
+  route("account/invites", "routes/account-invites.tsx"),
+  route("i/:code", "routes/invite-link.ts"),
 
   // A driving school's dashboard (owners and branch admins). Signed in only.
   route("school", "routes/school-home.tsx"),
@@ -168,6 +172,8 @@ export default [
   // The learner's place this week (the end card's "You moved up"), and a
   // board's top for the school overview.
   route("api/me/leaderboard-rank", "routes/api/me.leaderboard-rank.ts"),
+  // Records who invited a new account, once, from the invite link's cookie.
+  route("api/me/referral", "routes/api/me.referral.ts"),
   route("api/leaderboard", "routes/api/leaderboard.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
   // The promotions shown now (exclusive liveries and ads), as the board's schools.

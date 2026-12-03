@@ -9,6 +9,7 @@
 import * as React from "react";
 import { useShallow } from "zustand/react/shallow";
 
+import { InviteLine } from "~/components/account/invite-line";
 import { BoardSheet } from "~/components/board/board-sheet";
 import { Icon } from "~/components/brand/icon";
 import { GridIcon, PlayIcon, RefreshIcon } from "~/components/brand/icons";
@@ -89,6 +90,8 @@ export function DriveResult({
       />
       {/* A better weekly place on the leaderboards (owner, 2026-12-03). */}
       <RankMoveLine />
+      {/* Three stars: "Invite a friend" for a learner without a pass. */}
+      <InviteLine stars={stars} />
       <dl data-msg="score" className="m-0 grid w-full grid-cols-3 gap-2">
         <Stat label="Score" value={`${percent}%`} />
         <Stat

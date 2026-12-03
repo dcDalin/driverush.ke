@@ -18,6 +18,7 @@
 import * as React from "react";
 import { Link } from "react-router";
 
+import { InviteLine } from "~/components/account/invite-line";
 import { Icon } from "~/components/brand/icon";
 import {
   ArrowRightIcon,
@@ -605,6 +606,8 @@ function LessonDone({
         />
         {/* A better weekly place on the leaderboards (owner, 2026-12-03). */}
         <RankMoveLine className="-mt-2" />
+        {/* Three stars: "Invite a friend" for a learner without a pass. */}
+        <InviteLine stars={stars} className="-mt-2" />
         <dl className="m-0 grid w-full grid-cols-3 gap-3">
           <Stat label="Score" value={`${score}%`} />
           <Stat

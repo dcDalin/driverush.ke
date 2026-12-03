@@ -384,11 +384,26 @@ insert into tests.function_access (fn, access, guard, guard_detail, callers) val
   ('private.my_leaderboard_settings()', 'authenticated', 'self', 'answers for auth.uid()', '/account/settings'),
   ('set_my_leaderboard_settings(text, boolean)', 'authenticated', 'self', 'changes auth.uid()''s own profile only', '/account/settings'),
   ('private.set_my_leaderboard_settings(text, boolean)', 'authenticated', 'self', 'changes auth.uid()''s own profile only', '/account/settings'),
+  -- Learner invites (owner, 2026-12-03)
+  ('private.invite_code_alphabet()', 'service_role', 'none', '', 'called by new_invite_code'),
+  ('private.new_invite_code()', 'service_role', 'none', '', 'default of profiles.invite_code (handle_new_user)'),
+  ('private.referral_claim_window()', 'service_role', 'none', '', 'called by claim_referral'),
+  ('private.referral_reward_days()', 'service_role', 'none', '', 'called by reward_referral'),
+  ('claim_referral(text)', 'authenticated', 'self', 'changes auth.uid()''s own profile only (a new account, once, never itself)', '/api/me/referral'),
+  ('private.claim_referral(text)', 'authenticated', 'self', 'changes auth.uid()''s own profile only (a new account, once, never itself)', '/api/me/referral'),
+  ('private.reward_referral(uuid)', 'service_role', 'none', '', 'called by settle_payment'),
+  ('private.reverse_referral(uuid, text)', 'service_role', 'none', '', 'called by refund_payment'),
+  ('my_referrals()', 'authenticated', 'self', 'answers for auth.uid(); friends by name, never an email or id', '/account/invites'),
+  ('private.my_referrals()', 'authenticated', 'self', 'answers for auth.uid(); friends by name, never an email or id', '/account/invites'),
+  ('admin_referral_stats(integer)', 'authenticated', 'admin', 'private.is_staff', 'DriveRush console, Insights (session)'),
+  ('private.admin_referral_stats(integer)', 'authenticated', 'admin', 'private.is_staff', 'DriveRush console, Insights (session)'),
   -- Triggers
   ('private.enforce_invite_admin_limit()', 'trigger', 'none', '', 'trigger on school_member_invites'),
   ('private.enforce_member_admin_limit()', 'trigger', 'none', '', 'trigger on school_members'),
   ('private.handle_auth_user_updated()', 'trigger', 'none', '', 'trigger on auth.users'),
   ('private.handle_new_user()', 'trigger', 'none', '', 'trigger on auth.users'),
+  ('private.profiles_referral_guard()', 'trigger', 'none', '', 'trigger on profiles'),
+  ('private.referral_rewards_append_only()', 'trigger', 'none', '', 'trigger on referral_rewards'),
   ('private.promos_before_write()', 'trigger', 'none', '', 'trigger on promos'),
   ('private.promos_before_delete()', 'trigger', 'none', '', 'trigger on promos'),
   ('private.audit_promo_change()', 'trigger', 'none', '', 'trigger on promos'),
@@ -411,7 +426,7 @@ create table tests.table_access (
 
 insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('learner_progress', '', 'SELECT, INSERT(data, store, track_id, user_id, version), UPDATE(data, store, track_id, user_id, version), DELETE', 'own rows; schools their own track via school_student_progress', 'own rows; a school track only while its pass runs (can_write_progress)'),
-  ('learner_subscriptions', '', 'SELECT', 'own rows; staff', 'settle_payment, refund_payment (service role); staff grants'),
+  ('learner_subscriptions', '', 'SELECT', 'own rows; staff', 'settle_payment, refund_payment (service role); staff grants; reward_referral'),
   ('learner_tracks', '', 'SELECT', 'own rows; staff', 'handle_new_user, settle_payment, choose_track'),
   ('catalog_courses', '', 'SELECT', 'staff', 'catalog_sync'),
   ('catalog_units', '', 'SELECT', 'staff', 'catalog_sync'),
@@ -440,6 +455,7 @@ insert into tests.table_access (tbl, anon, authenticated, reads, writes) values
   ('learner_point_items', '', '', 'no client; the leaderboard functions', 'raise_points, refresh_learner_points'),
   ('learner_points', '', '', 'no client; leaderboard, my_leaderboard_rank (names, schools, points; no ids)', 'refresh_learner_points'),
   ('learner_points_week', '', '', 'no client; leaderboard, my_leaderboard_rank (names, schools, points; no ids)', 'refresh_learner_points'),
+  ('referral_rewards', '', 'SELECT', 'the inviter; staff', 'reward_referral (settle_payment), reverse_referral (refund_payment); append-only'),
   ('payments', '', 'SELECT(amount_kes, branch_id, created_at, driverush_share_kes, fee_kes, id, plan_id, provider, provider_ref, school_id, school_share_kes, settled_at, status)', 'payer; school owner; staff (admins via school_earnings); never raw, checkout_url, payer_user_id', 'start_pass_checkout; settle/fail/refund_payment (service role)'),
   ('plans', 'SELECT', 'SELECT', 'anyone (active); staff (all)', 'migrations'),
   ('profiles', '', 'SELECT, UPDATE(avatar_url, full_name)', 'own; staff', 'own name and avatar; handle_new_user'),
@@ -563,6 +579,7 @@ insert into tests.policy_access (tbl, policy, cmd, roles) values
   ('learner_point_items', 'learner_point_items: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_points', 'learner_points: clients no access', 'ALL', 'anon,authenticated'),
   ('learner_points_week', 'learner_points_week: clients no access', 'ALL', 'anon,authenticated'),
+  ('referral_rewards', 'referral_rewards: inviter or staff read', 'SELECT', 'authenticated'),
   ('user_roles', 'user_roles: read own or su', 'SELECT', 'authenticated');
 
 grant select on all tables in schema tests to anon, authenticated, service_role;

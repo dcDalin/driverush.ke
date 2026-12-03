@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(152);
+select plan(158);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -45,7 +45,8 @@ insert into probed values
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
   ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress'),
   ('my_leaderboard_rank'), ('my_leaderboard_school'), ('my_leaderboard_settings'),
-  ('set_my_leaderboard_settings');
+  ('set_my_leaderboard_settings'),
+  ('claim_referral'), ('my_referrals'), ('admin_referral_stats');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -383,6 +384,20 @@ select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$select count(*) fr
   'a current student looks at their school''s board');
 select is(tests.sqlstate_as('anon', $$select count(*) from public.leaderboard('all', 'week')$$), 'ok',
   'a guest looks at the everyone board');
+
+-- ── Learner invites (owner, 2026-12-03): one's own, staff the numbers ────
+select is(tests.sqlstate_as('anon', $$select public.claim_referral('ABCDEFGH')$$), '42501',
+  'anon records no invite');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_referrals()'), '42501',
+  'anon has no invites');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), 'select count(*) from public.admin_referral_stats(30)'), '42501',
+  'a learner cannot read the invite numbers');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_referral_stats(30)'), '42501',
+  'a school owner cannot read the invite numbers');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.admin_referral_stats(30)'), 'ok',
+  'DriveRush staff read the invite numbers');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), 'select count(*) from public.my_referrals()'), 'ok',
+  'a learner reads their own invites');
 
 select is_empty(
   $$ select fn from tests.function_access

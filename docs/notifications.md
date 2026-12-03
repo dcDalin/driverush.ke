@@ -34,14 +34,14 @@ the bell and the email say the same words.
 | `school`  | `student_invited`, `learner_joined`, `learner_self_joined`, `pass_renewed`, `student_moved`, `student_released`, `learner_left`, `pass_ending_soon_school`, `student_ready`, `student_inactive` | owner and admins                       |
 | `school`  | `admin_joined`, `admin_declined`, `admin_left`, `bank_approved`, `bank_refused`, `deal_changed`, `deal_ending`                                                                                  | the owner                              |
 | `school`  | `price_changed`, `branch_changed`                                                                                                                                                               | the admins (the owner made the change) |
-| `learner` | `school_invited_you`, `pass_started`, `pass_ending_soon`, `released_by_school`, `moved_branch`                                                                                                  |                                        |
+| `learner` | `school_invited_you`, `pass_started`, `pass_ending_soon`, `released_by_school`, `moved_branch`, `referral_rewarded` ([invites](invites.md))                                                     |                                        |
 | `account` | `team_invite` (a school invites you onto its team)                                                                                                                                              |                                        |
 | `staff`   | `bank_to_check`, `school_handed_over`, `deal_ending_staff`                                                                                                                                      | DriveRush su and admins                |
 
 Every kind is on in the app by default. Email is on by default only for
 `learner_joined`, `learner_self_joined`, `admin_joined`, `admin_declined`,
-`admin_left`, `pass_ending_soon`, `bank_to_check`, `deal_ending` and
-`deal_ending_staff`. A new deal (`deal_changed`) has its email off: the owner
+`admin_left`, `pass_ending_soon`, `referral_rewarded`, `bank_to_check`,
+`deal_ending` and `deal_ending_staff`. A new deal (`deal_changed`) has its email off: the owner
 gets the DealNotice with the agreement attached instead
 (`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`). The bank decision
 (`bank_approved`, `bank_refused`) has its email off because the owner

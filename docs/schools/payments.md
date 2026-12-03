@@ -27,6 +27,10 @@ worked examples of the split, every edge case) is in
   share to its bank itself; DriveRush never holds a school's money.
 - **30 more days:** KES 300, all to DriveRush, on the learner's own pass
   only, once it has had one. A school's pass renews at the school's price.
+- **7 free days for an invite** (owner, 2026-12-03): when a friend a
+  learner invited buys any pass, `settle_payment` gives the inviter 7 days
+  on their own track (no money, no journal entry); a refund takes them
+  back. See [invites](../invites.md).
 
 The amounts are fixed in the database when a checkout starts
 (`start_pass_checkout`, which reads the deal in force that day), never by the

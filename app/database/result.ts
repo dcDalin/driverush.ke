@@ -102,6 +102,13 @@ const REASONS: Record<string, string> = {
   invalid_display_name:
     "Use 2 to 40 characters with a letter, and no email, link or phone number.",
   bad_board: "That leaderboard does not exist.",
+  // Learner invites (referrals/functions/referrals.sql).
+  invite_unknown:
+    "That invite link is not right. Ask your friend for it again.",
+  invite_self: "That is your own invite link. Send it to a friend instead.",
+  invite_already: "A friend's invite is already on your account.",
+  invite_too_late:
+    "Invites count only on a new account, within a day of signing up.",
 };
 
 export function reasonFor(error: DbError): string {

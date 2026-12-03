@@ -9,7 +9,8 @@
  *   daily limit) are not offers: they show whenever they are met.
  * - At most one offer card a session (`claimOffer`, sessionStorage), always
  *   dismissible, never over a task in play: it sits on calm pages (home,
- *   the course map).
+ *   the course map). When no offer applies, a signed-in learner without a
+ *   pass may get the invite nudge in its place (`pickCard`), never both.
  *
  * Pure, so tests can walk it; `components/pass/offer-card.tsx` draws it.
  */
@@ -29,7 +30,9 @@ export type OfferSurface =
   | "signs_limit"
   | "level_done"
   | "chapter_done"
-  | "streak";
+  | "streak"
+  /** Not a pass: "invite a friend" (owner, 2026-12-03), the session's card when no offer applies. */
+  | "invite";
 
 /** An offer card's words. */
 export type OfferMoment = {
@@ -118,6 +121,60 @@ export function pickMoment(input: {
       : null) ??
     streakMoment(input.streakDays)
   );
+}
+
+/**
+ * The session's one card (owner, 2026-12-03): a pass offer when one applies;
+ * otherwise, for a signed-in learner without a pass who has practised
+ * (a level or lesson done, or a day in a row), the invite nudge ("Invite a
+ * friend: when they get a pass, you get 7 days free"). The free learners
+ * are the ones nudged: a learner with a pass sees neither. Either one takes
+ * the session (`claimOffer`), so a learner never sees two cards.
+ */
+export type SessionCard =
+  { kind: "offer"; moment: OfferMoment } | { kind: "invite" };
+
+export function pickCard(input: {
+  moment: OfferMoment | null;
+  /** Invites are on wherever passes are (accounts configured). */
+  invitesOn: boolean;
+  signedIn: boolean;
+  full: boolean;
+  /** Something done: a level or a lesson, or a day of practice. */
+  practised: boolean;
+}): SessionCard | null {
+  if (input.full) return null;
+  if (input.moment) return { kind: "offer", moment: input.moment };
+  if (!input.invitesOn || !input.signedIn || !input.practised) return null;
+  return { kind: "invite" };
+}
+
+const INVITE_LINE_KEY = "driverush:invite-line";
+
+/**
+ * The end card's invite line (after a three-star level or lesson): for a
+ * signed-in learner without a pass, at most once a session. A line, not a
+ * card: it does not take the session's one card. Storage blocked: none.
+ */
+export function claimInviteLine(
+  storage: Pick<Storage, "getItem" | "setItem"> | null,
+  input: {
+    invitesOn: boolean;
+    signedIn: boolean;
+    full: boolean;
+    stars: number;
+  },
+): boolean {
+  if (!input.invitesOn || !input.signedIn || input.full || input.stars < 3)
+    return false;
+  if (!storage) return false;
+  try {
+    if (storage.getItem(INVITE_LINE_KEY)) return false;
+    storage.setItem(INVITE_LINE_KEY, "1");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
