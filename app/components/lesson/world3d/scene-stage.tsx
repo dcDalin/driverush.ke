@@ -139,6 +139,12 @@ function useHoldStart() {
   return search.get("still") === "start";
 }
 
+/** Being photographed for a still (`?shot=1`): no buttons in the picture. */
+function useBeingShot() {
+  const [search] = useSearchParams();
+  return search.get("shot") === "1";
+}
+
 function stillOf(
   key: string | null,
 ): { poster?: string; video?: string } | undefined {
@@ -289,7 +295,8 @@ export function SceneStage({
     [cast],
   );
   // Watch again and slow motion, once there is an answer to watch.
-  const controls = ready && !failed && !task && !holdStart;
+  const beingShot = useBeingShot();
+  const controls = ready && !failed && !task && !holdStart && !beingShot;
   return (
     <div
       ref={frame}
