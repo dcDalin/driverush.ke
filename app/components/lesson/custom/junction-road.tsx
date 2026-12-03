@@ -11,6 +11,7 @@
  * frame shows the scenes' loader. The lesson's block hands its 3D in
  * (`stage`), already loaded with the block.
  */
+import "../lesson-type.css";
 import "./scenes.css";
 
 import * as React from "react";

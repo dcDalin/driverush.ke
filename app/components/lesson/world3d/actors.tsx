@@ -32,6 +32,7 @@ import type { Track } from "~/lib/lesson/sim/track";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
 import { PEOPLE, type PersonName, type VehicleName, VEHICLES } from "./catalog";
+import { YouLivery } from "./livery";
 import { useBodaBike } from "./models";
 import { emptyPose, poseAt } from "./sample";
 
@@ -166,6 +167,8 @@ export function Vehicle({
     body.add(model);
     const group = new THREE.Group();
     group.add(body);
+    // The board's paint and roof board find the car model here.
+    group.userData.model = model;
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
     // Drawn exactly as long as the physics' body (`KIND`), so what touches
@@ -248,7 +251,15 @@ export function Vehicle({
     }
   });
 
-  return <primitive object={made.group} />;
+  return (
+    <>
+      <primitive object={made.group} />
+      {/* The learner's car wears the visit's livery. */}
+      {name === "you" ? (
+        <YouLivery holder={made.group} base={spec.paint} tier={tier} />
+      ) : null}
+    </>
+  );
 }
 
 /** A person: walks while they move, stands while they wait. */

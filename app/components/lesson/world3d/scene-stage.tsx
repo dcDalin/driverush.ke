@@ -7,6 +7,8 @@
  * tracks, its props, and `extras` for anything of its own (a signal head
  * that changes, a sign).
  */
+import "../lesson-type.css";
+
 import * as React from "react";
 import { useLocation, useSearchParams } from "react-router";
 
