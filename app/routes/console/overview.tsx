@@ -39,7 +39,7 @@ import {
 } from "~/database/console/queries";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
-import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { oncePerRequest } from "~/lib/server/once-per-request";
 
 import type { Route } from "./+types/overview";
@@ -53,9 +53,9 @@ const ANY: SchoolFilters = {
 };
 const LATEST = 5;
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request, context: router }: Route.LoaderArgs) {
   const context = await getRequestClient(request);
-  const gate = await consoleGate(context);
+  const gate = consoleGateOf(router);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   const [counts, newest, bankRequests, totals] = await Promise.all([

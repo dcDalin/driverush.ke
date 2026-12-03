@@ -86,8 +86,15 @@ describe("cleanPath", () => {
 });
 
 describe("pageMetaForPath", () => {
-  /** Every page route with a path, as a URL a learner could open. */
-  const pages = (routes as RouteEntry[])
+  /**
+   * Every top-level page route with a path, as a URL a learner could open.
+   * Pathless layouts (the site's frame) are looked through.
+   */
+  const topLevel = (entries: RouteEntry[]): RouteEntry[] =>
+    entries.flatMap((r) =>
+      r.path == null && r.children ? topLevel(r.children) : [r],
+    );
+  const pages = topLevel(routes as RouteEntry[])
     .filter((r) => r.path != null && !NOT_PAGES.test(r.file))
     .filter((r) => !r.file.startsWith("routes/tools/"))
     .map((r) => ({

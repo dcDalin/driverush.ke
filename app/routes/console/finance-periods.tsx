@@ -11,14 +11,19 @@ import { Button } from "~/components/ui/button";
 import { listPeriods } from "~/database/ledger/queries";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
-import { GATED } from "~/lib/console/gate.server";
+import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { monthSaid, previousMonth, today } from "~/lib/ledger/dates";
 import { financeContext } from "~/lib/ledger/load.server";
 
 import type { Route } from "./+types/finance-periods";
 
-export async function loader({ request, url }: Route.LoaderArgs) {
-  const f = await financeContext(await getRequestClient(request), url);
+export async function loader({
+  request,
+  context: router,
+  url,
+}: Route.LoaderArgs) {
+  const context = await getRequestClient(request);
+  const f = await financeContext(context, url, consoleGateOf(router));
   const { headers, supabase } = f.context;
   if (!f.gate.ok) return data(GATED, { headers });
   const periods = await listPeriods(supabase);

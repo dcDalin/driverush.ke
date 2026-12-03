@@ -569,8 +569,9 @@ school switcher (`app/components/school/school-switcher.tsx`, the
 ### 8.2 Console (`/console`)
 
 The frame `app/routes/layouts/console-layout.tsx` (side menu from
-`app/lib/console/nav.ts`); each page's loader opens with `getRequestClient`
-then `consoleGate`. One school is the layout route
+`app/lib/console/nav.ts`); its middleware asks `consoleGate` once per
+request (`consoleGateMiddleware`) and each page's loader reads the answer
+with `consoleGateOf`. One school is the layout route
 `app/routes/console/school.tsx`, read with `useConsoleSchool()`
 (`app/lib/console/use-console-school.ts`).
 

@@ -9,8 +9,6 @@ import { Link } from "react-router";
 
 import { SignCredit } from "~/components/brand/sign-credit";
 import { SignImage } from "~/components/brand/sign-image";
-import { SiteFooter } from "~/components/brand/site-footer";
-import { SiteNav } from "~/components/brand/site-nav";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
@@ -143,172 +141,168 @@ export default function RoadSign({ loaderData }: Route.ComponentProps) {
   );
 
   return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen pb-16 text-ink">
-        <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9 sm:pt-8">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-3"
+    <main className="min-h-screen pb-16 text-ink">
+      <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9 sm:pt-8">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-3"
+        >
+          <Link to="/road-signs" className="hover:text-ink hover:underline">
+            Road signs
+          </Link>
+          <span aria-hidden>/</span>
+          <Link
+            to={classPage?.path ?? `/road-signs#${sign.category}`}
+            className="hover:text-ink hover:underline"
           >
-            <Link to="/road-signs" className="hover:text-ink hover:underline">
-              Road signs
-            </Link>
-            <span aria-hidden>/</span>
-            <Link
-              to={classPage?.path ?? `/road-signs#${sign.category}`}
-              className="hover:text-ink hover:underline"
-            >
-              {guide.label}
-            </Link>
-          </nav>
-        </div>
+            {guide.label}
+          </Link>
+        </nav>
+      </div>
 
-        <PageHero
-          align="start"
-          size="md"
-          className="max-w-3xl pt-6 sm:pt-8"
-          eyebrow={`Kenyan ${guide.singular} · ${sign.code}`}
-          title={signHeading(sign.name!)}
-          actions={
-            <>
-              <Button variant="rush" size="lg" className="rounded-full" asChild>
-                <Link
-                  to={trainerHref("/road-signs/pelican", { codes, go: true })}
-                >
-                  Practise this sign
+      <PageHero
+        align="start"
+        size="md"
+        className="max-w-3xl pt-6 sm:pt-8"
+        eyebrow={`Kenyan ${guide.singular} · ${sign.code}`}
+        title={signHeading(sign.name!)}
+        actions={
+          <>
+            <Button variant="rush" size="lg" className="rounded-full" asChild>
+              <Link
+                to={trainerHref("/road-signs/pelican", { codes, go: true })}
+              >
+                Practise this sign
+              </Link>
+            </Button>
+            {hasSign3D(sign) && (
+              <Button variant="quiet" asChild>
+                <Link to={trainerHref("/road-signs/3d", { codes, go: true })}>
+                  Spin it in 3D
                 </Link>
               </Button>
-              {hasSign3D(sign) && (
-                <Button variant="quiet" asChild>
-                  <Link to={trainerHref("/road-signs/3d", { codes, go: true })}>
-                    Spin it in 3D
-                  </Link>
-                </Button>
-              )}
-            </>
-          }
-        >
-          <div className="w-full max-w-[260px] overflow-hidden rounded-2xl border border-line bg-white shadow-[0_3px_0_0_var(--color-paper-lip)]">
-            {picture}
-          </div>
-        </PageHero>
+            )}
+          </>
+        }
+      >
+        <div className="w-full max-w-[260px] overflow-hidden rounded-2xl border border-line bg-white shadow-[0_3px_0_0_var(--color-paper-lip)]">
+          {picture}
+        </div>
+      </PageHero>
 
-        <article className="mx-auto grid w-full max-w-3xl gap-12 px-5 pt-4 text-[17px] leading-[1.7] text-ink-2 sm:px-9">
-          {extra && (
-            <Block title="What it looks like">
-              <p className="m-0">{extra.looks}</p>
+      <article className="mx-auto grid w-full max-w-3xl gap-12 px-5 pt-4 text-[17px] leading-[1.7] text-ink-2 sm:px-9">
+        {extra && (
+          <Block title="What it looks like">
+            <p className="m-0">{extra.looks}</p>
+          </Block>
+        )}
+        <Block title="What it means">
+          <p className="m-0">{sign.detail}</p>
+        </Block>
+        <Block title="What to do">
+          <p className="m-0">{sign.note}</p>
+        </Block>
+        {extra && (
+          <>
+            <Block title="Where you'll see it in Kenya">
+              <p className="m-0">{extra.where}</p>
             </Block>
-          )}
-          <Block title="What it means">
-            <p className="m-0">{sign.detail}</p>
-          </Block>
-          <Block title="What to do">
-            <p className="m-0">{sign.note}</p>
-          </Block>
-          {extra && (
-            <>
-              <Block title="Where you'll see it in Kenya">
-                <p className="m-0">{extra.where}</p>
-              </Block>
-              <Block title="Common mistakes">
-                <ul className="m-0 grid list-disc gap-3 pl-5 marker:text-rush">
-                  {extra.mistakes.map((m) => (
-                    <li key={m}>{m}</li>
+            <Block title="Common mistakes">
+              <ul className="m-0 grid list-disc gap-3 pl-5 marker:text-rush">
+                {extra.mistakes.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            </Block>
+            {lookAlikes.length > 0 && (
+              <Block title="Don't mix it up with">
+                <ul className="m-0 grid list-none gap-4 p-0">
+                  {lookAlikes.map(({ other, how }) => (
+                    <li
+                      key={other.slug}
+                      className="grid grid-cols-[56px_1fr] items-start gap-4"
+                    >
+                      <SignImage
+                        sign={other}
+                        className="size-14 rounded-xl border border-line"
+                      />
+                      <p className="m-0">
+                        <Link
+                          to={signPagePath(other)}
+                          className="font-semibold text-rush hover:underline"
+                        >
+                          {other.name} ({other.code})
+                        </Link>
+                        . {how}
+                      </p>
+                    </li>
                   ))}
                 </ul>
               </Block>
-              {lookAlikes.length > 0 && (
-                <Block title="Don't mix it up with">
-                  <ul className="m-0 grid list-none gap-4 p-0">
-                    {lookAlikes.map(({ other, how }) => (
-                      <li
-                        key={other.slug}
-                        className="grid grid-cols-[56px_1fr] items-start gap-4"
-                      >
-                        <SignImage
-                          sign={other}
-                          className="size-14 rounded-xl border border-line"
-                        />
-                        <p className="m-0">
-                          <Link
-                            to={signPagePath(other)}
-                            className="font-semibold text-rush hover:underline"
-                          >
-                            {other.name} ({other.code})
-                          </Link>
-                          . {how}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </Block>
-              )}
-              <Block title="How to remember it">
-                <p className="m-0">{extra.remember}</p>
-              </Block>
-            </>
-          )}
-          <Block title={`How to read ${guide.label.toLowerCase()}`}>
-            <p className="m-0">{guide.rule}</p>
-            {classPage && (
-              <p className="m-0 mt-3">
-                <Link
-                  to={classPage.path}
-                  className="text-[15px] font-semibold text-rush hover:underline"
-                >
-                  The full guide to {guide.label.toLowerCase()}
-                </Link>
-              </p>
             )}
-          </Block>
-        </article>
+            <Block title="How to remember it">
+              <p className="m-0">{extra.remember}</p>
+            </Block>
+          </>
+        )}
+        <Block title={`How to read ${guide.label.toLowerCase()}`}>
+          <p className="m-0">{guide.rule}</p>
+          {classPage && (
+            <p className="m-0 mt-3">
+              <Link
+                to={classPage.path}
+                className="text-[15px] font-semibold text-rush hover:underline"
+              >
+                The full guide to {guide.label.toLowerCase()}
+              </Link>
+            </p>
+          )}
+        </Block>
+      </article>
 
-        <section className="mx-auto w-full max-w-3xl px-5 pt-16 sm:px-9">
-          <h2 className="m-0 mb-6 font-headline text-[clamp(30px,4.2vw,40px)] leading-[1.08] font-normal tracking-tight text-ink">
-            More {guide.label.toLowerCase()}
-          </h2>
-          <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
-            {relatedSigns(sign).map((other) => (
-              <li key={other.slug}>
-                <Link
-                  to={signPagePath(other)}
-                  className="grid h-full raised grid-cols-[48px_1fr] items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5 outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush"
-                >
-                  <SignImage
-                    sign={other}
-                    className="size-12 rounded-xl border border-line"
-                  />
-                  <span className="font-display text-[13.5px] leading-tight font-semibold text-ink">
-                    {other.name}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8 mb-0 text-[15px] leading-relaxed text-ink-3">
-            On the way to your test? Read{" "}
-            <Link
-              to="/ntsa-test"
-              className="font-semibold text-rush hover:underline"
-            >
-              how the NTSA test works
-            </Link>{" "}
-            and{" "}
-            <Link
-              to="/model-town-board"
-              className="font-semibold text-rush hover:underline"
-            >
-              how the Model Town Board is used
-            </Link>
-            .
-          </p>
+      <section className="mx-auto w-full max-w-3xl px-5 pt-16 sm:px-9">
+        <h2 className="m-0 mb-6 font-headline text-[clamp(30px,4.2vw,40px)] leading-[1.08] font-normal tracking-tight text-ink">
+          More {guide.label.toLowerCase()}
+        </h2>
+        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+          {relatedSigns(sign).map((other) => (
+            <li key={other.slug}>
+              <Link
+                to={signPagePath(other)}
+                className="grid h-full raised grid-cols-[48px_1fr] items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5 outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush"
+              >
+                <SignImage
+                  sign={other}
+                  className="size-12 rounded-xl border border-line"
+                />
+                <span className="font-display text-[13.5px] leading-tight font-semibold text-ink">
+                  {other.name}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-8 mb-0 text-[15px] leading-relaxed text-ink-3">
+          On the way to your test? Read{" "}
+          <Link
+            to="/ntsa-test"
+            className="font-semibold text-rush hover:underline"
+          >
+            how the NTSA test works
+          </Link>{" "}
+          and{" "}
+          <Link
+            to="/model-town-board"
+            className="font-semibold text-rush hover:underline"
+          >
+            how the Model Town Board is used
+          </Link>
+          .
+        </p>
 
-          <SignCredit className="mt-8" />
-        </section>
-      </main>
-      <SiteFooter />
-    </>
+        <SignCredit className="mt-8" />
+      </section>
+    </main>
   );
 }
 

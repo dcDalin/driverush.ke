@@ -17,9 +17,10 @@
  * `requireUser` and hands over to `schoolAction`. A change revalidates the
  * frame, so every open page follows; typing in a list's search does not.
  */
+import type * as React from "react";
 import { data, Link, Outlet } from "react-router";
 
-import { SiteNav } from "~/components/brand/site-nav";
+import { SiteFrame } from "~/components/brand/site-frame";
 import { DashShell } from "~/components/console/shell";
 import { NotificationBell } from "~/components/notifications/notification-bell";
 import { FrameError } from "~/components/school/frame-error";
@@ -93,47 +94,56 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
   useRevalidateOnSession();
   if (!ok) {
     return (
-      <>
-        <SiteNav />
-        <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-24 text-ink sm:px-9">
-          {loaderData.state === "signed-out" ? (
-            <NeedsSignIn
-              title="School dashboard"
-              body="Sign in with the email your school added you with to see your students and their progress."
-            />
-          ) : loaderData.state === "setting-up" ? (
-            <NothingHere
-              title={`DriveRush is setting up ${loaderData.name}`}
-              body="You can work here once DriveRush hands the school to its owner. We will email you then."
-            />
-          ) : loaderData.state === "staff" ? (
-            <Notice
-              title="This is the school's own dashboard"
-              body="DriveRush staff set a school up, hand it to its owner and look inside it from the console. Only the school's owner and admins work here."
-              action={
-                <Button
-                  asChild
-                  variant="rush"
-                  size="lg"
-                  className="rounded-full"
-                >
-                  <Link to={`/console/schools/${loaderData.schoolId}`}>
-                    Open it in the console
-                  </Link>
-                </Button>
-              }
-            />
-          ) : (
-            <NothingHere
-              title="Not your school"
-              body="This account is not an owner or admin of this school."
-            />
-          )}
-        </main>
-      </>
+      <OutsideFrame>
+        {loaderData.state === "signed-out" ? (
+          <NeedsSignIn
+            title="School dashboard"
+            body="Sign in with the email your school added you with to see your students and their progress."
+          />
+        ) : loaderData.state === "setting-up" ? (
+          <NothingHere
+            title={`DriveRush is setting up ${loaderData.name}`}
+            body="You can work here once DriveRush hands the school to its owner. We will email you then."
+          />
+        ) : loaderData.state === "staff" ? (
+          <Notice
+            title="This is the school's own dashboard"
+            body="DriveRush staff set a school up, hand it to its owner and look inside it from the console. Only the school's owner and admins work here."
+            action={
+              <Button asChild variant="rush" size="lg" className="rounded-full">
+                <Link to={`/console/schools/${loaderData.schoolId}`}>
+                  Open it in the console
+                </Link>
+              </Button>
+            }
+          />
+        ) : (
+          <NothingHere
+            title="Not your school"
+            body="This account is not an owner or admin of this school."
+          />
+        )}
+      </OutsideFrame>
     );
   }
-  const { school, canManage, passInfo, role, paymentsOn } = loaderData;
+  return (
+    <SchoolFrame loaded={loaderData}>
+      <Outlet />
+    </SchoolFrame>
+  );
+}
+
+type Loaded = Extract<Route.ComponentProps["loaderData"], { state: "ok" }>;
+
+/** The dashboard's menu and top bar, and a word when the school is paused. */
+function SchoolFrame({
+  loaded,
+  children,
+}: {
+  loaded: Loaded;
+  children: React.ReactNode;
+}) {
+  const { school, canManage, passInfo, role, paymentsOn } = loaded;
   // Only while passes are on sale: until then there is nothing to be paid.
   const bankNeeded =
     paymentsOn &&
@@ -166,19 +176,38 @@ export default function SchoolLayout({ loaderData }: Route.ComponentProps) {
           </AlertBody>
         </Alert>
       ) : null}
-      <Outlet />
+      {children}
     </DashShell>
   );
 }
 
-/** A failed page or change, inside the dashboard's words (`FrameError`). */
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+/** Not let in: the site's chrome, so there is a way back to the site. */
+function OutsideFrame({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <SiteNav />
+    <SiteFrame footer={false}>
       <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-24 text-ink sm:px-9">
-        <FrameError error={error} />
+        {children}
       </main>
-    </>
+    </SiteFrame>
+  );
+}
+
+/**
+ * A failed page or change, inside the dashboard's words (`FrameError`), and
+ * inside the dashboard's menu when the frame itself loaded, so the owner can
+ * move on to another page.
+ */
+export function ErrorBoundary({ error, loaderData }: Route.ErrorBoundaryProps) {
+  if (loaderData?.state === "ok") {
+    return (
+      <SchoolFrame loaded={loaderData}>
+        <FrameError error={error} />
+      </SchoolFrame>
+    );
+  }
+  return (
+    <OutsideFrame>
+      <FrameError error={error} />
+    </OutsideFrame>
   );
 }

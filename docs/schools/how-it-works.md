@@ -83,8 +83,9 @@ Either way the action redirects to `/console/schools/:schoolId`.
 ### The school's page in the console
 
 `app/routes/console/school.tsx` is a layout route. Its loader opens with
-`getRequestClient` and `consoleGate` (`app/lib/console/gate.server.ts`), then
-reads two things at once:
+`getRequestClient` and the gate the console's middleware asked
+(`consoleGateOf`, `app/lib/console/gate.server.ts`), then reads two things at
+once:
 
 - `getConsoleSchool` (`app/database/console/queries.ts`): the school, its
   owner or invited owner, its payment settings and a `setup` summary (logo,
@@ -613,7 +614,8 @@ time. `linkIsCurrent` in the same filters file mirrors the rule, and
   it through `useSchool()` (`app/lib/school/use-school.tsx`).
 - **The console.** `app/routes/layouts/console-layout.tsx` reads only who is
   here and the menu's badge (banks to check). Each console page has its own
-  loader, opening with `getRequestClient` and `consoleGate`. One school's
+  loader, opening with `getRequestClient` and the gate the layout's
+  middleware asked once for the request (`consoleGateOf`). One school's
   frame (`app/routes/console/school.tsx`) reads that school once; its tabs
   read it through `useConsoleSchool()` (`app/lib/console/use-console-school.ts`)
   and, for the owner's own pages, `useSchool()` through `SchoolScopeProvider`.

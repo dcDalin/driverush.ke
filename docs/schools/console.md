@@ -552,7 +552,7 @@ not go through. The new pass is the one you play. How the money is split:
 
 | Page                       | Route file                                                                 | Data                                                                                 |
 | -------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Console frame              | `app/routes/layouts/console-layout.tsx`                                    | `consoleGate`, the banks badge                                                       |
+| Console frame              | `app/routes/layouts/console-layout.tsx`                                    | `consoleGateMiddleware`, the banks badge                                             |
 | One school in the console  | `app/routes/console/school.tsx`                                            | `getConsoleSchool`, `loadSchool` (as staff), `useConsoleSchool()`                    |
 | Console changes            | every console route's action                                               | `consoleAction` (`app/lib/console/action.server.ts`)                                 |
 | School dashboard frame     | `app/routes/layouts/school-layout.tsx`                                     | `loadSchool` (`app/lib/school/load.server.ts`), `useSchool()`                        |

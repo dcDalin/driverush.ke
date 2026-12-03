@@ -246,9 +246,10 @@ Console changes go through `consoleAction` in `app/lib/console/action.server.ts`
 1. A data function in `app/database/console/mutations.ts` (or the domain it
    belongs to), and a schema in `app/schemas/console.ts`.
 2. A branch in `consoleAction` for the intent. Each console route's own
-   loader or action opens with `getRequestClient`, then `consoleGate`
-   (`app/lib/console/gate.server.ts`), which lets in su and admin on a
-   password or Google session.
+   loader opens with `getRequestClient` and reads the console gate
+   (`consoleGateOf`, `app/lib/console/gate.server.ts`; asked once per
+   request by the layout's middleware), which lets in su and admin on a
+   password or Google session. Its action opens with `requireStaff`.
 3. **su only?** Check `isSuRole` before anything else happens, as
    `set-up-payments` and the ledger's intents do, and make the database
    check `private.is_su` too.

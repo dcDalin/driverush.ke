@@ -25,7 +25,7 @@ import {
   type LearningMetrics,
 } from "~/database/console/learners";
 import { getRequestClient } from "~/lib/auth/require.server";
-import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { InsightsPeriodSchema } from "~/schemas/console";
 
 import type { Route } from "./+types/insights";
@@ -49,9 +49,13 @@ export function meta() {
   ];
 }
 
-export async function loader({ request, url }: Route.LoaderArgs) {
+export async function loader({
+  request,
+  context: router,
+  url,
+}: Route.LoaderArgs) {
   const context = await getRequestClient(request);
-  const gate = await consoleGate(context);
+  const gate = consoleGateOf(router);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   const { period } = InsightsPeriodSchema.parse(

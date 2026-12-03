@@ -7,50 +7,105 @@ import {
 } from "@react-router/dev/routes";
 
 export default [
-  index("routes/home.tsx"),
-  route("road-signs", "routes/road-signs.tsx"),
-  route("road-signs/pelican", "routes/road-signs-pelican.tsx"),
-  route("road-signs/3d", "routes/road-signs-3d.tsx"),
-  // Class guides. One file, three routes: the path picks the class.
-  route("road-signs/warning-signs", "routes/road-sign-class.tsx", {
-    id: "sign-class-warning",
-  }),
-  route("road-signs/mandatory-signs", "routes/road-sign-class.tsx", {
-    id: "sign-class-mandatory",
-  }),
-  route("road-signs/prohibitory-signs", "routes/road-sign-class.tsx", {
-    id: "sign-class-prohibitory",
-  }),
-  // One page per sign. The trainers and class guides above take priority.
-  route("road-signs/:slug", "routes/road-sign.tsx"),
-  route("model-town-board", "routes/model-town-board.tsx"),
+  // The site: every page with the top bar, the footer and the phone's tab
+  // bar, drawn once by the layout and kept while its pages change.
+  layout("routes/layouts/site-layout.tsx", [
+    index("routes/home.tsx"),
+    route("road-signs", "routes/road-signs.tsx"),
+    route("road-signs/pelican", "routes/road-signs-pelican.tsx"),
+    route("road-signs/3d", "routes/road-signs-3d.tsx"),
+    // Class guides. One file, three routes: the path picks the class.
+    route("road-signs/warning-signs", "routes/road-sign-class.tsx", {
+      id: "sign-class-warning",
+    }),
+    route("road-signs/mandatory-signs", "routes/road-sign-class.tsx", {
+      id: "sign-class-mandatory",
+    }),
+    route("road-signs/prohibitory-signs", "routes/road-sign-class.tsx", {
+      id: "sign-class-prohibitory",
+    }),
+    // One page per sign. The trainers and class guides above take priority.
+    route("road-signs/:slug", "routes/road-sign.tsx"),
+    route("model-town-board", "routes/model-town-board.tsx"),
+    // Every level as a card to pick from.
+    route("model-town-board/levels", "routes/board-levels.tsx"),
+    // The board's guides. One file, one route each: the path picks the guide.
+    route("model-town-board/diagram", "routes/board-guide.tsx", {
+      id: "board-guide-diagram",
+    }),
+    route("model-town-board/lane-options", "routes/board-guide.tsx", {
+      id: "board-guide-lane-options",
+    }),
+    route("model-town-board/questions", "routes/board-guide.tsx", {
+      id: "board-guide-questions",
+    }),
+    route("model-town-board/roundabout", "routes/board-guide.tsx", {
+      id: "board-guide-roundabout",
+    }),
+    route("model-town-board/rules", "routes/board-guide.tsx", {
+      id: "board-guide-rules",
+    }),
+    route("model-town-board/parking", "routes/board-guide.tsx", {
+      id: "board-guide-parking",
+    }),
+
+    // Theory lessons (the LMS), behind VITE_THEORY while they are built: the
+    // course page. Its lessons are full screen, outside this layout.
+    route("theory", "routes/theory.tsx"),
+    // Permanent guides. MDX bodies live in `app/guides/`.
+    route("guides", "routes/guides.tsx"),
+    route("ntsa-test", "routes/ntsa-test.tsx"),
+    route("ntsa-test/questions", "routes/ntsa-questions.tsx"),
+    route("driving-schools-kenya", "routes/driving-schools-kenya.tsx"),
+    route("driving-schools-kenya/:slug", "routes/driving-school.tsx"),
+    route("derevaprep-alternative", "routes/derevaprep-alternative.tsx"),
+    route("about", "routes/about.tsx"),
+    route("privacy", "routes/privacy.tsx"),
+
+    // Blog: index + dynamic per-post route. MDX bodies live in `app/blogs/`.
+    route("blogs", "routes/blogs.tsx"),
+    route("blogs/:slug", "routes/blogs-post.tsx"),
+    // Became permanent guides. These outrank the `:slug` route above.
+    route("blogs/ntsa-test-prep-kenya", "routes/legacy-redirects.ts", {
+      id: "legacy-blog-ntsa",
+    }),
+    route("blogs/driving-schools-in-kenya", "routes/legacy-redirects.ts", {
+      id: "legacy-blog-schools",
+    }),
+
+    // Where shared achievement links land (`/s?k=quiz&…`). Deliberately short:
+    // the URL travels through WhatsApp forwards. Renders a useful page for any
+    // payload, including one that's broken or missing, and never 404s.
+    route("s", "routes/share-landing.tsx"),
+
+    // Pages about one person: never cached (`privatePage`), no footer.
+    layout("routes/layouts/account-layout.tsx", [
+      // Buying the full course (Paystack), and where Paystack sends the learner
+      // back. Signed in to pay; private like the dashboards.
+      route("pass", "routes/pass.tsx"),
+      route("pass/done", "routes/pass-done.tsx"),
+      // A learner's schools: the ones waiting for a yes, and the current one.
+      route("account/schools", "routes/account-schools.tsx"),
+      // What a person hears (owner, 2026-11-30): all of it, and the switches.
+      // "Stop these emails" from a notification email's signed link.
+      route(
+        "account/notifications/stop",
+        "routes/account-notification-stop.tsx",
+      ),
+      route("account/notifications", "routes/account-notifications.tsx"),
+      route(
+        "account/notifications/settings",
+        "routes/account-notification-settings.tsx",
+      ),
+      // The schools someone runs, to pick a dashboard from.
+      route("school", "routes/school-home.tsx"),
+    ]),
+  ]),
+
   // The game alone, with no page under it. Every way into driving links here.
   route("model-town-board/play", "routes/board-play.tsx"),
-  // Every level as a card to pick from.
-  route("model-town-board/levels", "routes/board-levels.tsx"),
-  // The board's guides. One file, one route each: the path picks the guide.
-  route("model-town-board/diagram", "routes/board-guide.tsx", {
-    id: "board-guide-diagram",
-  }),
-  route("model-town-board/lane-options", "routes/board-guide.tsx", {
-    id: "board-guide-lane-options",
-  }),
-  route("model-town-board/questions", "routes/board-guide.tsx", {
-    id: "board-guide-questions",
-  }),
-  route("model-town-board/roundabout", "routes/board-guide.tsx", {
-    id: "board-guide-roundabout",
-  }),
-  route("model-town-board/rules", "routes/board-guide.tsx", {
-    id: "board-guide-rules",
-  }),
-  route("model-town-board/parking", "routes/board-guide.tsx", {
-    id: "board-guide-parking",
-  }),
-
-  // Permanent guides. MDX bodies live in `app/guides/`.
-  // Theory lessons (the LMS), behind VITE_THEORY while they are built.
-  route("theory", "routes/theory.tsx"),
+  // A theory lesson, a review and a chapter's road test: full screen, with
+  // their own bar at the bottom.
   route("theory/review", "routes/theory-session.tsx", {
     id: "theory-review",
   }),
@@ -59,46 +114,11 @@ export default [
   }),
   route("theory/:chapter/road-test", "routes/theory-road-test.tsx"),
   route("theory/:chapter/:lesson", "routes/theory-lesson.tsx"),
-  route("guides", "routes/guides.tsx"),
-  route("ntsa-test", "routes/ntsa-test.tsx"),
-  route("ntsa-test/questions", "routes/ntsa-questions.tsx"),
-  route("driving-schools-kenya", "routes/driving-schools-kenya.tsx"),
-  route("driving-schools-kenya/:slug", "routes/driving-school.tsx"),
-  route("derevaprep-alternative", "routes/derevaprep-alternative.tsx"),
-  route("about", "routes/about.tsx"),
-  route("privacy", "routes/privacy.tsx"),
-
-  // Blog: index + dynamic per-post route. MDX bodies live in `app/blogs/`.
-  route("blogs", "routes/blogs.tsx"),
-  route("blogs/:slug", "routes/blogs-post.tsx"),
-  // Became permanent guides. These outrank the `:slug` route above.
-  route("blogs/ntsa-test-prep-kenya", "routes/legacy-redirects.ts", {
-    id: "legacy-blog-ntsa",
-  }),
-  route("blogs/driving-schools-in-kenya", "routes/legacy-redirects.ts", {
-    id: "legacy-blog-schools",
-  }),
 
   // Where Google sends a learner back after signing in.
   route("auth/callback", "routes/auth-callback.tsx"),
 
-  // Buying the full course (Paystack), and where Paystack sends the learner
-  // back. Signed in to pay; private like the dashboards.
-  route("pass", "routes/pass.tsx"),
-  route("pass/done", "routes/pass-done.tsx"),
-  // A learner's schools: the ones waiting for a yes, and the current one.
-  route("account/schools", "routes/account-schools.tsx"),
-  // What a person hears (owner, 2026-11-30): all of it, and the switches.
-  // "Stop these emails" from a notification email's signed link.
-  route("account/notifications/stop", "routes/account-notification-stop.tsx"),
-  route("account/notifications", "routes/account-notifications.tsx"),
-  route(
-    "account/notifications/settings",
-    "routes/account-notification-settings.tsx",
-  ),
-
   // A driving school's dashboard (owners and branch admins). Signed in only.
-  route("school", "routes/school-home.tsx"),
   // A dashboard frame like the console's: one page per section, and the add
   // forms as modal routes over their lists.
   route(
@@ -268,11 +288,6 @@ export default [
       ]),
     ],
   ),
-
-  // Where shared achievement links land (`/s?k=quiz&…`). Deliberately short:
-  // the URL travels through WhatsApp forwards. Renders a useful page for any
-  // payload, including one that's broken or missing, and never 404s.
-  route("s", "routes/share-landing.tsx"),
 
   // Retired pages, permanently redirected. See the route file for the targets.
   route("courses/*", "routes/legacy-redirects.ts", { id: "legacy-courses" }),

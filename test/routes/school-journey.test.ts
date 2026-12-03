@@ -26,6 +26,7 @@ import {
 
 import { acceptInvite, serviceClient } from "../db/helpers";
 import {
+  consoleArgs,
   flashOf,
   getRequest,
   makeAccount,
@@ -154,9 +155,9 @@ describe("a school end to end", () => {
       ),
     );
   const loadStaff = () =>
-    run(() =>
+    run(async () =>
       schoolLoader(
-        routeArgs({
+        await consoleArgs({
           request: getRequest(`/console/schools/${schoolId}`, staffCookie),
           params: { schoolId },
         }),

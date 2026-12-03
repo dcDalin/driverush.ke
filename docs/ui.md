@@ -74,6 +74,26 @@ once; one field can pass its own (`fieldSize` on `Input`, `size` on
 `SelectTrigger`). Never set a field's height with a class. Phones get 16px
 type in every field, so iOS does not zoom the page on focus.
 
+## Page chrome
+
+The site's top bar (`SiteNav`), footer (`SiteFooter`) and phone tab bar
+(`TabBar`) are drawn once by a layout route, as React Router intends, never
+by a page:
+
+- `app/routes/layouts/site-layout.tsx` wraps every site page in `SiteFrame`
+  (`app/components/brand/site-frame.tsx`) and fades only its outlet
+  (`PageTransition`, `app/components/brand/page-transition.tsx`), so the bars
+  stay mounted while its pages change.
+- `app/routes/layouts/account-layout.tsx` groups the pages about one person
+  (the pass, their schools): `privatePage` middleware and
+  `handle: { footer: false }` (`SiteHandle` in `app/lib/nav.ts`).
+- The game, the dashboards and the tools sit outside the site's layout in
+  `app/routes.ts`, with their own chrome or none. `app/routes.test.ts` says
+  which pages are where.
+- Errors keep the chrome: the site layout's boundary and the root's draw
+  `RouteError` inside `SiteFrame`; a dashboard's boundary keeps its menu
+  when the frame loaded.
+
 ## Adding a component
 
 Add it in shadcn's own shape by hand (the kit imports from the `radix-ui`

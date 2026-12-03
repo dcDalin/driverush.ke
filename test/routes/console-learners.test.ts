@@ -10,7 +10,7 @@ import { loader as learnerLoader } from "~/routes/console/learner";
 import { loader as learnersLoader } from "~/routes/console/learners";
 
 import { serviceClient } from "../db/helpers";
-import { getRequest, routeArgs, run, signInCookies } from "./harness";
+import { consoleArgs, getRequest, run, signInCookies } from "./harness";
 
 async function userId(email: string) {
   const { data } = await serviceClient()
@@ -24,9 +24,11 @@ async function userId(email: string) {
 describe("console learners", () => {
   it("lists learners for staff, and opens one", async () => {
     const staff = await signInCookies("admin@driverush.test");
-    const list = await run(() =>
+    const list = await run(async () =>
       learnersLoader(
-        routeArgs({ request: getRequest("/console/learners?q=amina", staff) }),
+        await consoleArgs({
+          request: getRequest("/console/learners?q=amina", staff),
+        }),
       ),
     );
     expect(list.status).toBe(200);
@@ -37,9 +39,9 @@ describe("console learners", () => {
     expect(amina.schools.length).toBeGreaterThan(0);
 
     const id = await userId("amina@learner.test");
-    const page = await run(() =>
+    const page = await run(async () =>
       learnerLoader(
-        routeArgs({
+        await consoleArgs({
           request: getRequest(`/console/learners/${id}`, staff),
           params: { userId: id },
         }),
@@ -52,15 +54,19 @@ describe("console learners", () => {
   it("gives a learner and a school owner nothing", async () => {
     for (const email of ["amina@learner.test", "owner@heltz.test"]) {
       const cookie = await signInCookies(email);
-      const list = await run(() =>
+      const list = await run(async () =>
         learnersLoader(
-          routeArgs({ request: getRequest("/console/learners", cookie) }),
+          await consoleArgs({
+            request: getRequest("/console/learners", cookie),
+          }),
         ),
       );
       expect(list.data, email).toEqual({ gated: true });
-      const insights = await run(() =>
+      const insights = await run(async () =>
         insightsLoader(
-          routeArgs({ request: getRequest("/console/insights", cookie) }),
+          await consoleArgs({
+            request: getRequest("/console/insights", cookie),
+          }),
         ),
       );
       expect(insights.data, email).toEqual({ gated: true });

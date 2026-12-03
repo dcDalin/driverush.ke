@@ -11,8 +11,6 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { useHashOpens } from "~/components/brand/guide-fold";
-import { SiteFooter } from "~/components/brand/site-footer";
-import { SiteNav } from "~/components/brand/site-nav";
 import { PageHero } from "~/components/page/page-hero";
 import { SITE } from "~/lib/site";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
@@ -75,47 +73,43 @@ export function GuideLayout({
 }) {
   useHashOpens();
   return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen text-ink">
-        <PageHero
-          align="start"
-          size="md"
-          className="max-w-3xl"
-          eyebrow={kicker}
-          title={title}
-          lede={
-            <>
-              <span
-                data-first-only={ledeFirstOnly ? "" : undefined}
-                className="block"
-              >
-                {lede}
+    <main className="min-h-screen text-ink">
+      <PageHero
+        align="start"
+        size="md"
+        className="max-w-3xl"
+        eyebrow={kicker}
+        title={title}
+        lede={
+          <>
+            <span
+              data-first-only={ledeFirstOnly ? "" : undefined}
+              className="block"
+            >
+              {lede}
+            </span>
+            {byline ? (
+              <span className="mt-4 block text-[13.5px] leading-snug text-ink-3">
+                By{" "}
+                <Link
+                  prefetch={linkPrefetch()}
+                  to="/about"
+                  className="font-semibold text-ink-2 hover:text-ink hover:underline"
+                >
+                  {SITE.byline}
+                </Link>{" "}
+                · {dateLabel} {formatChecked(checked)}
               </span>
-              {byline ? (
-                <span className="mt-4 block text-[13.5px] leading-snug text-ink-3">
-                  By{" "}
-                  <Link
-                    prefetch={linkPrefetch()}
-                    to="/about"
-                    className="font-semibold text-ink-2 hover:text-ink hover:underline"
-                  >
-                    {SITE.byline}
-                  </Link>{" "}
-                  · {dateLabel} {formatChecked(checked)}
-                </span>
-              ) : null}
-            </>
-          }
-        />
+            ) : null}
+          </>
+        }
+      />
 
-        <div className="mx-auto w-full max-w-3xl px-5 pb-20 sm:px-9">
-          {art ? <GuideArt art={art} /> : null}
-          {lead ? <div className="mb-6">{lead}</div> : null}
-          <article>{children}</article>
-        </div>
-      </main>
-      <SiteFooter />
-    </>
+      <div className="mx-auto w-full max-w-3xl px-5 pb-20 sm:px-9">
+        {art ? <GuideArt art={art} /> : null}
+        {lead ? <div className="mb-6">{lead}</div> : null}
+        <article>{children}</article>
+      </div>
+    </main>
   );
 }

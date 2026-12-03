@@ -2,7 +2,9 @@
  * The phone's way around the site: four tabs fixed to the bottom of every
  * page, the current one marked. It replaces the menu button, so a learner can
  * always see where they are and get anywhere in one tap. Wide screens use the
- * links in the top bar instead. The games cover it while they are open.
+ * links in the top bar instead. Drawn by the site's chrome (`SiteFrame`), so
+ * the game, theory's lessons, the dashboards and the tools, outside it, have
+ * none. The trainers cover it while they are open.
  */
 import { Link, useLocation } from "react-router";
 
@@ -16,7 +18,7 @@ import {
 } from "~/components/brand/icons";
 import { useActiveTab } from "~/components/brand/use-active-tab";
 import { analytics } from "~/lib/analytics";
-import { type SiteTabId, siteTabs, tabBarHidden } from "~/lib/nav";
+import { type SiteTabId, siteTabs } from "~/lib/nav";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
@@ -31,7 +33,6 @@ const ICONS: Record<SiteTabId, IconDef> = {
 export function TabBar() {
   const { pathname } = useLocation();
   const current = useActiveTab();
-  if (tabBarHidden(pathname)) return null;
   return (
     <>
       {/* Holds the page clear of the bar (4rem, as the bar). */}

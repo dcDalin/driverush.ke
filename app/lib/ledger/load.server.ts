@@ -1,14 +1,17 @@
 /**
- * What every Finance tab does after `getRequestClient`: the console gate,
- * then the book it is about (`?book=`, DriveRush's own by default) and the
- * books to choose from.
+ * What every Finance tab does after `getRequestClient`: with the console
+ * gate (`consoleGateOf`), the book it is about (`?book=`, DriveRush's own by
+ * default) and the books to choose from.
  */
 import { type LedgerBook, listBooks } from "~/database/ledger/queries";
 import type { RequestContext } from "~/lib/auth/require.server";
-import { consoleGate } from "~/lib/console/gate.server";
+import type { ConsoleGate } from "~/lib/console/gate.server";
 
-export async function financeContext(context: RequestContext, url: URL) {
-  const gate = await consoleGate(context);
+export async function financeContext(
+  context: RequestContext,
+  url: URL,
+  gate: ConsoleGate,
+) {
   if (!gate.ok) {
     return {
       gate,

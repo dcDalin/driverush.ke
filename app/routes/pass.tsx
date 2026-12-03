@@ -49,7 +49,6 @@ import {
 } from "~/database/billing/checkout";
 import { acceptSchoolInvite } from "~/database/learner/school-invites";
 import { listMyTracks } from "~/database/learner/tracks";
-import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { levelById } from "~/lib/board/curriculum";
@@ -75,9 +74,6 @@ export function meta() {
 }
 
 const LEVEL = /^[a-z0-9-]{1,60}$/;
-
-/** About one person: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 export async function loader({ request, url }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);

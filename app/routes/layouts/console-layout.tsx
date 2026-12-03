@@ -11,13 +11,15 @@
  *   /console/staff              (su) who holds a staff role
  *   /console/staff/grant        "Add staff", a modal over the list
  *
- * The frame's own loader is small: who is here, and the menu's badges. Each
- * page gates itself too (a data request can run a page without this one).
+ * The frame's own loader is small: who is here, and the menu's badges. The
+ * gate is asked once per request by the middleware; each page's loader reads
+ * it (`consoleGateOf`) and returns `GATED` for anyone the frame turns away.
  * A change anywhere in the console revalidates every open console page.
  */
+import type * as React from "react";
 import { data, Outlet } from "react-router";
 
-import { SiteNav } from "~/components/brand/site-nav";
+import { SiteFrame } from "~/components/brand/site-frame";
 import { ConsoleShell } from "~/components/console/shell";
 import { FrameError } from "~/components/school/frame-error";
 import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
@@ -26,7 +28,10 @@ import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { consoleAction } from "~/lib/console/action.server";
-import { consoleGate } from "~/lib/console/gate.server";
+import {
+  consoleGateMiddleware,
+  consoleGateOf,
+} from "~/lib/console/gate.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { useLiveRevalidate } from "~/lib/realtime/use-live-revalidate";
 import { oncePerRequest } from "~/lib/server/once-per-request";
@@ -41,12 +46,18 @@ export function meta() {
   ];
 }
 
-/** About one person: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
+/**
+ * About one person: never kept by a cache. Then who may come in, asked once
+ * for the layout and every page under it (`consoleGateMiddleware`).
+ */
+export const middleware: Route.MiddlewareFunction[] = [
+  privatePage,
+  consoleGateMiddleware,
+];
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request, context: router }: Route.LoaderArgs) {
   const context = await getRequestClient(request);
-  const gate = await consoleGate(context);
+  const gate = consoleGateOf(router);
   const { headers } = context;
   if (!gate.ok) return data({ state: gate.state }, { headers });
   // A failed count drops the badge, never the console.
@@ -82,38 +93,54 @@ export default function ConsoleLayout({ loaderData }: Route.ComponentProps) {
     );
   }
   return (
-    <>
-      <SiteNav />
-      <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-24 text-ink sm:px-9">
-        {loaderData.state === "signed-out" ? (
-          <NeedsSignIn
-            title="Console"
-            body="For DriveRush staff. Sign in with Google or your email and password."
-          />
-        ) : loaderData.state === "sign-in-again" ? (
-          <NeedsSignIn
-            title="Sign in again"
-            body="You are DriveRush staff, but this visit started with an emailed code, as a password reset does. Sign in again with Google or your password to open the console."
-          />
-        ) : (
-          <NothingHere
-            title="Staff only"
-            body="This account has no DriveRush staff role."
-          />
-        )}
-      </main>
-    </>
+    <OutsideFrame>
+      {loaderData.state === "signed-out" ? (
+        <NeedsSignIn
+          title="Console"
+          body="For DriveRush staff. Sign in with Google or your email and password."
+        />
+      ) : loaderData.state === "sign-in-again" ? (
+        <NeedsSignIn
+          title="Sign in again"
+          body="You are DriveRush staff, but this visit started with an emailed code, as a password reset does. Sign in again with Google or your password to open the console."
+        />
+      ) : (
+        <NothingHere
+          title="Staff only"
+          body="This account has no DriveRush staff role."
+        />
+      )}
+    </OutsideFrame>
   );
 }
 
-/** A failed page or change, inside the dashboard's words (`FrameError`). */
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+/** Not let in: the site's chrome, so there is a way back to the site. */
+function OutsideFrame({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <SiteNav />
+    <SiteFrame footer={false}>
       <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-24 text-ink sm:px-9">
-        <FrameError error={error} />
+        {children}
       </main>
-    </>
+    </SiteFrame>
+  );
+}
+
+/**
+ * A failed page or change, inside the dashboard's words (`FrameError`), and
+ * inside the console's menu when the frame itself loaded, so staff can move
+ * on to another page.
+ */
+export function ErrorBoundary({ error, loaderData }: Route.ErrorBoundaryProps) {
+  if (loaderData?.state === "ok") {
+    return (
+      <ConsoleShell su={loaderData.su} badges={loaderData.badges}>
+        <FrameError error={error} />
+      </ConsoleShell>
+    );
+  }
+  return (
+    <OutsideFrame>
+      <FrameError error={error} />
+    </OutsideFrame>
   );
 }

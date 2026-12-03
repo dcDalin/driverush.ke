@@ -23,7 +23,7 @@ import {
 } from "~/components/ui/table";
 import { getTrialBalance, listAccountLines } from "~/database/ledger/queries";
 import { getRequestClient } from "~/lib/auth/require.server";
-import { GATED } from "~/lib/console/gate.server";
+import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { dayParam, daySaid, monthRange, today } from "~/lib/ledger/dates";
 import { financeContext } from "~/lib/ledger/load.server";
 import { amount, money } from "~/lib/money";
@@ -36,8 +36,13 @@ const dayBefore = (day: string) => {
   return d.toISOString().slice(0, 10);
 };
 
-export async function loader({ request, url }: Route.LoaderArgs) {
-  const f = await financeContext(await getRequestClient(request), url);
+export async function loader({
+  request,
+  context: router,
+  url,
+}: Route.LoaderArgs) {
+  const context = await getRequestClient(request);
+  const f = await financeContext(context, url, consoleGateOf(router));
   const { headers, supabase } = f.context;
   if (!f.gate.ok) return data(GATED, { headers });
   if (!f.book) return data({ empty: true as const }, { headers });

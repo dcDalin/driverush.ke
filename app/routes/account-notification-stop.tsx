@@ -17,7 +17,6 @@ import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { stopNotificationEmail } from "~/database/notifications";
 import { getSupabaseServiceClient } from "~/database/supabase/service.server";
-import { privatePage } from "~/lib/auth/private-page.server";
 import { formFields } from "~/lib/forms/form-intent";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
 import { KINDS } from "~/lib/notifications/kinds";
@@ -31,9 +30,6 @@ export function meta() {
     { name: "robots", content: "noindex" },
   ];
 }
-
-/** About one person: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 const labelOf = (kind: string) =>
   KINDS.find((k) => k.key === kind)?.label ?? kind;

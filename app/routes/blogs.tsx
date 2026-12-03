@@ -3,8 +3,6 @@ import { Link } from "react-router";
 import { BlogCard } from "~/components/brand/blog-card";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, PelicanIcon } from "~/components/brand/icons";
-import { SiteFooter } from "~/components/brand/site-footer";
-import { SiteNav } from "~/components/brand/site-nav";
 import { PageHero } from "~/components/page/page-hero";
 import { PageSection } from "~/components/page/page-section";
 import { Badge } from "~/components/ui/badge";
@@ -103,129 +101,125 @@ export default function BlogsIndex({ loaderData }: Route.ComponentProps) {
   const [hero, ...rest] = posts;
 
   return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen text-ink">
-        <PageHero
-          size="md"
-          eyebrow={`Blog · ${posts.length} dispatches · Updated weekly`}
-          title={
-            <>
-              DriveRush <em>Dispatch</em>
-            </>
-          }
-          lede="Honest, practical writing on the NTSA test, Kenyan road signs, and the long road from L-plate to licence."
-        >
-          {/* Featured post: the first one in date order, and the page's one
-              main action. */}
-          {hero && (
-            <article className="mx-auto grid max-w-4xl gap-6 rounded-3xl border border-line bg-surface p-6 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-9 md:grid-cols-[2fr_1fr] md:gap-10">
-              <div>
-                <div className="mb-5 flex flex-wrap items-center gap-2">
-                  <Badge variant="rush" className="rounded-full">
-                    Featured · just in
-                  </Badge>
-                  <Badge variant="outline" className="rounded-full">
-                    {hero.category}
-                  </Badge>
-                </div>
-                <h2 className="m-0 font-headline text-[clamp(32px,4.6vw,48px)] leading-[1.05] font-normal tracking-tight text-balance text-ink">
-                  <Link
-                    to={`/blogs/${hero.slug}`}
-                    className="outline-none hover:underline hover:decoration-line hover:underline-offset-4 focus-visible:underline"
-                  >
-                    {hero.title}
-                  </Link>
-                </h2>
-                <p className="m-0 mt-4 text-[17px] leading-relaxed text-pretty text-ink-3">
-                  {hero.lede}
-                </p>
-                <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
-                  <Button
-                    variant="rush"
-                    size="lg"
-                    asChild
-                    className="rounded-full max-sm:w-full"
-                  >
-                    <Link to={`/blogs/${hero.slug}`}>
-                      Read it
-                      <Icon icon={ArrowRightIcon} size={16} />
-                    </Link>
-                  </Button>
-                  <span className="text-[13.5px] text-ink-3">
-                    {hero.readingMinutes} min read · By {SITE.byline}
-                  </span>
-                </div>
+    <main className="min-h-screen text-ink">
+      <PageHero
+        size="md"
+        eyebrow={`Blog · ${posts.length} dispatches · Updated weekly`}
+        title={
+          <>
+            DriveRush <em>Dispatch</em>
+          </>
+        }
+        lede="Honest, practical writing on the NTSA test, Kenyan road signs, and the long road from L-plate to licence."
+      >
+        {/* Featured post: the first one in date order, and the page's one
+            main action. */}
+        {hero && (
+          <article className="mx-auto grid max-w-4xl gap-6 rounded-3xl border border-line bg-surface p-6 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-9 md:grid-cols-[2fr_1fr] md:gap-10">
+            <div>
+              <div className="mb-5 flex flex-wrap items-center gap-2">
+                <Badge variant="rush" className="rounded-full">
+                  Featured · just in
+                </Badge>
+                <Badge variant="outline" className="rounded-full">
+                  {hero.category}
+                </Badge>
               </div>
-
-              <aside className="grid content-start gap-2 md:pt-12">
-                <p className="m-0 text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
-                  Why we wrote this
-                </p>
-                <p className="m-0 text-[15px] leading-relaxed text-ink-2">
-                  {hero.description}
-                </p>
-                <p className="m-0 mt-1 text-[13px] text-ink-3">
-                  Tone: {hero.tone}
-                </p>
-              </aside>
-            </article>
-          )}
-        </PageHero>
-
-        {/* The rest as a grid. */}
-        <PageSection
-          title={
-            <>
-              More from the <em>editors</em>
-            </>
-          }
-          lede={`${rest.length} more`}
-          className="pt-4 sm:pt-6"
-        >
-          <div className="grid gap-5 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((p) => (
-              <div key={p.slug} className="dr-reveal h-full">
-                <BlogCard post={p} />
-              </div>
-            ))}
-          </div>
-        </PageSection>
-
-        {/* The live product within one click, as home closes: one card. */}
-        <PageSection className="pt-0 sm:pt-0">
-          <div className="grid justify-items-center gap-5 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-[0_3px_0_0_var(--color-paper-lip)] md:py-16">
-            <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
-              The reading is great. The practice is greater.
-            </p>
-            <h2 className="m-0 max-w-[22ch] font-headline text-[clamp(32px,4.6vw,48px)] leading-[1.05] font-normal tracking-tight text-balance text-ink [&_em]:text-rush [&_em]:italic">
-              Try the live <em>games</em> the blog keeps pointing at.
-            </h2>
-            <div className="mt-2 flex w-full flex-wrap items-center justify-center gap-3">
-              <Button
-                variant="rush"
-                size="lg"
-                asChild
-                className={`rounded-full ${WRAP_ON_PHONE}`}
-              >
-                <Link to="/road-signs/pelican">
-                  <Icon icon={PelicanIcon} size={18} />
-                  Train on the Pelican chart
+              <h2 className="m-0 font-headline text-[clamp(32px,4.6vw,48px)] leading-[1.05] font-normal tracking-tight text-balance text-ink">
+                <Link
+                  to={`/blogs/${hero.slug}`}
+                  className="outline-none hover:underline hover:decoration-line hover:underline-offset-4 focus-visible:underline"
+                >
+                  {hero.title}
                 </Link>
-              </Button>
-              <Button
-                variant="paper"
-                size="lg"
-                asChild
-                className={`rounded-full ${WRAP_ON_PHONE}`}
-              >
-                <Link to="/road-signs/3d">Spin signs in 3D</Link>
-              </Button>
+              </h2>
+              <p className="m-0 mt-4 text-[17px] leading-relaxed text-pretty text-ink-3">
+                {hero.lede}
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <Button
+                  variant="rush"
+                  size="lg"
+                  asChild
+                  className="rounded-full max-sm:w-full"
+                >
+                  <Link to={`/blogs/${hero.slug}`}>
+                    Read it
+                    <Icon icon={ArrowRightIcon} size={16} />
+                  </Link>
+                </Button>
+                <span className="text-[13.5px] text-ink-3">
+                  {hero.readingMinutes} min read · By {SITE.byline}
+                </span>
+              </div>
             </div>
+
+            <aside className="grid content-start gap-2 md:pt-12">
+              <p className="m-0 text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
+                Why we wrote this
+              </p>
+              <p className="m-0 text-[15px] leading-relaxed text-ink-2">
+                {hero.description}
+              </p>
+              <p className="m-0 mt-1 text-[13px] text-ink-3">
+                Tone: {hero.tone}
+              </p>
+            </aside>
+          </article>
+        )}
+      </PageHero>
+
+      {/* The rest as a grid. */}
+      <PageSection
+        title={
+          <>
+            More from the <em>editors</em>
+          </>
+        }
+        lede={`${rest.length} more`}
+        className="pt-4 sm:pt-6"
+      >
+        <div className="grid gap-5 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3">
+          {rest.map((p) => (
+            <div key={p.slug} className="dr-reveal h-full">
+              <BlogCard post={p} />
+            </div>
+          ))}
+        </div>
+      </PageSection>
+
+      {/* The live product within one click, as home closes: one card. */}
+      <PageSection className="pt-0 sm:pt-0">
+        <div className="grid justify-items-center gap-5 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-[0_3px_0_0_var(--color-paper-lip)] md:py-16">
+          <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
+            The reading is great. The practice is greater.
+          </p>
+          <h2 className="m-0 max-w-[22ch] font-headline text-[clamp(32px,4.6vw,48px)] leading-[1.05] font-normal tracking-tight text-balance text-ink [&_em]:text-rush [&_em]:italic">
+            Try the live <em>games</em> the blog keeps pointing at.
+          </h2>
+          <div className="mt-2 flex w-full flex-wrap items-center justify-center gap-3">
+            <Button
+              variant="rush"
+              size="lg"
+              asChild
+              className={`rounded-full ${WRAP_ON_PHONE}`}
+            >
+              <Link to="/road-signs/pelican">
+                <Icon icon={PelicanIcon} size={18} />
+                Train on the Pelican chart
+              </Link>
+            </Button>
+            <Button
+              variant="paper"
+              size="lg"
+              asChild
+              className={`rounded-full ${WRAP_ON_PHONE}`}
+            >
+              <Link to="/road-signs/3d">Spin signs in 3D</Link>
+            </Button>
           </div>
-        </PageSection>
-      </main>
-      <SiteFooter />
-    </>
+        </div>
+      </PageSection>
+    </main>
   );
 }
