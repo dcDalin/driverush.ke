@@ -107,7 +107,7 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
 
       <Section title="Needs you">
         {calm ? (
-          <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+          <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
             Nothing is waiting. No bank to check, no school left in set-up.
           </p>
         ) : (
@@ -140,7 +140,7 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
       </Section>
 
       <Section title="At a glance">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatTile
             label="Schools"
             icon={SchoolIcon}
@@ -188,7 +188,7 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
       >
         <React.Suspense
           fallback={
-            <div className="flex justify-center rounded-lg border border-line bg-surface py-8">
+            <div className="flex justify-center rounded-3xl border border-line bg-surface py-8 shadow-[0_3px_0_0_var(--color-paper-lip)]">
               <TrafficLoader size="sm" aria-label="Reading learners" />
             </div>
           }
@@ -202,7 +202,7 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
             }
           >
             {(m) => (
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                 <StatTile
                   label="Active learners"
                   icon={LearnerIcon}
@@ -237,7 +237,7 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
         {thisMonth.length > 0 ? (
           <PaymentTotalsGrid totals={thisMonth} />
         ) : (
-          <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+          <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
             No pass has been paid for yet.
           </p>
         )}

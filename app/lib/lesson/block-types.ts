@@ -12,6 +12,9 @@
  * - `parts` are the child tags the block reads (an option, a card); the MDX
  *   build lifts them out of the paragraph Markdown would put them in.
  * - `required` are the attributes the block cannot work without.
+ * - `selfRated` blocks are marked by the learner ("I had it"): a miss still
+ *   goes to review and Mistakes, but they never count toward stars, and a
+ *   road test may not ask one.
  */
 export type BlockKind = "kit" | "custom";
 
@@ -21,10 +24,24 @@ export type BlockType = {
   weight: number;
   parts?: readonly string[];
   required?: readonly string[];
+  selfRated?: boolean;
 };
 
 export const BLOCK_TYPES = {
   Read: { kind: "kit", scored: false, weight: 1 },
+  Teach: {
+    kind: "kit",
+    scored: false,
+    weight: 2,
+    parts: ["Key"],
+    required: ["title"],
+  },
+  WorkedExample: {
+    kind: "custom",
+    scored: false,
+    weight: 3,
+    parts: ["Step"],
+  },
   Reveal: { kind: "kit", scored: false, weight: 2, parts: ["Card"] },
   Choice: {
     kind: "kit",
@@ -96,9 +113,65 @@ export const BLOCK_TYPES = {
     weight: 4,
     parts: ["Option"],
   },
+  BoardLanes: {
+    kind: "kit",
+    scored: true,
+    weight: 4,
+    required: ["lanes", "lane", "why"],
+  },
+  ExaminerAsks: {
+    kind: "kit",
+    scored: true,
+    selfRated: true,
+    weight: 2,
+    required: ["answer", "why"],
+  },
+  PredictScene: {
+    kind: "custom",
+    scored: true,
+    weight: 5,
+    parts: ["Option"],
+    required: ["scene"],
+  },
+  HazardTap: {
+    kind: "custom",
+    scored: true,
+    weight: 5,
+    required: ["scene", "why"],
+  },
+  TriangleLab: {
+    kind: "custom",
+    scored: true,
+    weight: 4,
+    required: ["why"],
+  },
+  CprRhythm: {
+    kind: "custom",
+    scored: true,
+    weight: 4,
+    required: ["why"],
+  },
+  MirrorView: {
+    kind: "custom",
+    scored: true,
+    weight: 3,
+    required: ["at", "why"],
+  },
+  HeadlightReach: {
+    kind: "custom",
+    scored: true,
+    weight: 4,
+  },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;
+
+/** Whether the learner marks this block themselves (`selfRated`). */
+export function isSelfRated(name: BlockName | undefined): boolean {
+  // An older lesson chunk (a cached build) may not name its type.
+  const type: BlockType | undefined = name ? BLOCK_TYPES[name] : undefined;
+  return type?.selfRated === true;
+}
 
 export function isBlockName(name: string): name is BlockName {
   return Object.hasOwn(BLOCK_TYPES, name);

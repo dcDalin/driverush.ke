@@ -1,0 +1,78 @@
+---
+objective: Use Mirror, Signal, Manoeuvre before moving off, turning, changing lanes and slowing down, so the road knows what you will do.
+idea: Look, tell, then move. Mirror, signal, manoeuvre before you move off, turn, change lanes or slow down.
+minutes: 5
+sources:
+  - handbook: 7
+    pages: "31-32"
+  - handbook: 9
+    pages: "38-39"
+---
+
+<PredictScene id="hook" scene="talk-turn-no-warning" predict>
+  You want the side road on your left. You brake and turn at once, with no signal. A car is close behind you. What does its driver do?
+  <Option because="He had no warning, so he braked late and hard, and only just stopped. Nothing told him what you were about to do.">Brakes hard, and only just stops in time</Option>
+  <Option because="He had no warning to slow gently. He braked late and hard, and only just stopped.">Slows down gently behind you</Option>
+  <Option because="There was no room to pass. He braked late and hard, and only just stopped.">Overtakes you on the right</Option>
+</PredictScene>
+
+<Teach id="look-tell-move" title="Look, tell, then move">
+  The driver behind you reacts only to what he sees, and he needs time to do it. **Mirror, Signal, Manoeuvre** gives him that time. The **mirror** tells you who is there: the centre mirror first, then the door mirror on the side you are going. The **signal** comes straight after, while what you saw is still true. Then the **manoeuvre**, the move itself.
+  <Key>Mirror, signal, manoeuvre before moving off, turning, changing lanes, slowing or stopping.</Key>
+  <Key>If you have to wait after the mirrors, check them again before you signal.</Key>
+</Teach>
+
+<Order id="msm-order" skills="msm" hint="Look before you tell, and tell before you move. Which mirror shows the whole road behind?" why="Check the centre interior mirror first, then the door mirror of the direction you are going; signal straight after; then manoeuvre (handbook, pp. 38 to 39).">
+  You want to turn right at the next junction. Put MSM in order.
+  <Step because="The centre mirror comes first: it shows the road behind you.">Look in the centre mirror</Step>
+  <Step because="Then the door mirror on the side you are going: the right.">Look in the right door mirror</Step>
+  <Step because="Signal straight after the mirrors, while what you saw is still true.">Signal right</Step>
+  <Step because="Then the move itself, ready to change it if something changes.">Slow down and turn</Step>
+</Order>
+
+<Choice id="when-msm" skills="msm" multiple why="Use MSM before moving off, before any change of direction (turning, overtaking, changing lanes) and before any change of speed, especially slowing or stopping (handbook, p. 38).">
+  When do you use MSM? Pick all that apply.
+  <Option correct>Before moving off</Option>
+  <Option correct>Before turning, overtaking or changing lanes</Option>
+  <Option correct>Before slowing down or stopping</Option>
+  <Option because="MSM is for every move, whatever is behind you. An empty mirror is something it tells you.">Only when a car is close behind you</Option>
+  <Option because="Slowing down changes things for the driver behind as much as a turn does. MSM comes first.">Only for turns, never just to slow down</Option>
+</Choice>
+
+<TrueFalse id="delay" skills="msm" answer="false" because="If time passes after the mirror check, the road behind has changed. Check the mirrors again before you signal." why="Signal immediately after the mirrors. If there is a delay, the mirror sequence must be repeated (handbook, p. 39).">
+  If you have to wait a while after checking your mirrors, you can signal later without looking again.
+</TrueFalse>
+
+<Teach id="mirror-sets-the-pace" title="The mirror decides how you slow down">
+  What the mirror shows changes how you slow down. If someone is close behind, slow down earlier and more gently, so he has time to react. If someone is coming fast from further back, slow down a little later, if you safely can, to leave him more road to stop in.
+  <Key>Close behind: slow early and gently. Fast from far back: a little later, if it is safe.</Key>
+</Teach>
+
+<WorkedExample id="watch-msm" title="A left turn with a car close behind" scene="talk-turn-no-warning" outcome="msm">
+  <Step at={0.3}>I want the side road on my left. Centre mirror: a car close behind me. Then the left door mirror: clear.</Step>
+  <Step at={1}>I signal left straight after, so he knows before I slow down.</Step>
+  <Step at={3}>With him that close, I slow down early and gently. He sees it, and slows with me.</Step>
+  <Step at={6}>I turn into the side road. He never had to brake hard.</Step>
+</WorkedExample>
+
+<PredictScene id="turn-msm" scene="talk-right-turn-behind" skills="msm" why="Use MSM before any change of direction and any change of speed, especially slowing or stopping (handbook, p. 38). The car behind can only react to what you show it.">
+  You want the side road on your right, just ahead. A car is close behind you. How do you make the turn?
+  <Option outcome="msm" correct because="Mirrors, an early signal, and a gentle slow-down: the car behind slowed with you.">Mirrors, signal, slow down gently, then turn</Option>
+  <Option outcome="sudden" because="With no warning, the driver behind had to brake hard, and only just stopped.">Brake and turn at once: the turning is right here</Option>
+</PredictScene>
+
+<Choice id="tailgater" skills="msm" why="A vehicle driving too closely behind may require you to slow down gently and earlier than usual, giving its driver more time to react (handbook, pp. 31, 38).">
+  A car is driving very close behind you, and you will have to stop at a junction ahead. What do you do?
+  <Option correct because="Slowing early and gently gives the driver behind time to react.">Slow down earlier and more gently than usual</Option>
+  <Option because="A hard stop is how he ends up in your boot. Give him time instead.">Brake hard once, early, so that he learns to keep further back</Option>
+  <Option because="You still have to stop at the junction, now from a higher speed.">Speed up to get away from him</Option>
+</Choice>
+
+<Choice id="fast-behind" skills="msm" why="A vehicle approaching quickly behind may require you to slow down slightly later than usual, if possible, so its driver has a greater stopping distance (handbook, p. 38).">
+  You plan to slow down for a turning ahead. Your mirror shows a car coming up fast behind you, still some way back. What may help?
+  <Option correct because="Slowing a little later, if you can, leaves the fast car more road to stop in.">Slow down a little later than usual, if you safely can</Option>
+  <Option because="Braking early and hard is what a fast car behind cannot cope with.">Brake early and hard, so that it sees your brake lights in time</Option>
+  <Option because="Speeding up only makes your stop harder when it comes.">Speed up to keep ahead of it</Option>
+</Choice>
+
+In the first scene, the driver behind braked hard because nothing told him you were turning. With a look, a signal and an early, gentle slow-down, he slowed with you. Look, tell, then move. Next: what your mirrors cannot see.

@@ -1,0 +1,82 @@
+---
+objective: "Signal in good time, straight after the mirrors: not so early it points to the wrong turning, not so late nobody can react. Trust a signal only once it turns."
+idea: Others act on your signal, so give it in good time and only for the turning you mean. Trust another's only once it turns.
+minutes: 5
+sources:
+  - handbook: 9
+    pages: "38-41"
+  - handbook: 3
+    pages: "12"
+  - law: Traffic Rules
+    part: "r. 80"
+---
+
+<PredictScene id="hook" scene="talk-early-signal" predict>
+  You want the second turning on the left. You are already signalling left as you come to the first one, where a car is waiting to pull out. What does its driver do?
+  <Option because="He read your signal as a turn into his road, so he pulled out in front of you.">Pulls out in front of you</Option>
+  <Option because="He did not wait. Your signal told him you were turning into his road, so he pulled out in front of you.">Waits for you to pass</Option>
+  <Option because="He did not wave you on. Your signal made him think the road was clear for him, and he pulled out.">Flashes his lights to let you go first</Option>
+</PredictScene>
+
+<Teach id="signal-is-a-promise" title="Too late, or too early">
+  Other drivers act on your signal before you act on it. The driver behind starts to slow down, and the driver waiting in a side road decides whether to pull out. Signal **too late**, as you brake, and the driver behind sees your signal and brake lights together, with no time to react. Signal **too early**, before a turning you are not taking, and someone waiting there pulls out, sure you are turning in.
+  <Key>Never signal before a turning you are not taking.</Key>
+</Teach>
+
+<Sort id="timing" hint="Ask what the driver behind, or the one waiting, would think when they see it." skills="signal-timing" bins={["Too early", "In good time", "Too late"]} why="Signal in good time: too late gives the vehicles behind no time to react; too early suggests a turn sooner than the one you mean (handbook, p. 39).">
+  Too early, in good time, or too late? Sort each one.
+  <Item bin="Too early" because="Your signal points at the first turning, not yours.">Signalling for the second turning before you reach the first</Item>
+  <Item bin="In good time" because="Right after the mirrors, and before you slow: everyone has time to read it.">Signalling straight after your mirrors, a few seconds before you slow for the turning</Item>
+  <Item bin="Too late" because="The car behind sees the signal and the brake lights together: no time to react.">Signalling as you brake for the turning</Item>
+  <Item bin="Too late" because="A signal while you are already turning tells nobody anything they can use.">Signalling as you start to turn the wheel</Item>
+</Sort>
+
+<TrueFalse id="late" skills="signal-timing" answer="true" because="He sees your signal and your brake lights at the same moment, with no time to slow gently." why="Signalling too late may not give the vehicles behind enough time to react if you are slowing or stopping (handbook, p. 39).">
+  Signalling only as you brake for a turn leaves the driver behind too little time to react.
+</TrueFalse>
+
+<Teach id="good-time" title="Signal in good time">
+  So signal straight after the mirrors, in good time for your turning and no other. If you have to wait, check the mirrors again before you signal. Parking just past a junction? Signal once you are past it. And if your brake lights stop working, give the arm signal for slowing down.
+  <Key>Signal straight after the mirrors, in good time.</Key>
+</Teach>
+
+<WorkedExample id="watch-second" title="The second of two side roads">
+  <Step>I want the second of two side roads on my left. A car waits at the mouth of the first.</Step>
+  <Step>If I signal now, he will think I am turning into his road and pull out. So I hold my signal until I am past it.</Step>
+  <Step>Past the first road, I check my mirrors and signal left straight after, in good time: the car behind sees it before I slow.</Step>
+  <Step>Then I slow down and turn. My signal only ever pointed at my turning.</Step>
+</WorkedExample>
+
+<Choice id="park-after" skills="signal-timing" hint="Before the side road, which road does a left signal point at?" why="If parking up, ensure you do not signal before a junction (handbook, p. 39).">
+  You want to park at the kerb just after a side road on your left. When do you signal left?
+  <Option correct because="Once past the side road, your signal can only mean you are pulling in.">Once you have passed the side road</Option>
+  <Option because="Before the side road, your signal says you are turning into it. Someone may pull out, or the car behind may follow you in.">Before the side road, so everyone knows early</Option>
+  <Option because="Pulling in to stop is a change of direction and of speed: MSM, signal included.">Not at all: parking needs no signal</Option>
+</Choice>
+
+<FillBlank id="delay" skills="msm signal-timing" why="It is important that a signal is applied immediately after the mirrors. If there is a delay, the mirror sequence must be repeated (handbook, p. 39).">
+  You checked your mirrors, then had to wait for a gap. Before you signal now, you check the <Blank /> again.
+  <Chip correct>mirrors</Chip>
+  <Chip because="The indicator switch is not what changed. The road behind you did.">indicator switch</Chip>
+  <Chip because="The fuel gauge says nothing about the road behind you.">fuel gauge</Chip>
+</FillBlank>
+
+<Choice id="hand-signal" skills="hand-signals signal-timing" why="Drivers have hand signals for turning or moving out left, turning or moving out right, and slowing down (handbook, pp. 39 to 41); an arm may be put out of the vehicle to give a signal (Traffic Rules, r. 80).">
+  Your brake lights have stopped working, and you need to slow down for a junction. How do you tell the driver behind?
+  <Option correct because="Drivers have an arm signal for slowing down: arm out, moving up and down.">Give the hand signal for slowing down</Option>
+  <Option because="Hazard lights mean a hazard or a breakdown, not 'I am slowing for a turn'.">Switch on your hazard lights until you have turned</Option>
+  <Option because="The horn says you are there, not that you are slowing.">Hoot twice as you start to brake</Option>
+</Choice>
+
+<Teach id="trust-the-turn" title="Another driver's signal is only a plan">
+  Other drivers signal too early too. A car signalling left may mean the turning after yours. So a signal tells you what a driver plans to do, not what he will do. Wait until the car turns, or has gone past, before you pull out.
+  <Key>Trust another's signal only once the car turns.</Key>
+</Teach>
+
+<PredictScene id="read-signal" scene="talk-misleading-signal" skills="signal-timing vehicle-lights safe-gap" why="A signal given too early can suggest a turn sooner than the one the driver means (handbook, p. 39). Go only when the road is clear (handbook, p. 12): a signal is not a turn.">
+  You wait to turn left out of a side road. A car coming along the main road from your right is signalling left. What do you do?
+  <Option outcome="wait" correct because="It drove straight past your road: its turning was further on. You went once the road was clear.">Wait until it turns in or has gone past</Option>
+  <Option outcome="go" because="It drove straight on past your road, and you pulled out into its path. It missed your bumper by a hand's width.">Pull out: it is turning into your road</Option>
+</PredictScene>
+
+In the first scene, your early signal pointed at the first side road, so the waiting driver pulled out in front of you. A signal is a promise: give it in good time, only for the turning you mean, and trust another's only once it turns. Next: the horn and the headlights.

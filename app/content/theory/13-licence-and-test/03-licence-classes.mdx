@@ -1,0 +1,91 @@
+---
+objective: Know which light vehicles B1, B2 and B3 let you drive, and from what age.
+idea: A licence covers only what you showed an examiner. B1 is automatic only, B2 adds the manual, B3 is a taxi for a living.
+minutes: 5
+sources:
+  - handbook: 4
+    pages: "18"
+  - law: Driving Licences Rules
+    part: "Sch. 3"
+  - law: Traffic Act
+    part: "s. 30"
+  - url: https://new.kenyalaw.org/akn/ke/act/ln/2020/28/eng@2022-12-31
+    title: "Traffic (Driving Schools, Driving Instructors and Driving Licences) Rules, LN 28/2020"
+  - url: https://www.businessdailyafrica.com/bd/corporate/industry/court-sends-driving-schools-rules-back-to-parliament-3707250
+    title: "Business Daily, Court sends driving schools rules back to Parliament (2022)"
+---
+
+<Choice id="hook" predict>
+  Achieng is 19. She passed her test last month in a manual car, and her licence says B2. Her uncle offers her a job driving his taxi in Kisumu. She takes it. What happens at the first police check?
+  <Option because="Her B2 covered the car, but not driving a taxi for a living. That needs B3, from 21. She was driving a taxi without the licence for it.">Nothing: B2 covers any car, manual or automatic</Option>
+  <Option because="She was stopped for the wrong class. A taxi driven for a living needs B3, and B3 starts at 21. At 19, with B2, she held no licence for that job.">She is in trouble: a taxi needs a different class</Option>
+  <Option because="A few weeks did not change the class. Driving a taxi for a living needs B3, from 21, and she was stopped without it.">Nothing, as long as it is only for a few weeks</Option>
+</Choice>
+
+<Teach id="why-classes" title="B1 and B2: the gearbox">
+  Your test shows an examiner you can handle one kind of vehicle, and your licence says which. A clutch is a skill of its own. Pass in an automatic and you get **B1**: automatics only. Pass in a manual and you get **B2**: manual or automatic. Both start at 18.
+  <Key>B1: automatic only, from 18.</Key>
+  <Key>B2: manual or automatic, from 18.</Key>
+</Teach>
+
+<Choice id="friends-probox" hint="Think about what your licence class says about the gearbox you may drive." skills="licence-classes" why="B1 is a light vehicle with automatic transmission only; it does not cover a manual (Driving Licences Rules 2020).">
+  You hold B1. A friend asks you to drive his manual Probox to Kitale. May you?
+  <Option correct because="B1 covers automatics only. A manual needs B2.">No</Option>
+  <Option because="Class B is split by gearbox: B1 covers automatics only, so a manual is not yours to drive.">Yes: every Class B licence covers every car</Option>
+  <Option because="Someone beside you is a learner's rule. It does not stretch your B1 to cover a manual.">Yes, as long as he sits beside you</Option>
+</Choice>
+
+<TrueFalse id="b2-auto" skills="licence-classes" answer="true" because="B2 covers both: manual or automatic." why="B2 is a light vehicle, manual or automatic (Driving Licences Rules 2020).">
+  A B2 licence lets you drive an automatic car.
+</TrueFalse>
+
+<Teach id="b3-card" title="B3: a taxi for a living">
+  **B3** is for driving a taxi for a living, and starts at **21**. People who pay to ride trust a driver with a few more years behind the wheel. A B2 lets you drive any car for yourself, but not a taxi as your job.
+  <Key>B3: a taxi for a living, from 21.</Key>
+</Teach>
+
+<FillBlank id="b3-age" skills="licence-classes" why="B3, the professional light vehicle class (taxi), starts at 21; B1 and B2 start at 18 (Driving Licences Rules 2020).">
+  The youngest age for a B3 (professional) licence is <Blank />.
+  <Chip correct>21</Chip>
+  <Chip because="18 is for B1 and B2. B3 starts later.">18</Chip>
+  <Chip because="24 was the old age for driving a matatu, not B3.">24</Chip>
+</FillBlank>
+
+<Teach id="seven-passengers" title="Seven passengers at most">
+  <SignArt slug="no-entry-for-vehicles-exceeding-weight-shown" size="stimulus" />
+  Every Class B licence, B1, B2 or B3, stops at a light vehicle with up to **7 passengers**. B1 and B2 settle the gearbox, not the size. A full 14-seat minibus needs another class.
+  <Key>Class B: 7 passengers at most.</Key>
+</Teach>
+
+<Choice id="minibus" skills="licence-classes class-b-limits" why="Every Class B licence, B1, B2 or B3, covers a light vehicle carrying not more than seven passengers (handbook, p. 18; Driving Licences Rules 2020).">
+  You hold B2. Your church asks you to drive its 14-seat minibus, full, to a youth camp in Naivasha. May you?
+  <Option correct because="Fourteen passengers is twice Class B's seven. B2 settles the gearbox, not the size.">No: it is beyond Class B</Option>
+  <Option because="B2 covers both gearboxes, but every Class B licence stops at seven passengers.">Yes: B2 covers manual and automatic</Option>
+  <Option because="Unpaid or paid, the passenger limit is the same. Fourteen is beyond Class B.">Yes, as long as nobody pays</Option>
+</Choice>
+
+<WorkedExample id="choosing-a-class" title="Wanjiru picks the class to test for">
+  <Step>I want to drive my mother's manual Vitz and my uncle's automatic Fielder. B2 covers both, so I learn and test in a manual.</Step>
+  <Step>If I tested in the automatic, I would get B1, and the Vitz would be off limits: I never showed an examiner I can use a clutch.</Step>
+  <Step>One day I may drive a taxi. That is B3, and I cannot hold it until I am 21.</Step>
+  <Step>Whatever my class, Class B stops at 7 passengers. The school van with 12 seats is not mine to drive full.</Step>
+</WorkedExample>
+
+<Sort id="which-b" hint="Ask what the examiner saw you drive, and whether you drive for a living." skills="licence-classes" bins={["B1", "B2", "B3"]} why="B1 is a light vehicle with automatic transmission; B2 is a light vehicle, manual or automatic, both from 18; B3 is a professional light vehicle (taxi), from 21 (Driving Licences Rules 2020).">
+  Which class is it? Sort each one.
+  <Item bin="B1" because="B1 is the automatic-only light vehicle class.">Automatic light vehicles only</Item>
+  <Item bin="B2" because="B2 covers both gearboxes.">Manual or automatic light vehicles</Item>
+  <Item bin="B3" because="B3 is the professional class: driving a taxi for a living.">Driving a taxi for a living</Item>
+  <Item bin="B3" because="B3 starts at 21. B1 and B2 start at 18.">The light vehicle class that starts at 21</Item>
+  <Item bin="B1" because="Pass your test in an automatic, and B1 is your class.">You learnt and passed only in an automatic</Item>
+</Sort>
+
+<Choice id="test-b1" skills="licence-classes" why="B1 is a light vehicle with automatic transmission only (Driving Licences Rules 2020). Test tip: the handbook's table says Category B, Category B Automatic and Category B (Professional) (p. 18), and many websites have B1 and B2 the wrong way round.">
+  A B1 licence lets you drive:
+  <Option correct>Automatic light vehicles only</Option>
+  <Option because="That is the common mix-up. B1 is automatic only.">Manual light vehicles only</Option>
+  <Option because="Manual or automatic is B2.">Any light vehicle, manual or automatic</Option>
+  <Option because="A matatu carries far more than Class B's 7 passengers.">Matatus of up to 14 seats</Option>
+</Choice>
+
+A licence covers what you showed an examiner. Achieng's B2 covers any car she drives for herself, not a taxi for a living: that is B3, from 21. The classes come from the 2020 Rules, which the High Court suspended in 2022; NTSA and schools still use them. Next: a police check.

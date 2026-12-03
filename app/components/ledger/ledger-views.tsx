@@ -126,21 +126,22 @@ export function JournalList({
 }) {
   if (entries.length === 0) {
     return (
-      <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+      <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
         No entries here yet. Every sale, payout and night's earnings posts one.
       </p>
     );
   }
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+    <ul className="m-0 flex list-none flex-col gap-4 p-0">
       {entries.map((entry) => {
         const reverse = reverseTo?.(entry) ?? null;
         return (
           <li
             key={entry.id}
-            className="rounded-lg border border-line bg-surface"
+            // Its lines are a flat table inside the entry's card.
+            className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)] [&_[data-slot=table-container]]:rounded-none! [&_[data-slot=table-container]]:border-0! [&_[data-slot=table-container]]:shadow-none!"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft px-5 py-3">
               <span className="flex min-w-0 flex-wrap items-center gap-2">
                 <Badge variant={KIND_BADGE[entry.kind]}>
                   {KIND_LABEL[entry.kind]}
@@ -344,7 +345,7 @@ export function IncomeStatementView({
   statement: IncomeStatement;
 }) {
   return (
-    <div className="flex flex-col rounded-lg border border-line bg-surface px-4 py-3">
+    <div className="flex flex-col rounded-3xl border border-line bg-surface px-5 py-4 shadow-[0_3px_0_0_var(--color-paper-lip)]">
       <h3 className="m-0 pb-1 text-[15px] font-semibold">
         {monthSaid(statement.month)}
       </h3>
@@ -366,7 +367,7 @@ export function BalanceSheetView({
   asOf: string;
 }) {
   return (
-    <div className="flex flex-col rounded-lg border border-line bg-surface px-4 py-3">
+    <div className="flex flex-col rounded-3xl border border-line bg-surface px-5 py-4 shadow-[0_3px_0_0_var(--color-paper-lip)]">
       <h3 className="m-0 flex items-center justify-between gap-2 pb-1 text-[15px] font-semibold">
         On {daySaid(asOf)}
         <Badge variant={sheet.balanced ? "green" : "rush"}>

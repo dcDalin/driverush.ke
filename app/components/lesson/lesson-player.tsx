@@ -19,11 +19,19 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { ArrowRightIcon, StarIcon } from "~/components/brand/icons";
+import {
+  ArrowRightIcon,
+  FreezeIcon,
+  GoogleIcon,
+  StarIcon,
+} from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
+import { useSession } from "~/lib/auth/session";
+import { googleEnabled } from "~/lib/auth/sign-in";
+import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import type { BlockInfo } from "~/lib/lesson/block-types";
 import { courseStops, nextStop } from "~/lib/lesson/course-progress";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
@@ -40,8 +48,9 @@ import {
   resumeAt,
   useTheoryStore,
 } from "~/lib/lesson/theory-store";
-import { bumpPracticeStreak } from "~/lib/practice-streak";
+import { bumpPracticeStreak, readPracticeStreak } from "~/lib/practice-streak";
 import { ActiveTime, useActiveTime } from "~/lib/progress/events/active-time";
+import { GUEST_PROGRESS_KEPT } from "~/lib/progress/guest-visit";
 import { cn } from "~/lib/utils";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
@@ -57,6 +66,8 @@ export type LessonPlayerProps = {
   blocks: readonly BlockInfo[];
   /** Every tag the lesson writes (the lesson module's `uses`). */
   uses?: string[];
+  /** The lesson's one idea, said back on the end card. */
+  idea?: string;
   Body: LessonModule["default"];
   /** Every block open with its answer marked (the authoring preview). */
   preview?: boolean;
@@ -102,6 +113,9 @@ type Finished = {
   /** The best stars, kept, when this run earned fewer (else 0). */
   kept: number;
   streak: number | null;
+  /** Freezes this lesson spent on missed days; a freeze earned today. */
+  frozen?: number;
+  earnedFreeze?: boolean;
   /** Mistakes to fix in the whole course, and of them in this lesson. */
   mistakes: number;
   mistakesHere: number;
@@ -116,6 +130,7 @@ function Player({
   preview = false,
   next,
   exitTo,
+  idea,
 }: LessonPlayerProps) {
   // The attempt in progress (a finished lesson has none: it starts anew).
   const stored = useTheoryStore((s) => activeAttempt(s, lessonId));
@@ -211,7 +226,18 @@ function Player({
         ...result,
         // A replay that did less well: the road keeps the best, and says so.
         kept: preview ? 0 : bestBefore > result.stars ? bestBefore : 0,
-        streak: preview ? null : (bumpPracticeStreak()?.days ?? null),
+        ...(() => {
+          if (preview) return { streak: null };
+          const before = readPracticeStreak();
+          const after = bumpPracticeStreak();
+          const fresh = after !== null && after.lastDay !== before?.lastDay;
+          return {
+            streak: after?.days ?? null,
+            frozen: fresh ? (after.frozen ?? 0) : 0,
+            earnedFreeze:
+              fresh && (after.freezes ?? 0) > (before?.freezes ?? 0),
+          };
+        })(),
         ...(() => {
           const all = pickMistakes(REVIEW_BLOCKS, store(), Infinity);
           return {
@@ -236,6 +262,7 @@ function Player({
     return (
       <LessonDone
         title={title}
+        idea={idea}
         {...finished}
         next={next}
         exitTo={exitTo}
@@ -279,11 +306,14 @@ function Player({
 
 function LessonDone({
   title,
+  idea,
   stars,
   score,
   seconds,
   kept,
   streak,
+  frozen = 0,
+  earnedFreeze = false,
   next,
   exitTo,
   onAgain,
@@ -291,11 +321,14 @@ function LessonDone({
   mistakesHere,
 }: {
   title: string;
+  idea?: string;
   stars: number;
   score: number;
   seconds: number;
   kept: number;
   streak: number | null;
+  frozen?: number;
+  earnedFreeze?: boolean;
   mistakes: number;
   mistakesHere: number;
   next: { title: string; href: string } | null;
@@ -323,6 +356,10 @@ function LessonDone({
   });
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
+  const session = useSession();
+  const showSignIn = useSignInSheet((s) => s.show);
+  const guest = session.status === "signed-out" && !GUEST_PROGRESS_KEPT;
+  const days = streak ?? 1;
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
       {/* The big moment gets the confetti (the chapter's own). */}
@@ -341,6 +378,12 @@ function LessonDone({
         <h1 className="m-0 font-display text-[32px] leading-tight font-semibold text-ink">
           {title}
         </h1>
+        {idea ? (
+          <p className="m-0 -mt-3 max-w-sm text-[16.5px] leading-snug text-ink-2">
+            <span className="font-bold text-ink">You learned: </span>
+            {idea}
+          </p>
+        ) : null}
         {/* The stars land one by one, each throwing sparks; a full three
             answer the third with a crown of them
             (`scripts/build-celebrations.mjs`). */}
@@ -378,8 +421,35 @@ function LessonDone({
             label="Time"
             value={`${minutes}:${String(rest).padStart(2, "0")}`}
           />
-          <Stat label="Days in a row" value={streak ? String(streak) : "1"} />
+          <Stat label="Days in a row" value={String(days)} className="dr-pop" />
         </dl>
+        {frozen > 0 || earnedFreeze ? (
+          <p className="m-0 -mt-2 flex items-center justify-center gap-1.5 text-[14px] font-semibold text-ink-2">
+            <Icon icon={FreezeIcon} size={16} />
+            {frozen > 0
+              ? `A streak freeze kept your ${days} days alive.`
+              : `${days} days in a row: you earned a streak freeze. It covers a day you miss.`}
+          </p>
+        ) : null}
+        {guest ? (
+          <div className="flex w-full items-center gap-3 rounded-soft border border-line bg-surface p-3 text-left">
+            <span className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">
+              {mistakes > 0
+                ? `Sign in to keep your ${days}-day streak and your ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"} for tomorrow.`
+                : `Sign in to keep your ${days}-day streak and this lesson for tomorrow.`}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="paper"
+              className="shrink-0"
+              onClick={() => showSignIn("save-progress")}
+            >
+              {googleEnabled() ? <Icon icon={GoogleIcon} size={14} /> : null}
+              Sign in
+            </Button>
+          </div>
+        ) : null}
         <div className="flex w-full flex-col gap-3">
           {/* The one thing to do next: the course's own next stop (the
               first not done, wherever the learner has been playing), so
@@ -435,9 +505,22 @@ function LessonDone({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
   return (
-    <div className="rounded-soft border border-line bg-surface px-2 py-3">
+    <div
+      className={cn(
+        "rounded-soft border border-line bg-surface px-2 py-3",
+        className,
+      )}
+    >
       <dt className="text-[12px] font-bold tracking-wide text-ink-2 uppercase">
         {label}
       </dt>

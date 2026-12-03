@@ -1,7 +1,7 @@
 import { isRouteErrorResponse, Link } from "react-router";
 
 import { BlogPostLayout } from "~/components/brand/blog-post-layout";
-import { Rail } from "~/components/brand/rail";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { getPostBySlug, getRelatedPosts } from "~/lib/blog";
 import { BLOG_BODIES, BLOG_KEYWORDS, blogFile } from "~/lib/blog-page";
@@ -129,22 +129,23 @@ export default function BlogPostRoute({ loaderData }: Route.ComponentProps) {
 
 function PostMissing() {
   return (
-    <main className="min-h-screen bg-paper text-ink">
-      <Rail />
-      <div className="mx-auto w-full max-w-2xl px-5 py-24 text-center sm:px-9">
-        <p className="m-0 mb-3 font-sans text-[11px] font-medium tracking-wider text-ink-3 uppercase">
-          404 · post not found
-        </p>
-        <h1 className="m-0 mb-5 font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-          That post has moved on.
-        </h1>
-        <p className="m-0 mb-7 font-serif text-lg leading-snug text-ink-2">
-          Back to the dispatch desk. Plenty more to read.
-        </p>
-        <Button variant="rush" size="lg" asChild>
-          <Link to="/blogs">All blog posts</Link>
-        </Button>
-      </div>
+    <main className="min-h-screen text-ink">
+      <PageHero
+        size="md"
+        className="max-w-3xl py-20 sm:py-24"
+        eyebrow="404 · post not found"
+        title={
+          <>
+            That post has <em>moved on.</em>
+          </>
+        }
+        lede="Back to the dispatch desk. Plenty more to read."
+        actions={
+          <Button variant="rush" size="lg" asChild className="rounded-full">
+            <Link to="/blogs">All blog posts</Link>
+          </Button>
+        }
+      />
     </main>
   );
 }
@@ -154,13 +155,17 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     return <PostMissing />;
   }
   return (
-    <main className="mx-auto max-w-xl px-5 py-16">
-      <h1 className="font-display text-3xl font-semibold tracking-tight">
-        Something went sideways
-      </h1>
-      <p className="mt-3 font-serif text-ink-2">
-        We hit an unexpected error rendering this post.
-      </p>
+    <main className="min-h-screen text-ink">
+      <PageHero
+        size="md"
+        className="max-w-3xl py-20 sm:py-24"
+        title={
+          <>
+            Something went <em>sideways</em>
+          </>
+        }
+        lede="We hit an unexpected error rendering this post."
+      />
     </main>
   );
 }

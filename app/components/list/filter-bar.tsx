@@ -27,7 +27,7 @@ export function FilterBar({
   const { searchParams, setParams } = useListParams(pageKey);
   const active = params.some((p) => searchParams.has(p));
   return (
-    <div className="flex flex-col gap-2">
+    <div data-slot="filter-bar" className="flex flex-col gap-2.5">
       {search}
       {children ? (
         <div className="grid grid-cols-2 gap-2 *:last:odd:col-span-2 sm:auto-cols-[minmax(10rem,16rem)] sm:grid-flow-col sm:grid-cols-none sm:justify-start sm:*:last:odd:col-span-1">

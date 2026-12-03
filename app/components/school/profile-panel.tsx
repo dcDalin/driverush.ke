@@ -97,8 +97,8 @@ function LogoBox({ current, dark }: { current: string | null; dark: boolean }) {
     <div
       className={
         dark
-          ? "flex h-20 items-center justify-center rounded-md bg-kenya-black p-3"
-          : "flex h-20 items-center justify-center rounded-md border border-line bg-white p-3"
+          ? "flex h-20 items-center justify-center rounded-2xl bg-kenya-black p-3"
+          : "flex h-20 items-center justify-center rounded-2xl border border-line bg-white p-3"
       }
     >
       {current ? (
@@ -159,7 +159,7 @@ export function ProfilePanel({
         {(Object.keys(LOGOS) as LogoKind[]).map((kind) => (
           <div
             key={kind}
-            className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+            className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6"
           >
             <LogoBox current={logos[kind]} dark={LOGOS[kind].dark} />
             {/* On a phone the button goes under the words, not beside. */}
@@ -178,7 +178,7 @@ export function ProfilePanel({
         ))}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+      <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <h3 className="m-0 text-[15px] font-semibold">About the school</h3>
           <EditLink to={to("edit")}>Edit profile</EditLink>
@@ -208,11 +208,11 @@ export function ProfilePanel({
       {branches.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="m-0 text-[15px] font-semibold">Branch details</h3>
-          <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
             {branches.map((b) => (
               <li
                 key={b.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
               >
                 <span className="min-w-0">
                   <span className="block font-semibold">{b.name}</span>

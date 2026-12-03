@@ -56,14 +56,14 @@ export function BoardPicture({
       <div
         role="img"
         aria-label={alt}
-        className="overflow-hidden border-2 border-ink [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+        className="overflow-hidden rounded-2xl border border-line [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
         dangerouslySetInnerHTML={{ __html: PICTURES[part] }}
       />
       {part === "whole" && (
         <ol className="m-0 mt-3 grid list-none gap-x-6 gap-y-1 p-0 text-[14px] leading-snug text-ink-2 sm:grid-cols-2">
           {LEGEND.map((item, i) => (
             <li key={item.at} className="flex gap-2">
-              <span className="font-mono text-[12px] font-bold text-ink">
+              <span className="text-[13px] font-semibold text-ink tabular-nums">
                 {i + 1}
               </span>
               {item.text}
@@ -72,7 +72,7 @@ export function BoardPicture({
         </ol>
       )}
       {caption && (
-        <figcaption className="mt-2 font-mono text-[10.5px] tracking-widest text-ink-3 uppercase">
+        <figcaption className="mt-2 text-[13px] text-ink-3">
           {caption}
         </figcaption>
       )}

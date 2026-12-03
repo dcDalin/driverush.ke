@@ -3,8 +3,9 @@
  * stands between them and keeping their progress, or what their account
  * gives them.
  *
- *   a guest     "Keep your progress": the levels live on this phone only,
- *               and one button opens the sign-in sheet (Google first).
+ *   a guest     "Keep your progress": a guest's progress lasts the visit
+ *               (`GUEST_PROGRESS_KEPT`), and one button opens the sign-in
+ *               sheet (Google first).
  *   signed in   their pass or their school, in one quiet line; with passes
  *               on sale and no pass, the way to the full course.
  *
@@ -26,6 +27,7 @@ import { useSession } from "~/lib/auth/session";
 import { googleEnabled } from "~/lib/auth/sign-in";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import { passesOn } from "~/lib/board/use-paywall";
+import { GUEST_PROGRESS_KEPT } from "~/lib/progress/guest-visit";
 
 const DATE = new Intl.DateTimeFormat("en-KE", {
   day: "numeric",
@@ -65,9 +67,21 @@ export function HomeAccount({
             Keep your progress
           </span>
           <span className="mt-0.5 block text-[13.5px] leading-snug text-ink-2">
-            {savedCount(levelsDone, lessonsDone)} {earned === 1 ? "is" : "are"}{" "}
-            kept only while this tab is open. Sign in and{" "}
-            {earned === 1 ? "it is saved" : "they are saved"}, on any phone.
+            {GUEST_PROGRESS_KEPT ? (
+              <>
+                {savedCount(levelsDone, lessonsDone)}{" "}
+                {earned === 1 ? "is" : "are"} saved on this phone only. Sign in
+                and {earned === 1 ? "it follows" : "they follow"} you to any
+                phone.
+              </>
+            ) : (
+              <>
+                {savedCount(levelsDone, lessonsDone)}{" "}
+                {earned === 1 ? "is" : "are"} kept only while this tab is open.
+                Sign in and {earned === 1 ? "it is saved" : "they are saved"},
+                with your streak and mistakes, on any phone.
+              </>
+            )}
           </span>
         </span>
         <Button
@@ -102,7 +116,7 @@ export function HomeAccount({
     return (
       <Link
         to="/pass"
-        className={`${row} no-underline transition-colors outline-none hover:bg-paper-2 focus-visible:bg-paper-2`}
+        className={`${row} raised no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:bg-paper-2`}
       >
         <Icon icon={StarIcon} size={18} className="shrink-0 text-amber" />
         <span className="min-w-0 flex-1 text-[14px]">

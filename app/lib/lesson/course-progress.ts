@@ -155,7 +155,14 @@ export function courseStops(
       : (progress.roadTests[s.chapter.id]?.lastAt ?? 0),
   );
   const latest = Math.max(0, ...lastAt);
-  const from = latest > 0 ? lastAt.indexOf(latest) : -1;
+  let from = latest > 0 ? lastAt.indexOf(latest) : -1;
+  // A road test taken (passed or not) leads back to its own chapter: its
+  // lessons not yet done come first, then the test again if it was failed.
+  // Only a chapter with everything done hands on to the next.
+  const last = stops[from];
+  if (last?.kind === "road_test") {
+    from = stops.findIndex((s) => s.chapter.id === last.chapter.id) - 1;
+  }
   const next =
     stops.find((s, i) => i > from && s.state !== "done") ??
     stops.find((s) => s.state !== "done");

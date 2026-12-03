@@ -35,7 +35,7 @@ function ItemSeparator({ className, ...props }: React.ComponentProps<"hr">) {
 
 const itemVariants = cva(
   [
-    "group/item flex w-full flex-wrap items-center rounded-md border border-transparent text-left outline-none",
+    "group/item flex w-full flex-wrap items-center rounded-soft border border-transparent text-left outline-none",
     "transition-colors duration-100",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush",
     "disabled:cursor-default",
@@ -45,11 +45,12 @@ const itemVariants = cva(
       variant: {
         default:
           "bg-transparent text-ink [a&]:hover:bg-paper-2 [button&]:hover:bg-paper-2",
+        // An item you can tap stands up on its edge, and sinks when pressed.
         outline:
-          "border-line bg-surface text-ink [a&]:hover:bg-paper-2 [button&]:hover:bg-paper-2",
+          "border-line bg-surface text-ink lip-tile [a&]:raised [a&]:hover:bg-paper-2 [button&]:raised [button&]:hover:bg-paper-2",
         muted: "bg-paper-2 text-ink",
         // A card on the game's dark panel, like a lesson to play
-        game: "border-2 border-white/15 bg-white/5 text-white focus-visible:outline-white [a&]:hover:bg-white/10 [button&]:enabled:hover:bg-white/10",
+        game: "border-2 border-white/15 bg-white/5 text-white lip-game focus-visible:outline-white [a&]:raised [a&]:hover:bg-white/10 [button&]:raised [button&]:enabled:hover:bg-white/10",
         // A plain line on the game's dark panel, like a step of a route
         "game-ghost":
           "border-2 text-white focus-visible:outline-white [a&]:hover:bg-white/5 [button&]:hover:bg-white/5",

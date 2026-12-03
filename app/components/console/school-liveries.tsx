@@ -339,7 +339,9 @@ function LiveryRow({
     consoleSchoolPath(schoolId, `livery/${livery.id}/${verb}`);
   return (
     <Item
-      className={first ? "rounded-none" : "rounded-none border-t border-line"}
+      className={
+        first ? "rounded-none" : "rounded-none border-t border-line-soft"
+      }
     >
       <ItemContent>
         <ItemTitle className="flex flex-wrap items-center gap-2">
@@ -403,13 +405,13 @@ export function LiveryList({
 }) {
   if (liveries.length === 0) {
     return (
-      <p className="m-0 rounded-lg border border-dashed border-line px-4 py-6 text-center text-[14px] text-ink-3">
+      <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-8 text-center text-[14px] text-ink-3">
         No livery yet. Upload the school's folder to start.
       </p>
     );
   }
   return (
-    <ItemGroup className="rounded-lg border border-line bg-surface">
+    <ItemGroup className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]">
       {liveries.map((livery, i) => (
         <LiveryRow
           key={livery.id}

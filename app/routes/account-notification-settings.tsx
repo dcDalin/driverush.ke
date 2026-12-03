@@ -9,8 +9,13 @@
 import { data, Link } from "react-router";
 import { z } from "zod";
 
-import { SiteNav } from "~/components/brand/site-nav";
-import { NeedsSignIn } from "~/components/school/signed-out";
+import {
+  ACCOUNT_CARD,
+  AccountColumn,
+  AccountPage,
+  AccountSignIn,
+} from "~/components/account/account-page";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import { Switch } from "~/components/ui/switch";
@@ -27,6 +32,7 @@ import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { formFields } from "~/lib/forms/form-intent";
 import { dataWithError } from "~/lib/forms/toast.server";
 import { useInlineAction } from "~/lib/forms/use-inline-action";
+import { cn } from "~/lib/utils";
 import { IdSchema } from "~/schemas/fields";
 
 import type { Route } from "./+types/account-notification-settings";
@@ -111,10 +117,10 @@ function KindRow({ s }: { s: NotificationSetting }) {
       email: String(email),
     });
   return (
-    <li className="flex flex-col gap-2 border-t border-line py-3 first:border-t-0 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-col">
-        <span className="text-[14px] font-semibold">{s.label}</span>
-        <span className="text-[13px] text-ink-3">{s.description}</span>
+    <li className="flex flex-col gap-3 border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[15px] font-semibold">{s.label}</span>
+        <span className="text-[13.5px] text-ink-3">{s.description}</span>
       </div>
       <div className="flex shrink-0 items-center gap-4">
         <span className="flex items-center gap-2">
@@ -179,12 +185,12 @@ function Section({
 }) {
   if (rows.length === 0 && !children) return null;
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+    <section className={cn(ACCOUNT_CARD, "flex flex-col gap-5 p-6")}>
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 font-display text-[18px] font-bold tracking-tight">
+        <h2 className="m-0 font-display text-[19px] font-bold tracking-tight">
           {title}
         </h2>
-        {intro ? <p className="m-0 text-[13px] text-ink-3">{intro}</p> : null}
+        {intro ? <p className="m-0 text-[14px] text-ink-3">{intro}</p> : null}
       </div>
       {children}
       {rows.length ? (
@@ -201,50 +207,51 @@ function Section({
 export default function NotificationSettings({
   loaderData,
 }: Route.ComponentProps) {
+  const title = (
+    <>
+      Notification <em>settings</em>
+    </>
+  );
   if (!loaderData.signedIn) {
     return (
-      <>
-        <SiteNav />
-        <main className="mx-auto min-h-screen w-full max-w-2xl px-5 pb-24 text-ink sm:px-9">
-          <NeedsSignIn
-            title="Notification settings"
-            body="Sign in to choose what you hear about."
-          />
-        </main>
-      </>
+      <AccountPage>
+        <AccountSignIn
+          title={title}
+          body="Sign in to choose what you hear about."
+        />
+      </AccountPage>
     );
   }
   const { settings, schools } = loaderData;
   const mine = (audience: string) =>
     settings.filter((s) => s.audience === audience && !s.school_id);
   return (
-    <>
-      <SiteNav />
-      <main className="mx-auto min-h-screen w-full max-w-2xl px-5 pb-24 text-ink sm:px-9">
-        <div className="flex flex-col gap-5 py-10">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="m-0 font-display text-[28px] font-bold tracking-tight">
-              Notification settings
-            </h1>
-            <Button asChild variant="paper" size="sm">
-              <Link to="/account/notifications">All notifications</Link>
-            </Button>
-          </div>
-          {schools.map((school) => (
-            <Section
-              key={school.id}
-              title={school.name}
-              intro="How much of this school you hear, then each kind."
-              rows={settings.filter((s) => s.school_id === school.id)}
-            >
-              <ScopePicker schoolId={school.id} scope={school.notifyScope} />
-            </Section>
-          ))}
-          <Section title="Your pass and your school" rows={mine("learner")} />
-          <Section title="Invitations" rows={mine("account")} />
-          <Section title="The console" rows={mine("staff")} />
-        </div>
-      </main>
-    </>
+    <AccountPage>
+      <PageHero
+        size="md"
+        title={title}
+        lede="Choose what you hear about."
+        actions={
+          <Button asChild variant="paper" className="rounded-full px-6">
+            <Link to="/account/notifications">All notifications</Link>
+          </Button>
+        }
+      />
+      <AccountColumn width="wide">
+        {schools.map((school) => (
+          <Section
+            key={school.id}
+            title={school.name}
+            intro="How much of this school you hear, then each kind."
+            rows={settings.filter((s) => s.school_id === school.id)}
+          >
+            <ScopePicker schoolId={school.id} scope={school.notifyScope} />
+          </Section>
+        ))}
+        <Section title="Your pass and your school" rows={mine("learner")} />
+        <Section title="Invitations" rows={mine("account")} />
+        <Section title="The console" rows={mine("staff")} />
+      </AccountColumn>
+    </AccountPage>
   );
 }

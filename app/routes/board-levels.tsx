@@ -9,6 +9,7 @@ import { PassChip } from "~/components/account/my-passes";
 import { LevelPicker } from "~/components/board/level-picker";
 import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { COURSE_LEVELS, doneCount, UNITS } from "~/lib/board/curriculum";
 import {
@@ -55,37 +56,45 @@ export default function BoardLevelsPage() {
     <>
       <SiteNav />
       <main className="min-h-screen text-ink">
-        <div className="mx-auto w-full max-w-5xl px-4 pt-6 pb-20 sm:px-9 sm:pt-10">
-          <header className="mb-2">
-            <p className="m-0 font-mono text-[10.5px] tracking-widest text-ink-3 uppercase">
-              <Link
-                to={BOARD_PATH}
-                className="text-ink-3 no-underline hover:text-ink hover:underline"
-              >
-                Model Town Board
-              </Link>
-            </p>
-            <h1 className="m-0 mt-2 font-display text-[clamp(30px,6vw,52px)] leading-[0.96] font-extrabold tracking-tighter uppercase">
-              All levels
-            </h1>
-            <p className="m-0 mt-2 text-[15px] leading-snug text-ink-2">
+        <PageHero
+          size="md"
+          eyebrow={
+            <Link
+              to={BOARD_PATH}
+              className="text-ink-3 no-underline hover:text-ink hover:underline"
+            >
+              Model Town Board
+            </Link>
+          }
+          title={
+            <>
+              All <em>levels</em>
+            </>
+          }
+          lede={
+            <>
               {TOTAL} levels in {UNIT_COUNT} units, in the order you learn them.
               Tap a picture to play that level; you can skip ahead.
               {saved && done > 0 && (
                 <>
                   {" "}
-                  <strong className="text-ink">
+                  <strong className="font-semibold text-ink">
                     {done} of {TOTAL} done.
                   </strong>
                 </>
               )}
-            </p>
-            <PassChip className="mt-3" />
-          </header>
+            </>
+          }
+        />
 
+        <div className="mx-auto w-full max-w-5xl px-5 pb-20 sm:px-9">
+          {/* Which pass is playing, for a learner with more than one. */}
+          <div className="mb-6 flex justify-center empty:hidden">
+            <PassChip className="rounded-full" />
+          </div>
           <LevelPicker reveal stripClassName="top-16" />
 
-          <p className="m-0 mt-8">
+          <p className="m-0 mt-12 text-center">
             <Button variant="quiet-rush" asChild>
               <Link to={`${BOARD_PLAY_PATH}?learn=1`}>Explore the board</Link>
             </Button>

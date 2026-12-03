@@ -129,7 +129,12 @@ export default function ConsoleSchool({ loaderData }: Route.ComponentProps) {
 
 function BackToList({ to }: { to: string }) {
   return (
-    <Button variant="ghost" size="sm" asChild className="-mb-3 self-start">
+    <Button
+      variant="ghost"
+      size="sm"
+      asChild
+      className="-mb-7 -ml-3 self-start rounded-full sm:-mb-9"
+    >
       <Link to={to}>
         <Icon icon={ArrowLeftIcon} size={16} />
         All schools
@@ -233,7 +238,7 @@ function SchoolPage({
       {/* The owner's own pages and modals (profile, branches, team) work
           here too, as staff, with links that stay in the console. */}
       <SchoolScopeProvider data={inside} path={to}>
-        <div className="flex flex-col gap-5 sm:gap-6">
+        <div className="flex flex-col gap-10 sm:gap-12">
           <Outlet />
         </div>
       </SchoolScopeProvider>

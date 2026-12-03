@@ -1,0 +1,79 @@
+---
+objective: Expect people on foot to step out from in front of, behind and around a stopped matatu, and pass it slowly, ready to stop.
+idea: A stopped vehicle hides people. Pass it slowly enough to stop for someone you cannot see yet.
+minutes: 5
+sources:
+  - handbook: 4
+    pages: "14"
+  - handbook: 2
+    pages: "7"
+---
+
+<PredictScene id="hook" scene="wn-child-behind-matatu" predict>
+  A matatu has stopped on the other side of the road, and people are getting off. You are on your side, at 40. What happens next?
+  <Option because="A child ran out from behind it, into your lane, without looking.">Someone crosses the road from behind it</Option>
+  <Option because="It stayed while its passengers got off. Then a child ran out from behind it, into your lane.">The matatu pulls away</Option>
+  <Option because="Most of them did. One child, hidden behind the matatu, ran out into your lane.">The passengers walk off along the pavement</Option>
+</PredictScene>
+
+<Teach id="hides-people" title="A stopped vehicle hides people">
+  A matatu is taller and wider than a child, so you cannot see who is on its far side. Passengers who get off cross from in front of it and from behind it. Someone across the road runs to catch it. Their eyes are on the matatu, not on you.
+  <Key>Expect people from in front of it, from behind it, and across the road.</Key>
+</Teach>
+
+<Choice id="where-from" hint="Think about who the matatu hides from you, and where they are going." skills="hidden-hazards pedestrians" multiple why="Passengers get off and cross from around a stopped vehicle; when passing parked vehicles, watch out for exiting passengers (handbook, p. 14).">
+  A matatu has stopped at a stage on your side of the road. Pick every place someone could step out into your path.
+  <Option correct>From in front of the matatu</Option>
+  <Option correct>From behind the matatu</Option>
+  <Option correct>From across the road, running to catch it</Option>
+  <Option because="People at the stage are the ones you can see. The danger is the ones you can't, around the matatu.">Only from the stage, where you can see them</Option>
+  <Option because="A stopped matatu is exactly when people are moving: getting off, crossing, running for it.">Nowhere: while it is stopped, nobody moves</Option>
+</Choice>
+
+<PredictScene id="runner" scene="wn-crosses-to-matatu" skills="pedestrians predict-hazards" why="Watch other road users, in particular pedestrians (handbook, p. 14). Someone who wants a matatu is looking at the matatu, not at you.">
+  A matatu waits at a stage on your side. A woman across the road is watching it. What is she most likely to do next?
+  <Option correct because="She wanted that matatu before it went, and her eyes were on it, not on you.">Run across the road to catch it</Option>
+  <Option because="Nothing says she is waiting for another one. She is watching this one.">Wait on her side for the next matatu</Option>
+  <Option because="People in a hurry for a matatu rarely walk to a crossing first.">Walk along to the nearest crossing</Option>
+</PredictScene>
+
+<Teach id="speed-decides" title="The speed you pass at decides it">
+  You see them only when they step out from behind the matatu, already close to your lane. By then there is no time to slow down, only to stop. So **the speed you pass at decides it**: pass slowly enough, and you can stop for someone you could not see.
+  <Key>Pass slowly, ready to stop, and give it room.</Key>
+</Teach>
+
+<WorkedExample id="watch-matatu" title="Passing a stopped matatu" scene="wn-child-behind-matatu">
+  <Step at={0.9}>I see a matatu stopped on the other side of the road, people getting off. I can't see what is behind it.</Step>
+  <Step at={1.7}>Someone could step out from behind it, and a child is small enough to be hidden. So I ease off and cover the brake.</Step>
+  <Step at={2.5}>There she is: a child, running out from behind the matatu. I could not see her until now.</Step>
+  <Step at={4.2}>I was already slowing, so I stop short, and she crosses in front of me.</Step>
+</WorkedExample>
+
+<HazardTap id="tap-child" scene="wn-child-behind-lorry" skills="pedestrians hidden-hazards" hint="Ask what the parked lorry could be hiding, and tap when you first see the reason to ask." why="Watch for pedestrians, and take special care with children (handbook, p. 14). A big vehicle parked at the roadside can hide a child about to cross.">
+  A lorry is parked across the road, with people beside it. Tap the moment you would start to slow down.
+</HazardTap>
+
+<PredictScene id="pass-stage" scene="matatu-stage" skills="hidden-hazards pedestrians" why="When passing a stopped vehicle, watch out for exiting passengers (handbook, p. 14). Slow down so you can stop for someone you could not see.">
+  You come up behind a matatu stopped at a stage on your side. You need to pass it. What do you do?
+  <Option outcome="slow" correct because="You slowed right down, and stopped for the man who walked out from in front of it.">Slow right down as you pass, ready to stop</Option>
+  <Option outcome="pass" because="A man walked out from in front of the matatu, where you could not see him. He only just stopped in time.">Keep your speed and pass it quickly, before it moves off</Option>
+</PredictScene>
+
+<Teach id="horn-no-help" title="The horn does not help">
+  Hooting tells people you are there. It cannot stop a child you cannot see from running out. Only your speed protects them. Slow down as you pass, and leave room between your car and the stopped vehicle.
+  <Key>Your speed protects them; the horn does not.</Key>
+</Teach>
+
+<TrueFalse id="hoot-past" skills="pedestrians hidden-hazards" answer="false" because="The horn warns people you are there. It cannot stop a child you can't see from running out. Only your speed can." why="Watch for pedestrians, and take special care with children (handbook, p. 14). The horn only warns others of your presence (handbook, p. 7).">
+  If you hoot as you pass a stopped matatu, you can keep your speed: anyone behind it will wait.
+</TrueFalse>
+
+<Choice id="test-bus" skills="hidden-hazards pedestrians" why="When passing a stopped vehicle, watch out for exiting passengers and pedestrians (handbook, p. 14).">
+  When passing a stationary bus, you should:
+  <Option correct>Slow down, and watch for people stepping out</Option>
+  <Option because="The horn does not stop someone you can't see from stepping out.">Hoot as you pass, and keep your speed</Option>
+  <Option because="Hurrying past is the moment someone steps out from in front of it.">Speed up to pass it before it moves off</Option>
+  <Option because="Close to it, you have no time to stop for someone stepping out. Give it room.">Pass close to it, to keep well out of the other lane</Option>
+</Choice>
+
+In the first scene, the child was behind the matatu the whole time; you saw her only as she stepped into the road. A stopped vehicle hides people, so pass it slowly enough to stop. Next: the boda boda in the gap beside you.

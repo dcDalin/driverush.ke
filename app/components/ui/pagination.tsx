@@ -64,7 +64,7 @@ function PaginationLink({
       data-active={isActive}
       preventScrollReset
       className={cn(
-        buttonVariants({ variant: isActive ? "ink" : "ghost", size: "icon" }),
+        buttonVariants({ variant: isActive ? "ink" : "paper", size: "icon" }),
         disabled && "pointer-events-none opacity-40",
         className,
       )}

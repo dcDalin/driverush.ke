@@ -62,9 +62,12 @@ export default function NtsaQuestions() {
       lead={
         <nav
           aria-label="Breadcrumb"
-          className="mb-4 flex flex-wrap items-center gap-2 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase"
+          className="flex flex-wrap items-center gap-2 text-[13.5px] text-ink-3"
         >
-          <Link to="/ntsa-test" className="hover:text-ink hover:underline">
+          <Link
+            to="/ntsa-test"
+            className="font-semibold text-ink-2 hover:text-ink hover:underline"
+          >
             NTSA test
           </Link>
           <span aria-hidden>/</span>

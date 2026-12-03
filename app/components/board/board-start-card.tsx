@@ -1,6 +1,8 @@
 /**
  * The way into the trainer from a board guide: the board course's picture
- * and one button, which opens the learner's next level of the course.
+ * and one button, which opens the learner's next level of the course. A
+ * raised card in the clean look (owner, 2026-12-03): the whole card is the
+ * link, its pill only looks like a button.
  */
 import { Link } from "react-router";
 
@@ -18,18 +20,19 @@ export function BoardStartCard() {
     <Link
       prefetch={linkPrefetch()}
       to={start.href}
-      className="group grid border-2 border-ink bg-surface shadow-stamp transition-colors outline-none hover:bg-paper-3 focus-visible:bg-paper-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,260px)]"
+      className="group grid raised gap-4 rounded-3xl border border-line bg-surface p-4 text-ink no-underline outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush sm:grid-cols-[minmax(0,1fr)_minmax(0,240px)] sm:items-center sm:p-5"
     >
-      <span className="grid content-center gap-2 p-4 sm:p-5">
-        <span className="font-display text-[clamp(18px,3vw,24px)] leading-none font-extrabold tracking-tight text-ink uppercase">
+      <span className="grid content-center gap-2">
+        <span className="font-display text-[clamp(19px,3vw,22px)] leading-tight font-semibold tracking-tight text-ink">
           Practise it on the board
         </span>
-        <span className="text-[14px] leading-snug text-ink-2">
+        <span className="text-[14.5px] leading-snug text-ink-3">
           Learn the Model Town Board level by level, then drive it and get told
           which rule you broke. {freeLabel()}, no account needed.
         </span>
-        <span className="mt-1 inline-flex w-fit items-center gap-2 rounded-soft bg-rush px-3.5 py-2 font-display text-[12.5px] font-bold tracking-wide text-white uppercase">
-          <Icon icon={PlayIcon} size={14} />
+        {/* Looks like the house rush pill; the whole card is the link. */}
+        <span className="mt-2 inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-rush px-5 text-[14.5px] font-semibold text-primary-foreground">
+          <Icon icon={PlayIcon} size={16} />
           <CourseLabel
             label={start.label}
             ready={start.ready}
@@ -39,7 +42,7 @@ export function BoardStartCard() {
       </span>
       <CoursePicture
         course="board"
-        className="order-first border-b-2 border-ink sm:order-none sm:border-b-0 sm:border-l-2"
+        className="order-first rounded-2xl border border-line sm:order-none sm:aspect-[16/10]"
       />
     </Link>
   );

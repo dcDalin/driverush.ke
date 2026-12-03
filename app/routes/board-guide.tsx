@@ -99,7 +99,7 @@ export default function BoardGuide({ loaderData }: Route.ComponentProps) {
         <>
           <nav
             aria-label="Breadcrumb"
-            className="mb-4 flex flex-wrap items-center gap-2 font-mono text-[10.5px] tracking-widest text-ink-3 uppercase"
+            className="mb-4 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-3"
           >
             <Link to={BOARD_PATH} className="hover:text-ink hover:underline">
               Model Town Board

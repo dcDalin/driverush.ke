@@ -1,0 +1,143 @@
+---
+objective: The chapter's road test, in questions of its own on the checks, common faults, and what Class B may carry.
+minutes: 7
+sources:
+  - handbook: 6
+    pages: "28-30"
+  - handbook: 15
+    pages: "57-58"
+  - handbook: 4
+    pages: "18"
+  - handbook: 10
+    pages: "44"
+  - handbook: 7
+    pages: "31"
+  - handbook: 8
+    pages: "35"
+  - law: Driving Licences Rules
+    part: "Sch. 3"
+---
+
+<PredictScene id="rt-worn-tyres" scene="car-worn-tyres" skills="exterior-checks braking-distance" why="Worn tyres increase braking distance, and wet roads add to it (handbook, p. 44). Tyres in good condition let you brake properly (handbook, p. 28). Until you can replace them, leave far more room.">
+  Light rain. You follow a matatu at 50 km/h, at your usual gap. Your front tyres are worn smooth. Ahead, a woman at the roadside waves the matatu down. What do you do?
+  <Option outcome="back" correct because="You eased off and dropped back. When the matatu stopped hard, the worn tyres had enough road to stop you.">Ease off now and drop well back</Option>
+  <Option outcome="same" because="The matatu stopped hard, and worn tyres on a wet road needed far more road than your usual gap. You hit it.">Keep your usual gap: you'll brake when it does</Option>
+</PredictScene>
+
+<PredictScene id="rt-dead-indicator" scene="car-dead-indicator" skills="interior-checks vehicle-lights" why="Inspect all indicators to make sure they are operational (handbook, p. 30). Indicators tell other road users what you intend (handbook, p. 35); motorcyclists often push forward past slowing vehicles (handbook, p. 31).">
+  You slow to turn right into a side road. Your right indicator bulb has blown, and you didn't check it. A boda boda follows you. What happens next?
+  <Option correct because="He saw a car slowing with no signal, pulled out to pass on your right, and had to brake hard as you turned across him.">The boda pulls out to pass you on the right as you turn</Option>
+  <Option because="With no signal, he had no reason to wait. He pulled out to pass on your right, into your turn.">The boda waits behind you until you have turned</Option>
+  <Option because="He could not see what you meant to do. He tried to pass you on the right, just as you turned.">The boda passes on your left, away from your turn</Option>
+</PredictScene>
+
+<Choice id="rt-when-inspect" skills="exterior-checks" why="Self-inspection is done before the journey, and also at the end so the driver or owner can plan any repairs (handbook, p. 28).">
+  When do you inspect the car?
+  <Option correct because="Before, to drive safely; after, to plan repairs.">Before a journey, and again at the end</Option>
+  <Option because="A short trip on a soft tyre is as dangerous as a long one. Inspect before every journey.">Only before long trips out of town, like Mombasa</Option>
+  <Option because="Waiting for a service leaves months unchecked. Inspect before every trip.">Only when the car goes for a service</Option>
+</Choice>
+
+<Sort id="rt-out-in" skills="exterior-checks interior-checks" bins={["Outside check", "Inside check"]} why="Outside: tyres, lights, mirrors, wipers, windows, body, cleanliness, belts, emergency equipment, paperwork. Inside: brakes, steering, indicators, gears, oil, coolant, battery, leaks (handbook, pp. 28, 30).">
+  Outside check or inside check? Sort each one.
+  <Item bin="Outside check" because="You open and shut them on the walk-around.">Windows</Item>
+  <Item bin="Outside check" because="You look for dents and scratches walking round the car.">The body</Item>
+  <Item bin="Outside check" because="Belts are checked on the walk-around: the clasps work and the belts hold.">Safety belts</Item>
+  <Item bin="Inside check" because="Coolant is under the bonnet: part of the mechanical check.">Coolant</Item>
+  <Item bin="Inside check" because="You switch them on from the seat.">Indicators</Item>
+  <Item bin="Inside check" because="You try every gear from the seat.">Gears</Item>
+</Sort>
+
+<TrueFalse id="rt-spare" skills="exterior-checks" answer="true" because="A spare in good condition is what gets you going after a puncture far from a garage." why="Emergency equipment includes the reflector triangle, a fire extinguisher, first aid kit, tools, spare tyre and survival gear (handbook, p. 29).">
+  The spare tyre is part of the emergency equipment you check before a trip.
+</TrueFalse>
+
+<Choice id="rt-paperwork" skills="exterior-checks" why="Make sure you have a licence that permits you to drive the car, and that the vehicle is roadworthy, correctly registered and insured (handbook, p. 30).">
+  Before you drive, which paperwork must be right?
+  <Option correct because="A licence that covers this car, and the car registered and insured.">Your licence, the car's registration and insurance</Option>
+  <Option because="A service receipt is useful to keep, but it is not part of the paperwork check.">The receipt from the car's last service, kept in the glovebox</Option>
+  <Option because="Your ID shows who you are, not that you may drive this car, or that it is insured.">Your national ID card, and nothing else</Option>
+</Choice>
+
+<Choice id="rt-wipers" skills="exterior-checks" why="The windshield wipers must work at all settings, and you must have wiper fluid (handbook, p. 29).">
+  Checking the wipers means making sure that:
+  <Option correct because="A downpour needs the fast setting, and dust needs the washer.">Every setting works; washer fluid in</Option>
+  <Option because="A heavy downpour needs the fast setting too. Every setting must work.">They work on the slowest setting, which is all light rain needs</Option>
+  <Option because="New-looking blades can still fail on a setting. Try every one, with the washer.">The rubber blades look new and are free of cracks</Option>
+</Choice>
+
+<FillBlank id="rt-brake-check" skills="interior-checks" why="Ensure the brakes are properly adjusted: turn on the engine and do a few manoeuvres (handbook, p. 30).">
+  To check the brakes before a trip, start the engine and <Blank />.
+  <Chip correct>try a few slow manoeuvres</Chip>
+  <Chip because="Revving tells you about the engine, not the brakes.">rev the engine hard</Chip>
+  <Chip because="The brakes are tested by using them.">look at the brake pedal</Chip>
+</FillBlank>
+
+<Choice id="rt-heavy-steering" skills="faults" why="Heavy steering: a puncture, or a power assisted steering fault (handbook, p. 57).">
+  The steering suddenly feels heavy. What is a likely cause?
+  <Option correct because="A soft tyre makes the steering heavy, and so does a power steering fault.">A puncture</Option>
+  <Option because="A blown bulb is a lights fault.">A blown bulb</Option>
+  <Option because="A flat battery stops the car starting. It does not make the steering heavy.">A flat battery</Option>
+</Choice>
+
+<Choice id="rt-headlamp" skills="faults" why="A lamp that does not light: bulb failure. Check and replace the bulb (handbook, p. 58).">
+  One headlamp does not light. What do you check first?
+  <Option correct because="A dead lamp is most often the bulb.">The bulb</Option>
+  <Option because="The fan belt drives the fan, not the lights.">The fan belt</Option>
+  <Option because="Brake fluid is for the brakes.">The brake fluid</Option>
+</Choice>
+
+<Choice id="rt-misfire" skills="faults" why="Misfiring or won't run: a fuel or electrical fault, defective spark plugs, running out of fuel or damp in the electrics (handbook, p. 58).">
+  The engine misfires, then dies on the road to Kisumu. Which is a likely cause?
+  <Option correct because="No fuel, or a fuel or electrical fault, makes an engine misfire and die.">It has run out of fuel</Option>
+  <Option because="Worn pads make the car pull when braking. They do not stop the engine.">The brake pads are worn</Option>
+  <Option because="A tyre bulge shakes the steering. It does not stop the engine.">A tyre has a bulge</Option>
+</Choice>
+
+<TrueFalse id="rt-fan-fuse" skills="faults temperature-gauge" answer="true" because="If the cooling fan's fuse blows, the fan stops and the engine overheats." why="Overheating can come from a blown fuse on the electric cooling fan (handbook, p. 58).">
+  A blown fuse on the electric cooling fan can make the engine overheat.
+</TrueFalse>
+
+<Choice id="rt-pm" skills="preventive-maintenance" why="Preventive maintenance may include inspection, lubrication, adjustment, cleaning, testing, and repairing or replacing worn parts (handbook, p. 57).">
+  Preventive maintenance means:
+  <Option correct because="Regular work that catches faults before they get out of hand.">Regular checks and care that catch faults early</Option>
+  <Option because="That is repair after the fact. Preventive maintenance stops faults before they happen.">Fixing the car only after it breaks down on the road</Option>
+  <Option because="Washing is only one part of it, cleaning. It is much more.">Washing and polishing the car every week</Option>
+</Choice>
+
+<TrueFalse id="rt-driver-decides" skills="preventive-maintenance" answer="true" because="The driver takes part in maintenance, because the driver decides if the car is safe." why="The driver should take part in maintenance, as ultimately he or she decides whether the vehicle is safe to drive (handbook, p. 57).">
+  In the end, the driver decides whether the car is safe to drive.
+</TrueFalse>
+
+<FillBlank id="rt-passengers" skills="class-b-limits" why="Category B: not more than seven passengers (handbook, p. 18).">
+  With a Class B licence you may carry not more than <Blank /> passengers.
+  <Chip correct>seven</Chip>
+  <Chip because="Class B allows more than four: up to seven.">four</Chip>
+  <Chip because="Fourteen is far over the Class B limit.">fourteen</Chip>
+</FillBlank>
+
+<Choice id="rt-b2" skills="class-b-limits" why="B2 is a light vehicle licence for manual or automatic; B1 is automatic only (Driving Licences Rules 2020).">
+  Which licence lets you drive both manual and automatic cars?
+  <Option correct because="B2 covers manual and automatic.">B2</Option>
+  <Option because="B1 is for automatics only.">B1</Option>
+  <Option because="Class B licences are not all the same: B1 is automatic only.">Any Class B licence</Option>
+</Choice>
+
+<FillBlank id="rt-trailer" skills="class-b-limits towing" why="Category B: one light trailer not exceeding 750 kg (handbook, p. 18).">
+  A Class B licence lets you tow one light trailer of up to <Blank />.
+  <Chip correct>750 kg</Chip>
+  <Chip because="3,500 kg is the limit for the vehicle itself, not the trailer.">3,500 kg</Chip>
+  <Chip because="The trailer limit is lower: 750 kg.">1,500 kg</Chip>
+  <Chip because="There is a limit: 750 kg.">any weight</Chip>
+</FillBlank>
+
+<Choice id="rt-load" skills="loading" why="When loading the vehicle, items should be as low as possible and as close to the centre as possible (handbook, p. 18).">
+  Heavy items in a car should be loaded:
+  <Option correct because="Low and central keeps the car stable.">Low and central</Option>
+  <Option because="Weight up high makes the car less stable.">As high as you can, so they don't move</Option>
+  <Option because="The roof is only for a car with a rack, and is the worst place for weight.">On the roof, where they take no room inside</Option>
+</Choice>
+
+<TrueFalse id="rt-gross" skills="class-b-limits" answer="false" because="Class B stops at 3,500 kg gross weight. A 7,000 kg lorry needs a heavier class." why="Category B: a gross vehicle weight of up to 3,500 kg (handbook, p. 18; Driving Licences Rules 2020).">
+  A Class B licence covers a lorry of 7,000 kg gross weight.
+</TrueFalse>

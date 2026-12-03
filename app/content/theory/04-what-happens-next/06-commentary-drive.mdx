@@ -1,0 +1,82 @@
+---
+objective: "Talk through a drive in three parts (I see, it might, so I) to find hazards early and plan for each one."
+idea: "Say it out loud: I see (the clue), it might (what could happen), so I (what I will do)."
+minutes: 6
+sources:
+  - handbook: 4
+    pages: "14"
+  - handbook: 9
+    pages: "39"
+  - handbook: 12
+    pages: "49"
+  - url: "https://researchcommons.waikato.ac.nz/bitstream/handle/10289/3926/Isler%20et%20al%20Road%20commentary.pdf;sequence=2"
+    title: "Isler et al.: road commentary training for young drivers (University of Waikato)"
+---
+
+<PredictScene id="hook" scene="wn-trading-centre" predict>
+  A trading centre at 30. A pickup is parked on your side, then a matatu at its stage. A boda boda waits at the side road on the right. What happens next?
+  <Option because="A child stepped out between the pickup and the matatu, from a gap you could hardly see into.">A child steps out between the pickup and the matatu</Option>
+  <Option because="The boda stayed at the side road. A child stepped out between the pickup and the matatu.">The boda boda pulls out of the side road</Option>
+  <Option because="The matatu stayed at the stage. A child stepped out between it and the pickup.">The matatu pulls away from the stage</Option>
+</PredictScene>
+
+<Teach id="say-it" title="I see, it might, so I">
+  **Commentary** is saying out loud what you notice as you drive, in three parts. **I see**: the clue. **It might**: what it could lead to. **So I**: what you will do about it, most often ease off and cover the brake.
+  <Key>I see: the clue.</Key>
+  <Key>It might: what could happen next.</Key>
+  <Key>So I: what you will do, before it happens.</Key>
+</Teach>
+
+<Order id="first-commentary" skills="commentary" hint="Start with what is there, and end with what you will do." why="Defensive driving is better observation, anticipation and awareness (handbook, p. 49): see the clue, say what might happen, then say what you will do.">
+  Put this commentary on a stage in order.
+  <Step because="Start with what you see: the clue.">I see a matatu at the stage, and people around it.</Step>
+  <Step because="Then what it might lead to.">Someone might step out from in front of it, or behind it.</Step>
+  <Step because="Last, what you will do about it.">So I slow down and cover the brake.</Step>
+</Order>
+
+<Sort id="which-part" skills="commentary" bins={["I see", "It might", "So I"]} why="A good driver tries to predict a potential hazard, and is ready to change speed at the last moment (handbook, p. 39).">
+  Is each line an "I see", an "it might" or a "so I"? Sort them.
+  <Item bin="I see" because="That is the clue itself.">A ball on the pavement</Item>
+  <Item bin="It might" because="That is what the clue could lead to.">A child might run after it</Item>
+  <Item bin="So I" because="That is your plan.">Cover the brake and slow down</Item>
+  <Item bin="I see" because="Another clue: animals by the road.">Cows grazing on the verge</Item>
+  <Item bin="So I" because="Another plan, for the cows.">Slow right down and give them room</Item>
+</Sort>
+
+<Choice id="lorry-might" skills="commentary hidden-hazards" why="Take special care with children and watch for people stepping out around stopped vehicles (handbook, p. 14).">
+  Finish the commentary. "I see a lorry parked across the road, with people beside it. Someone might..."
+  <Option correct because="A big vehicle hides whoever is about to cross from beyond it.">step out from beyond it, where I can't see</Option>
+  <Option because="A parked lorry with nobody in the cab is not about to move. The people around it are.">pull the lorry out in front of me</Option>
+  <Option because="People beside a parked vehicle are the ones who cross. Expect it.">stay on the pavement and wait for me to pass first</Option>
+</Choice>
+
+<Teach id="why-say-it" title="Why say it out loud">
+  Saying it makes your eyes search, because you need something to say. And it makes you decide before the danger comes: by the time the child steps out, the plan is already made. Young drivers trained this way spot hazards sooner. Practise it on every drive, even as a passenger, until your eyes do it without the words.
+  <Key>Say it on every drive, until your eyes do it alone.</Key>
+</Teach>
+
+<WorkedExample id="watch-commentary" title="Commentary through a trading centre" scene="wn-trading-centre">
+  <Step at={0.8}>I see a pickup parked on my side, then a matatu at its stage, and people by the shops.</Step>
+  <Step at={1.9}>Someone might step out between the pickup and the matatu, where I can't see. So I ease off and cover the brake.</Step>
+  <Step at={2.5}>There: a child steps out of that gap. I could not see her until now.</Step>
+  <Step at={4.2}>I'm already slow, so I stop short and let her cross.</Step>
+</WorkedExample>
+
+<HazardTap id="tap-centre" scene="wn-trading-centre-boda" skills="commentary motorcyclists" why="Keep your eyes moving, and watch for motorcyclists (handbook, p. 14). Anything waiting at the mouth of a side road may pull out (p. 49).">
+  A trading centre at 30, a boda boda waiting at a side road. Say your commentary out loud as it plays. Tap the moment you would start to slow down.
+</HazardTap>
+
+<Choice id="so-i" skills="commentary" why="Be prepared to alter your speed even at the very last moment; cyclists, pedestrians and other vehicles can be unpredictable (handbook, p. 39).">
+  "I see a man sitting in the driver's seat of a parked car. His door might open. So I..."
+  <Option correct because="Room and a lower speed give you time if the door opens.">slow down and leave room for the door</Option>
+  <Option because="The horn tells him you are there; it does not stop the door. Room and speed do.">hoot and keep my speed</Option>
+  <Option because="Getting past fast means passing close at speed: the worst moment for the door to open.">speed up a little, to get past before he has time to open it</Option>
+</Choice>
+
+<PredictScene id="test-scene" scene="wn-school-run" skills="pedestrians hidden-hazards" why="Take special care with children, and watch for people stepping out from between parked vehicles (handbook, p. 14).">
+  You drive past a school at home time, at 30. Cars are parked along your side. What should you do?
+  <Option outcome="slow" correct because="You slowed, and stopped short of the boy who ran out between the parked cars.">Slow down and be ready to stop</Option>
+  <Option outcome="keep" because="A boy ran out between the parked cars. He stopped a step from your car.">Keep your speed: nobody is in the road</Option>
+</PredictScene>
+
+In the first scene, the child stepped out of the gap between the pickup and the matatu. Said out loud, that gap was an "it might" before she was there. I see, it might, so I: say it on every drive, and your eyes start doing it alone. Next: the chapter's road test.

@@ -1,0 +1,95 @@
+---
+objective: Know what coasting is, why it saves no fuel and costs you control, and how the brakes do the stopping instead.
+idea: Keep the engine joined to the wheels. Coasting saves no fuel and leaves the brakes to hold the car alone.
+minutes: 5
+sources:
+  - handbook: 10
+    pages: "44-45"
+  - handbook: 8
+    pages: "34"
+  - handbook: 8
+    pages: "37"
+confirm:
+  - "The handbook (p. 45) lists changing gear among the moments drivers coast; the lesson leaves gear changes out, as the clutch is pressed for a moment there by design."
+---
+
+<Choice id="hook" predict>
+  Coming down the hill into Limuru, you push the clutch down and roll all the way to the junction to save fuel. What happens?
+  <Option because="The engine kept idling the whole way, burning fuel to stay running. You saved nothing.">You use no fuel: the engine is not working</Option>
+  <Option because="With nothing holding the car back, it ran faster and faster down the hill, and only the brakes could slow it.">The car speeds up, and only the brakes can hold it</Option>
+  <Option because="On the hill it rolled faster than you planned. At the junction you needed power to get out of the way, and had none.">Nothing much: the car rolls gently anyway</Option>
+</Choice>
+
+<Teach id="in-gear" title="What coasting is">
+  **Coasting** is rolling with the clutch held down, or in neutral. Then nothing joins the engine to the wheels. Many drivers do it to save fuel, but it saves none: the engine still idles, and idling burns fuel. Pressing the clutch just as the car comes to rest is not coasting. That is part of stopping, so the engine does not stall.
+  <Key>Coasting saves no fuel.</Key>
+  <Key>Press the clutch only as the car comes to rest.</Key>
+</Teach>
+
+<TrueFalse id="fuel" hint="Is the engine still running while you roll?" skills="coasting" answer="false" because="With the engine idling it still burns fuel, so coasting saves none. And you give up the engine's help." why="Coasting gives no fuel saving: the engine still uses fuel to idle (handbook, p. 45).">
+  Rolling with the clutch down, or in neutral, saves fuel.
+</TrueFalse>
+
+<Sort id="coasting-or-not" skills="coasting" bins={["Coasting", "Not coasting"]} why="Freewheeling, or coasting, is moving without engine power, with the clutch down or in neutral (handbook, p. 45). Pushing the clutch down as the car comes to rest is part of stopping (p. 34), and a low gear downhill lets the engine brake (p. 37).">
+  Coasting or not? Sort each one.
+  <Item bin="Coasting" because="In neutral nothing joins the engine to the wheels.">Rolling down a hill in neutral</Item>
+  <Item bin="Coasting" because="Clutch down all the way round, the engine is not driving or holding the car.">Clutch held down all the way round a corner</Item>
+  <Item bin="Not coasting" because="Pressing the clutch just as the car stops keeps the engine from stalling. That is stopping.">Clutch down just as the car comes to rest</Item>
+  <Item bin="Not coasting" because="In gear, the engine is joined to the wheels and holds the car back.">In a low gear, foot off the accelerator, going downhill</Item>
+</Sort>
+
+<Teach id="no-control" title="Coasting costs you control">
+  <SignArt slug="steep-descent-ahead" size="stimulus" />
+  Downhill, with nothing holding the car back, it gathers speed and needs more road to stop. You cannot accelerate out of trouble, and the brakes do all the work, so they wear faster. In gear, with your foot off the accelerator, the engine holds the car back for you.
+  <Key>Coasting: less control, more brake wear.</Key>
+  <Key>Stay in gear; downhill, choose a low gear and brake early.</Key>
+</Teach>
+
+<StoppingDistanceLab id="faster" mode="explore" hazardAt={60}>
+  Coasting downhill, the car gathers speed with nothing holding it back. A matatu waits 60 m ahead. Brake from 50, then from 70, then from one more speed of your choice, and compare.
+</StoppingDistanceLab>
+
+<Choice id="creep" skills="coasting stopping-distance" why="As speed increases, so does the braking distance, and the thinking distance too (handbook, p. 44). Coasting gives you less control (p. 45).">
+  Coasting down a hill, your speed creeps up from 50 to 70 without you noticing. What happens to your stopping distance?
+  <Option correct because="Faster, you cover more road while you react and the brakes need more road too.">It gets longer: both parts grow</Option>
+  <Option because="The brakes are the same, but faster they need more road to stop you.">It stays the same: the brakes have not changed</Option>
+  <Option because="Faster never means a shorter stop.">It gets shorter, as the engine is not pulling the car</Option>
+</Choice>
+
+<Choice id="test-risks" skills="coasting" multiple why="Coasting reduces your control, stops you accelerating out of danger, puts more work and wear on the brakes, and saves no fuel (handbook, p. 45).">
+  Which of these are risks of coasting? Pick all that are.
+  <Option correct because="With the engine out, it is not holding the car back.">You have less control of the car</Option>
+  <Option correct because="With no gear in, the accelerator cannot pull you clear.">You cannot accelerate out of danger</Option>
+  <Option correct because="The engine is not helping to slow you, so the brakes do it all.">The brakes wear faster</Option>
+  <Option because="The steering lock comes with the key, not the clutch. You can still steer while coasting.">The steering wheel locks</Option>
+  <Option because="The gearbox does not jam in neutral. The risks are control and the brakes.">The gearbox can jam in neutral</Option>
+</Choice>
+
+<WorkedExample id="watch-hill" title="Down the hill into Limuru, in gear">
+  <Step>A long hill down to a junction. Before the steep part, I change down to a lower gear and lift off the accelerator. The engine now holds the car back.</Step>
+  <Step>The car still gathers a little speed, so I brake gently and early, well before the junction.</Step>
+  <Step>A boda boda pulls out near the bottom. In gear, I can brake or pull away: I am not just rolling.</Step>
+  <Step>Only as the car comes to rest at the junction do I press the clutch, so the engine does not stall.</Step>
+</WorkedExample>
+
+<Teach id="which-brakes" title="Which brakes do the work">
+  The footbrake works all four wheels. As you brake, the car's weight moves forward and presses the front tyres down, so the **front brakes** do most of the work. The **handbrake** works only the **two rear** wheels.
+  <Key>Braking: the front brakes do most of the work.</Key>
+  <Key>The handbrake: the two rear wheels only.</Key>
+</Teach>
+
+<Choice id="front-work" skills="brakes" why="When you brake, the weight of the car shifts forward, so the front brakes do more of the work (handbook, p. 45).">
+  When you brake, the weight of the car moves forward. Which brakes then matter most?
+  <Option correct because="The weight presses the front tyres down, so the front brakes do more of the stopping.">The front brakes</Option>
+  <Option because="The weight goes forward, off the back, so the rear brakes do less.">The rear brakes</Option>
+  <Option because="The weight shift makes the front ones matter more.">All four equally</Option>
+</Choice>
+
+<Choice id="handbrake-wheels" skills="brakes" why="The handbrake works the two rear brakes (handbook, p. 45).">
+  Which wheels does the handbrake work?
+  <Option correct because="The handbrake works the two rear brakes.">The two rear wheels</Option>
+  <Option because="The front wheels are worked by the footbrake.">The two front wheels</Option>
+  <Option because="The footbrake works all four. The handbrake works only the rear two.">All four wheels</Option>
+</Choice>
+
+Rolling down to Limuru with the clutch down saved no fuel: the engine idled all the way, and the car ran faster with only the brakes to hold it. Stay in gear, brake early, and press the clutch only as you stop. Next: the space around your car.

@@ -68,7 +68,7 @@ test("the theory page opens on one Start button beside its lessons", async ({
   await expect(
     page.getByRole("link", { name: "Start: Stop or give way?" }),
   ).toBeVisible();
-  await expect(page.getByText("0 of 7 lessons")).toBeVisible();
+  await expect(page.getByText("0 of 73 lessons")).toBeVisible();
 
   // Every chapter is open, its lessons as a path: the first one is next.
   const main = page.getByRole("main");

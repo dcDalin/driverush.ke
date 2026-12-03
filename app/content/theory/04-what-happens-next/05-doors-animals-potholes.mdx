@@ -1,0 +1,82 @@
+---
+objective: Read three everyday clues early (someone in a parked car, animals by the road, a puddle) and slow down, pass wide or stop.
+idea: "Someone in a parked car, animals by the road, a puddle in your lane: each is a clue. Slow down, pass wide, or wait."
+minutes: 5
+sources:
+  - handbook: 4
+    pages: "14"
+  - handbook: 14
+    pages: "53"
+  - law: Traffic Rules
+    part: "r. 73"
+confirm:
+  - "That hooting or flashing at animals can make them bolt into your path: common advice (it is in the UK Highway Code), not in the handbook or the Kenyan Rules. Not taught; kept out of the lesson."
+---
+
+<PredictScene id="hook" scene="wn-herd-on-road" predict>
+  A herder walks his cows along the verge on your side, towards you. You are doing 50. What happens next?
+  <Option because="One cow wandered out into your lane, towards the grass on the other side.">One of the cows wanders out into the road</Option>
+  <Option because="Most of them did. One cow wandered out into your lane, and the herder could not stop it.">They all keep to the verge until you have passed</Option>
+  <Option because="He kept walking them along the verge, and one cow wandered out into your lane.">The herder turns them round, away from the road</Option>
+</PredictScene>
+
+<Teach id="animals-by-the-road" title="Animals by the road">
+  Animals go where the grass is, not where the road is clear. A cow on the verge can walk into your lane at any moment, and a herder on foot cannot stop it in time. So slow down as soon as you see them, give them room, and wait if they cross.
+  <Key>Animals by the road: slow down, give them room, and wait if they cross.</Key>
+</Teach>
+
+<WorkedExample id="watch-herd" title="Cows on the verge" scene="wn-herd-on-road">
+  <Step at={0.6}>I see cows on the verge on my side, and a herder walking behind them.</Step>
+  <Step at={1.1}>One could wander into my lane, and the herder can't stop it in time. So I slow down now.</Step>
+  <Step at={2.6}>There: one cow walks out into the road.</Step>
+  <Step at={4.2}>I'm slow enough to stop well short of it. I wait for it to move, then pass slowly and wide.</Step>
+</WorkedExample>
+
+<HazardTap id="tap-cows" scene="cows-crossing" skills="other-road-users predict-hazards" hint="Animals don't wait for you. Ask when one of them could first be in your lane." why="Take special care with animals and other non-motorised road users (handbook, p. 14). Cows by the road can walk out at any moment.">
+  Another rural road at 50, cows grazing ahead. Tap the moment you would start to slow down.
+</HazardTap>
+
+<Choice id="which-side" skills="other-road-users" why="Animals which are being led may be passed or overtaken on whichever side is the safer (Traffic Rules, r. 73(3)).">
+  A herder is leading cattle along the road ahead of you, the same way you are going. On which side may you pass them?
+  <Option correct because="With animals being led, the law lets you pick the safer side.">Whichever side is safer</Option>
+  <Option because="That is the rule for passing vehicles. Animals being led may be passed on either side.">Only on the right, as when overtaking a car</Option>
+  <Option because="Squeezing between the herd and the verge is often the worst side. Pick the safer one.">Only on the left, between them and the verge</Option>
+</Choice>
+
+<Teach id="someone-in-a-parked-car" title="Someone in a parked car">
+  A person sitting in a parked car can open the door without looking, well into your lane. Anyone may be sitting in a parked car, engine on or off, so watch every one for a door or a person stepping out. Pass wide, or slow down if you cannot.
+  <Key>Someone in a parked car: pass wide, or slow down.</Key>
+</Teach>
+
+<HazardTap id="tap-door" scene="door-side" skills="other-road-users" why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14).">
+  A shopping street at 40, cars parked on your side. Tap the moment you would start to slow down.
+</HazardTap>
+
+<TrueFalse id="empty-cars" skills="other-road-users" answer="true" because="Anyone may be sitting in a parked car, engine off or on. Watch every one for a door or a person stepping out." why="When passing parked cars, watch out for opening doors and exiting passengers (handbook, p. 14).">
+  Passing a row of parked cars, you watch every one of them for a door, not only those with the engine running.
+</TrueFalse>
+
+<Teach id="puddles" title="A puddle hides what is under it">
+  A puddle may hide a deep pothole that bursts a tyre. Its water can splash people walking by, drown the engine and make your brakes work less well. So keep out of it: steer round it only when the other lane is clear. If it is not clear, slow right down.
+  <Key>A puddle: go round it if the other lane is clear; if not, slow right down.</Key>
+</Teach>
+
+<Choice id="puddle" skills="road-surface" multiple why="Stay out of puddles: one can hide a large pothole that can damage your suspension or flatten a tyre, splash people on foot, drown the engine, and make your brakes less effective (handbook, p. 53).">
+  After rain there is a wide puddle in your lane. Pick every reason to keep out of it.
+  <Option correct>It can hide a deep pothole</Option>
+  <Option correct>It can splash people walking by</Option>
+  <Option correct>It can drown the engine, or make the brakes work less well</Option>
+  <Option because="Water between the tyres and the road means less grip, not more.">Driving through water helps the tyres grip</Option>
+  <Option because="Speed is how a hidden pothole bursts a tyre, or the engine drowns. Keep out of it instead.">Going through it fast stops you getting stuck</Option>
+</Choice>
+
+<Sort id="what-to-do" skills="other-road-users road-surface" bins={["Slow down and watch", "Pass wide, when it is safe", "Stop and wait"]} why="Watch for animals and other non-motorised users, and for doors opening on parked cars (handbook, p. 14); stay out of puddles (p. 53).">
+  What does each one ask of you? Sort them.
+  <Item bin="Slow down and watch" because="Grazing goats are not in the road yet, but they can be in a second.">Goats grazing on the verge ahead</Item>
+  <Item bin="Pass wide, when it is safe" because="Someone is in the driver's seat: give the door room to open.">A parked car with a man in the driver's seat</Item>
+  <Item bin="Pass wide, when it is safe" because="Steer round it if the other lane is clear. If it is not, slow right down.">A big puddle in your lane, the other lane empty</Item>
+  <Item bin="Stop and wait" because="A cow standing in your lane is not going to move for you. Wait for it.">A cow standing still in your lane</Item>
+  <Item bin="Stop and wait" because="Animals crossing in front of you go at their own pace. Let them reach the other side.">A herd crossing the road in front of you</Item>
+</Sort>
+
+In the first scene, the cow was on the verge for a few seconds before it walked into the road: time enough for a driver who slowed at the clue. A person in a parked car, animals by the road, a puddle: each is a clue. Next: saying what you see, out loud.

@@ -23,6 +23,7 @@ import { toast } from "sonner";
 
 import { Icon } from "~/components/brand/icon";
 import { ArrowLeftIcon, GoogleIcon } from "~/components/brand/icons";
+import { Logo } from "~/components/brand/logo";
 import { Button } from "~/components/ui/button";
 import { InputField, OtpField } from "~/components/ui/forms/client";
 import { FieldError } from "~/components/ui/forms/common";
@@ -64,16 +65,38 @@ import {
 
 type Step = "sign-in" | "sign-up" | "confirm" | "forgot" | "reset";
 
+// Serif titles, the phrase that matters in italic (owner, 2026-12-03:
+// calm, like Brilliant's sign-in).
 const TITLES = {
-  account: "Sign in",
-  "save-progress": "Save your progress",
+  account: <>Sign in</>,
+  "save-progress": (
+    <>
+      Save your <em>progress</em>
+    </>
+  ),
 } as const;
 
-const STEP_TITLES: Partial<Record<Step, string>> = {
-  "sign-up": "Create your account",
-  confirm: "Confirm your email",
-  forgot: "Set a new password",
-  reset: "Set a new password",
+const STEP_TITLES: Partial<Record<Step, React.ReactNode>> = {
+  "sign-up": (
+    <>
+      Create your <em>account</em>
+    </>
+  ),
+  confirm: (
+    <>
+      Confirm your <em>email</em>
+    </>
+  ),
+  forgot: (
+    <>
+      Set a new <em>password</em>
+    </>
+  ),
+  reset: (
+    <>
+      Set a new <em>password</em>
+    </>
+  ),
 };
 
 const PASSWORD_RULE = "At least 8 characters, with letters and numbers.";
@@ -113,63 +136,72 @@ export default function SignInSheet() {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent side="right" className="w-full max-w-md p-0">
-        <SheetHeader>
-          <SheetTitle>{STEP_TITLES[step] ?? TITLES[reason]}</SheetTitle>
-        </SheetHeader>
-        <SheetBody className="flex flex-col gap-5">
-          <SheetDescription className="text-[14px] text-ink-2">
-            {description[step]}
-          </SheetDescription>
-          {step === "sign-in" && (
-            <SignInStep
-              withGoogle={withGoogle}
-              defaultEmail={email}
-              onDone={() => done()}
-              onUnconfirmed={(address) => {
-                setEmail(address);
-                setStep("confirm");
-              }}
-              onSignUp={() => setStep("sign-up")}
-              onForgot={() => setStep("forgot")}
-            />
-          )}
-          {step === "sign-up" && (
-            <SignUpStep
-              defaultEmail={email}
-              onSent={(address) => {
-                setEmail(address);
-                setStep("confirm");
-              }}
-              onBack={() => setStep("sign-in")}
-            />
-          )}
-          {step === "confirm" && (
-            <ConfirmStep
-              email={email}
-              onDone={() => done()}
-              onBack={() => setStep("sign-up")}
-            />
-          )}
-          {step === "forgot" && (
-            <ForgotStep
-              defaultEmail={email}
-              onSent={(address) => {
-                setEmail(address);
-                setStep("reset");
-              }}
-              onBack={() => setStep("sign-in")}
-            />
-          )}
-          {step === "reset" && (
-            <ResetStep
-              email={email}
-              onDone={() =>
-                done("Your new password is set. You are signed in.")
-              }
-              onBack={() => setStep("forgot")}
-            />
-          )}
+      <SheetContent
+        side="right"
+        className="w-full max-w-md border-0 p-0 sm:rounded-l-3xl sm:border-l"
+      >
+        <SheetBody className="flex flex-col px-6 py-12 sm:px-10">
+          {/* `my-auto`: centred when it fits, scrolls from the top when not. */}
+          <div className="mx-auto my-auto flex w-full max-w-sm flex-col gap-5">
+            <SheetHeader className="flex-col items-center gap-4 border-0 p-0 text-center">
+              <Logo height={26} tight themed />
+              <SheetTitle className="font-headline text-[40px] leading-[1.05] font-normal tracking-tight text-balance [&_em]:text-rush [&_em]:italic">
+                {STEP_TITLES[step] ?? TITLES[reason]}
+              </SheetTitle>
+              <SheetDescription className="m-0 max-w-[30ch] text-[15.5px] leading-relaxed text-pretty text-ink-3">
+                {description[step]}
+              </SheetDescription>
+            </SheetHeader>
+            {step === "sign-in" && (
+              <SignInStep
+                withGoogle={withGoogle}
+                defaultEmail={email}
+                onDone={() => done()}
+                onUnconfirmed={(address) => {
+                  setEmail(address);
+                  setStep("confirm");
+                }}
+                onSignUp={() => setStep("sign-up")}
+                onForgot={() => setStep("forgot")}
+              />
+            )}
+            {step === "sign-up" && (
+              <SignUpStep
+                defaultEmail={email}
+                onSent={(address) => {
+                  setEmail(address);
+                  setStep("confirm");
+                }}
+                onBack={() => setStep("sign-in")}
+              />
+            )}
+            {step === "confirm" && (
+              <ConfirmStep
+                email={email}
+                onDone={() => done()}
+                onBack={() => setStep("sign-up")}
+              />
+            )}
+            {step === "forgot" && (
+              <ForgotStep
+                defaultEmail={email}
+                onSent={(address) => {
+                  setEmail(address);
+                  setStep("reset");
+                }}
+                onBack={() => setStep("sign-in")}
+              />
+            )}
+            {step === "reset" && (
+              <ResetStep
+                email={email}
+                onDone={() =>
+                  done("Your new password is set. You are signed in.")
+                }
+                onBack={() => setStep("forgot")}
+              />
+            )}
+          </div>
         </SheetBody>
       </SheetContent>
     </Sheet>
@@ -188,7 +220,7 @@ function BackButton({
       type="button"
       variant="ghost"
       size="sm"
-      className="self-start"
+      className="self-center rounded-full"
       onClick={onClick}
     >
       <Icon icon={ArrowLeftIcon} size={14} />
@@ -242,6 +274,7 @@ function SignInStep({
           <Button
             type="button"
             variant="rush"
+            size="xl"
             isLoading={googleBusy}
             disabled={busy}
             onClick={async () => {
@@ -255,10 +288,10 @@ function SignInStep({
               }
             }}
           >
-            {!googleBusy && <Icon icon={GoogleIcon} size={16} />}
+            {!googleBusy && <Icon icon={GoogleIcon} size={18} />}
             Continue with Google
           </Button>
-          <div className="flex items-center gap-3 text-[12.5px] text-ink-3">
+          <div className="flex items-center gap-3 py-1 text-[13px] text-ink-3">
             <Separator className="flex-1" />
             or use your email
             <Separator className="flex-1" />
@@ -289,6 +322,8 @@ function SignInStep({
           <Button
             type="submit"
             variant={withGoogle ? "paper" : "rush"}
+            size="xl"
+            className="mt-2"
             isLoading={busy}
             disabled={googleBusy}
           >
@@ -297,7 +332,7 @@ function SignInStep({
         </form>
       </FormProvider>
       {failure && <FieldError>{failure}</FieldError>}
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
+      <div className="flex flex-wrap justify-center gap-x-6 gap-y-1">
         <Button
           type="button"
           variant="quiet-rush"
@@ -368,7 +403,13 @@ function SignUpStep({
           disabled={busy}
           inputProps={{ type: "password", autoComplete: "new-password" }}
         />
-        <Button type="submit" variant="rush" isLoading={busy}>
+        <Button
+          type="submit"
+          variant="rush"
+          size="xl"
+          className="mt-2"
+          isLoading={busy}
+        >
           Create account
         </Button>
         {failure && <FieldError>{failure}</FieldError>}
@@ -413,16 +454,23 @@ function ConfirmStep({
           disabled={busy}
           autoFocus
         />
-        <Button type="submit" variant="rush" isLoading={busy}>
+        <Button
+          type="submit"
+          variant="rush"
+          size="xl"
+          className="mt-2"
+          isLoading={busy}
+        >
           Confirm and sign in
         </Button>
         {failure && <FieldError>{failure}</FieldError>}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <BackButton onClick={onBack}>Use a different email</BackButton>
           <Button
             type="button"
             variant="ghost"
             size="sm"
+            className="rounded-full"
             isLoading={resending}
             disabled={busy}
             onClick={async () => {
@@ -481,7 +529,13 @@ function ForgotStep({
             autoFocus: true,
           }}
         />
-        <Button type="submit" variant="rush" isLoading={busy}>
+        <Button
+          type="submit"
+          variant="rush"
+          size="xl"
+          className="mt-2"
+          isLoading={busy}
+        >
           Email me a code
         </Button>
         {failure && <FieldError>{failure}</FieldError>}
@@ -541,7 +595,13 @@ function ResetStep({
           disabled={busy}
           inputProps={{ type: "password", autoComplete: "new-password" }}
         />
-        <Button type="submit" variant="rush" isLoading={busy}>
+        <Button
+          type="submit"
+          variant="rush"
+          size="xl"
+          className="mt-2"
+          isLoading={busy}
+        >
           Set password and sign in
         </Button>
         {failure && <FieldError>{failure}</FieldError>}

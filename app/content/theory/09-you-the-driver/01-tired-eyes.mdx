@@ -1,0 +1,88 @@
+---
+objective: Know what makes a driver tired, what prevents it, what to do when it hits, and the danger of carbon monoxide.
+idea: Tiredness makes you react late and can shut your eyes without asking. Only sleep and rest cure it.
+minutes: 5
+sources:
+  - handbook: 4
+    pages: "14-16"
+  - handbook: 10
+    pages: "43-44"
+confirm:
+  - "The drift-off scene (60 km/h, eyes closed for about two seconds, a lorry passing about 30 cm away) is an illustration from the physics, not a handbook figure."
+---
+
+<PredictScene id="hook" scene="you-drift-off" predict>
+  You are driving home after a night shift, 40 km to go, windows up, radio low. Your eyes close for a moment. What happens next?
+  <Option because="Nobody was steering. The car drifted over the centre line as a lorry came the other way, and missed it by about 30 cm.">The car drifts across the centre line</Option>
+  <Option because="A car left alone wanders off its line. It drifted into the lorry's lane, and missed it by about 30 cm.">The car keeps to its lane on its own</Option>
+  <Option because="Asleep, your foot stays where it was. The car kept its speed all the way into the lorry's lane.">Your foot lifts and the car slows down safely</Option>
+</PredictScene>
+
+<Teach id="tired-brain" title="A tired brain is a late brain">
+  Tiredness slows you down. You see the danger, decide and press the brake later, so the car covers more road before the brakes even start. The brakes work as well as ever. Only the **thinking** part of your stop grows.
+  <Key>Tired: the thinking distance grows.</Key>
+</Teach>
+
+<StoppingDistanceLab id="tired-lab" mode="driver" hazardAt={30}>
+  A tired driver sees the matatu late. Brake at the same speed as an alert driver, then tired, then one more.
+</StoppingDistanceLab>
+
+<Choice id="mix-thinking" hint="The brakes do not get tired. Ask what does." skills="thinking-distance fatigue" why="Thinking distance increases with speed, fatigue and distraction (handbook, p. 44).">
+  Tired, you react later. Which part of your stopping distance does that make longer?
+  <Option correct because="Tired, you take longer to react, so you cover more road before you even touch the brake.">The thinking distance</Option>
+  <Option because="The brakes work just as well. It is you that is slower to press them.">The braking distance</Option>
+  <Option because="Tiredness changes how fast you react, and that changes the thinking distance.">Neither: only speed changes stopping distance</Option>
+</Choice>
+
+<Teach id="eyes-close" title="Tired eyes close without asking">
+  Tiredness can also shut your eyes for a second or two, without asking. At 60 km/h, two seconds asleep is 33 m with nobody steering. An open window, loud music or coffee hide tiredness for a few minutes, then it comes back. **Only sleep and rest take it away.**
+  <Key>Yawning, heavy eyes, drifting towards the centre line: stop somewhere safe and rest.</Key>
+</Teach>
+
+<Choice id="yawning" skills="fatigue" why="If you feel tired, stop at a safe place and rest (handbook, p. 15).">
+  Twenty minutes from home you start to yawn and your eyes feel heavy. What do you do?
+  <Option correct because="Only rest cures tiredness. A safe place keeps you out of everyone's way while you get it.">Stop at a safe place and rest</Option>
+  <Option because="Air and noise wake you for a minute, then the tiredness is back. Only rest cures it.">Open the window and turn up the radio</Option>
+  <Option because="Tired, you react late, and faster you cover more road while you react. Speed makes it worse.">Drive a little faster to get home sooner</Option>
+</Choice>
+
+<Teach id="what-tires-you" title="What makes a driver tired">
+  Too little sleep makes you tired. So do long hours at the same task, an illness such as a sleep disorder, and driving at the hours when you usually sleep. To prevent it, sleep well before a long drive, set off at your usual waking hours, eat balanced meals at regular times, and plan regular stops.
+  <Key>Sleep well, set off at your usual waking hours, and plan your stops.</Key>
+</Teach>
+
+<Sort id="causes-cures" skills="fatigue" bins={["Causes tiredness", "Helps prevent it"]} why="Not enough sleep, long hours at the same task, sleep disorders and illness, and driving when you usually sleep all cause fatigue. Quality sleep, regular breaks, balanced meals and keeping fit help prevent it (handbook, p. 15).">
+  Does it cause tiredness at the wheel, or help prevent it? Sort each one.
+  <Item bin="Causes tiredness" because="Too little sleep leaves you tired before you even start.">Five hours of sleep before a long drive</Item>
+  <Item bin="Causes tiredness" because="Doing the same task for a long time wears you out, even sitting down.">Six hours at the wheel with no stop</Item>
+  <Item bin="Causes tiredness" because="Driving when you would usually be asleep, at night or early morning, brings on tiredness.">Setting off at 3 am</Item>
+  <Item bin="Causes tiredness" because="Sleep disorders and other illnesses are causes of fatigue.">A sleep disorder you have not had treated</Item>
+  <Item bin="Helps prevent it" because="Regular breaks on a long journey keep you fresh.">Regular stops on the long drive to Mombasa</Item>
+  <Item bin="Helps prevent it" because="Balanced meals at regular times help keep tiredness away.">Balanced meals at regular times</Item>
+  <Item bin="Helps prevent it" because="Quality sleep before you drive is the first defence.">A full night's sleep before you go</Item>
+</Sort>
+
+<TrueFalse id="night-roads" skills="fatigue" answer="false" because="Night is when you would usually be asleep, and that is one of the causes of tiredness. Empty roads do not keep your eyes open." why="Driving at the time of day when you are usually sleeping, such as at night or early morning, can cause fatigue (handbook, p. 15).">
+  A tired driver is safer driving at night, when the roads are empty.
+</TrueFalse>
+
+<WorkedExample id="watch-long-drive" title="A long drive to Eldoret, done right">
+  <Step>The trip is five hours. I sleep a full night before it, and I set off after breakfast, not at 3 am when my body expects to be asleep.</Step>
+  <Step>I plan my stops before I go: tea in Nakuru, lunch further on. Hours at the same task wear me out, even sitting down.</Step>
+  <Step>Past Nakuru I start to yawn, and I notice I have drifted towards the centre line. The radio will not fix that, so I pull in at the next safe place.</Step>
+  <Step>I rest until I feel fresh, then drive on. Arriving an hour later beats not arriving.</Step>
+</WorkedExample>
+
+<Teach id="fumes" title="Drowsy for no reason? Think of fumes">
+  Exhaust fumes carry carbon monoxide, a gas with no smell that can kill. A leaking exhaust can let it into the car. So if you feel drowsy after a good sleep, think of the exhaust.
+  <Key>Drowsy after a good sleep, with a noisy exhaust? It may be fumes. Stop and get out into fresh air.</Key>
+</Teach>
+
+<Choice id="drowsy-exhaust" skills="carbon-monoxide" why="Carbon monoxide is an odourless gas in the exhaust fumes, and it can kill. If you feel drowsy while driving, stop and get out for fresh air, and have the exhaust checked for leaks (handbook, p. 16).">
+  On a long trip with the windows shut, you start to feel drowsy, although you slept well. The exhaust has been noisy all week. What could it be?
+  <Option correct because="A leaking exhaust can let carbon monoxide into the car. Stop and get out into fresh air.">Fumes from a leaking exhaust</Option>
+  <Option because="A noisy exhaust and drowsiness together are a warning sign, not the heat. Stop and get out into fresh air.">Just the heat: open the vents and carry on</Option>
+  <Option because="You slept well. Drowsiness with a leaking exhaust points to the fumes, not to sleep.">Last week's late nights catching up with you</Option>
+</Choice>
+
+Tired eyes close without asking, and only rest opens them again. The night-shift driver drifted over the line because two seconds asleep at 60 km/h is 33 m with nobody steering. Sleep before, stop on the way, and pull in somewhere safe when the yawning starts. Next: the phone that buzzes in your lap.

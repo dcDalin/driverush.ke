@@ -46,7 +46,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-line bg-popover p-1 text-popover-foreground shadow-md",
+          "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-soft border border-line bg-popover p-1 text-popover-foreground shadow-md",
           "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className,
         )}
@@ -79,7 +79,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "relative flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-[14px] font-semibold outline-hidden select-none",
+        "relative flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] font-semibold outline-hidden select-none",
         "focus:bg-paper-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8",
         "data-[variant=destructive]:text-rush data-[variant=destructive]:focus:bg-rush/10",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -189,7 +189,7 @@ function DropdownMenuSubContent({
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
       className={cn(
-        "z-50 min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-md border border-line bg-popover p-1 text-popover-foreground shadow-lg",
+        "z-50 min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-soft border border-line bg-popover p-1 text-popover-foreground shadow-lg",
         "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
         className,
       )}

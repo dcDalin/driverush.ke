@@ -31,6 +31,7 @@ import {
   type Camera,
   camera,
   frameOf,
+  FRAMES,
   round,
   slabSides,
 } from "~/lib/lesson/iso";
@@ -271,6 +272,14 @@ export function useStageSettled() {
 const GIVE_UP_MS = 6000;
 
 /**
+ * A stalled picture: this many frames in a row, each more than `STALL_MS`
+ * after the one before (under 2.5 frames a second), with the page on
+ * screen. One long frame (a model being built) is not a stall.
+ */
+const STALL_MS = 400;
+const STALLS = 3;
+
+/**
  * Anything wrong in 3D (a model that would not load with no connection, a
  * lost graphics context) leaves the drawing as it is: the lesson goes on.
  */
@@ -386,6 +395,31 @@ function Stage3DGate({
     const timer = window.setTimeout(() => setFailed(true), GIVE_UP_MS);
     return () => window.clearTimeout(timer);
   }, [near, live, failed]);
+  // A phone that cannot keep up (frames far apart, again and again, while
+  // the page is on screen) goes back to the drawing, here and for the rest
+  // of the visit: a picture that stalls the lesson is worse than none.
+  React.useEffect(() => {
+    if (!live) return;
+    let last = performance.now();
+    let slow = 0;
+    let frame = 0;
+    const tick = (now: number) => {
+      const gap = now - last;
+      last = now;
+      if (document.visibilityState === "visible") {
+        slow = gap > STALL_MS ? slow + 1 : 0;
+        if (slow >= STALLS) {
+          device3d = false;
+          setFailed(true);
+          onLive(false);
+          return;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [live, onLive]);
   React.useEffect(() => {
     onSettled(noWebgl || failed || live);
   }, [noWebgl, failed, live, onSettled]);
@@ -693,6 +727,50 @@ export function Thing({
     <Stand x={x} y={y} three={{ kind: "model", name, heading, size }}>
       <Picture name={name} frame={frameOf(heading, cam.yaw)} size={size} />
     </Stand>
+  );
+}
+
+/**
+ * Someone walking: one picture for each way they turn on their track, all
+ * but one hidden (`useTracks` steps them as they turn, as it does a car's).
+ */
+export function Walker({
+  name,
+  heading,
+  turns,
+  size,
+}: {
+  name: IsoName;
+  heading: number;
+  turns: readonly number[];
+  size?: number;
+}) {
+  const cam = useCamera();
+  const first = frameOf(heading, cam.yaw);
+  const frames = [first];
+  for (const turn of turns) {
+    const f = frameOf(turn, cam.yaw);
+    if (!frames.includes(f)) frames.push(f);
+  }
+  if (frames.length === 1) {
+    return <Thing name={name} heading={heading} size={size} />;
+  }
+  return (
+    <>
+      {frames.map((frame) => (
+        <g
+          key={frame}
+          data-frame={frame}
+          style={{ opacity: frame === first ? 1 : 0 }}
+        >
+          <Thing
+            name={name}
+            heading={(frame * 360) / FRAMES - cam.yaw}
+            size={size}
+          />
+        </g>
+      ))}
+    </>
   );
 }
 

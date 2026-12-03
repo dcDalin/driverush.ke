@@ -8,14 +8,14 @@ import { Spinner } from "./spinner";
 
 const buttonVariants = cva(
   [
-    // Base: a flat block of colour with a soft corner. No ink outline and no
-    // offset shadow. The fill says what kind of button it is, and it darkens
-    // under the pointer and dips a pixel when pressed.
+    // Base: a block of colour with a soft corner, raised on a lip of its own
+    // darker shade (`raised` and `lip-*` in app.css; owner, 2026-12-02,
+    // replacing the flat buttons of 2026-11-11). It sinks onto the lip when
+    // pressed. Text-style buttons (ghost, link, quiet) stay flat.
     "group/button inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap select-none",
     "rounded-soft border border-transparent font-sans font-semibold tracking-normal",
     "transition-[background-color,border-color,color,transform] duration-150 ease-snap outline-none",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush focus-visible:outline-solid",
-    "active:translate-y-px",
     "disabled:pointer-events-none disabled:cursor-default disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
   ].join(" "),
@@ -23,16 +23,18 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // Primary action: red, white type
-        rush: "bg-rush text-primary-foreground shadow-xs hover:bg-rush-deep dark:hover:brightness-110",
+        rush: "raised bg-rush text-primary-foreground lip-rush hover:brightness-105 dark:hover:brightness-110",
         // Confirming neutral action: ink block, paper type
-        ink: "bg-ink text-paper shadow-xs hover:opacity-90",
+        ink: "raised bg-ink text-paper lip-ink hover:opacity-90",
         // Cautionary, save-for-later
-        amber: "bg-amber text-amber-foreground hover:brightness-95",
+        amber:
+          "raised bg-amber text-amber-foreground lip-amber hover:brightness-95",
         // Pass / sawa / success
-        green: "bg-kenya-green text-kenya-green-foreground hover:brightness-95",
+        green:
+          "raised bg-kenya-green text-kenya-green-foreground lip-green hover:brightness-95",
         // Quiet default: a thin outline on the page's own surface
         paper:
-          "border-line bg-surface text-ink shadow-xs hover:border-ink/25 hover:bg-paper-2",
+          "raised border-line bg-surface text-ink lip-paper hover:bg-paper-2",
         // No fill, no outline: for in-text cancel / skip
         ghost: "bg-transparent text-ink hover:bg-paper-2 active:translate-y-0",
         // Inline link styling
@@ -46,20 +48,22 @@ const buttonVariants = cva(
         // The game's own buttons, on its dark ground in both themes.
         // Gold: the one thing to do next.
         "game-gold":
-          "border-2 border-game-gold bg-game-gold text-game-gold-foreground hover:border-game-gold-hover hover:bg-game-gold-hover focus-visible:outline-white",
+          "raised border-2 border-game-gold bg-game-gold text-game-gold-foreground lip-gold hover:border-game-gold-hover hover:bg-game-gold-hover focus-visible:outline-white",
         // Over the table: a dark chip that reads on any part of the board
-        game: "border-2 border-white/15 bg-game/85 text-white hover:bg-white/15 focus-visible:outline-white",
+        game: "raised border-2 border-white/15 bg-game/85 text-white lip-game hover:bg-white/15 focus-visible:outline-white",
         // In a game panel: an outline on the panel's own dark ground
         "game-outline":
-          "border-2 border-white/20 bg-white/5 text-white hover:bg-white/15 focus-visible:outline-white",
+          "raised border-2 border-white/20 bg-white/5 text-white lip-game hover:bg-white/15 focus-visible:outline-white",
         // In a game panel: a quiet underlined choice
         "game-link":
           "bg-transparent px-0 text-white/75 underline underline-offset-4 hover:text-white focus-visible:text-white focus-visible:outline-white active:translate-y-0",
       },
       size: {
-        sm: "h-9 px-3.5 text-[13px]",
+        sm: "h-9 px-3.5 text-[13px] lip-sm",
         default: "h-11 px-5 text-[14.5px]",
-        lg: "h-13 px-7 text-[16px]",
+        lg: "h-13 px-7 text-[16px] lip-lg",
+        // The one big action at the foot of a lesson step: a full-width pill
+        xl: "h-14 w-full rounded-full px-8 text-[17px] font-bold lip-lg",
         // Circular icon button
         stamp: "size-14 rounded-full p-0 text-lg [&_svg]:size-5",
         "stamp-sm": "size-10 rounded-full p-0 text-base [&_svg]:size-4",

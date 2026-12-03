@@ -1,0 +1,144 @@
+---
+objective: "The chapter's road test: sign shapes, orders, warnings, information, who wins, and the signals people give."
+minutes: 6
+sources:
+  - handbook: 2
+    pages: "8"
+  - handbook: 8
+    pages: "37"
+  - handbook: 9
+    pages: "39-42"
+  - handbook: 21
+    pages: "72-79"
+  - law: Traffic Signs Rules
+    part: "Sch. Class A and Class B"
+  - law: Traffic Signs Rules
+    part: "r. 11(c)"
+  - law: Traffic Signs Rules
+    part: "r. 23"
+---
+
+<Choice id="rt-order-shape" skills="sign-shapes" columns why="Triangle: warning. Circle: giving an order (handbook, p. 8).">
+  You can only see the outline of three signs. Which one gives you an order?
+  <Option correct because="A circle gives an order: here, no U-turn."><SignArt slug="no-u-turn" label="No U-turn" /></Option>
+  <Option because="A triangle, point up, is a warning: road works ahead."><SignArt slug="road-works-ahead" label="Road works ahead" /></Option>
+  <Option because="A triangle, point up, is a warning: a roundabout ahead."><SignArt slug="roundabout-ahead" label="Roundabout ahead" /></Option>
+</Choice>
+
+<TrueFalse id="rt-rectangle" skills="sign-shapes information-signs" answer="true" because="Most rectangles inform or guide: directions, services, what is ahead." why="Rectangle: informing (handbook, p. 8).">
+  Most rectangular road signs inform or guide you.
+</TrueFalse>
+
+<Choice id="rt-turn-right" skills="mandatory-vs-prohibitory regulatory-signs" why="A blue circle with an arrow bending right requires all vehicles to turn right at the next junction (Traffic Signs Rules, Sch., M3).">
+  <SignArt slug="vehicles-turn-right-junction" label="Blue circle, arrow bending right" size="stimulus" />
+  You meet this sign before a junction in Kisumu. What must you do?
+  <Option correct>Turn right at the junction</Option>
+  <Option because="A blue circle is an order to do something, here to turn right. It does not forbid it.">You must not turn right there</Option>
+  <Option because="Blue circles are orders, not advice. You must turn right.">Go straight or right, as you choose</Option>
+</Choice>
+
+<Choice id="rt-no-overtaking" skills="regulatory-signs mandatory-vs-prohibitory" why="This sign prohibits the overtaking of any four-wheeled motor vehicle by another four-wheeled motor vehicle (Traffic Signs Rules, Sch., P23).">
+  <SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="stimulus" />
+  On the road to Mombasa you pass this sign. What does it forbid?
+  <Option correct>Overtaking other four-wheeled vehicles</Option>
+  <Option because="Two cars side by side in a red ring is no overtaking. Driving two abreast is not what it shows.">Driving side by side with another car</Option>
+  <Option because="A red ring forbids. It is not a warning of two-way traffic, which is a triangle.">Nothing: it warns of two-way traffic</Option>
+</Choice>
+
+<Sort id="rt-must-sort" skills="mandatory-vs-prohibitory" bins={["Must", "Must not"]} why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
+  Must, or must not? Sort each sign.
+  <Item bin="Must" because="Blue with a number: keep to at least that speed."><SignArt slug="compulsory-minimum-speed" label="Blue circle with 30" size="sm" /></Item>
+  <Item bin="Must not" because="Red ring, right turn crossed out: no right turn."><SignArt slug="no-right-turn" label="No right turn" size="sm" /></Item>
+  <Item bin="Must" because="Blue, arrow down to the left: pass on the left of it."><SignArt slug="pass-to-the-left" label="Pass to the left" size="sm" /></Item>
+  <Item bin="Must not" because="A red ring with a cross on blue: no parking or waiting."><SignArt slug="parking-or-waiting-prohibited" label="No parking or waiting" size="sm" /></Item>
+</Sort>
+
+<Choice id="rt-barrier" skills="warning-signs" why="If a road barrier is in position, every vehicle must stop before it and not go on until it has been raised (Traffic Signs Rules, Sch., W34 and W35).">
+  <SignArt slug="rail-crossing-with-barrier" label="A railway crossing with a barrier" size="stimulus" />
+  You pass this sign, then reach the crossing. The barrier is down, but you can't see a train. What do you do?
+  <Option correct>Stop before the barrier and wait until it is raised</Option>
+  <Option because="The barrier is down for a reason. You wait until it has been raised.">Go round the barrier with care, since no train is in sight</Option>
+  <Option because="If a barrier is in position you may not go on until it has been raised for you. A train may be closer than it looks.">Lift the barrier yourself, if no gatekeeper is there</Option>
+</Choice>
+
+<Choice id="rt-road-works" skills="warning-signs act-early" why="A warning sign tells you of a danger ahead (handbook, p. 8): adjust your speed for it (handbook, p. 37).">
+  On the Thika Road you pass a red-rimmed triangle with a man digging in it. What do you do?
+  <Option correct>Slow down and look out for workers ahead</Option>
+  <Option because="The sign is warning you now. By the time you see the workers you have less time.">Keep your speed until you see the works</Option>
+  <Option because="Road works signs warn; they do not close the road. Slow down and go through with care.">Turn back: the road ahead is closed</Option>
+</Choice>
+
+<PredictScene id="rt-zebra-sign" scene="signs-zebra-ahead" skills="act-early warning-signs" why="This sign warns of a crossing for pedestrians ahead (Traffic Signs Rules, Sch., W17). Adjust your speed when you see a warning sign (handbook, p. 37), and at a crossing slow down and stop so people can cross (handbook, p. 10).">
+  <SignArt slug="pedestrian-crossing" label="Pedestrian crossing ahead" size="stimulus" />
+  You have just passed this sign at 50 km/h. A woman waits at the far end of the zebra ahead. What do you do?
+  <Option outcome="keep" because="She stepped out as you came, and stopped a step out, only just. The sign was your warning to ease off.">Keep 50: she will wait for you to pass</Option>
+  <Option outcome="slow" correct because="You eased off at the sign. When she stepped onto the zebra, you stopped before it with room to spare.">Ease off now, ready to stop before the stripes</Option>
+</PredictScene>
+
+<HazardTap id="rt-tap-school" scene="signs-school-ahead" skills="act-early" why="This sign warns of a section of road used by children (Traffic Signs Rules, Sch., W18). A warning sign tells you of a danger before you see it: slow down and look out for it (handbook, pp. 8, 37). A child turning to run across is the moment to brake.">
+  <SignArt slug="children-crossing-ahead" label="Children crossing ahead" size="stimulus" />
+  Past this sign, children walk home along the pavement across the road. Tap the moment one of them becomes a danger to you.
+</HazardTap>
+
+<Choice id="rt-plate-distance" skills="information-signs regulatory-signs" why="A plate under a sign may show the distance over which the order applies (handbook, p. 74; Traffic Signs Rules, r. 5(2)).">
+  Under a NO OVERTAKING sign is a plate: 0-12km. What does it mean?
+  <Option correct>No overtaking for the next 12 km</Option>
+  <Option because="The plate says how far the order runs, starting here.">You may overtake again after 12 minutes</Option>
+  <Option because="The order starts at the sign. The plate says how far it runs.">No overtaking from 12 km on</Option>
+</Choice>
+
+<Choice id="rt-officer-green" skills="signal-precedence police-signals" why="A green light lets you cross only subject to the directions of a police officer in uniform (Traffic Signs Rules, r. 11(c)).">
+  An officer in uniform is directing a busy junction in Mombasa. Your light shows green, but he faces you with his palm raised. What do you do?
+  <Option correct>Stop</Option>
+  <Option because="The officer comes before the light. His palm means stop.">Go: the light is green</Option>
+  <Option because="His signal means stop, not slow down.">Slow down and go on if it looks clear</Option>
+</Choice>
+
+<TrueFalse id="rt-line-officer" skills="signal-precedence" answer="true" because="A road marking does not bind you while you do what an officer in uniform directs." why="A road marking does not apply to anything done with the permission of, or to comply with a direction of, a police officer in uniform (Traffic Signs Rules, r. 23(1)(d)).">
+  An officer in uniform may direct you across a continuous white line, and you may follow his direction.
+</TrueFalse>
+
+<Choice id="rt-officer-stop" skills="signal-precedence police-signals" why="A driver must stop on being required to by a police officer in uniform, and obey any direction an officer gives by word or signal (Traffic Act, s. 52(1)(a) and (c)).">
+  When a police officer in uniform signals you to stop, and no light or sign is there, you should:
+  <Option correct>Stop where he shows you</Option>
+  <Option because="His signal is a direction you must obey, the first time.">Slow down, and go on if he does not signal again</Option>
+  <Option because="The law asks you to stop when an officer in uniform requires it, not only when you broke a rule.">Stop only if you have broken a rule</Option>
+  <Option because="An officer in uniform comes before the lights and signs. His signal stops you on its own.">Go on: only a light or a sign can stop you</Option>
+</Choice>
+
+<Choice id="rt-arm-straight" skills="hand-signals" why="A driver's right arm held straight out of the window means: I intend to turn or move out to my right (handbook, p. 39).">
+  The driver of the car in front holds his right arm straight out of the window, level and still. What is he telling you?
+  <Option correct>He is moving out to his right</Option>
+  <Option because="Slowing down is the arm moving up and down.">He is slowing down to stop</Option>
+  <Option because="Left is shown with the arm turning in a circle.">He is turning left at the junction</Option>
+  <Option because="That is not one of the signals. He is showing you he is moving to his right.">He wants you to overtake him</Option>
+</Choice>
+
+<Choice id="rt-cyclist" skills="hand-signals" why="A cyclist's right arm held straight out means: I intend to turn right (handbook, p. 41).">
+  A cyclist ahead of you holds his right arm straight out. This means:
+  <Option correct>He intends to turn right</Option>
+  <Option because="An arm held straight out and still shows the way he is going, not that he is slowing.">He is slowing down</Option>
+  <Option because="No hand signal invites you past. He is telling you where he is going.">He wants you to overtake on his right</Option>
+  <Option because="A cyclist points the way he is going. Left would be the left arm.">He intends to turn left</Option>
+</Choice>
+
+<Choice id="rt-brake-lights" skills="vehicle-lights" why="Red lights coming on at the back of a vehicle mean the driver is applying the brakes (handbook, p. 40).">
+  You are following a matatu. The red lights at its back suddenly glow brighter. What is the driver doing?
+  <Option correct>Braking</Option>
+  <Option because="Reversing shows white lights at the back.">Getting ready to reverse</Option>
+  <Option because="A turn is shown by a flashing amber light on that side.">Turning left</Option>
+</Choice>
+
+<Choice id="rt-ambulance" skills="priority-vehicles" why="Give right of way to emergency vehicles such as fire engines and ambulances sounding the siren or with flashing lights (handbook, p. 8).">
+  A fire engine with its siren on comes up behind you on a busy road. What do you do?
+  <Option correct>Make room for it to pass, when it is safe</Option>
+  <Option because="It has the right of way. Speeding up only puts you in its way for longer.">Speed up to keep well ahead of it</Option>
+  <Option because="Stopping dead in your lane can leave it nowhere to go. Make room for it to pass, safely.">Stop at once, right where you are</Option>
+</Choice>
+
+<Choice id="rt-marshal-stop" skills="marshal-signals" why="A marshal holding the round STOP sign upright, facing the road, with the other arm out, means all vehicles must stop (handbook, p. 42).">
+  Outside a school in Eldoret, a marshal in a bright coat holds the round STOP sign upright, facing the road, with her other arm out. What does it mean?
+  <Option correct>All vehicles must stop</Option>
+  <Option because="Children ready to cross is a different signal: the sign held out on a slant. Upright and facing you, it means stop now.">Be ready to stop: children are about to cross</Option>
+  <Option because="The sign faces the road, at the drivers. It is for you.">It is for the children, not for drivers</Option>
+</Choice>

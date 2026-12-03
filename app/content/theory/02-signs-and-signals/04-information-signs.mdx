@@ -1,0 +1,84 @@
+---
+objective: Read the rectangles that inform and guide, and the small plates that change an order above them.
+idea: A rectangle informs and you choose. A plate under an order is part of it, and says when, how far or for whom it applies.
+minutes: 5
+sources:
+  - handbook: 2
+    pages: "8"
+  - handbook: 3
+    pages: "10-12"
+  - handbook: 21
+    pages: "74-78"
+  - law: Traffic Signs Rules
+    part: "Sch. Class A"
+  - law: Traffic Signs Rules
+    part: "r. 19"
+---
+
+<Choice id="hook" predict>
+  <SignArt slug="no-entry" label="No entry" size="stimulus" />
+  This sign stands at the mouth of a short cut in Thika. A small plate under it reads 06:00 to 09:00. It is 07:30. What do you do?
+  <Option because="At 07:30 the order is on: the plate says when, and this is when. The whole street was coming towards you.">Take the short cut: a plate is only information</Option>
+  <Option because="You kept out while the order ran. After 09:00 the same street is open to you.">Stay on the main road</Option>
+  <Option because="At 07:30 the order is on, whoever is watching. The whole street was coming towards you.">Take it, if no officer is at the corner</Option>
+</Choice>
+
+<Teach id="rectangles" title="A rectangle informs">
+  A **rectangle** on its own gives you information: where a road goes, what is ahead, or a road with no way through. It is not an order. You use it to choose your way. Choose early, so you are in the right place before the turn.
+  <Key>A rectangle on its own: information. Use it to plan.</Key>
+</Teach>
+
+<Choice id="no-through-end" hint="The sign is about the far end of the road, not the way in." skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
+  You turn into a road marked as a no through road. What will you find at its end?
+  <Option correct>No way on: you turn round and come back</Option>
+  <Option because="A junction ahead is warned of on a triangle. No through road means there is no way on at the far end.">A T-junction where you turn left or right</Option>
+  <Option because="You may drive in. It is only that there is no way out at the far end.">A closed road: you may not drive in at all</Option>
+</Choice>
+
+<Choice id="no-through-right" skills="information-signs" why="An information sign marks a road with no through road ahead, or on the right or the left (handbook, p. 78).">
+  You are looking for a way through to the Kiambu road. A sign shows that the road on your right is a no through road. What do you do?
+  <Option because="The sign tells you that road has no way out at the far end. You would only have to turn round.">Turn right: it is the nearest road towards Kiambu</Option>
+  <Option correct>Keep going, and look for another road</Option>
+  <Option because="It is information, not an order: you may drive in. It is only that the road has no way on.">Stop: you may not pass a road with this sign</Option>
+</Choice>
+
+<Choice id="test-rectangle" skills="information-signs sign-shapes" why="Rectangle: informing (handbook, p. 8).">
+  A rectangular sign is usually used to:
+  <Option correct>Inform or guide</Option>
+  <Option because="Warnings come on triangles.">Warn of danger ahead</Option>
+  <Option because="Orders come on circles. A plate under one only says when or how far it applies.">Give an order</Option>
+  <Option because="STOP is eight-sided.">Tell you to stop</Option>
+</Choice>
+
+<Teach id="plates" title="A plate is part of the order">
+  <SignArt slug="additional-panel-extra-detail" label="A plate under a sign" size="stimulus" />
+  A **small plate under an order** is different. It is part of that order. It says when the order applies, how far it runs, or which vehicles it covers. Outside those hours or past that distance, the order is off. Inside them, you must obey it in full, as you would any circle.
+  <Key><SignArt slug="additional-panel-road-length" label="A distance plate" size="sm" /> A plate under an order: when, how far, or for whom.</Key>
+  <Key>Inside the plate's hours or distance, obey the order in full.</Key>
+</Teach>
+
+<WorkedExample id="watch-plate" title="A short cut with a plate">
+  A short cut in Thika has NO ENTRY at its mouth. A plate under it reads 06:00 to 09:00.
+  <Step>The circle is an order: no entry. The plate is part of it, so the order runs from 06:00 to 09:00.</Step>
+  <Step>It is 07:30, inside those hours, so the order is on. Officer or no officer, I stay on the main road.</Step>
+  <Step>At that hour the whole street is coming the other way. That is why the order is there.</Step>
+  <Step>Coming back at 17:00, outside the hours, the order is off, and I may take the short cut.</Step>
+</WorkedExample>
+
+<Choice id="plate-time" skills="information-signs regulatory-signs" hint="Read the plate as part of the order: does the ban run at this hour?" why="A no-parking order may be limited to a period of time by a rectangular plate under it (Traffic Signs Rules, Sch., P32; handbook, p. 74).">
+  <SignArt slug="parking-prohibited" label="No parking" size="stimulus" />
+  This sign has a small plate under it: 08:00 to 16:00. It is 18:00. May you park here?
+  <Option correct>Yes: the ban runs only from 08:00 to 16:00</Option>
+  <Option because="The plate is part of the order: it says the ban runs only from 08:00 to 16:00.">No: a no-parking sign bans parking at all hours</Option>
+  <Option because="It is the other way round: the ban is only during those hours.">No: you may park only from 08:00 to 16:00</Option>
+</Choice>
+
+<Choice id="plate-distance" skills="information-signs" why="A plate showing a distance tells you how far the order above it applies (handbook, p. 74).">
+  <SignArt slug="speed-limit" label="A 50 speed limit" size="stimulus" />
+  Under this sign hangs a plate: 0-5km. What does it tell you?
+  <Option correct>The 50 limit runs for the next 5 km</Option>
+  <Option because="The plate says how far the limit applies, starting here.">The 50 limit starts 5 km further on</Option>
+  <Option because="The plate is about the limit above it, not about a town.">The next town is 5 km away</Option>
+</Choice>
+
+At the start, the plate under NO ENTRY read 06:00 to 09:00, and it was 07:30. The plate was part of the order, so the order was on and you stayed out. Rectangles guide you; plates say when and how far. Next: when an officer and a light disagree.

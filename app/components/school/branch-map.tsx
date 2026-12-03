@@ -60,7 +60,7 @@ export function BranchMap({
   return (
     <div
       ref={box}
-      className="not-prose relative my-5 aspect-[4/3] overflow-hidden rounded-xl border border-line bg-surface sm:aspect-[16/9]"
+      className="not-prose relative my-5 aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-surface sm:aspect-[16/9]"
     >
       {near ? (
         <React.Suspense

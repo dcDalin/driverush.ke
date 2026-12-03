@@ -113,7 +113,7 @@ export function RouteModal({
     >
       <DialogContent
         titlebarLabel={label}
-        className={cn(SIZE[size], className)}
+        className={cn("rounded-3xl", SIZE[size], className)}
         onOpenAutoFocus={focusFirstField}
       >
         {children}
@@ -161,7 +161,8 @@ export function RouteModalFooter({
   children?: React.ReactNode;
 }) {
   return (
-    <DialogFooter>
+    // Pills, as every action on a dashboard (owner, 2026-12-03).
+    <DialogFooter className="border-line-soft [&_[data-slot=button]]:rounded-full">
       {busy ? (
         // A link can't be disabled: while the form is sent, a plain button.
         <Button variant="ghost" disabled>

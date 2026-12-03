@@ -41,7 +41,7 @@ export function TabBar() {
       />
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="m-0 grid list-none grid-cols-4 p-0">
           {siteTabs().map((tab) => {
@@ -57,12 +57,15 @@ export function TabBar() {
                   }
                   className={cn(
                     "relative flex h-[3.75rem] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors outline-none focus-visible:bg-paper-2",
+                    // The page you are on: its icon in a soft pill.
                     on
-                      ? "text-ink before:absolute before:inset-x-3 before:-top-0.5 before:h-[3px] before:bg-rush"
+                      ? "text-ink [&_svg]:rounded-full [&>span]:bg-paper-2"
                       : "text-ink-3 hover:text-ink",
                   )}
                 >
-                  <Icon icon={ICONS[tab.id]} size={22} />
+                  <span className="grid h-8 w-14 place-items-center rounded-full transition-colors">
+                    <Icon icon={ICONS[tab.id]} size={22} />
+                  </span>
                   {tab.label}
                 </Link>
               </li>

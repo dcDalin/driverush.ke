@@ -3,10 +3,13 @@
  * to do about it, each class with links to drill just that class. The list is in
  * the server's HTML so search engines can read it, and native <details> keeps it
  * collapsed without JS. Status badges arrive after hydration.
+ *
+ * Each class is a soft card that opens (`ClassFold`), the clean look (owner,
+ * 2026-12-03), not the shared accordion's rush band.
  */
+import type * as React from "react";
 import { Link } from "react-router";
 
-import { Accordion, AccordionItem } from "~/components/brand/accordion";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { regionSpriteStyle, SIGN_CATEGORIES } from "~/lib/image-focus";
@@ -16,6 +19,7 @@ import { signClassPage } from "~/lib/sign-class-pages";
 import { trainerHref } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { useSignProgress } from "~/lib/use-sign-progress";
+import { cn } from "~/lib/utils";
 
 const THUMB_PAD = 0;
 
@@ -35,34 +39,68 @@ function SignStatus({ entry }: { entry: SignProgress[string] | undefined }) {
   );
 }
 
+/** One class, folded: a soft card whose summary opens it (native <details>). */
+export function ClassFold({
+  summary,
+  children,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"details">, "title"> & {
+  summary: React.ReactNode;
+}) {
+  return (
+    <details
+      className={cn(
+        "group/class overflow-hidden rounded-3xl border border-line bg-surface",
+        className,
+      )}
+      {...props}
+    >
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 font-display text-[16px] font-semibold text-ink outline-none hover:bg-paper-2 focus-visible:bg-paper-2 [&::-webkit-details-marker]:hidden">
+        {summary}
+        <span
+          aria-hidden
+          className="shrink-0 text-[22px] leading-none font-semibold text-rush before:content-['+'] group-open/class:before:content-['−']"
+        />
+      </summary>
+      <div className="px-3 pt-1 pb-4 sm:px-5 sm:pb-5">{children}</div>
+    </details>
+  );
+}
+
 export function SignClassList() {
   const progress = useSignProgress();
   return (
-    <Accordion>
+    <div className="grid gap-3">
       {CLASSES.map(({ category, signs }, index) => (
-        <AccordionItem
+        <ClassFold
           key={category.id}
           open={index === 0}
           summary={
-            <span className="flex flex-1 items-center gap-2.5">
+            <>
               <span
                 aria-hidden
-                className="size-7 shrink-0 rounded-md border border-line bg-white"
+                className="size-8 shrink-0 rounded-lg border border-line bg-white"
                 style={regionSpriteStyle(signs[0]!.crop, CHART_SRC, THUMB_PAD)}
               />
-              <span>{category.label}</span>
-              <span className="ml-auto font-mono text-[10px] font-normal tracking-wider normal-case opacity-70">
+              <span className="min-w-0 flex-1">{category.label}</span>
+              <span className="shrink-0 text-[13px] font-normal text-ink-3 tabular-nums">
                 {signs.length} signs
               </span>
-            </span>
+            </>
           }
         >
-          <div id={category.id} className="scroll-mt-20 font-sans">
+          <div id={category.id} className="scroll-mt-20">
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
+              <span className="text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
                 Drill this class
               </span>
-              <Button variant="paper" size="sm" asChild>
+              <Button
+                variant="paper"
+                size="sm"
+                className="rounded-full"
+                asChild
+              >
                 <Link
                   prefetch={linkPrefetch()}
                   to={trainerHref("/road-signs/pelican", {
@@ -73,7 +111,12 @@ export function SignClassList() {
                   On the chart
                 </Link>
               </Button>
-              <Button variant="paper" size="sm" asChild>
+              <Button
+                variant="paper"
+                size="sm"
+                className="rounded-full"
+                asChild
+              >
                 <Link
                   prefetch={linkPrefetch()}
                   to={trainerHref("/road-signs/3d", {
@@ -98,12 +141,12 @@ export function SignClassList() {
               {signs.map((sign) => (
                 <li
                   key={sign.id}
-                  className="dr-skip-offscreen grid grid-cols-[64px_1fr] items-start gap-3 rounded-lg border border-line bg-paper-3 p-3"
+                  className="dr-skip-offscreen grid grid-cols-[64px_1fr] items-start gap-3 rounded-2xl border border-line bg-paper p-3"
                 >
                   <div
                     role="img"
                     aria-label={`Road sign: ${sign.name}`}
-                    className="size-16 rounded-lg border border-line bg-white"
+                    className="size-16 rounded-xl border border-line bg-white"
                     style={regionSpriteStyle(sign.crop, CHART_SRC, THUMB_PAD)}
                   />
                   <div className="min-w-0">
@@ -111,14 +154,14 @@ export function SignClassList() {
                       <Link
                         prefetch={linkPrefetch()}
                         to={signPagePath(sign)}
-                        className="font-display text-[12.5px] leading-tight font-bold tracking-[0.02em] text-ink uppercase underline-offset-2 hover:text-rush hover:underline"
+                        className="font-display text-[15px] leading-tight font-semibold text-ink underline-offset-2 hover:text-rush hover:underline"
                       >
                         {sign.name}
                       </Link>
                       <SignStatus entry={progress?.pelican[sign.id]} />
                     </div>
                     {sign.note && (
-                      <p className="m-0 mt-1 text-[13px] leading-snug text-ink-2">
+                      <p className="m-0 mt-1 text-[13.5px] leading-snug text-ink-3">
                         {sign.note}
                       </p>
                     )}
@@ -127,8 +170,8 @@ export function SignClassList() {
               ))}
             </ul>
           </div>
-        </AccordionItem>
+        </ClassFold>
       ))}
-    </Accordion>
+    </div>
   );
 }

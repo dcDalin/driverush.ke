@@ -88,7 +88,7 @@ export default function FinanceOverview({ loaderData }: Route.ComponentProps) {
   if ("gated" in loaderData) return null;
   if (loaderData.empty) {
     return (
-      <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+      <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
         The books start with the first pass sold. Nothing has been posted yet.
       </p>
     );
@@ -101,7 +101,7 @@ export default function FinanceOverview({ loaderData }: Route.ComponentProps) {
         title={monthSaid(month)}
         description="Sold is what learners paid DriveRush this month; earned is the part of every running pass that was used this month."
       >
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatTile
             label="Sold"
             value={money(x.sold)}
@@ -130,7 +130,7 @@ export default function FinanceOverview({ loaderData }: Route.ComponentProps) {
         </div>
       </Section>
       <Section title="Today" description="Balances in DriveRush's books.">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           <StatTile
             label="Unearned"
             value={money(x.unearned)}

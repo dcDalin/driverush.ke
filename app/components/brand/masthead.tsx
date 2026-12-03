@@ -3,31 +3,31 @@ import type * as React from "react";
 import { cn } from "~/lib/utils";
 
 type MastheadProps = Omit<React.ComponentProps<"header">, "title"> & {
-  /** Top-left mono kicker, e.g. "Volume 01 · Edition 02". */
+  /** A small line over the title, e.g. "Volume 01 · Edition 02". */
   kicker?: React.ReactNode;
-  /** Center stamp, e.g. "★ DriveRush · Brand Programme ★". */
+  /** Said with the kicker, e.g. "DriveRush · Brand Programme". */
   stamp?: React.ReactNode;
-  /** Top-right mono kicker, e.g. "Nairobi · 26.04.2026". */
+  /** Said with the kicker, e.g. "Nairobi · 26.04.2026". */
   dateline?: React.ReactNode;
-  /** The huge masthead title. Use <em>…</em> for italic rush, <span data-out>…</span> for outline. */
+  /** The serif title. Use <em>…</em> for the italic rush phrase. */
   title?: React.ReactNode;
-  /** Three-column standfirst: left col, center lede, right col. */
+  /** Small lines beside the lede on a wide screen. */
   leftCol?: React.ReactNode;
   centerLede?: React.ReactNode;
   rightCol?: React.ReactNode;
 };
 
 /**
- * Newspaper masthead block. Used at the top of marketing pages and the
- * /design route. The title is hand-composed via JSX so callers control
- * which words go red, italic, or outlined.
+ * The top of a marketing page, the clean way (owner, 2026-12-03): centred,
+ * one small line (kicker, stamp, dateline), the serif title with its `<em>`
+ * italic and in rush, and the lede in `text-ink-3`. No rules, no stamps.
+ * A page's own top is usually `PageHero`; this stays for the same shape
+ * with the older props.
  *
  * @example
  *   <Masthead
- *     kicker="Volume 01 · Edition 02"
- *     stamp="★ DriveRush · Brand Programme ★"
- *     dateline="Nairobi · 26.04.2026"
- *     title={<>Drive<em>Rush</em> <span data-out>Manual</span></>}
+ *     kicker="Volume 01"
+ *     title={<>Drive<em>Rush</em> Manual</>}
  *     centerLede="Pages of color, type and craft for an NTSA prep app made here."
  *   />
  */
@@ -42,56 +42,49 @@ function Masthead({
   rightCol,
   ...props
 }: MastheadProps) {
+  const line = [kicker, stamp, dateline].filter(Boolean);
+  const sides = [leftCol, rightCol].filter(Boolean);
   return (
     <header
       data-slot="masthead"
-      className={cn("border-b border-line pt-6", className)}
+      className={cn(
+        "flex flex-col items-center gap-5 pt-8 pb-10 text-center sm:pt-12",
+        className,
+      )}
       {...props}
     >
-      {(kicker || stamp || dateline) && (
-        <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2.5 font-sans text-[11px] font-medium tracking-wider text-ink-3 uppercase">
-          <span>{kicker}</span>
-          {stamp && (
-            <span className="bg-rush px-2.5 py-1 font-bold tracking-[0.2em] text-white">
-              {stamp}
+      {line.length > 0 && (
+        <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
+          {line.map((part, i) => (
+            <span key={i}>
+              {i > 0 ? " · " : null}
+              {part}
             </span>
-          )}
-          <span>{dateline}</span>
-        </div>
+          ))}
+        </p>
       )}
 
       {title && (
-        <div className="border-b border-line py-6 text-center">
-          <h1
-            className={cn(
-              "m-0 font-display font-bold",
-              "text-[clamp(56px,11vw,168px)] leading-[0.84] tracking-[-0.045em]",
-              "[&_em]:text-rush [&_em]:not-italic",
-              "[&_[data-out]]:text-transparent",
-              "[&_[data-out]]:[-webkit-text-stroke:2px_var(--ink)]",
-            )}
-          >
-            {title}
-          </h1>
-        </div>
+        <h1 className="m-0 max-w-[18ch] font-headline text-[clamp(44px,8vw,80px)] leading-[1.02] font-normal tracking-tight text-balance text-ink [&_em]:text-rush [&_em]:italic">
+          {title}
+        </h1>
       )}
 
-      {(leftCol || centerLede || rightCol) && (
-        <div className="grid items-start gap-5 py-5 md:grid-cols-[1fr_2px_2fr_2px_1fr]">
-          <div className="font-sans text-xs font-medium tracking-wider text-ink-3 uppercase">
-            {leftCol}
-          </div>
-          <div className="hidden bg-ink md:block" aria-hidden />
-          {centerLede && (
-            <p className="m-0 font-serif text-[clamp(18px,2.4vw,30px)] leading-tight text-ink [&_em]:text-rush [&_em]:not-italic">
-              {centerLede}
-            </p>
-          )}
-          <div className="hidden bg-ink md:block" aria-hidden />
-          <div className="font-sans text-xs font-medium tracking-wider text-ink-3 uppercase">
-            {rightCol}
-          </div>
-        </div>
+      {centerLede && (
+        <p className="m-0 max-w-[38rem] text-[clamp(17px,2vw,20px)] leading-relaxed text-pretty text-ink-3 [&_em]:text-ink-2 [&_em]:not-italic">
+          {centerLede}
+        </p>
+      )}
+
+      {sides.length > 0 && (
+        <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
+          {sides.map((part, i) => (
+            <span key={i}>
+              {i > 0 ? " · " : null}
+              {part}
+            </span>
+          ))}
+        </p>
       )}
     </header>
   );

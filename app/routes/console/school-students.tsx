@@ -82,7 +82,7 @@ export default function SchoolStudents() {
         />
       </FilterBar>
       {matches.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-6 text-center text-[14px] text-ink-3">
+        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-8 text-center text-[14px] text-ink-3">
           {students.length === 0 ? "No students yet." : "No student matches."}
         </p>
       ) : (

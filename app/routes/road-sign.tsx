@@ -7,11 +7,11 @@
  */
 import { Link } from "react-router";
 
-import { Rail } from "~/components/brand/rail";
 import { SignCredit } from "~/components/brand/sign-credit";
 import { SignImage } from "~/components/brand/sign-image";
 import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
 import { signGuide } from "~/lib/road-sign-guide";
@@ -123,15 +123,33 @@ export default function RoadSign({ loaderData }: Route.ComponentProps) {
     return other ? [{ other, how }] : [];
   });
 
+  const picture = isSignConfirmed(sign) ? (
+    // Signs in search have a picture file of their own, so they can be
+    // found in image search. It is the same crop.
+    <img
+      src={signImagePath(sign)}
+      alt={`${signHeading(sign.name!)}, Kenyan road sign ${sign.code}`}
+      width={SIGN_IMAGE_SIZE}
+      height={SIGN_IMAGE_SIZE}
+      fetchPriority="high"
+      className="block aspect-square w-full bg-white"
+    />
+  ) : (
+    <SignImage
+      sign={sign}
+      label={`${sign.name} road sign (${sign.code})`}
+      className="aspect-square w-full"
+    />
+  );
+
   return (
     <>
       <SiteNav />
-      <main className="min-h-screen text-ink">
-        <Rail />
-        <div className="mx-auto w-full max-w-4xl px-5 pt-6 pb-20 sm:px-9 sm:pt-10">
+      <main className="min-h-screen pb-16 text-ink">
+        <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9 sm:pt-8">
           <nav
             aria-label="Breadcrumb"
-            className="mb-6 flex flex-wrap items-center gap-2 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase"
+            className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-3"
           >
             <Link to="/road-signs" className="hover:text-ink hover:underline">
               Road signs
@@ -144,167 +162,150 @@ export default function RoadSign({ loaderData }: Route.ComponentProps) {
               {guide.label}
             </Link>
           </nav>
+        </div>
 
-          <header className="grid gap-5 sm:grid-cols-[minmax(0,240px)_1fr] sm:items-center sm:gap-8">
-            {/* Signs in search have a picture file of their own, so they
-                can be found in image search. It is the same crop. */}
-            {isSignConfirmed(sign) ? (
-              <img
-                src={signImagePath(sign)}
-                alt={`${signHeading(sign.name!)}, Kenyan road sign ${sign.code}`}
-                width={SIGN_IMAGE_SIZE}
-                height={SIGN_IMAGE_SIZE}
-                fetchPriority="high"
-                className="block aspect-square w-full max-w-[240px] rounded-lg border border-ink/25 bg-white"
-              />
-            ) : (
-              <SignImage
-                sign={sign}
-                label={`${sign.name} road sign (${sign.code})`}
-                className="aspect-square w-full max-w-[240px] rounded-lg border border-ink/25"
-              />
-            )}
-            <div className="grid justify-items-start gap-3">
-              <p className="m-0 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
-                Kenyan {guide.singular} · {sign.code}
-              </p>
-              <h1 className="m-0 font-display text-[clamp(30px,5.6vw,56px)] leading-[0.95] font-semibold tracking-tighter">
-                {signHeading(sign.name!)}
-              </h1>
-              <div className="mt-1 flex flex-wrap gap-2.5">
-                <Button variant="rush" asChild>
-                  <Link
-                    to={trainerHref("/road-signs/pelican", { codes, go: true })}
-                  >
-                    Practise this sign
+        <PageHero
+          align="start"
+          size="md"
+          className="max-w-3xl pt-6 sm:pt-8"
+          eyebrow={`Kenyan ${guide.singular} · ${sign.code}`}
+          title={signHeading(sign.name!)}
+          actions={
+            <>
+              <Button variant="rush" size="lg" className="rounded-full" asChild>
+                <Link
+                  to={trainerHref("/road-signs/pelican", { codes, go: true })}
+                >
+                  Practise this sign
+                </Link>
+              </Button>
+              {hasSign3D(sign) && (
+                <Button variant="quiet" asChild>
+                  <Link to={trainerHref("/road-signs/3d", { codes, go: true })}>
+                    Spin it in 3D
                   </Link>
                 </Button>
-                {hasSign3D(sign) && (
-                  <Button variant="paper" asChild>
-                    <Link
-                      to={trainerHref("/road-signs/3d", { codes, go: true })}
-                    >
-                      Spin it in 3D
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            </div>
-          </header>
+              )}
+            </>
+          }
+        >
+          <div className="w-full max-w-[260px] overflow-hidden rounded-2xl border border-line bg-white shadow-[0_3px_0_0_var(--color-paper-lip)]">
+            {picture}
+          </div>
+        </PageHero>
 
-          <section className="mt-10 grid gap-8 border-t border-line pt-8 font-serif text-[18px] leading-relaxed text-ink-2">
-            {extra && (
-              <Block title="What it looks like">
-                <p className="m-0">{extra.looks}</p>
+        <article className="mx-auto grid w-full max-w-3xl gap-12 px-5 pt-4 text-[17px] leading-[1.7] text-ink-2 sm:px-9">
+          {extra && (
+            <Block title="What it looks like">
+              <p className="m-0">{extra.looks}</p>
+            </Block>
+          )}
+          <Block title="What it means">
+            <p className="m-0">{sign.detail}</p>
+          </Block>
+          <Block title="What to do">
+            <p className="m-0">{sign.note}</p>
+          </Block>
+          {extra && (
+            <>
+              <Block title="Where you'll see it in Kenya">
+                <p className="m-0">{extra.where}</p>
               </Block>
-            )}
-            <Block title="What it means">
-              <p className="m-0">{sign.detail}</p>
-            </Block>
-            <Block title="What to do">
-              <p className="m-0">{sign.note}</p>
-            </Block>
-            {extra && (
-              <>
-                <Block title="Where you'll see it in Kenya">
-                  <p className="m-0">{extra.where}</p>
-                </Block>
-                <Block title="Common mistakes">
-                  <ul className="m-0 grid list-disc gap-3 pl-5 marker:text-rush">
-                    {extra.mistakes.map((m) => (
-                      <li key={m}>{m}</li>
+              <Block title="Common mistakes">
+                <ul className="m-0 grid list-disc gap-3 pl-5 marker:text-rush">
+                  {extra.mistakes.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              </Block>
+              {lookAlikes.length > 0 && (
+                <Block title="Don't mix it up with">
+                  <ul className="m-0 grid list-none gap-4 p-0">
+                    {lookAlikes.map(({ other, how }) => (
+                      <li
+                        key={other.slug}
+                        className="grid grid-cols-[56px_1fr] items-start gap-4"
+                      >
+                        <SignImage
+                          sign={other}
+                          className="size-14 rounded-xl border border-line"
+                        />
+                        <p className="m-0">
+                          <Link
+                            to={signPagePath(other)}
+                            className="font-semibold text-rush hover:underline"
+                          >
+                            {other.name} ({other.code})
+                          </Link>
+                          . {how}
+                        </p>
+                      </li>
                     ))}
                   </ul>
                 </Block>
-                {lookAlikes.length > 0 && (
-                  <Block title="Don't mix it up with">
-                    <ul className="m-0 grid list-none gap-4 p-0">
-                      {lookAlikes.map(({ other, how }) => (
-                        <li
-                          key={other.slug}
-                          className="grid grid-cols-[56px_1fr] items-start gap-4"
-                        >
-                          <SignImage
-                            sign={other}
-                            className="size-14 rounded-lg border border-line"
-                          />
-                          <p className="m-0">
-                            <Link
-                              to={signPagePath(other)}
-                              className="font-sans font-semibold text-rush hover:underline"
-                            >
-                              {other.name} ({other.code})
-                            </Link>
-                            . {how}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  </Block>
-                )}
-                <Block title="How to remember it">
-                  <p className="m-0">{extra.remember}</p>
-                </Block>
-              </>
-            )}
-            <Block title={`How to read ${guide.label.toLowerCase()}`}>
-              <p className="m-0">{guide.rule}</p>
-              {classPage && (
-                <p className="m-0 mt-3">
-                  <Link
-                    to={classPage.path}
-                    className="font-sans text-[15px] font-semibold text-rush hover:underline"
-                  >
-                    The full guide to {guide.label.toLowerCase()}
-                  </Link>
-                </p>
               )}
-            </Block>
-          </section>
+              <Block title="How to remember it">
+                <p className="m-0">{extra.remember}</p>
+              </Block>
+            </>
+          )}
+          <Block title={`How to read ${guide.label.toLowerCase()}`}>
+            <p className="m-0">{guide.rule}</p>
+            {classPage && (
+              <p className="m-0 mt-3">
+                <Link
+                  to={classPage.path}
+                  className="text-[15px] font-semibold text-rush hover:underline"
+                >
+                  The full guide to {guide.label.toLowerCase()}
+                </Link>
+              </p>
+            )}
+          </Block>
+        </article>
 
-          <section className="mt-10">
-            <h2 className="m-0 mb-4 border-b border-line pb-3 font-display text-xl font-bold tracking-tight">
-              More {guide.label.toLowerCase()}
-            </h2>
-            <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
-              {relatedSigns(sign).map((other) => (
-                <li key={other.slug}>
-                  <Link
-                    to={signPagePath(other)}
-                    className="grid h-full grid-cols-[48px_1fr] items-center gap-2.5 rounded-lg border border-line bg-paper-3 p-2.5 transition-colors outline-none hover:bg-surface focus-visible:bg-surface"
-                  >
-                    <SignImage
-                      sign={other}
-                      className="size-12 rounded-lg border border-line"
-                    />
-                    <span className="font-display text-[11.5px] leading-tight font-bold tracking-[0.02em] uppercase">
-                      {other.name}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-5 mb-0 text-[14.5px] leading-snug text-ink-2">
-              On the way to your test? Read{" "}
-              <Link
-                to="/ntsa-test"
-                className="font-semibold text-rush hover:underline"
-              >
-                how the NTSA test works
-              </Link>{" "}
-              and{" "}
-              <Link
-                to="/model-town-board"
-                className="font-semibold text-rush hover:underline"
-              >
-                how the Model Town Board is used
-              </Link>
-              .
-            </p>
-          </section>
+        <section className="mx-auto w-full max-w-3xl px-5 pt-16 sm:px-9">
+          <h2 className="m-0 mb-6 font-headline text-[clamp(30px,4.2vw,40px)] leading-[1.08] font-normal tracking-tight text-ink">
+            More {guide.label.toLowerCase()}
+          </h2>
+          <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+            {relatedSigns(sign).map((other) => (
+              <li key={other.slug}>
+                <Link
+                  to={signPagePath(other)}
+                  className="grid h-full raised grid-cols-[48px_1fr] items-center gap-2.5 rounded-2xl border border-line bg-surface p-2.5 outline-none lip-tile hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush"
+                >
+                  <SignImage
+                    sign={other}
+                    className="size-12 rounded-xl border border-line"
+                  />
+                  <span className="font-display text-[13.5px] leading-tight font-semibold text-ink">
+                    {other.name}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 mb-0 text-[15px] leading-relaxed text-ink-3">
+            On the way to your test? Read{" "}
+            <Link
+              to="/ntsa-test"
+              className="font-semibold text-rush hover:underline"
+            >
+              how the NTSA test works
+            </Link>{" "}
+            and{" "}
+            <Link
+              to="/model-town-board"
+              className="font-semibold text-rush hover:underline"
+            >
+              how the Model Town Board is used
+            </Link>
+            .
+          </p>
 
           <SignCredit className="mt-8" />
-        </div>
+        </section>
       </main>
       <SiteFooter />
     </>
@@ -319,11 +320,11 @@ function Block({
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <h2 className="m-0 mb-2 font-display text-xl font-bold tracking-tight text-ink">
+    <section>
+      <h2 className="m-0 mb-3 font-headline text-[clamp(28px,3.6vw,34px)] leading-[1.1] font-normal tracking-tight text-ink">
         {title}
       </h2>
       {children}
-    </div>
+    </section>
   );
 }

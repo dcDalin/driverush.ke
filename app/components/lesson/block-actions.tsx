@@ -75,6 +75,8 @@ export function BlockActions({
   card,
   scored,
   result,
+  bar = false,
+  lead,
 }: {
   id: string;
   active: boolean;
@@ -83,6 +85,13 @@ export function BlockActions({
   scored: boolean;
   /** What was saved for the block, if it was answered before this visit. */
   result: BlockResult | undefined;
+  /**
+   * The bar at the foot of the screen (one step on screen, `StepBar`): the
+   * verdict on top, then the buttons in a row, the main one a full pill.
+   */
+  bar?: boolean;
+  /** In the bar, before the buttons: the way back. */
+  lead?: React.ReactNode;
 }) {
   const actions = React.use(ActionsContext);
   const feel = useFeel();
@@ -123,11 +132,17 @@ export function BlockActions({
         preventScroll: true,
       });
     }
+    if (bar) return;
     if (el.getBoundingClientRect().bottom <= window.innerHeight - 12) return;
     glideTo(el, "end");
-  }, [landed]);
+  }, [landed, bar]);
 
   if (!actions) return null;
+  // The bar with nothing to say yet (a reading still arriving): the way
+  // back, if there is one.
+  if (bar && !footer) {
+    return lead ? <div className="flex items-center gap-3">{lead}</div> : null;
+  }
   // Passed on an earlier visit: one quiet line saying how it went.
   if (!mine && !footer) {
     if (!scored || !result) return null;
@@ -148,6 +163,129 @@ export function BlockActions({
   const secondary = mine ? footer.secondary : undefined;
   const why = footer.why;
   const buttons = primary || secondary || (why && said);
+
+  if (bar) {
+    const press = (b: { label: string; onClick: () => void }) => {
+      const sound = soundOf(b.label);
+      if (sound) feel(sound);
+      b.onClick();
+      // Try again: the step from its top, and the keyboard with it.
+      if (b.label === "Try again") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        const section = document.querySelector(
+          `[data-block="${CSS.escape(id)}"]`,
+        );
+        if (section instanceof HTMLElement) {
+          section.focus({ preventScroll: true });
+        }
+      }
+    };
+    return (
+      <div
+        ref={strip}
+        aria-live={mine ? "polite" : undefined}
+        key={`${tone}|${footer.title ?? ""}`}
+        className={cn(
+          "flex flex-col gap-3",
+          banded && (tone === "wrong" ? "dr-shake" : "dr-rise"),
+        )}
+      >
+        {fresh && tone === "right" ? <span className="lesson-sheen" /> : null}
+        {said ? (
+          <div className="relative flex items-start gap-3">
+            {tone === "right" ? (
+              <span className="lesson-verdict relative grid size-8 shrink-0 place-items-center rounded-full bg-success text-success-foreground">
+                <Icon icon={CheckIcon} size={18} />
+                {fresh && firstTry ? <Burst /> : null}
+              </span>
+            ) : tone === "wrong" ? (
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-danger text-danger-foreground">
+                <Icon icon={CloseIcon} size={16} />
+              </span>
+            ) : null}
+            <div className="min-w-0 flex-1">
+              {footer.title ? (
+                <p
+                  className={cn(
+                    "m-0 text-[19px] leading-snug font-bold",
+                    tone === "right" && "text-success-strong",
+                    tone === "wrong" && "text-danger-strong",
+                    tone === "neutral" && "text-ink",
+                  )}
+                >
+                  {footer.title}
+                </p>
+              ) : null}
+              {footer.message ? (
+                <p
+                  className={cn(
+                    "m-0 text-[15.5px] leading-snug",
+                    footer.title && "mt-0.5",
+                    tone === "right" && "text-success-strong",
+                    tone === "wrong" && "text-danger-strong",
+                    tone === "neutral" && "text-ink-2",
+                  )}
+                >
+                  {keepUnits(footer.message)}
+                </p>
+              ) : null}
+            </div>
+            {why && said ? (
+              <Button
+                type="button"
+                variant="quiet"
+                className="shrink-0 self-center"
+                onClick={(e) =>
+                  actions.openWhy(
+                    typeof why === "string" ? whyWith(why) : why,
+                    e.currentTarget,
+                  )
+                }
+              >
+                Why?
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {primary || secondary || lead ? (
+          <div className="flex items-center gap-3">
+            {lead}
+            {secondary ? (
+              <Button
+                type="button"
+                variant="paper"
+                size="lg"
+                className="h-14 shrink-0 rounded-full px-5"
+                onClick={() => press(secondary)}
+              >
+                {secondary.label}
+              </Button>
+            ) : null}
+            {primary ? (
+              <Button
+                type="button"
+                size="xl"
+                variant={
+                  tone === "right" ? "green" : tone === "wrong" ? "rush" : "ink"
+                }
+                disabled={primary.disabled}
+                data-primary=""
+                onClick={() => press(primary)}
+                className="min-w-0 flex-1"
+              >
+                {primary.label}
+                {answered ? (
+                  <span className="lesson-nudge inline-flex">
+                    <Icon icon={ArrowRightIcon} size={18} />
+                  </span>
+                ) : null}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div

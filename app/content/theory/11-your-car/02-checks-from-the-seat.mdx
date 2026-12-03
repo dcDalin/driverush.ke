@@ -1,0 +1,93 @@
+---
+objective: Name the checks you make inside the car, and what each one would catch.
+idea: "The inside check asks one thing: is the car sound? Test what stops, steers and signals, then look at what it runs on."
+minutes: 5
+sources:
+  - handbook: 6
+    pages: "28-30"
+  - handbook: 15
+    pages: "57-58"
+  - handbook: 7
+    pages: "31"
+  - handbook: 8
+    pages: "35"
+confirm:
+  - "Where the dipstick, the coolant tank, the brake-fluid reservoir and the battery sit, and how to read each level: not in the handbook (it lists oil, coolant, battery and leaks on p. 30 but stops there). Not taught until there is an under-the-bonnet picture and a source."
+  - "What makes a brake pedal feel soft or sink: not in the handbook. Not taught as a cause."
+---
+
+<Choice id="hook" predict>
+  Before you set off from home in Kakamega, you press the brake pedal. It sinks further than it did yesterday. What do you do?
+  <Option because="On Kakamega's hills, a pedal that sinks a little today can sink further at the bottom of one, with a matatu stopping in front of you. Pumping is for brakes that fail on the move.">Drive carefully, and pump the brakes when you need them</Option>
+  <Option because="You found it in the compound, at walking pace, and not at the first junction with a matatu stopping in front of you.">Don't drive: get the brakes looked at first</Option>
+  <Option because="The brakes you have today are the ones you would drive to the garage on. A pedal that sinks can sink further on the way. Get help to come to you.">Drive to the garage tomorrow, as long as it feels all right</Option>
+</Choice>
+
+<Teach id="is-it-sound" title="Test it from the seat">
+  The walk-around looks at the outside. The inside check tests the parts that stop, steer and signal by using them, gently, in the compound. Engine on, roll forward a little and brake, a few times. Turn the wheel to full lock each way and watch the front wheels follow. Try every indicator and every gear. A fault found here is a reason not to drive yet: the car stays, and help comes to it.
+  <Key>Brakes, steering, indicators, gears: test each from the seat.</Key>
+</Teach>
+
+<Choice id="brakes" hint="Remember the card: you test each part by using it, gently, in the compound." skills="interior-checks" why="Make sure the brakes are properly adjusted: turn on the engine and do a few manoeuvres (handbook, p. 30).">
+  How do you check the brakes before a trip?
+  <Option correct because="You feel them slow the car while nothing is at stake.">Engine on, a few slow manoeuvres</Option>
+  <Option because="With the engine off you feel only the pedal, not the brakes stopping the car. Try them moving, slowly.">Press the pedal hard a few times with the engine off</Option>
+  <Option because="The first junction is too late to find out, with traffic around you.">Wait for the first junction and see how they feel</Option>
+</Choice>
+
+<Choice id="steering" skills="interior-checks" why="The steering wheel should have a full range of motion and turn the front wheels (handbook, p. 30). Heavy steering can mean a puncture or a power steering fault (handbook, p. 57).">
+  What should the steering do when you check it?
+  <Option correct because="If it turns all the way, the wheel won't stop short in a tight turn.">Full lock each way, front wheels following</Option>
+  <Option because="A quarter turn misses a wheel that will not turn further. Check the full range.">A quarter turn each way, so the tyres aren't scrubbed</Option>
+  <Option because="Heavy steering is a fault: a puncture or a power steering problem.">Feel heavy, which shows the power steering is resting</Option>
+</Choice>
+
+<Teach id="under-the-bonnet" title="Under the bonnet">
+  Then open the bonnet and look at what the car runs on: oil, coolant, brake fluid and the battery. Look under the car for a fresh drip too. Each of these faults shows up later as a sign on the road. Low coolant makes the engine overheat. A flat battery means the starter does nothing. Low brake fluid lights the brake warning light.
+  <Key>Under the bonnet: oil, coolant, brake fluid, battery, and a look for leaks.</Key>
+</Teach>
+
+<Sort id="would-catch" skills="under-the-bonnet" bins={["Coolant", "Battery", "Brake fluid", "Leaks"]} why="Overheating can come from loss of coolant (handbook, p. 58); a starter that does nothing, from a flat battery (handbook, p. 58); a brake warning light, from low brake fluid (handbook, p. 57). Leaks are on the interior list (handbook, p. 30).">
+  Which check would have caught it? Sort each problem.
+  <Item bin="Coolant" because="Low coolant makes the engine overheat.">The engine overheats on a long climb</Item>
+  <Item bin="Battery" because="A flat battery is why the starter does nothing.">Nothing happens when you turn the key</Item>
+  <Item bin="Brake fluid" because="Low brake fluid sets off the brake warning light.">The brake warning light comes on</Item>
+  <Item bin="Leaks" because="A puddle under the car is something leaking out.">A puddle under the car every morning</Item>
+</Sort>
+
+<Choice id="brake-fluid" skills="under-the-bonnet warning-lights" why="If the brake warning light shows, low brake fluid is a likely cause: check the level, and seek qualified assistance if it is not that (handbook, p. 57).">
+  The brake warning light is on and you have pulled over. Which level do you check?
+  <Option correct because="Low brake fluid is the likely cause of that light. Check it first.">The brake fluid</Option>
+  <Option because="Engine oil matters, but it does not set off the brake light.">The engine oil level on the dipstick</Option>
+  <Option because="Coolant is about the engine's heat, not the brakes.">The coolant, in case the engine is hot</Option>
+</Choice>
+
+<WorkedExample id="before-school-run" title="Before the school run">
+  A careful driver in Kakamega, after the walk-around.
+  <Step>In the seat, engine on, I roll forward a metre and brake, then again. The car stops firmly and straight.</Step>
+  <Step>I turn the wheel to full lock each way and watch the front wheels follow. Then left and right indicators, and every gear, reverse too.</Step>
+  <Step>Bonnet up: I check the oil and the coolant, look at the battery, then look under the car for a fresh drip.</Step>
+  <Step>All sound, so we go. Had the pedal sunk, the car would have stayed in the compound and I would have phoned the mechanic.</Step>
+</WorkedExample>
+
+<Sort id="out-or-in" hint="Outside is what you see walking round; inside is what you test from the seat or under the bonnet." skills="interior-checks exterior-checks" bins={["Outside check", "Inside check"]} why="Outside: tyres, lights, mirrors, wipers, windows, body, cleanliness, belts, emergency equipment, paperwork. Inside: brakes, steering, indicators, gears, oil, coolant, battery, leaks (handbook, pp. 28, 30).">
+  Outside check or inside check? Sort each one.
+  <Item bin="Outside check" because="You see the tread and the pressure walking round the car.">Tyres</Item>
+  <Item bin="Outside check" because="You try them, and the washer fluid, on the walk-around.">Wipers</Item>
+  <Item bin="Outside check" because="It ends the walk-around: a licence for this car, registered and insured.">Paperwork</Item>
+  <Item bin="Inside check" because="You test them from the seat, engine on, with a few slow moves.">Brakes</Item>
+  <Item bin="Inside check" because="You turn the wheel from the seat and watch the front wheels follow.">Steering</Item>
+  <Item bin="Inside check" because="It tells you if the engine is fit to run: part of the mechanical check.">Oil level</Item>
+  <Item bin="Inside check" because="A flat battery strands you before you start: part of the mechanical check.">Battery</Item>
+</Sort>
+
+<Choice id="inside-list" skills="interior-checks under-the-bonnet" multiple why="The interior inspection covers brakes, steering, indicators, transmission, oil level, coolant, battery and leaks. Windows, mirrors and tyres are exterior checks (handbook, pp. 28, 30).">
+  You are doing the interior check. Pick every one that belongs in it.
+  <Option correct because="You switch them on from the seat and see each one flash.">Indicators</Option>
+  <Option correct because="Every gear should go in, from the seat.">Gears</Option>
+  <Option correct because="A drip under the car is a fluid the car needs, going.">Leaks</Option>
+  <Option because="Windows are checked on the walk-around, outside.">Windows</Option>
+  <Option because="Mirrors are part of the walk-around, outside.">Mirrors</Option>
+</Choice>
+
+A pedal that sinks further than yesterday is the car telling you something, and the compound is the place to hear it. So the car stays, and the brakes are looked at first. Test what stops, steers and signals, then what it runs on. Next: reading a fault on the road.

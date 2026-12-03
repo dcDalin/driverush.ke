@@ -134,7 +134,7 @@ export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
         <FilterSelect param="sort" label="Sort" options={SORT} />
       </FilterBar>
       {loaderData.learners.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-8 text-center text-[14px] text-ink-3">
+        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
           No learner matches. Clear the filters.
         </p>
       ) : (
@@ -142,8 +142,8 @@ export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
           aria-busy={loading}
           className={
             loading
-              ? "rounded-lg border border-line bg-surface opacity-60 transition-opacity"
-              : "rounded-lg border border-line bg-surface"
+              ? "overflow-hidden rounded-3xl border border-line bg-surface opacity-60 shadow-[0_3px_0_0_var(--color-paper-lip)] transition-opacity"
+              : "overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]"
           }
         >
           {loaderData.learners.map((l, i) => (
@@ -151,7 +151,9 @@ export default function ConsoleLearners({ loaderData }: Route.ComponentProps) {
               key={l.user_id}
               asChild
               className={
-                i > 0 ? "rounded-none border-t border-line" : "rounded-none"
+                i > 0
+                  ? "rounded-none border-t border-line-soft"
+                  : "rounded-none"
               }
             >
               <Link

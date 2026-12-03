@@ -8,6 +8,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { TrafficLoader } from "~/components/brand/traffic-loader";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { safeNext } from "~/lib/auth/safe-next";
@@ -46,16 +47,21 @@ export default function AuthCallback() {
 
   if (failed) {
     return (
-      <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-4 px-5 text-center">
-        <h1 className="font-display text-[22px] font-bold">
-          Sign-in did not finish
-        </h1>
-        <p className="text-ink-2">
-          Try again, or sign in with your email and password instead.
-        </p>
-        <Button asChild variant="rush">
-          <Link to={next}>Go back</Link>
-        </Button>
+      <main className="flex min-h-[60vh] flex-col justify-center text-ink">
+        <PageHero
+          size="md"
+          title={
+            <>
+              Sign-in did <em>not finish</em>
+            </>
+          }
+          lede="Try again, or sign in with your email and password instead."
+          actions={
+            <Button asChild variant="rush" size="lg" className="rounded-full">
+              <Link to={next}>Go back</Link>
+            </Button>
+          }
+        />
       </main>
     );
   }

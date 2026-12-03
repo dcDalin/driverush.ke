@@ -19,7 +19,8 @@ function Card({
     <Comp
       data-slot="card"
       className={cn(
-        "flex flex-col gap-4 rounded-lg border border-line bg-surface pb-5 text-ink",
+        // A resting card stands on a hairline edge of its own (depth, `app.css`).
+        "flex flex-col gap-4 rounded-3xl border border-line bg-surface pb-5 text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]",
         className,
       )}
       {...props}

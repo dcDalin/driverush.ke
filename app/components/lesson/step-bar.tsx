@@ -1,0 +1,88 @@
+/**
+ * The bar at the foot of the screen, one step on screen at a time
+ * (Brilliant's way, in DriveRush's colours): the live step's buttons and
+ * verdict (`BlockActions` in its bar form), tinted green or red as the
+ * verdict lands; a round Back to look at finished steps; and, on a step
+ * looked at again, Next towards the live one.
+ */
+import * as React from "react";
+
+import { Icon } from "~/components/brand/icon";
+import { ArrowRightIcon, ChevronLeftIcon } from "~/components/brand/icons";
+import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
+
+import { BlockActions } from "./block-actions";
+import { ActionsContext, useLesson } from "./lesson-runtime";
+
+export function StepBar() {
+  const actions = React.use(ActionsContext);
+  const lesson = useLesson();
+  if (!actions) return null;
+  const { step } = actions;
+  const info = lesson.blocks[step.index];
+  if (!info) return null;
+  const tone = step.viewing ? "neutral" : (actions.shown?.tone ?? "neutral");
+  const banded =
+    tone !== "neutral" &&
+    Boolean(actions.shown?.title ?? actions.shown?.message);
+
+  const back =
+    step.index > 0 ? (
+      <Button
+        type="button"
+        variant="paper"
+        aria-label="Back a step"
+        onClick={step.back}
+        className="size-14 shrink-0 rounded-full p-0"
+      >
+        <Icon icon={ChevronLeftIcon} size={22} />
+      </Button>
+    ) : null;
+
+  return (
+    <div
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-20 border-t px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)]",
+        "transition-colors duration-200",
+        banded && tone === "right" && "border-success-line bg-success-soft",
+        banded && tone === "wrong" && "border-danger-line bg-danger-soft",
+        !banded && "border-line bg-paper",
+      )}
+    >
+      <div className="relative mx-auto flex max-w-xl flex-col gap-3">
+        {step.viewing ? (
+          <>
+            <p className="m-0 text-[13.5px] font-semibold text-ink-2">
+              Looking back: step {step.index + 1} of {step.total}
+            </p>
+            <div className="flex items-center gap-3">
+              {back}
+              <Button
+                type="button"
+                size="xl"
+                variant="ink"
+                data-primary=""
+                onClick={step.forward}
+                className="min-w-0 flex-1"
+              >
+                Next
+                <Icon icon={ArrowRightIcon} size={18} />
+              </Button>
+            </div>
+          </>
+        ) : (
+          <BlockActions
+            id={info.id}
+            active
+            card={false}
+            scored={info.scored}
+            result={lesson.saved?.blocks[info.id]}
+            bar
+            lead={back}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

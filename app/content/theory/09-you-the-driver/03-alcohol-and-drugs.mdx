@@ -1,0 +1,98 @@
+---
+objective: Know what alcohol does to a driver, the legal limits and who must have none, that refusing a test is an offence, and which medicines keep you off the road.
+idea: Alcohol slows you down and makes you feel fine at the same time, so decide how you get home before the first drink.
+minutes: 5
+sources:
+  - handbook: 4
+    pages: "14-17"
+  - handbook: 10
+    pages: "44"
+  - law: Traffic Act
+    part: "s. 44"
+  - law: Drink-Driving Rules
+    part: "r. 7"
+confirm:
+  - "The limits (35 µg per 100 ml of breath, 80 mg per 100 ml of blood, 107 mg per 100 ml of urine; zero for PSV, commercial and school-transport drivers) are from the Traffic (Drink-Driving) Rules 2026, LN 12/2026, verified from the Parliament library copy (research Appendix C, item 1). Recheck the gazetted text before launch."
+  - "That a lorry carrying goods counts as a 'commercial vehicle' for the zero limit: check the Rules' definition. Until then no question puts a lorry driver under the zero limit."
+---
+
+<Choice id="hook" predict>
+  Friday after work at a nyama choma place in Westlands. You've had two beers over three hours, and you feel fine. Are you fit to drive home?
+  <Option because="You drove. Feeling fine, you took the bends a little fast and saw the boda boda at the junction late.">Yes: two beers over three hours is nothing</Option>
+  <Option because="You drove to find out, and found out at a roadblock on Waiyaki Way, with a breathalyser in your face.">Maybe: only a breath test can say</Option>
+  <Option because="You went home with a sober friend, and the car was waiting for you in the morning.">No: I'll go with someone sober, or take a taxi</Option>
+</Choice>
+
+<Teach id="feeling-fine" title="Feeling fine is the trap">
+  Alcohol slows your brain. You see, decide and react later, so the car covers more road before the brakes start: the **thinking** part of your stop grows. You also judge speed and distance worse. And alcohol makes you feel you drive better than ever, so you take bigger risks. So "I feel fine" proves nothing.
+  <Key>Decide how you get home before the first drink: a sober driver, a taxi or a matatu.</Key>
+</Teach>
+
+<StoppingDistanceLab id="drinks-lab" mode="driver" hazardAt={30}>
+  Brake as an alert driver, then after a few drinks, then one more. Which colour grows?
+</StoppingDistanceLab>
+
+<Choice id="mix-thinking" hint="Ask what the alcohol slows down: you, or the brakes." skills="alcohol thinking-distance" why="Alcohol slows the brain, so you respond, decide and react more slowly (handbook, p. 16); thinking distance is the road covered before you brake (p. 44).">
+  After a drink, you react more slowly. Which part of your stop grows?
+  <Option correct because="You react later, so the car covers more road before your foot reaches the brake.">The thinking distance</Option>
+  <Option because="The brakes work as they did. It is you who is slower to press them.">The braking distance</Option>
+  <Option because="Slow reactions always add road. The thinking part grows.">Neither, if you drive slowly</Option>
+</Choice>
+
+<Choice id="mix-boda" skills="alcohol motorcyclists" why="Alcohol makes you judge speed and distance worse, and react more slowly (handbook, p. 16). Watch for motorcyclists in particular (p. 14).">
+  After one drink you feel sharp. A boda boda waits to pull out of a side road ahead. What has the drink changed?
+  <Option correct because="You misjudge how fast and how far things are, and react late. Feeling sharp is the false confidence.">You judge its speed and distance worse, and react late</Option>
+  <Option because="Feeling sharp is what alcohol makes you feel. Your judgement is worse, not better.">Nothing: you feel sharper than ever</Option>
+  <Option because="Your eyes see it, but your brain judges and reacts worse.">Only your eyesight, not your judgement</Option>
+</Choice>
+
+<WorkedExample id="watch-night-out" title="A Friday night out, planned sober">
+  <Step>Before I leave the office I know there will be beer tonight. So I decide now, while my judgement is my own: the car stays at home, and I go by matatu.</Step>
+  <Step>Two beers in, I feel fine, even sharp. I know that feeling is the alcohol talking, so the plan stands.</Step>
+  <Step>A friend offers me a lift. He has been drinking too, so I say no thanks.</Step>
+  <Step>At the end of the night I take a taxi home. The car is waiting for me, untouched, in the morning.</Step>
+</WorkedExample>
+
+<Teach id="the-limits" title="The limits, and the test">
+  For most drivers the limit is 35 µg of alcohol in 100 ml of breath. Matatu, bus, commercial and school-transport drivers may have **none**. Over the limit: a fine of up to KSh 100,000 or 2 years in jail, and a 12-month ban. If an officer asks you to take a breath test, take it.
+  <Key>Refusing a breath test is an offence, sober or not.</Key>
+</Teach>
+
+<Choice id="limit" skills="alcohol" why="The breath limit for most drivers is 35 µg of alcohol in 100 ml of breath; in blood it is 80 mg in 100 ml (Drink-Driving Rules 2026).">
+  What is the breath alcohol limit for someone driving their own car in Kenya?
+  <Option correct because="35 µg in 100 ml of breath is the limit for most drivers.">35 µg in 100 ml of breath</Option>
+  <Option because="Zero is for PSV, commercial and school-transport drivers. For a private car it is 35 µg.">Zero</Option>
+  <Option because="80 is the blood figure, in mg per 100 ml of blood. The breath limit is 35 µg.">80 µg in 100 ml of breath</Option>
+  <Option because="Since 2022 the Act sets limits, and the Drink-Driving Rules 2026 give the figures.">No number, only "unfit to drive"</Option>
+</Choice>
+
+<Sort id="who-zero" skills="alcohol" bins={["35 µg limit", "Zero"]} why="Most drivers may have up to 35 µg in 100 ml of breath; PSV, commercial and school-transport drivers may have none (Drink-Driving Rules 2026).">
+  Which limit applies to each driver? Sort them.
+  <Item bin="35 µg limit" because="A private car driver has the 35 µg breath limit.">A nurse driving her own car home</Item>
+  <Item bin="Zero" because="A matatu is a public service vehicle: its driver may have no alcohol at all.">A matatu driver on his route</Item>
+  <Item bin="Zero" because="A bus is a public service vehicle: zero.">A bus driver on the Nairobi to Mombasa run</Item>
+  <Item bin="Zero" because="School transport drivers have a zero limit.">A driver taking pupils to school in the school van</Item>
+  <Item bin="35 µg limit" because="Driving your own car, you have the 35 µg limit.">You, in your own car after a wedding</Item>
+</Sort>
+
+<Choice id="test-roadblock" skills="alcohol" why="It is an offence to refuse, or fail to comply with, a police officer's direction in relation to an alcohol test (handbook, p. 16; Drink-Driving Rules 2026, r. 7).">
+  At a roadblock an officer asks you to blow into a breathalyser. You have drunk nothing all day, and you are late. What do you do?
+  <Option correct because="Refusing is an offence in itself, sober or not. Blowing takes a minute.">Blow: refusing is an offence, even if you are sober</Option>
+  <Option because="Being sober does not give you the right to refuse. Refusing is the offence.">Refuse politely: you have nothing to prove</Option>
+  <Option because="Putting it off is failing to do what the officer directs, and that is an offence too.">Ask to take the test later, at the station</Option>
+  <Option because="Driving off from a roadblock makes it far worse. Refusing the test is already an offence.">Explain that you are late, and drive on</Option>
+</Choice>
+
+<Teach id="medicine" title="Drugs and drowsy medicine">
+  Drugs slow you in the same way as alcohol. So does medicine whose packet warns that it may cause drowsiness. Do not take it if you mean to drive. Feeling unwell is another reason not to drive.
+  <Key>Drowsy medicine, or feeling unwell: don't drive.</Key>
+</Teach>
+
+<Choice id="drowsy-label" skills="drugs-medicine" why="Do not take medicine which causes drowsiness if you intend to drive (handbook, p. 17).">
+  The chemist gives you allergy tablets. The packet says they may cause drowsiness, and you drive to work every morning. What do you do?
+  <Option correct because="Either keep the tablets for days you are not driving, or get a kind that does not cause drowsiness.">Ask for a kind that does not cause drowsiness</Option>
+  <Option because="Drowsiness can come on at the wheel, with no warning you can stop in time.">Take them, and stop if you feel sleepy</Option>
+  <Option because="Coffee may hide the drowsiness, but your reactions are still slow.">Take them with strong coffee to stay awake</Option>
+</Choice>
+
+Two beers over three hours, and you feel fine at the nyama choma place? Fine is exactly what alcohol makes you feel, while your thinking distance grows. The plan made sober, before the first drink, is the one to trust: take the taxi. Next: belts, children, and the "short trip".

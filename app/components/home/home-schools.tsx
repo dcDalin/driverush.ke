@@ -20,22 +20,21 @@ export function HomeSchools({
     <section
       aria-labelledby="home-schools"
       className={cn(
-        "mx-auto w-full px-5 pb-16 sm:px-9",
-        wide ? "max-w-6xl" : "max-w-4xl",
+        "mx-auto flex w-full flex-col items-center px-5 pb-16 text-center sm:px-9",
+        wide ? "max-w-5xl" : "max-w-4xl",
       )}
     >
-      {" "}
       <h2
         id="home-schools"
-        className="m-0 mb-1 font-display text-[clamp(18px,4.4vw,24px)] leading-none font-semibold tracking-tight text-ink"
+        className="m-0 font-headline text-[clamp(26px,4vw,34px)] leading-tight font-normal tracking-tight text-ink [&_em]:italic"
       >
-        The cars on the board
+        The cars on <em>the board</em>
       </h2>
-      <p className="m-0 mb-3 text-[14.5px] leading-snug text-ink-2">
+      <p className="m-0 mt-2 mb-5 max-w-[32rem] text-[15px] leading-relaxed text-ink-3">
         Painted in the colours of Kenyan driving schools. They sponsor the
         board, so it&apos;s free with no ads.
       </p>
-      <BoardSchools place="home" onInk={false} />
+      <BoardSchools place="home" onInk={false} className="justify-center" />
     </section>
   );
 }

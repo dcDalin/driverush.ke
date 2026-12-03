@@ -7,7 +7,23 @@
  * Lesson ids are what progress is saved under: never change one once
  * shipped. The plan for the whole course is in
  * `reports/Theory coursework draft.md`; only written lessons are listed.
+ * Each chapter is its folder's `chapter.ts`, listed here in playing order.
  */
+
+import { chapter as readingTheRoad } from "./01-reading-the-road/chapter";
+import { chapter as signsAndSignals } from "./02-signs-and-signals/chapter";
+import { chapter as modelTownBoard } from "./03-model-town-board/chapter";
+import { chapter as whatHappensNext } from "./04-what-happens-next/chapter";
+import { chapter as driversSeat } from "./05-drivers-seat/chapter";
+import { chapter as talkingToTheRoad } from "./06-talking-to-the-road/chapter";
+import { chapter as junctionsAndOvertaking } from "./07-junctions-and-overtaking/chapter";
+import { chapter as speedAndSpace } from "./08-speed-and-space/chapter";
+import { chapter as youTheDriver } from "./09-you-the-driver/chapter";
+import { chapter as badConditions } from "./10-bad-conditions/chapter";
+import { chapter as yourCar } from "./11-your-car/chapter";
+import { chapter as atACrash } from "./12-at-a-crash/chapter";
+import { chapter as licenceAndTest } from "./13-licence-and-test/chapter";
+
 export type TheoryLesson = {
   id: string;
   title: string;
@@ -34,59 +50,19 @@ export const THEORY_COURSE = {
   id: "theory",
   title: "Driving theory",
   chapters: [
-    {
-      id: "reading-the-road",
-      n: 1,
-      title: "Reading the road",
-      handbookUnits: [2, 3, 9],
-      lessons: [
-        {
-          id: "stop-or-give-way",
-          title: "Stop or give way?",
-          file: "01-reading-the-road/01-stop-or-give-way.mdx",
-        },
-        {
-          id: "red-amber-green",
-          title: "Red, amber, green",
-          file: "01-reading-the-road/02-red-amber-green.mdx",
-        },
-        {
-          id: "lights-are-dead",
-          title: "The lights are dead",
-          file: "01-reading-the-road/03-the-lights-are-dead.mdx",
-        },
-        {
-          id: "keep-left-and-lines",
-          title: "Keep left, and the lines that say so",
-          file: "01-reading-the-road/04-keep-left-and-lines.mdx",
-        },
-        {
-          id: "crossings-and-kerbs",
-          title: "Crossings and yellow kerbs",
-          file: "01-reading-the-road/05-crossings-and-yellow-kerbs.mdx",
-        },
-      ],
-      roadTestFile: "01-reading-the-road/road-test.mdx",
-    },
-    {
-      id: "speed-and-space",
-      n: 6,
-      title: "Speed and space",
-      handbookUnits: [10, 11],
-      lessons: [
-        {
-          id: "stopping-distance",
-          title: "Stopping distance",
-          file: "06-speed-and-space/02-stopping-distance.mdx",
-        },
-        {
-          id: "four-second-rule",
-          title: "The 4-second rule",
-          file: "06-speed-and-space/03-four-second-rule.mdx",
-        },
-      ],
-      roadTestFile: "06-speed-and-space/road-test.mdx",
-    },
+    readingTheRoad,
+    signsAndSignals,
+    modelTownBoard,
+    whatHappensNext,
+    driversSeat,
+    talkingToTheRoad,
+    junctionsAndOvertaking,
+    speedAndSpace,
+    youTheDriver,
+    badConditions,
+    yourCar,
+    atACrash,
+    licenceAndTest,
   ],
 } as const satisfies {
   id: string;

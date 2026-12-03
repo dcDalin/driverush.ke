@@ -1,0 +1,111 @@
+---
+objective: "The chapter's road test: the board's features, lanes and routes, in questions of its own."
+minutes: 6
+sources:
+  - handbook: 3
+    pages: "9-13"
+---
+
+<BoardLanes id="rt-lane-3" lanes={4} lane={3} skills="four-lane-options" why="Lane 3 has two options: straight (0°) or right (90°) (handbook, p. 13).">
+  The examiner says: "Four-lane road, lane 3. Show me where you may go." Tap every legal way out.
+</BoardLanes>
+
+<BoardLanes id="rt-three-lane-3" lanes={3} lane={3} skills="three-lane-options" why="Lane 3 of a three-lane road has five options: straight (0°), right into lane 3, right into lane 4, back (180°), and once round then left (270°) (handbook, p. 13).">
+  The examiner puts you in the inside lane of a three-lane road. Tap every way out it may take.
+</BoardLanes>
+
+<BoardLanes id="rt-four-lane-1" lanes={4} lane={1} skills="four-lane-options" why="Lane 1 has two options: straight (0°) or left (90°) (handbook, p. 13).">
+  You come up to the roundabout in the outside lane of a four-lane road. Tap every way out it may take.
+</BoardLanes>
+
+<Choice id="rt-back" skills="four-lane-options exit-angles" why="On a four-lane road, only lane 4 may come back at 180° (handbook, p. 13).">
+  On a four-lane road, you need to come back the way you came (180°). Which lane do you come up in?
+  <Option correct>Lane 4</Option>
+  <Option because="Lane 3 goes straight or right, nothing more.">Lane 3</Option>
+  <Option because="Lane 1 goes straight or left.">Lane 1</Option>
+  <Option because="Lane 2 goes straight only.">Lane 2</Option>
+</Choice>
+
+<Choice id="rt-270-three" skills="three-lane-options" why="On a three-lane road, lane 3 has the 270° option, going round beside the island (handbook, pp. 11, 13).">
+  On a three-lane road, which lane may go once round the island and then turn left (270°)?
+  <Option correct>Lane 3</Option>
+  <Option because="Lane 1 turns left at 90°, the first time it reaches the exit. It never goes round.">Lane 1</Option>
+  <Option because="Lane 2 goes straight only.">Lane 2</Option>
+</Choice>
+
+<TrueFalse id="rt-lane-1-island" skills="roundabout-lanes" answer="false" because="Lanes are numbered from the outside in. Lane 1 is the outermost, furthest from the island." why="Lanes are counted from the outermost lane to the innermost lane (handbook, p. 11).">
+  Lane 1 is the lane beside the traffic island.
+</TrueFalse>
+
+<FillBlank id="rt-right-angle" skills="exit-angles" why="A right turn at the roundabout is 90°, as a left turn is (handbook, p. 13).">
+  Leaving the roundabout to the right is counted as <Blank />.
+  <Chip correct>90°</Chip>
+  <Chip because="180° is coming back the way you came.">180°</Chip>
+  <Chip because="270° is once round the island, then left.">270°</Chip>
+  <Chip because="0° is straight on.">0°</Chip>
+</FillBlank>
+
+<Choice id="rt-four-lane-2" skills="four-lane-options" why="On a four-lane road, lane 2 has one option: straight only, 0° (handbook, p. 13).">
+  How many ways out does lane 2 of a four-lane road have?
+  <Option correct>One: straight on</Option>
+  <Option because="Straight or left is lane 1.">Two: straight or left</Option>
+  <Option because="Straight or right is lane 3.">Two: straight or right</Option>
+</Choice>
+
+<Sort id="rt-road-kinds" skills="one-way-two-way" bins={["One-way road", "Two-way road"]} why="A one-way road has white continuous or broken lines between its lanes and a central reserve. A two-way road has a single yellow line, continuous or broken, down the centre (handbook, p. 10).">
+  Which road is it on the board? Sort each one.
+  <Item bin="Two-way road" because="A yellow line, continuous or broken, divides the two-way road.">A broken yellow line in the centre</Item>
+  <Item bin="One-way road" because="White broken lines divide the lanes of a one-way road.">Broken white lines between lanes going the same way</Item>
+  <Item bin="One-way road" because="A gap in the central reserve leads off the one-way main road.">An exit through a gap in the central reserve</Item>
+  <Item bin="Two-way road" because="Keep left unless overtaking: the rule on the two-way road.">You keep left, with traffic coming towards you</Item>
+</Sort>
+
+<Choice id="rt-leave-angle" skills="angle-parking" why="Angle parking: leave or exit by reverse (handbook, p. 12).">
+  You have parked in the board's angle zone. Now the route goes on. How do you come out of the bay?
+  <Option correct>In reverse</Option>
+  <Option because="You drove in forwards, so you come out by reverse.">Forwards, through the bay in front</Option>
+  <Option because="In angle parking you always leave in reverse.">Whichever way is easier</Option>
+</Choice>
+
+<TrueFalse id="rt-flush-lorry" skills="flush-parking" answer="true" because="Flush parking takes all vehicles except tractors and trailers. A lorry may use it." why="Flush parking: all types of vehicles except tractors and trailers can park here (handbook, p. 12).">
+  A lorry may park in the flush parking zone.
+</TrueFalse>
+
+<Choice id="rt-parking-route" skills="route-rules" why="Use the parking zone as a route only as a last option, if there is no other route (handbook, p. 12).">
+  The examiner asks for a route to the post office. One road is blocked, and the only other way goes through the parking zone. What do you do?
+  <Option correct>Use the parking zone, since there is no other way</Option>
+  <Option because="The parking is a last resort, and here it is the last resort: there is no other way.">Refuse: the parking zone may never be a route</Option>
+  <Option because="Waiting on the board is not a route. The parking may be used when nothing else will do.">Wait at the junction until the road clears</Option>
+</Choice>
+
+<Choice id="rt-overtake" skills="roundabout-rules" why="Rules of the roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting (handbook, p. 11).">
+  On the roundabout, a slow car is ahead of you in your lane. What do you do?
+  <Option correct>Stay behind it, in your lane</Option>
+  <Option because="No overtaking on the roundabout.">Overtake it in the next lane</Option>
+  <Option because="No changing lanes on the roundabout, even for a moment.">Move into the next lane and back</Option>
+</Choice>
+
+<TrueFalse id="rt-stop-two-way" skills="board-features stop-sign" answer="true" because="On the board, the STOP sign stands at the junction where you join the two-way road." why="The STOP sign is positioned at a junction when joining a two-way traffic road (handbook, p. 12).">
+  On the board, the STOP sign is placed where you join a two-way road.
+</TrueFalse>
+
+<Choice id="rt-parking-aloud" skills="angle-parking flush-parking" why="The model town board has two types of parking. Angle (controlled) parking: small cars only, in forwards and out in reverse. Flush (parallel, uncontrolled) parking: in by reverse and out forwards (handbook, p. 12).">
+  On the board, how do you go in and out of an angle parking bay?
+  <Option correct because="Angle bays: in forwards, out in reverse.">In forwards, out in reverse</Option>
+  <Option because="That is flush (parallel) parking: in by reverse, out forwards.">In by reverse, out forwards</Option>
+  <Option because="You never drive through a bay; you come out the way you went in.">In forwards, then forwards out through the bay in front</Option>
+</Choice>
+
+<Choice id="rt-one-way-lines" skills="one-way-two-way lane-lines" why="A one-way road has white lines dividing its lanes; a two-way road has a yellow line down the middle (handbook, p. 10).">
+  On the board, the road leading to the roundabout has white lines between its lanes, and all of them point the same way. What kind of road is it?
+  <Option correct>A one-way road</Option>
+  <Option because="A two-way road has a yellow line down the middle, and traffic in both directions.">A two-way road</Option>
+  <Option because="Parking zones have bays, not lanes leading to the roundabout.">A parking zone</Option>
+</Choice>
+
+<Choice id="rt-keep-left-two-way" skills="keep-left one-way-two-way" why="On a two-way road, a yellow line divides the road into two equal parts, and all drivers keep left unless overtaking (handbook, p. 10).">
+  You leave the roundabout at 90° onto the board's two-way road, with its yellow centre line. Where do you drive?
+  <Option correct>On the left of the yellow line</Option>
+  <Option because="Traffic comes the other way on a two-way road. Keep left unless overtaking.">In whichever half is empty</Option>
+  <Option because="The yellow line divides the road in two. You drive on your own side of it, the left.">Along the yellow line, until the road is clear</Option>
+</Choice>

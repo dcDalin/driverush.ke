@@ -14,8 +14,7 @@ import { HomeHero } from "~/components/home/home-hero";
 import { HomeLanding } from "~/components/home/home-landing";
 import { HomeSchools } from "~/components/home/home-schools";
 import { HomeSigns } from "~/components/home/home-signs";
-import { HomeTheory } from "~/components/home/home-theory";
-import { HomeYourCourses } from "~/components/home/home-your-courses";
+import { HomeToday } from "~/components/home/home-today";
 import { useSession } from "~/lib/auth/session";
 import { passesOn } from "~/lib/board/use-paywall";
 import { theoryOn } from "~/lib/lesson/theory-flag";
@@ -87,16 +86,13 @@ export default function Home() {
 /**
  * Home with theory on.
  *
- * A first visit is a landing page with one thing to do: the first question
- * of lesson 1, playable where you land, and one button on from it
+ * A first visit is a landing page: a headline, then the first question of
+ * lesson 1, playable where you land, and one button on from it
  * (`HomeLanding`).
  *
- * A learner who has started gets their own page, again with one thing to
- * do: Continue, in the course they are in the middle of. Theory if they
- * have begun it (its chapter, `HomeTheory`), otherwise the board's card
- * (`HomeHero`). A learner in both keeps the board's card under the chapter,
- * with its day's drive and test date. Every other course is a tile under
- * that (`HomeYourCourses`), saying how far they are.
+ * A learner who has started gets their own page: "What should we do
+ * today?", every course a card, the one they are in first, then a few
+ * quick things to do (`HomeToday`; owner 2026-12-03, clean like Brilliant).
  */
 function HomeWithTheory() {
   const theory = useTheoryProgress();
@@ -107,23 +103,7 @@ function HomeWithTheory() {
     board.ready &&
     (theory.started || board.done > 0 || session.status === "signed-in");
   if (!started) return <HomeLanding />;
-  if (!theory.started) {
-    return (
-      <>
-        <HomeHero />
-        <HomeYourCourses without={["board"]} />
-      </>
-    );
-  }
-  const onBoard = board.done > 0;
-  return (
-    <>
-      <HomeTheory />
-      {onBoard ? <HomeHero greeting={false} lessonsDone={theory.done} /> : null}
-      <HomeYourCourses
-        without={onBoard ? ["theory", "board"] : ["theory"]}
-        account={!onBoard}
-      />
-    </>
-  );
+  // Begun: what should we do today? (Brilliant's clean way, owner
+  // 2026-12-03), every course a card, the one in progress first.
+  return <HomeToday />;
 }

@@ -54,7 +54,7 @@ export function PracticeCards({ className }: { className?: string } = {}) {
   return (
     <div className={cn("mt-8 grid gap-3 sm:grid-cols-2", className)}>
       {counts.met >= REVIEW_MIN ? (
-        <Item asChild variant="outline">
+        <Item asChild variant="outline" className="rounded-3xl">
           <Link to={REVIEW_PATH}>
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-state-now-soft text-state-now">
               <Icon icon={RefreshIcon} size={18} />
@@ -72,7 +72,7 @@ export function PracticeCards({ className }: { className?: string } = {}) {
         </Item>
       ) : null}
       {counts.mistakes > 0 ? (
-        <Item asChild variant="outline">
+        <Item asChild variant="outline" className="rounded-3xl">
           <Link to={MISTAKES_PATH}>
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger-strong">
               <Icon icon={WarningIcon} size={18} />

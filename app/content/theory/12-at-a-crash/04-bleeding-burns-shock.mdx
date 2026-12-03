@@ -1,0 +1,90 @@
+---
+objective: Stop heavy bleeding with firm pressure, cool a burn under running water for 20 minutes, and spot and treat shock.
+idea: Press on bleeding and keep pressing, cool a burn under water for 20 minutes, and lie someone in shock down, warm.
+minutes: 5
+sources:
+  - handbook: 18
+    pages: "63-64"
+  - url: https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines
+    title: "Resuscitation Council UK, First aid 2025"
+---
+
+<Choice id="hook" predict>
+  A passenger's forearm is cut deep and blood is pouring out. You have a clean cloth. What do you do?
+  <Option because="The flow slowed within a minute. The cloth went red but stopped soaking through: the pressure let a clot form.">Press the cloth hard on the wound, and keep pressing</Option>
+  <Option because="Each lift pulled away the clot that was forming, and the blood ran again as strong as before.">Press, and lift the cloth every minute to check</Option>
+  <Option because="While you washed, the blood kept pouring. A person can bleed to death in five minutes.">Wash the wound with water first</Option>
+</Choice>
+
+<Teach id="three-jobs" title="Bleeding: press, and keep pressing">
+  **Bleeding** stops when blood clots in the wound, and a clot needs time and pressure to form. Press a clean pad, or your hands, hard on the wound and keep pressing. If blood soaks through, put more cloth on top and press harder. Each time you lift the pad to look, you tear the clot away.
+  <Key>Press hard and keep pressing. Never lift to look.</Key>
+</Teach>
+
+<Choice id="ten-minutes" hint="Think about what the pressure is giving the wound time to do." skills="bleeding" why="Apply firm pressure over the wound, and if the bleeding does not reduce, press harder (handbook, p. 63). Keep the pressure on until help takes over (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says to release the pressure briefly every ten minutes (p. 63). Today's guidance is never to release it.">
+  You have pressed on a bad cut for ten minutes and it has slowed. What now?
+  <Option correct because="Releasing it lets the bleeding start again. Keep pressing until help takes over.">Keep pressing until help takes over</Option>
+  <Option because="That is the handbook's older advice. Releasing the pressure lets the bleeding start again.">Release it briefly so blood reaches the hand</Option>
+  <Option because="Lifting the pad pulls away the clot that is forming. Leave it and keep pressing.">Take the pad off to look at the wound</Option>
+</Choice>
+
+<Teach id="cool-a-burn" title="Burns: cool running water">
+  **A burn** keeps burning after the heat has gone, because the skin holds the heat. Cool running water draws it out. Keep the burn under it for 20 minutes, then put a clean cover on it. Put nothing else on a burn: no oil, no toothpaste, no ice.
+  <Key>Burns: cool running water for 20 minutes.</Key>
+</Teach>
+
+<Choice id="burn" skills="burns" why="Cool a burn under cool running water for 20 minutes, then cover it with a clean dressing (Kenya Red Cross / Resuscitation Council 2025). Never apply anything but clean water and dressings to wounds (handbook, p. 64).">
+  A driver has burnt his hand on a hot radiator cap by the road. What do you do?
+  <Option correct because="Cool running water takes the heat out of the skin.">Cool it under running water for 20 minutes</Option>
+  <Option because="Nothing but clean water and clean dressings goes on a wound. Toothpaste and oil keep the heat in.">Put toothpaste or cooking oil on it to soothe it</Option>
+  <Option because="Ice on a burn can hurt the skin more. Use cool running water.">Hold ice on it until it goes numb</Option>
+</Choice>
+
+<FillBlank id="burn-time" skills="burns" why="Cool a burn under cool running water for 20 minutes (Kenya Red Cross / Resuscitation Council 2025). The handbook says only to cool it with cold running water (p. 63).">
+  Cool a burn under running water for <Blank />.
+  <Chip correct>20 minutes</Chip>
+  <Chip because="20 seconds barely touches the heat in the skin. Keep cooling for 20 minutes.">20 seconds</Chip>
+  <Chip because="The pain can ease long before the heat has gone. Cool for the full 20 minutes.">as long as it hurts</Chip>
+</FillBlank>
+
+<Teach id="shock-card" title="Shock: lie down, keep warm">
+  **Shock** is the body short of blood. It can come on late, even in someone who said they were fine. The skin goes cold, pale and damp, the pulse fast and weak, the breathing quick and shallow. They may yawn or sigh. Lie them down so blood reaches the brain, keep them warm, and stay. Nothing to eat or drink: they may vomit, or need an operation.
+  <Key>Shock: lie down, keep warm, nothing to drink.</Key>
+</Teach>
+
+<Sort id="shock-signs" skills="shock" bins={["A sign of shock", "Not a sign"]} why="The signs of shock are a cold, pale, damp skin; a fast or weak pulse; rapid shallow breathing; feeling sick; yawning or sighing (handbook, p. 64).">
+  A woman from the crash looks unwell. Sort what you see.
+  <Item bin="A sign of shock" because="Cold, pale, damp skin is the classic sign.">Cold, pale, damp skin</Item>
+  <Item bin="A sign of shock" because="The heart races to make up for lost blood.">A fast, weak pulse</Item>
+  <Item bin="A sign of shock" because="Rapid shallow breathing is a sign of shock.">Fast, shallow breathing</Item>
+  <Item bin="A sign of shock" because="It looks harmless, but yawning or sighing is one of the signs of shock.">Yawning and sighing</Item>
+  <Item bin="Not a sign" because="Shock makes the skin cold and pale, not warm and pink.">Warm, pink, dry skin</Item>
+</Sort>
+
+<WorkedExample id="watch-bleed" title="A deep cut that turns into shock">
+  A passenger's leg is cut deep by broken glass after a crash near Thika.
+  <Step>I press a clean cloth hard on the cut, and keep pressing.</Step>
+  <Step>Blood soaks through. I don't lift it: I put my scarf on top and press harder.</Step>
+  <Step>Ten minutes on he is pale, cold and damp, and breathing fast: shock. I lie him flat, loosen his collar, and put my jacket over him.</Step>
+  <Step>He begs for water. I only wet his lips, and stay beside him, talking, until the ambulance takes over.</Step>
+</WorkedExample>
+
+<Choice id="shock-care" skills="shock" multiple why="Lay the person down, loosen tight clothing, keep them warm with a blanket, talk to keep them calm, and never give anything to eat or drink; if they are thirsty, moisten their lips with water, and never give medicines (handbook, p. 64). Raise the legs only if they are not injured (Kenya Red Cross / Resuscitation Council 2025). Test tip: the handbook says raise the legs slightly, with no exception (p. 64).">
+  She is in shock, and her legs are not hurt. Pick everything you do.
+  <Option correct because="Lying down helps the blood reach the brain.">Lie her down</Option>
+  <Option correct because="Shock makes people cold. A blanket or coat keeps her warm.">Keep her warm with a blanket or coat</Option>
+  <Option correct because="Talking keeps her calm, and you notice if she gets worse.">Stay with her and talk calmly</Option>
+  <Option because="Sitting up keeps blood away from the brain. Lying down is what helps.">Sit her up against the car to help her breathe</Option>
+  <Option because="Nothing to eat or drink, not even water: she may vomit, or need an operation. Wet her lips if she is thirsty.">Give her small sips of water</Option>
+  <Option because="Rubbing does not treat shock, and moving her about makes it worse. Keep her still and warm.">Rub her arms and legs hard to get the blood moving</Option>
+</Choice>
+
+<Choice id="test-late-shock" skills="shock" why="Shock can come on after an injury, and the signs are a cold, pale, damp skin, a fast pulse and rapid shallow breathing. Lay the person down, keep them warm, do not leave them, and give nothing to eat or drink (handbook, p. 64).">
+  A man walked away from a crash saying he was fine. Twenty minutes later he is pale, sweating and breathing fast. You should:
+  <Option correct because="Those are the signs of shock, even this late. Treat it.">Lie him down, keep him warm and stay with him</Option>
+  <Option because="Sweet drinks are still something to drink, and sitting keeps blood from the brain.">Sit him up and give him a sweet tea to settle him</Option>
+  <Option because="Shock can come on late and get worse fast. He must not drive.">Let him drive home now that the first fright has passed</Option>
+  <Option because="Walking makes shock worse. Lie him down.">Walk him around slowly until his colour comes back</Option>
+</Choice>
+
+The cut forearm? Press, and keep pressing: lifting the cloth to look tears away the clot that stops it. Pressure for bleeding, running water for burns, lying down and warmth for shock. Next: someone breathing but not answering, and reporting the crash.

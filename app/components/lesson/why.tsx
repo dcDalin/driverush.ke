@@ -21,6 +21,57 @@ import { useFeel } from "./feel";
 const CITED = /\s*\((?:handbook, )?(pp?\. ?[\d, -]+)\)/;
 
 /**
+ * Where an explanation's words come from, in brackets that open with the
+ * source: the handbook, the Act or its Rules, first-aid guidance. One level
+ * of brackets may nest inside ("r. 73(4)"). Brackets that say something
+ * else first ("(not carried KSh 2,000; Traffic Act, ...)") stay in the words.
+ */
+const SOURCE =
+  /\s*\(((?:handbook|Traffic|Minor Offences|Driving Licences|Drink-Driving|Speed Limits|Kenya Red Cross|Resuscitation|ILCOR|NTSA)(?:[^()]|\([^()]*\))*)\)/gi;
+
+/**
+ * An explanation split into its words and its sources, so the words read
+ * as a reason and the sources sit under them in small print.
+ */
+export function explanationParts(text: string): {
+  words: string;
+  sources: string[];
+} {
+  const sources: string[] = [];
+  const words = text
+    .replace(SOURCE, (_, inner: string) => {
+      const source = inner.trim();
+      if (!sources.includes(source)) sources.push(source);
+      return "";
+    })
+    .replace(/\s+([.,;:])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return { words, sources };
+}
+
+/** A settled question's explanation, under it on the page (not a sheet). */
+export function Explanation({ text }: { text: string }) {
+  const { words, sources } = explanationParts(text);
+  if (!words) return null;
+  return (
+    <div className="dr-rise mt-4 rounded-soft border border-line bg-paper-2 px-4 py-3">
+      <p className="m-0 text-[12.5px] font-bold tracking-wide text-ink-2 uppercase">
+        Why
+      </p>
+      <p className="m-0 mt-1 text-[16px] leading-relaxed text-ink">
+        {keepUnits(words)}
+      </p>
+      {sources.length > 0 ? (
+        <p className="m-0 mt-2 text-[12.5px] leading-snug text-ink-2">
+          Source: {sources.join("; ")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * A number and its unit never split over two lines ("30 m", "50 km/h",
  * "4 seconds"): a no-break space between them, in plain text.
  */

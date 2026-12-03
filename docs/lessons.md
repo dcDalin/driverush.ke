@@ -32,29 +32,27 @@ git.
 
 ## How a lesson plays
 
-The player follows Gonasi's (`apps/web` in the gonasi repo, the lesson-play
-route), read closely on 2026-12-01:
+One step on screen at a time, in Brilliant's manner and DriveRush's
+colours (owner, 2026-12-02; it replaced Gonasi's growing page):
 
-- **One growing page.** Blocks answered stay above, as they were answered,
-  not dimmed. The block being played is the last one.
-- **No bar fixed to the bottom.** Each block carries its own buttons at its
-  foot (`block-actions.tsx`): the one main button (Check, Go, Try again,
-  Continue), sliding in a moment after the block. A reading's Continue sits
-  under its words; a question's buttons sit to the right.
-- **Feedback stays with the block.** A right answer's band rises under the
-  question, a wrong one's shakes, with "Why?" beside the button. Once the
-  block is passed the band stays, without the buttons.
-- **Try again keeps what was learnt.** A wrong pick stays crossed out and
-  cannot be picked again; after two misses Show me appears.
-- **Continue brings the next block to the top of the screen**, under the
-  bar, with room below it (the page keeps most of a screen of space under
-  the last block so that it can). A verdict that lands below the screen is
-  scrolled into view.
-- **A reading lies flat; anything that asks for an action is a card**, edge
-  to edge on a phone.
-- **The bar on top** is one segment per block, as wide as the block's
-  weight: a done segment fills with a small spring, the current one
-  breathes.
+- **One step per screen.** The step sits centred in the room between the
+  top bar and the bar at the foot, and scrolls only when it is taller.
+  Steps already reached stay mounted but hidden (`LessonBlock`), so a pick
+  not yet checked is still there on the way back. A new step slides in
+  from the right, a step back from the left (`PlayerFrame`).
+- **Back to any finished step.** The round Back in the bar (or Alt+Left)
+  shows the step before, as it was answered; Next (or Enter) goes on
+  towards the live step (`step` in `useBlockRunner`).
+- **The bar at the foot** (`step-bar.tsx`, `BlockActions` with `bar`): the
+  live step's main button as a full pill (Check, Lock it in, Try again,
+  Continue), Show me beside it; a verdict turns the bar green or red with
+  its title, message and "Why?" (`dr-rise`, `dr-shake`).
+- **The bar on top** is split into sections, one per step, as wide as the
+  step's weight: a done section fills (green right first time, amber after
+  a miss, grey for a guess or an answer shown), the current one breathes;
+  a flame and the count show once three are right first time in a row.
+- **The authoring preview** (`?preview=1`) keeps every block stacked, with
+  each block's buttons under it, so a whole lesson can be read at once.
 
 - **Guided retry in every block.** What was tried and found wrong is
   ruled out on the next try: a wrong answer, word or place is crossed out; a
@@ -175,6 +173,7 @@ unit and page, or a URL; anything the handbook does not settle goes under
 ```mdx
 ---
 objective: Know that stopping distance is thinking plus braking distance.
+idea: A car needs road to react and road to brake, and both grow with speed.
 minutes: 5
 sources:
   - handbook: 10
@@ -200,8 +199,14 @@ The body is the lesson's blocks, top to bottom:
 - **Every other block is a tag with an `id`**, unique in the lesson. Progress
   is saved by id and by a hash of the block's own words: change a block's
   words and only that block is asked again.
-- `why` is the explanation behind "Why?" (cite the page). Every wrong answer
-  has a `because`: the line shown when it is picked, aimed at that mistake.
+- `idea` (frontmatter, lessons only) is the one idea the lesson teaches, as
+  the learner should remember it; the end card says it back ("You learned").
+- `why` is the explanation (cite the page): once the question is answered
+  it shows under it as "Why", the citation as a small source line, and in
+  the "Why?" sheet. Road tests hold it to the end. Every wrong answer has a
+  `because`: the line shown when it is picked, aimed at that mistake.
+- `hint` on a question: "Show a hint" under it until it is answered (not in
+  road tests). The first scored question of a lesson has one.
 - `predict` makes a question a guess before the teaching: any answer is
   fine, its `because` says what happens, and it is not scored.
 - `weight={n}` (1 to 10) sizes the block's segment in the bar; each block
@@ -209,41 +214,62 @@ The body is the lesson's blocks, top to bottom:
 
 ### The blocks
 
-| Tag                     | The learner...                                                                                          | Parts                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Markdown                | reads, then Continue                                                                                    |                                      |
-| `<Reveal>`              | turns over each card                                                                                    | `<Card title art?>`                  |
-| `<Choice>`              | picks one (or several, `multiple`; `columns` for two a row)                                             | `<Option correct? because?>`         |
-| `<TrueFalse answer>`    | taps True or False                                                                                      | `because` on the block               |
-| `<FillBlank>`           | fills the `<Blank />` with a chip                                                                       | `<Chip correct? because?>`           |
-| `<Sort bins>`           | puts each item in a bin, one at a time                                                                  | `<Item bin because>`                 |
-| `<Order>`               | taps the steps into order (written in the right order)                                                  | `<Step because?>`                    |
-| `<JunctionScene sign>`  | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                  | `<Option outcome correct? because?>` |
-| `<StoppingDistanceLab>` | drags the speed and brakes (`mode`: explore, conditions, challenge)                                     |                                      |
-| `<SetLights answer>`    | switches a signal head's lamps on to make a signal (`answer="red amber"`)                               |                                      |
-| `<TrafficLights>`       | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)   |                                      |
-| `<FollowingGapLab>`     | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)     |                                      |
-| `<Hotspot scene>`       | taps a place in a picture (or several, `multiple`)                                                      | `<Spot at correct? because?>`        |
-| `<DeadLights>`          | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`) | `<Option outcome correct? because?>` |
-| `<OvertakeScene line>`  | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)  | `<Option outcome correct? because?>` |
-| `<CrossingScene>`       | decides as someone steps up to a pedestrian crossing, and watches it play out                           | `<Option outcome correct? because?>` |
-| `<LightArt show />`     | (inline, anywhere) a signal head with those lamps lit                                                   |                                      |
-| `<LineArt kind />`      | (inline, anywhere) a stretch of road with one of the painted lines                                      |                                      |
-| `<SignArt slug />`      | (inline, anywhere) a sign from our chart                                                                |                                      |
+| Tag                                      | The learner...                                                                                                                                                     | Parts                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| Markdown                                 | reads, then Continue                                                                                                                                               |                                       |
+| `<Teach title>`                          | reads the lesson's teaching: a picture first when the body opens with one, the idea and why it works (150 words at most), then the points to keep                  | `<Key>`                               |
+| `<WorkedExample title? scene? outcome?>` | follows a good driver's thinking one step at a time (Next step); with `scene`, the street scene plays to each step's `at` second and holds                         | `<Step at?>`                          |
+| `<Reveal>`                               | turns over each card                                                                                                                                               | `<Card title art?>`                   |
+| `<Choice>`                               | picks one (or several, `multiple`; `columns` for two a row)                                                                                                        | `<Option correct? because?>`          |
+| `<TrueFalse answer>`                     | taps True or False                                                                                                                                                 | `because` on the block                |
+| `<FillBlank>`                            | fills the `<Blank />` with a chip                                                                                                                                  | `<Chip correct? because?>`            |
+| `<Sort bins>`                            | puts each item in a bin, one at a time                                                                                                                             | `<Item bin because>`                  |
+| `<Order>`                                | taps the steps into order (written in the right order)                                                                                                             | `<Step because?>`                     |
+| `<JunctionScene sign>`                   | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                                                                             | `<Option outcome correct? because?>`  |
+| `<StoppingDistanceLab>`                  | drags the speed and brakes (`mode`: explore, conditions, driver, challenge; `driver` sets who drives); earlier runs stay as faint bars                             |                                       |
+| `<SetLights answer>`                     | switches a signal head's lamps on to make a signal (`answer="red amber"`)                                                                                          |                                       |
+| `<TrafficLights>`                        | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)                                                              |                                       |
+| `<FollowingGapLab>`                      | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)                                                                |                                       |
+| `<Hotspot scene>`                        | taps a place in a picture (or several, `multiple`)                                                                                                                 | `<Spot at correct? because?>`         |
+| `<DeadLights>`                           | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`)                                                            | `<Option outcome correct? because?>`  |
+| `<OvertakeScene line>`                   | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)                                                             | `<Option outcome correct? because?>`  |
+| `<CrossingScene>`                        | decides as someone steps up to a pedestrian crossing, and watches it play out                                                                                      | `<Option outcome correct? because?>`  |
+| `<PredictScene scene>`                   | watches a street scene to its freeze, predicts what happens next (or picks what to do, `<Option outcome>`), then watches it play on                                | `<Option outcome? correct? because?>` |
+| `<HazardTap scene>`                      | presses Start, then taps when they would slow down; the first tap in the window scores (one early tap at the clue is forgiven), tapping to catch it scores nothing |                                       |
+| `<BoardLanes lanes lane>`                | taps every legal way out of one lane of the board's roundabout (the board trainer's own table); the answer draws them                                              |                                       |
+| `<ExaminerAsks answer>`                  | answers out loud, shows the answer, says honestly whether they had it; self-rated: no stars, no road tests, a miss goes to review                                  |                                       |
+| `<TriangleLab>`                          | sets how far behind and ahead of a broken-down car the two triangles go, then watches a car come round the bend (right: both at least 50 m, Traffic Act s. 53(3))  |                                       |
+| `<CprRhythm>`                            | taps the chest 30 times; right is 100 to 120 a minute (`predict`: a guided try with the beat shown, not scored)                                                    |                                       |
+| `<MirrorView at>`                        | lights each mirror's view, then says which shows the boda, or none (`at`: behind, right-behind, left-behind, right-blind, left-blind; `hazard="car"` for a car)    |                                       |
+| `<HeadlightReach>`                       | drags the speed against dipped and full beam (`mode="challenge"`: the fastest speed that stops inside dipped beam, scored)                                         |                                       |
+| `<LightArt show />`                      | (inline, anywhere) a signal head with those lamps lit                                                                                                              |                                       |
+| `<LineArt kind />`                       | (inline, anywhere) a stretch of road with one of the painted lines                                                                                                 |                                       |
+| `<SignArt slug />`                       | (inline, anywhere) a sign from our chart                                                                                                                           |                                       |
 
 ### The rules (`npm run lessons:check`)
 
-- A lesson is about 12 blocks, 4 to 6 minutes, one idea.
-- At least 8 blocks ask for an action; no two reading blocks in a row; a
-  reading block is at most 60 words (aim for 40).
+- A lesson is 4 to 6 minutes on one idea (`idea`), and teaches before it
+  asks: a `<Teach>` before any scored block, a `<WorkedExample>`, at most 6
+  scored questions, and a `hint` on at least one.
+- Teaching comes in short cards: at least 2 `<Teach>` cards of at most 90
+  words, never two in a row (a question on each card follows it), and no
+  more than 3 scored questions in a row.
+- At least 4 blocks ask for an action; no two reading blocks in a row; a
+  reading block is at most 60 words, a `<Teach>` at most 90.
 - Every wrong answer has a `because`; every scored block has a `why`.
 - Every `<SignArt>` names a real sign, every `<LineArt>` a real line, every
   `<Hotspot>` a real picture and its places; no em dashes.
 
-The shape that works: a situation and a guess first, then let the learner
-find the rule, then name it in a line or two, then practise it a few ways,
-then one or two questions from earlier lessons, then one question worded as
-the real test asks it, then a one-line wrap-up.
+The shape (owner, 2026-12-02: "explain, then practise", in short cards): a
+situation as an unscored guess (optional); then the idea in 2 or 3 short
+`<Teach>` cards, each with its picture and each followed by a question on
+it (the first with a `hint`); a `<WorkedExample>` where the steps come
+together; two or three questions that apply the idea to new situations
+(labs and scenes count); a short reading that names the idea and answers
+the opening guess. A procedure
+(skid recovery, the cockpit drill, DR ABC) is taught before any `<Order>`
+asks it. Questions on earlier chapters belong in Review and road tests,
+not in a lesson.
 
 ## Adding a block
 
@@ -371,6 +397,50 @@ coming within a metre of you or having to brake harder than 4.5 m/s²
 because of you. What a task is judged on stays in the task's own numbers:
 the physics decides how it looks when it happens.
 
+### Street scenes: `<PredictScene>` and `<HazardTap>`
+
+A street scene is data, not a component: one file per chapter in
+`app/lib/lesson/street/scenes/`, listed in `street/scenes.ts`, written with
+the helpers in `street/helpers.ts` (`you`, `parked`, `walk`,
+`PAST_PARKED`). The street is always the same (`street.ts`, `STREET`): 400
+by 170 units, about 40 m of two-way road, your lane y 62 heading right,
+the oncoming lane y 108 heading left, raised pavements, and a `layout`
+that adds a centre line, a zebra, a side road or a matatu stage. Its
+actors are the physics' own (`Actor`) plus a `look` (a board car, the
+matatu, the lorry, a boda, a walking person, a ball, a cow); `mark` puts
+the marker over the one to watch once answered.
+
+- `freeze` (seconds) is where a `<PredictScene>` holds for the question.
+- `outcomes` are what the learner may do: each changes actors only from
+  the freeze on (a `brakeAt`, a `then`, a stop with `after`), so every run
+  is the story up to the freeze and the play goes on without a jump.
+  `street.test.ts` holds every scene to that.
+- `hazard` (`actor`, `from`, `to`) is a `<HazardTap>` window: from the
+  first sign it could become a hazard to the last moment slowing helps.
+  The first tap inside the window scores, in five bands (100 down to 20).
+  One tap before it is forgiven (the learner saw the clue early); two or
+  more before it are too early, none in it too late; three taps inside two
+  seconds score nothing (`tapScore`). Show me shows the block's `why`.
+- The clip a learner taps on is not the story itself (`tapRun`): a calm
+  lead-in is added so the window opens no sooner than 3 s in
+  (`withLeadIn`), and your car does not brake or ease off in it (its
+  braking would give the answer away). The clip ends a second after the
+  window, or just before anything is hit; the story, braking and all,
+  plays after the verdict as what happened.
+- `hidden` lists actors the driver cannot see yet (the child behind the
+  matatu): each is drawn only once a straight line from your car reaches
+  it past every vehicle (`firstSeen`), in the drawing and in 3D. The
+  answer's replay shows everyone.
+- `light: "dusk"` dims the picture, for a scene whose words say dusk.
+- The story itself (no outcome) must not crash, led in or not.
+  "Near miss" is anyone moving coming within a metre of you.
+
+Tune a new scene by running its physics in a test and reading where
+everyone is each second (the street tests show how); then look at it in
+the preview with `?scene=2d` and in 3D. Each scene fetches its own
+pictures when it shows (`useScenePictures`), and they are all saved for
+offline (`OFFLINE_PICTURES`).
+
 ### A new picture for `<Hotspot>`
 
 1. Add the scene to `app/lib/lesson/hotspot-scenes.ts`: its size, what it
@@ -485,15 +555,14 @@ first pass.
 With theory on. The page itself, and why it is built the way it is, are
 in `docs/home.md`; in short:
 
-- **A first visit** is a landing page with one thing to do: the first
-  question of lesson 1, playable where the visitor lands, and one button on
-  from it (`app/components/home/home-landing.tsx`). The answer is carried
-  into the lesson (`app/lib/lesson/home-demo.ts`).
-- **A learner who has begun** gets one Continue, in the course they are in
-  the middle of: theory's current chapter (`home-theory.tsx`), or the
-  board's card for a learner who has only played the board. The other
-  courses are tiles under it, saying how far they are
-  (`home-your-courses.tsx`).
+- **A first visit** is a landing page: a headline and one button, then
+  the first question of lesson 1, playable where the visitor lands
+  (`app/components/home/home-landing.tsx`). The answer is carried into the
+  lesson (`app/lib/lesson/home-demo.ts`).
+- **A learner who has begun** gets "What should we do today?": every
+  course a card to swipe through, the one they are in first, with what is
+  next and one pill button, then Review, Mistakes, Today's drive and Free
+  drive as chips (`app/components/home/home-today.tsx`).
 - **The course page** (`/theory`) is Gonasi's learner course page (owner,
   2026-12-02, after a drawn road with a school's car driving it, then the
   same road in 3D, were dropped as looking bad). Beside Continue and the

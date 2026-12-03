@@ -126,6 +126,12 @@ const KIND: Record<
   },
 };
 
+/** A kind's real size (m): what it hides behind it, for a sight line. */
+export function kindSize(kind: ActorKind): { length: number; breadth: number } {
+  const { length, breadth } = KIND[kind];
+  return { length, breadth };
+}
+
 export type Stop = {
   /** Distance along the path (units) the front comes to rest at. */
   at: number;
@@ -181,6 +187,12 @@ export type Actor = {
   enters?: number;
   /** Seconds between seeing and acting. */
   reaction?: number;
+  /**
+   * Seconds into the run it starts to look and react (a scene led in with
+   * calm driving first): till then it holds its speed, and its reaction
+   * time counts from here, as if the run began now.
+   */
+  wakes?: number;
   /** The time gap it keeps to the one in front (s); a driver tucked in close keeps less. */
   headway?: number;
   /** Tyre grip (dry tar about 0.8, wet 0.5). */
@@ -480,12 +492,14 @@ function drive(d: Driver, all: readonly Driver[], world: World, t: number) {
     const seen = look(d, world, all, fwd, kind, v);
     if (seen) want = Math.min(want, a + gapTo(seen.gap, v - seen.speed, 1.2));
   }
-  // It acts on what it decided a reaction time ago.
-  d.wants.push(want);
+  // It acts on what it decided a reaction time ago (and nothing before it
+  // wakes: it just holds its speed).
+  const awake = t >= (d.spec.wakes ?? 0);
+  if (awake) d.wants.push(want);
   const lag = Math.round((d.spec.reaction ?? 0.7) / STEP);
   const act = Math.min(
     atLine,
-    d.wants.length > lag ? d.wants[d.wants.length - 1 - lag]! : 0,
+    awake && d.wants.length > lag ? d.wants[d.wants.length - 1 - lag]! : 0,
   );
   // The tyres limit both: an engine's pull, and the hardest stop.
   let accel = Math.max(-grip * G, Math.min(kind.accel, act));

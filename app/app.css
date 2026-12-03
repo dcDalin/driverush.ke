@@ -20,6 +20,10 @@
     "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
   --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* The big headlines only (a page's hero, a section's title): a serif with
+     an italic for the phrase that matters (owner, 2026-12-03: clean, like
+     Brilliant). One family, two small files. */
+  --font-headline: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-heading: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
   /* Precision has no serif: `font-serif` (ledes, asides) now reads as Inter so
      existing call sites keep working. */
@@ -71,6 +75,28 @@
   --color-paper-2: var(--paper-2);
   --color-paper-3: var(--paper-3);
   --color-surface: var(--surface);
+
+  /* ---------- Depth: the pressed edge of what can be pressed ----------
+     Buttons, answer tiles and tappable cards are raised: a lip under them
+     in a darker shade of their own colour, that they sink onto when pressed
+     (`raised` below). Owner, 2026-12-02: raised buttons and tiles, the
+     Brilliant feel, in DriveRush's colours. */
+  --color-rush-lip: var(--rush-lip);
+  --color-ink-lip: var(--ink-lip);
+  --color-green-lip: var(--green-lip);
+  --color-amber-lip: var(--amber-lip);
+  --color-gold-lip: var(--gold-lip);
+  --color-paper-lip: var(--paper-lip);
+  --color-game-lip: var(--game-lip);
+  --color-tile: var(--tile);
+  --color-tile-lip: var(--tile-lip);
+  --color-tile-hover: var(--tile-hover);
+  --color-tile-picked: var(--info-soft);
+  --color-tile-picked-lip: var(--tile-picked-lip);
+  --color-tile-right: var(--success-soft);
+  --color-tile-right-lip: var(--tile-right-lip);
+  --color-tile-wrong: var(--danger-soft);
+  --color-tile-wrong-lip: var(--tile-wrong-lip);
 
   /* ---------- Brand voices (12 supporting accents) ---------- */
   --color-kenya-green: var(--kenya-green);
@@ -196,7 +222,7 @@
   /* ---------- Radius — soft, consistent corners ---------- */
   --radius-none: 0px;
   --radius-edge: 6px;
-  --radius-soft: 8px;
+  --radius-soft: 12px;
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -262,7 +288,7 @@
   --ink-2: #2f3440;
   --ink-3: #5c6370;
   --ink-4: #8a909b;
-  --line: #e4e6eb;
+  --line: #dfe2e8;
   --line-soft: #eef0f3;
 
   /* Cool neutral surfaces */
@@ -290,6 +316,24 @@
   --game-gold: #f6c416;
   --game-gold-hover: #ffd84d;
   --game-gold-foreground: #17181b;
+
+  /* Depth: each voice's pressed edge, and the tiles' (see @theme) */
+  --lip-sm: 2px;
+  --lip: 3px;
+  --lip-lg: 4px;
+  --rush-lip: #9e1426;
+  --ink-lip: #000000;
+  --green-lip: #14633a;
+  --amber-lip: #b07a00;
+  --gold-lip: #c99a00;
+  --paper-lip: #d3d7de;
+  --game-lip: #000000;
+  --tile: var(--surface);
+  --tile-lip: #d3d7de;
+  --tile-hover: var(--paper-3);
+  --tile-picked-lip: #8fa8ea;
+  --tile-right-lip: #7fc39b;
+  --tile-wrong-lip: #ee8f9b;
 
   --amber-foreground: var(--kenya-black);
   --cream-foreground: var(--kenya-black);
@@ -392,13 +436,28 @@
   --ink-2: #c8ccd3;
   --ink-3: #8f95a0;
   --ink-4: #6b717c;
-  --line: #262a33;
+  --line: #2b303a;
   --line-soft: #1c1f26;
 
   --paper: #0b0d12;
-  --paper-2: #1a1d24;
+  --paper-2: #1d2129;
   --paper-3: #101218;
-  --surface: #13161c;
+  --surface: #161a21;
+
+  /* Depth: a lip is always darker than what it holds up */
+  --rush-lip: #b8172b;
+  --ink-lip: #9aa0ab;
+  --green-lip: #1d8a4f;
+  --amber-lip: #c99a20;
+  --gold-lip: #c99a00;
+  --paper-lip: #050608;
+  --game-lip: #000000;
+  --tile: #20252e;
+  --tile-lip: #0c0e13;
+  --tile-hover: #272d38;
+  --tile-picked-lip: #070b18;
+  --tile-right-lip: #06120c;
+  --tile-wrong-lip: #15080a;
 
   --kenya-green: #34c779;
   --kenya-black: #0a0c10;
@@ -491,6 +550,69 @@
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--line);
   --sidebar-ring: var(--rush);
+}
+
+/* Raised: what can be pressed stands on a lip of a darker shade (its
+   `lip-*` colour; `--lip-h` its height, 3px by default) and sinks onto it
+   when pressed. Buttons, answer tiles and tappable cards; never inputs or
+   text. */
+@utility raised {
+  box-shadow: 0 var(--lip-h, var(--lip)) 0 0
+    var(--lip-color, var(--color-paper-lip));
+  transition:
+    transform 90ms var(--ease-snap),
+    box-shadow 90ms var(--ease-snap),
+    background-color 150ms var(--ease-snap),
+    border-color 150ms var(--ease-snap),
+    color 150ms var(--ease-snap);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: translateY(var(--lip-h, var(--lip)));
+    box-shadow: 0 0 0 0 var(--lip-color, var(--color-paper-lip));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* The lip's colour: `lip-rush`, `lip-tile-right`, ... (one per voice). */
+@utility lip-rush {
+  --lip-color: var(--color-rush-lip);
+}
+@utility lip-ink {
+  --lip-color: var(--color-ink-lip);
+}
+@utility lip-green {
+  --lip-color: var(--color-green-lip);
+}
+@utility lip-amber {
+  --lip-color: var(--color-amber-lip);
+}
+@utility lip-gold {
+  --lip-color: var(--color-gold-lip);
+}
+@utility lip-paper {
+  --lip-color: var(--color-paper-lip);
+}
+@utility lip-game {
+  --lip-color: var(--color-game-lip);
+}
+@utility lip-tile {
+  --lip-color: var(--color-tile-lip);
+}
+@utility lip-tile-picked {
+  --lip-color: var(--color-tile-picked-lip);
+}
+@utility lip-tile-right {
+  --lip-color: var(--color-tile-right-lip);
+}
+@utility lip-tile-wrong {
+  --lip-color: var(--color-tile-wrong-lip);
+}
+@utility lip-sm {
+  --lip-h: var(--lip-sm);
+}
+@utility lip-lg {
+  --lip-h: var(--lip-lg);
 }
 
 @layer base {

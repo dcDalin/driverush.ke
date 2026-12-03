@@ -1,0 +1,92 @@
+---
+objective: Get the seat, mirrors, doors, belts and hands right before you turn the key.
+idea: Seat first, because everything else is set from where you sit. Then mirrors, doors, belts and instruments, and only then the key.
+minutes: 5
+sources:
+  - handbook: 8
+    pages: "33-35"
+  - handbook: 7
+    pages: "32"
+  - handbook: 4
+    pages: "17"
+  - handbook: 14
+    pages: "55"
+  - law: Traffic Rules
+    part: "r. 22A"
+---
+
+<Choice id="hook" predict>
+  You get into the driving school's car after a tall learner has used it. The seat is far back and the mirrors point at the roof. What do you do first?
+  <Option because="The engine runs while you still can't reach the pedals properly. Then you move the seat, and set the mirrors all over again.">Start the engine, so it warms up while you sort the rest</Option>
+  <Option because="Sitting right, your eyes are where they will be as you drive, so the mirrors can now be set for them. Nothing needs doing twice.">Move the seat so you sit right</Option>
+  <Option because="Then you move the seat, your eyes move with it, and the mirrors are wrong again.">Set the mirrors</Option>
+</Choice>
+
+<Teach id="the-drill" title="The seat comes first">
+  First check the car is safe to drive. Then comes the cockpit drill, before the key, in an order that saves doing anything twice. **The seat comes first**, because everything else is set from where you sit. Your back is supported, your feet reach the pedals, and your arms are slightly bent: neither straight nor tightly bent.
+  <Key>Seat first: everything else is set from where you sit.</Key>
+</Teach>
+
+<Choice id="seat" hint="Think about what your back, feet and arms each need to do while you drive." skills="cockpit-drill" why="Your back should get adequate support and your feet should reach the pedals; hold the wheel naturally, not too stretched or too bent (handbook, p. 33).">
+  How do you know your seat is in the right place?
+  <Option correct because="Supported, able to reach the pedals, arms comfortable: you can steer and brake fully.">Back supported, feet on the pedals, arms slightly bent</Option>
+  <Option because="With straight arms you cannot turn the wheel well. The arms should be neither too stretched nor too bent.">As far back as it goes, so your arms are straight and relaxed</Option>
+  <Option because="Tightly bent arms are as bad as straight ones, and you need room to work the pedals.">Right up at the wheel, so you see over the bonnet</Option>
+</Choice>
+
+<Teach id="then-the-rest" title="Mirrors, doors, belts, instruments">
+  **Then the mirrors**, set for where your eyes now are, while the car is still. Check the **doors** are shut. Put your **belt** on, and see that every passenger does too, however short the trip. Check the **instruments**, and only then turn the key.
+  <Key>Seat, mirrors, doors, belts, instruments, then the key.</Key>
+  <Key>Set the mirrors only while the car is still.</Key>
+</Teach>
+
+<WorkedExample id="watch-drill" title="Getting in after a tall learner">
+  <Step>The seat is far back, so I move it first: back against the seat, feet pressing the pedals right down, arms slightly bent at the wheel.</Step>
+  <Step>Now my eyes are where they will be as I drive, so I set the mirrors. The inside one shows the whole rear window.</Step>
+  <Step>I check the doors are shut, put my belt on, and ask my passenger to put hers on too.</Step>
+  <Step>I check the instruments on the dashboard, put my hands at 9 and 3, and only then turn the key.</Step>
+</WorkedExample>
+
+<Order id="drill" skills="cockpit-drill" hint="Each step is set from the one before it. What decides where your eyes are?" why="Check the car, then adjust the seat, then the mirrors, check the doors, fasten your belt and see that passengers do too, check the instruments, and only then switch on (handbook, p. 33).">
+  Put the drill in order, from walking up to the car to starting the engine.
+  <Step because="First make sure the car is safe to drive: the self-inspection.">Check the car is safe to drive</Step>
+  <Step because="Sit right first: everything else is set from where you sit.">Adjust the seat</Step>
+  <Step because="Mirrors come after the seat, set for where your eyes now are.">Adjust the mirrors</Step>
+  <Step because="Check the doors shut properly before you move.">Check the doors are shut</Step>
+  <Step because="Your belt on, and your passengers' too.">Fasten your belt, and see that passengers do too</Step>
+  <Step because="Check the instruments on the dashboard work before you start.">Check the instruments</Step>
+  <Step because="Only now do you switch on.">Switch on and start the engine</Step>
+</Order>
+
+<Choice id="mirror-when" skills="cockpit-drill" why="You should only adjust the interior mirror when the vehicle is stationary, and be able to view the whole of the rear window in it (handbook, p. 32).">
+  When do you adjust the rear-view mirror inside the car?
+  <Option correct because="Set it before you move, while the car is still.">Only when the car is stopped</Option>
+  <Option because="Adjusting it while moving takes a hand off the wheel and your eyes off the road.">Whenever traffic builds up behind you</Option>
+  <Option because="Set it every time you drive: someone else may have moved it, or moved the seat.">Once, when you first buy the car</Option>
+</Choice>
+
+<TrueFalse id="short-trip" skills="cockpit-drill" answer="false" because="The belt goes on however short the trip, for everyone in a seat that has one." why="All passengers must wear safety belts at all times, no matter how short the trip (handbook, p. 17). Anyone in a seat fitted with a belt must wear it while the car moves (Traffic Rules, r. 22A).">
+  On a short trip to the shops, passengers in the back need not wear their belts.
+</TrueFalse>
+
+<Teach id="hands-on-the-wheel" title="Hands at 9 and 3">
+  Hold the wheel at 9 and 3, like the hands of a clock, so your arms are clear of the airbag if it goes off. To turn, pull the wheel down on the side you are turning to, bring it down to meet your other hand, then push it up with that hand.
+  <Key>To turn: pull the wheel down on that side, bring it to your other hand, then push it up. Never cross your arms.</Key>
+</Teach>
+
+<Choice id="hands" skills="hand-position" why="To avoid injury from the airbag, hold the wheel at 9 and 3 (handbook, p. 35). Test tip: the handbook also shows '10 to 2' for driving straight. If the examiner asks, give both, and say 9 and 3 keeps your arms out of the airbag's way.">
+  Where do your hands go on the steering wheel?
+  <Option correct because="9 and 3 keeps your arms clear of the airbag if it goes off.">At 9 and 3, like the hands of a clock</Option>
+  <Option because="10 to 2 is the old way, still in the handbook. With an airbag, 9 and 3 keeps your arms out of its way.">At 10 to 2</Option>
+  <Option because="Both hands stay on the wheel except to change gear or signal.">One hand at the top, the other resting on the gear lever</Option>
+  <Option because="Hands at the bottom give you little control when you need to turn fast.">Both hands at the bottom, near 6</Option>
+</Choice>
+
+<Order id="turning" skills="hand-position" why="To change direction, pull the wheel down in the direction you want to turn, bring it down to meet your other hand, then push it up until the turn is done (handbook, p. 35). Your arms never cross (handbook, p. 55).">
+  You are turning left. Put the steering in order.
+  <Step because="Start by pulling down on the side you are turning to.">Pull the wheel down on the left with your left hand</Step>
+  <Step because="Bring it down until it meets your other hand.">Bring it down to meet your right hand</Step>
+  <Step because="Then push up with the other hand until the turn is done.">Push the wheel up with your right hand until the turn is done</Step>
+</Order>
+
+In the first question, the seat came first because the mirrors are set for where your eyes are, and the seat decides that. Seat, mirrors, doors, belts, instruments, then the key. Next: a needle on the dashboard that starts to climb.

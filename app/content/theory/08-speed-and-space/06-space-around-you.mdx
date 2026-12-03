@@ -1,0 +1,95 @@
+---
+objective: Read a road as open, closed in or changing, and keep the space envelope round your car with your speed, your position and your signals.
+idea: Keep space all round the car with your speed, your place in the lane and your signals, so you can always see, be seen and stop.
+minutes: 5
+sources:
+  - handbook: 11
+    pages: "46-47"
+  - handbook: 10
+    pages: "43-45"
+  - handbook: 4
+    pages: "14"
+confirm:
+  - "The handbook's p. 47 is a diagram titled 'Position to see and be seen' with no text. The lesson teaches the title's idea (a place in the lane where you can see ahead and others can see you), with p. 14's 'ensure that other road users can see you', and does not teach the common rule 'if you cannot see a lorry's mirrors, its driver cannot see you'."
+---
+
+<Choice id="hook" predict>
+  On Mombasa Road behind a lorry, doing 70. Where do you sit?
+  <Option because="Close behind, all you could see was its tailgate. When it braked for a pothole, you had nowhere to go.">Close behind it, so nobody cuts in</Option>
+  <Option because="Well back, you could see past it to the road ahead, and when it braked you had room to slow down.">Well back, where you can see past it</Option>
+  <Option because="Half in the next lane, you were in the oncoming traffic's space. A matatu coming the other way had to swerve.">Half out into the next lane, to see round it</Option>
+</Choice>
+
+<Teach id="envelope" title="Your space envelope">
+  Trouble is easy to handle when you see it early and have room to act. So keep a bubble of space all round the car: ahead, behind and to the sides. This is your **space envelope**. First read the road: is it open, closed in, or changing? The less you can see, and the less room the road gives you, the slower you go.
+  <Key>Read the road: open, closed in, or changing.</Key>
+</Teach>
+
+<Reveal id="three-roads">
+  Every road you drive is one of three kinds. Turn over each card.
+  <Card title="Open">A wide, clear view, nothing in the way. Easy to change speed or lane.</Card>
+  <Card title="Closed in: no view, no room">Trees, buildings or vehicles block what you can see and where you can go.</Card>
+  <Card title="Changing">The speed limit, the surface, the lane width, the light or the traffic is changing.</Card>
+</Reveal>
+
+<Sort id="open-closed" hint="Ask how far you can see, and how much room you have to move." skills="space-management" bins={["Open", "Closed in: no view, no room", "Changing"]} why="Open: a wide, clear view with nothing in the way. Closed: limited space and view, blocked by trees, buildings or vehicles. Changing: the speed limit, the surface, lane width, visibility or traffic flow changes (handbook, p. 46).">
+  What kind of road is each one? Sort them.
+  <Item bin="Open" because="A wide, clear view and nothing near: an open road.">A straight highway across the plains, nothing near you</Item>
+  <Item bin="Closed in: no view, no room" because="Stalls and parked lorries block your view and your space.">A market street lined with stalls and parked lorries</Item>
+  <Item bin="Closed in: no view, no room" because="Tall trees on both sides and bends cut off your view.">A road through a forest, trees close on both sides</Item>
+  <Item bin="Changing" because="The lane width changes ahead.">Road works ahead, where the lane narrows</Item>
+  <Item bin="Changing" because="The light and the surface are both changing.">Dusk falling, and rain starting</Item>
+</Sort>
+
+<Teach id="speed-and-signals" title="Speed and signals keep the space">
+  Your **speed** keeps the space ahead. Go with the flow of traffic, within the limit, and keep your following gap. Watch for what could close that gap, such as a matatu that someone waves down. Your **signals** keep the space behind. When the space ahead gets short, signal and slow down early and gently, so the driver behind has room too.
+  <Key>Go with the flow, within the limit, and keep your gap.</Key>
+  <Key>Space ahead getting short? Signal and slow down early.</Key>
+</Teach>
+
+<TrueFalse id="flow" skills="space-management" answer="true" because="Going with the flow, within the limit, keeps the space round you steady." why="Drive at the same speed as the traffic around you and keep a safe following distance (handbook, p. 46).">
+  Driving at the same speed as the traffic round you, within the limit, helps keep your space envelope.
+</TrueFalse>
+
+<PredictScene id="matatu-stops" scene="matatu-stops-anywhere" skills="space-management psv-behaviour" why="Keep a safe following distance as part of the space round your car (handbook, p. 46), about four seconds (p. 43). Matatus stop wherever someone waves.">
+  You follow a matatu at 50. Ahead, a woman at the roadside waves it down. What do you do?
+  <Option outcome="brake" correct because="You slowed as soon as she waved, and had room when the matatu stopped dead.">Slow down now, before it stops</Option>
+  <Option outcome="late" because="You waited to see its brake lights. By then the space in front of you was gone.">Keep going until its brake lights come on</Option>
+</PredictScene>
+
+<WorkedExample id="watch-cut-in" title="A matatu heading for its stage" scene="wn-matatu-cuts-in" outcome="slow">
+  <Step at={0.6}>I'm at 30. A matatu is overtaking me, and just ahead on my side people wait at a stage.</Step>
+  <Step at={1.4}>It wants that stage, so it will pull in just in front of me and stop. I ease off now, to keep space ahead.</Step>
+  <Step at={2.4}>It cuts in and brakes. The space I made is still there in front of me.</Step>
+  <Step at={3.6}>I stop well behind it, where I can see past it and pull round once it is safe.</Step>
+</WorkedExample>
+
+<Choice id="test-squeezed" skills="space-management" why="To manage space, control your speed, your position in the lane and how you communicate; when the space in front gets short, signal so the vehicles round you know you mean to slow down (handbook, p. 46).">
+  A matatu ahead slows for a stage, and a car is following close behind you. What keeps the space round you?
+  <Option correct because="An early signal and a gentle slow-down give the car behind time to slow too.">Signal and slow down early, and gently</Option>
+  <Option because="Braking hard to make a point takes away the space behind you, and invites the crash.">Brake hard, so the car behind backs off</Option>
+  <Option because="Overtaking at a stage, where people cross, is the worst place to use up space.">Overtake the matatu before it stops</Option>
+  <Option because="Holding your speed to the last moment leaves no space in front, and none for the car behind.">Keep your speed until the matatu stops</Option>
+</Choice>
+
+<Teach id="position" title="Sit where you can see and be seen">
+  Your **position** in the lane keeps the space too. Sit where you can see past what is ahead, and where others can see you. Never tuck in close behind a lorry: all you see is its tailgate. Give parked cars room to the side, as a door can open.
+  <Key>Sit where you can see and be seen.</Key>
+</Teach>
+
+<Choice id="behind-lorry" skills="see-and-be-seen space-management" why="Position your car to see and be seen (handbook, p. 47); make sure other road users can see you (p. 14), and keep a safe following distance (p. 46).">
+  Behind a slow lorry on a two-way road, where is the best place for your car?
+  <Option correct because="Back from it, you can see past it, and others can see you.">Well back, in your lane, where you see past it</Option>
+  <Option because="Tucked in close you see only its back, and drivers coming the other way cannot see you at all.">Tucked in close behind it, out of the wind</Option>
+  <Option because="Straddling the line puts you in the oncoming lane's space.">Straddling the centre line, to see round it</Option>
+</Choice>
+
+<HazardTap id="tap-door" scene="door-side" skills="space-management predict-hazards" why="Watch for doors opening on parked cars (handbook, p. 14). Give parked cars room to the side as part of the space round your car (p. 46).">
+  A shopping street at 40, cars parked on your side. Tap the moment you would slow down.
+</HazardTap>
+
+<ExaminerAsks id="types" skills="brakes" answer="Disc brakes, drum brakes, and the handbrake. Some cars have discs on all four wheels, others discs at the front and drums at the back." why="The types of brakes are disc, drum and the handbrake; some cars have discs all round, others drums at the back (handbook, p. 45).">
+  The examiner asks: name the types of brakes on a car.
+</ExaminerAsks>
+
+On Mombasa Road the place to sit was well back, where you could see past the lorry and had room when it braked. Read the road, then keep space all round you with your speed, your position and your signals. Next: this chapter's road test.

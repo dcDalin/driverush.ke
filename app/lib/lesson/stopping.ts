@@ -11,15 +11,42 @@
  */
 export type Surface = "dry" | "wet";
 export type Tyres = "good" | "worn";
+/** The state of the driver: what stretches the thinking part. */
+export type DriverState = "alert" | "drinks" | "tired" | "phone";
 
 export const REACTION_SECONDS = 0.75;
+
+/**
+ * Seconds from the hazard showing to the foot on the brake, by the
+ * driver's state. An illustration (labelled so in the lab), in the shape
+ * the handbook gives (alcohol "slows your responses", p. 16; fatigue,
+ * p. 17) and the research agrees on: a few drinks or a tired driver react
+ * clearly later, and a glance at a phone adds the two seconds the eyes are
+ * off the road before reacting starts. Braking itself is the same.
+ */
+export const REACTION_BY_DRIVER: Record<DriverState, number> = {
+  alert: REACTION_SECONDS,
+  drinks: 1.1,
+  tired: 1.5,
+  phone: REACTION_SECONDS + 2,
+};
+
+export const DRIVER_LABEL: Record<DriverState, string> = {
+  alert: "Alert",
+  drinks: "A few drinks",
+  tired: "Tired",
+  phone: "Phone glance",
+};
 const DECELERATION: Record<Surface, number> = { dry: 7, wet: 4.5 };
 const WORN_TYRES = 1.3;
 
 const metresPerSecond = (kmh: number) => kmh / 3.6;
 
-export function thinkingDistance(kmh: number): number {
-  return metresPerSecond(kmh) * REACTION_SECONDS;
+export function thinkingDistance(
+  kmh: number,
+  reaction = REACTION_SECONDS,
+): number {
+  return metresPerSecond(kmh) * reaction;
 }
 
 export function brakingDistance(
@@ -40,8 +67,9 @@ export function stoppingDistance(
   kmh: number,
   surface: Surface = "dry",
   tyres: Tyres = "good",
+  driver: DriverState = "alert",
 ): Stop {
-  const thinking = thinkingDistance(kmh);
+  const thinking = thinkingDistance(kmh, REACTION_BY_DRIVER[driver]);
   const braking = brakingDistance(kmh, surface, tyres);
   return { thinking, braking, total: thinking + braking };
 }

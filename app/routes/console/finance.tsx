@@ -44,7 +44,7 @@ export default function ConsoleFinance() {
           { label: "Months", to: "/console/finance/periods" },
         ]}
       />
-      <div className="flex flex-col gap-6 pt-4">
+      <div className="flex flex-col gap-10 sm:gap-12">
         <Outlet />
       </div>
     </>

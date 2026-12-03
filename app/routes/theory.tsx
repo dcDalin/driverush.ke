@@ -1,9 +1,9 @@
 /**
- * `/theory`: the driving theory course, Gonasi's way (owner, 2026-12-02):
- * Continue and how far the learner is, then every chapter with its
- * lessons and road test (`course-tree/`), as a path or as cards. On a
- * phone the chapters run under Continue and the practice cards; on a wide
- * screen they run beside them, and those stay in view. Behind
+ * `/theory`: the driving theory course, Gonasi's way (owner, 2026-12-02),
+ * in the clean look (owner, 2026-12-03): the page's top (`PageHero`), one
+ * card with Continue and how far the learner is, today and the practice
+ * cards, then every chapter with its lessons and road test
+ * (`course-tree/`), as a path or as cards, in one centred column. Behind
  * `VITE_THEORY`.
  */
 import * as React from "react";
@@ -16,6 +16,8 @@ import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
 import { OfflineNote } from "~/components/lesson/offline-note";
 import { PracticeCards } from "~/components/lesson/practice-cards";
 import { ProgressRing } from "~/components/lesson/progress-ring";
+import { TheoryToday } from "~/components/lesson/theory-today";
+import { PageHero } from "~/components/page/page-hero";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { weightPercent } from "~/lib/lesson/course-progress";
 import { theoryOn } from "~/lib/lesson/theory-flag";
@@ -83,71 +85,61 @@ export default function TheoryPage() {
     };
   }, [nextFile]);
 
+  const plates = stops.filter(
+    (s) => s.kind === "road_test" && s.state === "done",
+  ).length;
+  const ring = (
+    <ProgressRing
+      done={done}
+      total={total}
+      percent={weightPercent(stops)}
+      plates={plates}
+      chapters={THEORY_COURSE.chapters.length}
+    />
+  );
+
   return (
     <>
       <SiteNav />
-      <main className="mx-auto grid w-full max-w-5xl gap-x-12 px-4 pt-8 pb-24 text-ink lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:px-9">
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          {/* The same opening as the board's and the signs' pages: what it
-              is, then one card with the one button. */}
-          <p className="m-0 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
-            Driving theory course
-          </p>
-          <h1 className="m-0 mt-3 font-display text-[clamp(34px,6.4vw,52px)] leading-[0.94] font-semibold tracking-tighter [&_em]:font-serif [&_em]:font-normal [&_em]:text-rush">
-            {THEORY_COURSE.title} <em>you play.</em>
-          </h1>
-          {/* Kept for everyone: the page is drawn as a new guest first, and
-              taking this away once progress is read pushed the lessons up and
-              down on a phone. */}
-          <p className="m-0 mt-4 max-w-xl font-serif text-[clamp(17px,2.2vw,20px)] leading-snug text-ink-2">
-            Short lessons on what the NTSA test asks, one decision at a time.
-            Built on the NTSA Learner Driver Handbook.
-          </p>
-          {next ? (
-            <CourseStart
-              course={null}
-              href={next.href}
-              label={
-                next.kind === "road_test"
-                  ? `Road test: ${next.chapter.title}`
-                  : `${next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`
-              }
-              className="mt-5"
-            >
-              <ProgressRing
-                done={done}
-                total={total}
-                percent={weightPercent(stops)}
-                plates={
-                  stops.filter(
-                    (s) => s.kind === "road_test" && s.state === "done",
-                  ).length
+      <main className="pb-24 text-ink">
+        {/* The same opening as the board's and the signs' pages: what it
+            is, then one card with the one button. The lede is kept for
+            everyone: the page is drawn as a new guest first, and taking it
+            away once progress is read pushed the lessons up and down. */}
+        <PageHero
+          size="md"
+          eyebrow="Driving theory course"
+          title={
+            <>
+              {THEORY_COURSE.title} <em>you play.</em>
+            </>
+          }
+          lede="Short lessons on what the NTSA test asks, one decision at a time. Built on the NTSA Learner Driver Handbook."
+        >
+          <div className="mx-auto grid w-full max-w-xl gap-4 text-left">
+            {next ? (
+              <CourseStart
+                course={null}
+                href={next.href}
+                label={
+                  next.kind === "road_test"
+                    ? `Road test: ${next.chapter.title}`
+                    : `${next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`
                 }
-                chapters={THEORY_COURSE.chapters.length}
+                lead={ring}
               />
-            </CourseStart>
-          ) : (
-            <div className="mt-5 rounded-soft border border-ink/25 bg-surface p-4 sm:p-5">
-              <ProgressRing
-                done={done}
-                total={total}
-                percent={weightPercent(stops)}
-                plates={
-                  stops.filter(
-                    (s) => s.kind === "road_test" && s.state === "done",
-                  ).length
-                }
-                chapters={THEORY_COURSE.chapters.length}
-              />
-            </div>
-          )}
-          {/* On a phone these come after the road: they appear once
-              progress is read, and above it they pushed the road down. */}
-          <OfflineNote className="mt-3 hidden lg:flex" />
-          <PracticeCards className="mt-6 hidden lg:grid lg:grid-cols-1" />
-        </div>
+            ) : (
+              <div className="rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
+                {ring}
+              </div>
+            )}
+            <TheoryToday lessonsDone={done} lessonsTotal={total} />
+            <PracticeCards className="mt-0 sm:grid-cols-2" />
+            <OfflineNote className="justify-center text-center" />
+          </div>
+        </PageHero>
 
-        <div className="mt-8 lg:mt-0">
+        <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9">
           <CourseTree
             chapters={THEORY_COURSE.chapters}
             stops={stops}

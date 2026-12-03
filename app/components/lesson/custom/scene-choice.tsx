@@ -38,9 +38,12 @@ export function SceneChoice<Outcome extends string>({
   why,
   scene,
   momentOf,
+  fallbackOutcome,
   children,
 }: {
   predict?: boolean;
+  /** What to play for an option that names no `outcome` (`<PredictScene>`: the story goes on). */
+  fallbackOutcome?: Outcome;
   why?: string;
   scene: (play: ScenePlay<Outcome>) => React.ReactNode;
   /**
@@ -68,7 +71,8 @@ export function SceneChoice<Outcome extends string>({
     // The scene plays the choice out before the verdict lands: past its
     // moment, where the scene says when that is.
     revealAfter: (i) => {
-      const outcome = options[i]?.props.outcome as Outcome | undefined;
+      const outcome =
+        (options[i]?.props.outcome as Outcome | undefined) ?? fallbackOutcome;
       const moment = outcome && momentOf ? momentOf(outcome) : 0;
       return Math.max(REVEAL_AFTER, Math.round((moment + 0.4) * 1000));
     },
@@ -109,7 +113,9 @@ export function SceneChoice<Outcome extends string>({
           : options[q.answer];
   const shown =
     played ?? (block.settled ? (options[rightAt] ?? options[0]) : null);
-  const outcome = (shown?.props.outcome as Outcome | undefined) ?? null;
+  const outcome = shown
+    ? ((shown.props.outcome as Outcome | undefined) ?? fallbackOutcome ?? null)
+    : null;
 
   const stateOf = (i: number): AnswerState => {
     const picked = q.answer === i;

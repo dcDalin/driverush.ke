@@ -19,7 +19,7 @@ type AnchorProps = React.ComponentProps<"a">;
 function MdxLink({ href, className, children, ...rest }: AnchorProps) {
   const isInternal = href?.startsWith("/") || href?.startsWith("#");
   const classes = cn(
-    "font-semibold text-rush decoration-rush/40 underline-offset-[3px] hover:underline hover:decoration-rush focus-visible:underline",
+    "font-semibold text-rush underline decoration-rush/30 underline-offset-[3px] hover:decoration-rush focus-visible:decoration-rush",
     className,
   );
 
@@ -53,40 +53,41 @@ export const MDX = {
     <h1
       {...props}
       className={cn(
-        "m-0 mb-6 font-display text-[clamp(36px,6vw,64px)] leading-[0.92] font-semibold tracking-tight text-ink",
-        "[&_em]:font-serif [&_em]:font-normal [&_em]:text-rush [&_em]:normal-case",
+        "m-0 mb-6 font-headline text-[clamp(38px,6vw,60px)] leading-[1.02] font-normal tracking-tight text-balance text-ink",
+        "[&_em]:text-rush [&_em]:italic",
         props.className,
       )}
     >
       {children}
     </h1>
   ),
+  // A table sits in a soft card and scrolls on its own on a phone.
   table: (props: React.ComponentProps<"table">) => (
-    <div className="my-6 overflow-x-auto">
+    <div className="my-8 overflow-x-auto rounded-2xl border border-line bg-surface shadow-[0_2px_0_0_var(--color-paper-lip)]">
       <table
         {...props}
-        className="w-full min-w-[520px] border-collapse border border-line font-sans text-[14.5px] leading-snug"
+        className="w-full min-w-[520px] border-collapse font-sans text-[14.5px] leading-snug"
       />
     </div>
   ),
   th: (props: React.ComponentProps<"th">) => (
     <th
       {...props}
-      className="border border-line bg-paper-2 px-3 py-2 text-left font-display text-[11.5px] font-bold tracking-wide text-ink uppercase"
+      className="border-b border-line bg-paper-2 px-4 py-3 text-left text-[12px] font-semibold tracking-wider text-ink-3 uppercase"
     />
   ),
   td: (props: React.ComponentProps<"td">) => (
     <td
       {...props}
-      className="border border-line px-3 py-2 align-top text-ink-2"
+      className="border-t border-line-soft px-4 py-3 align-top text-ink-2 first:font-semibold first:text-ink"
     />
   ),
   h2: ({ children, ...props }: React.ComponentProps<"h2">) => (
     <h2
       {...props}
       className={cn(
-        "mt-14 mb-4 border-b border-line pb-3 font-display text-[clamp(24px,3.4vw,36px)] leading-[1.02] font-semibold tracking-tight text-ink",
-        "[&_em]:font-serif [&_em]:font-normal [&_em]:text-rush [&_em]:normal-case",
+        "mt-16 mb-4 scroll-mt-24 font-headline text-[clamp(30px,4.2vw,40px)] leading-[1.08] font-normal tracking-tight text-balance text-ink",
+        "[&_em]:italic",
         props.className,
       )}
     >
@@ -97,8 +98,8 @@ export const MDX = {
     <h3
       {...props}
       className={cn(
-        "mt-10 mb-3 font-display text-xl font-bold tracking-tight text-ink",
-        "[&_em]:font-serif [&_em]:font-normal [&_em]:text-rush [&_em]:normal-case",
+        "mt-10 mb-3 scroll-mt-24 font-display text-[20px] leading-snug font-semibold tracking-tight text-ink",
+        "[&_em]:italic",
         props.className,
       )}
     >
@@ -109,8 +110,7 @@ export const MDX = {
     <p
       {...props}
       className={cn(
-        "my-4 font-serif text-[17px] leading-relaxed text-ink-2",
-        "[&_em]:text-rush [&_em]:not-italic",
+        "my-4 font-sans text-[17px] leading-[1.7] text-pretty text-ink-2",
         props.className,
       )}
     />
@@ -119,9 +119,9 @@ export const MDX = {
     <ul
       {...props}
       className={cn(
-        "my-5 list-none space-y-2 border-l border-line pl-5 font-serif text-[17px] leading-relaxed text-ink-2",
-        "[&_li]:relative [&_li]:pl-5",
-        "[&_li]:before:absolute [&_li]:before:top-[0.7em] [&_li]:before:left-0 [&_li]:before:size-2 [&_li]:before:bg-rush",
+        "my-5 list-none space-y-2.5 pl-1 font-sans text-[17px] leading-[1.65] text-ink-2",
+        "[&_li]:relative [&_li]:pl-6",
+        "[&_li]:before:absolute [&_li]:before:top-[0.68em] [&_li]:before:left-1 [&_li]:before:size-1.5 [&_li]:before:rounded-full [&_li]:before:bg-ink-3",
         props.className,
       )}
     />
@@ -130,7 +130,7 @@ export const MDX = {
     <ol
       {...props}
       className={cn(
-        "my-5 list-decimal space-y-2 pl-7 font-serif text-[17px] leading-relaxed text-ink-2 marker:font-display marker:font-bold marker:text-rush",
+        "my-5 list-decimal space-y-2.5 pl-7 font-sans text-[17px] leading-[1.65] text-ink-2 marker:font-semibold marker:text-ink-3",
         props.className,
       )}
     />
@@ -141,23 +141,27 @@ export const MDX = {
     <blockquote
       {...props}
       className={cn(
-        "my-7 border-l border-rush bg-paper-2 px-5 py-4 font-serif text-[19px] leading-snug text-ink",
-        "[&_p]:m-0 [&_p]:text-[1.05em] [&_p]:text-ink",
+        "my-8 rounded-2xl bg-paper-2 px-6 py-5 font-sans text-[18px] leading-relaxed text-ink",
+        "[&_p]:m-0 [&_p]:text-[1em] [&_p]:text-ink",
         props.className,
       )}
     />
   ),
+  // Room does the separating: a short soft mark, not a rule across the page.
   hr: (props: React.ComponentProps<"hr">) => (
     <hr
       {...props}
-      className={cn("my-12 h-0 border-0 border-t border-line", props.className)}
+      className={cn(
+        "mx-auto my-14 h-0 w-16 border-0 border-t-2 border-line",
+        props.className,
+      )}
     />
   ),
   code: (props: React.ComponentProps<"code">) => (
     <code
       {...props}
       className={cn(
-        "rounded-none border border-line bg-paper-2 px-1.5 py-0.5 font-mono text-[13px] text-ink",
+        "rounded-md bg-paper-2 px-1.5 py-0.5 font-mono text-[13px] text-ink",
         props.className,
       )}
     />
@@ -166,13 +170,16 @@ export const MDX = {
     <pre
       {...props}
       className={cn(
-        "my-6 overflow-x-auto rounded-lg border border-line bg-paper-2 p-4 font-mono text-[13px] leading-relaxed text-ink",
+        "my-6 overflow-x-auto rounded-2xl border border-line bg-paper-2 p-4 font-mono text-[13px] leading-relaxed text-ink",
         props.className,
       )}
     />
   ),
   strong: (props: React.ComponentProps<"strong">) => (
-    <strong {...props} className={cn("font-bold text-ink", props.className)} />
+    <strong
+      {...props}
+      className={cn("font-semibold text-ink", props.className)}
+    />
   ),
 } as const;
 

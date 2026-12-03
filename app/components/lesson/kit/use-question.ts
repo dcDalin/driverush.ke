@@ -77,6 +77,13 @@ type QuestionOptions<A> = {
    * free pass, not a question.
    */
   choices?: number;
+  /**
+   * The learner marks themselves ("I had it"): the verdict is neutral
+   * either way, no wrong sound, and a miss scores 0 so it goes to review.
+   */
+  selfRated?: boolean;
+  /** The bar while answering, in place of Check (a card not yet turned). */
+  answeringFooter?: Footer | null;
 };
 
 /** The "Why?" sheet of a question: its words, and what there is to try. */
@@ -147,6 +154,19 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
   const land = React.useCallback(
     (s: QuestionState<A>, verdict: Verdict) => {
       const { options: o } = latest.current;
+      if (o.selfRated) {
+        finish(
+          { ...s, phase: verdict.right ? "right" : "revealed" },
+          { score: verdict.right ? 100 : 0, revealed: false },
+          {
+            tone: "neutral",
+            title: verdict.right ? "Good." : "Fair enough.",
+            message: verdict.message,
+            why: sheet(o),
+          },
+        );
+        return;
+      }
       if (o.predict) {
         finish(
           { ...s, phase: "right" },
@@ -253,8 +273,21 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     pending.current = window.setTimeout(() => land(checked, verdict), wait);
   }, [land]);
 
+  /** Answer and Check in one tap (a self-rated card's buttons). */
+  const submit = React.useCallback(
+    (answer: A) => {
+      const s = { ...latest.current.state, answer };
+      if (s.phase !== "answering") return;
+      latest.current = { ...latest.current, state: s };
+      setState(s);
+      check();
+    },
+    [check],
+  );
+
   const { active, setFooter } = block;
   const canCheck = options.ready(state.answer);
+  const answeringFooter = options.answeringFooter;
 
   // Answered but not recorded (the page closed between the two): record it
   // now, so the learner is never left with no way on.
@@ -293,6 +326,10 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
   // pick that made it so, and a quick tap or Tab on it is never lost.
   React.useLayoutEffect(() => {
     if (!active || state.phase !== "answering") return;
+    if (answeringFooter !== undefined) {
+      setFooter(answeringFooter);
+      return;
+    }
     setFooter({
       tone: "neutral",
       primary: {
@@ -301,7 +338,15 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
         onClick: check,
       },
     });
-  }, [active, state.phase, canCheck, predict, check, setFooter]);
+  }, [
+    active,
+    state.phase,
+    canCheck,
+    predict,
+    check,
+    setFooter,
+    answeringFooter,
+  ]);
 
   // After a miss: that answer's feedback, Try again, and Show me from two.
   React.useEffect(() => {
@@ -329,6 +374,7 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
         setState((s) => (s.phase === "answering" ? { ...s, answer } : s)),
       [],
     ),
+    submit,
     phase: state.phase,
     misses: state.misses,
     /** Check presses so far: a scene replays its answer on each. */

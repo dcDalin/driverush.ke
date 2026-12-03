@@ -31,27 +31,25 @@ export function LessonWall({
   }, [lessonId]);
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-paper px-4 py-10">
-      <div className="grid w-full max-w-sm gap-4 rounded-soft border border-line bg-surface p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-soft bg-paper-2 text-ink-2">
-            <Icon icon={LockIcon} size={20} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="m-0 text-[19px] leading-tight font-bold text-ink">
-              &ldquo;{title}&rdquo; needs a pass
-            </h1>
-            <p className="mt-1 mb-0 text-[14.5px] text-ink-2">
-              Chapters 1 to {FREE_CHAPTERS}, and the first lesson of every
-              chapter, are free. A pass opens every lesson, the whole board
-              course and every mock test for 60 days, through your driving
-              school or on your own.
-            </p>
-          </div>
+    <div className="flex min-h-dvh items-center justify-center bg-paper px-5 py-12">
+      <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
+        <span className="flex size-14 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-[0_3px_0_0_var(--color-paper-lip)]">
+          <Icon icon={LockIcon} size={24} />
+        </span>
+        <div className="flex flex-col gap-3">
+          <h1 className="m-0 font-headline text-[clamp(34px,7vw,46px)] leading-[1.05] font-normal tracking-tight text-balance text-ink [&_em]:text-rush [&_em]:italic">
+            &ldquo;{title}&rdquo; <em>needs a pass</em>
+          </h1>
+          <p className="m-0 text-[16px] leading-relaxed text-pretty text-ink-3">
+            Chapters 1 to {FREE_CHAPTERS}, and the first lesson of every
+            chapter, are free. A pass opens every lesson, the whole board course
+            and every mock test for 60 days, through your driving school or on
+            your own.
+          </p>
         </div>
-        <div className="grid gap-2">
+        <div className="flex w-full max-w-sm flex-col gap-3">
           {session.status === "signed-in" ? (
-            <Button asChild variant="rush" className="min-h-12">
+            <Button asChild variant="rush" size="xl">
               <Link to="/pass">
                 Get a pass
                 <Icon icon={ArrowRightIcon} size={16} />
@@ -60,13 +58,13 @@ export function LessonWall({
           ) : (
             <Button
               variant="rush"
-              className="min-h-12"
+              size="xl"
               onClick={() => showSignIn("account")}
             >
               Sign in to get a pass
             </Button>
           )}
-          <Button asChild variant="paper" className="min-h-12">
+          <Button asChild variant="quiet" className="self-center">
             <Link to={THEORY_PATH} replace>
               Back to the course
             </Link>

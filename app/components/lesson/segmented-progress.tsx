@@ -35,7 +35,7 @@ export function SegmentedProgress({
       aria-valuemin={0}
       aria-valuemax={blocks.length}
       aria-valuenow={done}
-      className="flex h-2.5 min-w-0 flex-1 gap-1"
+      className="flex h-3 min-w-0 flex-1 gap-1.5"
     >
       {blocks.map((b, i) => (
         <span

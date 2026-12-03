@@ -59,33 +59,42 @@ function days(n: number): string {
   return `${n} ${n === 1 ? "day" : "days"}`;
 }
 
-function levels(n: number): string {
-  return `${n} ${n === 1 ? "level" : "levels"}`;
+/** What the plan counts: the board's levels, or theory's lessons. */
+export type PlanUnit = "level" | "lesson";
+
+function count(n: number, unit: PlanUnit): string {
+  return `${n} ${n === 1 ? unit : `${unit}s`}`;
 }
 
 /** The plan in one sentence, or `null` when there is no plan to say. */
-export function planLine(plan: TestPlan): string | null {
+export function planLine(
+  plan: TestPlan,
+  unit: PlanUnit = "level",
+): string | null {
   switch (plan.kind) {
     case "none":
       return null;
     case "today":
       return "Your NTSA test is today. Good luck!";
     case "mock":
-      return `Test in ${days(plan.daysLeft)}. Every level is done: a mock test a day from here.`;
+      return `Test in ${days(plan.daysLeft)}. Every ${unit} is done: a ${unit === "lesson" ? "review" : "mock test"} a day from here.`;
     case "levels":
       return plan.metToday
         ? `Test in ${days(plan.daysLeft)}. Today's ${plan.perDay} ${plan.perDay === 1 ? "is" : "are"} done. See you tomorrow.`
-        : `Test in ${days(plan.daysLeft)}. ${Math.min(plan.doneToday, plan.perDay)} of ${levels(plan.perDay)} today.`;
+        : `Test in ${days(plan.daysLeft)}. ${unit === "lesson" ? `${count(plan.levelsLeft, unit)} left: ` : ""}${Math.min(plan.doneToday, plan.perDay)} of ${count(plan.perDay, unit)} today.`;
   }
 }
 
 /** What saving a date buys, said back at once: "43 levels in 12 days: 4 a day." */
-export function planPromise(plan: TestPlan): string | null {
+export function planPromise(
+  plan: TestPlan,
+  unit: PlanUnit = "level",
+): string | null {
   switch (plan.kind) {
     case "levels":
-      return `${levels(plan.levelsLeft)} in ${days(plan.daysLeft)}: ${plan.perDay} a day.`;
+      return `${count(plan.levelsLeft, unit)} in ${days(plan.daysLeft)}: ${plan.perDay} a day.`;
     case "mock":
-      return `Every level is done, so a mock test a day until then.`;
+      return `Every ${unit} is done, so a ${unit === "lesson" ? "review" : "mock test"} a day until then.`;
     default:
       return null;
   }

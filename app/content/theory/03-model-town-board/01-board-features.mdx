@@ -1,0 +1,84 @@
+---
+objective: Name the features of the model town board and tell its one-way roads from its two-way roads.
+idea: The board is a small town. White lines split lanes going one way; a yellow line splits traffic going both ways.
+minutes: 5
+sources:
+  - handbook: 3
+    pages: "9-12"
+  - law: Traffic Signs Rules
+    part: "r. 19"
+---
+
+<Choice id="hook" predict>
+  On the board, one road has a yellow line down its middle. Another has white broken lines between its lanes, and a strip of grass beside it. The examiner says: "Take the one-way road." Which one do you take?
+  <Option because="Halfway along, a car came towards you. A yellow line down the middle splits a road whose traffic goes both ways.">The one with the yellow line down the middle</Option>
+  <Option because="Every lane went your way, and the grass strip kept the traffic going the other way apart.">The one with white lines between its lanes</Option>
+  <Option because="The board has both kinds. On the yellow-lined road, a car came towards you.">Either: every road on the board is one-way</Option>
+</Choice>
+
+<Teach id="paint-tells" title="The paint says which way traffic goes">
+  <LineArt kind="white-broken" />
+  The board is a small town: roads, a roundabout, two parking zones, a crossing and two signs. Read it by its paint: **the colour of a line says who is on the other side of it**. A **white** line divides lanes going the same way: that is a one-way road. A **yellow** line down the middle divides traffic going opposite ways: a two-way road, where you keep left.
+  <Key>White lines between lanes: one-way road. A yellow centre line: two-way road, keep left.</Key>
+</Teach>
+
+<Sort id="one-or-two" hint="Ask who is on the other side of the line: traffic going your way, or coming towards you." skills="one-way-two-way" bins={["One-way road", "Two-way road"]} why="On a one-way road all traffic moves one way, with a central reserve beside it. On a two-way road traffic moves in opposite directions, you keep left unless overtaking, it has the pedestrian crossing, and the STOP sign stands where you join it (handbook, pp. 10, 12).">
+  One-way road or two-way road? Sort each one.
+  <Item bin="One-way road" because="All the traffic moves in one direction on a one-way road.">All traffic moves the same way</Item>
+  <Item bin="One-way road" because="The central reserve separates the one-way roads.">A central reserve beside it</Item>
+  <Item bin="Two-way road" because="Opposite directions: that is the two-way road.">Traffic moves in opposite directions</Item>
+  <Item bin="Two-way road" because="Keep left unless overtaking: traffic is coming towards you on the other half.">You keep left unless overtaking</Item>
+  <Item bin="Two-way road" because="The STOP sign is where you join the two-way road.">The STOP sign where a road joins it</Item>
+</Sort>
+
+<Teach id="reserve-and-kerb" title="The reserve and the kerb">
+  A **central reserve** splits the main road's two halves. A gap in it is an exit from the main road, or a U-turn. A **yellow kerb** edges the green field and keeps cars off it. On the board, its answer is four rules: no overlapping, no parking, no waiting, no stopping.
+  <Key>A gap in the central reserve: an exit from the main road, or a U-turn.</Key>
+  <Key>Yellow kerb: no overlapping, no parking, no waiting, no stopping.</Key>
+</Teach>
+
+<Choice id="reserve-gap" skills="board-features" why="The central reserve separates the one-way roads. A gap in it is an exit from the main road, or a U-turn (handbook, p. 10).">
+  The instructor points at a gap in the central reserve. What is it?
+  <Option correct>An exit from the main road, or a U-turn</Option>
+  <Option because="Parking has its own zones on the board. A gap in the reserve is a way off the main road.">A parking place for one car</Option>
+  <Option because="People cross at the pedestrian crossing, marked on the road. On the board, this gap is a way off the main road for cars.">A place for people on foot to cross between the roads</Option>
+</Choice>
+
+<FillBlank id="kerb-name" skills="board-features yellow-kerb" why="The green part on the left of the road is the field. The yellow marking that protects it is the yellow kerb: no overlapping, no parking, no waiting, no stopping (handbook, p. 10).">
+  The green field beside the one-way road is edged with a yellow marking that protects it. It is called the <Blank />.
+  <Chip correct>yellow kerb</Chip>
+  <Chip because="The central reserve separates the one-way roads. The field's edge is the yellow kerb.">central reserve</Chip>
+  <Chip because="Delta marks are road markings on the tar, not the edge of the field.">delta mark</Chip>
+</FillBlank>
+
+<Choice id="kerb-answer" skills="yellow-kerb board-features" why="On the board, the yellow kerb means no overlapping, no parking, no waiting and no stopping (handbook, p. 10). Test tip: say those four words. On a real road the law still lets you stop for traffic, to let someone in or out, or to load (Traffic Signs Rules, r. 19).">
+  "What does the yellow kerb mean?" What do you answer on the board?
+  <Option correct>No overlapping, no parking, no waiting, no stopping</Option>
+  <Option because="On the board the yellow kerb allows none of these: no parking, no waiting and no stopping at all.">No parking after ten minutes, but you may stop and wait</Option>
+  <Option because="Those are rules of the roundabout. The yellow kerb is about stopping and parking beside it.">No overtaking and no changing lanes</Option>
+</Choice>
+
+<WorkedExample id="tour" title="A drive round the board">
+  A learner drives a toy car once round the board and names what they pass. Its features: one-way and two-way roads, the roundabout, two parking zones, the yellow kerb, the pedestrian crossing, the STOP and GIVE WAY signs, the exits from the main road and from the controlled parking zone, and the road markings.
+  <Step>I start on the main road. White broken lines between my lanes, all arrows my way: a one-way road, with the central reserve on my right.</Step>
+  <Step>A gap in the reserve: an exit from the main road, or a U-turn. On my left, the yellow kerb along the field, so I do not stop there.</Step>
+  <Step>I join the two-way road at the STOP sign. A yellow line down its middle: traffic both ways, so I keep left, and I stop for anyone at the pedestrian crossing.</Step>
+  <Step>Then the two parking zones, angle and flush, and the exit from the controlled parking zone. Eleven features, and the paint named every road.</Step>
+</WorkedExample>
+
+<Choice id="parking-types" skills="board-features" why="The board has two parking zones: angle (also called controlled) parking, and flush (also called parallel, or uncontrolled) parking (handbook, p. 12).">
+  The board has two kinds of parking zone. Which two?
+  <Option correct>Angle parking and flush parking</Option>
+  <Option because="The board's parking is angle and flush. There is no zone just for lorries.">Car parking and lorry parking</Option>
+  <Option because="The board's two zones are angle and flush. Neither is on the roundabout.">Street parking and roundabout parking</Option>
+</Choice>
+
+<Choice id="test-feature-pick" skills="board-features" why="The model town board's features are its one-way and two-way roads, the roundabout, the parking zones, the yellow kerb, the pedestrian crossing, the STOP and GIVE WAY signs, the exits from the main road and the controlled parking zone, and the road markings (handbook, p. 9).">
+  Which of the following is one of the features of the model town board?
+  <Option correct>The exit from the controlled parking zone</Option>
+  <Option because="There is no railway on the board. Its features are its roads, parking, kerb, crossing, signs, exits and markings.">A railway level crossing</Option>
+  <Option because="There is no matatu stage on the board.">A matatu stage beside the two-way road</Option>
+  <Option because="The board's road markings are arrows, reflectors and delta marks. It has no speed bumps.">A speed bump before the pedestrian crossing</Option>
+</Choice>
+
+The one-way road was the one with white lines between its lanes: every lane goes your way. A yellow line down the middle means traffic comes towards you on the other side. Read the paint and you know the road. Next: the roundabout, its lanes, and the angles examiners ask for.

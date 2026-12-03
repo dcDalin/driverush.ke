@@ -1,0 +1,100 @@
+---
+objective: Know what causes a skid, tell a front-wheel skid from a rear-wheel one, and recover from either.
+idea: A tyre can only grip so much, and braking, steering and speed all share it.
+minutes: 5
+sources:
+  - handbook: 13
+    pages: "50-51"
+  - handbook: 8
+    pages: "37"
+  - handbook: 14
+    pages: "53"
+confirm:
+  - "The wet-turn scenes (40 km/h into a left turn on wet tar, about 0.5 grip) are what the physics gives; they illustrate a front-wheel skid and are not a handbook figure."
+---
+
+<PredictScene id="hook" scene="bad-wet-turn" predict>
+  It is raining. You're doing 40 km/h, and a left turn into a side road is coming up. A boda boda waits at its mouth. What do you do?
+  <Option outcome="slow" because="You slowed on the straight, before the turn. The tyres had grip to spare for the steering, and the car went round on its line.">Slow down now, on the straight, then turn</Option>
+  <Option outcome="fast" because="At 40 the wet tyres could not both turn the car and hold its speed. The front slid, the car ran wide, and it hit the boda boda.">Keep your speed and steer round the corner</Option>
+</PredictScene>
+
+<Teach id="grip-budget" title="A tyre has a grip budget">
+  <SignArt slug="slippery-road" size="stimulus" />
+  Each tyre grips the road on a patch the size of your hand. That patch can only grip so much, and **braking, steering and speed all share it**. Ask for more than it has, and the tyre slides: that is a skid. A wet road gives about half the grip of a dry one.
+  <Key>Braking, steering and speed share one budget.</Key>
+  <Key>Wet road: about half the budget.</Key>
+</Teach>
+
+<Choice id="mix-mid-bend" hint="The tyres are already busy turning the car. What happens if you ask them to stop it as well?" skills="bends skids" why="As you approach a bend, slow down and select a lower gear; do not brake as you steer round the bend (handbook, p. 37). Sudden, hard braking and turning too fast cause skids (handbook, p. 50).">
+  Halfway round a wet bend on the Kangema road, you feel you are going too fast. Why is braking hard now the risk?
+  <Option because="The brakes work as well in a bend as anywhere. The tyres are what run out of grip.">The brakes overheat in a bend</Option>
+  <Option correct because="They are already turning the car. Ask them to stop it too, and they slide.">The tyres can't steer and brake hard at once</Option>
+  <Option because="The car behind matters, but the danger here is your own tyres sliding off your line.">The car behind will not see your brake lights in time</Option>
+</Choice>
+
+<Teach id="front-or-back" title="Which end slides?">
+  If the **front** tyres run out of grip, the car carries on straight, wide of where you steer. That often comes from going into a bend too fast. If the **back** tyres run out, the back of the car swings out to one side.
+  <Key>Front slides: the car runs wide.</Key>
+  <Key>Back slides: the back swings out.</Key>
+</Teach>
+
+<Sort id="front-or-rear" skills="skids" bins={["Front-wheel skid", "Rear-wheel skid"]} why="In a front-wheel skid the vehicle goes off its intended course, often from too much speed into a bend. In a rear-wheel skid the rear swings out as if the vehicle is trying to overtake at the front (handbook, p. 50).">
+  Front-wheel skid or rear-wheel skid? Sort each one.
+  <Item bin="Front-wheel skid" because="Running wide of the turn is the front tyres losing their grip.">You turn the wheel, but the car carries on wide of the bend</Item>
+  <Item bin="Rear-wheel skid" because="The back swinging out is the rear tyres losing their grip.">The back of the car swings out to one side</Item>
+  <Item bin="Front-wheel skid" because="The front tyres can't both steer hard and hold a high speed. They slide first.">Going into a corner far too fast</Item>
+  <Item bin="Rear-wheel skid" because="The back trying to pass the front is a rear-wheel skid.">It feels as if the back is trying to overtake the front</Item>
+</Sort>
+
+<WorkedExample id="watch-wet-turn" title="A wet left turn, done right" scene="bad-wet-turn" outcome="slow">
+  <Step at={0.6}>Rain, a left turn coming up, and a boda boda waiting at its mouth. The wet tar has given my tyres half their grip.</Step>
+  <Step at={1.6}>So I slow down now, on the straight. The wheels point straight ahead, so all their grip can go into braking.</Step>
+  <Step at={3.4}>Slow enough before the turn, I steer in gently. The grip I did not spend on speed now turns the car.</Step>
+  <Step at={6}>The car goes round on its line, well clear of the boda boda.</Step>
+</WorkedExample>
+
+<PredictScene id="wet-turn" scene="bad-wet-turn-car" skills="skids bends" why="A front-wheel skid makes the vehicle go off its intended course; it is caused by too much speed into a corner or bend (handbook, p. 50). Slow down before a bend, and do not brake as you steer round it (handbook, p. 37).">
+  Rain in a small town. You're at 40 km/h, about to turn left into a side road where a white car waits to come out. What do you do?
+  <Option outcome="slow" correct because="You slowed on the straight, so the tyres had grip left for the turn. The car went round, clear of the white car.">Slow down now, on the straight, then turn</Option>
+  <Option outcome="fast" because="The wet front tyres slid. The car ran wide of the turn and into the white car waiting there.">Turn at this speed, and brake hard if you run wide</Option>
+</PredictScene>
+
+<Teach id="getting-out" title="Getting out of a skid">
+  A wheel that is not turning, or is spinning, cannot steer. So first give the tyres back their grip: take your foot off the accelerator, and let the brake off a little. Then steer where you want the car to go, looking down the road. If the back slides to the left, steer left; if it slides right, steer right.
+  <Key>Foot off the accelerator. Let the brake off a little.</Key>
+  <Key>Steer where you want to go: the same way the back slides.</Key>
+</Teach>
+
+<WorkedExample id="watch-recovery" title="When the back slides out">
+  On a wet bend, the back of a car starts to swing out to the left. Watch what a calm driver does.
+  <Step>Feet off the accelerator: power spinning the wheels spends grip they need.</Step>
+  <Step>If braking, release the brake, then press it again gently. A locked wheel slides and cannot steer.</Step>
+  <Step>Look down the road and quickly steer the way I want the car to go. The back slides left, so I steer left, the same way, until the nose points down the road.</Step>
+  <Step>As the car comes back into line, steer back, so it does not swing out the other way.</Step>
+</WorkedExample>
+
+<Order id="recover" skills="skids" why="Skid recovery: feet off the accelerator; release the brake and reapply gently; quickly steer the way you want to go; as the car straightens, steer the other way to stay on your path; keep looking down your path (handbook, p. 51).">
+  The car is skidding. Put the steps in order.
+  <Step because="First, take away the power that is spinning or pushing the wheels.">Take your foot off the accelerator</Step>
+  <Step because="Then let the wheels turn again: release the brake, and reapply it gently.">Release the brake, then reapply it gently</Step>
+  <Step because="Rolling wheels can steer: quickly steer the way you want the car to go.">Quickly steer the way you want to go</Step>
+  <Step because="As the car comes back into line, steer the other way, or it swings out the other side.">As it straightens, steer back to stay on your path</Step>
+</Order>
+
+<Choice id="look" skills="skids" why="Quickly turn the steering wheel in the direction you want to go, and continue to look at your path of travel down the road (handbook, p. 51).">
+  The car is sliding towards a ditch on a wet murram road. Where do you look?
+  <Option correct because="Your hands follow your eyes: look where you want to go.">Down the road</Option>
+  <Option because="Your hands follow your eyes, so staring at the ditch steers you into it.">At the ditch, to judge how close it is getting</Option>
+  <Option because="Your eyes need to be on the road you want to be on, not on the pedals.">Down at your feet, to find the brake pedal</Option>
+</Choice>
+
+<Choice id="test-skid" skills="skids" why="In a skid, take your foot off the accelerator, release the brake and reapply gently, quickly steer in the direction you want to go, and keep looking down your path (handbook, p. 51).">
+  On a wet bend, the back of your car slides out to the left. You should:
+  <Option correct>Take your foot off the accelerator, and steer where you want to go</Option>
+  <Option because="Locked wheels cannot steer. Release, then reapply gently.">Brake as hard as you can to stop the slide</Option>
+  <Option because="Holding the wheel still lets the back keep swinging round. Steer where you want to go.">Hold the steering wheel still and wait for the car to stop sliding</Option>
+  <Option because="Power at the wheels makes the slide worse. Take your foot off first.">Accelerate hard to pull the car straight</Option>
+</Choice>
+
+Every skid is a tyre asked for more than it has. On the wet turn, the safe way was to slow down on the straight, before steering. Next: the hard stop, with ABS and without.

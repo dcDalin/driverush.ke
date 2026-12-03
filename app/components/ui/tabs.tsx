@@ -29,7 +29,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "inline-flex w-fit items-center justify-center gap-1 rounded-md bg-paper-2 p-1 text-ink-3",
+        "inline-flex w-fit items-center justify-center gap-1 rounded-full bg-paper-2 p-1 text-ink-3",
         className,
       )}
       {...props}
@@ -45,11 +45,12 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-transparent px-3 text-[14px] font-semibold whitespace-nowrap outline-none",
+        "inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-transparent px-4 text-[14px] font-semibold whitespace-nowrap outline-none",
         "transition-[background-color,border-color,color] duration-150 ease-snap",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rush",
         "disabled:pointer-events-none disabled:opacity-50",
-        "data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:shadow-xs",
+        // The chosen tab stands up on its own edge.
+        "data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:shadow-[0_2px_0_0_var(--color-paper-lip)]",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}

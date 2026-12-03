@@ -1,0 +1,88 @@
+---
+objective: Know that stopping distance is thinking distance plus braking distance, and what makes each longer.
+idea: A stop is thinking distance plus braking distance. Speed and you stretch the first; speed and the road stretch the second.
+minutes: 5
+sources:
+  - handbook: 10
+    pages: "43-45"
+  - handbook: 4
+    pages: "14"
+confirm:
+  - "The handbook's chart (p. 44) prints the UK Highway Code's pairs (thinking + braking: 6 + 6, 15 + 38, 18 + 55, 21 + 75 m, for 20, 50, 60 and 70 mph); its speed labels are in the picture. In km/h that is about 12 m at 30, 53 m at 80, 73 m at 100 and 96 m at 110 (rounded speeds). The lab's model (0.75 s to react, 7 m/s2 dry, 4.5 wet; worn tyres 30% longer) gives 12, 52, 75 and 92 m: within 4 m. Read the speed labels off the printed page before quoting the handbook's own numbers. Until then the lesson names the lab's figure (about 52 m at 80) only as the lab's, and scores only what the chart shows without its labels: braking grows far faster than thinking."
+  - "That thinking distance grows in step with speed (the reaction time is about the same) and braking distance with its square is the physics of a steady stop, taught as the reason behind the handbook's 'both grow with speed' (p. 44)."
+---
+
+<Choice id="hook" predict>
+  A matatu stops suddenly 30 m ahead of you. You're doing 80. Can you stop in time?
+  <Option because="Keep your guess. In the lab below you brake from 80 with the matatu 30 m ahead.">Yes</Option>
+  <Option because="Keep your guess. In the lab below you brake from 80 with the matatu 30 m ahead.">No</Option>
+  <Option because="Fair. In the lab below you brake from 80 with the matatu 30 m ahead, and find out.">Not sure</Option>
+</Choice>
+
+<Teach id="two-parts" title="Two lots of road">
+  Every stop has two parts. First you see the danger, decide, and move your foot to the brake. That takes about the same time at any speed. The road the car covers in that time is the **thinking distance**. Twice as fast, twice the thinking distance. Being tired or distracted makes the time itself longer. Only after that do the brakes start.
+  <Key>Stopping distance = thinking distance + braking distance.</Key>
+  <Key>Tired or distracted: the thinking part grows.</Key>
+</Teach>
+
+<StoppingDistanceLab id="explore" mode="explore" hazardAt={30} speed={80}>
+  The matatu is 30 m ahead. Drag the speed and press **Brake**: try 80, then two other speeds. Watch the two colours the road is painted in.
+</StoppingDistanceLab>
+
+<Choice id="grey-part" hint="Your reaction takes the same time. What changes is how far the car goes in it." skills="thinking-distance" why="Your reaction takes about the same time at any speed, but the faster you go, the more road you cover in that time (handbook, p. 44).">
+  The grey part is the road you cover while you react. As your speed goes up, what happens to it?
+  <Option correct because="Your reaction takes about the same time, but faster you cover more road in it.">It gets longer</Option>
+  <Option because="It feels as if it should, because your reaction takes the same time. But faster, you cover more road in that time.">It stays the same</Option>
+  <Option because="Faster means more road covered in the same reaction time, not less.">It gets shorter</Option>
+</Choice>
+
+<Choice id="test-new-brakes" skills="stopping-distance thinking-distance" why="Stopping distance is the thinking distance and the braking distance added together; thinking distance is the road covered after the driver decides to brake and before the brakes are pressed (handbook, p. 44).">
+  A driver says: "My brakes are brand new, so I can stop in a few metres." What has he forgotten?
+  <Option correct because="New brakes shorten only the red part. The grey part, before his foot moves, is still there.">The road he covers before he even brakes</Option>
+  <Option because="New brakes do work better. What he forgot is the road covered before they start.">That new brakes take time to wear in</Option>
+  <Option because="Weather matters, but even on a dry road he forgot the part of the stop before braking.">That the road could be wet</Option>
+  <Option because="The handbrake is not the stopping brake. He forgot the road covered while reacting.">That the handbrake works only on two wheels</Option>
+</Choice>
+
+<Teach id="braking-part" title="The braking part grows fastest">
+  Then the brakes slow the car to a stop. The road this takes is the **braking distance**. Twice as fast, **four times** the braking distance. A wet road, worn tyres, poor brakes or a heavy load make it longer still. At highway speed it is by far the bigger part of the stop.
+  <Key>Twice as fast: four times the braking distance.</Key>
+  <Key>Wet road, worn tyres, poor brakes, heavy load: the braking part grows.</Key>
+</Teach>
+
+<StoppingDistanceLab id="conditions" mode="conditions" hazardAt={30} />
+
+<Choice id="which-part" skills="braking-distance" why="Poor or wet roads, worn tyres, poor brakes and an overloaded car all make the braking distance longer (handbook, p. 44).">
+  On a wet road with worn tyres, which part of your stopping distance gets longer?
+  <Option correct because="The tyres have less grip, so the brakes need more road.">The braking distance</Option>
+  <Option because="Your reaction does not change: the road and tyres only change how well the brakes work.">The thinking distance</Option>
+</Choice>
+
+<Choice id="bigger-part" skills="stopping-distance braking-distance" why="As the vehicle's speed increases, so does the braking distance (handbook, p. 44). The handbook's chart shows it: at the lowest speed 6 m thinking and 6 m braking, at the highest 21 m thinking and 75 m braking.">
+  At highway speed, which part of your stopping distance is the bigger one?
+  <Option correct because="At high speed the brakes need several times the road you cover while reacting.">The braking distance, by far</Option>
+  <Option because="Thinking distance grows with speed, but braking grows much faster.">The thinking distance, by far</Option>
+  <Option because="They are about equal only at low speed. At highway speed braking is far bigger.">They are about the same size</Option>
+</Choice>
+
+<WorkedExample id="watch-highway" title="Behind a matatu on the highway">
+  <Step>I'm at 80 behind a matatu. If it stops dead, I first cover road while I see it and move my foot: at 80, over 20 m every second.</Step>
+  <Step>Then the brakes need their road, and at 80 that is far more than at 50, because twice as fast needs four times the braking distance.</Step>
+  <Step>Now rain starts. My reactions are the same, so the thinking part does not change. But wet tyres grip less, so the braking part grows.</Step>
+  <Step>So I ease off and drop further back. A lower speed shortens both parts at once.</Step>
+</WorkedExample>
+
+<Sort id="what-lengthens" skills="thinking-distance braking-distance" bins={["Thinking", "Braking"]} why="Thinking distance grows with speed, tiredness and distraction. Braking distance grows with speed, wet roads, worn tyres, poor brakes and overloading (handbook, p. 44).">
+  What does each one make longer? Sort them.
+  <Item bin="Thinking" because="Being tired slows your reaction, so you cover more road before you brake.">You're tired</Item>
+  <Item bin="Thinking" because="A phone takes your eyes and mind off the road, so you react later.">A phone in your hand</Item>
+  <Item bin="Braking" because="A wet road gives the tyres less grip, so the brakes need more road.">A wet road</Item>
+  <Item bin="Braking" because="Worn tyres grip less, so the brakes need more road.">Worn tyres</Item>
+  <Item bin="Braking" because="A heavier car takes more road to stop.">An overloaded car</Item>
+</Sort>
+
+<StoppingDistanceLab id="challenge" skills="braking-distance stopping-distance" mode="challenge" hazardAt={30} why="On a wet road the braking distance is longer, so you need a lower speed to stop in the same space (handbook, p. 44).">
+  Back to the matatu, 30 m ahead. Now it's raining. Pick a speed you could stop from in time, then brake.
+</StoppingDistanceLab>
+
+The matatu 30 m ahead at 80? No: in the lab the stop needs about 52 m, and the car hits it with the brakes still on. Thinking plus braking, and fast, tired, distracted, wet or worn each stretches a part. Next: the gap that keeps your stop in front of you.

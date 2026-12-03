@@ -44,7 +44,10 @@ export function PaginationBar({
     return query ? `?${query}` : "?";
   };
   return (
-    <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
+    <div
+      data-slot="pagination-bar"
+      className="flex flex-col items-center gap-2 sm:flex-row sm:justify-between"
+    >
       <p className="m-0 text-[13px] text-ink-3 tabular-nums">
         Showing {from}–{to} of {totalCount} {noun[1]}
       </p>

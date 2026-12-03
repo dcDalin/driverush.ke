@@ -100,17 +100,17 @@ export function StudentsPanel({
       ) : null}
 
       {students.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-8 text-center text-[14px] text-ink-3">
+        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
           No students yet. Add this week's class by email: each one gets an
           email with a link.
         </p>
       ) : shown.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-8 text-center text-[14px] text-ink-3">
+        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
           No student matches. Clear the filters to see everyone.
         </p>
       ) : (
         <>
-          <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
             {shown.map((s) => (
               <StudentItem
                 key={s.id}
@@ -171,7 +171,7 @@ function StudentItem({
   const s = student.summary;
   return (
     <li
-      className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
       aria-busy={busy || undefined}
     >
       <div className="flex min-w-0 flex-col gap-1">

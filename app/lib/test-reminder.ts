@@ -11,9 +11,10 @@
 import { daysBetween, type TestRecord } from "./test-date";
 
 const TITLE = "Practise for my NTSA test";
+// Home opens where the learner left off: a theory lesson, or the board.
 const DETAILS =
-  "A few levels of the Model Town Board on DriveRush: https://driverush.ke/model-town-board";
-const PLACE = "https://driverush.ke/model-town-board";
+  "A theory lesson or review or a few Model Town Board levels on DriveRush: https://driverush.ke/";
+const PLACE = "https://driverush.ke/";
 
 /** 19:00 in Nairobi (UTC+3, no daylight saving) is 16:00 UTC. */
 const START_UTC = "160000";

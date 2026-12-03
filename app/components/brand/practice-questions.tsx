@@ -2,6 +2,8 @@
  * Questions with the answer tucked into a native `<details>`: readable with no
  * JavaScript and fully present in the server's HTML, so search engines see them too.
  */
+import { Icon } from "~/components/brand/icon";
+import { ChevronDownIcon } from "~/components/brand/icons";
 import { MDX } from "~/components/brand/mdx-components";
 import {
   ALL_PRACTICE_QUESTIONS,
@@ -19,42 +21,54 @@ export function PracticeQuestions({
   start?: number;
 }) {
   return (
-    <ol className="m-0 my-6 grid list-none gap-3 p-0 font-sans">
+    <ol className="m-0 my-8 grid list-none gap-4 p-0 font-sans">
       {questions.map((question, index) => (
         <li
           key={question.prompt}
-          className="rounded-lg border border-line bg-paper-3 p-4 sm:p-5"
+          className="rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-6"
         >
-          <p className="m-0 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
+          <p className="m-0 text-[12px] font-semibold tracking-wider text-ink-3 uppercase">
             Question {start + index}
           </p>
-          <p className="m-0 mt-1.5 text-[16px] leading-snug font-semibold text-ink">
+          <p className="m-0 mt-2 font-display text-[18px] leading-snug font-semibold text-ink">
             {question.prompt}
           </p>
-          <ul className="m-0 mt-3 grid list-none gap-1 p-0 text-[15px] leading-snug text-ink-2">
+          <ul className="m-0 mt-4 grid list-none gap-2 p-0 text-[15.5px] leading-snug text-ink-2">
             {question.choices.map((choice, choiceIndex) => (
-              <li key={choice} className="flex gap-2">
-                <span aria-hidden className="font-mono text-[12px] text-ink-3">
+              <li key={choice} className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className="grid size-6 shrink-0 place-items-center rounded-full bg-paper-2 text-[12px] font-semibold text-ink-3"
+                >
                   {String.fromCharCode(65 + choiceIndex)}
                 </span>
-                <span>{choice}</span>
+                <span className="pt-0.5">{choice}</span>
               </li>
             ))}
           </ul>
-          <details className="mt-3 border-t border-line pt-2.5">
-            <summary className="cursor-pointer font-sans text-[11px] font-medium tracking-wider text-rush uppercase outline-none focus-visible:underline">
+          {/* A native fold: the answer is in the server's HTML and opens
+              without JavaScript. */}
+          <details className="group mt-4">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full text-[14.5px] font-semibold text-rush outline-none focus-visible:underline [&::-webkit-details-marker]:hidden">
               Show the answer
+              <Icon
+                icon={ChevronDownIcon}
+                size={16}
+                className="transition-transform group-open:rotate-180"
+              />
             </summary>
-            <p className="m-0 mt-2 text-[15px] leading-snug text-ink">
-              <strong>
-                {String.fromCharCode(65 + question.answer)}:{" "}
-                {question.choices[question.answer]}.
-              </strong>{" "}
-              {question.why}
-            </p>
-            <p className="m-0 mt-1.5 font-sans text-[10.5px] font-medium tracking-wider text-ink-3 uppercase">
-              Source: {question.source}
-            </p>
+            <div className="mt-1 rounded-2xl bg-paper-2 px-4 py-3.5">
+              <p className="m-0 text-[15.5px] leading-relaxed text-ink">
+                <strong className="font-semibold">
+                  {String.fromCharCode(65 + question.answer)}:{" "}
+                  {question.choices[question.answer]}.
+                </strong>{" "}
+                {question.why}
+              </p>
+              <p className="m-0 mt-2 text-[12.5px] leading-snug text-ink-3">
+                Source: {question.source}
+              </p>
+            </div>
           </details>
         </li>
       ))}

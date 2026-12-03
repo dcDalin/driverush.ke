@@ -1,12 +1,13 @@
 /**
- * The card a course's own page opens with, the same on all three: the
- * course's picture (`course-cover.tsx`), one button that starts it or
- * carries on, and how far this learner is. It is the page's one main
- * action; everything else on the page is quieter.
+ * The card a course's own page opens with, the same on all three, in the
+ * clean look (owner, 2026-12-03; home's course card is its twin): the
+ * course's picture (`course-cover.tsx`) in a soft frame, how far this
+ * learner is, and one rush pill that starts the course or carries on. It
+ * is the page's one main action; everything else on the page is quieter.
  *
- * On a phone the picture is a banner across the top; from `sm` up it sits
- * beside the button. The theory page has no picture here: its chapters,
- * right beside this card, are its picture.
+ * The theory page has no picture here: its chapters, right under this
+ * card, are its picture. It puts its progress ring over the button
+ * (`lead`).
  */
 import { Link } from "react-router";
 
@@ -47,6 +48,7 @@ export function CourseStart({
   href,
   label,
   progress,
+  lead,
   children,
   className,
   onStart,
@@ -58,7 +60,9 @@ export function CourseStart({
   label: React.ReactNode;
   /** What is next, and how far the learner is. */
   progress?: { next: string; done: number; total: number; unit: string };
-  /** More under the progress: a learner's numbers, a credit. */
+  /** Over the button, in place of a picture: the theory page's ring. */
+  lead?: React.ReactNode;
+  /** More under the button: a learner's numbers, a credit. */
   children?: React.ReactNode;
   className?: string;
   onStart?: () => void;
@@ -66,8 +70,7 @@ export function CourseStart({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-soft border border-ink/25 bg-surface",
-        course && "sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]",
+        "mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border border-line bg-surface p-4 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5",
         className,
       )}
     >
@@ -80,39 +83,47 @@ export function CourseStart({
           aria-hidden
           tabIndex={-1}
           onClick={onStart}
-          className="group block outline-none"
+          className="group block overflow-hidden rounded-2xl border border-line outline-none"
         >
-          <CoursePicture course={course} className="h-full" />
+          <CourseCover
+            course={course}
+            view="banner"
+            className="aspect-[2/1] transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+          />
         </Link>
       ) : null}
-      <div className="grid content-center gap-3 p-4 sm:p-5">
-        <Button asChild variant="rush" size="lg" className="w-full">
-          <Link prefetch={linkPrefetch()} to={href} onClick={onStart}>
-            <Icon icon={PlayIcon} size={18} />
-            {label}
-          </Link>
-        </Button>
-        {progress ? (
-          <div>
-            <div className="mb-1.5 flex items-baseline justify-between gap-3">
-              <span className="min-w-0 text-[14px] leading-snug font-bold text-ink">
-                {progress.next}
-              </span>
-              <span className="shrink-0 font-mono text-[10.5px] font-bold tracking-widest text-ink-3 uppercase tabular-nums">
-                {progress.done} of {progress.total}
-              </span>
-            </div>
-            <Progress
-              value={(progress.done / Math.max(1, progress.total)) * 100}
-              tone="green"
-              showTicks={false}
-              aria-label={`${progress.unit} done`}
-              className="h-2.5"
-            />
+      {lead}
+      {progress ? (
+        <div className="grid gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 text-[15px] leading-snug font-semibold text-ink">
+              {progress.next}
+            </span>
+            <span className="shrink-0 text-[13px] font-semibold text-ink-3 tabular-nums">
+              {progress.done} of {progress.total}
+            </span>
           </div>
-        ) : null}
-        {children}
-      </div>
+          <Progress
+            value={(progress.done / Math.max(1, progress.total)) * 100}
+            tone="green"
+            showTicks={false}
+            aria-label={`${progress.unit} done`}
+            className="h-2"
+          />
+        </div>
+      ) : null}
+      <Button
+        asChild
+        variant="rush"
+        size="xl"
+        className="h-auto min-h-14 py-3 text-center whitespace-normal"
+      >
+        <Link prefetch={linkPrefetch()} to={href} onClick={onStart}>
+          <Icon icon={PlayIcon} size={18} />
+          {label}
+        </Link>
+      </Button>
+      {children}
     </div>
   );
 }

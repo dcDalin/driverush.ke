@@ -116,7 +116,7 @@ export function InviteList({
         ) : null}
       </FilterBar>
       {invites.length === 0 ? (
-        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-8 text-center text-[14px] text-ink-3">
+        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-10 text-center text-[14px] text-ink-3">
           No invite matches. Clear the filters to see them all.
         </p>
       ) : (
@@ -124,8 +124,8 @@ export function InviteList({
           aria-busy={loading}
           className={
             loading
-              ? "rounded-lg border border-line bg-surface opacity-60 transition-opacity"
-              : "rounded-lg border border-line bg-surface"
+              ? "overflow-hidden rounded-3xl border border-line bg-surface opacity-60 shadow-[0_3px_0_0_var(--color-paper-lip)] transition-opacity"
+              : "overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]"
           }
         >
           {invites.map((invite, i) => (
@@ -173,7 +173,9 @@ function InviteItem({
   return (
     <Item
       role="listitem"
-      className={first ? "rounded-none" : "rounded-none border-t border-line"}
+      className={
+        first ? "rounded-none" : "rounded-none border-t border-line-soft"
+      }
     >
       <ItemContent className="gap-1">
         <ItemTitle className="flex flex-wrap items-center gap-2">

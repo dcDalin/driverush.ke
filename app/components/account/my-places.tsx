@@ -48,7 +48,7 @@ function Place({
       asChild
       variant="ghost"
       size="sm"
-      className="w-full justify-start gap-2 px-2"
+      className="w-full justify-start gap-2.5 rounded-xl px-2.5"
     >
       <Link to={to} onClick={onGo} prefetch="intent">
         <Icon icon={icon} size={16} />
@@ -92,7 +92,7 @@ export function MyPlaces({
         Your course
       </Place>
       {pass ? (
-        <p className="m-0 flex items-center gap-2 px-2 py-1 text-[13px] text-ink-2">
+        <p className="m-0 flex items-center gap-2.5 px-2.5 py-1 text-[13px] text-ink-2">
           <Icon icon={StarIcon} size={16} className="text-amber" />
           Full course until {DATE.format(new Date(pass))}
         </p>

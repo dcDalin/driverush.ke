@@ -14,7 +14,12 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
-import { CheckIcon, RefreshIcon } from "~/components/brand/icons";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  RefreshIcon,
+} from "~/components/brand/icons";
+import { ShareButton } from "~/components/brand/share-button";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import {
@@ -22,17 +27,20 @@ import {
   MISTAKES_PATH,
   questionFile,
   roadTestId,
+  THEORY_COURSE,
   THEORY_PATH,
   type TheoryChapter,
 } from "~/content/theory/course";
 import { skillById } from "~/content/theory/skills";
 import { analytics } from "~/lib/analytics";
 import type { BlockInfo } from "~/lib/lesson/block-types";
+import { courseStops, nextStop } from "~/lib/lesson/course-progress";
 import { chapterReturn } from "~/lib/lesson/course-tree";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
 import {
   isBlockDue,
+  isSceneItem,
   pickMistakes,
   pickReview,
   pickRoadTest,
@@ -205,6 +213,8 @@ type Summary = {
   /** A road test's outcome. */
   passed?: boolean;
   firstPass?: boolean;
+  /** A road test's misses, in order, with what was wrong (held to the end). */
+  misses?: { topic: string; reason: string | null }[];
 };
 
 function SessionRun({
@@ -230,6 +240,9 @@ function SessionRun({
   }));
   const before = React.useRef(store().skills);
   const right = React.useRef(0);
+  const missed = React.useRef<NonNullable<Summary["misses"]>>([]);
+  // A road test opens on its rules, as a test does: Start begins it.
+  const [started, setStarted] = React.useState(kind !== "road_test");
   useActiveTime("theory", { enabled: !summary });
 
   const blocks = React.useMemo<BlockInfo[]>(
@@ -257,13 +270,20 @@ function SessionRun({
     test: kind === "road_test",
     sound,
     answeredBefore: (id) => id in saved.blocks,
-    onAnswer: (id, info, result: BlockResult, state, seconds) => {
+    onAnswer: (id, info, result: BlockResult, state, seconds, feedback) => {
       const item = byKey.get(id);
       if (!item) return;
       const block = { id: item.block, hash: info.hash, skills: info.skills };
       store().saveReview(item.lesson, block, result);
       blockAnswered(item.lesson, block, result, seconds, store().skills);
       if (gradeOf(result) === "knew") right.current += 1;
+      else if (kind === "road_test") {
+        missed.current.push({
+          topic: info.skills.map((s) => skillById(s)?.title ?? s)[0] ?? "",
+          reason:
+            typeof feedback?.message === "string" ? feedback.message : null,
+        });
+      }
       setSaved((s) => ({
         ...s,
         blocks: { ...s.blocks, [id]: { ...result, hash: info.hash, state } },
@@ -313,6 +333,7 @@ function SessionRun({
         practised,
         streak: bumpPracticeStreak()?.days ?? null,
         ...road,
+        misses: kind === "road_test" ? missed.current : undefined,
       });
       window.scrollTo({ top: 0 });
     },
@@ -323,6 +344,17 @@ function SessionRun({
       <RoadTestDone chapter={chapter} summary={summary} onAgain={onAgain} />
     ) : (
       <SessionDone kind={kind} summary={summary} onAgain={onAgain} />
+    );
+  }
+
+  if (!started && chapter) {
+    return (
+      <RoadTestStart
+        chapter={chapter}
+        total={items.length}
+        scenes={items.filter(isSceneItem).length}
+        onStart={() => setStarted(true)}
+      />
     );
   }
 
@@ -454,6 +486,26 @@ function RoadTestDone({
 }) {
   const needs = roadTestNeeds(summary.total);
   const misses = summary.total - summary.right;
+  // Read when the card shows: the test is saved by now.
+  const [upNext] = React.useState(() => {
+    const s = useTheoryStore.getState();
+    const stop = nextStop(
+      courseStops(THEORY_COURSE.chapters, {
+        lessons: s.lessons,
+        play: s.play,
+        roadTests: s.roadTests,
+      }),
+    );
+    if (!stop) return null;
+    return {
+      href: stop.href,
+      title:
+        stop.kind === "lesson"
+          ? stop.lesson.title
+          : `Road test, ${stop.chapter.title}`,
+      sameChapter: stop.chapter.id === chapter.id,
+    };
+  });
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center bg-paper px-4 py-10">
       {/* The big moment gets the confetti (the chapter's own). */}
@@ -483,9 +535,22 @@ function RoadTestDone({
             </h1>
             <p className="m-0 text-[16px] text-ink-2">
               {summary.firstPass
-                ? `That's your ${chapter.title} plate.`
+                ? `That's your chapter ${chapter.n} plate: ${chapter.title}.`
                 : `${chapter.title}, passed again.`}
             </p>
+            {summary.firstPass ? (
+              <ShareButton
+                surface="road_test_passed"
+                label="Share your plate"
+                size="sm"
+                payload={{
+                  kind: "page",
+                  path: THEORY_PATH,
+                  title: `I passed chapter ${chapter.n} of the DriveRush theory course`,
+                  text: `${chapter.title}: road test passed, ${summary.right} of ${summary.total}. Learning for the NTSA test? Try it free.`,
+                }}
+              />
+            ) : null}
           </>
         ) : (
           <>
@@ -502,7 +567,60 @@ function RoadTestDone({
             </p>
           </>
         )}
+        {summary.misses && summary.misses.length > 0 ? (
+          <div className="w-full text-left">
+            <p className="m-0 mb-2 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+              What you missed
+            </p>
+            <ol className="m-0 flex list-none flex-col gap-2 p-0">
+              {summary.misses.map((m, i) => (
+                <li
+                  key={i}
+                  className="rounded-soft border border-line bg-surface px-3 py-2.5"
+                >
+                  <span className="block text-[14px] font-bold text-ink">
+                    {m.topic}
+                  </span>
+                  {m.reason ? (
+                    <span className="mt-0.5 block text-[14px] leading-snug text-ink-2">
+                      {m.reason}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
         <div className="flex w-full flex-col gap-3">
+          {summary.passed && upNext && !upNext.sameChapter ? (
+            <Button
+              asChild
+              size="lg"
+              variant="ink"
+              className="h-auto min-h-12 px-6 py-3 whitespace-normal"
+            >
+              <Link to={upNext.href}>
+                <span className="min-w-0 text-balance">
+                  Next chapter: {upNext.title}
+                </span>
+                <Icon icon={ArrowRightIcon} size={18} className="shrink-0" />
+              </Link>
+            </Button>
+          ) : summary.passed && upNext ? (
+            <Button
+              asChild
+              size="lg"
+              variant="ink"
+              className="h-auto min-h-12 px-6 py-3 whitespace-normal"
+            >
+              <Link to={upNext.href}>
+                <span className="min-w-0 text-balance">
+                  Still in this chapter: {upNext.title}
+                </span>
+                <Icon icon={ArrowRightIcon} size={18} className="shrink-0" />
+              </Link>
+            </Button>
+          ) : null}
           {!summary.passed && misses > 0 ? (
             <Button asChild size="lg" variant="ink">
               <Link to={MISTAKES_PATH}>Fix your mistakes first</Link>
@@ -518,10 +636,70 @@ function RoadTestDone({
             <Icon icon={RefreshIcon} size={18} />
             {summary.passed ? "Take it again" : "Try again"}
           </Button>
-          <Button asChild size="lg" variant={summary.passed ? "ink" : "paper"}>
+          <Button
+            asChild
+            size="lg"
+            variant={summary.passed && !upNext ? "ink" : "paper"}
+          >
             <Link to={chapterReturn(THEORY_PATH, chapter.id)}>
               Back to the course
             </Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A road test's rules, before its first question: the boss's door. */
+function RoadTestStart({
+  chapter,
+  total,
+  scenes,
+  onStart,
+}: {
+  chapter: TheoryChapter;
+  total: number;
+  scenes: number;
+  onStart: () => void;
+}) {
+  const exitTo = chapterReturn(THEORY_PATH, chapter.id);
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-paper px-4 py-10">
+      <div className="flex w-full max-w-md flex-col items-center gap-5 text-center">
+        <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
+          Chapter {chapter.n}: road test
+        </p>
+        <ChapterPlate n={chapter.n} size="lg" dim />
+        <h1 className="m-0 font-display text-[30px] leading-tight font-semibold text-ink">
+          {chapter.title}
+        </h1>
+        <ul className="m-0 flex w-full list-none flex-col gap-2 p-0 text-left text-[15px]">
+          {[
+            `${total} questions from the whole chapter${scenes > 0 ? `, ${scenes} of them on the road` : ""}.`,
+            `${roadTestNeeds(total)} right first time to pass and earn the plate.`,
+            "One go each: no hints and no second tries.",
+            "What you miss, and why, comes at the end.",
+          ].map((line) => (
+            <li
+              key={line}
+              className="flex items-start gap-2 rounded-soft border border-line bg-surface px-3 py-2.5"
+            >
+              <Icon
+                icon={CheckIcon}
+                size={18}
+                className="mt-0.5 shrink-0 text-ink-2"
+              />
+              {line}
+            </li>
+          ))}
+        </ul>
+        <div className="flex w-full flex-col gap-3">
+          <Button type="button" size="lg" variant="rush" onClick={onStart}>
+            Start the road test
+          </Button>
+          <Button asChild size="lg" variant="paper">
+            <Link to={exitTo}>Not yet</Link>
           </Button>
         </div>
       </div>

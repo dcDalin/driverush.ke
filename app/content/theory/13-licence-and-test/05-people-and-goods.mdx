@@ -1,0 +1,89 @@
+---
+objective: Carry people and goods for a living within the rules, from hazardous loads to the 8-hour limit, and treat passengers with courtesy.
+idea: "Carry people or goods for pay and their safety is your job: know what the load is, what it weighs, and how long you have driven."
+minutes: 5
+sources:
+  - handbook: 17
+    pages: "59-60"
+  - handbook: 19
+    pages: "66-67"
+  - handbook: 20
+    pages: "68-70"
+  - handbook: 10
+    pages: "44"
+  - law: Traffic Act
+    part: "s. 66A"
+---
+
+<Choice id="hook" predict>
+  A Saturday job: KSh 4,000 to take a load to a shop in Machakos in your pick-up. Two drums of petrol, ten sacks of maize. What is the risk?
+  <Option because="The maize travelled well: low, central and tied down. The drums were the risk: in a crash or near a spark, petrol burns, and you were sitting in front of it.">The sacks of maize</Option>
+  <Option because="Petrol burns from one spark, and in a crash the drums can split open. Carrying it for pay needs a licence for hazardous goods, which you did not hold.">The drums of petrol</Option>
+  <Option because="One trip is all a fire needs. Petrol is a hazardous load, and carrying it for pay needs its own licence, which you did not hold.">Nothing: it is only one trip</Option>
+</Choice>
+
+<Teach id="carrying-for-pay" title="Hazardous loads need a licence">
+  Some loads burn, explode, eat through metal or poison. These **hazardous materials** come in **9 classes**: explosives, gases, flammable liquids, corrosives and more. A crash with them hurts far more people than you. So carrying them needs its own licence, special equipment and a vehicle made fit for them. A Class B licence covers the vehicle, not the load.
+  <Key>Petrol, gas, acid, fireworks: a hazardous goods licence first.</Key>
+</Teach>
+
+<Sort id="hazardous" hint="Ask whether it could burn, explode, eat through metal or poison someone." skills="hazmat" bins={["Hazardous material", "Ordinary load"]} why="The 9 classes include explosives, gases, flammable liquids and solids, oxidising, toxic and infectious substances, radioactive material, corrosives and miscellaneous dangerous goods (handbook, p. 59).">
+  Hazardous or ordinary? Sort each load.
+  <Item bin="Hazardous material" because="Petrol is a flammable liquid.">Drums of petrol</Item>
+  <Item bin="Hazardous material" because="Cooking gas is in the gases class.">An LPG gas cylinder</Item>
+  <Item bin="Hazardous material" because="Battery acid is a corrosive.">Car battery acid</Item>
+  <Item bin="Hazardous material" because="Fireworks are explosives, class 1.">A box of fireworks</Item>
+  <Item bin="Ordinary load" because="Grain is in none of the 9 classes.">Sacks of maize</Item>
+  <Item bin="Ordinary load" because="Bottled drinks are an ordinary load.">Crates of soda</Item>
+</Sort>
+
+<Teach id="weight-and-papers" title="The weight and the paperwork">
+  Weight needs more road to stop, so your vehicle has a legal weight limit. Room in the back is not that limit: know it and stay under it. Before you set off with goods, get the sender's name and number, when the load is due, and how it must be secured, fragile goods most of all.
+  <Key>Know the vehicle's weight limit and stay under it.</Key>
+</Teach>
+
+<TrueFalse id="goods-limit" skills="carrying-goods" answer="false" because="Room in the back is not the limit. Know your vehicle's weight limit and stay under it: an overloaded vehicle needs more road to stop." why="Know the weight restrictions of your vehicle and do not exceed them; do not carry more goods than you are legally allowed (handbook, p. 69). An overloaded vehicle has a longer braking distance (handbook, p. 44).">
+  If a load fits in the back of your pick-up, it is within the legal weight.
+</TrueFalse>
+
+<Choice id="goods-docs" skills="carrying-goods" why="If the journey involves goods, collect the documentation: the sender's name, address, phone and directions, the times for collecting and delivering, the requirements for securing the load (for example if it is fragile), and any legal requirements for hazardous goods (handbook, p. 66).">
+  A shop in Nakuru gives you panes of glass to deliver to Eldoret. What do you get before you set off?
+  <Option correct because="Who sent it, when it is due, and how it must be secured: fragile goods travel by those rules.">How to secure it, when it is due, who sent it</Option>
+  <Option because="A receipt for your fee is your business. The load needs its own details: how to secure it, when it is due and who sent it.">A receipt for your fee, and nothing else</Option>
+  <Option because="The buyer's word is not enough. Glass needs securing as the sender says, and you need the sender's details and times.">Nothing: the buyer will tell you on arrival</Option>
+</Choice>
+
+<Teach id="hours-and-courtesy" title="Hours and courtesy">
+  People trust you too. A tired driver reacts late and can fall asleep, so **PSV and commercial drivers may drive at most 8 hours in any 24**. **Courtesy** is patience, attitude and language together. Give passengers time to get on and off: a passenger who is not rushed does not fall.
+  <Key>8 hours of driving in any 24, for PSV and commercial drivers.</Key>
+</Teach>
+
+<Choice id="hours" skills="driving-hours" why="No person shall drive a public service vehicle or a commercial vehicle for more than a total of eight hours in any period of twenty-four hours (Traffic Act, s. 66A(1)). Work only within these hours, so that you, your passengers and goods are safe from crashes caused by fatigue (handbook, p. 70).">
+  A matatu driver starts at 5 am. By law, how long may he drive in any 24 hours?
+  <Option correct because="8 hours in total, in any 24 hours.">8 hours</Option>
+  <Option because="The law sets 8 hours in total, not 12, however early he starts.">12 hours, if he starts early</Option>
+  <Option because="There is a limit for PSV and commercial drivers: 8 hours in 24. Feeling awake is not the test.">As long as he feels awake enough to drive</Option>
+</Choice>
+
+<WorkedExample id="saturday-job" title="A Saturday delivery, thought through">
+  <Step>A shop wants maize and soda taken to Machakos. Ordinary loads, so I get the sender's name and number, when it is due, and how to tie it down.</Step>
+  <Step>They also want two drums of petrol taken. Petrol is a flammable liquid, one of the 9 classes, and I hold no hazardous goods licence, so I say no.</Step>
+  <Step>I check the pick-up's weight limit and stay under it, the sacks low and tied, because a heavy pick-up needs more road to stop.</Step>
+  <Step>I drove 5 hours for work this morning, and the round trip is 4 more. That is past 8 in 24, so the job waits for tomorrow.</Step>
+</WorkedExample>
+
+<Choice id="gas-job" skills="hazmat carrying-goods" why="Before handling hazardous material, the driver needs legal approval, special equipment and changes to the vehicle. Do not handle hazardous material unless you have the appropriate licence; KEBS, NEMA and NTSA coordinate the licensing (handbook, pp. 59 to 60).">
+  A gas dealer offers you KSh 6,000 a week to deliver full LPG cylinders to shops in your pick-up. You hold a Class B licence. What do you need first?
+  <Option correct because="Gas is a hazardous load. The licence, the equipment and a vehicle made fit for it come first.">A hazardous goods licence</Option>
+  <Option because="Class B covers the vehicle's size, not what it carries. Gas needs a hazardous goods licence of its own.">Nothing: a pick-up is within Class B</Option>
+  <Option because="A cover keeps off the sun, not the law. Gas is hazardous, and carrying it for pay needs its own licence.">Only a tarpaulin to cover the cylinders</Option>
+</Choice>
+
+<Choice id="courtesy" skills="customer-care" why="Communication has three elements: patience, attitude and language. Courtesy is applying all three together (handbook, p. 68). Give passengers enough time to board and get off; be patient and do not rush them (handbook, p. 69).">
+  A matatu driver keeps his passengers calm and his trips smooth. Courtesy is three things together. Which three?
+  <Option correct because="Patience, a positive attitude and the right words: together, they are courtesy.">Patience, attitude and language</Option>
+  <Option because="Those make a confident driver, not a courteous one. Courtesy is how you deal with people.">Speed, skill and confidence</Option>
+  <Option because="Hooting and flashing are signals, and often the opposite of courtesy.">Hooting, waving and flashing lights</Option>
+</Choice>
+
+Carrying for pay makes their safety your job. At the start, the maize was an ordinary load. The petrol drums were the risk: flammable, and carried for pay only with a hazardous goods licence. Know the load, its weight and your hours. Next: test day.

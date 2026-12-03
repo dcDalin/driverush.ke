@@ -7,10 +7,11 @@
  * - `mode="watch"`: the learner changes the light, one signal at a time, and
  *   sees what a driver does at each. Done once all four have shown.
  * - `mode="amber"` (the default): the light turns amber as the car comes
- *   up, `distance="far"` or `"close"` from the line (both leave room to
- *   stop). Brake or keep going? The handbook's answer is one line: amber
- *   means stop at the line. The scene plays the answer out, right or
- *   wrong. `predict` makes it a guess.
+ *   up, `distance="far"`, `"close"` (both leave room to stop) or
+ *   `"tooClose"` (8 m: no car stops in that from 50 km/h). Brake or keep
+ *   going? The law (Traffic Signs Rules, r. 11(d)): stop at the line,
+ *   unless you are too close to stop safely when amber first shows. The
+ *   scene plays the answer out, right or wrong. `predict` makes it a guess.
  *
  * `<LightArt show="red amber" />` is the same signal head, inline, for a
  * card or an option. The rules are `app/lib/lesson/lights.ts`.
@@ -26,8 +27,8 @@ import {
 import { camera, round } from "~/lib/lesson/iso";
 import {
   AMBER_AT,
-  AMBER_CALL,
   type AmberCall,
+  amberCall,
   type AmberDistance,
   type Lamp,
   nextSignal,
@@ -174,7 +175,8 @@ function allRuns(): LightsRun[] {
     arriveRun("close"),
     watchRun("green"),
     watchRun("amber"),
-    ...(["far", "close"] as const).flatMap((d) =>
+    arriveRun("tooClose"),
+    ...(["far", "close", "tooClose"] as const).flatMap((d) =>
       (["brake", "go"] as const).map((c) => amberRun(d, c)),
     ),
   ];
@@ -585,6 +587,11 @@ const SAID: Record<AmberDistance, Record<AmberCall, string>> = {
       "It felt late, but 30 m was room enough: you needed about 24. Amber means stop at the line.",
     go: "You had room to stop, and did not. The light went red with you still in the junction, as the cross road got its green.",
   },
+  tooClose: {
+    brake:
+      "From 8 m at 50 nobody stops before the line: it takes about 24. You stopped in the middle of the junction, in the cross road's way.",
+    go: "Right. At 8 m you could not stop safely before the line, so the law lets you go on. You were clear long before the cross road's green.",
+  },
 };
 
 /** The scene for a call (or for the moment of deciding, `null`). */
@@ -625,7 +632,7 @@ function AmberTask({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
-  const right = AMBER_CALL;
+  const right = amberCall(AMBER_AT[distance]);
   const q = useQuestion<AmberCall>({
     block,
     predict,

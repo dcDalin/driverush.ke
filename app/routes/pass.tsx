@@ -25,13 +25,18 @@ import { data, Form, Link, redirect } from "react-router";
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
 import {
+  ACCOUNT_CARD,
+  AccountColumn,
+  AccountPage,
+  AccountSignIn,
+} from "~/components/account/account-page";
+import {
   kes,
   MoreDays,
   OwnPass,
   SchoolPass,
 } from "~/components/account/pass-offers";
-import { SiteNav } from "~/components/brand/site-nav";
-import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
+import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -53,6 +58,7 @@ import { validateForm } from "~/lib/forms/validate-form.server";
 import { paymentsEnabled } from "~/lib/payments/env.server";
 import { beginCheckout } from "~/lib/payments/pass-flow.server";
 import { appOrigin } from "~/lib/server/app-origin.server";
+import { cn } from "~/lib/utils";
 import { BuyPassSchema, SchoolCodeSchema } from "~/schemas/billing";
 import { IdSchema } from "~/schemas/fields";
 
@@ -178,22 +184,31 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
   useRevalidateOnSession();
   if (loaderData.state === "off") {
     return (
-      <Shell>
-        <NothingHere
-          title="The full course"
-          body="Passes are not on sale yet. Every level, both sign trainers and the guides are free."
+      <AccountPage>
+        <PageHero
+          size="md"
+          title={
+            <>
+              The <em>full course</em>
+            </>
+          }
+          lede="Passes are not on sale yet. Every level, both sign trainers and the guides are free."
         />
-      </Shell>
+      </AccountPage>
     );
   }
   if (loaderData.state === "signed-out") {
     return (
-      <Shell>
-        <NeedsSignIn
-          title="Get the full course"
+      <AccountPage>
+        <AccountSignIn
+          title={
+            <>
+              Get the <em>full course</em>
+            </>
+          }
           body="Sign in first: your pass is kept on your account, on every phone you use."
         />
-      </Shell>
+      </AccountPage>
     );
   }
   const d = loaderData;
@@ -208,40 +223,49 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
       Number(a.linked) - Number(b.linked),
   );
   const typedIsOffered = d.offers.some((o) => o.code === d.code);
+  const schoolOffers = d.school
+    ? ordered.filter((o) => o.linked || !runs(o.track_ends_at))
+    : [];
+  const codeOffer =
+    d.school && d.codeOffer && !typedIsOffered && d.code
+      ? { ...d.codeOffer, code: d.code, days: d.school.days }
+      : null;
+  // One main action: the first offer on the page carries the rush pill.
+  const lead = schoolOffers[0]?.link_id ?? (codeOffer ? "code" : "own");
   return (
-    <Shell>
-      <div className="mx-auto flex max-w-xl flex-col gap-6 py-10">
-        <header className="flex flex-col gap-2">
-          <h1 className="font-display text-[28px] font-bold tracking-tight">
-            Get the full course
-          </h1>
-          <p className="m-0 text-ink-2">
-            All 59 levels of the Model Town Board and every mock test. One
-            payment by M-Pesa or card, for {days} days.
-          </p>
-          {d.running.length > 0 && (
-            <div className="rounded-soft border border-success-line bg-success-soft px-3 py-2 text-[14px] text-success-strong">
-              {d.running.map((r) => (
-                <p key={r.name ?? "own"} className="m-0 font-semibold">
-                  You already have{" "}
-                  {r.name ? `a pass with ${r.name}` : "your own pass"} that ends
-                  in {daysLeft(r.endsAt, now)} ({dateSaid(r.endsAt)}).
-                </p>
-              ))}
-              <p className="m-0 mt-1">
-                Another pass is a second one: its own {days} days and its own
-                progress, starting from where you are now. You choose which one
-                to play from your account menu.
+    <AccountPage>
+      <PageHero
+        size="md"
+        title={
+          <>
+            Get the <em>full course</em>
+          </>
+        }
+        lede={`All 59 levels of the Model Town Board and every mock test. One payment by M-Pesa or card, for ${days} days.`}
+      />
+      <AccountColumn>
+        {d.running.length > 0 && (
+          <div className="rounded-3xl border border-success-line bg-success-soft px-5 py-4 text-[14.5px] leading-relaxed text-success-strong">
+            {d.running.map((r) => (
+              <p key={r.name ?? "own"} className="m-0 font-semibold">
+                You already have{" "}
+                {r.name ? `a pass with ${r.name}` : "your own pass"} that ends
+                in {daysLeft(r.endsAt, now)} ({dateSaid(r.endsAt)}).
               </p>
-            </div>
-          )}
-          {d.inviteMissing && (
-            <p className="m-0 rounded-soft border border-warning-line bg-warning-soft px-3 py-2 text-[14px] text-warning-strong">
-              That school is not taking payments on DriveRush yet, or its invite
-              has lapsed. Ask the school, then open the invite again.
+            ))}
+            <p className="m-0 mt-1">
+              Another pass is a second one: its own {days} days and its own
+              progress, starting from where you are now. You choose which one to
+              play from your account menu.
             </p>
-          )}
-        </header>
+          </div>
+        )}
+        {d.inviteMissing && (
+          <p className="m-0 rounded-3xl border border-warning-line bg-warning-soft px-5 py-4 text-[14.5px] leading-relaxed text-warning-strong">
+            That school is not taking payments on DriveRush yet, or its invite
+            has lapsed. Ask the school, then open the invite again.
+          </p>
+        )}
 
         {d.school &&
           ordered.map((o) =>
@@ -263,6 +287,7 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
                 branchName={o.branch_name}
                 level={d.level}
                 featured={o.link_id === d.invite}
+                lead={o.link_id === lead}
                 renewFrom={
                   o.linked && runs(o.track_ends_at) && o.track_ends_at
                     ? dateSaid(o.track_ends_at)
@@ -272,15 +297,16 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             ),
           )}
 
-        {d.school && d.codeOffer && !typedIsOffered && d.code && (
+        {codeOffer && (
           <SchoolPass
-            schoolName={d.codeOffer.school_name}
-            code={d.code}
-            price={d.codeOffer.price_kes}
-            days={d.school.days}
-            branches={d.codeOffer.branches}
+            schoolName={codeOffer.school_name}
+            code={codeOffer.code}
+            price={codeOffer.price_kes}
+            days={codeOffer.days}
+            branches={codeOffer.branches}
             level={d.level}
             featured
+            lead={lead === "code"}
           />
         )}
 
@@ -295,6 +321,7 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             price={d.own.price_kes}
             days={d.own.days}
             level={d.level}
+            lead={lead === "own"}
             renewFrom={d.ownEndsAt ? dateSaid(d.ownEndsAt) : undefined}
           />
         )}
@@ -307,20 +334,20 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
           />
         )}
 
-        <p className="m-0 text-[13px] text-ink-3">
-          You pay on Paystack's page: approve the M-Pesa prompt on your phone,
-          or use a card.
+        <p className="m-0 mt-2 text-center text-[13.5px] leading-relaxed text-pretty text-ink-3">
+          You pay on Paystack&apos;s page: approve the M-Pesa prompt on your
+          phone, or use a card.
           {d.school?.driverush_share_kes
             ? ` A school pass costs what your school set; DriveRush keeps ${kes(d.school.driverush_share_kes)} of it.`
             : ""}
         </p>
-        <Button asChild variant="paper" className="self-start">
+        <Button asChild variant="quiet" className="self-center">
           <Link to={back}>
             {d.level ? "Back to the level" : "Back to the board"}
           </Link>
         </Button>
-      </div>
-    </Shell>
+      </AccountColumn>
+    </AccountPage>
   );
 }
 
@@ -334,17 +361,22 @@ function Rejoin({ linkId, school }: { linkId: string; school: string }) {
   return (
     <Form
       method="post"
-      className="flex flex-col gap-2 rounded-soft border-2 border-ink bg-surface p-4"
+      className={cn(
+        ACCOUNT_CARD,
+        "flex flex-col gap-3 border-rush/70 p-6 ring-4 ring-rush/10",
+      )}
     >
-      <p className="m-0 font-semibold">{school} invited you back</p>
-      <p className="m-0 text-[14px] text-ink-2">
+      <h2 className="m-0 font-display text-[19px] font-bold tracking-tight">
+        {school} invited you back
+      </h2>
+      <p className="m-0 text-[15px] leading-relaxed text-ink-2">
         Your {school} pass is still running, so joining again is free. They see
         your progress on that pass again.
       </p>
       <HoneypotInputs />
       <input type="hidden" name="intent" value="rejoin" />
       <input type="hidden" name="linkId" value={linkId} />
-      <Button type="submit" variant="rush" className="self-start">
+      <Button type="submit" variant="rush" size="xl" className="mt-1">
         Rejoin {school}
       </Button>
     </Form>
@@ -362,17 +394,19 @@ function SchoolCodeForm({
   notFound: boolean;
 }) {
   return (
-    <Form
-      method="get"
-      className="flex flex-col gap-2 rounded-soft border border-line bg-surface p-4"
-    >
-      <Label htmlFor="school-code">Learning at a driving school?</Label>
-      <p className="m-0 text-[13px] text-ink-3">
+    <Form method="get" className={cn(ACCOUNT_CARD, "flex flex-col gap-2 p-6")}>
+      <Label
+        htmlFor="school-code"
+        className="font-display text-[19px] font-bold tracking-tight text-ink normal-case"
+      >
+        Learning at a driving school?
+      </Label>
+      <p className="m-0 text-[15px] leading-relaxed text-ink-2">
         Type its DriveRush code: your school sets the price and sees your
         progress.
       </p>
       {level && <input type="hidden" name="level" value={level} />}
-      <div className="flex gap-2">
+      <div className="mt-2 flex gap-2">
         <Input
           id="school-code"
           name="code"
@@ -380,11 +414,16 @@ function SchoolCodeForm({
           placeholder="HELTZ"
           autoCapitalize="characters"
           autoComplete="off"
-          className="w-40 uppercase"
+          className="h-12 min-w-0 flex-1 uppercase"
           aria-invalid={notFound || undefined}
           aria-describedby={notFound ? "school-code-error" : undefined}
         />
-        <Button type="submit" variant="paper">
+        <Button
+          type="submit"
+          variant="paper"
+          size="lg"
+          className="h-12 rounded-full px-5"
+        >
           Find my school
         </Button>
       </div>
@@ -397,16 +436,5 @@ function SchoolCodeForm({
         </p>
       )}
     </Form>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <SiteNav />
-      <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-24 text-ink sm:px-9">
-        {children}
-      </main>
-    </>
   );
 }

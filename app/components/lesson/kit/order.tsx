@@ -27,7 +27,12 @@ import { WhyAnswers } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { useQuestion } from "./use-question";
 
-type StepProps = { because?: string; children?: React.ReactNode };
+type StepProps = {
+  because?: string;
+  /** In a `<WorkedExample scene>`: the moment (s) the picture holds on. */
+  at?: number;
+  children?: React.ReactNode;
+};
 
 /** One step, in its right place among the others (read by `<Order>`). */
 export function Step(_: StepProps) {

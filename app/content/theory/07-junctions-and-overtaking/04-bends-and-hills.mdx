@@ -1,0 +1,100 @@
+---
+objective: Slow down and change down before a bend, never brake in it, and use the gears on hills.
+idea: Lose your speed while the road is straight. In a bend the tyres are busy steering, and round it you cannot see.
+minutes: 5
+sources:
+  - handbook: 8
+    pages: "37"
+  - handbook: 4
+    pages: "14"
+  - handbook: 10
+    pages: "45"
+  - law: Traffic Signs Rules
+    part: "Sch. W1"
+  - law: Traffic Signs Rules
+    part: "Sch. W5"
+---
+
+<Choice id="hook" predict>
+  You are doing 80 on the road down to Naivasha, and a sign warns of a bend to the left. When do you lose speed for the bend?
+  <Option because="You reached the bend slow and in a lower gear, and steered round it with the tyres doing one job.">Before it, while the road is still straight</Option>
+  <Option because="You braked and steered at once. The tyres could not do both: the back of the car slid wide.">In the bend, once you see how sharp it is</Option>
+  <Option because="You went into the bend at 80. The car ran wide, over the line, towards the oncoming lane.">After it, when the road straightens</Option>
+</Choice>
+
+<Teach id="slow-while-straight" title="Slow down while the road is straight">
+  <SignArt slug="bend-left" size="stimulus" />
+  In a bend, the tyres are busy turning the car, and they have only so much grip. If you brake there as well, you ask for more grip than they have, and the car slides. So lose your speed while the road is still straight, change to a lower gear, and steer round without braking.
+  <Key>Before a bend: mirrors, slow down, lower gear. In it: steer, no brakes.</Key>
+  <Key>Out of it: mirrors, then speed up gently.</Key>
+</Teach>
+
+<Choice id="test-why-before" hint="Think about what the tyres are already doing while you steer round a bend." skills="bends" why="Slow down and select a lower gear as you approach the bend; do not brake as you steer round it. Too fast, you are more likely to skid or lose control (handbook, p. 37).">
+  Why do you lose your speed before a bend, and not in it?
+  <Option correct because="The tyres have only so much grip. Steering and braking at once can use more than they have.">Braking while you steer makes a skid more likely</Option>
+  <Option because="The rule is about grip, not the law. No rule forbids touching the brake in a bend; it is just where a skid starts.">A traffic rule forbids braking on any bend</Option>
+  <Option because="Your brake lights work the same in a bend. The danger is the skid.">Drivers behind cannot see your brake lights in a bend</Option>
+  <Option because="Fuel has nothing to do with it. The danger is losing grip.">You use less fuel if you brake on the straight</Option>
+</Choice>
+
+<Order id="bend-steps" skills="bends msm" why="Apply MSM as you approach the bend, slow down and select a lower gear, do not brake as you steer round, and when leaving check your mirrors and gently accelerate (handbook, p. 37).">
+  Put a bend in order.
+  <Step because="Mirrors first, before you change speed.">Check your mirrors</Step>
+  <Step because="Lose the speed while you are still going straight.">Slow down before the bend</Step>
+  <Step because="Change down once you are slow, still before the bend.">Change to a lower gear</Step>
+  <Step because="In the bend you steer, and keep off the brakes.">Steer round without braking</Step>
+  <Step because="Speed comes back only as the road straightens.">Check your mirrors and accelerate gently out</Step>
+</Order>
+
+<Teach id="hidden-round-it" title="A bend hides the road">
+  A bend also hides what is round it, and anything can be there, in your lane as well as the other one. So arrive slow enough to stop for whatever you find. To judge how sharp a bend is, look for the warning sign and the road markings. With no sign, the line of trees, buildings or streetlights shows where the road goes.
+  <Key>Arrive slow enough to stop for what is round it.</Key>
+</Teach>
+
+<Choice id="how-sharp" skills="bends" why="Look out for road signs and markings that show the bend. With no signs, the trees, hedges, buildings and streetlights around it show how sharp it is (handbook, p. 37).">
+  There is no sign before a bend on a country road. How can you judge how sharp it is?
+  <Option correct because="The line of trees, hedges, buildings or streetlights shows where the road goes.">From the trees and streetlights round it</Option>
+  <Option because="The car in front may be going too fast for it as well.">From how fast the car in front of you takes it</Option>
+  <Option because="By the time you are in it, it is too late to slow down safely.">By driving into it and feeling how tight it is</Option>
+</Choice>
+
+<Choice id="blind-bend" skills="bends hidden-hazards" multiple why="Slow down before a bend and adjust your speed to it (handbook, p. 37). Round it may be people walking, carts or animals, or a broken-down vehicle, seen only once you are in it: watch for pedestrians and slow road users (p. 14).">
+  A country road near Narok bends left round a hill, and you cannot see past it. What could be just round the bend? Pick all that could.
+  <Option correct because="People walk along the edge of country roads, often in your lane.">People walking on the edge of the road</Option>
+  <Option correct because="Cattle and goats cross where they please.">Cattle crossing the road</Option>
+  <Option correct because="A broken-down lorry can stand in your lane, out of sight until you are round.">A lorry broken down in your lane</Option>
+  <Option because="Signs warn of the bend, not of what is in it. Anything can be round it.">Nothing, unless a sign warns of it</Option>
+  <Option because="What you meet round a bend can be in your own lane, not only the other one.">Only traffic in the other lane</Option>
+</Choice>
+
+<WorkedExample id="watch-bend" title="A bend on the road to Naivasha">
+  Doing 80 on the road down to Naivasha, with a bend coming up.
+  <Step>A sign warns of a bend to the left, and the line of trees shows me it is a sharp one. I check my mirrors before I change speed.</Step>
+  <Step>On the straight, I brake and lose the speed, then change to a lower gear, all before the bend.</Step>
+  <Step>In the bend I steer and keep off the brakes. I am slow enough to stop for whatever is round it.</Step>
+  <Step>As the road straightens, I check my mirrors and speed up gently.</Step>
+</WorkedExample>
+
+<Teach id="hills" title="Hills: use a lower gear">
+  Hills work the same way. Going downhill, the slope keeps pushing you on, so you need more room to stop. A lower gear lets the engine hold the car back, and spares the brakes. Going uphill, a lower gear keeps the car pulling. And the top of the hill hides the road beyond it.
+  <Key>Downhill: a lower gear, and more room to stop.</Key>
+  <Key>Uphill: a lower gear to keep pulling, and less view ahead.</Key>
+</Teach>
+
+<Sort id="up-or-down" skills="hills" bins={["Going downhill", "Going uphill"]} why="Downhill, a lower gear lets the engine do some of the braking, and you need a greater stopping distance; you see further ahead. Uphill, a lower gear keeps your speed up, and you see less ahead (handbook, p. 37).">
+  Downhill or uphill? Sort each one.
+  <Item bin="Going downhill" because="Downhill the engine in a low gear holds you back and saves the brakes.">A lower gear, so the engine helps you brake</Item>
+  <Item bin="Going uphill" because="Uphill a lower gear gives you the pull to keep your speed.">A lower gear, to keep your speed up</Item>
+  <Item bin="Going downhill" because="Gravity keeps pushing you on, so the car takes longer to stop.">You need more room to stop</Item>
+  <Item bin="Going uphill" because="The crest hides what is beyond it until you are nearly there.">You see less of what is ahead</Item>
+</Sort>
+
+<Choice id="steep" skills="hills gear-hills" why="When driving downhill, switch to a lower gear so that the engine controls some of the braking; this protects your brakes from wear (handbook, p. 37). Coasting gives you less control (p. 45).">
+  <SignArt slug="steep-descent-ahead" label="Steep descent ahead sign" size="stimulus" />
+  You see this sign at the top of the escarpment. What do you do?
+  <Option correct because="The engine holds the car back, so the brakes are not doing all the work.">Change to a lower gear before the slope</Option>
+  <Option because="In neutral the engine cannot help you brake, and you have less control. That is coasting.">Slip into neutral and roll, to save fuel</Option>
+  <Option because="Riding the brakes all the way down wears them out. Let the engine help.">Stay in top gear and use the brakes all the way</Option>
+</Choice>
+
+Before it, while the road is still straight: that is when you lose speed for a bend, because in it the tyres are busy steering. Slow and low before the bend, steady through it, and a low gear down the hill. Next: going backwards, and turning round.

@@ -19,7 +19,7 @@ import {
 } from "~/content/theory/course";
 import { chapterReturn } from "~/lib/lesson/course-tree";
 import { lessonPromise, loadLesson } from "~/lib/lesson/lesson-modules";
-import { objectiveOf } from "~/lib/lesson/lesson-types";
+import { ideaOf, objectiveOf } from "~/lib/lesson/lesson-types";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 
@@ -131,6 +131,7 @@ function Lesson({ data: d }: { data: Route.ComponentProps["loaderData"] }) {
       chapterTitle={d.chapterTitle}
       blocks={d.blocks}
       uses={lesson.uses}
+      idea={ideaOf(lesson)}
       Body={lesson.default}
       preview={d.preview}
       next={d.next}

@@ -6,13 +6,16 @@
  */
 import type * as React from "react";
 
+import { BoardLanes } from "./kit/board-lanes";
 import { Choice, Option } from "./kit/choice";
+import { ExaminerAsks } from "./kit/examiner-asks";
 import { Blank, Chip, FillBlank } from "./kit/fill-blank";
 import { Order, Step } from "./kit/order";
 import { Read } from "./kit/read";
 import { Card, Reveal } from "./kit/reveal";
 import { Item, Sort } from "./kit/sort";
 import { Spot } from "./kit/spot";
+import { Key, Teach } from "./kit/teach";
 import { TrueFalse } from "./kit/true-false";
 import { LAZY_PIECES } from "./lazy-blocks";
 import { LessonBlock } from "./lesson-block";
@@ -30,6 +33,10 @@ export const BLOCK_COMPONENTS = {
   FillBlank,
   Sort,
   Order,
+  ExaminerAsks,
+  BoardLanes,
+  Teach,
+  WorkedExample: LAZY_PIECES.WorkedExample,
   JunctionScene: LAZY_PIECES.JunctionScene,
   StoppingDistanceLab: LAZY_PIECES.StoppingDistanceLab,
   SetLights: LAZY_PIECES.SetLights,
@@ -39,6 +46,12 @@ export const BLOCK_COMPONENTS = {
   DeadLights: LAZY_PIECES.DeadLights,
   OvertakeScene: LAZY_PIECES.OvertakeScene,
   CrossingScene: LAZY_PIECES.CrossingScene,
+  PredictScene: LAZY_PIECES.PredictScene,
+  HazardTap: LAZY_PIECES.HazardTap,
+  TriangleLab: LAZY_PIECES.TriangleLab,
+  CprRhythm: LAZY_PIECES.CprRhythm,
+  MirrorView: LAZY_PIECES.MirrorView,
+  HeadlightReach: LAZY_PIECES.HeadlightReach,
 } as const;
 
 const markdown = {
@@ -77,6 +90,7 @@ export const LESSON_COMPONENTS = {
   Item,
   Step,
   Spot,
+  Key,
   SignArt: LAZY_PIECES.SignArt,
   LightArt: LAZY_PIECES.LightArt,
   LineArt: LAZY_PIECES.LineArt,

@@ -29,6 +29,8 @@ import {
   PlayIcon,
 } from "~/components/brand/icons";
 import { JunctionRoad } from "~/components/lesson/custom/junction-road";
+import { PageHero } from "~/components/page/page-hero";
+import { PageSection } from "~/components/page/page-section";
 import { Button } from "~/components/ui/button";
 import { lessonPath, theoryLessons } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
@@ -171,46 +173,29 @@ function Hero({
   const picked = choice === null ? null : HOME_DEMO.options[choice];
   const right = picked?.outcome === "stop";
 
+  // The headline first, then the first question, playable (owner,
+  // 2026-12-03: "Headline, then the question", clean like Brilliant).
+  // Everything is there from the first frame: no entry animation holds the
+  // headline, the question or its road back.
   return (
-    <section
-      id="try-now"
-      aria-labelledby="home-title"
-      className="mx-auto grid w-full max-w-6xl gap-x-12 gap-y-5 px-5 pt-5 pb-10 sm:px-9 md:grid-cols-[minmax(0,1fr)_minmax(0,440px)] md:items-center md:pt-12 md:pb-16"
-    >
-      <div className="grid gap-3 md:gap-5">
-        <p className="m-0 font-sans text-[10.5px] font-semibold tracking-wider text-ink-3 uppercase md:text-[11.5px]">
-          For your NTSA test · {freeWord()} · No account needed
-        </p>
-        {/* Everything in the hero is there from the first frame: no entry
-            animation holds the headline, the question or its road back
-            (they are what the page is judged by while it loads). */}
-        <h1
-          id="home-title"
-          className="m-0 font-display text-[clamp(30px,8.4vw,64px)] leading-[0.95] font-semibold tracking-tighter text-ink"
-        >
-          Pass your driving test.{" "}
-          <span className="text-rush">Learn it by doing.</span>
-        </h1>
-        <p className="m-0 max-w-[34rem] text-[16px] leading-snug text-ink-2 md:text-[19px]">
-          Short lessons you play, not read: a real Kenyan road, one decision at
-          a time. Try the first one<span className="md:hidden">:</span>
-          <span className="hidden md:inline">, right here.</span>
-        </p>
-        {/* From `md` up the button sits with the words; on a phone it is
-            under the question, where the thumb is. */}
-        <div className="hidden md:block">
+    <PageHero
+      eyebrow={<>For your NTSA test · {freeWord()} · No account needed</>}
+      title={
+        <span id="home-title">
+          Pass your driving test. <em>Learn it by doing.</em>
+        </span>
+      }
+      lede="Short lessons you play, not read: a real Kenyan road, one decision at a time. Try the first one, right here."
+      actions={
+        <div className="flex w-full flex-col items-center gap-3">
           <StartButton
             href={lesson.href}
             answered={choice !== null}
             onStart={onStart}
           />
-          <p className="m-0 mt-3 text-[14px] text-ink-3">
-            Lesson 1: {lesson.title} · about {HOME_DEMO.minutes} minutes
-          </p>
           <Button
             type="button"
             variant="quiet"
-            className="mt-2 px-0"
             onClick={() => {
               analytics.homeCtaClicked({
                 cta: "sign_in",
@@ -223,19 +208,26 @@ function Hero({
             I already have an account
           </Button>
         </div>
-      </div>
-
-      <div className="grid gap-3 md:rounded-soft md:border md:border-ink/20 md:bg-surface md:p-4">
+      }
+    >
+      <section
+        id="try-now"
+        aria-label="Try the first question"
+        className="mx-auto grid w-full max-w-xl gap-4 rounded-3xl border border-line bg-surface p-4 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5"
+      >
+        <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
+          Lesson 1 · {lesson.title}
+        </p>
         <JunctionRoad
           sign="stop"
           outcome={picked?.outcome ?? null}
           runKey={`home-${choice ?? "idle"}`}
           boda
         />
-        <p className="m-0 text-[17px] leading-snug font-semibold text-ink md:text-[18px]">
+        <p className="m-0 text-[19px] leading-snug font-semibold text-ink">
           {HOME_DEMO.prompt}
         </p>
-        <div role="group" aria-label="Your answer" className="grid gap-2.5">
+        <div role="group" aria-label="Your answer" className="grid gap-3">
           {HOME_DEMO.options.map((option, i) => {
             const mine = choice === i;
             return (
@@ -247,11 +239,11 @@ function Hero({
                 disabled={choice !== null}
                 onClick={() => onAnswer(i)}
                 className={cn(
-                  "h-auto min-h-13 w-full justify-start gap-3 border-2 px-4 py-3 text-left text-[16px] leading-snug font-semibold whitespace-normal disabled:opacity-100",
+                  "h-auto min-h-14 w-full justify-start gap-3 border-2 bg-tile px-4 py-3 text-left text-[16.5px] leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
                   mine &&
                     (right
-                      ? "border-success-line bg-success-soft text-success-strong"
-                      : "border-danger-line bg-danger-soft text-danger-strong"),
+                      ? "border-success-line bg-tile-right text-success-strong lip-tile-right"
+                      : "border-danger-line bg-tile-wrong text-danger-strong lip-tile-wrong"),
                   choice !== null && !mine && "text-ink-3",
                 )}
               >
@@ -269,7 +261,7 @@ function Hero({
           {picked ? (
             <p
               className={cn(
-                "dr-rise m-0 rounded-soft border px-3.5 py-3 text-[15px] leading-snug text-ink",
+                "dr-rise m-0 rounded-2xl border px-4 py-3 text-[15.5px] leading-snug text-ink",
                 right
                   ? "border-success-line bg-success-soft"
                   : "border-danger-line bg-danger-soft",
@@ -280,18 +272,22 @@ function Hero({
             </p>
           ) : null}
         </div>
-        <div id="home-next" className="grid scroll-mb-24 gap-2 md:hidden">
-          <StartButton
-            href={lesson.href}
-            answered={choice !== null}
-            onStart={onStart}
-          />
+        <div id="home-next" className="grid scroll-mb-24 gap-2">
+          {picked ? (
+            <StartButton
+              href={lesson.href}
+              answered
+              onStart={onStart}
+              className="md:w-full"
+            />
+          ) : null}
           <p className="m-0 text-center text-[13.5px] text-ink-3">
-            Lesson 1: {lesson.title} · about {HOME_DEMO.minutes} minutes
+            About {HOME_DEMO.minutes} minutes · the lesson goes on from your
+            answer
           </p>
         </div>
-      </div>
-    </section>
+      </section>
+    </PageHero>
   );
 }
 
@@ -368,7 +364,7 @@ function StartButton({
       asChild
       variant="rush"
       size="lg"
-      className={cn("w-full md:w-auto md:min-w-64", className)}
+      className={cn("w-full rounded-full sm:w-auto sm:min-w-72", className)}
     >
       <Link
         prefetch={linkPrefetch()}
@@ -385,48 +381,22 @@ function StartButton({
 
 // ---- the three courses ---------------------------------------------------------
 
-function SectionTitle({
-  id,
-  title,
-  line,
-}: {
-  id: string;
-  title: string;
-  line?: string;
-}) {
-  return (
-    <header className="mb-4 grid gap-1.5 md:mb-6">
-      <h2
-        id={id}
-        className="m-0 font-display text-[clamp(22px,5.4vw,34px)] leading-none font-semibold tracking-tight text-ink"
-      >
-        {title}
-      </h2>
-      {line ? (
-        <p className="m-0 max-w-[40rem] text-[15px] leading-snug text-ink-2 md:text-[16.5px]">
-          {line}
-        </p>
-      ) : null}
-    </header>
-  );
-}
-
 function Courses({ lessonHref }: { lessonHref: string }) {
   const board = useCourseStart();
   const signsHref = trainerHref(SIGN_GAMES[0]?.to ?? "/road-signs", {
     go: true,
   });
   return (
-    <section
-      aria-labelledby="home-courses"
-      className="mx-auto w-full max-w-6xl px-5 pb-12 sm:px-9 md:pb-16"
+    <PageSection
+      id="home-courses"
+      title={
+        <>
+          Three courses. <em>One test.</em>
+        </>
+      }
+      lede="Everything the NTSA test asks, each learnt the way it is tested. Start with any of them."
     >
-      <SectionTitle
-        id="home-courses"
-        title="Three courses. One test."
-        line="Everything the NTSA test asks, each learnt the way it is tested. Start with any of them."
-      />
-      <div className="grid gap-3 md:grid-cols-3 md:gap-4">
+      <div className="grid gap-4 md:grid-cols-3 md:gap-5">
         <CourseTile
           course="theory"
           title="Driving theory"
@@ -452,7 +422,7 @@ function Courses({ lessonHref }: { lessonHref: string }) {
           surface="first_visit"
         />
       </div>
-    </section>
+    </PageSection>
   );
 }
 
@@ -475,34 +445,36 @@ const STEPS = [
 
 function HowItWorks() {
   return (
-    <section
-      aria-labelledby="home-how"
-      className="border-y border-line bg-paper-2"
+    <PageSection
+      id="home-how"
+      title={
+        <>
+          How a lesson <em>works</em>
+        </>
+      }
     >
-      <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-9 md:py-14">
-        <SectionTitle id="home-how" title="How a lesson works" />
-        <ol className="m-0 grid list-none gap-5 p-0 md:grid-cols-3 md:gap-8">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="flex gap-3.5 md:flex-col md:gap-3">
-              <span
-                aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-ink font-display text-[16px] font-semibold text-paper"
-              >
-                {i + 1}
-              </span>
-              <span className="grid gap-1">
-                <strong className="font-display text-[19px] leading-tight font-semibold text-ink">
-                  {step.title}
-                </strong>
-                <span className="text-[15px] leading-snug text-ink-2">
-                  {step.line}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
+      <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3 md:gap-5">
+        {STEPS.map((step, i) => (
+          <li
+            key={step.title}
+            className="grid content-start gap-3 rounded-3xl border border-line bg-surface p-6 shadow-[0_2px_0_0_var(--color-paper-lip)]"
+          >
+            <span
+              aria-hidden
+              className="grid size-10 place-items-center rounded-full bg-paper-2 font-headline text-[22px] text-ink"
+            >
+              {i + 1}
+            </span>
+            <strong className="font-display text-[20px] leading-tight font-semibold text-ink">
+              {step.title}
+            </strong>
+            <span className="text-[15.5px] leading-relaxed text-ink-3">
+              {step.line}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </PageSection>
   );
 }
 
@@ -524,26 +496,21 @@ function BuiltOn() {
     },
   ];
   return (
-    <section
-      aria-labelledby="home-built"
-      className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-9 md:py-14"
-    >
-      <h2 id="home-built" className="sr-only">
-        What DriveRush is built on
-      </h2>
-      <ul className="m-0 grid list-none gap-6 p-0 md:grid-cols-3 md:gap-8">
+    <PageSection id="home-built">
+      <h2 className="sr-only">What DriveRush is built on</h2>
+      <ul className="m-0 grid list-none gap-10 p-0 text-center md:grid-cols-3 md:gap-8">
         {facts.map((fact) => (
-          <li key={fact.figure} className="grid gap-1.5">
-            <span className="font-display text-[clamp(34px,9vw,52px)] leading-none font-semibold tracking-tighter text-ink">
+          <li key={fact.figure} className="grid justify-items-center gap-2">
+            <span className="font-headline text-[clamp(48px,9vw,72px)] leading-none text-ink">
               {fact.figure}
             </span>
-            <span className="max-w-[22rem] text-[15px] leading-snug text-ink-2">
+            <span className="max-w-[18rem] text-[15.5px] leading-relaxed text-ink-3">
               {fact.line}
             </span>
           </li>
         ))}
       </ul>
-    </section>
+    </PageSection>
   );
 }
 
@@ -559,24 +526,19 @@ function Closing({
   onStart: () => void;
 }) {
   return (
-    <section
-      aria-labelledby="home-closing"
-      className="mx-auto w-full max-w-6xl px-5 pb-12 sm:px-9 md:pb-16"
-    >
-      <div className="grid justify-items-start gap-4 rounded-soft bg-ink px-5 py-8 text-paper md:grid-cols-[1fr_auto] md:items-center md:px-10 md:py-10">
-        <div className="grid gap-1.5">
-          <h2
-            id="home-closing"
-            className="m-0 font-display text-[clamp(24px,6vw,38px)] leading-none font-semibold tracking-tight"
-          >
-            Your first lesson takes {HOME_DEMO.minutes} minutes.
-          </h2>
-          <p className="m-0 text-[15.5px] leading-snug opacity-80">
-            {freeWord()}. No account needed to start.
-          </p>
-        </div>
+    <PageSection id="home-closing-section">
+      <div className="grid justify-items-center gap-5 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-[0_3px_0_0_var(--color-paper-lip)] md:py-16">
+        <h2
+          id="home-closing"
+          className="m-0 max-w-[18ch] font-headline text-[clamp(32px,5vw,52px)] leading-[1.05] font-normal tracking-tight text-ink [&_em]:text-rush [&_em]:italic"
+        >
+          Your first lesson takes <em>{HOME_DEMO.minutes} minutes.</em>
+        </h2>
+        <p className="m-0 text-[16.5px] text-ink-3">
+          {freeWord()}. No account needed to start.
+        </p>
         <StartButton href={href} answered={answered} onStart={onStart} />
       </div>
-    </section>
+    </PageSection>
   );
 }

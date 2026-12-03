@@ -1,0 +1,155 @@
+---
+objective: The chapter's road test, in questions of its own on tiredness, distractions, alcohol and drugs, belts and temper.
+minutes: 6
+sources:
+  - handbook: 2
+    pages: "7"
+  - handbook: 4
+    pages: "14-17"
+  - handbook: 20
+    pages: "68-69"
+  - law: Traffic Act
+    part: "s. 44"
+  - law: Traffic Rules
+    part: "r. 22A"
+  - law: Traffic Rules
+    part: "r. 59A"
+  - law: Drink-Driving Rules
+    part: "r. 7"
+  - handbook: 11
+    pages: "46"
+  - handbook: 8
+    pages: "33"
+confirm:
+  - "The matatu scene's gaps (about 4 m to spare easing off, about 1 m staying close) are what the physics gives at 40 km/h in town; they illustrate, they are not handbook figures, and the answer does not rest on them."
+  - "The alcohol limits are from the Traffic (Drink-Driving) Rules 2026, LN 12/2026, as read in the Parliament library copy; recheck the gazetted text before launch."
+---
+
+<Sort id="rt-fatigue-causes" skills="fatigue" bins={["A cause of tiredness", "Not a cause"]} why="Fatigue is caused by insufficient sleep or rest, a long time at the same task, sleep disorders and other illnesses, and driving when you usually sleep (handbook, p. 15).">
+  Sort each one: is it a cause of tiredness at the wheel?
+  <Item bin="A cause of tiredness" because="Driving when your body expects to be asleep brings tiredness on.">Driving through the small hours of the morning</Item>
+  <Item bin="A cause of tiredness" because="Hours on end at the same task tire you, even sitting still.">Five hours on a straight highway with no break</Item>
+  <Item bin="Not a cause" because="A good night's sleep is how you prevent fatigue.">A full night's sleep before you set off</Item>
+  <Item bin="A cause of tiredness" because="Illness is one of the causes of fatigue.">A bout of flu that kept you up</Item>
+  <Item bin="Not a cause" because="Regular stops on a long trip help prevent tiredness.">A stop for tea halfway to Eldoret</Item>
+</Sort>
+
+<TrueFalse id="rt-sleepy-stop" skills="fatigue" answer="true" because="Only rest cures tiredness, and a safe place keeps you out of everyone's way while you get it." why="If you feel tired, stop at a safe place and rest (handbook, p. 15).">
+  If you keep yawning at the wheel, the right thing is to stop at a safe place and rest.
+</TrueFalse>
+
+<Choice id="rt-co" skills="carbon-monoxide" why="Carbon monoxide is an odourless gas in the exhaust fumes and can be lethal. Check the exhaust for leaks, never run the engine in an enclosed space, and if you feel drowsy, stop and get out for fresh air (handbook, p. 16).">
+  Which is true of carbon monoxide?
+  <Option correct because="It has no smell and it can kill, which is why a leaking exhaust matters.">It is an odourless gas in exhaust fumes, and it can kill</Option>
+  <Option because="It has no smell at all, so you cannot rely on your nose.">You can always smell it before it harms you</Option>
+  <Option because="It comes from the engine's exhaust, whatever the car's age.">Only old cars with smoky engines give it off</Option>
+</Choice>
+
+<Choice id="rt-gps" skills="distractions" why="A GPS unit should always be set before starting the journey (handbook, p. 16).">
+  You're driving to a new client's office in Kilimani and have not yet put the address in the map. When should you do it?
+  <Option correct because="Set the map before you move, never on the way.">Before you set off</Option>
+  <Option because="A red light is still traffic, and it can change any moment. Set it before you go.">At the first red light</Option>
+  <Option because="Typing at any speed takes your eyes off the road.">On the move, while the road is quiet</Option>
+</Choice>
+
+<TrueFalse id="rt-radio" skills="distractions" answer="false" because="Listening is fine. Adjusting the volume or changing what plays is a distraction: do it before you set off." why="It is fine to listen to the radio while driving, but refrain from adjusting the volume or changing CDs or MP3s while driving (handbook, p. 15).">
+  Changing the radio station while you drive is fine, as long as you're quick.
+</TrueFalse>
+
+<FillBlank id="rt-phone-rule" skills="phone-law" why="No driver shall, while the vehicle is in motion, use a mobile phone or other communication equipment not permanently fixed to the vehicle (Traffic Rules, r. 59A).">
+  The law forbids a driver to use a mobile phone while the vehicle is <Blank />.
+  <Chip correct>in motion</Chip>
+  <Chip because="The rule is about any moving vehicle, not only on highways.">on a highway</Chip>
+  <Chip because="The rule applies whoever is in the car, alone or not.">carrying passengers</Chip>
+</FillBlank>
+
+<Choice id="rt-alcohol-effects" skills="alcohol" why="Alcohol slows the brain, worsens your judgement of speed and distance, gives false confidence, harms concentration and affects balance (handbook, p. 16).">
+  Why does alcohol make a driver take bigger risks?
+  <Option correct because="You think you drive better than you do, so you dare more.">It gives false confidence</Option>
+  <Option because="Alcohol does the opposite: it slows your reactions.">It speeds up your reactions</Option>
+  <Option because="Alcohol makes you judge speed and distance worse, not better.">It sharpens your judgement of distance</Option>
+</Choice>
+
+<Choice id="rt-zero" skills="alcohol" why="The breath limit for most drivers is 35 µg in 100 ml; PSV, commercial and school-transport drivers have a zero limit (Drink-Driving Rules 2026).">
+  Which driver may have no alcohol at all in the body?
+  <Option correct because="PSV drivers have a zero limit.">A bus driver on a Nairobi to Kisumu run</Option>
+  <Option because="A private driver has the 35 µg breath limit.">A teacher driving her own car to church</Option>
+  <Option because="A private car driver has the 35 µg breath limit, at any age.">A retired man driving his own saloon car to the farm</Option>
+</Choice>
+
+<Choice id="rt-penalty" skills="alcohol" why="Driving over the prescribed alcohol limits: up to KSh 100,000 or 2 years, or both, and 12 months' disqualification (Traffic Act, s. 44).">
+  Besides a fine of up to KSh 100,000 or up to 2 years in jail, what else can a driver over the alcohol limit lose?
+  <Option correct because="The Act adds 12 months' disqualification from driving.">The licence, for 12 months</Option>
+  <Option because="The Act's added penalty is disqualification from driving for 12 months, not a week.">The licence, for one week</Option>
+  <Option because="The added penalty is losing the licence, not the car.">The car, which is sold at auction</Option>
+</Choice>
+
+<Sort id="rt-medicine" skills="drugs-medicine" bins={["Drive", "Don't drive"]} why="Do not take medicine which causes drowsiness if you intend to drive, and do not drive if you are unwell (handbook, p. 17).">
+  Drive or don't drive? Sort each one.
+  <Item bin="Don't drive" because="Drowsy medicine and driving don't mix.">An allergy tablet that warns it may make you sleepy</Item>
+  <Item bin="Don't drive" because="Do not drive when you are unwell.">Malaria, with shivers and a headache</Item>
+  <Item bin="Drive" because="You are well and nothing you took makes you drowsy.">Feeling well, no medicine and a good night's sleep</Item>
+</Sort>
+
+<PredictScene id="rt-phone" scene="you-phone-pickup" skills="distractions" why="A distraction is anything that reduces your ability to respond as quickly as you should in an emergency; switch the phone off or put it out of reach (handbook, p. 15).">
+  You follow a pickup through a trading centre at 50 km/h. Your phone buzzes on the seat beside you. What do you do?
+  <Option outcome="late" because="As you looked down, a man stepped off the kerb and the pickup stopped for him. You looked up too late.">Glance at the screen to see who it is</Option>
+  <Option outcome="brake" correct because="Your eyes stayed on the road: the man stepped out, the pickup stopped, and so did you, with room.">Leave it, and keep your eyes on the road</Option>
+</PredictScene>
+
+<PredictScene id="rt-cut-in" scene="you-matatu-cuts-in" skills="road-rage" why="If another road user provokes you, do not retaliate (handbook, p. 17). Keep space in front of you, whoever took it (p. 46).">
+  A matatu overtakes you, cuts in close in front and brakes for a stage. What do you do?
+  <Option outcome="back" correct because="You eased off and let the gap grow. When it stopped at the stage, you had about 4 m to spare.">Ease off and let the gap open up again</Option>
+  <Option outcome="close" because="You stayed on its bumper to make a point, and stopped about 1 m from it. Your temper chose your gap.">Stay right behind it, so it learns a lesson</Option>
+</PredictScene>
+
+<TrueFalse id="rt-bhang" skills="drugs-medicine" answer="false" because="Drugs affect your driving as alcohol does: the effect is in you, not in the smoking. Do not drive." why="Alcohol and certain drugs affect your driving; only accept a lift from someone who has not been drinking or using other drugs (handbook, p. 16).">
+  Bhang smoked an hour before you drive does not affect your driving, as long as you are not smoking at the wheel.
+</TrueFalse>
+
+<TrueFalse id="rt-back-belt" skills="seat-belts" answer="false" because="Every person in a seat fitted with a belt must wear it, front or back." why="No person shall occupy a seat fitted with a seat belt in a vehicle in motion without wearing it (Traffic Rules, r. 22A).">
+  Only people in the front seats must wear a seat belt.
+</TrueFalse>
+
+<Choice id="rt-booster" skills="child-restraints" why="A booster seat is recommended for children under 12, so that the seat belt fits properly (handbook, p. 17). It is advice: Kenya has no child-restraint law.">
+  A booster seat is advised for which children?
+  <Option correct because="Under 12, a child sits too low for the adult belt to fit. The booster lifts them.">Children under 12</Option>
+  <Option because="Older children too sit too low for the belt. The advice is under 12.">Only children under 5</Option>
+  <Option because="Front or back, a child under 12 needs the belt to fit. The seat they sit in does not change that.">Only children in the front seat</Option>
+</Choice>
+
+<Choice id="rt-provoked" skills="road-rage" why="If another road user provokes you, do not retaliate (handbook, p. 17).">
+  A driver squeezes past you on a narrow road and shouts at you. What do you do?
+  <Option correct because="Answering back turns his bad moment into a fight on the road. Let him go.">Let him go, and don't answer back</Option>
+  <Option because="Chasing him is retaliation.">Follow him and shout back at the next stop</Option>
+  <Option because="Blocking him is retaliation, and it can cause a crash.">Pull out to block him when he tries to pass again</Option>
+</Choice>
+
+<FillBlank id="rt-horn" skills="courtesy road-rage" why="Do not use the horn aggressively, even when the other road users are at fault (handbook, p. 7).">
+  Even when another road user is at fault, never use the horn <Blank />.
+  <Chip correct>aggressively</Chip>
+  <Chip because="A short warning hoot while moving is what the horn is for.">to warn of your presence</Chip>
+  <Chip because="The horn is for warning while you are moving. What is banned is using it in anger.">while moving</Chip>
+</FillBlank>
+
+<Choice id="rt-name-effects" skills="alcohol" why="Alcohol slows the brain, worsens judgement of speed and distance, gives false confidence, makes it harder to concentrate, and affects balance (handbook, p. 16).">
+  After two beers a driver says they feel sharper than ever. What is alcohol doing to them?
+  <Option because="Alcohol slows you down; it never sharpens you.">Making them react faster</Option>
+  <Option because="Coffee and rest do not undo alcohol; only time does.">Nothing, once they have had coffee</Option>
+  <Option correct because="False confidence is one of alcohol's effects, with slower reactions and poorer judgement.">Giving them false confidence</Option>
+</Choice>
+
+<Choice id="rt-enclosed" skills="carbon-monoxide" why="Never run the engine in an enclosed space (handbook, p. 16).">
+  Where must you never leave the engine running?
+  <Option correct because="In a closed space the fumes have nowhere to go.">In a closed garage</Option>
+  <Option because="In the open air the fumes blow away. The danger is an enclosed space.">Parked by the road with the windows down</Option>
+  <Option because="An open car park lets the fumes blow away. The danger is a space with no air moving through.">In an open car park, waiting in the car for a friend</Option>
+</Choice>
+
+<TrueFalse id="rt-blood" skills="alcohol" answer="true" because="The law sets limits for breath, blood and urine. A breath test is the one you meet at a roadblock." why="The Drink-Driving Rules 2026 set limits of 35 µg per 100 ml of breath, 80 mg per 100 ml of blood and 107 mg per 100 ml of urine for most drivers.">
+  The law sets an alcohol limit for blood, as well as for breath.
+</TrueFalse>
+
+<TrueFalse id="rt-driver-checks" skills="seat-belts cockpit-drill" answer="true" because="Before you move off, you fasten your own belt and see that every passenger has done the same." why="In the checks before you start: fasten your seat belt and ensure that all passengers also do so (handbook, p. 33). All passengers wear belts at all times (p. 17).">
+  Before moving off, the driver checks that every passenger has fastened their belt.
+</TrueFalse>

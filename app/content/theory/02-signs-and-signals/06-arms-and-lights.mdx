@@ -1,0 +1,98 @@
+---
+objective: Read the arm signals of drivers, riders, police officers and marshals, and the lights on the back of a car.
+idea: An arm or a lamp tells you what a road user means to do next. Read it early, and still watch what they do.
+minutes: 6
+sources:
+  - handbook: 9
+    pages: "38-42"
+  - handbook: 4
+    pages: "14"
+  - handbook: 12
+    pages: "49"
+  - law: Traffic Act
+    part: "s. 52"
+  - law: Traffic Signs Rules
+    part: "r. 11"
+---
+
+<Choice id="hook" predict>
+  A boda boda is ahead of you on Ngong Road. The rider puts his right arm straight out, palm down, and moves it up and down. What is he telling you?
+  <Option because="You held back for a turn, but he did not turn. He slowed and stopped in your lane, and you braked hard.">I am turning right</Option>
+  <Option because="You eased off with him. He braked and pulled in at a kiosk, and you had room to spare.">I am slowing down</Option>
+  <Option because="You pulled out to pass, and he slowed right beside you. Up and down was not an invitation.">Come past me</Option>
+</Choice>
+
+<Teach id="arms-talk" title="Arms say what comes next">
+  Lamps can be broken, hidden by dust, or missing on a bicycle, so road users also talk with their arms. Each signal tells you what that person is about to do, so you have time to ease off or hold back. A driver can only reach out of the right window, so a driver shows left by turning that arm in a circle.
+  <Key>Arm out, moving up and down: slowing down. Arm held straight out: turning that way.</Key>
+</Teach>
+
+<WorkedExample id="watch-boda" title="Reading a rider's arm">
+  A boda boda is ahead of you on Ngong Road.
+  <Step>The rider puts his right arm out, palm down, and moves it up and down.</Step>
+  <Step>Up and down means slowing down, so I ease off and leave him room.</Step>
+  <Step>He brakes and pulls in at a kiosk. I had room because I read his arm before his bike slowed.</Step>
+  <Step>An arm says what he means to do, so I still watch his wheels until I am past him.</Step>
+</WorkedExample>
+
+<Sort id="which-way" skills="hand-signals" hint="Moving arm or still arm? And which side of the car can a driver reach out of?" bins={["Slowing down", "Turning right", "Turning left"]} why="Drivers, motorcyclists and cyclists show slowing down with an arm out, moving up and down, and a turn with an arm out to that side; a driver shows left with the right arm out of the window, turning in a circle (handbook, pp. 39 to 41).">
+  What is each one telling you? Sort them.
+  <Item bin="Slowing down" because="A driver's arm out of the window, palm down, moving up and down: I am slowing down.">A driver's right arm out of the window, moving up and down</Item>
+  <Item bin="Turning right" because="A driver's arm held straight out of the window, level: I am turning or moving out to the right.">A driver's right arm straight out of the window, level and still</Item>
+  <Item bin="Turning left" because="A driver can only reach out of the right window, so left is shown by turning that arm in a circle.">A driver's right arm out of the window, turning in a circle</Item>
+  <Item bin="Turning left" because="A rider points the way with the arm on that side: left arm out, turning left.">A boda rider's left arm held straight out</Item>
+  <Item bin="Turning right" because="A rider's right arm straight out and still: I am moving out to my right.">A boda rider's right arm held straight out, still</Item>
+</Sort>
+
+<Teach id="officers" title="Officers and marshals">
+  An officer or a marshal directing traffic signals with an arm or a sign. An officer's raised palm facing you means stop. A marshal holding the STOP sign out towards the road on a slant means people are ready to cross: be ready to stop.
+  <Key>An officer's raised palm facing you: stop.</Key>
+  <Key>A marshal holding the STOP sign out on a slant: be ready to stop.</Key>
+</Teach>
+
+<Choice id="palm" skills="police-signals" why="An officer's raised arm with the palm facing the traffic is the signal to stop (handbook, p. 41). You must obey an officer's signal (Traffic Act, s. 52(1)(a)).">
+  An officer in the middle of a roundabout in Nakuru faces you and raises one arm high, palm towards you. What do you do?
+  <Option correct>Stop, and wait for his signal</Option>
+  <Option because="A raised palm is the opposite of a wave on. It means stop.">Go: he is greeting you</Option>
+  <Option because="His raised palm means stop now, not slow down.">Slow down and go round him to the left</Option>
+</Choice>
+
+<Choice id="marshal-ready" skills="marshal-signals pedestrian-crossing" why="A marshal holding the STOP sign out towards the road on a slant means pedestrians are ready to cross and vehicles must be prepared to stop (handbook, p. 42). At a crossing, slow down and stop to let them cross (handbook, p. 10).">
+  At a zebra crossing outside a school, a marshal lifts the STOP sign and holds it out towards the road on a slant, the children behind her at the kerb. What do you do?
+  <Option correct>Slow down, ready to stop</Option>
+  <Option because="She is telling you the children are about to cross. Be ready to stop for them.">Keep your speed: she has not stopped you yet</Option>
+  <Option because="She is telling you to be ready, not to stop dead in the road. Slow down, and stop before the stripes when they step out.">Stop at once, wherever you are</Option>
+</Choice>
+
+<Teach id="lamps" title="Lamps at the back">
+  A vehicle's lamps say what it is about to do. A flashing amber light shows a turn to that side. Red lights at the back mean it is braking. White lights at the back mean it is about to reverse.
+  <Key>Lamps: flashing amber, turning; red at the back, braking; white at the back, reversing.</Key>
+</Teach>
+
+<Choice id="reverse-lights" skills="vehicle-lights" why="A car shows white lights at the back when it is going to reverse, and red ones when it brakes (handbook, p. 40).">
+  You are behind a parked pickup in a busy car park. Two white lights come on at its back. What is it telling you?
+  <Option correct>It is about to reverse</Option>
+  <Option because="Braking shows red at the back, not white.">It is braking</Option>
+  <Option because="A turn is shown by an indicator flashing amber on that side, not by white lights.">It is about to turn right out of the space</Option>
+</Choice>
+
+<Teach id="not-a-promise" title="A signal is not a promise">
+  A signal says what someone means to do. It does not say the road is safe for you. Many riders give no signal at all. So read the signal early, and still watch the wheels.
+  <Key>Read the signal, and still watch the wheels.</Key>
+</Teach>
+
+<Choice id="indicator" skills="vehicle-lights" why="A flashing amber light on the right means: I want to turn right (handbook, p. 40). Signals are given for the direction the driver intends to take (handbook, p. 39), not as advice to others.">
+  A lorry ahead of you on the Mombasa road starts flashing its right indicator. What is it telling you?
+  <Option correct>It is moving out or turning right</Option>
+  <Option because="Some drivers use it that way, but an indicator says where that vehicle is going. If it moves out as you pass, you meet it head on. Judge the road yourself.">Overtake now: the road ahead is clear</Option>
+  <Option because="Braking shows red lights at the back, not a flashing amber one.">It is braking hard</Option>
+</Choice>
+
+<PredictScene id="mix-boda" scene="boda-pulls-out" skills="hand-signals" why="Signals depend on what a rider sees and decides, and riders do not always give one. Anything waiting at a side road may pull out; be ready to slow down (handbook, pp. 14, 49).">
+  A boda boda waits at a side road on the right of a trading centre. The rider has given no signal at all. What is most likely to happen next?
+  <Option correct because="No signal does not mean no move. He saw a gap and took it.">He pulls out across your lane</Option>
+  <Option because="No arm out does not mean he will stay. Watch the front wheel, not the arm.">He stays put, since he gave no signal</Option>
+  <Option because="He is facing out of the side road, towards the main road. He is about to come out.">He turns back up the side road</Option>
+</PredictScene>
+
+At the start, the boda rider's arm moved up and down: he was slowing down, not turning or waving you past. Read an arm or a lamp early, and keep watching what the road user does. Next: the chapter's road test, then practise all 83 signs.

@@ -13,6 +13,7 @@ import * as React from "react";
 import { Link, useFetcher } from "react-router";
 import { toast } from "sonner";
 
+import { ACCOUNT_CARD } from "~/components/account/account-page";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,7 +60,12 @@ export function MySchool({
   };
   if (enrolments.length === 0 && invites.length === 0) {
     return page && list.data ? (
-      <p className="text-[14px] text-ink-2">
+      <p
+        className={cn(
+          ACCOUNT_CARD,
+          "m-0 px-6 py-8 text-center text-[15px] leading-relaxed text-pretty text-ink-3",
+        )}
+      >
         No school is waiting for you. When a driving school adds your email, it
         shows here for you to join.
       </p>
@@ -69,8 +75,8 @@ export function MySchool({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2",
-        !page && "mb-3 border-b border-line pb-3",
+        "flex flex-col",
+        page ? "gap-4" : "mb-3 gap-2 border-b border-line pb-3",
       )}
     >
       {enrolments.map((enrolment) => (
@@ -78,6 +84,7 @@ export function MySchool({
           key={enrolment.id}
           enrolment={enrolment}
           onDone={reload}
+          page={page}
         />
       ))}
       {invites.map((invite) => (
@@ -86,6 +93,7 @@ export function MySchool({
           invite={invite}
           onAnswered={reload}
           onGo={onGo}
+          page={page}
         />
       ))}
     </div>
@@ -121,20 +129,38 @@ function useAnswer(key: string, onDone: () => void) {
 function EnrolmentRow({
   enrolment,
   onDone,
+  page,
 }: {
   enrolment: { id: string; school: string; branch: string };
   onDone: () => void;
+  page: boolean;
 }) {
   const { submit, busy } = useAnswer(`school-leave:${enrolment.id}`, onDone);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-[13px] text-ink-2">
+    <div
+      className={cn(
+        "flex items-center justify-between gap-2",
+        page ? cn(ACCOUNT_CARD, "gap-4 px-6 py-5") : "flex-wrap",
+      )}
+    >
+      <p
+        className={cn(
+          "m-0 text-ink-2",
+          page ? "min-w-0 flex-1 text-[15.5px] leading-relaxed" : "text-[13px]",
+        )}
+      >
         With <span className="font-semibold text-ink">{enrolment.school}</span>
         {enrolment.branch && ` (${enrolment.branch})`}
       </p>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button type="button" size="sm" variant="ghost" disabled={busy}>
+          <Button
+            type="button"
+            size="sm"
+            variant={page ? "paper" : "ghost"}
+            className="rounded-full px-4"
+            disabled={busy}
+          >
             Leave
           </Button>
         </AlertDialogTrigger>
@@ -165,32 +191,52 @@ function InviteRow({
   invite,
   onAnswered,
   onGo,
+  page,
 }: {
   invite: { id: string; school: string; branch: string; expiresAt: string };
   onAnswered: () => void;
   onGo?: () => void;
+  page: boolean;
 }) {
   const { submit, busy, sent } = useAnswer(
     `school-invite:${invite.id}`,
     onAnswered,
   );
   return (
-    <div className="flex flex-col gap-1.5" aria-busy={busy || undefined}>
-      <p className="text-[13px] text-ink-2">
+    <div
+      className={cn(
+        "flex flex-col gap-1.5",
+        page && cn(ACCOUNT_CARD, "gap-4 px-6 py-5"),
+      )}
+      aria-busy={busy || undefined}
+    >
+      <p
+        className={cn(
+          "m-0 leading-relaxed text-ink-2",
+          page ? "text-[15.5px]" : "text-[13px]",
+        )}
+      >
         <span className="font-semibold text-ink">{invite.school}</span>
         {invite.branch && ` (${invite.branch})`} added you. Join by getting your
         pass through them. Open until {inviteDay(invite.expiresAt)}.
       </p>
-      <div className="flex gap-2">
-        <Button asChild size="sm" variant="rush" disabled={busy}>
+      <div className="flex items-center gap-2">
+        <Button
+          asChild
+          size={page ? "default" : "sm"}
+          variant="rush"
+          className="rounded-full px-6"
+          disabled={busy}
+        >
           <Link to={`/pass?invite=${invite.id}`} onClick={onGo}>
             Join
           </Link>
         </Button>
         <Button
           type="button"
-          size="sm"
+          size={page ? "default" : "sm"}
           variant="ghost"
+          className="rounded-full"
           isLoading={sent === "decline"}
           disabled={busy}
           onClick={() => submit("decline", invite.id)}

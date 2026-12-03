@@ -15,7 +15,7 @@
  */
 import { data } from "react-router";
 
-import { Section, StatTile } from "~/components/console/shell";
+import { PageHeader, Section, StatTile } from "~/components/console/shell";
 import { CsvButton, KIND_LABEL } from "~/components/ledger/ledger-views";
 import { FilterBar } from "~/components/list/filter-bar";
 import { FilterSelect } from "~/components/list/filter-select";
@@ -160,16 +160,18 @@ export default function SchoolMoney({ loaderData }: Route.ComponentProps) {
   }
   if (loaderData.state === "owner-only") {
     return (
-      <Section
+      <PageHeader
         title="Money"
-        description="The school's statement is for its owner."
-      >
-        <p className="m-0 text-ink-3">Ask the owner for it.</p>
-      </Section>
+        description="The school's statement is for its owner. Ask the owner for it."
+      />
     );
   }
   return (
     <>
+      <PageHeader
+        title="Money"
+        description="DriveRush never holds your money: Paystack pays you directly."
+      />
       <HowMoneyMoves />
       <FilterBar params={["month"]}>
         <FilterSelect
@@ -179,7 +181,7 @@ export default function SchoolMoney({ loaderData }: Route.ComponentProps) {
         />
       </FilterBar>
       {loaderData.state === "empty" ? (
-        <p className="m-0 rounded-lg border border-dashed border-line px-4 py-5 text-[14px] text-ink-3">
+        <p className="m-0 rounded-3xl bg-paper-2/60 px-6 py-6 text-[14px] text-ink-3">
           Your statement starts with the first pass a learner buys through you.
         </p>
       ) : (
@@ -199,7 +201,7 @@ function Statement({
   return (
     <>
       <Section title={monthSaid(s.month)}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatTile
             label="Passes sold"
             value={String(s.totals.sold)}
@@ -299,11 +301,11 @@ function Statement({
       </Section>
       {s.byBranch.length > 1 ? (
         <Section title="By branch">
-          <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-lg border border-line bg-surface p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-surface p-0 shadow-[0_3px_0_0_var(--color-paper-lip)]">
             {s.byBranch.map((b) => (
               <li
                 key={b.branchId ?? "none"}
-                className="flex justify-between gap-2 px-4 py-2.5 text-[14px]"
+                className="flex justify-between gap-2 px-5 py-3 text-[14px]"
               >
                 <span>{branch(b.branchId)}</span>
                 <span className="tabular-nums">
@@ -321,11 +323,8 @@ function Statement({
 /** How a learner's payment reaches the school, in five lines. */
 function HowMoneyMoves() {
   return (
-    <Section
-      title="How your money moves"
-      description="DriveRush never holds your money: Paystack pays you directly."
-    >
-      <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-[14px] text-ink-2">
+    <Section title="How your money moves">
+      <ol className="m-0 flex list-decimal flex-col gap-2 rounded-3xl border border-line bg-surface py-5 pr-6 pl-11 text-[14.5px] leading-relaxed text-ink-2 shadow-[0_3px_0_0_var(--color-paper-lip)] marker:font-semibold marker:text-ink-3">
         <li>A learner pays your price on Paystack with M-PESA or a card.</li>
         <li>
           Paystack keeps its fee and DriveRush's fee (KES 300) and holds the

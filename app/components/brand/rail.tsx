@@ -3,8 +3,10 @@ import type * as React from "react";
 import { cn } from "~/lib/utils";
 
 /**
- * Racing pinstripe rail — repeating ink dashes with a 5-color flag bar
- * beneath. Used at page top and as a section divider.
+ * Was the racing pinstripe at the top of a reading page. The clean look
+ * (owner, 2026-12-03) has no rules between the header and the page, so it
+ * is now only a little room under the floating header: kept so the pages
+ * that place it still lay out the same.
  */
 function Rail({ className, ...props }: React.ComponentProps<"div">) {
   return (
@@ -12,14 +14,7 @@ function Rail({ className, ...props }: React.ComponentProps<"div">) {
       role="presentation"
       aria-hidden
       data-slot="rail"
-      className={cn(
-        "dr-flag relative h-3 w-full border-b border-line",
-        "bg-[repeating-linear-gradient(90deg,var(--ink)_0_14px,transparent_14px_26px)]",
-        // The 5-color flag underbar that hangs under the rail
-        "after:absolute after:right-0 after:-bottom-[6px] after:left-0 after:h-1",
-        "after:bg-[linear-gradient(90deg,var(--rush)_0_20%,var(--ink)_20%_40%,var(--paper-3)_40%_60%,var(--kenya-green)_60%_80%,var(--amber)_80%_100%)]",
-        className,
-      )}
+      className={cn("h-2 w-full", className)}
       {...props}
     />
   );

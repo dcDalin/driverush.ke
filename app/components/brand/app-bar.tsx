@@ -18,9 +18,8 @@ type AppBarProps = React.ComponentProps<"header"> & {
 };
 
 /**
- * Sticky top navigation. A full-bleed bar pinned to the viewport top with a
- * single 2px ink underline — no boxed border. Brand, nav and trailing actions
- * sit in a centered max-width row. The `nav` slot is desktop-only; pass a
+ * Sticky top navigation: a floating rounded pill over the page (Brilliant's
+ * clean bar, owner 2026-12-03). Brand, nav and trailing actions sit in it. The `nav` slot is desktop-only; pass a
  * mobile menu trigger through `trailing` for small screens.
  *
  * Override `position` via `className` (e.g. `static`) when embedding in a
@@ -42,13 +41,16 @@ function AppBar({
     <header
       data-slot="app-bar"
       className={cn(
-        // Clear of a notch when the page runs under it (`viewport-fit=cover`).
-        "sticky top-0 z-40 w-full border-b border-line bg-surface pt-[env(safe-area-inset-top)]",
+        // A floating pill over the page (owner, 2026-12-03: clean, like
+        // Brilliant), clear of a notch when the page runs under it.
+        "sticky top-0 z-40 w-full px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-6",
+        // The page's own ground behind it, so what scrolls under it fades.
+        "bg-gradient-to-b from-paper from-60% to-transparent pb-2",
         className,
       )}
       {...props}
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-5 sm:px-9">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 rounded-full border border-line bg-surface pr-2 pl-5 shadow-[0_2px_0_0_var(--color-paper-lip)] sm:pl-6">
         <div className="flex flex-1 items-center">
           {brand ?? <Logo variant="plain" height={30} tight themed priority />}
         </div>
@@ -70,9 +72,8 @@ type AppBarLinkProps = React.ComponentProps<"a"> & {
 };
 
 /**
- * Nav link for use inside `<AppBar nav={…}>`. The active state renders a 3px
- * rush rail flush with the AppBar's bottom ink border, so the indicator reads
- * as a tab marker on the bar rather than a coloured block over the link.
+ * Nav link for use inside `<AppBar nav={…}>`: a pill; the page you are on
+ * is a soft filled one.
  */
 function AppBarLink({
   className,
@@ -87,15 +88,12 @@ function AppBarLink({
       data-active={active || undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative inline-flex items-center rounded-lg border border-transparent px-3 py-2",
-        "text-[14px] font-medium text-ink-2",
+        "relative inline-flex items-center rounded-full border border-transparent px-3.5 py-2",
+        "text-[14.5px] font-medium text-ink-2",
         "transition-colors duration-100 ease-snap outline-none",
         "hover:bg-paper-2 hover:text-ink focus-visible:border-line focus-visible:bg-paper-2 focus-visible:text-ink",
-        // Active rail: bottom-edge bar in rush red, inset to the text padding
-        // (`inset-x-3`) and dropped 2px below the link so it meets the
-        // AppBar's own `border-b border-line` flush.
-        active &&
-          "text-ink after:pointer-events-none after:absolute after:inset-x-3 after:-bottom-[10px] after:h-[2px] after:rounded-full after:bg-rush",
+        // The page you are on: a soft pill, in the floating bar.
+        active && "bg-paper-2 text-ink",
         className,
       )}
       {...props}

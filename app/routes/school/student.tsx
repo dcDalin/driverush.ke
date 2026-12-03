@@ -80,7 +80,12 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
   );
   return (
     <>
-      <Button asChild variant="quiet" size="sm" className="self-start">
+      <Button
+        asChild
+        variant="quiet"
+        size="sm"
+        className="-mb-7 self-start sm:-mb-9"
+      >
         <Link to={back} prefetch="intent">
           <Icon icon={ArrowLeftIcon} size={16} />
           All students
@@ -140,7 +145,7 @@ export default function SchoolStudent({ loaderData }: Route.ComponentProps) {
       >
         <h2
           id="student-history"
-          className="m-0 font-display text-[18px] font-bold tracking-tight"
+          className="m-0 font-display text-[19px] font-semibold tracking-tight"
         >
           History
         </h2>

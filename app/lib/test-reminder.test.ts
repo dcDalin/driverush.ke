@@ -46,9 +46,7 @@ describe("googleCalendarUrl", () => {
     );
     expect(url.searchParams.get("recur")).toBe("RRULE:FREQ=DAILY;COUNT=11");
     expect(url.searchParams.get("ctz")).toBe("Africa/Nairobi");
-    expect(url.searchParams.get("details")).toContain(
-      "https://driverush.ke/model-town-board",
-    );
+    expect(url.searchParams.get("details")).toContain("https://driverush.ke/");
   });
 
   it("is not offered without days to remind on", () => {
@@ -71,9 +69,9 @@ describe("icsFile", () => {
     expect(lines).toContain("BEGIN:VALARM");
     expect(file).not.toMatch(/[^\r]\n/);
     // the URL's colon is fine, but the text's comma-free wording stays plain
-    expect(lines.find((l) => l.startsWith("DESCRIPTION:A few"))).toContain(
-      "https://driverush.ke/model-town-board",
-    );
+    expect(
+      lines.find((l) => l.startsWith("DESCRIPTION:A theory lesson")),
+    ).toContain("https://driverush.ke/");
   });
 
   it("comes as a data link a tap can open", () => {
