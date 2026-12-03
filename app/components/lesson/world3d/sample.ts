@@ -7,8 +7,8 @@
 import type { Key, Track } from "~/components/lesson/custom/use-tracks";
 import { METRE, POSE_STRIDE } from "~/lib/lesson/sim/drive";
 
-/** Scene units to metres. */
-export const toMetres = (units: number) => units / METRE;
+/** Scene units to metres (the street scenes' scale, unless given). */
+export const toMetres = (units: number, metre: number = METRE) => units / metre;
 
 export type Pose = {
   /** On the flat, metres (world x and z). */
@@ -44,14 +44,15 @@ export function poseAt(
   pose: readonly number[] | undefined,
   t: number,
   out: Pose,
+  metre: number = METRE,
 ): Pose {
   const i = indexAt(track, t);
   const a: Key = track[i]!;
   const b: Key = track[i + 1] ?? a;
   const span = b.t - a.t;
   const k = span > 0 ? Math.min(1, Math.max(0, (t - a.t) / span)) : 0;
-  out.x = toMetres(lerp(a.x, b.x, k));
-  out.z = toMetres(lerp(a.y, b.y, k));
+  out.x = lerp(a.x, b.x, k) / metre;
+  out.z = lerp(a.y, b.y, k) / metre;
   out.heading = (lerp(a.r ?? 0, b.r ?? a.r ?? 0, k) * Math.PI) / 180;
   out.opacity = a.o ?? 1;
   const n = POSE_STRIDE;

@@ -23,13 +23,16 @@ import type { Track } from "~/components/lesson/custom/use-tracks";
 import { seatRider } from "~/components/lesson/scene3d/rider-pose";
 import { BOARD_CARS } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
-import { type ActorKind, restHeight } from "~/lib/lesson/sim/drive";
+import { type ActorKind, METRE, restHeight } from "~/lib/lesson/sim/drive";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
 import { PEOPLE, type PersonName, type VehicleName, VEHICLES } from "./catalog";
 import { emptyPose, poseAt } from "./sample";
 
 export type Clock = { now: () => number };
+
+/** Scene units in a metre for the scene being drawn (street scenes: 9.9). */
+export const SceneMetre = React.createContext(METRE);
 
 /** The front wheels turn less than a real lock, so they stay in the arches. */
 const MAX_STEER = 0.45;
@@ -124,6 +127,7 @@ export function Vehicle({
     return { group, body, model };
   }, [gltf, spec.paint, tier]);
   const scratch = React.useRef(emptyPose());
+  const metre = React.useContext(SceneMetre);
   const last = React.useRef<{
     spin: number | null;
     x: number;
@@ -132,7 +136,7 @@ export function Vehicle({
   const rest = restHeight(kind);
 
   useFrame(() => {
-    const p = poseAt(track, pose, clock.now(), scratch.current);
+    const p = poseAt(track, pose, clock.now(), scratch.current, metre);
     const { group, body, model } = made;
     group.visible = p.opacity > 0.5;
     group.position.set(p.x, ground(p.x, p.z), p.z);
@@ -213,6 +217,7 @@ export function Person({
     return { group, mixer, actions };
   }, [gltf, spec, tier]);
   const scratch = React.useRef(emptyPose());
+  const metre = React.useContext(SceneMetre);
   const state = React.useRef({
     playing: null as "walk" | "idle" | null,
     x: NaN,
@@ -224,7 +229,7 @@ export function Person({
 
   useFrame(() => {
     const now = clock.now();
-    const p = poseAt(track, undefined, now, scratch.current);
+    const p = poseAt(track, undefined, now, scratch.current, metre);
     const s = state.current;
     const dt = Number.isNaN(s.t) ? 0 : now - s.t;
     if (!Number.isNaN(s.x) && dt > 0) {
@@ -369,10 +374,11 @@ export function Boda({
     return { group, body, wheels, lamp };
   }, [gltf, tier]);
   const scratch = React.useRef(emptyPose());
+  const metre = React.useContext(SceneMetre);
   const last = React.useRef<{ x: number; z: number } | null>(null);
 
   useFrame(() => {
-    const p = poseAt(track, pose, clock.now(), scratch.current);
+    const p = poseAt(track, pose, clock.now(), scratch.current, metre);
     made.group.visible = p.opacity > 0.5;
     made.group.position.set(p.x, 0, p.z);
     made.group.rotation.y = yawOf(p.heading);
@@ -397,9 +403,10 @@ export function Boda({
 export function Ball({ track, clock }: { track: Track; clock: Clock }) {
   const mesh = React.useRef<THREE.Mesh>(null);
   const scratch = React.useRef(emptyPose());
+  const metre = React.useContext(SceneMetre);
   const last = React.useRef<{ x: number; z: number } | null>(null);
   useFrame(() => {
-    const p = poseAt(track, undefined, clock.now(), scratch.current);
+    const p = poseAt(track, undefined, clock.now(), scratch.current, metre);
     const m = mesh.current;
     if (!m) return;
     m.position.set(p.x, 0.11, p.z);

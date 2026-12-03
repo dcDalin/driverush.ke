@@ -1,0 +1,174 @@
+/**
+ * The stage every theory scene block draws on: the canvas and its gate
+ * (nothing shows until it is complete), the scene's clock (it stands until
+ * the scene is shown), the ground, the cast and the standing things, and
+ * the run's words over the picture. A block hands it plain data: its
+ * ground (`GroundSpec`, or its own 3D for the ground), its cast with their
+ * tracks, its props, and `extras` for anything of its own (a signal head
+ * that changes, a sign).
+ */
+import * as React from "react";
+
+import type { BoardTier } from "~/lib/board/quality";
+import { METRE } from "~/lib/lesson/sim/drive";
+import { cn } from "~/lib/utils";
+
+import { type Clock, SceneMetre } from "./actors";
+import { SceneCamera, type Shot } from "./camera";
+import {
+  type CastMember,
+  CastView,
+  type GroundAt,
+  Marker,
+  type StandingThing,
+  StandingView,
+} from "./cast";
+import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
+import { type SceneClock, useSceneClock } from "./use-scene-clock";
+import { type Light, WorldCanvas } from "./world-canvas";
+
+export type ScenePlayback = {
+  /** Start again whenever this changes. */
+  key: string | number;
+  /** Seconds the run lasts. */
+  duration: number;
+  startAt?: number;
+  finished?: boolean;
+  paused?: boolean;
+  loop?: boolean;
+};
+
+export type SceneStageProps = {
+  label: string;
+  light?: Light;
+  /** Scene units in a metre (street scenes: 9.9). */
+  metre?: number;
+  shot: Shot;
+  /** The ground: as data, or drawn by the block (`groundAt` then too). */
+  ground: GroundSpec | { draw: React.ReactNode; at: GroundAt };
+  cast: readonly CastMember[];
+  standing?: readonly StandingThing[];
+  marked?: readonly string[];
+  playback: ScenePlayback;
+  /** Hands back the clock the picture plays on (seconds into the run). */
+  onClock?: (now: () => number) => void;
+  /** Words over the picture, from a moment of the run (seconds). */
+  flag?: { text: string; at: number } | null;
+  flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
+  /** The block's own things in the scene, on the same clock. */
+  extras?: (clock: Clock, tier: BoardTier) => React.ReactNode;
+  /** Over the picture (labels, buttons), outside the canvas. */
+  overlay?: (clock: SceneClock, ready: boolean) => React.ReactNode;
+  onReady?: () => void;
+  className?: string;
+};
+
+export function SceneStage({
+  label,
+  light = "day",
+  metre = METRE,
+  shot,
+  ground,
+  cast,
+  standing = [],
+  marked,
+  playback,
+  onClock,
+  flag,
+  flagSlot,
+  extras,
+  overlay,
+  onReady,
+  className,
+}: SceneStageProps) {
+  const [ready, setReady] = React.useState(false);
+  const shown = React.useCallback(() => {
+    setReady(true);
+    onReady?.();
+  }, [onReady]);
+  const clock = useSceneClock({
+    duration: playback.duration,
+    run: playback.key,
+    startAt: playback.startAt ?? 0,
+    finished: playback.finished ?? false,
+    paused: playback.paused ?? false,
+    loop: playback.loop ?? false,
+    ready,
+  });
+  React.useEffect(() => {
+    onClock?.(clock.now);
+  });
+  const groundAt: GroundAt = React.useMemo(
+    () => ("draw" in ground ? ground.at : (x, z) => slabHeightAt(ground, x, z)),
+    [ground],
+  );
+  const due =
+    ready && flag && !playback.paused
+      ? {
+          text: flag.text,
+          delay: playback.finished
+            ? 0
+            : Math.max(
+                0,
+                Math.round((flag.at - (playback.startAt ?? 0)) * 1000),
+              ),
+        }
+      : null;
+  const live = ready && !playback.finished && !playback.paused;
+  return (
+    <div
+      className={cn(
+        "scene-frame relative overflow-hidden rounded-soft border border-line",
+        className,
+      )}
+    >
+      <WorldCanvas
+        label={label}
+        light={light}
+        live={live}
+        onReady={shown}
+        className="aspect-[4/3] w-full sm:aspect-[16/9]"
+      >
+        {(tier) => (
+          <SceneMetre.Provider value={metre}>
+            <SceneCamera shot={shot} />
+            {"draw" in ground ? ground.draw : <FlatGround spec={ground} />}
+            {standing.map((t, i) => (
+              <StandingView
+                key={`${t.name}-${i}`}
+                thing={t}
+                tier={tier}
+                clock={clock}
+                ground={groundAt}
+              />
+            ))}
+            {cast.map((member) =>
+              member.track.length ? (
+                <React.Fragment key={member.id}>
+                  <CastView
+                    member={member}
+                    clock={clock}
+                    tier={tier}
+                    ground={groundAt}
+                  />
+                  {marked?.includes(member.id) ? (
+                    <Marker
+                      track={member.track}
+                      clock={clock}
+                      kind={member.kind}
+                    />
+                  ) : null}
+                </React.Fragment>
+              ) : null,
+            )}
+            {extras?.(clock, tier)}
+          </SceneMetre.Provider>
+        )}
+      </WorldCanvas>
+      {overlay?.(clock, ready)}
+      {due && flagSlot ? (
+        <React.Fragment key={playback.key}>{flagSlot(due)}</React.Fragment>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,210 @@
+/**
+ * A scene's cast and its standing things, from plain data: who each actor
+ * is drawn as (`Look`), their track and baked pose; a prop by name at a
+ * spot. Every scene block hands its own to `SceneStage` this way.
+ */
+import { useFrame } from "@react-three/fiber";
+import * as React from "react";
+import * as THREE from "three";
+
+import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { BoardTier } from "~/lib/board/quality";
+import type { ActorKind } from "~/lib/lesson/sim/drive";
+import type { Look } from "~/lib/lesson/street/street";
+
+import { Ball, Boda, type Clock, Person, SceneMetre, Vehicle } from "./actors";
+import { PEOPLE, type PersonName, type PropName, PROPS } from "./catalog";
+import { Prop } from "./props";
+import { emptyPose, poseAt } from "./sample";
+
+export type CastMember = {
+  id: string;
+  look: Look;
+  kind: ActorKind;
+  track: Track;
+  /** The physics' pose for each key of the track (`SimResult.poses`). */
+  pose?: readonly number[];
+};
+
+export type StandingThing = {
+  name: PropName | "man-stand" | "woman-stand" | "woman2-stand" | "child-stand";
+  /** Scene units. */
+  x: number;
+  y: number;
+  /** Degrees on the flat (90 faces you). */
+  heading?: number;
+};
+
+/** The ground's height at a spot (m), for people on a pavement. */
+export type GroundAt = (x: number, z: number) => number;
+
+export function CastView({
+  member,
+  clock,
+  tier,
+  ground,
+}: {
+  member: CastMember;
+  clock: Clock;
+  tier: BoardTier;
+  ground: GroundAt;
+}) {
+  const { look, track, pose, kind } = member;
+  if ("vehicle" in look) {
+    return (
+      <Vehicle
+        name={look.vehicle}
+        kind={kind}
+        track={track}
+        pose={pose}
+        clock={clock}
+        tier={tier}
+      />
+    );
+  }
+  if ("boda" in look) {
+    return <Boda track={track} pose={pose} clock={clock} tier={tier} />;
+  }
+  if ("person" in look) {
+    return (
+      <Person
+        name={look.person}
+        track={track}
+        clock={clock}
+        tier={tier}
+        ground={ground}
+      />
+    );
+  }
+  if ("ball" in look) return <Ball track={track} clock={clock} />;
+  return <Cow track={track} clock={clock} />;
+}
+
+const STANDING: Partial<Record<StandingThing["name"], PersonName>> = {
+  "man-stand": "man",
+  "woman-stand": "woman",
+  "woman2-stand": "woman2",
+  "child-stand": "child",
+};
+
+export function StandingView({
+  thing,
+  tier,
+  clock,
+  ground,
+}: {
+  thing: StandingThing;
+  tier: BoardTier;
+  clock: Clock;
+  ground: GroundAt;
+}) {
+  const metre = React.useContext(SceneMetre);
+  const x = thing.x / metre;
+  const z = thing.y / metre;
+  const person = STANDING[thing.name];
+  const still = React.useMemo<Track>(
+    () => [
+      { t: 0, x: thing.x, y: thing.y, r: thing.heading ?? 90 },
+      { t: 1, x: thing.x, y: thing.y, r: thing.heading ?? 90 },
+    ],
+    [thing.x, thing.y, thing.heading],
+  );
+  if (person && person in PEOPLE) {
+    return (
+      <Person
+        name={person}
+        track={still}
+        clock={clock}
+        tier={tier}
+        ground={ground}
+        standing
+      />
+    );
+  }
+  const spec = PROPS[thing.name as PropName];
+  if (!spec) return null;
+  return (
+    <Prop
+      spec={spec}
+      x={x}
+      z={z}
+      y={ground(x, z)}
+      heading={thing.heading ?? 90}
+      tier={tier}
+    />
+  );
+}
+
+/** An amber marker over the one to watch, bobbing gently. */
+export function Marker({
+  track,
+  clock,
+  kind,
+}: {
+  track: Track;
+  clock: Clock;
+  kind: ActorKind;
+}) {
+  const ref = React.useRef<THREE.Mesh>(null);
+  const scratch = React.useRef(emptyPose());
+  const metre = React.useContext(SceneMetre);
+  const above = kind === "lorry" ? 4 : kind === "matatu" ? 3 : 2.6;
+  useFrame(({ clock: wall }) => {
+    const p = poseAt(track, undefined, clock.now(), scratch.current, metre);
+    const m = ref.current;
+    if (!m) return;
+    m.visible = p.opacity > 0.5;
+    m.position.set(p.x, above + Math.sin(wall.elapsedTime * 3) * 0.12, p.z);
+    m.rotation.y = wall.elapsedTime * 1.5;
+  });
+  return (
+    <mesh ref={ref} rotation={[Math.PI, 0, 0]}>
+      <coneGeometry args={[0.35, 0.7, 4]} />
+      <meshStandardMaterial
+        color="#ffb224"
+        emissive="#ff9900"
+        emissiveIntensity={0.6}
+        roughness={0.4}
+      />
+    </mesh>
+  );
+}
+
+/** A cow (until a free model is in): body, head, legs, walking its track. */
+function Cow({ track, clock }: { track: Track; clock: Clock }) {
+  const ref = React.useRef<THREE.Group>(null);
+  const scratch = React.useRef(emptyPose());
+  const metre = React.useContext(SceneMetre);
+  const hide = React.useMemo(
+    () => new THREE.MeshStandardMaterial({ color: "#6b4a2f", roughness: 0.9 }),
+    [],
+  );
+  useFrame(() => {
+    const p = poseAt(track, undefined, clock.now(), scratch.current, metre);
+    const g = ref.current;
+    if (!g) return;
+    g.visible = p.opacity > 0.5;
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = -p.heading;
+  });
+  return (
+    <group ref={ref}>
+      <mesh material={hide} position={[0, 1.05, 0]} castShadow>
+        <boxGeometry args={[1.9, 0.75, 0.62]} />
+      </mesh>
+      <mesh material={hide} position={[1.1, 1.25, 0]} castShadow>
+        <boxGeometry args={[0.5, 0.42, 0.36]} />
+      </mesh>
+      {[
+        [0.7, 0.22],
+        [0.7, -0.22],
+        [-0.7, 0.22],
+        [-0.7, -0.22],
+      ].map(([x, z]) => (
+        <mesh key={`${x}${z}`} material={hide} position={[x!, 0.35, z!]}>
+          <boxGeometry args={[0.14, 0.7, 0.14]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
