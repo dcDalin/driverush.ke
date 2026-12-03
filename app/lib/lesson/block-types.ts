@@ -190,6 +190,8 @@ export const INLINE_TAGS: ReadonlySet<string> = new Set([
   "Rule",
   "Tip",
   "Careful",
+  "Term",
+  "Peek",
 ]);
 
 /** Every tag a lesson may write: blocks, their parts, inline pieces. */

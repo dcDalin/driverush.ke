@@ -17,6 +17,7 @@ import { Card, Reveal } from "./kit/reveal";
 import { Item, Sort } from "./kit/sort";
 import { Spot } from "./kit/spot";
 import { Key, Teach } from "./kit/teach";
+import { Peek, Term } from "./kit/term";
 import { TrueFalse } from "./kit/true-false";
 import { LAZY_PIECES } from "./lazy-blocks";
 import { LessonBlock } from "./lesson-block";
@@ -99,4 +100,6 @@ export const LESSON_COMPONENTS = {
   Rule,
   Tip,
   Careful,
+  Term,
+  Peek,
 };

@@ -24,6 +24,7 @@ import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
 import { parse as parseYaml } from "yaml";
 
 import { THEORY_COURSE } from "~/content/theory/course";
+import { isGlossaryId } from "~/content/theory/glossary";
 import { skillById, THEORY_SKILLS } from "~/content/theory/skills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
@@ -39,6 +40,7 @@ import {
 } from "./lessons-quality";
 import { isRoadLine } from "./road-lines";
 import { sceneByName } from "./street/scenes";
+import { POSTERS } from "./world/posters.gen";
 
 export const MAX_READ_WORDS = 60;
 export const MIN_ACTION_BLOCKS = 4;
@@ -128,6 +130,7 @@ export function checkLessonSource(
   }
 
   // Tags, answers, signs: on the tree as written.
+  const termsSeen = new Set<string>();
   walk(tree, (node) => {
     const name = node.name ?? "";
     if (!KNOWN_TAGS.has(name)) say(`<${name}> is not a tag lessons know`);
@@ -198,6 +201,38 @@ export function checkLessonSource(
       const slug = attrValue(node, "slug");
       if (typeof slug !== "string" || !signPageBySlug(slug)) {
         say(`<SignArt slug="${String(slug)}"> names no sign`);
+      }
+    }
+    if (name === "Term") {
+      const id = attrValue(node, "id");
+      if (typeof id !== "string" || !isGlossaryId(id)) {
+        say(`<Term id="${String(id)}"> is not in the glossary (glossary.ts)`);
+      } else if (termsSeen.has(id)) {
+        say(
+          `<Term id="${id}"> twice: tap for more only where a word is first used`,
+        );
+      } else {
+        termsSeen.add(id);
+      }
+    }
+    if (name === "Peek") {
+      const sign = attrValue(node, "sign");
+      const line = attrValue(node, "line");
+      const scene = attrValue(node, "scene");
+      const light = attrValue(node, "light");
+      if (typeof sign === "string" && !signPageBySlug(sign)) {
+        say(`<Peek sign="${sign}"> names no sign`);
+      } else if (typeof line === "string" && !isRoadLine(line)) {
+        say(`<Peek line="${line}"> names no line`);
+      } else if (typeof scene === "string" && !POSTERS[scene]) {
+        say(`<Peek scene="${scene}"> has no stills (npm run scenes:posters)`);
+      } else if (
+        typeof sign !== "string" &&
+        typeof line !== "string" &&
+        typeof scene !== "string" &&
+        typeof light !== "string"
+      ) {
+        say("<Peek> shows nothing: give it a sign, light, line or scene");
       }
     }
   });
