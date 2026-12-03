@@ -13,12 +13,13 @@ const ROUTES = path.resolve(__dirname, "../../routes");
 const GATED =
   /^(school[-/]|console|pass|api\/|layouts\/(console|school)-layout)/;
 /**
- * No session on purpose. The board's schools: the same answer for everyone,
+ * No session on purpose. The board's schools and the promotions: the same answer for everyone,
  * cached by the CDN. The visit check and the flash message: about this
  * request (its address, its toast cookie), never about an account.
  */
 const PUBLIC = new Set([
   "api/board-schools.ts",
+  "api/promos.ts",
   "api/visit.ts",
   "api/flash.ts",
 ]);

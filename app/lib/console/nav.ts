@@ -7,6 +7,7 @@ import {
   BookIcon,
   GridIcon,
   type IconDef,
+  ImageIcon,
   LearnerIcon,
   PeopleIcon,
   SchoolIcon,
@@ -55,6 +56,26 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: SchoolIcon,
         description:
           "Every driving school: set-up, hand-over, liveries, sponsorship.",
+      },
+    ],
+  },
+  {
+    label: "Promotions",
+    pages: [
+      {
+        id: "promos",
+        label: "Promotions",
+        to: "/console/promos",
+        icon: ImageIcon,
+        description:
+          "Exclusive liveries (5 live at most) and paid ads: make, switch on and off, archive.",
+      },
+      {
+        id: "advertisers",
+        label: "Advertisers",
+        to: "/console/promos/advertisers",
+        icon: PeopleIcon,
+        description: "Who pays for a promotion: schools and companies.",
       },
     ],
   },

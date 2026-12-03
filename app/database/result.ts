@@ -80,6 +80,18 @@ const REASONS: Record<string, string> = {
     "That is a lot of payments started in an hour. Wait a while, then try again.",
   bank_waiting:
     "Your bank is waiting for DriveRush's check. To change it, wait an hour or ask DriveRush.",
+  // Promotions (promos/functions/promos.sql).
+  livery_cap:
+    "5 exclusive liveries are live then already. Switch one off or archive it first.",
+  promo_incomplete:
+    "It needs its pictures first: a livery its car wrap, an ad a place ticked with its picture.",
+  promo_was_live:
+    "It has been on, so it stays in the records. Archive it instead.",
+  not_school_advertiser: "Only a school's own promotion can wear its livery.",
+  advertiser_archived:
+    "Its advertiser is archived. Restore the advertiser first.",
+  promo_fixed:
+    "A promotion keeps its kind and advertiser. Make a new one instead.",
 };
 
 export function reasonFor(error: DbError): string {

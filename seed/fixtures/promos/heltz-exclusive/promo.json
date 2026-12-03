@@ -1,0 +1,27 @@
+{
+  "slug": "heltz-exclusive",
+  "title": "Heltz Driving Academy",
+  "kind": "livery",
+  "note": "An exclusive livery for the seeded school heltz, reusing its livery fixture art (no copies).",
+  "advertiser": {
+    "name": "Heltz Driving Academy",
+    "kind": "school",
+    "school": "heltz"
+  },
+  "colours": { "paint": "#f4a20c", "ink": "#1d2fc2" },
+  "weight": 6,
+  "deal": { "amountKes": 15000, "paidUntil": "2027-02-28" },
+  "media": {
+    "wrap": {
+      "hi": "../../liveries/heltz/saloon-wrap4-hi.webp",
+      "lo": "../../liveries/heltz/saloon-wrap4-lo.webp"
+    },
+    "top_board": {
+      "file": "../../liveries/heltz/topboard.webp",
+      "metres": { "width": 1.35, "height": 0.45 },
+      "cut": 0.04,
+      "edge": "#e3271b"
+    }
+  },
+  "placements": []
+}

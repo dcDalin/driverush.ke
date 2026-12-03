@@ -171,6 +171,9 @@ their own notifications. The guides: [audit.md](audit.md),
 | `school_liveries`                                                  | anyone: live liveries of active schools; staff: all                        | staff only: insert drafts, edit content, delete all but the live one |
 | `school_sponsorships`                                              | staff                                                                      | none (`admin_*` functions)                                           |
 | storage `school-media`                                             | anyone by public URL; listing: staff                                       | staff only (and the server)                                          |
+| `advertisers`, `promos`, `promo_placements`                        | staff; anyone the promotions shown now through `active_promos()`           | staff only (the 5-livery cap and the rest are triggers)              |
+| `promo_audit_events`                                               | staff                                                                      | none (triggers)                                                      |
+| storage `promo-media`                                              | anyone by public URL; listing: staff                                       | staff only                                                           |
 
 Who made or edited a profile or livery (`updated_by`, `created_by`) is
 granted to nobody. Going live or retiring a livery is

@@ -50,6 +50,9 @@ grant execute on function public.board_schools() to anon, authenticated;
 grant execute on function private.board_schools() to anon, authenticated;
 -- Row level security helper for the public profile and livery policies.
 grant execute on function private.is_active_school(uuid) to anon, authenticated;
+-- The promotions shown now (exclusive liveries and ads; never the deal).
+grant execute on function public.active_promos() to anon, authenticated;
+grant execute on function private.active_promos() to anon, authenticated;
 
 -- ── 3c. CHECKs on tables staff write directly (school_liveries) ─────────
 -- A CHECK runs its function as the writer. These only test their own
@@ -61,6 +64,11 @@ grant execute on function private.is_livery_path(text) to authenticated;
 grant execute on function private.valid_media_paths(jsonb, uuid) to authenticated;
 grant execute on function private.valid_media_ref(jsonb, uuid) to authenticated;
 grant execute on function private.valid_paint(jsonb, uuid) to authenticated;
+-- The same for promos (staff write them directly) and the promo-media policies.
+grant execute on function private.valid_promo_path(text, uuid, text) to authenticated;
+grant execute on function private.valid_promo_ref(jsonb, uuid, text) to authenticated;
+grant execute on function private.valid_promo_media(jsonb, uuid) to authenticated;
+grant execute on function private.is_promo_path(text) to authenticated;
 
 -- ── 4. Learners, with their own session ─────────────────────────────────
 grant execute on function public.my_entitlement() to authenticated;

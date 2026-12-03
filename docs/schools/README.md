@@ -18,6 +18,7 @@ and the one React Router app (`app/`).
 | Look up a role, status, table, function, route, email or env var        | [reference.md](reference.md)               | Developers          |
 | Understand prices, passes, banks, the split and the books               | [payments.md](payments.md)                 | Developers, staff   |
 | Understand profiles, liveries, pictures, maps and storage               | [media.md](media.md)                       | Developers, staff   |
+| Run exclusive liveries and paid ads (promotions)                        | [promotions.md](promotions.md)             | Developers, staff   |
 | See who did what in a school, and who may read it                       | [../audit.md](../audit.md)                 | Developers, staff   |
 | Understand the bell, the emails and each person's switches              | [../notifications.md](../notifications.md) | Developers, staff   |
 | Run it locally, take it live, or fix it                                 | [operations.md](operations.md)             | Developers, on call |

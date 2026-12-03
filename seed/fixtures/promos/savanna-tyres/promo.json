@@ -1,0 +1,22 @@
+{
+  "slug": "savanna-tyres",
+  "title": "Savanna Tyres",
+  "kind": "ad",
+  "note": "A made-up company, for local testing only. Pictures drawn by seed/src/promo-art.ts.",
+  "advertiser": {
+    "name": "Savanna Tyres",
+    "kind": "company",
+    "contactName": "Demo Contact",
+    "contactEmail": "ads@savanna-tyres.test",
+    "notes": "Fictional advertiser for the local demo."
+  },
+  "colours": { "paint": "#1f6f43", "ink": "#0f2d1c" },
+  "weight": 5,
+  "deal": { "amountKes": 25000, "paidUntil": "2027-03-31" },
+  "media": {
+    "billboard": { "file": "billboard.webp" },
+    "shop_board": { "file": "shop-board.webp" },
+    "logo": { "file": "logo.webp" }
+  },
+  "placements": ["billboard", "shop_board", "lesson_card"]
+}

@@ -23,6 +23,7 @@ import { seedMedia } from "./src/steps/media";
 import { seedNotifications } from "./src/steps/notifications";
 import { seedOwnerSu } from "./src/steps/owner-su";
 import { seedProgress } from "./src/steps/progress";
+import { seedPromos } from "./src/steps/promos";
 import { resetDatabase } from "./src/steps/reset";
 import { seedSchools } from "./src/steps/schools";
 
@@ -79,6 +80,9 @@ async function main() {
   const media = await step("profiles, liveries, sponsorships", () =>
     seedMedia(ROOT),
   );
+  const promos = await step("promotions: an exclusive livery, an ad", () =>
+    seedPromos(ROOT),
+  );
   const learners = await step("learners", () => seedLearners(schools));
   const rows = await step("progress", () => seedProgress(learners));
   const events = await step("practice (events)", () =>
@@ -102,6 +106,7 @@ async function main() {
     `${summary.length} people listed, ${schools.size + 2 + big} schools, ${rows} progress rows, ${events} practice events, ` +
       `${media.uploaded} files uploaded (${media.kept} already in Storage, ` +
       `${media.pruned ?? 0} old ones removed). ` +
+      `${promos.promos} promotions live. ` +
       `${bells?.all ?? 0} notifications (${bells?.unread ?? 0} unread, ${bells?.queued ?? 0} emails queued). ` +
       "Every demo account's password: driverush-local-1.",
   );

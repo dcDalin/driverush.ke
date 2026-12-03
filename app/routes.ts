@@ -156,6 +156,8 @@ export default [
   // The learner's theory lessons as the database counts them (Gonasi's way).
   route("api/me/theory-progress", "routes/api/me.theory-progress.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
+  // The promotions shown now (exclusive liveries and ads), as the board's schools.
+  route("api/promos", "routes/api/promos.ts"),
   // Asked by the GA head script once a visit, and by the shell after a form:
   // the per-visitor answers the prerendered pages can't carry.
   route("api/visit", "routes/api/visit.ts"),
@@ -269,6 +271,30 @@ export default [
       route("staff", "routes/console/staff.tsx", [
         route("grant", "routes/console/staff-grant.tsx"),
       ]),
+      // Promotions (owner, 2026-12-03): exclusive liveries and ads, each a
+      // modal over its list; advertisers on their own tab.
+      route("promos", "routes/console/promos.tsx", { id: "console-promos" }, [
+        route("new", "routes/console/promos-new.tsx"),
+        route(":promoId", "routes/console/promos-edit.tsx"),
+        route(":promoId/:verb", "routes/console/promos-confirm.tsx"),
+      ]),
+      route(
+        "promos/advertisers",
+        "routes/console/promos-advertisers.tsx",
+        { id: "console-advertisers" },
+        [
+          route("new", "routes/console/promos-advertiser.tsx", {
+            id: "console-advertiser-new",
+          }),
+          route(":advertiserId", "routes/console/promos-advertiser.tsx", {
+            id: "console-advertiser-edit",
+          }),
+          route(
+            ":advertiserId/:verb",
+            "routes/console/promos-advertiser-confirm.tsx",
+          ),
+        ],
+      ),
     ],
   ),
 

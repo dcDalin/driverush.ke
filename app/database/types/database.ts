@@ -9,6 +9,57 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      advertisers: {
+        Row: {
+          archived_at: string | null;
+          contact_email: string | null;
+          contact_name: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["advertiser_kind"];
+          name: string;
+          notes: string | null;
+          school_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          contact_email?: string | null;
+          contact_name?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["advertiser_kind"];
+          name: string;
+          notes?: string | null;
+          school_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          contact_email?: string | null;
+          contact_name?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["advertiser_kind"];
+          name?: string;
+          notes?: string | null;
+          school_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "advertisers_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       catalog_blocks: {
         Row: {
           content_hash: string;
@@ -2167,6 +2218,145 @@ export type Database = {
         };
         Relationships: [];
       };
+      promo_audit_events: {
+        Row: {
+          action: Database["public"]["Enums"]["promo_audit_action"];
+          actor_id: string | null;
+          advertiser_id: string | null;
+          from_values: NonNullable<Json>;
+          id: string;
+          occurred_at: string;
+          promo_id: string | null;
+          to_values: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: Database["public"]["Enums"]["promo_audit_action"];
+          actor_id?: string | null;
+          advertiser_id?: string | null;
+          from_values?: NonNullable<Json>;
+          id?: string;
+          occurred_at?: string;
+          promo_id?: string | null;
+          to_values?: NonNullable<Json>;
+        };
+        Update: {
+          action?: Database["public"]["Enums"]["promo_audit_action"];
+          actor_id?: string | null;
+          advertiser_id?: string | null;
+          from_values?: NonNullable<Json>;
+          id?: string;
+          occurred_at?: string;
+          promo_id?: string | null;
+          to_values?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      promo_placements: {
+        Row: {
+          active: boolean;
+          promo_id: string;
+          slot: Database["public"]["Enums"]["promo_slot"];
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          promo_id: string;
+          slot: Database["public"]["Enums"]["promo_slot"];
+        };
+        Update: {
+          active?: boolean;
+          promo_id?: string;
+          slot?: Database["public"]["Enums"]["promo_slot"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "promo_placements_promo_id_fkey";
+            columns: ["promo_id"];
+            isOneToOne: false;
+            referencedRelation: "promos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      promos: {
+        Row: {
+          active: boolean;
+          advertiser_id: string;
+          amount_kes: number | null;
+          archived_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          ends_at: string | null;
+          first_active_at: string | null;
+          id: string;
+          ink: string;
+          kind: Database["public"]["Enums"]["promo_kind"];
+          media: NonNullable<Json>;
+          paid_until: string | null;
+          paint: string;
+          slug: string;
+          starts_at: string;
+          title: string;
+          updated_at: string;
+          use_school_livery: boolean;
+          weight: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          advertiser_id: string;
+          amount_kes?: number | null;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          first_active_at?: string | null;
+          id?: string;
+          ink?: string;
+          kind: Database["public"]["Enums"]["promo_kind"];
+          media?: NonNullable<Json>;
+          paid_until?: string | null;
+          paint?: string;
+          slug: string;
+          starts_at?: string;
+          title: string;
+          updated_at?: string;
+          use_school_livery?: boolean;
+          weight?: number;
+        };
+        Update: {
+          active?: boolean;
+          advertiser_id?: string;
+          amount_kes?: number | null;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          first_active_at?: string | null;
+          id?: string;
+          ink?: string;
+          kind?: Database["public"]["Enums"]["promo_kind"];
+          media?: NonNullable<Json>;
+          paid_until?: string | null;
+          paint?: string;
+          slug?: string;
+          starts_at?: string;
+          title?: string;
+          updated_at?: string;
+          use_school_livery?: boolean;
+          weight?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "promos_advertiser_id_fkey";
+            columns: ["advertiser_id"];
+            isOneToOne: false;
+            referencedRelation: "advertisers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       revenue_schedules: {
         Row: {
           amount_kes: number;
@@ -2913,6 +3103,7 @@ export type Database = {
         Args: { p_msg_id: number; p_notification_id: string; p_state: string };
         Returns: undefined;
       };
+      active_promos: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_close_period: {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;
@@ -3746,6 +3937,7 @@ export type Database = {
       sync_notification_kinds: { Args: { p_kinds: Json }; Returns: Json };
     };
     Enums: {
+      advertiser_kind: "school" | "company";
       app_role: "driverush_su" | "driverush_admin" | "user";
       audit_actor_role: "owner" | "admin" | "staff" | "learner" | "system";
       enrolment_source: "invite" | "bulk" | "school_code";
@@ -3784,6 +3976,28 @@ export type Database = {
       livery_status: "draft" | "live" | "retired";
       payment_status: "pending" | "succeeded" | "failed" | "refunded";
       plan_audience: "learner" | "school";
+      promo_audit_action:
+        | "advertiser_created"
+        | "advertiser_edited"
+        | "advertiser_archived"
+        | "advertiser_restored"
+        | "promo_created"
+        | "promo_edited"
+        | "promo_media_changed"
+        | "promo_activated"
+        | "promo_deactivated"
+        | "promo_archived"
+        | "promo_restored"
+        | "promo_deleted"
+        | "placement_on"
+        | "placement_off";
+      promo_kind: "livery" | "ad";
+      promo_slot:
+        | "billboard"
+        | "shop_board"
+        | "roof_board"
+        | "board_room_banner"
+        | "lesson_card";
       school_audit_action:
         | "student_invited"
         | "invite_resent"
@@ -3942,6 +4156,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      advertiser_kind: ["school", "company"],
       app_role: ["driverush_su", "driverush_admin", "user"],
       audit_actor_role: ["owner", "admin", "staff", "learner", "system"],
       enrolment_source: ["invite", "bulk", "school_code"],
@@ -3988,6 +4203,30 @@ export const Constants = {
       livery_status: ["draft", "live", "retired"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],
       plan_audience: ["learner", "school"],
+      promo_audit_action: [
+        "advertiser_created",
+        "advertiser_edited",
+        "advertiser_archived",
+        "advertiser_restored",
+        "promo_created",
+        "promo_edited",
+        "promo_media_changed",
+        "promo_activated",
+        "promo_deactivated",
+        "promo_archived",
+        "promo_restored",
+        "promo_deleted",
+        "placement_on",
+        "placement_off",
+      ],
+      promo_kind: ["livery", "ad"],
+      promo_slot: [
+        "billboard",
+        "shop_board",
+        "roof_board",
+        "board_room_banner",
+        "lesson_card",
+      ],
       school_audit_action: [
         "student_invited",
         "invite_resent",

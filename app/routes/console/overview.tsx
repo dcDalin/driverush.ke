@@ -10,6 +10,7 @@ import { Await, data, Link } from "react-router";
 import { Icon } from "~/components/brand/icon";
 import {
   ArrowRightIcon,
+  ImageIcon,
   LearnerIcon,
   PlusIcon,
   SchoolIcon,
@@ -37,9 +38,11 @@ import {
   listConsoleSchools,
   type SchoolFilters,
 } from "~/database/console/queries";
+import { countLivePromos } from "~/database/promos/queries";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
 import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { LIVERY_CAP } from "~/lib/promos/types";
 import { oncePerRequest } from "~/lib/server/once-per-request";
 
 import type { Route } from "./+types/overview";
@@ -58,11 +61,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   const gate = await consoleGate(context);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
-  const [counts, newest, bankRequests, totals] = await Promise.all([
+  const [counts, newest, bankRequests, totals, promos] = await Promise.all([
     countConsoleSchools(supabase),
     listConsoleSchools(supabase, ANY),
     oncePerRequest(request, "bank-requests", () => listBankRequests(supabase)),
     getPaymentTotals(supabase),
+    countLivePromos(supabase),
   ]);
   return data(
     {
@@ -70,6 +74,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       learning: getLearningMetrics(supabase, 7),
       schools: { ...counts, latest: newest.schools.slice(0, LATEST) },
       bankRequests,
+      promos,
       // Newest month first; the overview shows only this month.
       thisMonth: totals.slice(0, 1),
     },
@@ -88,7 +93,7 @@ function plural(n: number, one: string, many: string) {
 
 export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
   if ("gated" in loaderData) return null;
-  const { schools, bankRequests, thisMonth } = loaderData;
+  const { schools, bankRequests, thisMonth, promos } = loaderData;
   const calm = bankRequests.length === 0 && schools.setup === 0;
   return (
     <>
@@ -140,7 +145,7 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
       </Section>
 
       <Section title="At a glance">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 sm:gap-4 lg:grid-cols-5 lg:*:last:odd:col-span-1">
           <StatTile
             label="Schools"
             icon={SchoolIcon}
@@ -170,6 +175,13 @@ export default function ConsoleOverview({ loaderData }: Route.ComponentProps) {
             note="Sent by owners"
             tone={bankRequests.length > 0 ? "warn" : "neutral"}
             to="/console/payments"
+          />
+          <StatTile
+            label="Promotions live"
+            icon={ImageIcon}
+            value={promos.liveries + promos.ads}
+            note={`${promos.liveries} of ${LIVERY_CAP} liveries, ${promos.ads} ${plural(promos.ads, "ad", "ads")}`}
+            to="/console/promos?status=live"
           />
         </div>
       </Section>

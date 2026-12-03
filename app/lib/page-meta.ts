@@ -316,6 +316,11 @@ const ROUTES: Record<string, Entry> = {
     template: "/console/schools/:schoolId/activity",
     path: "/console/schools/:schoolId/activity",
   },
+  "routes/console/school-theory": {
+    group: "Console",
+    template: "/console/schools/:schoolId/theory",
+    path: "/console/schools/:schoolId/theory",
+  },
   "routes/console/school-invites": {
     group: "Console",
     template: "/console/schools/:schoolId/invites",
@@ -336,6 +341,39 @@ const ROUTES: Record<string, Entry> = {
   "routes/console/staff-grant": {
     group: "Console",
     path: "/console/staff/grant",
+  },
+  "console-promos": { group: "Console", path: "/console/promos" },
+  "routes/console/promos-new": {
+    group: "Console",
+    path: "/console/promos/new",
+  },
+  "routes/console/promos-edit": {
+    group: "Console",
+    template: "/console/promos/:promoId",
+    path: "/console/promos/:promoId",
+  },
+  "routes/console/promos-confirm": {
+    group: "Console",
+    template: "/console/promos/:promoId/:verb",
+    path: "/console/promos/:promoId/:verb",
+  },
+  "console-advertisers": {
+    group: "Console",
+    path: "/console/promos/advertisers",
+  },
+  "console-advertiser-new": {
+    group: "Console",
+    path: "/console/promos/advertisers/new",
+  },
+  "console-advertiser-edit": {
+    group: "Console",
+    template: "/console/promos/advertisers/:advertiserId",
+    path: "/console/promos/advertisers/:advertiserId",
+  },
+  "routes/console/promos-advertiser-confirm": {
+    group: "Console",
+    template: "/console/promos/advertisers/:advertiserId/:verb",
+    path: "/console/promos/advertisers/:advertiserId/:verb",
   },
   "routes/console/learners": {
     group: "Console",
@@ -359,6 +397,11 @@ const ROUTES: Record<string, Entry> = {
     group: "School dashboard",
     template: "/school/:schoolId/activity",
     path: "/school/:schoolId/activity",
+  },
+  "routes/school/theory": {
+    group: "School dashboard",
+    template: "/school/:schoolId/theory",
+    path: "/school/:schoolId/theory",
   },
   "routes/school/invites": {
     group: "School dashboard",

@@ -2256,6 +2256,303 @@ create index paystack_settlements_entry_idx on public.paystack_settlements (entr
 comment on table public.paystack_settlements is
   'Paystack payouts to DriveRush''s and each school''s bank, imported nightly and posted as payouts.';
 
+-- ── supabase/schemas/promos/enums/promo_enums.sql
+-- ===================================================
+-- ENUMS: promotions (exclusive liveries and paid ad slots)
+-- ===================================================
+-- Owner, 2026-12-03: DriveRush staff run up to 5 exclusive car liveries for
+-- learners with no running school pass, and ad slots companies pay for.
+-- Values change only together with the functions that write them.
+
+-- Who pays: a driving school (it may lend its own live livery) or any other
+-- company.
+create type public.advertiser_kind as enum ('school', 'company');
+
+-- An exclusive car livery (the learner's car and its roof board), or an ad
+-- shown in the places of promo_slot.
+create type public.promo_kind as enum ('livery', 'ad');
+
+-- Where an ad shows. Each slot draws one picture of the promo's media:
+--   billboard          media.billboard (1536 x 512)
+--   shop_board         media.shop_board
+--   roof_board         media.top_board (the board on a car's roof)
+--   board_room_banner  media.banner (the classroom's banner)
+--   lesson_card        media.logo (a card in a lesson, with the title)
+create type public.promo_slot as enum (
+  'billboard',
+  'shop_board',
+  'roof_board',
+  'board_room_banner',
+  'lesson_card'
+);
+
+-- What the promotions audit records (promo_audit_events).
+create type public.promo_audit_action as enum (
+  'advertiser_created',
+  'advertiser_edited',
+  'advertiser_archived',
+  'advertiser_restored',
+  'promo_created',
+  'promo_edited',
+  'promo_media_changed',
+  'promo_activated',
+  'promo_deactivated',
+  'promo_archived',
+  'promo_restored',
+  'promo_deleted',
+  'placement_on',
+  'placement_off'
+);
+
+-- ── supabase/schemas/promos/functions/promo_media_checks.sql
+-- ===================================================
+-- FUNCTIONS: CHECKs for promotion media
+-- ===================================================
+-- Files in the promo-media bucket are named by content, like school-media:
+--   <promo_id>/<wrap|top_board|billboard|shop_board|logo|banner>/<sha256, 16 hex>.<webp|png|jpg>
+-- so a path never changes meaning, is cached for a year, and only ever
+-- points into its own promotion's folder. promos.media holds them:
+--   { "wrap":       { "hi": path, "lo": path },            the saloon's wrap
+--     "top_board":  { path, width, height, metres: { width, height }, cut, edge },
+--     "billboard":  { path, width, height },  "shop_board": { ... },
+--     "logo":       { path, width, height },  "banner":     { ... } }
+-- Listed before the promos tables: their CHECKs call these.
+
+-- Access:  authenticated (a CHECK runs as the writer: staff write promos)
+-- Guard:   public (a pure check of its arguments; reads no table)
+-- Callers: CHECK on promos (through private.valid_promo_media)
+create or replace function private.valid_promo_path(p_path text, p_promo_id uuid, p_kind text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_path is not null
+     and p_path ~ '^[0-9a-f-]{36}/(wrap|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$'
+     and split_part(p_path, '/', 1) = p_promo_id::text
+     and split_part(p_path, '/', 2) = p_kind;
+$$;
+
+-- Access:  authenticated (a CHECK runs as the writer: staff write promos)
+-- Guard:   public (a pure check of its arguments; reads no table)
+-- Callers: CHECK on promos (through private.valid_promo_media)
+create or replace function private.valid_promo_ref(p_ref jsonb, p_promo_id uuid, p_kind text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_typeof(p_ref) = 'object'
+     and private.valid_promo_path(p_ref ->> 'path', p_promo_id, p_kind)
+     and jsonb_typeof(p_ref -> 'width') = 'number'
+     and jsonb_typeof(p_ref -> 'height') = 'number'
+     and (p_ref ->> 'width')::numeric between 1 and 8192
+     and (p_ref ->> 'height')::numeric between 1 and 8192;
+$$;
+
+-- Every key a known slot, every value pointing into this promotion's folder.
+--
+-- Access:  authenticated (a CHECK runs as the writer: staff write promos)
+-- Guard:   public (a pure check of its arguments; reads no table)
+-- Callers: CHECK on promos
+create or replace function private.valid_promo_media(p_media jsonb, p_promo_id uuid)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_typeof(p_media) = 'object'
+     and not exists (
+       select 1 from jsonb_object_keys(p_media) as k
+        where k not in ('wrap', 'top_board', 'billboard', 'shop_board', 'logo', 'banner')
+     )
+     and (not p_media ? 'wrap' or (
+       jsonb_typeof(p_media -> 'wrap') = 'object'
+       and private.valid_promo_path(p_media #>> '{wrap,hi}', p_promo_id, 'wrap')
+       and private.valid_promo_path(p_media #>> '{wrap,lo}', p_promo_id, 'wrap')
+     ))
+     and (not p_media ? 'top_board' or (
+       private.valid_promo_ref(p_media -> 'top_board', p_promo_id, 'top_board')
+       and jsonb_typeof(p_media #> '{top_board,metres}') = 'object'
+       and coalesce((p_media #>> '{top_board,metres,width}')::numeric between 0.2 and 3, false)
+       and coalesce((p_media #>> '{top_board,metres,height}')::numeric between 0.1 and 1.5, false)
+       and coalesce((p_media #>> '{top_board,cut}')::numeric between 0 and 0.5, false)
+       and coalesce(private.valid_hex_colour(p_media #>> '{top_board,edge}'), false)
+     ))
+     and (not p_media ? 'billboard' or private.valid_promo_ref(p_media -> 'billboard', p_promo_id, 'billboard'))
+     and (not p_media ? 'shop_board' or private.valid_promo_ref(p_media -> 'shop_board', p_promo_id, 'shop_board'))
+     and (not p_media ? 'logo' or private.valid_promo_ref(p_media -> 'logo', p_promo_id, 'logo'))
+     and (not p_media ? 'banner' or private.valid_promo_ref(p_media -> 'banner', p_promo_id, 'banner'));
+$$;
+
+-- A file in some promotion's folder: what staff may write to promo-media.
+--
+-- Access:  authenticated (evaluated as the caller inside storage policies)
+-- Guard:   public (a pure check of its argument; reads no table)
+-- Callers: storage policies on promo-media (staff upload, replace, delete)
+create or replace function private.is_promo_path(p_name text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_name is not null
+     and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(wrap|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$';
+$$;
+
+revoke all on function private.valid_promo_path(text, uuid, text) from public;
+revoke all on function private.valid_promo_ref(jsonb, uuid, text) from public;
+revoke all on function private.valid_promo_media(jsonb, uuid) from public;
+revoke all on function private.is_promo_path(text) from public;
+grant execute on function private.valid_promo_path(text, uuid, text) to service_role;
+grant execute on function private.valid_promo_ref(jsonb, uuid, text) to service_role;
+grant execute on function private.valid_promo_media(jsonb, uuid) to service_role;
+grant execute on function private.is_promo_path(text) to service_role;
+
+comment on function private.valid_promo_path(text, uuid, text) is
+  'CHECK: a promo-media path <promo_id>/<kind>/<16 hex>.<webp|png|jpg> in this promotion''s folder.';
+comment on function private.valid_promo_ref(jsonb, uuid, text) is
+  'CHECK: { path, width, height } pointing at this promotion''s media of one kind.';
+comment on function private.valid_promo_media(jsonb, uuid) is
+  'CHECK: a promotion''s media by slot (wrap, top_board, billboard, shop_board, logo, banner), all in its own folder.';
+comment on function private.is_promo_path(text) is
+  'Storage policy: a promotion file <promo_id>/<kind>/<16 hex>.<webp|png|jpg>.';
+
+-- ── supabase/schemas/promos/tables/advertisers.sql
+-- ===================================================
+-- TABLE: public.advertisers
+-- ===================================================
+-- Who pays DriveRush for a promotion (owner, 2026-12-03): a driving school
+-- (school_id names it, and its livery promotion may lend the school's own
+-- live livery art) or any other company. Staff only, from the console's
+-- Promotions pages; never shown to learners except as a school's name.
+-- Archived, never deleted: archiving one switches its promotions off.
+create table public.advertisers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 2 and 120),
+  kind public.advertiser_kind not null,
+  school_id uuid references public.schools (id) on delete restrict,
+  contact_name text check (contact_name is null or char_length(contact_name) <= 120),
+  contact_email extensions.citext check (contact_email is null or contact_email::text ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  notes text check (notes is null or char_length(notes) <= 2000),
+  archived_at timestamptz,
+  created_by uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((kind = 'school') = (school_id is not null))
+);
+
+-- One advertiser per school (a school pays as itself).
+create unique index advertisers_school_idx on public.advertisers (school_id) where school_id is not null;
+create index advertisers_name_idx on public.advertisers (lower(name));
+create index advertisers_created_by_idx on public.advertisers (created_by);
+
+comment on table public.advertisers is
+  'Who pays for a promotion: a driving school or a company, with the deal''s contacts. Staff only.';
+
+-- ── supabase/schemas/promos/tables/promos.sql
+-- ===================================================
+-- TABLE: public.promos
+-- ===================================================
+-- A promotion DriveRush staff run (owner, 2026-12-03): an exclusive car
+-- livery (`livery`: the learner's saloon wrap and roof board, worn by
+-- learners with no running school pass; at most 5 live at once) or an ad
+-- (`ad`: pictures in the places promo_placements switches on). Every
+-- picture is a promo-media path (`_private` checks in
+-- promos/functions/promo_media_checks.sql), or, for a school's livery
+-- promotion with use_school_livery, the school's own live livery.
+--
+-- Shown now = active, not archived, its advertiser not archived, and now
+-- inside [starts_at, ends_at). active_promos() hands those to the app,
+-- without the deal (paid_until, amount_kes) or anyone's contacts.
+create table public.promos (
+  id uuid primary key default gen_random_uuid(),
+  advertiser_id uuid not null references public.advertisers (id) on delete restrict,
+  slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 2 and 60),
+  title text not null check (char_length(btrim(title)) between 2 and 80),
+  kind public.promo_kind not null,
+  -- Brand colours: paint for big areas, ink for text on white.
+  paint text not null default '#1f2937' check (private.valid_hex_colour(paint)),
+  ink text not null default '#111827' check (private.valid_hex_colour(ink)),
+  media jsonb not null default '{}'::jsonb check (private.valid_promo_media(media, id)),
+  -- A school's livery promotion may wear the school's live livery (its
+  -- saloon wrap and roof board) instead of uploading them again.
+  use_school_livery boolean not null default false,
+  active boolean not null default false,
+  starts_at timestamptz not null default now(),
+  ends_at timestamptz,
+  -- How often it comes up against the others (1 to 10).
+  weight smallint not null default 5 check (weight between 1 and 10),
+  -- The deal, a record only (no payment flow): paid up to, and how much.
+  paid_until date,
+  amount_kes integer check (amount_kes is null or amount_kes between 0 and 100000000),
+  archived_at timestamptz,
+  -- The first time it was switched on: from then on it is archived, never deleted.
+  first_active_at timestamptz,
+  created_by uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (ends_at is null or ends_at > starts_at),
+  check (not use_school_livery or kind = 'livery'),
+  check (not (active and archived_at is not null))
+);
+
+create index promos_advertiser_idx on public.promos (advertiser_id);
+create index promos_live_idx on public.promos (kind, starts_at) where active and archived_at is null;
+create index promos_created_by_idx on public.promos (created_by);
+
+comment on table public.promos is
+  'An exclusive livery or an ad DriveRush runs: media as promo-media paths, dates, weight and the deal. Staff only; learners read active_promos().';
+comment on column public.promos.amount_kes is
+  'What the deal is worth, for the record. No payment flows through it.';
+
+-- ── supabase/schemas/promos/tables/promo_placements.sql
+-- ===================================================
+-- TABLE: public.promo_placements
+-- ===================================================
+-- Where an ad shows (promo_slot), each switched on or off by staff. A slot
+-- shows only while the promotion has the picture it draws
+-- (private.promo_slot_media).
+create table public.promo_placements (
+  promo_id uuid not null references public.promos (id) on delete cascade,
+  slot public.promo_slot not null,
+  active boolean not null default true,
+  primary key (promo_id, slot)
+);
+
+comment on table public.promo_placements is
+  'The places an ad shows (billboard, shop board, roof board, classroom banner, lesson card). Staff only.';
+
+-- ── supabase/schemas/promos/tables/promo_audit_events.sql
+-- ===================================================
+-- TABLE: public.promo_audit_events
+-- ===================================================
+-- Every change to an advertiser, a promotion or its placements: who, what,
+-- and the columns that changed (from and to). Append-only, written by
+-- triggers (private.audit_promo_change and friends) in the same
+-- transaction, never by a client. No foreign keys on purpose: a deleted
+-- promotion keeps its history.
+create table public.promo_audit_events (
+  id uuid primary key default gen_random_uuid(),
+  promo_id uuid,
+  advertiser_id uuid,
+  actor_id uuid references auth.users (id) on delete set null,
+  action public.promo_audit_action not null,
+  from_values jsonb not null default '{}'::jsonb check (jsonb_typeof(from_values) = 'object'),
+  to_values jsonb not null default '{}'::jsonb check (jsonb_typeof(to_values) = 'object'),
+  occurred_at timestamptz not null default clock_timestamp()
+);
+
+create index promo_audit_events_promo_idx
+  on public.promo_audit_events (promo_id, occurred_at desc) where promo_id is not null;
+create index promo_audit_events_advertiser_idx
+  on public.promo_audit_events (advertiser_id, occurred_at desc) where advertiser_id is not null;
+create index promo_audit_events_actor_idx on public.promo_audit_events (actor_id);
+create index promo_audit_events_time_idx on public.promo_audit_events (occurred_at desc);
+
+comment on table public.promo_audit_events is
+  'The promotions audit: who changed an advertiser, a promotion or a placement, with from/to values. Append-only; staff read.';
+
 -- ── supabase/schemas/profiles/functions/platform_roles.sql
 -- ===================================================
 -- FUNCTIONS: platform role checks
@@ -14068,6 +14365,484 @@ comment on function public.ledger_trial_balance(uuid, date) is
 comment on function public.ledger_monthly(uuid, date, date) is
   'A book''s debits and credits per account per month (row level security picks the book).';
 
+-- ── supabase/schemas/promos/functions/promos.sql
+-- ===================================================
+-- FUNCTIONS: promotions (exclusive liveries and ads)
+-- ===================================================
+-- Staff write advertisers, promos and placements directly (row level
+-- security: private.is_staff), like school liveries. The rules a row alone
+-- cannot hold live in triggers here: at most 5 exclusive liveries live at
+-- once (`livery_cap`), a promotion switched on only when it has its
+-- pictures (`promo_incomplete`), never deleted once it has been on
+-- (`promo_was_live`), and every change written to promo_audit_events.
+--
+-- active_promos() is the one thing the app reads: the promotions shown now,
+-- public fields and bucket-qualified media paths only.
+
+-- How many exclusive liveries may be live at the same moment (owner,
+-- 2026-12-03). Mirrored by LIVERY_CAP in app/lib/promos/types.ts.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.promos_before_write
+create or replace function private.promo_livery_cap()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select 5;
+$$;
+
+-- The media key a slot draws.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.promo_ready, private.active_promos
+create or replace function private.promo_slot_media(p_slot public.promo_slot)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_slot
+    when 'billboard' then 'billboard'
+    when 'shop_board' then 'shop_board'
+    when 'roof_board' then 'top_board'
+    when 'board_room_banner' then 'banner'
+    when 'lesson_card' then 'logo'
+  end;
+$$;
+
+-- A { path, ... } reference with its path prefixed by its bucket, or null.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.promo_media_out
+create or replace function private.promo_ref_out(p_ref jsonb, p_bucket text)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when jsonb_typeof(p_ref) = 'object' and p_ref ? 'path'
+    then p_ref || jsonb_build_object('path', p_bucket || '/' || (p_ref ->> 'path'))
+  end;
+$$;
+
+-- A promotion's pictures as the app draws them: every path prefixed by its
+-- bucket (`promo-media/...` or, for use_school_livery, the school's
+-- `school-media/...` wrap and roof board).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.active_promos, private.promo_ready
+create or replace function private.promo_media_out(p_promo public.promos)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  with school_livery as (
+    select l.paint -> 'saloon' as wrap, l.top_board
+      from public.advertisers as a
+      join public.school_liveries as l on l.school_id = a.school_id and l.status = 'live'
+     where p_promo.use_school_livery and a.id = p_promo.advertiser_id
+  )
+  select jsonb_strip_nulls(jsonb_build_object(
+    'wrap', case
+      when p_promo.use_school_livery then (
+        select jsonb_build_object('hi', 'school-media/' || (sl.wrap ->> 'hi'), 'lo', 'school-media/' || (sl.wrap ->> 'lo'))
+          from school_livery as sl where sl.wrap ? 'hi' and sl.wrap ? 'lo')
+      when p_promo.media ? 'wrap' then jsonb_build_object(
+        'hi', 'promo-media/' || (p_promo.media #>> '{wrap,hi}'),
+        'lo', 'promo-media/' || (p_promo.media #>> '{wrap,lo}'))
+    end,
+    'top_board', case
+      when p_promo.use_school_livery then (
+        select private.promo_ref_out(sl.top_board, 'school-media') from school_livery as sl)
+      else private.promo_ref_out(p_promo.media -> 'top_board', 'promo-media')
+    end,
+    'billboard', private.promo_ref_out(p_promo.media -> 'billboard', 'promo-media'),
+    'shop_board', private.promo_ref_out(p_promo.media -> 'shop_board', 'promo-media'),
+    'logo', private.promo_ref_out(p_promo.media -> 'logo', 'promo-media'),
+    'banner', private.promo_ref_out(p_promo.media -> 'banner', 'promo-media')
+  ));
+$$;
+
+-- Ready to be switched on: a livery has a saloon wrap (its own, or the
+-- school's live one); an ad has a placement switched on with its picture.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.promos_before_write
+create or replace function private.promo_ready(p_promo public.promos)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select case p_promo.kind
+    when 'livery' then private.promo_media_out(p_promo) ? 'wrap'
+    else exists (
+      select 1 from public.promo_placements as pl
+       where pl.promo_id = p_promo.id and pl.active
+         and p_promo.media ? private.promo_slot_media(pl.slot)
+    )
+  end;
+$$;
+
+-- Access:  anon (anyone, guests included)
+-- Guard:   public (only promotions shown now; never the deal or contacts)
+-- Callers: web root loader and /api/promos (server, cached)
+create or replace function private.active_promos()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(x.j order by x.weight desc, x.title), '[]'::jsonb)
+    from (
+      select p.weight, p.title, jsonb_build_object(
+          'id', p.id,
+          'slug', p.slug,
+          'kind', p.kind,
+          'title', p.title,
+          'colours', jsonb_build_object('paint', p.paint, 'ink', p.ink),
+          'weight', p.weight,
+          'media', m.media,
+          'placements', pl.slots,
+          'school', s.school
+        ) as j
+        from public.promos as p
+        join public.advertisers as a on a.id = p.advertiser_id
+        cross join lateral (select private.promo_media_out(p) as media) as m
+        cross join lateral (
+          select coalesce(jsonb_agg(x.slot order by x.slot), '[]'::jsonb) as slots
+            from public.promo_placements as x
+           where x.promo_id = p.id and x.active
+             and m.media ? private.promo_slot_media(x.slot)
+        ) as pl
+        cross join lateral (
+          select case when a.kind = 'school' then (
+            select jsonb_build_object('slug', sc.slug, 'name', sc.name)
+              from public.schools as sc where sc.id = a.school_id
+          ) end as school
+        ) as s
+       where p.active
+         and p.archived_at is null
+         and a.archived_at is null
+         and p.starts_at <= now()
+         and (p.ends_at is null or p.ends_at > now())
+         and case p.kind
+               when 'livery' then m.media ? 'wrap'
+               else jsonb_array_length(pl.slots) > 0
+             end
+    ) as x;
+$$;
+
+-- Access:  anon (anyone, guests included)
+-- Guard:   public (the private body returns only public data)
+-- Callers: web root loader and /api/promos (server, cached)
+create or replace function public.active_promos()
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.active_promos();
+$$;
+
+-- ── Triggers ───────────────────────────────────────────────────────────
+
+-- Before a promotion is written: archiving switches it off; a school's
+-- livery may be lent only to that school's own promotion; switching on
+-- needs its pictures and a live advertiser, and stamps first_active_at;
+-- and no moment may have more than 5 exclusive liveries live
+-- (`livery_cap`), counting every livery switched on, not archived and not
+-- yet over whose dates meet this one's.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on promos
+create or replace function private.promos_before_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_adv public.advertisers;
+  v_from timestamptz;
+  v_at timestamptz;
+  v_live integer;
+begin
+  if new.archived_at is not null then
+    new.active := false;
+  end if;
+  if tg_op = 'UPDATE' and (new.kind <> old.kind or new.advertiser_id <> old.advertiser_id) then
+    raise exception 'promo_fixed' using errcode = 'P0001',
+      detail = 'A promotion keeps its kind and advertiser.';
+  end if;
+  select * into v_adv from public.advertisers where id = new.advertiser_id;
+  if new.use_school_livery and v_adv.kind is distinct from 'school' then
+    raise exception 'not_school_advertiser' using errcode = 'P0001',
+      detail = 'Only a school''s own promotion can wear its livery.';
+  end if;
+
+  if new.active and (tg_op = 'INSERT' or not old.active) then
+    if v_adv.archived_at is not null then
+      raise exception 'advertiser_archived' using errcode = 'P0001';
+    end if;
+    if not private.promo_ready(new) then
+      raise exception 'promo_incomplete' using errcode = 'P0001',
+        detail = 'A livery needs its car wrap; an ad needs a place switched on with its picture.';
+    end if;
+    new.first_active_at := coalesce(new.first_active_at, now());
+  end if;
+
+  if new.kind = 'livery' and new.active and (new.ends_at is null or new.ends_at > now()) then
+    -- One writer at a time decides, so two can't both take the last place.
+    perform pg_advisory_xact_lock(hashtext('public.promos: livery cap'));
+    v_from := greatest(new.starts_at, now());
+    -- The most liveries live at once happens at the start of one of them.
+    for v_at in
+      select v_from
+      union
+      select p.starts_at
+        from public.promos as p
+       where p.id <> new.id and p.kind = 'livery' and p.active and p.archived_at is null
+         and p.starts_at > v_from and (new.ends_at is null or p.starts_at < new.ends_at)
+    loop
+      select count(*) into v_live
+        from public.promos as p
+       where p.id <> new.id and p.kind = 'livery' and p.active and p.archived_at is null
+         and p.starts_at <= v_at and (p.ends_at is null or p.ends_at > v_at);
+      if v_live >= private.promo_livery_cap() then
+        raise exception 'livery_cap' using errcode = 'P0001',
+          detail = format('%s exclusive liveries are live on %s.', v_live, v_at::date),
+          hint = 'Switch one off or archive it first.';
+      end if;
+    end loop;
+  end if;
+  return new;
+end;
+$$;
+
+-- A promotion that has been switched on is archived, never deleted.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on promos
+create or replace function private.promos_before_delete()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.first_active_at is not null then
+    raise exception 'promo_was_live' using errcode = 'P0001',
+      detail = 'It has been on: archive it instead.';
+  end if;
+  return old;
+end;
+$$;
+
+-- The columns that changed, as { from, to } objects (updated_at left out).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.audit_promo_change, private.audit_advertiser_change
+create or replace function private.promo_row_changes(p_old jsonb, p_new jsonb)
+returns table (from_values jsonb, to_values jsonb)
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(n.key, o.value), '{}'::jsonb),
+         coalesce(jsonb_object_agg(n.key, n.value), '{}'::jsonb)
+    from jsonb_each(coalesce(p_new, '{}'::jsonb)) as n
+    full join jsonb_each(coalesce(p_old, '{}'::jsonb)) as o on o.key = n.key
+   where n.key is not null
+     and n.key not in ('updated_at', 'created_at', 'created_by')
+     and n.value is distinct from o.value;
+$$;
+
+-- Writes an advertiser's change to the promotions audit.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on advertisers
+create or replace function private.audit_advertiser_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_from jsonb;
+  v_to jsonb;
+  v_action public.promo_audit_action;
+begin
+  select c.from_values, c.to_values into v_from, v_to
+    from private.promo_row_changes(
+      case when tg_op = 'UPDATE' then to_jsonb(old) end, to_jsonb(new)) as c;
+  if tg_op = 'INSERT' then
+    v_action := 'advertiser_created';
+  elsif v_to = '{}'::jsonb then
+    return null;
+  elsif new.archived_at is distinct from old.archived_at then
+    v_action := case when new.archived_at is null then 'advertiser_restored' else 'advertiser_archived' end;
+  else
+    v_action := 'advertiser_edited';
+  end if;
+  insert into public.promo_audit_events (advertiser_id, actor_id, action, from_values, to_values)
+  values (new.id, auth.uid(), v_action, v_from, v_to);
+  -- Archiving an advertiser switches its promotions off (and so audits each).
+  if tg_op = 'UPDATE' and v_action = 'advertiser_archived' then
+    update public.promos set active = false where advertiser_id = new.id and active;
+  end if;
+  return null;
+end;
+$$;
+
+-- Writes a promotion's change to the promotions audit: one row per write,
+-- named by what matters most (archived or restored, switched on or off,
+-- media, any other edit), with every changed column from and to.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on promos
+create or replace function private.audit_promo_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_from jsonb;
+  v_to jsonb;
+  v_action public.promo_audit_action;
+begin
+  if tg_op = 'DELETE' then
+    insert into public.promo_audit_events (promo_id, advertiser_id, actor_id, action, from_values)
+    values (old.id, old.advertiser_id, auth.uid(), 'promo_deleted',
+            jsonb_build_object('slug', old.slug, 'title', old.title, 'kind', old.kind));
+    return null;
+  end if;
+  select c.from_values, c.to_values into v_from, v_to
+    from private.promo_row_changes(
+      case when tg_op = 'UPDATE' then to_jsonb(old) end, to_jsonb(new)) as c;
+  if tg_op = 'INSERT' then
+    v_action := 'promo_created';
+  elsif v_to = '{}'::jsonb then
+    return null;
+  elsif new.archived_at is distinct from old.archived_at then
+    v_action := case when new.archived_at is null then 'promo_restored' else 'promo_archived' end;
+  elsif new.active <> old.active then
+    v_action := case when new.active then 'promo_activated' else 'promo_deactivated' end;
+  elsif new.media is distinct from old.media then
+    v_action := 'promo_media_changed';
+  else
+    v_action := 'promo_edited';
+  end if;
+  insert into public.promo_audit_events (promo_id, advertiser_id, actor_id, action, from_values, to_values)
+  values (new.id, new.advertiser_id, auth.uid(), v_action, v_from, v_to);
+  return null;
+end;
+$$;
+
+-- Writes a placement switched on or off to the promotions audit. A
+-- placement leaving with its promotion (deleted) is not written again.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on promo_placements
+create or replace function private.audit_promo_placement()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_promo_id uuid := case when tg_op = 'DELETE' then old.promo_id else new.promo_id end;
+  v_slot public.promo_slot := case when tg_op = 'DELETE' then old.slot else new.slot end;
+  v_was boolean := case when tg_op = 'INSERT' then false else old.active end;
+  v_now boolean := case when tg_op = 'DELETE' then false else new.active end;
+  v_advertiser_id uuid;
+begin
+  if v_was = v_now then
+    return null;
+  end if;
+  select advertiser_id into v_advertiser_id from public.promos where id = v_promo_id;
+  if v_advertiser_id is null then
+    return null;
+  end if;
+  insert into public.promo_audit_events (promo_id, advertiser_id, actor_id, action, from_values, to_values)
+  values (v_promo_id, v_advertiser_id, auth.uid(),
+          case when v_now then 'placement_on' else 'placement_off' end::public.promo_audit_action,
+          jsonb_build_object('slot', v_slot, 'active', v_was),
+          jsonb_build_object('slot', v_slot, 'active', v_now));
+  return null;
+end;
+$$;
+
+revoke all on function private.promo_livery_cap() from public;
+revoke all on function private.promo_slot_media(public.promo_slot) from public;
+revoke all on function private.promo_ref_out(jsonb, text) from public;
+revoke all on function private.promo_media_out(public.promos) from public;
+revoke all on function private.promo_ready(public.promos) from public;
+revoke all on function private.active_promos() from public;
+revoke all on function public.active_promos() from public;
+revoke all on function private.promos_before_write() from public;
+revoke all on function private.promos_before_delete() from public;
+revoke all on function private.promo_row_changes(jsonb, jsonb) from public;
+revoke all on function private.audit_advertiser_change() from public;
+revoke all on function private.audit_promo_change() from public;
+revoke all on function private.audit_promo_placement() from public;
+grant execute on function private.promo_livery_cap() to service_role;
+grant execute on function private.promo_slot_media(public.promo_slot) to service_role;
+grant execute on function private.promo_ref_out(jsonb, text) to service_role;
+grant execute on function private.promo_media_out(public.promos) to service_role;
+grant execute on function private.promo_ready(public.promos) to service_role;
+grant execute on function private.active_promos() to service_role;
+grant execute on function public.active_promos() to service_role;
+grant execute on function private.promos_before_write() to service_role;
+grant execute on function private.promos_before_delete() to service_role;
+grant execute on function private.promo_row_changes(jsonb, jsonb) to service_role;
+grant execute on function private.audit_advertiser_change() to service_role;
+grant execute on function private.audit_promo_change() to service_role;
+grant execute on function private.audit_promo_placement() to service_role;
+
+comment on function private.promo_livery_cap() is
+  'How many exclusive liveries may be live at the same moment: 5 (owner, 2026-12-03).';
+comment on function private.promo_slot_media(public.promo_slot) is
+  'The media key an ad slot draws (billboard, shop_board, top_board, banner, logo).';
+comment on function private.promo_ref_out(jsonb, text) is
+  'A { path, ... } media reference with its path prefixed by its bucket.';
+comment on function private.promo_media_out(public.promos) is
+  'A promotion''s pictures with bucket-qualified paths; a school''s livery promotion may wear the school''s live wrap and roof board.';
+comment on function private.promo_ready(public.promos) is
+  'A promotion can be switched on: a livery has its wrap, an ad a placement on with its picture.';
+comment on function private.active_promos() is
+  'The promotions shown now (active, inside their dates, nothing archived): public fields and media only, never the deal.';
+comment on function public.active_promos() is
+  'The promotions shown now (active, inside their dates, nothing archived): public fields and media only, never the deal.';
+comment on function private.promos_before_write() is
+  'Trigger: archiving switches off; switching on needs pictures; at most 5 exclusive liveries live at once (livery_cap).';
+comment on function private.promos_before_delete() is
+  'Trigger: a promotion that has been on is archived, never deleted (promo_was_live).';
+comment on function private.promo_row_changes(jsonb, jsonb) is
+  'The columns that changed between two rows, as from and to objects (timestamps left out).';
+comment on function private.audit_advertiser_change() is
+  'Trigger: writes an advertiser''s change to promo_audit_events; archiving one switches its promotions off.';
+comment on function private.audit_promo_change() is
+  'Trigger: writes a promotion''s change to promo_audit_events.';
+comment on function private.audit_promo_placement() is
+  'Trigger: writes a placement switched on or off to promo_audit_events.';
+
 -- ── supabase/schemas/profiles/triggers/auth_users_triggers.sql
 -- ===================================================
 -- TRIGGERS: auth.users and profiles
@@ -14313,6 +15088,41 @@ comment on function private.ledger_on_payment() is
   'Trigger: posts a payment''s sale when it settles and its refund or chargeback when refunded.';
 comment on function private.ledger_on_subscription() is
   'Trigger: a pass bought with a payment starts earning its DriveRush share.';
+
+-- ── supabase/schemas/promos/triggers/promo_triggers.sql
+-- ===================================================
+-- TRIGGERS: promotions
+-- ===================================================
+create or replace trigger advertisers_set_updated_at
+  before update on public.advertisers
+  for each row execute function private.set_updated_at();
+
+create or replace trigger advertisers_audit
+  after insert or update on public.advertisers
+  for each row execute function private.audit_advertiser_change();
+
+create or replace trigger promos_set_updated_at
+  before update on public.promos
+  for each row execute function private.set_updated_at();
+
+-- Archiving switches off; switching on needs pictures; at most 5 exclusive
+-- liveries live at once.
+create or replace trigger promos_before_write
+  before insert or update on public.promos
+  for each row execute function private.promos_before_write();
+
+-- A promotion that has been on is archived, never deleted.
+create or replace trigger promos_before_delete
+  before delete on public.promos
+  for each row execute function private.promos_before_delete();
+
+create or replace trigger promos_audit
+  after insert or update or delete on public.promos
+  for each row execute function private.audit_promo_change();
+
+create or replace trigger promo_placements_audit
+  after insert or update or delete on public.promo_placements
+  for each row execute function private.audit_promo_placement();
 
 -- ── supabase/schemas/profiles/rls/profiles_rls.sql
 -- ===================================================
@@ -14909,6 +15719,99 @@ create policy "paystack_settlements: staff or the school's owner read"
   on public.paystack_settlements for select to authenticated
   using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
 
+-- ── supabase/schemas/promos/rls/promos_rls.sql
+-- ===================================================
+-- ACCESS: public.advertisers
+-- ===================================================
+-- Reads:  DriveRush staff only (the console's Promotions pages).
+-- Writes: DriveRush staff insert and update (archive, never delete);
+--         every change lands in promo_audit_events (trigger).
+-- Grants: anon: none; authenticated: SELECT, INSERT and UPDATE of the
+--         content columns (not created_by)
+alter table public.advertisers enable row level security;
+
+create policy "advertisers: staff read"
+  on public.advertisers for select to authenticated
+  using ((select private.is_staff()));
+
+create policy "advertisers: staff insert"
+  on public.advertisers for insert to authenticated
+  with check ((select private.is_staff()));
+
+create policy "advertisers: staff update"
+  on public.advertisers for update to authenticated
+  using ((select private.is_staff()))
+  with check ((select private.is_staff()));
+
+-- ===================================================
+-- ACCESS: public.promos
+-- ===================================================
+-- Reads:  DriveRush staff only. Learners and guests read the promotions
+--         shown now through active_promos(), without the deal.
+-- Writes: DriveRush staff insert, edit, switch on and off, archive, and
+--         delete one that was never on (promos_before_delete). The 5-livery
+--         cap and the pictures needed to switch on are triggers
+--         (private.promos_before_write); every change is audited.
+--         first_active_at and created_by are not granted.
+-- Grants: anon: none; authenticated: SELECT, INSERT and UPDATE of the
+--         content columns, DELETE
+alter table public.promos enable row level security;
+
+create policy "promos: staff read"
+  on public.promos for select to authenticated
+  using ((select private.is_staff()));
+
+create policy "promos: staff insert"
+  on public.promos for insert to authenticated
+  with check ((select private.is_staff()));
+
+create policy "promos: staff update"
+  on public.promos for update to authenticated
+  using ((select private.is_staff()))
+  with check ((select private.is_staff()));
+
+create policy "promos: staff delete"
+  on public.promos for delete to authenticated
+  using ((select private.is_staff()));
+
+-- ===================================================
+-- ACCESS: public.promo_placements
+-- ===================================================
+-- Reads:  DriveRush staff only (active_promos() lists a promotion's places).
+-- Writes: DriveRush staff switch places on and off; audited.
+-- Grants: anon: none; authenticated: SELECT, INSERT, UPDATE (an upsert), DELETE
+alter table public.promo_placements enable row level security;
+
+create policy "promo_placements: staff read"
+  on public.promo_placements for select to authenticated
+  using ((select private.is_staff()));
+
+create policy "promo_placements: staff insert"
+  on public.promo_placements for insert to authenticated
+  with check ((select private.is_staff()));
+
+create policy "promo_placements: staff update"
+  on public.promo_placements for update to authenticated
+  using ((select private.is_staff()))
+  with check ((select private.is_staff()));
+
+create policy "promo_placements: staff delete"
+  on public.promo_placements for delete to authenticated
+  using ((select private.is_staff()));
+
+-- ===================================================
+-- ACCESS: public.promo_audit_events
+-- ===================================================
+-- Reads:  DriveRush staff.
+-- Writes: No client, ever: the triggers on advertisers, promos and
+--         promo_placements. No update or delete for anyone (append-only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.promo_audit_events enable row level security;
+
+create policy "promo_audit_events: staff read"
+  on public.promo_audit_events for select to authenticated
+  using ((select private.is_staff()));
+
 -- ── supabase/schemas/realtime/school_broadcasts.sql
 -- ===================================================
 -- REALTIME: dashboards that update themselves (owner, 2026-11-26)
@@ -15073,6 +15976,9 @@ grant execute on function public.board_schools() to anon, authenticated;
 grant execute on function private.board_schools() to anon, authenticated;
 -- Row level security helper for the public profile and livery policies.
 grant execute on function private.is_active_school(uuid) to anon, authenticated;
+-- The promotions shown now (exclusive liveries and ads; never the deal).
+grant execute on function public.active_promos() to anon, authenticated;
+grant execute on function private.active_promos() to anon, authenticated;
 
 -- ── 3c. CHECKs on tables staff write directly (school_liveries) ─────────
 -- A CHECK runs its function as the writer. These only test their own
@@ -15084,6 +15990,11 @@ grant execute on function private.is_livery_path(text) to authenticated;
 grant execute on function private.valid_media_paths(jsonb, uuid) to authenticated;
 grant execute on function private.valid_media_ref(jsonb, uuid) to authenticated;
 grant execute on function private.valid_paint(jsonb, uuid) to authenticated;
+-- The same for promos (staff write them directly) and the promo-media policies.
+grant execute on function private.valid_promo_path(text, uuid, text) to authenticated;
+grant execute on function private.valid_promo_ref(jsonb, uuid, text) to authenticated;
+grant execute on function private.valid_promo_media(jsonb, uuid) to authenticated;
+grant execute on function private.is_promo_path(text) to authenticated;
 
 -- ── 4. Learners, with their own session ─────────────────────────────────
 grant execute on function public.my_entitlement() to authenticated;
@@ -15305,6 +16216,28 @@ grant update (label, base_color, rail, paint, top_board, banner, posters, marks,
   on public.school_liveries to authenticated;
 grant delete on public.school_liveries to authenticated;
 
+-- DriveRush staff run promotions (owner, 2026-12-03; the policies check
+-- private.is_staff). Who made a row (created_by) and when a promotion was
+-- first on (first_active_at, set by its trigger) are not granted; a
+-- promotion keeps its kind and advertiser. The audit is read only.
+grant select on public.advertisers to authenticated;
+grant insert (name, kind, school_id, contact_name, contact_email, notes)
+  on public.advertisers to authenticated;
+grant update (name, contact_name, contact_email, notes, archived_at)
+  on public.advertisers to authenticated;
+grant select on public.promos to authenticated;
+grant insert (advertiser_id, slug, title, kind, paint, ink, media, use_school_livery, active,
+              starts_at, ends_at, weight, paid_until, amount_kes)
+  on public.promos to authenticated;
+grant update (slug, title, paint, ink, media, use_school_livery, active, starts_at, ends_at,
+              weight, paid_until, amount_kes, archived_at)
+  on public.promos to authenticated;
+grant delete on public.promos to authenticated;
+-- An upsert's DO UPDATE sets every column it sends (promo_id and slot too).
+grant select, insert (promo_id, slot, active), update (promo_id, slot, active), delete
+  on public.promo_placements to authenticated;
+grant select on public.promo_audit_events to authenticated;
+
 -- ── 4. authenticated: reads (row level security picks the rows) ─────────
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
@@ -15417,3 +16350,57 @@ drop policy if exists "school-media: staff delete" on storage.objects;
 create policy "school-media: staff delete"
   on storage.objects for delete to authenticated
   using (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name));
+
+-- ── supabase/schemas/storage/promo_media_bucket.sql
+-- ===================================================
+-- STORAGE: the promo-media bucket
+-- ===================================================
+-- Promotions' pictures (exclusive liveries' wraps and roof boards, ads'
+-- billboards, shop boards, banners and logos). Public like school-media:
+-- phones load them by plain URL, cached for a year, because every path is
+-- named by its content (<promo_id>/<kind>/<sha256, 16 hex>.<ext>). Raster
+-- images only (SVG can carry script), at most 5 MB.
+--
+-- Reading: by public URL; no SELECT policy for anyone but staff (a public
+-- one would let anyone list the bucket, Supabase lint 0025).
+--
+-- Writing: DriveRush staff only (password or Google session,
+-- private.is_staff), inside a promotion's folder (private.is_promo_path):
+-- the console's upload (the server resizes, then writes with the staff
+-- member's session) and `npm run promo:publish`.
+--
+-- `supabase db diff` does not read the storage schema, so this row is an
+-- idempotent insert here (it lands in the baseline) and config.toml declares
+-- the same bucket for local stacks.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('promo-media', 'promo-media', true, 5242880, array['image/webp', 'image/png', 'image/jpeg'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- ===================================================
+-- ACCESS: storage.objects in promo-media
+-- ===================================================
+-- Reads:  anyone, by public URL (no policy needed); listing: staff only.
+-- Writes: DriveRush staff, inside a promotion's folder.
+drop policy if exists "promo-media: staff list" on storage.objects;
+create policy "promo-media: staff list"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'promo-media' and (select private.is_staff()));
+
+drop policy if exists "promo-media: staff upload" on storage.objects;
+create policy "promo-media: staff upload"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'promo-media' and (select private.is_staff()) and private.is_promo_path(name));
+
+drop policy if exists "promo-media: staff replace" on storage.objects;
+create policy "promo-media: staff replace"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'promo-media' and (select private.is_staff()) and private.is_promo_path(name))
+  with check (bucket_id = 'promo-media' and (select private.is_staff()) and private.is_promo_path(name));
+
+drop policy if exists "promo-media: staff delete" on storage.objects;
+create policy "promo-media: staff delete"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'promo-media' and (select private.is_staff()) and private.is_promo_path(name));

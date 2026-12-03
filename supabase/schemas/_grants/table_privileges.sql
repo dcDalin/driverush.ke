@@ -46,6 +46,28 @@ grant update (label, base_color, rail, paint, top_board, banner, posters, marks,
   on public.school_liveries to authenticated;
 grant delete on public.school_liveries to authenticated;
 
+-- DriveRush staff run promotions (owner, 2026-12-03; the policies check
+-- private.is_staff). Who made a row (created_by) and when a promotion was
+-- first on (first_active_at, set by its trigger) are not granted; a
+-- promotion keeps its kind and advertiser. The audit is read only.
+grant select on public.advertisers to authenticated;
+grant insert (name, kind, school_id, contact_name, contact_email, notes)
+  on public.advertisers to authenticated;
+grant update (name, contact_name, contact_email, notes, archived_at)
+  on public.advertisers to authenticated;
+grant select on public.promos to authenticated;
+grant insert (advertiser_id, slug, title, kind, paint, ink, media, use_school_livery, active,
+              starts_at, ends_at, weight, paid_until, amount_kes)
+  on public.promos to authenticated;
+grant update (slug, title, paint, ink, media, use_school_livery, active, starts_at, ends_at,
+              weight, paid_until, amount_kes, archived_at)
+  on public.promos to authenticated;
+grant delete on public.promos to authenticated;
+-- An upsert's DO UPDATE sets every column it sends (promo_id and slot too).
+grant select, insert (promo_id, slot, active), update (promo_id, slot, active), delete
+  on public.promo_placements to authenticated;
+grant select on public.promo_audit_events to authenticated;
+
 -- ── 4. authenticated: reads (row level security picks the rows) ─────────
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;

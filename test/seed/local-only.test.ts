@@ -79,12 +79,15 @@ describe("seeds stay local", () => {
 
   it("the TypeScript seed knows only loopback addresses", () => {
     // The code that connects. `src/data/` is content (the schools' public
-    // sites), and `livery-publish.ts` reaches a hosted project only with
-    // --hosted, from env values, after you type the slug.
+    // sites), and `livery-publish.ts` and `promo-publish.ts` reach a hosted
+    // project only with --hosted, from env values, after you type the slug.
+    // `src/promo-art.ts` draws pictures: its only URL is SVG's namespace.
     const seedCode = SEED_FILES.filter(
       (f) =>
         f.endsWith(".ts") &&
         !f.endsWith("livery-publish.ts") &&
+        !f.endsWith("promo-publish.ts") &&
+        !f.endsWith("promo-art.ts") &&
         !f.includes(join("seed", "fixtures")) &&
         !f.includes(join("seed", "src", "data")),
     );

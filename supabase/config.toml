@@ -99,6 +99,15 @@ schema_paths = [
   './schemas/ledger/enums/ledger_enums.sql',
   './schemas/ledger/tables/ledger_tables.sql',
 
+  # promos: exclusive liveries and paid ad slots, run by DriveRush staff
+  # (owner, 2026-12-03); the media CHECKs come first, the tables use them
+  './schemas/promos/enums/promo_enums.sql',
+  './schemas/promos/functions/promo_media_checks.sql',
+  './schemas/promos/tables/advertisers.sql',
+  './schemas/promos/tables/promos.sql',
+  './schemas/promos/tables/promo_placements.sql',
+  './schemas/promos/tables/promo_audit_events.sql',
+
   # functions (helpers before the functions that call them)
   './schemas/profiles/functions/platform_roles.sql',
   './schemas/profiles/functions/custom_access_token_hook.sql',
@@ -138,6 +147,7 @@ schema_paths = [
   './schemas/ledger/functions/ledger_core.sql',
   './schemas/ledger/functions/ledger_postings.sql',
   './schemas/ledger/functions/ledger_admin.sql',
+  './schemas/promos/functions/promos.sql',
 
   # triggers
   './schemas/profiles/triggers/auth_users_triggers.sql',
@@ -145,6 +155,7 @@ schema_paths = [
   './schemas/billing/triggers/billing_triggers.sql',
   './schemas/progress/triggers/progress_triggers.sql',
   './schemas/ledger/triggers/ledger_triggers.sql',
+  './schemas/promos/triggers/promo_triggers.sql',
 
   # row level security
   './schemas/profiles/rls/profiles_rls.sql',
@@ -158,6 +169,7 @@ schema_paths = [
   './schemas/progress/rls/catalog_rls.sql',
   './schemas/progress/rls/progress_tables_rls.sql',
   './schemas/ledger/rls/ledger_rls.sql',
+  './schemas/promos/rls/promos_rls.sql',
 
   # realtime: broadcast triggers and who may listen
   './schemas/realtime/school_broadcasts.sql',
@@ -169,6 +181,7 @@ schema_paths = [
   # storage: the school-media bucket (db diff does not read the storage
   # schema; the insert is idempotent and lands in the baseline)
   './schemas/storage/school_media_bucket.sql',
+  './schemas/storage/promo_media_bucket.sql',
 ]
 
 [db.seed]
@@ -205,6 +218,11 @@ file_size_limit = "50MiB"
 # creates the same bucket everywhere else). Public, content-named files, no
 # client policies: only the service role writes. No SVG (it can carry script).
 [storage.buckets.school-media]
+public = true
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/webp", "image/png", "image/jpeg"]
+
+[storage.buckets.promo-media]
 public = true
 file_size_limit = "5MiB"
 allowed_mime_types = ["image/webp", "image/png", "image/jpeg"]
