@@ -174,7 +174,7 @@ export function overtakeRun(
     // Out, a matatu right there: brakes, drops back in behind the lorry.
     actors.push({
       ...tucked,
-      path: round(CAR_X + 15, CAR_X + 90),
+      path: round(CAR_X + 15, CAR_X + 130),
       cruise: LORRY_SPEED + 6,
       then: { t: 0.6, cruise: LORRY_SPEED },
     });

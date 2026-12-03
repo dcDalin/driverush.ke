@@ -43,6 +43,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run docs:check && npm run deps:check && npm run fn:check && npm run fn:lint && npm test && npm run fn:test",
     "docs:check": "tsx scripts/docs-check.ts",
     "catalog:build": "tsx scripts/catalog-build.ts",
+    "scenes:bake": "tsx scripts/bake-scenes.ts",
     "lessons:check": "tsx scripts/lessons-check.ts",
     "emails:build": "tsx scripts/emails.tsx build",
     "emails:preview": "tsx scripts/emails.tsx preview",
@@ -92,7 +93,6 @@
     "lottie-web": "^5.13.0",
     "matter-js": "^0.20.0",
     "nipplejs": "^1.0.4",
-    "planck": "^1.5.1",
     "posthog-js": "^1.410.6",
     "radix-ui": "^1.4.3",
     "react": "^19.3.1",
@@ -116,6 +116,7 @@
     "zustand": "^5.0.13"
   },
   "devDependencies": {
+    "@dimforge/rapier3d-deterministic-compat": "^0.21.0",
     "@eslint/js": "^9.39.5",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",

@@ -201,7 +201,7 @@ export const scenes = {
       you(-88, 50, {
         grip: WET,
         looks: false,
-        brakeAt: { t: 1.6, decel: 6.5 },
+        brakeAt: { t: 1.5, decel: 6.5 },
       }),
       {
         id: "matatu",
@@ -438,7 +438,7 @@ export const scenes = {
       { name: "tree-small", x: 120, y: 160 },
     ],
     actors: [
-      you(-120, 50, { brakeAt: { t: 1.46, decel: 6 } }),
+      you(-120, 50, { brakeAt: { t: 1.34, decel: 6 } }),
       parked("wreck-matatu", 300, "matatu", 118),
       parked("wreck-car", 352, "car-silver", 116),
       {

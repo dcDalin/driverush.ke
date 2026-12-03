@@ -281,7 +281,7 @@ function cycle(k: number): Actor[] {
       stops: [{ at: LINE.ahead, hold: 0, until: o + 12.4 }],
     },
     {
-      // The lorry from your right: stopped at its line by 8, away at 12.8.
+      // The lorry from your right: stopped at its line by 8, away at 12.4.
       id: tag("lorry"),
       kind: "lorry",
       path: WEST_THEN_LEFT,
@@ -292,7 +292,7 @@ function cycle(k: number): Actor[] {
       cruise: 7,
       reaction: 0.9,
       sees: "path",
-      stops: [{ at: LINE.right, hold: 0, until: o + 12.8, rate: 2.4 }],
+      stops: [{ at: LINE.right, hold: 0, until: o + 12.4, rate: 2.4 }],
     },
   ];
 }

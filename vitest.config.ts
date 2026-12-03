@@ -18,6 +18,7 @@ export default defineConfig({
           name: "unit",
           include: ["app/**/*.test.{ts,tsx}", "test/seed/**/*.test.ts"],
           environment: "node",
+          setupFiles: ["test/physics-setup.ts"],
         },
       },
       {
