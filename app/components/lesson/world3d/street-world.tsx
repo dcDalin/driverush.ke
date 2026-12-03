@@ -4,6 +4,7 @@
  * its props, and its cast at the clock's moment.
  */
 import * as React from "react";
+import { useLocation } from "react-router";
 
 import {
   firstSeen,
@@ -13,6 +14,7 @@ import {
   type StreetScene,
 } from "~/lib/lesson/street/street";
 
+import { Billboard, useBillboardAd } from "./billboard";
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
 import { BUILDINGS, STANDING_HEIGHT, type ThingName } from "./catalog";
@@ -43,6 +45,9 @@ export type StreetPlay = {
   /** Look for the hidden ones from this moment on (a clip's lead-in). */
   sightFrom?: number;
 };
+
+/** Where a hoarding stands (units): 3 m behind the far pavement's back edge. */
+const HOARDING_Y = STREET.pavement.far - 3 * STREET.metre - 30;
 
 /** Where a far-side building's middle stands (units): its front 2 m behind the pavement. */
 const BUILDING_Y = STREET.pavement.far - (2 + 3) * STREET.metre;
@@ -151,8 +156,34 @@ export function StreetStage({
         ),
     [scene.props],
   );
+  // A paid ad's hoarding, for a learner shown promotions: behind the far
+  // verge, where the scene's own things stand least.
+  const ad = useBillboardAd();
+  const hoarding = React.useMemo(() => {
+    if (!ad) return null;
+    const far = (scene.props ?? []).filter((p) => p.y < STREET.road.top);
+    let best = { x: 0, room: -1 };
+    for (const x of [70, 150, 230, 310, 380]) {
+      const room = Math.min(...far.map((p) => Math.abs(p.x - x)), 999);
+      if (room > best.room) best = { x, room };
+    }
+    return { x: best.x / STREET.metre, z: HOARDING_Y / STREET.metre };
+  }, [ad, scene.props]);
+  const { pathname } = useLocation();
   return (
     <SceneStage
+      extras={
+        ad && hoarding
+          ? () => (
+              <Billboard
+                ad={ad}
+                x={hoarding.x}
+                z={hoarding.z}
+                lesson={pathname}
+              />
+            )
+          : undefined
+      }
       label={scene.label}
       light={scene.light === "dusk" ? "dusk" : "day"}
       shot={SHOT}

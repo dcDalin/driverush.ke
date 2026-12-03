@@ -29,6 +29,7 @@ import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
+import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { googleEnabled } from "~/lib/auth/sign-in";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
@@ -51,6 +52,8 @@ import {
 import { bumpPracticeStreak, readPracticeStreak } from "~/lib/practice-streak";
 import { ActiveTime, useActiveTime } from "~/lib/progress/events/active-time";
 import { GUEST_PROGRESS_KEPT } from "~/lib/progress/guest-visit";
+import { usePromos } from "~/lib/promos/store";
+import { adsFor, pickByWeight } from "~/lib/promos/types";
 import { cn } from "~/lib/utils";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
@@ -709,8 +712,40 @@ function LessonDone({
             {score < 100 ? "Redo for a better score" : "Play it again"}
           </Button>
         </div>
+        <BroughtBy />
       </div>
     </div>
+  );
+}
+
+/**
+ * A paid ad's one line on the end card (the `lesson_card` place), for a
+ * learner shown promotions: quiet, under everything to do next.
+ */
+function BroughtBy() {
+  const entitlement = useEntitlement();
+  const list = usePromos();
+  const [roll] = React.useState(() => Math.random());
+  const ad = seesPromotions(entitlement)
+    ? pickByWeight(
+        adsFor(list, "lesson_card").filter((p) => p.logo),
+        roll,
+      )
+    : null;
+  React.useEffect(() => {
+    if (ad) analytics.promoShown({ promo: ad.slug, place: "lesson_card" });
+  }, [ad]);
+  if (!ad?.logo) return null;
+  return (
+    <p className="m-0 flex items-center justify-center gap-2 text-[12.5px] text-ink-3">
+      Brought to you by
+      <img
+        src={ad.logo.src}
+        alt={ad.title}
+        crossOrigin="anonymous"
+        className="h-6 w-auto max-w-28 object-contain"
+      />
+    </p>
   );
 }
 

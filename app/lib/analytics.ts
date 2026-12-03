@@ -445,6 +445,14 @@ export const analytics = {
   theoryLessonRevised: (args: { lesson: string }) =>
     emit("theory_lesson_revised", args),
 
+  /**
+   * A promotion was shown (owner, 2026-12-03): once per place per view, for
+   * the advertiser's numbers. `place` is the slot (`billboard`,
+   * `lesson_card`, ...) or `car` for an exclusive livery.
+   */
+  promoShown: (args: { promo: string; place: string; lesson?: string }) =>
+    emit("promo_shown", args),
+
   /** A theory lesson was finished. `stars` is 1 to 3, `score` 0 to 100. */
   theoryLessonCompleted: (args: {
     lesson: string;

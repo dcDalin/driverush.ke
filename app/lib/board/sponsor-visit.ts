@@ -27,12 +27,23 @@ import * as React from "react";
 import { analytics, withPostHog } from "~/lib/analytics";
 import {
   askedSchool,
+  catalog,
   pickSponsor,
   previewSchool,
   type Sponsor,
   sponsorById,
   type SponsorPlace,
 } from "~/lib/board/school-catalog";
+import { promoSponsors } from "~/lib/promos/sponsors";
+import { promos } from "~/lib/promos/store";
+
+/**
+ * Who takes turns on the board for a learner with no running pass: the
+ * exclusive liveries live now (owner, 2026-12-03), at most five.
+ */
+function rotation(): Sponsor[] {
+  return promoSponsors(promos(), catalog());
+}
 
 /** A held school (`?sponsor=`), for the tab's session. */
 const KEY = "driverush:sponsor";
@@ -135,6 +146,7 @@ export function visitSponsor(): Sponsor | null {
         pickSponsor({
           roll: Math.random(),
           last: read("localStorage", LAST_KEY),
+          list: rotation(),
         }),
       // A held school is not a turn: the shuffle carries on from before it.
       { remember: !held },
@@ -178,7 +190,7 @@ export function startRound(queue: readonly unknown[], pos: number): void {
     return;
   }
   if (held) return;
-  show(pickSponsor({ roll: Math.random(), last: had?.id }), {
+  show(pickSponsor({ roll: Math.random(), last: had?.id, list: rotation() }), {
     remember: true,
   });
 }
@@ -186,7 +198,7 @@ export function startRound(queue: readonly unknown[], pos: number): void {
 /** The school the next task will show, when it is another one. */
 export function nextSchool(): Sponsor | null {
   if (typeof window === "undefined" || held || !current) return null;
-  const next = pickSponsor({ roll: 0, last: current.id });
+  const next = pickSponsor({ roll: 0, last: current.id, list: rotation() });
   return next && next.id !== current.id ? next : null;
 }
 
@@ -214,6 +226,7 @@ export function applyLiveryRule(
       pickSponsor({
         roll: Math.random(),
         last: read("localStorage", LAST_KEY),
+        list: rotation(),
       }),
       { remember: true },
     );

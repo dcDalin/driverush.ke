@@ -178,12 +178,23 @@ export type LiveryRule =
   | { kind: "school"; sponsorId: string }
   | { kind: "plain" };
 
+/**
+ * Whose livery a learner sees (owner, 2026-12-03): on a running school
+ * pass, that school's own, and no other school's; on their own paid pass,
+ * DriveRush's plain cars (no promotions: part of what they paid for); with
+ * no pass running, the exclusive liveries take turns (`promoSponsors`).
+ */
 export function liveryRule(entitlement: Entitlement | null): LiveryRule {
   if (entitlement?.tier === "school") {
     return entitlement.school_slug
       ? { kind: "school", sponsorId: entitlement.school_slug }
       : { kind: "plain" };
   }
-  // A pass without a school: the sponsor schools take turns (owner, 2026-11-25).
+  if (entitlement?.tier === "paid") return { kind: "plain" };
   return { kind: "rotate" };
+}
+
+/** Whether this learner is shown promotions at all (the free tier only). */
+export function seesPromotions(entitlement: Entitlement | null): boolean {
+  return liveryRule(entitlement).kind === "rotate";
 }

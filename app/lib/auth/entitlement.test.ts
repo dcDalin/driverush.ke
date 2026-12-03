@@ -37,10 +37,16 @@ describe("liveryRule", () => {
       kind: "plain",
     });
   });
-  it("lets a paying learner with no school see the schools take turns", () => {
+  // Owner, 2026-12-03: promotions are for learners with no pass running.
+  it("shows a paying learner with no school DriveRush's plain cars", () => {
     expect(liveryRule({ ...base, tier: "paid", full_access: true })).toEqual({
-      kind: "rotate",
+      kind: "plain",
     });
+  });
+
+  it("lets the exclusive liveries take turns for a free learner", () => {
+    expect(liveryRule({ ...base, tier: "free" })).toEqual({ kind: "rotate" });
+    expect(liveryRule(null)).toEqual({ kind: "rotate" });
   });
 });
 
