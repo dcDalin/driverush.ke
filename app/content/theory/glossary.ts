@@ -4,6 +4,12 @@
  * comes from. Short says it in a line; more adds what a learner gets wrong.
  * `lessons:check` fails on a lesson naming a term not here.
  */
+import { TERMS as BOARD_AND_JUNCTIONS } from "./glossary/board-and-junctions";
+import { TERMS as CAR_AND_TEST } from "./glossary/car-and-test";
+import { TERMS as ROAD_USERS } from "./glossary/road-users";
+import { TERMS as SIGNS_AND_ROADS } from "./glossary/signs-and-roads";
+import { TERMS as SPEED_AND_CONDITIONS } from "./glossary/speed-and-conditions";
+
 export type GlossaryArt =
   | { sign: string }
   | { light: string }
@@ -25,7 +31,7 @@ export type GlossaryTerm = {
   source?: string;
 };
 
-export const GLOSSARY = {
+const CORE = {
   "keep-left": {
     term: "Keep left",
     short: "In Kenya you drive on the left side of the road.",
@@ -194,6 +200,16 @@ export const GLOSSARY = {
     more: "Check your blind spot for one before you turn or pull out.",
   },
 } as const satisfies Record<string, GlossaryTerm>;
+
+/** Every word, the core above and each part of the course's own. */
+export const GLOSSARY = {
+  ...CORE,
+  ...SIGNS_AND_ROADS,
+  ...BOARD_AND_JUNCTIONS,
+  ...ROAD_USERS,
+  ...SPEED_AND_CONDITIONS,
+  ...CAR_AND_TEST,
+} as const;
 
 export type GlossaryId = keyof typeof GLOSSARY;
 
