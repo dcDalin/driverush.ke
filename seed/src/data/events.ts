@@ -411,59 +411,78 @@ export function practicePlan(
     if (lesson && hashFraction01(ordinal * 1000 + d, "theory") < 0.4) {
       nextLesson += 1;
       const lessonStart = t;
-      add(
-        {
-          kind: "level_started",
-          at: t,
-          level: lesson.id,
-          rev: LEVEL_REVISIONS[lesson.id],
-          payload: { kind: "lesson" },
-        },
-        session,
-      );
-      for (const [i, block] of lesson.blocks.entries()) {
-        t += 25_000;
-        const right =
-          hashFraction01(ordinal * 1000 + d * 50 + i, "right") < 0.75;
-        const score = !block.scored || right ? 100 : 50;
-        const tries = score === 100 ? 1 : 2;
-        const skills = block.skills.map((id) => {
-          const box = right
-            ? Math.min(5, (skillBoxes.get(id) ?? 0) + 1)
-            : Math.max(0, (skillBoxes.get(id) ?? 0) - 1);
-          skillBoxes.set(id, box);
-          return { id, box };
-        });
+      // One go, or two: some learners redo a lesson at once for a better
+      // score (owner, 2026-12-03), and do better the second time. Every go
+      // has its attempt id, so schools see goes, first go and best.
+      const goes = hashFraction01(ordinal * 1000 + d, "redo") < 0.35 ? 2 : 1;
+      for (let go = 0; go < goes; go += 1) {
+        const attempt = seededId(ordinal, 70_000 + d * 4 + go);
+        if (go > 0) t += 2 * MINUTE;
         add(
           {
-            kind: "block_answered",
+            kind: "level_started",
             at: t,
             level: lesson.id,
             rev: LEVEL_REVISIONS[lesson.id],
-            payload: {
-              block: block.id,
-              hash: block.hash,
-              score,
-              tries,
-              revealed: false,
-              seconds: 25,
-              skills: block.scored ? skills : [],
-            },
+            payload: { kind: "lesson", attempt },
           },
           session,
         );
+        const scores: number[] = [];
+        for (const [i, block] of lesson.blocks.entries()) {
+          t += 25_000;
+          const right =
+            hashFraction01(ordinal * 1000 + d * 50 + i + go * 7, "right") <
+            (go === 0 ? 0.75 : 0.93);
+          const score = !block.scored || right ? 100 : 50;
+          if (block.scored) scores.push(score);
+          const tries = score === 100 ? 1 : 2;
+          const skills = block.skills.map((id) => {
+            const box = right
+              ? Math.min(5, (skillBoxes.get(id) ?? 0) + 1)
+              : Math.max(0, (skillBoxes.get(id) ?? 0) - 1);
+            skillBoxes.set(id, box);
+            return { id, box };
+          });
+          add(
+            {
+              kind: "block_answered",
+              at: t,
+              level: lesson.id,
+              rev: LEVEL_REVISIONS[lesson.id],
+              payload: {
+                attempt,
+                block: block.id,
+                hash: block.hash,
+                score,
+                tries,
+                revealed: false,
+                seconds: 25,
+                skills: block.scored ? skills : [],
+              },
+            },
+            session,
+          );
+        }
+        // The lesson's score and stars, as the phone works them out.
+        const lessonScore = scores.length
+          ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+          : 100;
+        const stars = lessonScore >= 90 ? 3 : lessonScore >= 70 ? 2 : 1;
+        t += 10_000;
+        add(
+          {
+            kind: "level_completed",
+            at: t,
+            level: lesson.id,
+            rev: LEVEL_REVISIONS[lesson.id],
+            payload: { kind: "lesson", attempt, score: lessonScore, stars },
+          },
+          session,
+        );
+        // Full marks the first time: nothing to redo.
+        if (lessonScore >= 100) break;
       }
-      t += 10_000;
-      add(
-        {
-          kind: "level_completed",
-          at: t,
-          level: lesson.id,
-          rev: LEVEL_REVISIONS[lesson.id],
-          payload: { kind: "lesson" },
-        },
-        session,
-      );
       // The chapter's road test, passed by most who finish its lessons.
       if (
         lesson.roadTest &&
