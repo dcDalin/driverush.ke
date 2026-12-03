@@ -34,6 +34,8 @@ function AppBar({ className, brand, nav, trailing, ...props }: AppBarProps) {
         // A floating pill over the page (owner, 2026-12-03: clean, like
         // Brilliant), clear of a notch when the page runs under it.
         "sticky top-0 z-40 w-full px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-6",
+        // Its own layer in a page change, above the fading page (`motion.css`).
+        "dr-vt-top-bar",
         // The page's own ground behind it, so what scrolls under it fades.
         "bg-gradient-to-b from-paper from-60% to-transparent pb-2",
         className,

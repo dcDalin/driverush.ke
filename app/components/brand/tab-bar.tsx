@@ -45,7 +45,7 @@ export function TabBar() {
           the bar looked off). */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_16px_-12px_rgb(0_0_0/0.25)] md:hidden"
+        className="dr-vt-tab-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_16px_-12px_rgb(0_0_0/0.25)] md:hidden"
       >
         <ul className="m-0 grid list-none grid-cols-4 p-0">
           {siteTabs().map((tab) => {
