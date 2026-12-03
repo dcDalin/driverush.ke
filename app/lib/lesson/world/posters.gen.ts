@@ -1,365 +1,433 @@
 // Written by `npm run scenes:posters`. Do not edit.
 
-export const POSTERS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+export const POSTERS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
   "bad-dusk-boda": {
-    "start": "/assets/lesson/posters/bad-dusk-boda.start.f7b1cc39fa.webp",
-    "end": "/assets/lesson/posters/bad-dusk-boda.end.b5ba141fcd.webp",
-    "tap": "/assets/lesson/posters/bad-dusk-boda.tap.cfc0fb7944.mp4"
+    start: "/assets/lesson/posters/bad-dusk-boda.start.67223957b5.webp",
+    end: "/assets/lesson/posters/bad-dusk-boda.end.8a507c9ae8.webp",
+    tap: "/assets/lesson/posters/bad-dusk-boda.tap.9e63cb8625.mp4",
   },
   "bad-night-walker": {
-    "start": "/assets/lesson/posters/bad-night-walker.start.6f5a6d3654.webp",
-    "freeze": "/assets/lesson/posters/bad-night-walker.freeze.34d5e0165f.webp",
-    "end": "/assets/lesson/posters/bad-night-walker.end.15f63516d4.webp",
-    "end-slow": "/assets/lesson/posters/bad-night-walker.end-slow.15f63516d4.webp",
-    "end-keep": "/assets/lesson/posters/bad-night-walker.end-keep.29633500cb.webp"
+    start: "/assets/lesson/posters/bad-night-walker.start.405cc463e2.webp",
+    freeze: "/assets/lesson/posters/bad-night-walker.freeze.fdc6b3813c.webp",
+    end: "/assets/lesson/posters/bad-night-walker.end.91b5911d1e.webp",
+    "end-slow":
+      "/assets/lesson/posters/bad-night-walker.end-slow.91b5911d1e.webp",
+    "end-keep":
+      "/assets/lesson/posters/bad-night-walker.end-keep.ada6facf95.webp",
   },
   "bad-wet-matatu": {
-    "start": "/assets/lesson/posters/bad-wet-matatu.start.bbf9b48a1c.webp",
-    "freeze": "/assets/lesson/posters/bad-wet-matatu.freeze.072eb11c15.webp",
-    "end": "/assets/lesson/posters/bad-wet-matatu.end.a0a4ec764b.webp"
+    start: "/assets/lesson/posters/bad-wet-matatu.start.dbe7d6d8bc.webp",
+    freeze: "/assets/lesson/posters/bad-wet-matatu.freeze.d88b22050a.webp",
+    end: "/assets/lesson/posters/bad-wet-matatu.end.1af57f518e.webp",
   },
   "bad-wet-turn": {
-    "start": "/assets/lesson/posters/bad-wet-turn.start.2b71c9722d.webp",
-    "freeze": "/assets/lesson/posters/bad-wet-turn.freeze.8bcf71cdce.webp",
-    "end": "/assets/lesson/posters/bad-wet-turn.end.29d75dec99.webp",
-    "end-slow": "/assets/lesson/posters/bad-wet-turn.end-slow.29d75dec99.webp",
-    "end-fast": "/assets/lesson/posters/bad-wet-turn.end-fast.00f8582b88.webp"
+    start: "/assets/lesson/posters/bad-wet-turn.start.d57880efdd.webp",
+    freeze: "/assets/lesson/posters/bad-wet-turn.freeze.07c5a79d0d.webp",
+    end: "/assets/lesson/posters/bad-wet-turn.end.cb5bc4b910.webp",
+    "end-slow": "/assets/lesson/posters/bad-wet-turn.end-slow.cb5bc4b910.webp",
+    "end-fast": "/assets/lesson/posters/bad-wet-turn.end-fast.342d3c5860.webp",
   },
   "bad-wet-turn-car": {
-    "start": "/assets/lesson/posters/bad-wet-turn-car.start.d0824cb956.webp",
-    "freeze": "/assets/lesson/posters/bad-wet-turn-car.freeze.b9a7971a0f.webp",
-    "end": "/assets/lesson/posters/bad-wet-turn-car.end.814746d862.webp",
-    "end-slow": "/assets/lesson/posters/bad-wet-turn-car.end-slow.814746d862.webp",
-    "end-fast": "/assets/lesson/posters/bad-wet-turn-car.end-fast.52fb962479.webp"
+    start: "/assets/lesson/posters/bad-wet-turn-car.start.577b7d186e.webp",
+    freeze: "/assets/lesson/posters/bad-wet-turn-car.freeze.880e842cad.webp",
+    end: "/assets/lesson/posters/bad-wet-turn-car.end.ba2c2db006.webp",
+    "end-slow":
+      "/assets/lesson/posters/bad-wet-turn-car.end-slow.ba2c2db006.webp",
+    "end-fast":
+      "/assets/lesson/posters/bad-wet-turn-car.end-fast.02f366b6c2.webp",
   },
   "ball-between-cars": {
-    "start": "/assets/lesson/posters/ball-between-cars.start.6d17301921.webp",
-    "freeze": "/assets/lesson/posters/ball-between-cars.freeze.418ab88c6f.webp",
-    "end": "/assets/lesson/posters/ball-between-cars.end.cd77c8d672.webp",
-    "tap": "/assets/lesson/posters/ball-between-cars.tap.66578682c1.mp4"
+    start: "/assets/lesson/posters/ball-between-cars.start.1c4b355c61.webp",
+    freeze: "/assets/lesson/posters/ball-between-cars.freeze.c06fd80ac0.webp",
+    end: "/assets/lesson/posters/ball-between-cars.end.2e3236b863.webp",
+    tap: "/assets/lesson/posters/ball-between-cars.tap.23adc592c5.mp4",
   },
   "boda-on-your-left": {
-    "start": "/assets/lesson/posters/boda-on-your-left.start.ba5dcd23f5.webp",
-    "freeze": "/assets/lesson/posters/boda-on-your-left.freeze.9934cff773.webp",
-    "end": "/assets/lesson/posters/boda-on-your-left.end.815180cd9f.webp",
-    "end-turn": "/assets/lesson/posters/boda-on-your-left.end-turn.87f83e7dd1.webp",
-    "end-wait": "/assets/lesson/posters/boda-on-your-left.end-wait.d0999be65d.webp",
-    "tap": "/assets/lesson/posters/boda-on-your-left.tap.fce6b5d66b.mp4"
+    start: "/assets/lesson/posters/boda-on-your-left.start.c1e29f85c0.webp",
+    freeze: "/assets/lesson/posters/boda-on-your-left.freeze.bf6291b5bf.webp",
+    end: "/assets/lesson/posters/boda-on-your-left.end.f22d5ee979.webp",
+    "end-turn":
+      "/assets/lesson/posters/boda-on-your-left.end-turn.8f04501195.webp",
+    "end-wait":
+      "/assets/lesson/posters/boda-on-your-left.end-wait.c76c8fc116.webp",
+    tap: "/assets/lesson/posters/boda-on-your-left.tap.b57a383eed.mp4",
   },
   "boda-pulls-out": {
-    "start": "/assets/lesson/posters/boda-pulls-out.start.2faf3373aa.webp",
-    "freeze": "/assets/lesson/posters/boda-pulls-out.freeze.2999d51740.webp",
-    "end": "/assets/lesson/posters/boda-pulls-out.end.4b5537127b.webp",
-    "tap": "/assets/lesson/posters/boda-pulls-out.tap.60dae56cc7.mp4"
+    start: "/assets/lesson/posters/boda-pulls-out.start.08ef04c5c3.webp",
+    freeze: "/assets/lesson/posters/boda-pulls-out.freeze.496def30ad.webp",
+    end: "/assets/lesson/posters/boda-pulls-out.end.cc0e45aa8f.webp",
+    tap: "/assets/lesson/posters/boda-pulls-out.tap.edf751e8f6.mp4",
   },
   "car-dead-indicator": {
-    "start": "/assets/lesson/posters/car-dead-indicator.start.36779ccb68.webp",
-    "freeze": "/assets/lesson/posters/car-dead-indicator.freeze.aa5a9f16d3.webp",
-    "end": "/assets/lesson/posters/car-dead-indicator.end.5a51799b3c.webp"
+    start: "/assets/lesson/posters/car-dead-indicator.start.1383cff64f.webp",
+    freeze: "/assets/lesson/posters/car-dead-indicator.freeze.978d70b839.webp",
+    end: "/assets/lesson/posters/car-dead-indicator.end.6dc4becd41.webp",
   },
   "car-no-brake-lights": {
-    "start": "/assets/lesson/posters/car-no-brake-lights.start.a793b03dc7.webp",
-    "freeze": "/assets/lesson/posters/car-no-brake-lights.freeze.ac7a0705b6.webp",
-    "end": "/assets/lesson/posters/car-no-brake-lights.end.7e16286cd0.webp"
+    start: "/assets/lesson/posters/car-no-brake-lights.start.c0b1472986.webp",
+    freeze: "/assets/lesson/posters/car-no-brake-lights.freeze.2d9f590df0.webp",
+    end: "/assets/lesson/posters/car-no-brake-lights.end.feba0b5a4b.webp",
   },
   "car-worn-tyres": {
-    "start": "/assets/lesson/posters/car-worn-tyres.start.6f96c017b9.webp",
-    "freeze": "/assets/lesson/posters/car-worn-tyres.freeze.4277d59e34.webp",
-    "end": "/assets/lesson/posters/car-worn-tyres.end.8fb6551506.webp",
-    "end-back": "/assets/lesson/posters/car-worn-tyres.end-back.4c6e75fd27.webp",
-    "end-same": "/assets/lesson/posters/car-worn-tyres.end-same.82d4fd51aa.webp"
+    start: "/assets/lesson/posters/car-worn-tyres.start.32393a3b23.webp",
+    freeze: "/assets/lesson/posters/car-worn-tyres.freeze.095c001743.webp",
+    end: "/assets/lesson/posters/car-worn-tyres.end.b9dfda2bce.webp",
+    "end-back":
+      "/assets/lesson/posters/car-worn-tyres.end-back.b9dfda2bce.webp",
+    "end-same":
+      "/assets/lesson/posters/car-worn-tyres.end-same.10e03609c9.webp",
   },
   "cows-crossing": {
-    "start": "/assets/lesson/posters/cows-crossing.start.be80c56418.webp",
-    "end": "/assets/lesson/posters/cows-crossing.end.4ce39ec066.webp",
-    "tap": "/assets/lesson/posters/cows-crossing.tap.e0fdba6ab1.mp4"
+    start: "/assets/lesson/posters/cows-crossing.start.db0d70d297.webp",
+    end: "/assets/lesson/posters/cows-crossing.end.68fcc8e760.webp",
+    tap: "/assets/lesson/posters/cows-crossing.tap.1f58645422.mp4",
   },
   "crash-onlookers": {
-    "start": "/assets/lesson/posters/crash-onlookers.start.09474393c2.webp",
-    "end": "/assets/lesson/posters/crash-onlookers.end.8f3a9d702e.webp",
-    "tap": "/assets/lesson/posters/crash-onlookers.tap.97d398fed3.mp4"
+    start: "/assets/lesson/posters/crash-onlookers.start.4184ef8ed1.webp",
+    end: "/assets/lesson/posters/crash-onlookers.end.06fb786d27.webp",
+    tap: "/assets/lesson/posters/crash-onlookers.tap.aef18c872c.mp4",
   },
   "crash-run-across": {
-    "start": "/assets/lesson/posters/crash-run-across.start.3dd5bce1a6.webp",
-    "freeze": "/assets/lesson/posters/crash-run-across.freeze.1dab790ded.webp",
-    "end": "/assets/lesson/posters/crash-run-across.end.5234bb13de.webp"
+    start: "/assets/lesson/posters/crash-run-across.start.5669f9bf85.webp",
+    freeze: "/assets/lesson/posters/crash-run-across.freeze.de6860eafa.webp",
+    end: "/assets/lesson/posters/crash-run-across.end.4d67e43008.webp",
   },
   "crossing-stop-before": {
-    "start": "/assets/lesson/posters/crossing-stop-before.start.19b96401bd.webp",
-    "end": "/assets/lesson/posters/crossing-stop-before.end.73458000e7.webp"
+    start: "/assets/lesson/posters/crossing-stop-before.start.9a3ee2a4e4.webp",
+    end: "/assets/lesson/posters/crossing-stop-before.end.44b6da19e9.webp",
   },
   "door-side": {
-    "start": "/assets/lesson/posters/door-side.start.2a6ec03134.webp",
-    "end": "/assets/lesson/posters/door-side.end.1411c8fb8b.webp",
-    "tap": "/assets/lesson/posters/door-side.tap.2270fb224a.mp4"
+    start: "/assets/lesson/posters/door-side.start.32cad32a4e.webp",
+    end: "/assets/lesson/posters/door-side.end.078a5b9b0e.webp",
+    tap: "/assets/lesson/posters/door-side.tap.5894aa258a.mp4",
   },
   "jo-being-overtaken": {
-    "start": "/assets/lesson/posters/jo-being-overtaken.start.ea10ba7f6f.webp",
-    "freeze": "/assets/lesson/posters/jo-being-overtaken.freeze.38ce8a619a.webp",
-    "end": "/assets/lesson/posters/jo-being-overtaken.end.2d91f6ad5d.webp",
-    "end-ease": "/assets/lesson/posters/jo-being-overtaken.end-ease.2d91f6ad5d.webp",
-    "end-speed": "/assets/lesson/posters/jo-being-overtaken.end-speed.a909313af2.webp"
+    start: "/assets/lesson/posters/jo-being-overtaken.start.eb74cdc091.webp",
+    freeze: "/assets/lesson/posters/jo-being-overtaken.freeze.0b2ebacfe5.webp",
+    end: "/assets/lesson/posters/jo-being-overtaken.end.e7554cd367.webp",
+    "end-ease":
+      "/assets/lesson/posters/jo-being-overtaken.end-ease.e7554cd367.webp",
+    "end-speed":
+      "/assets/lesson/posters/jo-being-overtaken.end-speed.1d7fd86546.webp",
   },
   "jo-car-at-the-side-road": {
-    "start": "/assets/lesson/posters/jo-car-at-the-side-road.start.793548b5e7.webp",
-    "freeze": "/assets/lesson/posters/jo-car-at-the-side-road.freeze.2feb5c4e4e.webp",
-    "end": "/assets/lesson/posters/jo-car-at-the-side-road.end.84a4597717.webp",
-    "end-square": "/assets/lesson/posters/jo-car-at-the-side-road.end-square.84a4597717.webp",
-    "end-cut": "/assets/lesson/posters/jo-car-at-the-side-road.end-cut.190a80134e.webp"
+    start:
+      "/assets/lesson/posters/jo-car-at-the-side-road.start.d49a2eb969.webp",
+    freeze:
+      "/assets/lesson/posters/jo-car-at-the-side-road.freeze.88b768ffc5.webp",
+    end: "/assets/lesson/posters/jo-car-at-the-side-road.end.f47e1f3331.webp",
+    "end-square":
+      "/assets/lesson/posters/jo-car-at-the-side-road.end-square.f47e1f3331.webp",
+    "end-cut":
+      "/assets/lesson/posters/jo-car-at-the-side-road.end-cut.92f6b1f311.webp",
   },
   "jo-cut-the-corner": {
-    "start": "/assets/lesson/posters/jo-cut-the-corner.start.fb6388334e.webp",
-    "freeze": "/assets/lesson/posters/jo-cut-the-corner.freeze.f89930a022.webp",
-    "end": "/assets/lesson/posters/jo-cut-the-corner.end.4da0d59ad2.webp",
-    "end-square": "/assets/lesson/posters/jo-cut-the-corner.end-square.4da0d59ad2.webp",
-    "end-cut": "/assets/lesson/posters/jo-cut-the-corner.end-cut.b49dd8795a.webp"
+    start: "/assets/lesson/posters/jo-cut-the-corner.start.edca5396f1.webp",
+    freeze: "/assets/lesson/posters/jo-cut-the-corner.freeze.6aed558687.webp",
+    end: "/assets/lesson/posters/jo-cut-the-corner.end.d90cc253b0.webp",
+    "end-square":
+      "/assets/lesson/posters/jo-cut-the-corner.end-square.d90cc253b0.webp",
+    "end-cut":
+      "/assets/lesson/posters/jo-cut-the-corner.end-cut.263ee93df9.webp",
   },
   "jo-walker-in-the-side-road": {
-    "start": "/assets/lesson/posters/jo-walker-in-the-side-road.start.60936c0310.webp",
-    "freeze": "/assets/lesson/posters/jo-walker-in-the-side-road.freeze.d75dbd5684.webp",
-    "end": "/assets/lesson/posters/jo-walker-in-the-side-road.end.da11c07a3e.webp",
-    "end-wait": "/assets/lesson/posters/jo-walker-in-the-side-road.end-wait.c2d48261ca.webp",
-    "end-turn": "/assets/lesson/posters/jo-walker-in-the-side-road.end-turn.fae88668a1.webp",
-    "tap": "/assets/lesson/posters/jo-walker-in-the-side-road.tap.f143519275.mp4"
+    start:
+      "/assets/lesson/posters/jo-walker-in-the-side-road.start.345c508092.webp",
+    freeze:
+      "/assets/lesson/posters/jo-walker-in-the-side-road.freeze.0b34e12383.webp",
+    end: "/assets/lesson/posters/jo-walker-in-the-side-road.end.c7737380ae.webp",
+    "end-wait":
+      "/assets/lesson/posters/jo-walker-in-the-side-road.end-wait.c7737380ae.webp",
+    "end-turn":
+      "/assets/lesson/posters/jo-walker-in-the-side-road.end-turn.05850018e0.webp",
+    tap: "/assets/lesson/posters/jo-walker-in-the-side-road.tap.c9ed994a3c.mp4",
   },
   "matatu-stage": {
-    "start": "/assets/lesson/posters/matatu-stage.start.fa86920550.webp",
-    "freeze": "/assets/lesson/posters/matatu-stage.freeze.1ca5702b77.webp",
-    "end": "/assets/lesson/posters/matatu-stage.end.13636f60fc.webp",
-    "end-slow": "/assets/lesson/posters/matatu-stage.end-slow.719d1dafe5.webp",
-    "end-pass": "/assets/lesson/posters/matatu-stage.end-pass.2f7f07a1d0.webp",
-    "tap": "/assets/lesson/posters/matatu-stage.tap.74d0c8efc9.mp4"
+    start: "/assets/lesson/posters/matatu-stage.start.42fb19f8ea.webp",
+    freeze: "/assets/lesson/posters/matatu-stage.freeze.99b1e12fbd.webp",
+    end: "/assets/lesson/posters/matatu-stage.end.552098494d.webp",
+    "end-slow": "/assets/lesson/posters/matatu-stage.end-slow.552098494d.webp",
+    "end-pass": "/assets/lesson/posters/matatu-stage.end-pass.a5850dd34d.webp",
+    tap: "/assets/lesson/posters/matatu-stage.tap.c0a26b5b48.mp4",
   },
   "matatu-stops-anywhere": {
-    "start": "/assets/lesson/posters/matatu-stops-anywhere.start.13893a40b0.webp",
-    "freeze": "/assets/lesson/posters/matatu-stops-anywhere.freeze.22df4f80f5.webp",
-    "end": "/assets/lesson/posters/matatu-stops-anywhere.end.81793d4afa.webp",
-    "end-brake": "/assets/lesson/posters/matatu-stops-anywhere.end-brake.81793d4afa.webp",
-    "end-late": "/assets/lesson/posters/matatu-stops-anywhere.end-late.e58acc9baa.webp",
-    "tap": "/assets/lesson/posters/matatu-stops-anywhere.tap.b1f5244cad.mp4"
+    start: "/assets/lesson/posters/matatu-stops-anywhere.start.6346865294.webp",
+    freeze:
+      "/assets/lesson/posters/matatu-stops-anywhere.freeze.c8a715d289.webp",
+    end: "/assets/lesson/posters/matatu-stops-anywhere.end.e233ca206f.webp",
+    "end-brake":
+      "/assets/lesson/posters/matatu-stops-anywhere.end-brake.e233ca206f.webp",
+    "end-late":
+      "/assets/lesson/posters/matatu-stops-anywhere.end-late.5b3eb41122.webp",
+    tap: "/assets/lesson/posters/matatu-stops-anywhere.tap.a8dec40fdc.mp4",
   },
   "seat-move-off": {
-    "start": "/assets/lesson/posters/seat-move-off.start.b0ec5f9bbd.webp",
-    "freeze": "/assets/lesson/posters/seat-move-off.freeze.178a5fb8d1.webp",
-    "end": "/assets/lesson/posters/seat-move-off.end.d045920ba6.webp",
-    "end-go": "/assets/lesson/posters/seat-move-off.end-go.fb7bf9d174.webp",
-    "end-wait": "/assets/lesson/posters/seat-move-off.end-wait.edde020381.webp"
+    start: "/assets/lesson/posters/seat-move-off.start.d67c163dfd.webp",
+    freeze: "/assets/lesson/posters/seat-move-off.freeze.827bd1c0f9.webp",
+    end: "/assets/lesson/posters/seat-move-off.end.f231767831.webp",
+    "end-go": "/assets/lesson/posters/seat-move-off.end-go.111c253fce.webp",
+    "end-wait": "/assets/lesson/posters/seat-move-off.end-wait.357845a58c.webp",
   },
   "seat-rt-pull-round": {
-    "start": "/assets/lesson/posters/seat-rt-pull-round.start.139e9fc1ed.webp",
-    "freeze": "/assets/lesson/posters/seat-rt-pull-round.freeze.1e3acf4723.webp",
-    "end": "/assets/lesson/posters/seat-rt-pull-round.end.8d68900d38.webp",
-    "end-go": "/assets/lesson/posters/seat-rt-pull-round.end-go.7a6aef74fb.webp",
-    "end-wait": "/assets/lesson/posters/seat-rt-pull-round.end-wait.6ad2dede74.webp"
+    start: "/assets/lesson/posters/seat-rt-pull-round.start.6b62e33b50.webp",
+    freeze: "/assets/lesson/posters/seat-rt-pull-round.freeze.57256e52af.webp",
+    end: "/assets/lesson/posters/seat-rt-pull-round.end.b2e78f4ff0.webp",
+    "end-go":
+      "/assets/lesson/posters/seat-rt-pull-round.end-go.fbca2a5989.webp",
+    "end-wait":
+      "/assets/lesson/posters/seat-rt-pull-round.end-wait.0693f48903.webp",
   },
   "seat-rt-stop": {
-    "start": "/assets/lesson/posters/seat-rt-stop.start.35d290583a.webp",
-    "freeze": "/assets/lesson/posters/seat-rt-stop.freeze.0223e2c1cf.webp",
-    "end": "/assets/lesson/posters/seat-rt-stop.end.7cfecc777d.webp",
-    "end-msm": "/assets/lesson/posters/seat-rt-stop.end-msm.7cfecc777d.webp",
-    "end-sudden": "/assets/lesson/posters/seat-rt-stop.end-sudden.a6c004bfe6.webp"
+    start: "/assets/lesson/posters/seat-rt-stop.start.fa6589ae36.webp",
+    freeze: "/assets/lesson/posters/seat-rt-stop.freeze.632f7e8ee1.webp",
+    end: "/assets/lesson/posters/seat-rt-stop.end.c385527259.webp",
+    "end-msm": "/assets/lesson/posters/seat-rt-stop.end-msm.c385527259.webp",
+    "end-sudden":
+      "/assets/lesson/posters/seat-rt-stop.end-sudden.ea0fd8d042.webp",
   },
   "seat-stop-at-duka": {
-    "start": "/assets/lesson/posters/seat-stop-at-duka.start.a54e2528df.webp",
-    "freeze": "/assets/lesson/posters/seat-stop-at-duka.freeze.9489c36eff.webp",
-    "end": "/assets/lesson/posters/seat-stop-at-duka.end.9ed3dba47e.webp",
-    "end-msm": "/assets/lesson/posters/seat-stop-at-duka.end-msm.9ed3dba47e.webp",
-    "end-sudden": "/assets/lesson/posters/seat-stop-at-duka.end-sudden.48cd6c6ff4.webp"
+    start: "/assets/lesson/posters/seat-stop-at-duka.start.11c834aebf.webp",
+    freeze: "/assets/lesson/posters/seat-stop-at-duka.freeze.ed773fce7c.webp",
+    end: "/assets/lesson/posters/seat-stop-at-duka.end.c2d5b0b89c.webp",
+    "end-msm":
+      "/assets/lesson/posters/seat-stop-at-duka.end-msm.c2d5b0b89c.webp",
+    "end-sudden":
+      "/assets/lesson/posters/seat-stop-at-duka.end-sudden.da0d33de47.webp",
   },
   "signs-cattle-ahead": {
-    "start": "/assets/lesson/posters/signs-cattle-ahead.start.9d2f8c7978.webp",
-    "end": "/assets/lesson/posters/signs-cattle-ahead.end.b6458c4cc9.webp",
-    "tap": "/assets/lesson/posters/signs-cattle-ahead.tap.9cc9e9ddc6.mp4"
+    start: "/assets/lesson/posters/signs-cattle-ahead.start.e66409cad5.webp",
+    end: "/assets/lesson/posters/signs-cattle-ahead.end.8f22918641.webp",
+    tap: "/assets/lesson/posters/signs-cattle-ahead.tap.13d71d55d0.mp4",
   },
   "signs-children-ahead": {
-    "start": "/assets/lesson/posters/signs-children-ahead.start.e3004888d9.webp",
-    "freeze": "/assets/lesson/posters/signs-children-ahead.freeze.09fb265687.webp",
-    "end": "/assets/lesson/posters/signs-children-ahead.end.b43b0814d5.webp",
-    "end-slow": "/assets/lesson/posters/signs-children-ahead.end-slow.b43b0814d5.webp",
-    "end-keep": "/assets/lesson/posters/signs-children-ahead.end-keep.4ede3f1e68.webp",
-    "tap": "/assets/lesson/posters/signs-children-ahead.tap.44485b2f9d.mp4"
+    start: "/assets/lesson/posters/signs-children-ahead.start.9e034108bc.webp",
+    freeze:
+      "/assets/lesson/posters/signs-children-ahead.freeze.f7ab97e2b0.webp",
+    end: "/assets/lesson/posters/signs-children-ahead.end.f5aec8d1e6.webp",
+    "end-slow":
+      "/assets/lesson/posters/signs-children-ahead.end-slow.f5aec8d1e6.webp",
+    "end-keep":
+      "/assets/lesson/posters/signs-children-ahead.end-keep.4743e20ca2.webp",
+    tap: "/assets/lesson/posters/signs-children-ahead.tap.a8966c7c3f.mp4",
   },
   "signs-school-ahead": {
-    "start": "/assets/lesson/posters/signs-school-ahead.start.b188546126.webp",
-    "end": "/assets/lesson/posters/signs-school-ahead.end.19e459d151.webp",
-    "tap": "/assets/lesson/posters/signs-school-ahead.tap.b1f33cda1b.mp4"
+    start: "/assets/lesson/posters/signs-school-ahead.start.3f0c3da463.webp",
+    end: "/assets/lesson/posters/signs-school-ahead.end.c58be8522a.webp",
+    tap: "/assets/lesson/posters/signs-school-ahead.tap.36b3bc3edc.mp4",
   },
   "signs-zebra-ahead": {
-    "start": "/assets/lesson/posters/signs-zebra-ahead.start.17c28abbd2.webp",
-    "freeze": "/assets/lesson/posters/signs-zebra-ahead.freeze.aaed8abc59.webp",
-    "end": "/assets/lesson/posters/signs-zebra-ahead.end.9c98aacead.webp",
-    "end-slow": "/assets/lesson/posters/signs-zebra-ahead.end-slow.9c98aacead.webp",
-    "end-keep": "/assets/lesson/posters/signs-zebra-ahead.end-keep.5fa42df231.webp"
+    start: "/assets/lesson/posters/signs-zebra-ahead.start.ab18b599ff.webp",
+    freeze: "/assets/lesson/posters/signs-zebra-ahead.freeze.fc4a6506c6.webp",
+    end: "/assets/lesson/posters/signs-zebra-ahead.end.f2eee7b971.webp",
+    "end-slow":
+      "/assets/lesson/posters/signs-zebra-ahead.end-slow.f2eee7b971.webp",
+    "end-keep":
+      "/assets/lesson/posters/signs-zebra-ahead.end-keep.98efb8c0b3.webp",
   },
   "talk-early-signal": {
-    "start": "/assets/lesson/posters/talk-early-signal.start.df41133fa1.webp",
-    "freeze": "/assets/lesson/posters/talk-early-signal.freeze.5e5f8b2047.webp",
-    "end": "/assets/lesson/posters/talk-early-signal.end.f10cffac93.webp",
-    "tap": "/assets/lesson/posters/talk-early-signal.tap.f513fb3540.mp4"
+    start: "/assets/lesson/posters/talk-early-signal.start.7d5988bd6c.webp",
+    freeze: "/assets/lesson/posters/talk-early-signal.freeze.f7818ed74d.webp",
+    end: "/assets/lesson/posters/talk-early-signal.end.373c22b905.webp",
+    tap: "/assets/lesson/posters/talk-early-signal.tap.ab3a63be25.mp4",
   },
   "talk-misleading-signal": {
-    "start": "/assets/lesson/posters/talk-misleading-signal.start.b8e00257ee.webp",
-    "freeze": "/assets/lesson/posters/talk-misleading-signal.freeze.dc06cd1422.webp",
-    "end": "/assets/lesson/posters/talk-misleading-signal.end.29ddf04a78.webp",
-    "end-go": "/assets/lesson/posters/talk-misleading-signal.end-go.a6167f460b.webp",
-    "end-wait": "/assets/lesson/posters/talk-misleading-signal.end-wait.8eadccdcdc.webp"
+    start:
+      "/assets/lesson/posters/talk-misleading-signal.start.443bb0f5f8.webp",
+    freeze:
+      "/assets/lesson/posters/talk-misleading-signal.freeze.ddf104ced9.webp",
+    end: "/assets/lesson/posters/talk-misleading-signal.end.dfac8994b0.webp",
+    "end-go":
+      "/assets/lesson/posters/talk-misleading-signal.end-go.18ad4a3f80.webp",
+    "end-wait":
+      "/assets/lesson/posters/talk-misleading-signal.end-wait.f4598e57f5.webp",
   },
   "talk-pull-out-boda": {
-    "start": "/assets/lesson/posters/talk-pull-out-boda.start.ec981ce0c0.webp",
-    "freeze": "/assets/lesson/posters/talk-pull-out-boda.freeze.a3b801a0d2.webp",
-    "end": "/assets/lesson/posters/talk-pull-out-boda.end.12d6c1eb76.webp",
-    "end-go": "/assets/lesson/posters/talk-pull-out-boda.end-go.e238f093f1.webp",
-    "end-look": "/assets/lesson/posters/talk-pull-out-boda.end-look.2ff7d084e8.webp",
-    "tap": "/assets/lesson/posters/talk-pull-out-boda.tap.ea3cd03137.mp4"
+    start: "/assets/lesson/posters/talk-pull-out-boda.start.51a0f0dad0.webp",
+    freeze: "/assets/lesson/posters/talk-pull-out-boda.freeze.116f6c1d60.webp",
+    end: "/assets/lesson/posters/talk-pull-out-boda.end.e66063da91.webp",
+    "end-go":
+      "/assets/lesson/posters/talk-pull-out-boda.end-go.fa27607bb7.webp",
+    "end-look":
+      "/assets/lesson/posters/talk-pull-out-boda.end-look.0467888dab.webp",
+    tap: "/assets/lesson/posters/talk-pull-out-boda.tap.5d73eb52a0.mp4",
   },
   "talk-right-turn-behind": {
-    "start": "/assets/lesson/posters/talk-right-turn-behind.start.1f3621e1e5.webp",
-    "freeze": "/assets/lesson/posters/talk-right-turn-behind.freeze.db1dab602d.webp",
-    "end": "/assets/lesson/posters/talk-right-turn-behind.end.8e180e184e.webp",
-    "end-sudden": "/assets/lesson/posters/talk-right-turn-behind.end-sudden.8e180e184e.webp",
-    "end-msm": "/assets/lesson/posters/talk-right-turn-behind.end-msm.5eb75268cb.webp"
+    start:
+      "/assets/lesson/posters/talk-right-turn-behind.start.bda836c6a8.webp",
+    freeze:
+      "/assets/lesson/posters/talk-right-turn-behind.freeze.45ac8e7b6b.webp",
+    end: "/assets/lesson/posters/talk-right-turn-behind.end.e9a7a8e41a.webp",
+    "end-sudden":
+      "/assets/lesson/posters/talk-right-turn-behind.end-sudden.e9a7a8e41a.webp",
+    "end-msm":
+      "/assets/lesson/posters/talk-right-turn-behind.end-msm.2106119f1b.webp",
   },
   "talk-turn-no-warning": {
-    "start": "/assets/lesson/posters/talk-turn-no-warning.start.a9a8fd5d9f.webp",
-    "freeze": "/assets/lesson/posters/talk-turn-no-warning.freeze.71b724b705.webp",
-    "end": "/assets/lesson/posters/talk-turn-no-warning.end.b79aed360b.webp",
-    "end-sudden": "/assets/lesson/posters/talk-turn-no-warning.end-sudden.b79aed360b.webp",
-    "end-msm": "/assets/lesson/posters/talk-turn-no-warning.end-msm.03c79ed5fe.webp"
+    start: "/assets/lesson/posters/talk-turn-no-warning.start.0b0e62ff1c.webp",
+    freeze:
+      "/assets/lesson/posters/talk-turn-no-warning.freeze.ff7f97757b.webp",
+    end: "/assets/lesson/posters/talk-turn-no-warning.end.062ef59481.webp",
+    "end-sudden":
+      "/assets/lesson/posters/talk-turn-no-warning.end-sudden.062ef59481.webp",
+    "end-msm":
+      "/assets/lesson/posters/talk-turn-no-warning.end-msm.73cc87c4fb.webp",
   },
   "wn-ball-across": {
-    "start": "/assets/lesson/posters/wn-ball-across.start.923bb3471c.webp",
-    "end": "/assets/lesson/posters/wn-ball-across.end.90e7b6891a.webp",
-    "tap": "/assets/lesson/posters/wn-ball-across.tap.c4f86bfea5.mp4"
+    start: "/assets/lesson/posters/wn-ball-across.start.913825e79e.webp",
+    end: "/assets/lesson/posters/wn-ball-across.end.908af80fc9.webp",
+    tap: "/assets/lesson/posters/wn-ball-across.tap.cf1afe3096.mp4",
   },
   "wn-boda-at-stage": {
-    "start": "/assets/lesson/posters/wn-boda-at-stage.start.146dbd284f.webp",
-    "freeze": "/assets/lesson/posters/wn-boda-at-stage.freeze.ec928cdf82.webp",
-    "end": "/assets/lesson/posters/wn-boda-at-stage.end.ec8d893014.webp",
-    "tap": "/assets/lesson/posters/wn-boda-at-stage.tap.f2dcd03bf8.mp4"
+    start: "/assets/lesson/posters/wn-boda-at-stage.start.3adbe69be8.webp",
+    freeze: "/assets/lesson/posters/wn-boda-at-stage.freeze.d19b1a1d12.webp",
+    end: "/assets/lesson/posters/wn-boda-at-stage.end.7df7452876.webp",
+    tap: "/assets/lesson/posters/wn-boda-at-stage.tap.773e378976.mp4",
   },
   "wn-boda-filtering": {
-    "start": "/assets/lesson/posters/wn-boda-filtering.start.e8bd414741.webp",
-    "freeze": "/assets/lesson/posters/wn-boda-filtering.freeze.4073c0f20e.webp",
-    "end": "/assets/lesson/posters/wn-boda-filtering.end.1493bca3e7.webp",
-    "end-turn": "/assets/lesson/posters/wn-boda-filtering.end-turn.55a8cac712.webp",
-    "end-wait": "/assets/lesson/posters/wn-boda-filtering.end-wait.19440526b0.webp",
-    "tap": "/assets/lesson/posters/wn-boda-filtering.tap.3d6d37001b.mp4"
+    start: "/assets/lesson/posters/wn-boda-filtering.start.8cf54e83b8.webp",
+    freeze: "/assets/lesson/posters/wn-boda-filtering.freeze.9311034360.webp",
+    end: "/assets/lesson/posters/wn-boda-filtering.end.c8f8350611.webp",
+    "end-turn":
+      "/assets/lesson/posters/wn-boda-filtering.end-turn.65b7a86aae.webp",
+    "end-wait":
+      "/assets/lesson/posters/wn-boda-filtering.end-wait.222a7ffc50.webp",
+    tap: "/assets/lesson/posters/wn-boda-filtering.tap.d82ca93a08.mp4",
   },
   "wn-boda-wrong-way": {
-    "start": "/assets/lesson/posters/wn-boda-wrong-way.start.05ab52efc4.webp",
-    "freeze": "/assets/lesson/posters/wn-boda-wrong-way.freeze.8feb031889.webp",
-    "end": "/assets/lesson/posters/wn-boda-wrong-way.end.00f51e117d.webp",
-    "tap": "/assets/lesson/posters/wn-boda-wrong-way.tap.926a463557.mp4"
+    start: "/assets/lesson/posters/wn-boda-wrong-way.start.6a488cbba0.webp",
+    freeze: "/assets/lesson/posters/wn-boda-wrong-way.freeze.e818351ba3.webp",
+    end: "/assets/lesson/posters/wn-boda-wrong-way.end.5316acb7ee.webp",
+    tap: "/assets/lesson/posters/wn-boda-wrong-way.tap.e23117694d.mp4",
   },
   "wn-child-behind-lorry": {
-    "start": "/assets/lesson/posters/wn-child-behind-lorry.start.d8128625a7.webp",
-    "end": "/assets/lesson/posters/wn-child-behind-lorry.end.34de960c9f.webp",
-    "tap": "/assets/lesson/posters/wn-child-behind-lorry.tap.00a9d8c7ac.mp4"
+    start: "/assets/lesson/posters/wn-child-behind-lorry.start.090df86c0b.webp",
+    end: "/assets/lesson/posters/wn-child-behind-lorry.end.b5c82a0287.webp",
+    tap: "/assets/lesson/posters/wn-child-behind-lorry.tap.1bb125794b.mp4",
   },
   "wn-child-behind-matatu": {
-    "start": "/assets/lesson/posters/wn-child-behind-matatu.start.e16102d568.webp",
-    "freeze": "/assets/lesson/posters/wn-child-behind-matatu.freeze.255a465864.webp",
-    "end": "/assets/lesson/posters/wn-child-behind-matatu.end.c80ffae948.webp",
-    "end-slow": "/assets/lesson/posters/wn-child-behind-matatu.end-slow.c80ffae948.webp",
-    "end-keep": "/assets/lesson/posters/wn-child-behind-matatu.end-keep.b4f683ac42.webp",
-    "tap": "/assets/lesson/posters/wn-child-behind-matatu.tap.4e355b5d2f.mp4"
+    start:
+      "/assets/lesson/posters/wn-child-behind-matatu.start.663f945e21.webp",
+    freeze:
+      "/assets/lesson/posters/wn-child-behind-matatu.freeze.d103860f72.webp",
+    end: "/assets/lesson/posters/wn-child-behind-matatu.end.7601a8a7aa.webp",
+    "end-slow":
+      "/assets/lesson/posters/wn-child-behind-matatu.end-slow.7601a8a7aa.webp",
+    "end-keep":
+      "/assets/lesson/posters/wn-child-behind-matatu.end-keep.83dc8a7a46.webp",
+    tap: "/assets/lesson/posters/wn-child-behind-matatu.tap.58b42b42fd.mp4",
   },
   "wn-crosses-to-matatu": {
-    "start": "/assets/lesson/posters/wn-crosses-to-matatu.start.66698ac3a3.webp",
-    "freeze": "/assets/lesson/posters/wn-crosses-to-matatu.freeze.9ef8cf4c7a.webp",
-    "end": "/assets/lesson/posters/wn-crosses-to-matatu.end.115e8c9c84.webp",
-    "tap": "/assets/lesson/posters/wn-crosses-to-matatu.tap.3f583d961e.mp4"
+    start: "/assets/lesson/posters/wn-crosses-to-matatu.start.a6a4e4c72a.webp",
+    freeze:
+      "/assets/lesson/posters/wn-crosses-to-matatu.freeze.60a91d708e.webp",
+    end: "/assets/lesson/posters/wn-crosses-to-matatu.end.74e49e088f.webp",
+    tap: "/assets/lesson/posters/wn-crosses-to-matatu.tap.41563dc98c.mp4",
   },
   "wn-dusk-child": {
-    "start": "/assets/lesson/posters/wn-dusk-child.start.04b9856461.webp",
-    "freeze": "/assets/lesson/posters/wn-dusk-child.freeze.7d3d6d1fdc.webp",
-    "end": "/assets/lesson/posters/wn-dusk-child.end.41fdf6faec.webp",
-    "tap": "/assets/lesson/posters/wn-dusk-child.tap.6834b7e0cd.mp4"
+    start: "/assets/lesson/posters/wn-dusk-child.start.53d03f04dc.webp",
+    freeze: "/assets/lesson/posters/wn-dusk-child.freeze.618488addf.webp",
+    end: "/assets/lesson/posters/wn-dusk-child.end.973d2d8873.webp",
+    tap: "/assets/lesson/posters/wn-dusk-child.tap.2828fa99d4.mp4",
   },
   "wn-dusk-walker": {
-    "start": "/assets/lesson/posters/wn-dusk-walker.start.93300e8624.webp",
-    "freeze": "/assets/lesson/posters/wn-dusk-walker.freeze.67da3498f0.webp",
-    "end": "/assets/lesson/posters/wn-dusk-walker.end.116c6da3bd.webp",
-    "tap": "/assets/lesson/posters/wn-dusk-walker.tap.8eef45b826.mp4"
+    start: "/assets/lesson/posters/wn-dusk-walker.start.a04de153a5.webp",
+    freeze: "/assets/lesson/posters/wn-dusk-walker.freeze.c8078be790.webp",
+    end: "/assets/lesson/posters/wn-dusk-walker.end.e0ff5333bf.webp",
+    tap: "/assets/lesson/posters/wn-dusk-walker.tap.c2789c37ae.mp4",
   },
   "wn-herd-on-road": {
-    "start": "/assets/lesson/posters/wn-herd-on-road.start.5c5bcd7898.webp",
-    "freeze": "/assets/lesson/posters/wn-herd-on-road.freeze.eb0c43c360.webp",
-    "end": "/assets/lesson/posters/wn-herd-on-road.end.3ea3a08f7b.webp",
-    "tap": "/assets/lesson/posters/wn-herd-on-road.tap.c60f918e46.mp4"
+    start: "/assets/lesson/posters/wn-herd-on-road.start.9128c2734a.webp",
+    freeze: "/assets/lesson/posters/wn-herd-on-road.freeze.acdfe90dff.webp",
+    end: "/assets/lesson/posters/wn-herd-on-road.end.e8288c1f92.webp",
+    tap: "/assets/lesson/posters/wn-herd-on-road.tap.1ff2525fd0.mp4",
   },
   "wn-matatu-cuts-in": {
-    "start": "/assets/lesson/posters/wn-matatu-cuts-in.start.60d7735581.webp",
-    "freeze": "/assets/lesson/posters/wn-matatu-cuts-in.freeze.177d1dc325.webp",
-    "end": "/assets/lesson/posters/wn-matatu-cuts-in.end.7ae030beef.webp",
-    "end-slow": "/assets/lesson/posters/wn-matatu-cuts-in.end-slow.7ae030beef.webp",
-    "end-keep": "/assets/lesson/posters/wn-matatu-cuts-in.end-keep.1690c92f70.webp",
-    "tap": "/assets/lesson/posters/wn-matatu-cuts-in.tap.285727cdea.mp4"
+    start: "/assets/lesson/posters/wn-matatu-cuts-in.start.c805aeba15.webp",
+    freeze: "/assets/lesson/posters/wn-matatu-cuts-in.freeze.9ce701f368.webp",
+    end: "/assets/lesson/posters/wn-matatu-cuts-in.end.f3375ce6ce.webp",
+    "end-slow":
+      "/assets/lesson/posters/wn-matatu-cuts-in.end-slow.f3375ce6ce.webp",
+    "end-keep":
+      "/assets/lesson/posters/wn-matatu-cuts-in.end-keep.1b68f17e55.webp",
+    tap: "/assets/lesson/posters/wn-matatu-cuts-in.tap.d8561d7d14.mp4",
   },
   "wn-matatu-pulls-out": {
-    "start": "/assets/lesson/posters/wn-matatu-pulls-out.start.6614096585.webp",
-    "freeze": "/assets/lesson/posters/wn-matatu-pulls-out.freeze.82c5b0cdc6.webp",
-    "end": "/assets/lesson/posters/wn-matatu-pulls-out.end.ba474b622c.webp",
-    "end-slow": "/assets/lesson/posters/wn-matatu-pulls-out.end-slow.ba474b622c.webp",
-    "end-keep": "/assets/lesson/posters/wn-matatu-pulls-out.end-keep.878fa67e50.webp",
-    "tap": "/assets/lesson/posters/wn-matatu-pulls-out.tap.7b6c171bde.mp4"
+    start: "/assets/lesson/posters/wn-matatu-pulls-out.start.c97ea572e0.webp",
+    freeze: "/assets/lesson/posters/wn-matatu-pulls-out.freeze.ba6234e165.webp",
+    end: "/assets/lesson/posters/wn-matatu-pulls-out.end.afc7a4272a.webp",
+    "end-slow":
+      "/assets/lesson/posters/wn-matatu-pulls-out.end-slow.afc7a4272a.webp",
+    "end-keep":
+      "/assets/lesson/posters/wn-matatu-pulls-out.end-keep.6465de6f8f.webp",
+    tap: "/assets/lesson/posters/wn-matatu-pulls-out.tap.327288b113.mp4",
   },
   "wn-matatu-stage-crowd": {
-    "start": "/assets/lesson/posters/wn-matatu-stage-crowd.start.f412459b7d.webp",
-    "freeze": "/assets/lesson/posters/wn-matatu-stage-crowd.freeze.37eeded907.webp",
-    "end": "/assets/lesson/posters/wn-matatu-stage-crowd.end.226a5f5f9f.webp",
-    "end-brake": "/assets/lesson/posters/wn-matatu-stage-crowd.end-brake.226a5f5f9f.webp",
-    "end-late": "/assets/lesson/posters/wn-matatu-stage-crowd.end-late.cbeeddc25f.webp",
-    "tap": "/assets/lesson/posters/wn-matatu-stage-crowd.tap.aa2ef51bda.mp4"
+    start: "/assets/lesson/posters/wn-matatu-stage-crowd.start.272df2fa37.webp",
+    freeze:
+      "/assets/lesson/posters/wn-matatu-stage-crowd.freeze.92dc827a7d.webp",
+    end: "/assets/lesson/posters/wn-matatu-stage-crowd.end.7b1964f1fb.webp",
+    "end-brake":
+      "/assets/lesson/posters/wn-matatu-stage-crowd.end-brake.7b1964f1fb.webp",
+    "end-late":
+      "/assets/lesson/posters/wn-matatu-stage-crowd.end-late.7e82a80c38.webp",
+    tap: "/assets/lesson/posters/wn-matatu-stage-crowd.tap.021cf3e71a.mp4",
   },
   "wn-oncoming-overtaker": {
-    "start": "/assets/lesson/posters/wn-oncoming-overtaker.start.37b456f064.webp",
-    "freeze": "/assets/lesson/posters/wn-oncoming-overtaker.freeze.73d01b76b5.webp",
-    "end": "/assets/lesson/posters/wn-oncoming-overtaker.end.12a4a96edf.webp",
-    "tap": "/assets/lesson/posters/wn-oncoming-overtaker.tap.a04963c28f.mp4"
+    start: "/assets/lesson/posters/wn-oncoming-overtaker.start.1afd95f00e.webp",
+    freeze:
+      "/assets/lesson/posters/wn-oncoming-overtaker.freeze.f58c54e1c1.webp",
+    end: "/assets/lesson/posters/wn-oncoming-overtaker.end.6e47065a8a.webp",
+    tap: "/assets/lesson/posters/wn-oncoming-overtaker.tap.16cb1d7b24.mp4",
   },
   "wn-school-run": {
-    "start": "/assets/lesson/posters/wn-school-run.start.1fc822ab86.webp",
-    "freeze": "/assets/lesson/posters/wn-school-run.freeze.4833dfaab1.webp",
-    "end": "/assets/lesson/posters/wn-school-run.end.2de699dc71.webp",
-    "end-slow": "/assets/lesson/posters/wn-school-run.end-slow.2de699dc71.webp",
-    "end-keep": "/assets/lesson/posters/wn-school-run.end-keep.8a002766bc.webp"
+    start: "/assets/lesson/posters/wn-school-run.start.ca53cfba4f.webp",
+    freeze: "/assets/lesson/posters/wn-school-run.freeze.c97eb8e387.webp",
+    end: "/assets/lesson/posters/wn-school-run.end.f7caf5f6e7.webp",
+    "end-slow": "/assets/lesson/posters/wn-school-run.end-slow.f7caf5f6e7.webp",
+    "end-keep": "/assets/lesson/posters/wn-school-run.end-keep.948f60d430.webp",
   },
   "wn-trading-centre": {
-    "start": "/assets/lesson/posters/wn-trading-centre.start.2a0c4da0f7.webp",
-    "freeze": "/assets/lesson/posters/wn-trading-centre.freeze.d490b4bf7d.webp",
-    "end": "/assets/lesson/posters/wn-trading-centre.end.878c4b5553.webp",
-    "tap": "/assets/lesson/posters/wn-trading-centre.tap.b0c85fef33.mp4"
+    start: "/assets/lesson/posters/wn-trading-centre.start.ab5411d408.webp",
+    freeze: "/assets/lesson/posters/wn-trading-centre.freeze.f0a991da69.webp",
+    end: "/assets/lesson/posters/wn-trading-centre.end.c5bc3b5148.webp",
+    tap: "/assets/lesson/posters/wn-trading-centre.tap.b06049d406.mp4",
   },
   "wn-trading-centre-boda": {
-    "start": "/assets/lesson/posters/wn-trading-centre-boda.start.5572f4b44c.webp",
-    "end": "/assets/lesson/posters/wn-trading-centre-boda.end.f520271f5d.webp",
-    "tap": "/assets/lesson/posters/wn-trading-centre-boda.tap.9cb27f1c8b.mp4"
+    start:
+      "/assets/lesson/posters/wn-trading-centre-boda.start.48a8f0e782.webp",
+    end: "/assets/lesson/posters/wn-trading-centre-boda.end.b8d259280e.webp",
+    tap: "/assets/lesson/posters/wn-trading-centre-boda.tap.8c3139d842.mp4",
   },
   "you-cut-off": {
-    "start": "/assets/lesson/posters/you-cut-off.start.92e15d35ca.webp",
-    "freeze": "/assets/lesson/posters/you-cut-off.freeze.55994fde32.webp",
-    "end": "/assets/lesson/posters/you-cut-off.end.a280161ffe.webp",
-    "end-back": "/assets/lesson/posters/you-cut-off.end-back.a280161ffe.webp",
-    "end-close": "/assets/lesson/posters/you-cut-off.end-close.7954e3448f.webp"
+    start: "/assets/lesson/posters/you-cut-off.start.50e73c7ef1.webp",
+    freeze: "/assets/lesson/posters/you-cut-off.freeze.fde53de973.webp",
+    end: "/assets/lesson/posters/you-cut-off.end.6f4f4dd9df.webp",
+    "end-back": "/assets/lesson/posters/you-cut-off.end-back.6f4f4dd9df.webp",
+    "end-close": "/assets/lesson/posters/you-cut-off.end-close.87b6a74d91.webp",
   },
   "you-drift-off": {
-    "start": "/assets/lesson/posters/you-drift-off.start.14785b9563.webp",
-    "freeze": "/assets/lesson/posters/you-drift-off.freeze.86c2a3dbf1.webp",
-    "end": "/assets/lesson/posters/you-drift-off.end.14785b9563.webp"
+    start: "/assets/lesson/posters/you-drift-off.start.4def405bb6.webp",
+    freeze: "/assets/lesson/posters/you-drift-off.freeze.41608669d5.webp",
+    end: "/assets/lesson/posters/you-drift-off.end.4def405bb6.webp",
   },
   "you-matatu-cuts-in": {
-    "start": "/assets/lesson/posters/you-matatu-cuts-in.start.f125b30122.webp",
-    "freeze": "/assets/lesson/posters/you-matatu-cuts-in.freeze.31a836b7f8.webp",
-    "end": "/assets/lesson/posters/you-matatu-cuts-in.end.7dfd0f1d2c.webp",
-    "end-back": "/assets/lesson/posters/you-matatu-cuts-in.end-back.7dfd0f1d2c.webp",
-    "end-close": "/assets/lesson/posters/you-matatu-cuts-in.end-close.3b73a67e46.webp"
+    start: "/assets/lesson/posters/you-matatu-cuts-in.start.27d28181a2.webp",
+    freeze: "/assets/lesson/posters/you-matatu-cuts-in.freeze.d2eddf281c.webp",
+    end: "/assets/lesson/posters/you-matatu-cuts-in.end.e2fe5d1fce.webp",
+    "end-back":
+      "/assets/lesson/posters/you-matatu-cuts-in.end-back.e2fe5d1fce.webp",
+    "end-close":
+      "/assets/lesson/posters/you-matatu-cuts-in.end-close.e43617c361.webp",
   },
   "you-phone-pickup": {
-    "start": "/assets/lesson/posters/you-phone-pickup.start.c6deb5bbcd.webp",
-    "freeze": "/assets/lesson/posters/you-phone-pickup.freeze.09df60edb9.webp",
-    "end": "/assets/lesson/posters/you-phone-pickup.end.f70d3b1a82.webp",
-    "end-brake": "/assets/lesson/posters/you-phone-pickup.end-brake.f70d3b1a82.webp",
-    "end-late": "/assets/lesson/posters/you-phone-pickup.end-late.e3841aa278.webp"
-  }
+    start: "/assets/lesson/posters/you-phone-pickup.start.92235edd60.webp",
+    freeze: "/assets/lesson/posters/you-phone-pickup.freeze.7f22e9523f.webp",
+    end: "/assets/lesson/posters/you-phone-pickup.end.858efcbf5f.webp",
+    "end-brake":
+      "/assets/lesson/posters/you-phone-pickup.end-brake.858efcbf5f.webp",
+    "end-late":
+      "/assets/lesson/posters/you-phone-pickup.end-late.e7178e65f4.webp",
+  },
 };
