@@ -67,6 +67,7 @@ export default [
   route("derevaprep-alternative", "routes/derevaprep-alternative.tsx"),
   route("about", "routes/about.tsx"),
   route("privacy", "routes/privacy.tsx"),
+  route("credits", "routes/credits.tsx"),
 
   // Blog: index + dynamic per-post route. MDX bodies live in `app/blogs/`.
   route("blogs", "routes/blogs.tsx"),

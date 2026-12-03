@@ -113,6 +113,7 @@ export function activeTab(
       "/blogs",
       "/about",
       "/privacy",
+      "/credits",
     ].some((href) => isNavLinkActive(href, path, ""))
   ) {
     return reading;
