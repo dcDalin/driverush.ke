@@ -58,10 +58,15 @@ export function StreetStage({
   play,
   onClock,
   flagSlot,
+  stills,
+  onReady,
 }: {
   scene: StreetScene;
   play: StreetPlay;
   onClock?: (now: () => number) => void;
+  /** Its still picture or film, for a phone that cannot draw it. */
+  stills?: { poster?: string; video?: string };
+  onReady?: () => void;
   /** Draws the run's flag over the picture once it is due. */
   flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
 }) {
@@ -139,6 +144,8 @@ export function StreetStage({
       onClock={onClock}
       flag={play.quiet ? null : run.flag}
       flagSlot={flagSlot}
+      stills={stills}
+      onReady={onReady}
     />
   );
 }

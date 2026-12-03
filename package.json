@@ -45,6 +45,7 @@
     "docs:check": "tsx scripts/docs-check.ts",
     "catalog:build": "tsx scripts/catalog-build.ts",
     "scenes:bake": "tsx scripts/bake-scenes.ts",
+    "scenes:posters": "tsx scripts/build-scene-posters.ts",
     "lessons:check": "tsx scripts/lessons-check.ts",
     "emails:build": "tsx scripts/emails.tsx build",
     "emails:preview": "tsx scripts/emails.tsx preview",

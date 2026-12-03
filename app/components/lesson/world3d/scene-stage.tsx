@@ -60,6 +60,11 @@ export type SceneStageProps = {
   /** Over the picture (labels, buttons), outside the canvas. */
   overlay?: (clock: SceneClock, ready: boolean) => React.ReactNode;
   onReady?: () => void;
+  /**
+   * For a phone that cannot draw the scene: its still picture, or a short
+   * film of it (played on the same clock: `onClock` then reads the film).
+   */
+  stills?: { poster?: string; video?: string };
   className?: string;
 };
 
@@ -79,9 +84,13 @@ export function SceneStage({
   extras,
   overlay,
   onReady,
+  stills,
   className,
 }: SceneStageProps) {
   const [ready, setReady] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+  const film = React.useRef<HTMLVideoElement>(null);
+  const failedNow = React.useCallback(() => setFailed(true), []);
   const shown = React.useCallback(() => {
     setReady(true);
     onReady?.();
@@ -96,8 +105,30 @@ export function SceneStage({
     ready,
   });
   React.useEffect(() => {
-    onClock?.(clock.now);
+    // Drawn as a film, the film is the clock.
+    onClock?.(
+      failed && stills?.video
+        ? () => film.current?.currentTime ?? 0
+        : clock.now,
+    );
   });
+  // The film follows the play: from the start, paused, or at the end.
+  React.useEffect(() => {
+    const v = film.current;
+    if (!failed || !v) return;
+    v.currentTime = playback.finished
+      ? playback.duration
+      : (playback.startAt ?? 0);
+    if (playback.paused || playback.finished) v.pause();
+    else void v.play().catch(() => undefined);
+  }, [
+    failed,
+    playback.key,
+    playback.paused,
+    playback.finished,
+    playback.startAt,
+    playback.duration,
+  ]);
   const groundAt: GroundAt = React.useMemo(
     () => ("draw" in ground ? ground.at : (x, z) => slabHeightAt(ground, x, z)),
     [ground],
@@ -127,6 +158,26 @@ export function SceneStage({
         light={light}
         live={live}
         onReady={shown}
+        onFail={failedNow}
+        fallback={
+          stills?.video ? (
+            <video
+              ref={film}
+              src={stills.video}
+              poster={stills.poster}
+              muted
+              playsInline
+              preload="auto"
+              className="absolute inset-0 size-full object-cover"
+            />
+          ) : stills?.poster ? (
+            <img
+              src={stills.poster}
+              alt=""
+              className="absolute inset-0 size-full object-cover"
+            />
+          ) : undefined
+        }
         className="aspect-[4/3] w-full sm:aspect-[16/9]"
       >
         {(tier) => (

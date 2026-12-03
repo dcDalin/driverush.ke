@@ -30,6 +30,7 @@ import {
 } from "~/lib/lesson/street/street";
 import { streetBucket } from "~/lib/lesson/world/bake-list";
 import { loadRuns } from "~/lib/lesson/world/load-runs";
+import { stillsFor } from "~/lib/lesson/world/stills";
 
 import { Prompt, promptOf } from "../kit/parts";
 import { type QuestionState, useQuestion } from "../kit/use-question";
@@ -57,6 +58,9 @@ export function StreetStage(
 }
 
 export type { StreetPlay };
+
+/** A scene's own name, from a led-in run's (`name:predict`). */
+const sceneOf = (name: string) => name.split(":")[0]!;
 
 function useScene(name: string): StreetScene {
   const scene = sceneByName(name);
@@ -164,6 +168,7 @@ function PredictStage({
             paused: waiting,
             finished: block.preview,
           }}
+          stills={stillsFor(sceneOf(name), "freeze")}
         />
         {waiting ? (
           <Button
@@ -196,6 +201,10 @@ function PredictStage({
         finished: play.finished,
         marked: markedOf(scene),
       }}
+      stills={stillsFor(
+        sceneOf(name),
+        play.outcome === STORY ? "end" : `end-${play.outcome}`,
+      )}
     />
   );
 }
@@ -294,6 +303,9 @@ export function HazardTap({
       <div className="relative">
         <StreetStage
           scene={after ? scene : clip.scene}
+          stills={
+            after ? stillsFor(name, "end") : stillsFor(name, "start", "tap")
+          }
           play={
             after
               ? {

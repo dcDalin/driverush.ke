@@ -112,6 +112,8 @@ export type WorldCanvasProps = {
   live: boolean;
   /** Called once the scene is complete and shown. */
   onReady?: () => void;
+  /** Called if the scene will not be drawn (no WebGL, or it gave up). */
+  onFail?: () => void;
   /** Shown if the scene cannot be drawn or is not ready in time. */
   fallback?: React.ReactNode;
   className?: string;
@@ -123,6 +125,7 @@ export function WorldCanvas({
   light = "day",
   live,
   onReady,
+  onFail,
   fallback,
   className,
   children,
@@ -143,7 +146,8 @@ export function WorldCanvas({
   }, []);
   React.useEffect(() => {
     if (state === "ready") onReady?.();
-  }, [state, onReady]);
+    if (state === "failed" || !drawable) onFail?.();
+  }, [state, drawable, onReady, onFail]);
   const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     if (state !== "loading") return;
