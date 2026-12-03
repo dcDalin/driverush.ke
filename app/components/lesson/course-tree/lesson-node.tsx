@@ -1,8 +1,9 @@
 /**
- * A stop on the path view (Gonasi's "Path"): a round node with the lesson's
- * icon tilted, straightening under the pointer; a tick on a done one, a
- * wobbling Play on the next one, a lock on one that needs a pass. The road
- * test is a wider node holding the chapter's plate. Its name sits under it.
+ * A stop on the path view (Gonasi's "Path"): a lesson is its glyph's round
+ * face (`glyph-face.tsx`: the lesson's own picture in its chapter's colour,
+ * a tick when done, a wobbling Play when next, greyed with a lock when it
+ * needs a pass). The road test is a wider node holding the chapter's plate.
+ * Its name sits under it.
  *
  * It stands on a lip of its own colour and sinks when pressed, as every
  * tappable tile does (`raised`, owner 2026-12-02). A pointer resting on it
@@ -10,10 +11,8 @@
  */
 import { Link } from "react-router";
 
-import { Icon } from "~/components/brand/icon";
-import { LockIcon } from "~/components/brand/icons";
 import { ChapterPlate } from "~/components/lesson/chapter-plate";
-import { lessonIcon } from "~/components/lesson/lesson-icons";
+import { chapterHue } from "~/components/lesson/lesson-glyphs";
 import { Badge } from "~/components/ui/badge";
 import {
   HoverCard,
@@ -24,6 +23,7 @@ import type { Stop } from "~/lib/lesson/course-progress";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
+import { GlyphFace } from "./glyph-face";
 import { CornerBadge, Stars } from "./stop-parts";
 import { keepWhole, useStop } from "./use-stop";
 
@@ -44,21 +44,19 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
           className="group flex w-36 flex-col items-center gap-2 rounded-soft outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
           {...s.warmProps}
         >
-          <span
-            className={cn(
-              "course-node relative grid raised place-items-center rounded-full border-2 transition-transform duration-300 ease-out group-hover:scale-[1.04]",
-              test ? "h-16 w-24 rounded-[22px]" : "size-16",
-              s.walled
-                ? "border-state-locked/30 bg-state-locked-soft text-state-locked lip-paper"
-                : s.next
-                  ? "border-rush bg-rush text-primary-foreground lip-rush"
-                  : s.done
-                    ? "border-state-done/40 bg-state-done-soft text-state-done lip-green"
-                    : "border-line bg-surface text-ink-2 lip-tile",
-              s.next && "course-next",
-            )}
-          >
-            {test ? (
+          {stop.kind === "road_test" ? (
+            <span
+              className={cn(
+                "course-node relative grid h-16 w-24 raised place-items-center rounded-[22px] border-2 transition-transform duration-300 ease-out group-hover:scale-[1.04]",
+                s.walled
+                  ? "border-state-locked/30 bg-state-locked-soft text-state-locked lip-paper"
+                  : s.next
+                    ? "course-next border-rush bg-rush text-primary-foreground lip-rush"
+                    : s.done
+                      ? "border-state-done/40 bg-state-done-soft text-state-done lip-green"
+                      : "border-line bg-surface text-ink-2 lip-tile",
+              )}
+            >
               <ChapterPlate
                 n={stop.chapter.n}
                 size="sm"
@@ -67,23 +65,24 @@ export function LessonNode({ stop, n }: { stop: Stop; n: number }) {
                   !s.done && s.next && "border-paper/70 text-paper",
                 )}
               />
-            ) : (
-              <span className="rotate-[30deg] transition-transform duration-300 ease-out group-hover:rotate-0 group-focus-visible:rotate-0">
-                <Icon
-                  icon={s.walled ? LockIcon : lessonIcon(stop.lesson.id)}
-                  size={28}
-                />
-              </span>
-            )}
-            {stop.kind === "lesson" && !s.done && stop.percent > 0 ? (
-              <PartRing percent={stop.percent} />
-            ) : null}
-            <CornerBadge
-              done={s.done}
-              next={s.next}
-              className={test ? "-top-2 -right-2" : "-top-1.5 -right-1.5"}
-            />
-          </span>
+              <CornerBadge
+                done={s.done}
+                next={s.next}
+                className="-top-2 -right-2"
+              />
+            </span>
+          ) : (
+            <GlyphFace
+              lessonId={stop.lesson.id}
+              hue={chapterHue(stop.chapter.id)}
+              state={s.done ? "done" : s.next ? "next" : "todo"}
+              locked={s.walled}
+            >
+              {!s.done && stop.percent > 0 ? (
+                <PartRing percent={stop.percent} />
+              ) : null}
+            </GlyphFace>
+          )}
           <span
             className={cn(
               "line-clamp-2 text-center text-[13.5px] leading-tight font-semibold text-balance transition-colors",

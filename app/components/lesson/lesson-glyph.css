@@ -1,0 +1,34 @@
+/*
+ * A lesson's glyph (`lesson-glyph.tsx`) in its chapter's hue: two tones at
+ * one lightness and chroma for every chapter, so the thirteen hues read as
+ * one family. `--ch-hue` comes from the chapter (`CHAPTER_HUES`); a locked
+ * lesson loses its colour.
+ */
+.lesson-hue {
+  --glyph-main: oklch(0.58 0.15 var(--ch-hue));
+  --glyph-soft: oklch(0.87 0.07 var(--ch-hue));
+  /* A done node's face, edge and lip in the same hue. */
+  --hue-tint: oklch(0.96 0.03 var(--ch-hue));
+  --hue-line: oklch(0.84 0.07 var(--ch-hue));
+  --hue-lip: oklch(0.8 0.08 var(--ch-hue));
+}
+
+.dark .lesson-hue,
+.dark.lesson-hue {
+  --glyph-main: oklch(0.8 0.13 var(--ch-hue));
+  --glyph-soft: oklch(0.47 0.09 var(--ch-hue));
+  --hue-tint: oklch(0.26 0.04 var(--ch-hue));
+  --hue-line: oklch(0.42 0.08 var(--ch-hue));
+  --hue-lip: oklch(0.2 0.04 var(--ch-hue));
+}
+
+.lesson-hue[data-muted] {
+  --glyph-main: oklch(0.62 0 0);
+  --glyph-soft: oklch(0.88 0 0);
+}
+
+.dark .lesson-hue[data-muted],
+.dark.lesson-hue[data-muted] {
+  --glyph-main: oklch(0.55 0 0);
+  --glyph-soft: oklch(0.33 0 0);
+}
