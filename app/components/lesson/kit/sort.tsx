@@ -21,6 +21,7 @@ import { Button } from "~/components/ui/button";
 import { itemsScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { useRevealRef } from "../glide";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers, whyWith } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
@@ -181,6 +182,10 @@ export function Sort({
   };
 
   const missed = state.lastMiss !== null ? items[state.lastMiss] : undefined;
+  // Why that bin was wrong: in view under the buttons.
+  const missedRef = useRevealRef<HTMLParagraphElement>(
+    `${current}-${state.mistakes}`,
+  );
 
   // A wrong bin is crossed out and can no longer be pressed, which would
   // drop the keyboard on the page: it goes to the bin still open.
@@ -252,6 +257,7 @@ export function Sort({
               move under a thumb as it appears. */}
           {missed?.props.because ? (
             <p
+              ref={missedRef}
               aria-live="polite"
               className="m-0 rounded-soft bg-danger-soft px-3 py-2 text-[15px] text-danger-strong"
             >

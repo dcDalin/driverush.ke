@@ -7,6 +7,7 @@
 import type * as React from "react";
 
 import { BoardLanes } from "./kit/board-lanes";
+import { Careful, Rule, Tip } from "./kit/callouts";
 import { Choice, Option } from "./kit/choice";
 import { ExaminerAsks } from "./kit/examiner-asks";
 import { Blank, Chip, FillBlank } from "./kit/fill-blank";
@@ -54,28 +55,29 @@ export const BLOCK_COMPONENTS = {
   HeadlightReach: LAZY_PIECES.HeadlightReach,
 } as const;
 
+// The Markdown's own look is `.lesson-prose` (`lesson-type.css`): spacing,
+// list markers, strong and em. Headings take the lesson's serif.
 const markdown = {
-  p: (props: React.ComponentProps<"p">) => (
-    <p className="m-0 [&+p]:mt-3" {...props} />
-  ),
-  strong: (props: React.ComponentProps<"strong">) => (
-    <strong className="font-bold text-ink" {...props} />
-  ),
-  em: (props: React.ComponentProps<"em">) => <em {...props} />,
-  ul: (props: React.ComponentProps<"ul">) => (
-    <ul className="my-3 flex list-disc flex-col gap-1.5 pl-5" {...props} />
-  ),
-  ol: (props: React.ComponentProps<"ol">) => (
-    <ol className="my-3 flex list-decimal flex-col gap-1.5 pl-5" {...props} />
-  ),
-  li: (props: React.ComponentProps<"li">) => <li {...props} />,
-  h2: ({ children, ...props }: React.ComponentProps<"h2">) => (
-    <h2
-      className="m-0 mb-2 font-display text-[24px] leading-tight font-semibold"
-      {...props}
-    >
+  h1: ({ children, ...props }: React.ComponentProps<"h1">) => (
+    <h2 className="lt-heading m-0 mb-1" {...props}>
       {children}
     </h2>
+  ),
+  h2: ({ children, ...props }: React.ComponentProps<"h2">) => (
+    <h2 className="lt-heading m-0 mb-1" {...props}>
+      {children}
+    </h2>
+  ),
+  h3: ({ children, ...props }: React.ComponentProps<"h3">) => (
+    <h3 {...props}>{children}</h3>
+  ),
+  a: ({ children, ...props }: React.ComponentProps<"a">) => (
+    <a target="_blank" rel="noreferrer" {...props}>
+      {children}
+    </a>
+  ),
+  blockquote: ({ children }: React.ComponentProps<"blockquote">) => (
+    <Rule>{children}</Rule>
   ),
 };
 
@@ -94,4 +96,7 @@ export const LESSON_COMPONENTS = {
   SignArt: LAZY_PIECES.SignArt,
   LightArt: LAZY_PIECES.LightArt,
   LineArt: LAZY_PIECES.LineArt,
+  Rule,
+  Tip,
+  Careful,
 };

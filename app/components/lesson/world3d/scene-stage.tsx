@@ -17,6 +17,7 @@ import type { TeachGuide } from "~/lib/lesson/street/street";
 import { BLOCK_STILLS } from "~/lib/lesson/world/block-stills.gen";
 import { cn } from "~/lib/utils";
 
+import { SceneShownContext } from "../kit/answer-gate";
 import { type Clock, SceneMetre } from "./actors";
 import { SceneCamera, type Shot } from "./camera";
 import {
@@ -196,6 +197,11 @@ export function SceneStage({
   const visible = useOnScreen(frame);
   const [ready, setReady] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
+  // A question under the scene waits until it is on screen.
+  const reportShown = React.use(SceneShownContext);
+  React.useLayoutEffect(() => {
+    reportShown?.(ready || failed);
+  }, [reportShown, ready, failed]);
   const film = React.useRef<HTMLVideoElement>(null);
   const shown = React.useCallback(() => {
     setReady(true);
@@ -322,7 +328,7 @@ export function SceneStage({
             </p>
           )
         }
-        className="aspect-[4/3] w-full sm:aspect-[16/9]"
+        className="lt-scene w-full"
       >
         {(tier) => (
           <SceneMetre.Provider value={metre}>

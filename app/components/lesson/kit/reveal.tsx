@@ -15,6 +15,7 @@ import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
 import { feel } from "../feel";
+import { useRevealRef } from "../glide";
 import { useBlock } from "../lesson-runtime";
 import { partsOf, Prompt, promptOf } from "./parts";
 
@@ -57,6 +58,8 @@ export function Reveal({
     }
   }, [active, result, all, turned.length, cards.length, complete, setFooter]);
 
+  // The card just turned comes into view, words and all.
+  const reveal = useRevealRef<HTMLSpanElement>(turned.length);
   const turn = (i: number) => {
     if (turned.includes(i)) return;
     const next = [...turned, i];
@@ -93,7 +96,10 @@ export function Reveal({
                 {c.props.title}
               </span>
               {open ? (
-                <span className="dr-rise text-[15.5px] leading-snug font-normal text-ink">
+                <span
+                  ref={turned.at(-1) === i ? reveal : undefined}
+                  className="dr-rise text-[15.5px] leading-snug font-normal text-ink"
+                >
                   {c.props.children}
                 </span>
               ) : (

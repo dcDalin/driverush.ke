@@ -32,6 +32,7 @@ import { streetBucket } from "~/lib/lesson/world/bake-list";
 import { loadRuns } from "~/lib/lesson/world/load-runs";
 import { stillsFor } from "~/lib/lesson/world/stills";
 
+import { useWatchGate } from "../kit/answer-gate";
 import { Prompt, promptOf } from "../kit/parts";
 import { type QuestionState, useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
@@ -143,17 +144,33 @@ function PredictStage({
     }),
     [story, freeze],
   );
+  // Played to the freeze on the scene's own clock (which waits while the
+  // scene loads): only then has it been watched.
+  const clock = React.useRef<() => number>(() => 0);
   React.useEffect(() => {
     if (!playing) return;
-    const timer = window.setTimeout(
-      () => setPlaying(false),
-      Math.round(freeze * 1000) + 100,
-    );
-    return () => window.clearTimeout(timer);
+    let frame = 0;
+    let started = false;
+    const tick = () => {
+      const t = clock.current();
+      // The run starts again from the top: wait to see it do so.
+      if (t < freeze - 0.1) started = true;
+      if (started && t >= freeze - 0.03) {
+        setPlaying(false);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [playing, watched, freeze]);
   // One stage for the whole block (watch, decide, the answer), so the
   // scene never reloads between them: only what it plays changes.
   const deciding = play.outcome === null;
+  // The answers wait until the scene has been watched to its freeze.
+  useWatchGate(
+    !deciding || block.settled || block.preview || (watched > 0 && !playing),
+  );
   const waiting = deciding && !block.preview && watched === 0;
   const watch = () => {
     setWatched((n) => n + 1);
@@ -163,6 +180,9 @@ function PredictStage({
     <div className="relative">
       <StreetStage
         scene={scene}
+        onClock={(now) => {
+          clock.current = now;
+        }}
         play={
           deciding
             ? {

@@ -1,0 +1,239 @@
+/*
+ * The lessons' type and spacing: one scale, fluid with the screen's width
+ * (`clamp`), tightened on short screens (a small phone, a "passport" phone
+ * nearly as wide as it is tall) so a scene, its question and the first
+ * answers fit on one screen. Headings are Instrument Serif, reading is
+ * Inter, labels and buttons Inter Tight.
+ *
+ * The classes (`lt-*`) are plain CSS, outside Tailwind's layers, so they
+ * win over a size utility left on the same element.
+ */
+:root {
+  --lt-title: clamp(34px, 10vw, 42px);
+  --lt-heading: clamp(30px, 8.6vw, 36px);
+  --lt-body: clamp(16px, 4.5vw, 18px);
+  --lt-prompt: clamp(17.5px, 5vw, 20px);
+  --lt-tile: clamp(15px, 4.2vw, 16.5px);
+  --lt-small: clamp(13px, 3.6vw, 14.5px);
+  --lt-eyebrow: 12px;
+  --lt-gap: 1.25rem;
+  --lt-tile-h: 3.5rem;
+  --lt-scene: 4 / 3;
+  --lt-bar-button: 3.5rem;
+  --lt-bar-pad: 1rem;
+}
+@media (min-width: 640px) {
+  :root {
+    --lt-scene: 16 / 9;
+  }
+}
+/* Short screens: tighter everything, a wider (shorter) picture. */
+@media (max-height: 740px) {
+  :root {
+    --lt-title: clamp(30px, 8.8vw, 36px);
+    --lt-heading: clamp(27px, 7.8vw, 32px);
+    --lt-body: clamp(15.5px, 4.3vw, 17px);
+    --lt-prompt: clamp(16.5px, 4.7vw, 18.5px);
+    --lt-tile: clamp(14.5px, 4vw, 16px);
+    --lt-gap: 0.875rem;
+    --lt-tile-h: 3rem;
+    --lt-scene: 16 / 10;
+    --lt-bar-button: 3rem;
+    --lt-bar-pad: 0.625rem;
+  }
+}
+/* Very short or very narrow (a passport phone, a phone on its side). */
+@media (max-height: 620px), (max-width: 330px) {
+  :root {
+    --lt-title: 28px;
+    --lt-heading: 25px;
+    --lt-body: 15px;
+    --lt-prompt: 16px;
+    --lt-tile: 14.5px;
+    --lt-small: 12.5px;
+    --lt-gap: 0.75rem;
+    --lt-tile-h: 2.75rem;
+    --lt-scene: 16 / 9;
+    --lt-bar-button: 2.75rem;
+    --lt-bar-pad: 0.5rem;
+  }
+}
+
+.lt-title,
+.lt-heading {
+  font-family: var(--font-headline);
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  line-height: 1.08;
+  text-wrap: balance;
+  color: var(--color-ink);
+}
+.lt-title {
+  font-size: var(--lt-title);
+}
+.lt-heading {
+  font-size: var(--lt-heading);
+}
+.lt-eyebrow {
+  font-family: var(--font-display);
+  font-size: var(--lt-eyebrow);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+.lt-body {
+  font-size: var(--lt-body);
+  line-height: 1.6;
+}
+.lt-prompt {
+  font-family: var(--font-display);
+  font-size: var(--lt-prompt);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.lt-tile {
+  font-size: var(--lt-tile);
+  min-height: var(--lt-tile-h);
+}
+.lt-small {
+  font-size: var(--lt-small);
+  line-height: 1.45;
+}
+.lt-gap {
+  gap: var(--lt-gap);
+}
+.lt-scene {
+  aspect-ratio: var(--lt-scene);
+}
+
+/* Reading inside a lesson: Markdown as a well-set page. */
+.lesson-prose {
+  text-wrap: pretty;
+}
+.lesson-prose p {
+  margin: 0;
+}
+.lesson-prose p + p,
+.lesson-prose p + ul,
+.lesson-prose p + ol,
+.lesson-prose ul + p,
+.lesson-prose ol + p {
+  margin-top: 0.75em;
+}
+.lesson-prose strong {
+  font-weight: 650;
+  color: var(--color-ink);
+}
+.lesson-prose em {
+  font-style: italic;
+}
+.lesson-prose a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--color-rush) 60%,
+    transparent
+  );
+  text-underline-offset: 3px;
+}
+.lesson-prose ul,
+.lesson-prose ol {
+  margin: 0.75em 0 0;
+  padding-left: 1.35em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.lesson-prose ul {
+  list-style: none;
+}
+.lesson-prose ul > li {
+  position: relative;
+}
+.lesson-prose ul > li::before {
+  content: "";
+  position: absolute;
+  left: -1em;
+  top: 0.62em;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 999px;
+  background: var(--color-rush);
+}
+.lesson-prose ol {
+  list-style: decimal;
+}
+.lesson-prose ol > li::marker {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-ink-2);
+}
+.lesson-prose h3 {
+  margin: 1em 0 0.25em;
+  font-family: var(--font-display);
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* The bar at the foot: as tall as the screen can spare. */
+.step-bar {
+  padding-top: var(--lt-bar-pad);
+  padding-bottom: max(env(safe-area-inset-bottom), var(--lt-bar-pad));
+}
+.step-bar [data-primary],
+.step-bar .size-14 {
+  height: var(--lt-bar-button);
+  min-height: var(--lt-bar-button);
+}
+.step-bar .size-14 {
+  width: var(--lt-bar-button);
+}
+
+/* What to do next: answers just opened rise, the first one nudges; the
+   bar's button pulses once it can be pressed (`data-nudge`). */
+.gate-opened {
+  animation: dr-rise 360ms var(--ease-snap, ease-out) both;
+}
+.gate-opened [data-answer]:first-child,
+.gate-opened > :first-child {
+  animation: lt-nudge 900ms 380ms ease-in-out 2;
+}
+.step-bar [data-primary][data-nudge] {
+  animation: lt-pulse 1.1s 250ms ease-out 2;
+}
+@keyframes lt-nudge {
+  50% {
+    transform: translateY(-3px) scale(1.015);
+  }
+}
+@keyframes lt-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-ink) 35%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate-opened,
+  .gate-opened [data-answer]:first-child,
+  .gate-opened > :first-child,
+  .step-bar [data-primary][data-nudge] {
+    animation: none;
+  }
+}
+
+/* The guest's strip on a short screen: one line, the first sentence. */
+@media (max-height: 740px) {
+  .guest-more {
+    display: none;
+  }
+  .guest-strip {
+    padding-block: 0.375rem;
+  }
+}

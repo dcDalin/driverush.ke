@@ -119,7 +119,7 @@ const LazyStage = React.lazy(() =>
 function Waiting() {
   return (
     <div className="scene-frame relative overflow-hidden rounded-soft border border-line">
-      <div className="grid aspect-[4/3] w-full place-items-center bg-surface/70 sm:aspect-[16/9]">
+      <div className="lt-scene grid w-full place-items-center bg-surface/70">
         <LoadingPanel label="Setting up the scene" size="md" />
       </div>
     </div>

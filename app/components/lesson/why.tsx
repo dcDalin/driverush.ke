@@ -16,6 +16,7 @@ import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
 import { useFeel } from "./feel";
+import { useRevealRef } from "./glide";
 
 /** "(handbook, p. 42)" in an explanation: shown as its source instead. */
 const CITED = /\s*\((?:handbook, )?(pp?\. ?[\d, -]+)\)/;
@@ -53,9 +54,14 @@ export function explanationParts(text: string): {
 /** A settled question's explanation, under it on the page (not a sheet). */
 export function Explanation({ text }: { text: string }) {
   const { words, sources } = explanationParts(text);
+  // Shown once answered: brought into view over the bar.
+  const reveal = useRevealRef<HTMLDivElement>(text);
   if (!words) return null;
   return (
-    <div className="dr-rise mt-4 rounded-soft border border-line bg-paper-2 px-4 py-3">
+    <div
+      ref={reveal}
+      className="dr-rise mt-4 rounded-soft border border-line bg-paper-2 px-4 py-3"
+    >
       <p className="m-0 text-[12.5px] font-bold tracking-wide text-ink-2 uppercase">
         Why
       </p>

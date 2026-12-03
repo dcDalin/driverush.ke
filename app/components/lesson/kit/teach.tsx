@@ -46,14 +46,12 @@ export function Teach({
   return (
     // On its own screen (one step at a time) the step is the card: open on
     // the page, its picture large, its points in a tinted box.
-    <article className="flex flex-col gap-5">
-      <p className="m-0 text-[12.5px] font-bold tracking-wide text-ink-2 uppercase">
-        Learn
-      </p>
-      <h2 className="m-0 font-display text-[28px] leading-tight font-semibold text-ink">
-        {title}
-      </h2>
-      <div className="lesson-prose flex flex-col gap-4 text-[18px] leading-relaxed text-ink">
+    <article className="lt-gap flex flex-col">
+      <div className="flex flex-col gap-1.5">
+        <p className="lt-eyebrow m-0">Learn</p>
+        <h2 className="lt-heading m-0">{title}</h2>
+      </div>
+      <div className="lesson-prose lt-body flex flex-col gap-4 text-ink">
         {body}
       </div>
       {keys.length > 0 ? (
@@ -61,7 +59,7 @@ export function Teach({
           {keys.map((k, i) => (
             <li
               key={i}
-              className="flex items-start gap-2.5 text-[16px] leading-snug"
+              className="flex items-start gap-2.5 text-[clamp(15px,4.2vw,16px)] leading-snug"
             >
               <Icon
                 icon={CheckIcon}

@@ -25,6 +25,7 @@ import { loadRuns } from "~/lib/lesson/world/load-runs";
 import { cn } from "~/lib/utils";
 
 import { feel } from "../feel";
+import { useRevealRef } from "../glide";
 import { Step } from "../kit/order";
 import { partsOf, Prompt, promptOf } from "../kit/parts";
 import { useBlock } from "../lesson-runtime";
@@ -100,6 +101,8 @@ export function WorkedExample({
     return typeof at === "number" ? at : null;
   };
   const current = count - 1;
+  // Each new step slides into view above the bar.
+  const reveal = useRevealRef<HTMLLIElement>(current);
   const playTo = atOf(current) ?? run?.seconds ?? 0;
   const playFrom = current > 0 ? (atOf(current - 1) ?? 0) : 0;
 
@@ -132,6 +135,7 @@ export function WorkedExample({
         {steps.slice(0, count).map((s, i) => (
           <li
             key={i}
+            ref={i === current ? reveal : undefined}
             className={cn(
               "flex items-start gap-3 rounded-soft border px-3.5 py-3 text-[16.5px] leading-snug",
               i === current && !all

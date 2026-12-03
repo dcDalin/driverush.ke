@@ -11,6 +11,8 @@
  * (`block-actions.tsx`), an answered block keeps its feedback, and Continue
  * brings the next block to the top of the screen.
  */
+import "./lesson-type.css";
+
 import * as React from "react";
 import { useNavigate } from "react-router";
 
@@ -34,6 +36,7 @@ import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
 import { warmLessonSounds } from "./feel";
+import { glideTo, markStepShown } from "./glide";
 import { GuestBanner } from "./guest-banner";
 import {
   ActionsContext,
@@ -43,121 +46,6 @@ import {
 } from "./lesson-runtime";
 import { SegmentedProgress } from "./segmented-progress";
 import { StepBar } from "./step-bar";
-
-/**
- * Scrolls the page to an element and holds taps on the blocks back while it
- * glides, and for a moment after it stops (`[data-gliding]` in
- * `lesson-play.css`): a thumb on its way down never lands on whatever slid
- * under it.
- *
- * The glide is driven here, a frame at a time, towards where the element
- * is in that frame: a picture above it that changes size on the way (a 3D
- * scene settling) moves the target, and the glide follows it. After it
- * lands, the element is held in place a little longer, until the learner
- * touches or scrolls the page.
- */
-let glideTimer = 0;
-let glideRun = 0;
-const GLIDE_MS = 420;
-const HOLD_MS = 1200;
-export function glideTo(
-  el: Element | null | undefined,
-  block: ScrollLogicalPosition,
-  smooth = true,
-) {
-  if (!el) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const root = document.documentElement;
-  // Where the page should end up, worked out each time: the block's top
-  // just under the lesson's header (its own scroll margin), or its foot at
-  // the bottom of the screen.
-  const target = () => {
-    const box = el.getBoundingClientRect();
-    if (block === "end") {
-      const over = box.bottom - window.innerHeight + 16;
-      return over > 0 ? window.scrollY + over : window.scrollY;
-    }
-    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-    return Math.max(0, window.scrollY + box.top - margin);
-  };
-  // Already there: nothing moves, so nothing waits (no tap is held back).
-  if (Math.abs(target() - window.scrollY) < 2) return;
-  const run = ++glideRun;
-  const jump = (top: number) =>
-    window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
-
-  // Only a glide to a new block holds taps: it slides answers under a
-  // thumb. One that brings a verdict up from below moves the very button
-  // the learner is reaching for, and holding it made their first tap on
-  // Continue or Try again do nothing.
-  const holds = block === "start";
-  if (holds) root.setAttribute("data-gliding", "");
-  window.clearTimeout(glideTimer);
-  const release = () => {
-    if (!holds) return;
-    window.clearTimeout(glideTimer);
-    glideTimer = window.setTimeout(
-      () => root.removeAttribute("data-gliding"),
-      150,
-    );
-  };
-
-  // The learner takes the page: stop steering it.
-  let taken = false;
-  const take = () => {
-    taken = true;
-  };
-  const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-  for (const e of events) {
-    window.addEventListener(e, take, { passive: true, once: true });
-  }
-  const done = () => {
-    for (const e of events) window.removeEventListener(e, take);
-  };
-
-  // A page in the background draws no frames, and motion can be turned
-  // off: jump, then hold.
-  const glide = smooth && !reduce && document.visibilityState === "visible";
-  const from = window.scrollY;
-  const started = performance.now();
-  let landed = glide ? 0 : started;
-  if (!glide) {
-    jump(target());
-    release();
-  }
-  const step = (now: number) => {
-    if (run !== glideRun || taken) {
-      release();
-      done();
-      return;
-    }
-    const goal = target();
-    if (!landed) {
-      const k = Math.min(1, (now - started) / GLIDE_MS);
-      const eased = 1 - (1 - k) ** 3;
-      jump(from + (goal - from) * eased);
-      if (k >= 1) {
-        landed = now;
-        release();
-      }
-    } else if (Math.abs(goal - window.scrollY) > 1) {
-      jump(goal);
-    }
-    if (landed && now - landed > HOLD_MS) {
-      done();
-      return;
-    }
-    requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-  // No frames at all (a page in the background): land and let go.
-  window.setTimeout(() => {
-    if (run !== glideRun || taken || landed) return;
-    jump(target());
-    release();
-    done();
-  }, GLIDE_MS + 600);
-}
 
 /** Focus a block for the keyboard (its section), without scrolling to it. */
 export function focusBlock(id: string) {
@@ -444,6 +332,7 @@ export function useBlockRunner({
   React.useEffect(() => {
     if (!paged || shownBefore.current === shownIndex) return;
     shownBefore.current = shownIndex;
+    markStepShown();
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     const id = blocks[shownIndex]?.id;
     if (id) focusBlock(id);
@@ -747,17 +636,17 @@ export function PlayerFrame({
             <main
               id="lesson-main"
               tabIndex={-1}
-              className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-xl flex-col px-4 pt-2 pb-48 outline-none"
+              // Room at the foot for the bar, as tall as it is now.
+              style={{
+                paddingBottom: "calc(var(--step-bar-h, 9rem) + 1.5rem)",
+              }}
+              className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-xl flex-col px-4 pt-2 outline-none"
             >
-              <div ref={stepRef} className="my-auto flex flex-col gap-6 py-4">
+              <div ref={stepRef} className="lt-gap my-auto flex flex-col py-3">
                 {shownIndex === 0 ? (
                   <div className="order-first">
-                    <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
-                      {eyebrow}
-                    </p>
-                    <h1 className="m-0 mt-1 font-display text-[28px] leading-tight font-semibold text-ink">
-                      {title}
-                    </h1>
+                    <p className="lt-eyebrow m-0">{eyebrow}</p>
+                    <h1 className="lt-title m-0 mt-1">{title}</h1>
                     {note}
                   </div>
                 ) : null}
@@ -773,12 +662,8 @@ export function PlayerFrame({
               className="mx-auto flex max-w-2xl scroll-mt-16 flex-col gap-8 px-4 pt-6 pb-[80vh] outline-none"
             >
               <div className="order-first">
-                <p className="m-0 text-[13px] font-bold tracking-wide text-ink-2 uppercase">
-                  {eyebrow}
-                </p>
-                <h1 className="m-0 mt-1 font-display text-[30px] leading-tight font-semibold text-ink">
-                  {title}
-                </h1>
+                <p className="lt-eyebrow m-0">{eyebrow}</p>
+                <h1 className="lt-title m-0 mt-1">{title}</h1>
                 {note}
               </div>
               {children}

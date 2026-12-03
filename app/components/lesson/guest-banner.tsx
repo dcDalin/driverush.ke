@@ -24,7 +24,7 @@ export function GuestBanner() {
       data-testid="guest-banner"
       className="border-t border-state-next/30 bg-state-next-soft"
     >
-      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2">
+      <div className="guest-strip mx-auto flex max-w-2xl items-center gap-3 px-4 py-2">
         <Icon
           icon={WarningIcon}
           size={18}
@@ -32,7 +32,10 @@ export function GuestBanner() {
         />
         <p className="m-0 min-w-0 flex-1 text-[13.5px] leading-snug text-ink">
           <span className="font-semibold">Your progress is not saved.</span>{" "}
-          Sign in to keep it, or it is gone when you close this tab.
+          {/* A short screen keeps only the first sentence (`lesson-type.css`). */}
+          <span className="guest-more">
+            Sign in to keep it, or it is gone when you close this tab.
+          </span>
         </p>
         <Button
           type="button"

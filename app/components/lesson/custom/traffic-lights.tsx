@@ -57,6 +57,8 @@ import {
 import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
+import { useRevealRef } from "../glide";
+import { GatedAnswers } from "../kit/answer-gate";
 import { AnswerButton, type AnswerState, Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
@@ -443,7 +445,10 @@ function Road({
   label,
   view,
   head = true,
+  onClock: tell,
 }: {
+  /** Also hands the picture's clock to the block (seconds into the run). */
+  onClock?: (now: () => number) => void;
   run: LightsRun;
   /** Start again whenever this changes. */
   play: string;
@@ -459,9 +464,13 @@ function Road({
   // The light is read from the picture's own clock: it changes exactly
   // when the picture says, and stands while the scene is still loading.
   const now = React.useRef<(() => number) | null>(null);
-  const onClock = React.useCallback((n: () => number) => {
-    now.current = n;
-  }, []);
+  const onClock = React.useCallback(
+    (n: () => number) => {
+      now.current = n;
+      tell?.(n);
+    },
+    [tell],
+  );
   const signal = useClockValue(
     now,
     (t) => signalAt(run, t),
@@ -619,6 +628,8 @@ function WatchTask({ children }: { children?: React.ReactNode }) {
   }, [active, result, all, s.seen.length, complete, setFooter, change]);
 
   const now = SIGNALS[s.signal];
+  // What the new signal means: in view each time the light changes.
+  const said = useRevealRef<HTMLDivElement>(s.signal);
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
@@ -630,7 +641,7 @@ function WatchTask({ children }: { children?: React.ReactNode }) {
         view={WATCH_VIEW}
         label={`A car at a junction with traffic lights. The light is ${now.name.toLowerCase()}.`}
       />
-      <div className="flex items-center gap-4" aria-live="polite">
+      <div ref={said} className="flex items-center gap-4" aria-live="polite">
         <SignalHead lamps={SIGNAL_LAMPS[s.signal]} size="lg" />
         <div className="min-w-0">
           <p className="m-0 font-display text-[24px] leading-tight font-semibold text-ink">
@@ -735,11 +746,33 @@ function AmberTask({
 }) {
   const block = useBlock();
   const right = amberCall(AMBER_AT[distance]);
+  // The car drives up once, the first time the block is met; the answers
+  // wait until it has (watch first, then answer).
+  const [arrives] = React.useState(
+    () => block.active && block.savedState === undefined,
+  );
+  const [arrived, setArrived] = React.useState(!arrives);
+  const clock = React.useRef<() => number>(() => 0);
+  React.useEffect(() => {
+    if (arrived) return;
+    const end = arriveRun(distance).seconds;
+    let frame = 0;
+    const tick = () => {
+      if (clock.current() >= end - 0.05) {
+        setArrived(true);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [arrived, distance]);
+  const waiting = !arrived && !block.settled && !block.preview;
   const q = useQuestion<AmberCall>({
     block,
     predict,
     why,
-    ready: (a) => a !== null,
+    ready: (a) => a !== null && !waiting,
     judge: (call) => ({
       right: predict ? true : call === right,
       message: SAID[distance][call],
@@ -752,10 +785,6 @@ function AmberTask({
     revealAfter: (call) => amberVerdictAfter(distance, call),
     choices: 2,
   });
-  // The car drives up once, the first time the block is met.
-  const [arrives] = React.useState(
-    () => block.active && block.savedState === undefined,
-  );
 
   const answered =
     q.phase === "right" || q.phase === "wrong" || q.phase === "watching";
@@ -793,6 +822,9 @@ function AmberTask({
       <Road
         // One run per Check: the verdict landing does not restart it.
         play={`${q.phase === "answering" ? "idle" : "play"}-${q.checks}`}
+        onClock={(now) => {
+          clock.current = now;
+        }}
         run={scene.run}
         view={AMBER_VIEW[distance]}
         still={scene.still}
@@ -800,19 +832,21 @@ function AmberTask({
         label={`Your car is ${AMBER_AT[distance]} metres from the stop line at 50 km/h when the light turns amber.`}
       />
       <Prompt>{children}</Prompt>
-      <div role="group" className="grid grid-cols-2 gap-3">
-        {CALLS.map(({ call: c, label }) => (
-          <AnswerButton
-            key={c}
-            state={stateOf(c)}
-            disabled={q.locked}
-            onClick={() => q.setAnswer(c)}
-            className="justify-center text-center"
-          >
-            {label}
-          </AnswerButton>
-        ))}
-      </div>
+      <GatedAnswers open={!waiting} reason="Watch the car come up first">
+        <div role="group" className="grid grid-cols-2 gap-3">
+          {CALLS.map(({ call: c, label }) => (
+            <AnswerButton
+              key={c}
+              state={stateOf(c)}
+              disabled={q.locked}
+              onClick={() => q.setAnswer(c)}
+              className="justify-center text-center"
+            >
+              {label}
+            </AnswerButton>
+          ))}
+        </div>
+      </GatedAnswers>
     </div>
   );
 }

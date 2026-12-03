@@ -8,6 +8,12 @@ import * as React from "react";
 
 import { pickScore } from "~/lib/lesson/score";
 
+import {
+  GatedAnswers,
+  SceneShownContext,
+  useGateState,
+  WatchGateContext,
+} from "../kit/answer-gate";
 import { Option } from "../kit/choice";
 import {
   AnswerButton,
@@ -66,6 +72,9 @@ export function SceneChoice<Outcome extends string>({
     return predict ? written : seededShuffle(written, block.id);
   }, [options.length, predict, block.id]);
 
+  // A scene that must be watched first holds the answers back until it is.
+  const gate = useGateState();
+  const waiting = gate.reason !== null && !block.settled && !block.preview;
   const q = useQuestion<number>({
     block,
     predict,
@@ -79,7 +88,7 @@ export function SceneChoice<Outcome extends string>({
       return Math.max(REVEAL_AFTER, Math.round((moment + 0.4) * 1000));
     },
     choices: options.length,
-    ready: (a) => a !== null,
+    ready: (a) => a !== null && !waiting,
     judge: (i) => ({
       right: predict ? true : Boolean(options[i]?.props.correct),
       message: options[i]?.props.because,
@@ -130,7 +139,7 @@ export function SceneChoice<Outcome extends string>({
 
   // While the learner decides, the scene says it is their turn.
   const ask: SceneAsk | null =
-    block.active && !block.settled && q.phase === "answering"
+    block.active && !block.settled && q.phase === "answering" && !waiting
       ? {
           text:
             q.answer !== null
@@ -152,29 +161,35 @@ export function SceneChoice<Outcome extends string>({
 
   return (
     <div className="flex flex-col gap-4">
-      <SceneDoneContext.Provider value={done}>
-        <SceneAskContext.Provider value={ask}>
-          {scene({
-            outcome,
-            // One run per Check: the verdict landing does not restart it.
-            run: `${q.phase === "answering" ? "idle" : "play"}-${q.checks}`,
-            finished: outcome !== null && !(played && answeredNow),
-          })}
-        </SceneAskContext.Provider>
-      </SceneDoneContext.Provider>
+      <SceneShownContext value={gate.reportShown}>
+        <WatchGateContext value={gate.report}>
+          <SceneDoneContext.Provider value={done}>
+            <SceneAskContext.Provider value={ask}>
+              {scene({
+                outcome,
+                // One run per Check: the verdict landing does not restart it.
+                run: `${q.phase === "answering" ? "idle" : "play"}-${q.checks}`,
+                finished: outcome !== null && !(played && answeredNow),
+              })}
+            </SceneAskContext.Provider>
+          </SceneDoneContext.Provider>
+        </WatchGateContext>
+      </SceneShownContext>
       <Prompt>{prompt}</Prompt>
-      <div role="group" className="flex flex-col gap-3">
-        {order.map((i) => (
-          <AnswerButton
-            key={i}
-            state={stateOf(i)}
-            disabled={q.locked}
-            onClick={() => q.setAnswer(i)}
-          >
-            {options[i]?.props.children}
-          </AnswerButton>
-        ))}
-      </div>
+      <GatedAnswers open={!waiting} reason={gate.reason ?? undefined}>
+        <div role="group" className="flex flex-col gap-3">
+          {order.map((i) => (
+            <AnswerButton
+              key={i}
+              state={stateOf(i)}
+              disabled={q.locked}
+              onClick={() => q.setAnswer(i)}
+            >
+              {options[i]?.props.children}
+            </AnswerButton>
+          ))}
+        </div>
+      </GatedAnswers>
     </div>
   );
 }
