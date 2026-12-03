@@ -15,7 +15,12 @@ import { joinedAt, type JunctionPlay, junctionRun } from "../junction-physics";
 import { AMBER_AT } from "../lights";
 import { overtakeRun } from "../overtake-physics";
 import { STREET_SCENES } from "../street/scenes";
-import { predictScene, streetRun, tapRun } from "../street/street";
+import {
+  predictScene,
+  streetRun,
+  type StreetScene,
+  tapRun,
+} from "../street/street";
 import { amberRun, arriveRun, watchRun } from "../traffic-lights-physics";
 
 const both = [true, false] as const;
@@ -24,7 +29,7 @@ const both = [true, false] as const;
 export const streetBucket = (name: string) => `street-${name}`;
 
 function streetScene(name: keyof typeof STREET_SCENES) {
-  const scene = STREET_SCENES[name];
+  const scene: StreetScene = STREET_SCENES[name];
   const outcomes = [null, ...Object.keys(scene.outcomes ?? {})];
   for (const outcome of outcomes) streetRun(name, scene, outcome);
   const led = predictScene(name, scene);

@@ -10,6 +10,16 @@ import { hasEngine, installRuns, setEngine } from "../sim/runs";
 import { RUN_FILES } from "./runs.gen";
 
 const loaded = new Map<string, Promise<void>>();
+
+/** The baked files, for the server only (the browser's bundle drops this). */
+const SERVER_FILES: Record<
+  string,
+  () => Promise<{ default: Record<string, SimResult> }>
+> = import.meta.env.SSR
+  ? import.meta.glob<{ default: Record<string, SimResult> }>(
+      "/public/assets/lesson/runs/*.json",
+    )
+  : {};
 let engine: Promise<void> | null = null;
 
 function liveWanted(): boolean {
@@ -32,6 +42,16 @@ export function loadRuns(bucket: string): Promise<void> {
   const known = loaded.get(bucket);
   if (known) return known;
   const url = RUN_FILES[bucket];
+  if (import.meta.env.SSR) {
+    // The server renders a scene's page too: it reads the baked file
+    // from disk (the browser fetches it).
+    const fromDisk = url
+      ? (SERVER_FILES[`/public${url}`]?.() ?? Promise.reject(new Error(url)))
+      : Promise.reject(new Error(`No baked runs for "${bucket}"`));
+    const work = fromDisk.then((m) => installRuns(m.default));
+    loaded.set(bucket, work);
+    return work;
+  }
   const work =
     !url || liveWanted()
       ? import.meta.env.DEV

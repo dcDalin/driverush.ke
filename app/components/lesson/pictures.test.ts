@@ -22,9 +22,6 @@ it("lists every picture the course draws, for offline", async () => {
     import("./custom/overtake-scene"),
     import("./custom/crossing-scene"),
     import("./kit/hotspot"),
-    import("./custom/street-scene").then((m) => ({
-      PICTURES: m.OFFLINE_PICTURES,
-    })),
   ]);
   const { COVER_PICTURES } = await import("../course/course-cover");
   const all = new Set<string>(COVER_PICTURES);

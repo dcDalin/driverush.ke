@@ -111,6 +111,20 @@ export const KIND: Record<
   },
 };
 
+/** A vehicle's crash box starts this high off the road (m): its bumpers. */
+export const BUMPER = 0.22;
+
+/**
+ * Where the middle of a kind's body sits above the road at rest (m): a
+ * pose's height less this is how far the body rides up or down.
+ */
+export function restHeight(kind: ActorKind): number {
+  const { height } = KIND[kind];
+  const wheeled = kind !== "walker" && kind !== "crate";
+  const bottom = wheeled ? BUMPER : 0;
+  return bottom + Math.max(0.2, (height - bottom) / 2);
+}
+
 /** A kind's real size (m): what it hides behind it, for a sight line. */
 export function kindSize(kind: ActorKind): { length: number; breadth: number } {
   const { length, breadth } = KIND[kind];

@@ -42,7 +42,7 @@ export type JunctionSign = "stop" | "give-way";
 export const YAW = -22.5;
 
 /**
- * The physics (`junction-physics.ts`, with planck.js in it) is fetched only
+ * The physics' runs (`junction-physics.ts` and its baked file) are fetched only
  * when a choice is played, never before the picture: the scene standing
  * still needs none of it, and the home page's first screen draws this
  * scene. It is asked for once the page is idle, so it is here by the time
@@ -52,7 +52,11 @@ type Physics = { junctionRun: typeof junctionRun };
 let physics: Physics | null = null;
 let fetching: Promise<Physics> | null = null;
 function loadPhysics(): Promise<Physics> {
-  fetching ??= import("~/lib/lesson/junction-physics").then((m) => {
+  // Its baked runs (`npm run scenes:bake`) come with it.
+  fetching ??= Promise.all([
+    import("~/lib/lesson/junction-physics"),
+    import("~/lib/lesson/world/load-runs").then((r) => r.loadRuns("junction")),
+  ]).then(([m]) => {
     physics = m;
     return m;
   });

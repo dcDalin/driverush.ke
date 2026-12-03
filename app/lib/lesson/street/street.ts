@@ -163,6 +163,8 @@ export type StreetScene = {
 export type StreetRun = {
   seconds: number;
   tracks: Record<string, Track>;
+  /** The physics' 3D pose of each actor, sample for sample (`SimResult.poses`). */
+  poses?: Record<string, number[]>;
   flag: { text: string; at: number } | null;
   /** When the outcome's moment comes, for the verdict to wait for (s). */
   moment: number;
@@ -221,6 +223,7 @@ export function streetRun(
   const run: StreetRun = {
     seconds,
     tracks: sim.tracks,
+    poses: sim.poses,
     flag,
     moment: flag?.at ?? Math.min(seconds, (scene.freeze ?? 0) + 2),
   };
@@ -499,7 +502,7 @@ export function tapRun(name: string, scene: StreetScene): TapClip {
   );
   const clip: TapClip = {
     scene: tapping,
-    run: { seconds: end, tracks, flag: null, moment: end },
+    run: { seconds: end, tracks, poses: full.poses, flag: null, moment: end },
     window,
     lead,
   };

@@ -27,6 +27,7 @@ import type { Key } from "~/components/lesson/custom/use-tracks";
 import {
   type Actor,
   type ActorKind,
+  BUMPER,
   type Crash,
   KIND,
   type SimInput,
@@ -46,8 +47,6 @@ const SPRING = 30;
 const REST = 0.25;
 /** How far the springs sit compressed at rest. */
 const SAG = G / (4 * SPRING);
-/** A vehicle's crash box starts this high off the road (m): its bumpers. */
-const BUMPER = 0.22;
 /** Rays a driver looks along sit this high off the road (m). */
 const EYE = 0.55;
 

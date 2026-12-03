@@ -20,6 +20,8 @@ import * as React from "react";
 
 import { sceneByName } from "~/lib/lesson/street/scenes";
 import { cutAt, type StreetRun, streetRun } from "~/lib/lesson/street/street";
+import { streetBucket } from "~/lib/lesson/world/bake-list";
+import { loadRuns } from "~/lib/lesson/world/load-runs";
 import { cn } from "~/lib/utils";
 
 import { feel } from "../feel";
@@ -86,6 +88,8 @@ export function WorkedExample({
   }, [active, result, shown, steps.length, complete, setFooter, next]);
 
   const scene = sceneName ? sceneByName(sceneName) : null;
+  // The scene's runs, baked (`npm run scenes:bake`), before anything plays.
+  if (sceneName && scene) React.use(loadRuns(streetBucket(sceneName)));
   const run = React.useMemo(
     () =>
       scene && sceneName ? streetRun(sceneName, scene, outcome ?? null) : null,
