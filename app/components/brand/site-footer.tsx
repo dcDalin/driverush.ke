@@ -41,7 +41,7 @@ export function SiteFooter() {
             <Logo variant="plain" height={36} tight themed />
             <p className="mt-4 max-w-sm font-serif text-base leading-snug opacity-80">
               {theoryOn()
-                ? "Learn to drive by doing: driving theory, the Model Town Board and Kenyan road signs, for the NTSA test."
+                ? "Practise the Model Town Board, learn every Kenyan road sign and play the driving theory, for the NTSA test."
                 : "Practise the Model Town Board and memorise Kenyan road signs for the NTSA test."}
             </p>
 
@@ -83,18 +83,20 @@ export function SiteFooter() {
           </div>
           <FooterCol
             heading="Train"
+            // The board first, then the signs, then theory (owner,
+            // 2026-12-03).
             items={[
-              ...(theoryOn()
-                ? [{ label: "Driving theory", href: THEORY_PATH }]
-                : []),
               { label: "Model Town Board", href: BOARD_PATH },
-              { label: "Pelican chart", href: "/road-signs/pelican" },
               { label: "3D signs", href: "/road-signs/3d" },
+              { label: "Pelican chart", href: "/road-signs/pelican" },
               { label: "All signs", href: "/road-signs" },
               ...SIGN_CLASS_PAGES.map((page) => ({
                 label: page.name,
                 href: page.path,
               })),
+              ...(theoryOn()
+                ? [{ label: "Driving theory", href: THEORY_PATH }]
+                : []),
             ]}
           />
           <FooterCol

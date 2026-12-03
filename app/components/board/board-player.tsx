@@ -25,6 +25,10 @@ import { BoardSheet } from "~/components/board/board-sheet";
 import { BoardSignCue } from "~/components/board/board-sign-cue";
 import { BoardViewer } from "~/components/board/board-viewer";
 import { DailyDriveLink } from "~/components/board/daily-drive-row";
+import {
+  FreeDoneOffer,
+  useNextNeedsPass,
+} from "~/components/board/free-done-offer";
 import { freeDriveHref } from "~/components/board/free-drive-row";
 import { LevelTestNote } from "~/components/board/level-test-note";
 import { OpenLevelsContext } from "~/components/board/levels-sheet-context";
@@ -964,6 +968,8 @@ export function BoardGame() {
   // Reading or watching: no task, no clock, no joystick.
   const offClock = s.mode !== "drive";
   const nextUp = level ? levelAfter(level) : undefined;
+  // After the last free level the way on is the pass, offered on the card.
+  const nextNeedsPass = useNextNeedsPass(nextUp);
   const nextRef = React.useRef<string | null>(null);
   nextRef.current = nextUp?.id ?? null;
   // A popup is over the bottom of the screen. On a phone the clock and the
@@ -1800,7 +1806,8 @@ export function BoardGame() {
             </div>
           )}
           {level && <LevelCheer level={level} className="text-ink" />}
-          {level && nextUp && (
+          {level && nextUp && nextNeedsPass && <FreeDoneOffer next={nextUp} />}
+          {level && nextUp && !nextNeedsPass && (
             <Button
               asChild
               variant="rush"

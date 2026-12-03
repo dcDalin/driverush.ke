@@ -90,16 +90,18 @@ else is a bug: the file _is_ the taxonomy.
 
 ### Top of funnel
 
-The home page, with theory on (`VITE_THEORY`). A first visit is a landing
-page with one question and one button (`docs/home.md`); these three events
-are its funnel, with `$pageview` on `/` before them and
-`theory_lesson_started` after.
+The home page. A first visit is a landing page led by the Model Town
+Board, with one button into level 1 (`docs/home.md`); with theory on, the
+theory section further down has lesson 1's first question, playable. These
+events are its funnel, with `$pageview` on `/` before them and
+`board_level_started` (or `theory_lesson_started`) after.
 
-| Event                 | Fires when                                                        | Key properties                                                                                       |
-| --------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `home_demo_answered`  | The landing page's opening question is answered                   | `choice` (`roll`, `stop`), `ms` since the page opened                                                |
-| `home_cta_clicked`    | One of the landing page's main buttons is pressed                 | `cta` (`start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`), `answered` |
-| `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)             |
+| Event                 | Fires when                                                        | Key properties                                                                                                                |
+| --------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `home_cta_clicked`    | One of the landing page's buttons is pressed                      | `cta` (`start_board`, `start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`, `theory`), `answered` |
+| `home_demo_answered`  | The landing page's theory question is answered                    | `choice` (`roll`, `stop`), `ms` since the question was drawn                                                                  |
+| `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)                                      |
+| `pass_offer_clicked`  | A way to `/pass` is taken                                         | `surface` (`level_done`: the end of the last free level, `wall`: a locked level, `home`: the price section), `signed_in`      |
 
 The sign check is on the Signs page (`/road-signs`), not on home:
 

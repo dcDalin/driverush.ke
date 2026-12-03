@@ -51,6 +51,7 @@ export function CourseStart({
   lead,
   children,
   className,
+  pictureClassName = "aspect-[2/1]",
   onStart,
 }: {
   /** Whose picture to show; none on the theory page. */
@@ -65,6 +66,8 @@ export function CourseStart({
   /** More under the button: a learner's numbers, a credit. */
   children?: React.ReactNode;
   className?: string;
+  /** The picture's shape: shallower where the button must stay in view. */
+  pictureClassName?: string;
   onStart?: () => void;
 }) {
   return (
@@ -88,7 +91,10 @@ export function CourseStart({
           <CourseCover
             course={course}
             view="banner"
-            className="aspect-[2/1] transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+            className={cn(
+              "transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none",
+              pictureClassName,
+            )}
           />
         </Link>
       ) : null}

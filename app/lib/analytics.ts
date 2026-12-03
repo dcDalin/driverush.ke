@@ -403,23 +403,34 @@ export const analytics = {
   }) => emit("board_lesson_viewed", args),
 
   /**
-   * The home page's opening question was answered (a first visit, with
-   * theory on): the first block of lesson 1, played where a visitor lands.
-   * `ms` is how long after the page opened.
+   * The landing page's theory question was answered (a first visit, with
+   * theory on): the first block of lesson 1, third on the page after the
+   * board and the signs. `ms` is how long after the question was drawn.
    */
   homeDemoAnswered: (args: { choice: "roll" | "stop"; ms: number }) =>
     emit("home_demo_answered", args),
 
   /**
-   * One of the home page's main buttons was pressed. `cta` is what it
-   * does, `surface` where on the page it is, `answered` whether the
-   * opening question had been answered by then.
+   * One of the landing page's buttons was pressed. `cta` is what it does
+   * (`start_board`: the page's one button, into level 1), `surface` where
+   * on the page it is (`theory`: the theory question's own button),
+   * `answered` whether the theory question had been answered by then.
    */
   homeCtaClicked: (args: {
-    cta: "start_lesson" | "keep_going" | "sign_in";
-    surface: "hero" | "closing" | "sticky";
+    cta: "start_board" | "start_lesson" | "keep_going" | "sign_in";
+    surface: "hero" | "closing" | "sticky" | "theory";
     answered: boolean;
   }) => emit("home_cta_clicked", args),
+
+  /**
+   * A way to the pass was taken: `level_done` the offer at the end of the
+   * last free level, `wall` a locked level's card, `home` the landing
+   * page's price section. `signed_in` whether the learner already was.
+   */
+  passOfferClicked: (args: {
+    surface: "level_done" | "wall" | "home";
+    signed_in: boolean;
+  }) => emit("pass_offer_clicked", args),
 
   /**
    * A theory lesson was begun: a new attempt, not a return to one. `from`

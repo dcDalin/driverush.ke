@@ -1,25 +1,26 @@
 /**
- * Home on a first visit, with theory on: a landing page with one thing to
- * do, and that thing is the product.
+ * Home on a first visit: a landing page that leads with the Model Town
+ * Board, because the board is what learners and driving schools value and
+ * pay for most (owner, 2026-12-03: the board first, then the road signs,
+ * 3D and chart, then theory).
  *
- * The page opens on the first question of the first lesson, playable where
- * you land (`HOME_DEMO`): pick an answer and the road plays it out, as
- * every lesson does. One button goes on from there ("Start lesson 1",
- * then "Keep going" once answered, which carries the answer into the
- * lesson so nothing is asked twice). No account is asked for: that comes
- * later, as a way to keep progress.
+ * One thing to do, and it is the product: the board's picture and one
+ * button, "Start level 1", straight into the game. No account is asked
+ * for; that comes later, as a way to keep progress.
  *
- * Under it, in this order and nothing else: the three courses as one
- * family of tiles (other ways in, not three more buttons), how a lesson
- * works, what it is built on, and the button again.
+ * Under it, in this order and nothing else: how the board course works,
+ * the road signs (both trainers, each a tap from a first sign), theory
+ * with its first question playable (theory on), what is free and what the
+ * pass opens (passes on), and the button again. The schools on the board
+ * follow (`home.tsx`).
  *
  * The pattern is Duolingo's and Brilliant's (one action, the product
- * before the pitch, sign-up after the first lesson); the research is
- * summed up in `docs/home.md`.
+ * before the pitch, sign-up after the first win); see `docs/home.md`.
  */
 import * as React from "react";
 import { Link } from "react-router";
 
+import { SponsorCredit } from "~/components/board/sponsor-credit";
 import { useCourseStart } from "~/components/board/use-course-start";
 import { Icon } from "~/components/brand/icon";
 import {
@@ -28,6 +29,8 @@ import {
   CloseIcon,
   PlayIcon,
 } from "~/components/brand/icons";
+import { SignTrainerList } from "~/components/brand/sign-trainer-list";
+import { CourseStart } from "~/components/course/course-start";
 import { JunctionRoad } from "~/components/lesson/custom/junction-road";
 import { PageHero } from "~/components/page/page-hero";
 import { PageSection } from "~/components/page/page-section";
@@ -36,19 +39,251 @@ import { lessonPath, theoryLessons } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
+import { freeLabel } from "~/lib/board/free-copy";
+import { FREE_LEVELS } from "~/lib/board/paywall";
+import { posterSchool } from "~/lib/board/poster";
 import { passesOn } from "~/lib/board/use-paywall";
 import { HOME_DEMO, seedHomeDemo } from "~/lib/lesson/home-demo";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
-import type { LessonModule } from "~/lib/lesson/lesson-types";
-import { SIGN_COUNT, SIGN_GAMES } from "~/lib/road-signs";
+import { theoryOn } from "~/lib/lesson/theory-flag";
+import { FREE_CHAPTERS } from "~/lib/lesson/theory-paywall";
+import { SIGN_COUNT } from "~/lib/road-signs";
 import { BUZZ, buzz } from "~/lib/sounds";
-import { ROUND_SIZE, trainerHref } from "~/lib/trainer-rounds";
+import { ROUND_SIZE } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { cn } from "~/lib/utils";
 
-import { CourseTile } from "./course-tile";
+type Surface = "hero" | "closing" | "sticky";
 
-/** Lesson 1: where the page's one button goes. */
+export function HomeLanding() {
+  // A first visit: level 1. Read here (not hard-wired) so the address is
+  // the one every other Start on the site uses.
+  const board = useCourseStart();
+  const start = (surface: Surface) =>
+    analytics.homeCtaClicked({ cta: "start_board", surface, answered: false });
+
+  return (
+    <>
+      <Hero href={board.href} onStart={() => start("hero")} />
+      <HowItWorks />
+      <Signs />
+      {theoryOn() ? <Theory /> : null}
+      {passesOn() ? <Price /> : null}
+      <Closing href={board.href} onStart={() => start("closing")} />
+      <StickyStart href={board.href} onStart={() => start("sticky")} />
+    </>
+  );
+}
+
+// ---- the hero: the board, one button -----------------------------------------
+
+function Hero({ href, onStart }: { href: string; onStart: () => void }) {
+  const show = useSignInSheet((s) => s.show);
+  return (
+    <PageHero
+      eyebrow={<>For your NTSA test · {freeLabel()} · No account needed</>}
+      title={
+        <span id="home-title">
+          Pass the Model Town Board. <em>Drive it yourself.</em>
+        </span>
+      }
+      lede="The board from your driving school, on your phone. Break a rule and you're told which one."
+    >
+      {/* `#try-now`: where older links to the home page's first step land. */}
+      <div
+        id="try-now"
+        className="grid scroll-mt-24 justify-items-center gap-3"
+      >
+        <div id="home-next" className="w-full scroll-mb-24">
+          <CourseStart
+            course="board"
+            href={href}
+            label="Start level 1"
+            onStart={onStart}
+            // Shallow on a wide screen, so the button stays above the fold.
+            pictureClassName="aspect-[2/1] sm:aspect-[3/1] lg:aspect-[7/2]"
+          >
+            <p className="m-0 text-center text-[13.5px] text-ink-3">
+              Level 1 is your first drive. {COURSE_LEVELS.length} levels to the
+              mock test.
+            </p>
+            {/* Whose car is in the picture: the school on the board today. */}
+            <SponsorCredit
+              sponsor={posterSchool()}
+              lead="Car by"
+              place="course"
+              className="justify-center text-ink-3"
+            />
+          </CourseStart>
+        </div>
+        <Button
+          type="button"
+          variant="quiet"
+          onClick={() => {
+            analytics.homeCtaClicked({
+              cta: "sign_in",
+              surface: "hero",
+              answered: false,
+            });
+            show("account");
+          }}
+        >
+          I already have an account
+        </Button>
+      </div>
+    </PageHero>
+  );
+}
+
+/**
+ * On a phone, the page's one button again, above the tab bar, once the
+ * hero's own has scrolled away: wherever a visitor has read to, starting
+ * is one tap. From `md` up the top bar's button does this.
+ */
+function StickyStart({ href, onStart }: { href: string; onStart: () => void }) {
+  const [shown, setShown] = React.useState(false);
+  React.useEffect(() => {
+    const hero = document.getElementById("home-next");
+    const closing = document.getElementById("home-closing");
+    if (!hero || typeof IntersectionObserver === "undefined") return;
+    const seen = new Map<Element, IntersectionObserverEntry>();
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) seen.set(entry.target, entry);
+      const top = seen.get(hero);
+      // Gone off the top (not still to come), and the closing button is
+      // not on screen saying the same thing.
+      const past = Boolean(
+        top && !top.isIntersecting && top.boundingClientRect.top < 0,
+      );
+      const end = closing ? seen.get(closing)?.isIntersecting : false;
+      setShown(past && !end);
+    });
+    io.observe(hero);
+    if (closing) io.observe(closing);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div
+      aria-hidden={!shown}
+      className={cn(
+        "fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-surface/95 px-5 py-2.5 backdrop-blur-sm transition-[opacity,transform] duration-200 md:hidden",
+        shown
+          ? "translate-y-0 opacity-100"
+          : "pointer-events-none translate-y-2 opacity-0",
+      )}
+    >
+      <StartButton
+        href={href}
+        onStart={onStart}
+        tabIndex={shown ? undefined : -1}
+      />
+    </div>
+  );
+}
+
+function StartButton({
+  href,
+  onStart,
+  tabIndex,
+}: {
+  href: string;
+  onStart: () => void;
+  tabIndex?: number;
+}) {
+  return (
+    <Button
+      asChild
+      variant="rush"
+      size="lg"
+      className="w-full rounded-full sm:w-auto sm:min-w-72"
+    >
+      <Link
+        prefetch={linkPrefetch()}
+        to={href}
+        onClick={onStart}
+        tabIndex={tabIndex}
+      >
+        <Icon icon={PlayIcon} size={18} />
+        Start level 1
+      </Link>
+    </Button>
+  );
+}
+
+// ---- how the board course works ------------------------------------------------
+
+const STEPS = [
+  {
+    title: "Drive the task",
+    line: "The tasks an examiner sets, on the board you are tested on: which lane, which way round, where to park.",
+  },
+  {
+    title: "Hear the rule you broke",
+    line: "Take a wrong lane or skip a give-way and you're told which rule, right there, so the mistake is not made twice.",
+  },
+  {
+    title: "Sit the mock test",
+    line: "Five mixed tasks at the end of the course, so test day at the board holds no surprises.",
+  },
+] as const;
+
+function HowItWorks() {
+  return (
+    <PageSection
+      id="home-how"
+      title={
+        <>
+          How the board <em>works</em>
+        </>
+      }
+    >
+      <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3 md:gap-5">
+        {STEPS.map((step, i) => (
+          <li
+            key={step.title}
+            className="grid content-start gap-3 rounded-3xl border border-line bg-surface p-6 shadow-[0_2px_0_0_var(--color-paper-lip)]"
+          >
+            <span
+              aria-hidden
+              className="grid size-10 place-items-center rounded-full bg-paper-2 font-headline text-[22px] text-ink"
+            >
+              {i + 1}
+            </span>
+            <strong className="font-display text-[20px] leading-tight font-semibold text-ink">
+              {step.title}
+            </strong>
+            <span className="text-[15.5px] leading-relaxed text-ink-3">
+              {step.line}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </PageSection>
+  );
+}
+
+// ---- second: the road signs -------------------------------------------------------
+
+function Signs() {
+  return (
+    <PageSection
+      id="home-signs"
+      width="narrow"
+      title={
+        <>
+          Then the signs. <em>All {SIGN_COUNT} of them.</em>
+        </>
+      }
+      lede={`Kenyan road signs, two ways: spin each one in 3D, or name it on the Pelican chart. Free, ${ROUND_SIZE} at a time.`}
+    >
+      <SignTrainerList className="mx-auto max-w-xl text-left" />
+    </PageSection>
+  );
+}
+
+// ---- third: theory, its first question playable --------------------------------------
+
+/** Lesson 1: where theory's way in goes. */
 function useFirstLesson() {
   const first = theoryLessons()[0];
   return {
@@ -58,161 +293,64 @@ function useFirstLesson() {
   };
 }
 
-/** "Free" while every lesson is, "Free to start" once passes are on sale. */
-function freeWord() {
-  return passesOn() ? "Free to start" : "Free";
-}
-
-export function HomeLanding() {
+/**
+ * Theory's first question, answered where it is shown: pick and the road
+ * plays it out, as every lesson does. "Keep going" hands the answer to the
+ * lesson, which opens at its second block. Third on the page, so its
+ * button is a quiet one: the board keeps the page's one rush button.
+ */
+function Theory() {
   const lesson = useFirstLesson();
   const [choice, setChoice] = React.useState<number | null>(null);
-  const opened = React.useRef(0);
-  const loaded = React.useRef<LessonModule | null>(null);
+  const shown = React.useRef(0);
+  const picked = choice === null ? null : HOME_DEMO.options[choice];
+  const right = picked?.outcome === "stop";
 
   React.useEffect(() => {
-    opened.current = performance.now();
+    shown.current = performance.now();
   }, []);
-
-  // The lesson's own chunk, fetched while the visitor reads: the button
-  // then opens it at once, and the answer given here can be handed to it.
-  React.useEffect(() => {
-    if (!lesson.file) return;
-    let live = true;
-    void loadLesson(lesson.file)
-      .then((mod) => {
-        if (live) loaded.current = mod;
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [lesson.file]);
 
   const answer = (i: number) => {
     if (choice !== null) return;
     setChoice(i);
-    // On a phone what happened, and the button on from it, land under the
-    // fold: bring them up once they are drawn. The road stays in view.
-    requestAnimationFrame(() => {
-      document
-        .getElementById("home-next")
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    });
-    const picked = HOME_DEMO.options[i];
-    if (!picked) return;
-    buzz(picked.outcome === "stop" ? BUZZ.right : BUZZ.miss);
+    const option = HOME_DEMO.options[i];
+    if (!option) return;
+    buzz(option.outcome === "stop" ? BUZZ.right : BUZZ.miss);
     analytics.homeDemoAnswered({
-      choice: picked.outcome,
-      ms: Math.round(performance.now() - opened.current),
+      choice: option.outcome,
+      ms: Math.round(performance.now() - shown.current),
     });
   };
 
-  /** The page's one button, wherever it is pressed. */
-  const start = (surface: "hero" | "closing" | "sticky") => {
-    const answered = choice !== null;
-    if (choice !== null) {
-      if (loaded.current) {
-        seedHomeDemo(loaded.current.blocks, choice);
-      } else if (lesson.file) {
-        // Pressed before the lesson's chunk arrived (a quick tap, a slow
-        // phone): the lesson page waits for the same chunk before its
-        // player starts, so the answer is handed over as it lands rather
-        // than dropped.
-        const picked = choice;
-        void loadLesson(lesson.file)
-          .then((mod) => seedHomeDemo(mod.blocks, picked))
-          .catch(() => {});
-      }
-    }
+  const go = () => {
     analytics.homeCtaClicked({
-      cta: answered ? "keep_going" : "start_lesson",
-      surface,
-      answered,
+      cta: choice === null ? "start_lesson" : "keep_going",
+      surface: "theory",
+      answered: choice !== null,
     });
+    // The lesson page waits for the same chunk before its player starts,
+    // so the answer is handed over as it lands rather than dropped.
+    if (choice !== null && lesson.file) {
+      const pick = choice;
+      void loadLesson(lesson.file)
+        .then((mod) => seedHomeDemo(mod.blocks, pick))
+        .catch(() => {});
+    }
   };
 
   return (
-    <>
-      <Hero
-        lesson={lesson}
-        choice={choice}
-        onAnswer={answer}
-        onStart={() => start("hero")}
-      />
-      <Courses lessonHref={lesson.href} />
-      <HowItWorks />
-      <BuiltOn />
-      <Closing
-        href={lesson.href}
-        answered={choice !== null}
-        onStart={() => start("closing")}
-      />
-      <StickyStart
-        href={lesson.href}
-        answered={choice !== null}
-        onStart={() => start("sticky")}
-      />
-    </>
-  );
-}
-
-// ---- the hero: the first question, playable ------------------------------------
-
-function Hero({
-  lesson,
-  choice,
-  onAnswer,
-  onStart,
-}: {
-  lesson: { href: string; title: string };
-  choice: number | null;
-  onAnswer: (i: number) => void;
-  onStart: () => void;
-}) {
-  const show = useSignInSheet((s) => s.show);
-  const picked = choice === null ? null : HOME_DEMO.options[choice];
-  const right = picked?.outcome === "stop";
-
-  // The headline first, then the first question, playable (owner,
-  // 2026-12-03: "Headline, then the question", clean like Brilliant).
-  // Everything is there from the first frame: no entry animation holds the
-  // headline, the question or its road back.
-  return (
-    <PageHero
-      eyebrow={<>For your NTSA test · {freeWord()} · No account needed</>}
+    <PageSection
+      id="home-theory"
+      width="narrow"
       title={
-        <span id="home-title">
-          Pass your driving test. <em>Learn it by doing.</em>
-        </span>
+        <>
+          And the theory, <em>one decision at a time.</em>
+        </>
       }
-      lede="Short lessons you play, not read: a real Kenyan road, one decision at a time. Try the first one, right here."
-      actions={
-        <div className="flex w-full flex-col items-center gap-3">
-          <StartButton
-            href={lesson.href}
-            answered={choice !== null}
-            onStart={onStart}
-          />
-          <Button
-            type="button"
-            variant="quiet"
-            onClick={() => {
-              analytics.homeCtaClicked({
-                cta: "sign_in",
-                surface: "hero",
-                answered: choice !== null,
-              });
-              show("account");
-            }}
-          >
-            I already have an account
-          </Button>
-        </div>
-      }
+      lede="Short lessons you play, not read: a real Kenyan road and what you would do on it. Try the first question here."
     >
       <section
-        id="try-now"
-        aria-label="Try the first question"
+        aria-label="Try the first theory question"
         className="mx-auto grid w-full max-w-xl gap-4 rounded-3xl border border-line bg-surface p-4 text-left shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5"
       >
         <p className="m-0 text-[12.5px] font-semibold tracking-wider text-ink-3 uppercase">
@@ -237,7 +375,7 @@ function Hero({
                 variant="paper"
                 aria-pressed={mine}
                 disabled={choice !== null}
-                onClick={() => onAnswer(i)}
+                onClick={() => answer(i)}
                 className={cn(
                   "h-auto min-h-14 w-full justify-start gap-3 border-2 bg-tile px-4 py-3 text-left text-[16.5px] leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
                   mine &&
@@ -272,259 +410,117 @@ function Hero({
             </p>
           ) : null}
         </div>
-        <div id="home-next" className="grid scroll-mb-24 gap-2">
-          {picked ? (
-            <StartButton
-              href={lesson.href}
-              answered
-              onStart={onStart}
-              className="md:w-full"
-            />
-          ) : null}
-          <p className="m-0 text-center text-[13.5px] text-ink-3">
-            About {HOME_DEMO.minutes} minutes · the lesson goes on from your
-            answer
-          </p>
-        </div>
+        <Button asChild variant="paper" size="lg" className="rounded-full">
+          <Link prefetch={linkPrefetch()} to={lesson.href} onClick={go}>
+            {picked ? "Keep going" : "Start lesson 1"}
+            <Icon icon={ArrowRightIcon} size={16} />
+          </Link>
+        </Button>
+        <p className="m-0 text-center text-[13.5px] text-ink-3">
+          About {HOME_DEMO.minutes} minutes
+          {picked ? " · the lesson goes on from your answer" : ""}
+        </p>
       </section>
-    </PageHero>
+    </PageSection>
   );
 }
 
-/**
- * On a phone, the page's one button again, above the tab bar, once the
- * hero's own has scrolled away: wherever a visitor has read to, starting
- * is one tap. From `md` up the top bar's button does this.
- */
-function StickyStart({
-  href,
-  answered,
-  onStart,
-}: {
-  href: string;
-  answered: boolean;
-  onStart: () => void;
-}) {
-  const [shown, setShown] = React.useState(false);
-  React.useEffect(() => {
-    const hero = document.getElementById("home-next");
-    const closing = document.getElementById("home-closing");
-    if (!hero || typeof IntersectionObserver === "undefined") return;
-    const seen = new Map<Element, IntersectionObserverEntry>();
-    const io = new IntersectionObserver((entries) => {
-      for (const entry of entries) seen.set(entry.target, entry);
-      const top = seen.get(hero);
-      // Gone off the top (not still to come), and the closing button is
-      // not on screen saying the same thing.
-      const past = Boolean(
-        top && !top.isIntersecting && top.boundingClientRect.top < 0,
-      );
-      const end = closing ? seen.get(closing)?.isIntersecting : false;
-      setShown(past && !end);
-    });
-    io.observe(hero);
-    if (closing) io.observe(closing);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div
-      aria-hidden={!shown}
-      className={cn(
-        "fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-surface/95 px-5 py-2.5 backdrop-blur-sm transition-[opacity,transform] duration-200 md:hidden",
-        shown
-          ? "translate-y-0 opacity-100"
-          : "pointer-events-none translate-y-2 opacity-0",
-      )}
-    >
-      <StartButton
-        href={href}
-        answered={answered}
-        onStart={onStart}
-        tabIndex={shown ? undefined : -1}
-      />
-    </div>
-  );
-}
+// ---- what is free, and what the pass opens --------------------------------------------
 
-function StartButton({
-  href,
-  answered,
-  onStart,
-  className,
-  tabIndex,
-}: {
-  href: string;
-  answered: boolean;
-  onStart: () => void;
-  className?: string;
-  tabIndex?: number;
-}) {
-  return (
-    <Button
-      asChild
-      variant="rush"
-      size="lg"
-      className={cn("w-full rounded-full sm:w-auto sm:min-w-72", className)}
-    >
-      <Link
-        prefetch={linkPrefetch()}
-        to={href}
-        onClick={onStart}
-        tabIndex={tabIndex}
-      >
-        <Icon icon={answered ? ArrowRightIcon : PlayIcon} size={18} />
-        {answered ? "Keep going" : "Start lesson 1"}
-      </Link>
-    </Button>
-  );
-}
-
-// ---- the three courses ---------------------------------------------------------
-
-function Courses({ lessonHref }: { lessonHref: string }) {
-  const board = useCourseStart();
-  const signsHref = trainerHref(SIGN_GAMES[0]?.to ?? "/road-signs", {
-    go: true,
-  });
+function Price() {
+  const free = [
+    `Levels 1 to ${FREE_LEVELS} of the board`,
+    "One mock test",
+    `All ${SIGN_COUNT} road signs, in 3D and on the chart`,
+    ...(theoryOn() ? [`Theory chapters 1 to ${FREE_CHAPTERS}`] : []),
+  ];
+  const full = [
+    `All ${COURSE_LEVELS.length} levels of the board`,
+    "Every mock test",
+    ...(theoryOn() ? ["Every theory lesson"] : []),
+  ];
   return (
     <PageSection
-      id="home-courses"
+      id="home-price"
       title={
         <>
-          Three courses. <em>One test.</em>
+          Free to start. <em>Pay when you&apos;re ready.</em>
         </>
       }
-      lede="Everything the NTSA test asks, each learnt the way it is tested. Start with any of them."
+      lede="Drive the first levels before anyone asks you for anything. One pass opens the rest of the course for 60 days, paid once by M-Pesa or card."
     >
-      <div className="grid gap-4 md:grid-cols-3 md:gap-5">
-        <CourseTile
-          course="theory"
-          title="Driving theory"
-          line="The rules of the road, as situations you decide in."
-          action="Start lesson 1"
-          href={lessonHref}
-          surface="first_visit"
+      <div className="mx-auto grid max-w-3xl gap-4 text-left md:grid-cols-2 md:gap-5">
+        <PriceCard title="Free" line="No account needed" items={free} />
+        <PriceCard
+          title="The full course"
+          line="A 60-day pass, on your own or through your driving school"
+          items={full}
+          strong
         />
-        <CourseTile
-          course="board"
-          title="Model Town Board"
-          line={`Drive the examiner's board: lanes, the roundabout, routes and parking. ${COURSE_LEVELS.length} levels.`}
-          action={board.label}
-          href={board.href}
-          surface="first_visit"
-        />
-        <CourseTile
-          course="signs"
-          title="Road signs"
-          line={`All ${SIGN_COUNT} Kenyan road signs, learnt ${ROUND_SIZE} at a time.`}
-          action={`Start ${ROUND_SIZE} signs`}
-          href={signsHref}
-          surface="first_visit"
-        />
+      </div>
+      <div className="mt-6 flex justify-center">
+        <Button asChild variant="quiet">
+          <Link
+            to="/pass"
+            onClick={() =>
+              analytics.passOfferClicked({ surface: "home", signed_in: false })
+            }
+          >
+            See what a pass costs
+            <Icon icon={ArrowRightIcon} size={15} />
+          </Link>
+        </Button>
       </div>
     </PageSection>
   );
 }
 
-// ---- how a lesson works ----------------------------------------------------------
-
-const STEPS = [
-  {
-    title: "You decide",
-    line: "Every lesson opens on a real situation and asks what you would do. No reading first.",
-  },
-  {
-    title: "The road shows you",
-    line: "Right or wrong, you watch what happens next, and why the rule is the rule.",
-  },
-  {
-    title: "It stays",
-    line: "What you miss comes back in Review until you get it right without thinking.",
-  },
-] as const;
-
-function HowItWorks() {
+function PriceCard({
+  title,
+  line,
+  items,
+  strong,
+}: {
+  title: string;
+  line: string;
+  items: readonly string[];
+  strong?: boolean;
+}) {
   return (
-    <PageSection
-      id="home-how"
-      title={
-        <>
-          How a lesson <em>works</em>
-        </>
-      }
+    <div
+      className={cn(
+        "grid content-start gap-4 rounded-3xl border bg-surface p-6 shadow-[0_3px_0_0_var(--color-paper-lip)]",
+        strong ? "border-rush/60" : "border-line",
+      )}
     >
-      <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3 md:gap-5">
-        {STEPS.map((step, i) => (
+      <div className="grid gap-1">
+        <strong className="font-display text-[22px] leading-tight font-bold text-ink">
+          {title}
+        </strong>
+        <span className="text-[14.5px] text-ink-3">{line}</span>
+      </div>
+      <ul className="m-0 grid list-none gap-2.5 p-0">
+        {items.map((item) => (
           <li
-            key={step.title}
-            className="grid content-start gap-3 rounded-3xl border border-line bg-surface p-6 shadow-[0_2px_0_0_var(--color-paper-lip)]"
+            key={item}
+            className="flex items-start gap-2.5 text-[15.5px] leading-snug text-ink"
           >
-            <span
-              aria-hidden
-              className="grid size-10 place-items-center rounded-full bg-paper-2 font-headline text-[22px] text-ink"
-            >
-              {i + 1}
-            </span>
-            <strong className="font-display text-[20px] leading-tight font-semibold text-ink">
-              {step.title}
-            </strong>
-            <span className="text-[15.5px] leading-relaxed text-ink-3">
-              {step.line}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </PageSection>
-  );
-}
-
-// ---- what it is built on ------------------------------------------------------------
-
-function BuiltOn() {
-  const facts = [
-    {
-      figure: "NTSA",
-      line: "Built on the NTSA Learner Driver Handbook. Every lesson says which page.",
-    },
-    {
-      figure: String(SIGN_COUNT),
-      line: "Kenyan road signs, each with its meaning and a way to remember it.",
-    },
-    {
-      figure: String(COURSE_LEVELS.length),
-      line: "Levels on the Model Town Board, from your first lane to the mock test.",
-    },
-  ];
-  return (
-    <PageSection id="home-built">
-      <h2 className="sr-only">What DriveRush is built on</h2>
-      <ul className="m-0 grid list-none gap-10 p-0 text-center md:grid-cols-3 md:gap-8">
-        {facts.map((fact) => (
-          <li key={fact.figure} className="grid justify-items-center gap-2">
-            <span className="font-headline text-[clamp(48px,9vw,72px)] leading-none text-ink">
-              {fact.figure}
-            </span>
-            <span className="max-w-[18rem] text-[15.5px] leading-relaxed text-ink-3">
-              {fact.line}
-            </span>
+            <Icon
+              icon={CheckIcon}
+              size={16}
+              className="mt-0.5 shrink-0 text-success-strong"
+            />
+            {item}
           </li>
         ))}
       </ul>
-    </PageSection>
+    </div>
   );
 }
 
 // ---- the button again ----------------------------------------------------------------
 
-function Closing({
-  href,
-  answered,
-  onStart,
-}: {
-  href: string;
-  answered: boolean;
-  onStart: () => void;
-}) {
+function Closing({ href, onStart }: { href: string; onStart: () => void }) {
   return (
     <PageSection id="home-closing-section">
       <div className="grid justify-items-center gap-5 rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-[0_3px_0_0_var(--color-paper-lip)] md:py-16">
@@ -532,12 +528,12 @@ function Closing({
           id="home-closing"
           className="m-0 max-w-[18ch] font-headline text-[clamp(32px,5vw,52px)] leading-[1.05] font-normal tracking-tight text-ink [&_em]:text-rush [&_em]:italic"
         >
-          Your first lesson takes <em>{HOME_DEMO.minutes} minutes.</em>
+          Your first drive is <em>one tap away.</em>
         </h2>
         <p className="m-0 text-[16.5px] text-ink-3">
-          {freeWord()}. No account needed to start.
+          {freeLabel()}. No account needed to start.
         </p>
-        <StartButton href={href} answered={answered} onStart={onStart} />
+        <StartButton href={href} onStart={onStart} />
       </div>
     </PageSection>
   );

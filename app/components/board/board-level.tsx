@@ -17,6 +17,10 @@ import {
 } from "~/components/board/board-playback";
 import { BoardSpotPicks } from "~/components/board/board-spot-picks";
 import { DailyDriveLink } from "~/components/board/daily-drive-row";
+import {
+  FreeDoneOffer,
+  useNextNeedsPass,
+} from "~/components/board/free-done-offer";
 import { LevelTestNote } from "~/components/board/level-test-note";
 import { useOpenLevels } from "~/components/board/levels-sheet-context";
 import { useParkingLayout } from "~/components/board/use-parking-layout";
@@ -151,9 +155,12 @@ export function LevelNext({
 }) {
   const next = levelAfter(level);
   const openLevels = useOpenLevels();
+  // After the last free level the way on is the pass, offered here.
+  const needsPass = useNextNeedsPass(next);
   return (
     <PanelActions>
-      {next && (
+      {next && needsPass && <FreeDoneOffer next={next} onDark />}
+      {next && !needsPass && (
         <Button variant="game-gold" asChild className={primary}>
           <Link prefetch={linkPrefetch()} to={levelHref(next.id)} replace>
             <span className="min-w-0">

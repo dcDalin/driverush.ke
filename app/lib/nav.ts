@@ -47,15 +47,16 @@ export const SITE_TABS = [
 ] as const;
 
 /**
- * With theory on (`VITE_THEORY`, owner 2026-12-01): Home, Theory, Board,
- * Signs. Guides move under Theory (its tab lights on a reading page) and
- * stay in the footer.
+ * With theory on (`VITE_THEORY`): Home, Board, Signs, Theory. The order is
+ * what learners and schools value most (owner, 2026-12-03: the board first,
+ * then the signs, then theory). Guides move under Theory (its tab lights on
+ * a general reading page) and stay in the footer.
  */
 export const THEORY_TABS = [
   { id: "home", label: "Home", href: href("/") },
-  { id: "theory", label: "Theory", href: href("/theory") },
   { id: "board", label: "Board", href: href("/model-town-board") },
   { id: "signs", label: "Signs", href: href("/road-signs") },
+  { id: "theory", label: "Theory", href: href("/theory") },
 ] as const;
 
 export type SiteTabId =
@@ -69,16 +70,20 @@ export function siteTabs(
 }
 
 /**
- * Reading pages that live under the Board's and the Signs' addresses. A learner
- * reading one is in Guides, which is where its link is.
+ * Reading pages that live under the Board's and the Signs' addresses. With
+ * a Guides tab (theory off) a learner reading one is in Guides, which is
+ * where its link is. With theory on there is no Guides tab, and a board
+ * guide belongs to the Board, a sign class to the Signs.
  */
-const GUIDE_PATHS = [
+const BOARD_GUIDE_PATHS = [
   "/model-town-board/diagram",
   "/model-town-board/lane-options",
   "/model-town-board/questions",
   "/model-town-board/roundabout",
   "/model-town-board/rules",
   "/model-town-board/parking",
+];
+const SIGN_GUIDE_PATHS = [
   "/road-signs/warning-signs",
   "/road-signs/mandatory-signs",
   "/road-signs/prohibitory-signs",
@@ -91,10 +96,12 @@ export function activeTab(
 ): SiteTabId | null {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return "home";
-  // With theory on, reading pages belong to Theory (Guides live there).
+  // With theory on, general reading pages belong to Theory (Guides live
+  // there); a course's own guides to that course.
   const reading: SiteTabId = theory ? "theory" : "guides";
   if (theory && isNavLinkActive("/theory", path, "")) return "theory";
-  if (GUIDE_PATHS.includes(path)) return reading;
+  if (BOARD_GUIDE_PATHS.includes(path)) return theory ? "board" : "guides";
+  if (SIGN_GUIDE_PATHS.includes(path)) return theory ? "signs" : "guides";
   if (isNavLinkActive("/model-town-board", path, "")) return "board";
   if (isNavLinkActive("/road-signs", path, "")) return "signs";
   if (

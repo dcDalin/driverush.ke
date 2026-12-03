@@ -1,7 +1,8 @@
 /**
  * Shown on the play page in place of a locked level: what the pass opens, and
- * the way to it. Guests sign in first (a pass lives on an account). Dark, like
- * every card over the game.
+ * the way to it. A guest goes to `/pass` as well: it shows the price first
+ * and asks for an account only to pay (a pass lives on an account). Dark,
+ * like every card over the game.
  */
 import * as React from "react";
 import { Link } from "react-router";
@@ -10,9 +11,9 @@ import { UseOwnProgress } from "~/components/account/my-passes";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, LockIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
+import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
-import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import type { Level } from "~/lib/board/curriculum";
 import { FREE_LEVELS, trackEnded } from "~/lib/board/paywall";
 import { passHref } from "~/lib/board/use-paywall";
@@ -36,7 +37,6 @@ function notePaywallSeen(surface: string) {
 
 export function PassWall({ level }: { level: Level }) {
   const session = useSession();
-  const showSignIn = useSignInSheet((s) => s.show);
   const entitlement = useEntitlement();
   const ended = trackEnded(entitlement);
   const mock = level.kind === "mock";
@@ -71,22 +71,20 @@ export function PassWall({ level }: { level: Level }) {
           </p>
         </div>
         <div className="flex w-full flex-col gap-3">
-          {session.status === "signed-in" ? (
-            <Button asChild variant="rush" size="xl">
-              <Link to={passHref(level)}>
-                {ended ? "Renew it" : "Get a pass"}
-                <Icon icon={ArrowRightIcon} size={16} />
-              </Link>
-            </Button>
-          ) : (
-            <Button
-              variant="rush"
-              size="xl"
-              onClick={() => showSignIn("account")}
+          <Button asChild variant="rush" size="xl">
+            <Link
+              to={passHref(level)}
+              onClick={() =>
+                analytics.passOfferClicked({
+                  surface: "wall",
+                  signed_in: session.status === "signed-in",
+                })
+              }
             >
-              Sign in to get a pass
-            </Button>
-          )}
+              {ended ? "Renew it" : "Get a pass"}
+              <Icon icon={ArrowRightIcon} size={16} />
+            </Link>
+          </Button>
           {ended && <UseOwnProgress className="h-12 w-full rounded-full" />}
           <Button asChild variant="quiet" className="self-center">
             <Link to={`${BOARD_PATH}/levels`} replace>

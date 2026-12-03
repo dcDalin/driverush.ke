@@ -1,248 +1,171 @@
 /**
- * Home for a learner who has begun, Brilliant's clean way (owner,
- * 2026-12-03): "What should we do today?", one card per course to swipe
- * through (the one they are in first: its picture, how far they are,
- * what is next, one pill button), then a few quick things to do as chips
- * (Review, Mistakes, Today's drive, Free drive), then how today is going
- * (`TheoryToday`) and what an account keeps (`HomeAccount`).
+ * Home for a learner who has begun, Brilliant's clean way: "What should we
+ * do today?", then one course in full with its one button, then the other
+ * courses as tiles with how far the learner is, a few quick things as
+ * chips, and what an account keeps (`HomeAccount`).
+ *
+ * The course in full is the Model Town Board (owner, 2026-12-03: the board
+ * first, then the road signs, then theory): its Continue, its numbers, the
+ * test date card. Only a learner who has started theory and not the board
+ * gets theory in full instead, so nobody is pulled away from what they are
+ * doing. The tiles follow the same order: board, signs, theory.
  */
-import * as React from "react";
+import type * as React from "react";
 import { Link } from "react-router";
 
+import { CourseCard } from "~/components/board/board-levels";
 import { freeDriveHref } from "~/components/board/free-drive-row";
 import { useCourseStart } from "~/components/board/use-course-start";
-import { CourseCover, type CourseId } from "~/components/course/course-cover";
+import { CourseStart } from "~/components/course/course-start";
 import { TheoryToday } from "~/components/lesson/theory-today";
 import { useTheoryStart } from "~/components/lesson/use-theory-start";
 import { Button } from "~/components/ui/button";
-import { Progress } from "~/components/ui/progress";
 import { MISTAKES_PATH, REVIEW_PATH } from "~/content/theory/course";
-import { analytics } from "~/lib/analytics";
 import { useSession } from "~/lib/auth/session";
 import { whoIs } from "~/lib/auth/who-is";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useDailyDrive } from "~/lib/daily-drive";
+import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { masteredCount } from "~/lib/pelican-progress";
 import { SIGN_COUNT, SIGN_GAMES, SIGN_IDS } from "~/lib/road-signs";
 import { ROUND_SIZE, trainerHref } from "~/lib/trainer-rounds";
 import { linkPrefetch } from "~/lib/ui/link-prefetch";
 import { useSignProgress } from "~/lib/use-sign-progress";
-import { cn } from "~/lib/utils";
 
+import { CourseTile } from "./course-tile";
 import { HomeAccount } from "./home-account";
 
-type Card = {
-  course: CourseId;
-  title: string;
-  /** Where they are: "Chapter 3", "Level 12". */
-  place: string;
-  done: number;
-  total: number;
-  next: string;
-  action: string;
-  href: string;
-  started: boolean;
-};
+/** Signs known in either trainer: the better of the two. */
+function useSignsKnown(): number {
+  const signs = useSignProgress();
+  return signs
+    ? Math.max(
+        masteredCount(signs.pelican, SIGN_IDS),
+        masteredCount(signs["3d"], SIGN_IDS),
+      )
+    : 0;
+}
+
+/** Whether this learner leads with theory: theory begun, the board not. */
+function theoryLeads(theoryStarted: boolean, levelsDone: number) {
+  return theoryOn() && theoryStarted && levelsDone === 0;
+}
 
 export function HomeToday() {
   const session = useSession();
   const name =
     session.status === "signed-in" ? whoIs(session.user).firstName : null;
   const theory = useTheoryStart();
-  const progress = useTheoryProgress({ server: true });
   const board = useCourseStart();
-  const signs = useSignProgress();
+  const known = useSignsKnown();
   const daily = useDailyDrive();
-  const known = signs
-    ? Math.max(
-        masteredCount(signs.pelican, SIGN_IDS),
-        masteredCount(signs["3d"], SIGN_IDS),
-      )
-    : 0;
-
-  const next = progress.next;
-  const theoryCard: Card = {
-    course: "theory",
-    title: "Driving theory",
-    place: next ? `Chapter ${next.chapter.n}` : "Every chapter done",
-    done: theory.done,
-    total: theory.total,
-    next: !next
-      ? "Review what you have learnt"
-      : next.kind === "road_test"
-        ? `Road test: ${next.chapter.title}`
-        : next.lesson.title,
-    action: theory.started ? "Continue" : "Start",
-    href: theory.href,
-    started: theory.started,
-  };
-  const boardCard: Card = {
-    course: "board",
-    title: "Model Town Board",
-    place: board.next.kind === "mock" ? "Mock test" : `Level ${board.next.n}`,
-    done: board.done,
-    total: COURSE_LEVELS.length,
-    next: board.detail,
-    action: board.done > 0 ? "Continue" : "Start",
-    href: board.href,
-    started: board.done > 0,
-  };
-  const signsCard: Card = {
-    course: "signs",
-    title: "Road signs",
-    place: `${known} of ${SIGN_COUNT} known`,
-    done: known,
-    total: SIGN_COUNT,
-    next: `${ROUND_SIZE} signs at a time`,
-    action: known > 0 ? "Continue" : "Start",
-    href:
-      known > 0
-        ? "/road-signs"
-        : trainerHref(SIGN_GAMES[0]?.to ?? "/road-signs", { go: true }),
-    started: known > 0,
-  };
-  // The course they are in first, then the others they have begun, then
-  // the rest.
-  const cards = [theoryCard, boardCard, signsCard].sort(
-    (a, b) => Number(b.started) - Number(a.started),
-  );
+  const theoryFirst = theoryLeads(theory.started, board.done);
 
   return (
-    <>
-      <section className="mx-auto w-full max-w-xl px-5 pt-8 sm:pt-14">
-        {name ? (
-          <p className="m-0 mb-2 text-[14px] font-semibold text-ink-3">
-            Welcome back, {name}
-          </p>
-        ) : null}
-        <h1 className="m-0 font-headline text-[clamp(36px,7vw,52px)] leading-[1.05] font-normal tracking-tight text-ink [&_em]:text-rush [&_em]:italic">
-          What should we do <em>today?</em>
-        </h1>
-        <CourseCarousel cards={cards} />
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          {theory.started ? <Chip to={REVIEW_PATH}>Review</Chip> : null}
-          {theory.started ? (
-            <Chip to={MISTAKES_PATH}>Fix my mistakes</Chip>
-          ) : null}
-          {daily && !daily.done ? (
-            <Chip to={daily.href}>Today&apos;s drive: {daily.task.title}</Chip>
-          ) : null}
-          <Chip to={freeDriveHref("home")}>Free drive</Chip>
-        </div>
-      </section>
-      <section className="mx-auto w-full max-w-xl px-5 pt-8 pb-10">
-        <TheoryToday lessonsDone={theory.done} lessonsTotal={theory.total} />
-        <div className="mt-4">
-          <HomeAccount levelsDone={board.done} lessonsDone={theory.done} />
-        </div>
-      </section>
-    </>
-  );
-}
-
-/** The courses as cards to swipe through, with a dot for each. */
-function CourseCarousel({ cards }: { cards: readonly Card[] }) {
-  const track = React.useRef<HTMLDivElement>(null);
-  const [at, setAt] = React.useState(0);
-  const onScroll = () => {
-    const el = track.current;
-    if (!el) return;
-    setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
-  };
-  const go = (i: number) => {
-    const el = track.current;
-    el?.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
-  };
-  return (
-    <div className="mt-6">
-      <div
-        ref={track}
-        onScroll={onScroll}
-        className="-mx-5 flex snap-x snap-mandatory gap-0 overflow-x-auto px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        role="region"
-        aria-roledescription="carousel"
-        aria-label="Your courses"
-      >
-        {cards.map((card, i) => (
-          <div
-            key={card.course}
-            className="w-full shrink-0 snap-center px-5 pb-1"
-            aria-roledescription="slide"
-            aria-label={`${i + 1} of ${cards.length}: ${card.title}`}
-          >
-            <CourseCard card={card} first={i === 0} />
-          </div>
-        ))}
-      </div>
-      <div className="mt-4 flex justify-center gap-2">
-        {cards.map((card, i) => (
-          <Button
-            key={card.course}
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Show ${card.title}`}
-            aria-current={i === at ? "true" : undefined}
-            onClick={() => go(i)}
-            className="size-6 rounded-full"
-          >
-            <span
-              className={cn(
-                "size-2.5 rounded-full transition-colors",
-                i === at ? "bg-rush" : "bg-ink/20",
-              )}
-            />
-          </Button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function CourseCard({ card, first }: { card: Card; first: boolean }) {
-  return (
-    <article className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[0_3px_0_0_var(--color-paper-lip)]">
-      <p className="m-0 text-[14px] font-semibold text-ink-3">
-        {first && card.started ? "Continue learning" : "For your test"}
-      </p>
-      <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-line">
-        <CourseCover course={card.course} view="banner" />
-      </div>
-      <div className="grid justify-items-center gap-1 text-center">
-        <h2 className="m-0 font-display text-[22px] leading-tight font-bold text-ink">
-          {card.title}
-        </h2>
-        <p className="m-0 text-[12px] font-bold tracking-wider text-rush uppercase">
-          {card.place}
+    <section className="mx-auto w-full max-w-xl px-5 pt-8 pb-10 sm:pt-14">
+      {name ? (
+        <p className="m-0 mb-2 text-[14px] font-semibold text-ink-3">
+          Welcome back, {name}
         </p>
+      ) : null}
+      <h1 className="m-0 mb-6 font-headline text-[clamp(36px,7vw,52px)] leading-[1.05] font-normal tracking-tight text-ink [&_em]:text-rush [&_em]:italic">
+        What should we do <em>today?</em>
+      </h1>
+
+      {theoryFirst ? <TheoryLead /> : <CourseCard full />}
+
+      <div className="mt-6 flex flex-wrap gap-2.5">
+        {daily && !daily.done ? (
+          <Chip to={daily.href}>Today&apos;s drive: {daily.task.title}</Chip>
+        ) : null}
+        <Chip to={freeDriveHref("home")}>Free drive</Chip>
+        {theory.started ? <Chip to={REVIEW_PATH}>Review</Chip> : null}
+        {theory.started ? (
+          <Chip to={MISTAKES_PATH}>Fix my mistakes</Chip>
+        ) : null}
       </div>
-      <Progress
-        value={(card.done / Math.max(1, card.total)) * 100}
-        tone="green"
-        showTicks={false}
-        className="h-2"
-        aria-label={`${card.done} of ${card.total}`}
-      />
-      <p className="m-0 text-center text-[14.5px] text-ink-3">
-        Next up: <span className="font-semibold text-ink">{card.next}</span>
-      </p>
-      <Button asChild variant="rush" size="xl">
-        <Link
-          prefetch={linkPrefetch()}
-          to={card.href}
-          onClick={() =>
-            analytics.homeCourseClicked({
-              course: card.course,
-              started: card.started,
-              surface: "returning",
-            })
+
+      <h2 className="m-0 mt-10 mb-4 font-headline text-[28px] leading-tight font-normal tracking-tight text-ink">
+        Your other courses
+      </h2>
+      <div className="grid gap-3">
+        {theoryFirst ? (
+          <CourseTile
+            course="board"
+            title="Model Town Board"
+            line="Drive the examiner's board: lanes, the roundabout, routes and parking."
+            action={board.label}
+            href={board.href}
+            progress={{
+              done: board.done,
+              total: COURSE_LEVELS.length,
+              unit: "levels",
+            }}
+            surface="returning"
+          />
+        ) : null}
+        <CourseTile
+          course="signs"
+          title="Road signs"
+          line="Spin them in 3D, or name them on the Pelican chart."
+          action={known > 0 ? "Continue" : `Start ${ROUND_SIZE} signs`}
+          href={
+            known > 0
+              ? "/road-signs"
+              : trainerHref(SIGN_GAMES[0]?.to ?? "/road-signs", { go: true })
           }
-        >
-          {card.action}
-        </Link>
-      </Button>
-    </article>
+          progress={{ done: known, total: SIGN_COUNT, unit: "signs known" }}
+          surface="returning"
+        />
+        {theoryOn() && !theoryFirst ? (
+          <CourseTile
+            course="theory"
+            title="Driving theory"
+            line="The rules of the road, as situations you decide in."
+            action={theory.started ? "Continue" : "Start lesson 1"}
+            href={theory.href}
+            progress={{
+              done: theory.done,
+              total: theory.total,
+              unit: "lessons",
+            }}
+            surface="returning"
+          />
+        ) : null}
+      </div>
+
+      <div className="mt-8 grid gap-4">
+        {theory.started ? (
+          <TheoryToday lessonsDone={theory.done} lessonsTotal={theory.total} />
+        ) : null}
+        <HomeAccount levelsDone={board.done} lessonsDone={theory.done} />
+      </div>
+    </section>
+  );
+}
+
+/** Theory in full, for a learner who is in theory and not the board. */
+function TheoryLead() {
+  const theory = useTheoryStart();
+  const progress = useTheoryProgress({ server: true });
+  const next = progress.next;
+  return (
+    <CourseStart
+      course="theory"
+      href={theory.href}
+      label={theory.started ? "Continue" : "Start lesson 1"}
+      progress={{
+        next: !next
+          ? "Review what you have learnt"
+          : next.kind === "road_test"
+            ? `Road test: ${next.chapter.title}`
+            : next.lesson.title,
+        done: theory.done,
+        total: theory.total,
+        unit: "Lessons",
+      }}
+    />
   );
 }
 

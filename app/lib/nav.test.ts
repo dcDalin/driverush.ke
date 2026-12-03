@@ -40,12 +40,12 @@ describe("which tab a page belongs to", () => {
 });
 
 describe("the tabs with theory on", () => {
-  it("are Home, Theory, Board, Signs", () => {
+  it("are Home, Board, Signs, Theory: the board first", () => {
     expect(siteTabs(true).map((t) => t.label)).toEqual([
       "Home",
-      "Theory",
       "Board",
       "Signs",
+      "Theory",
     ]);
     expect(siteTabs(false).map((t) => t.label)).toContain("Guides");
   });
@@ -54,7 +54,9 @@ describe("the tabs with theory on", () => {
     expect(activeTab("/theory", true)).toBe("theory");
     expect(activeTab("/theory/speed-and-space/road-test", true)).toBe("theory");
     expect(activeTab("/guides", true)).toBe("theory");
-    expect(activeTab("/model-town-board/roundabout", true)).toBe("theory");
+    // A course's own guide belongs to that course.
+    expect(activeTab("/model-town-board/roundabout", true)).toBe("board");
+    expect(activeTab("/road-signs/warning-signs", true)).toBe("signs");
     expect(activeTab("/model-town-board", true)).toBe("board");
     expect(activeTab("/guides", false)).toBe("guides");
   });

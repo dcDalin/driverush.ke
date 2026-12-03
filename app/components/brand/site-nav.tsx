@@ -3,7 +3,8 @@
  * account button (sign in, or the learner's initial): the
  * tab bar at the bottom does the moving around (`tab-bar.tsx`). On a wide
  * screen it carries the same four places as links, and one button that starts
- * the board course or carries on with it.
+ * the board course or carries on with it (the course learners and schools
+ * value most; owner, 2026-12-03).
  */
 import { Link } from "react-router";
 
@@ -45,10 +46,10 @@ export function SiteNav() {
   const current = useActiveTab();
   const board = useCourseStart();
   const theory = useTheoryStart();
-  // The one button is the learner's next step: with theory on that is the
-  // theory course, unless the board is the only thing they have started.
-  const lead =
-    theoryOn() && (theory.started || board.done === 0) ? theory : null;
+  // The one button is the board (owner, 2026-12-03: the board first, then
+  // the signs, then theory), unless theory is the only course a learner
+  // has started: then it is their next lesson.
+  const lead = theoryOn() && theory.started && board.done === 0 ? theory : null;
   const href = lead ? lead.href : board.href;
   const label = lead ? theoryWords(lead.label) : boardWords(board.label);
   const ready = lead ? lead.ready : board.ready;

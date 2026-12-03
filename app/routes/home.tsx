@@ -1,22 +1,19 @@
 /**
- * DriveRush home. With theory on (`VITE_THEORY`), see `HomeWithTheory`
- * below: a landing page for a first visit, a Continue page after.
- * Otherwise one thing to do: the Model Town Board, as a picture and one
- * button that starts the course or carries on with it. One other choice
- * under it: the road signs, as two short rows. Then a quiet row naming the
- * driving schools whose colours the board's cars wear. The guides are a
- * tab away, and in the footer.
+ * DriveRush home. The Model Town Board leads, because it is what learners
+ * and driving schools value and pay for most; then the road signs, then
+ * theory (owner, 2026-12-03). A first visit is a landing page with one
+ * button into level 1 (`HomeLanding`); a learner who has begun gets their
+ * own page, "What should we do today?" (`HomeToday`). Then a quiet row
+ * naming the driving schools whose colours the board's cars wear.
  */
 import { useCourseStart } from "~/components/board/use-course-start";
 import { SiteFooter } from "~/components/brand/site-footer";
 import { SiteNav } from "~/components/brand/site-nav";
-import { HomeHero } from "~/components/home/home-hero";
 import { HomeLanding } from "~/components/home/home-landing";
 import { HomeSchools } from "~/components/home/home-schools";
-import { HomeSigns } from "~/components/home/home-signs";
 import { HomeToday } from "~/components/home/home-today";
 import { useSession } from "~/lib/auth/session";
-import { passesOn } from "~/lib/board/use-paywall";
+import { freeLabel } from "~/lib/board/free-copy";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
@@ -28,6 +25,7 @@ import {
   ROAD_SIGN_KEYWORDS,
   websiteLd,
 } from "~/lib/site";
+import { useSignProgress } from "~/lib/use-sign-progress";
 
 import type { Route } from "./+types/home";
 
@@ -36,12 +34,11 @@ export function meta(_: Route.MetaArgs) {
     ...pageMeta({
       // With theory on the page leads with the course, and says so. The
       // board and the signs stay in the title: they are what is searched.
+      // The board first, as on the page (owner, 2026-12-03).
       title: theoryOn()
-        ? "Learn to drive in Kenya: theory, Model Town Board, road signs"
+        ? "Model Town Board practice, Kenya road signs and driving theory"
         : "Model Town Board practice and Kenya road signs",
-      description: theoryOn()
-        ? `Pass your NTSA driving test by doing: short driving theory lessons you play, the Model Town Board online, and ${SIGN_COUNT} Kenyan road signs. ${passesOn() ? "Free to start" : "Free"}, no account needed.`
-        : `Practise the Model Town Board online, from lanes and the roundabout to routes and parking, and memorise ${SIGN_COUNT} Kenyan road signs for your NTSA test. Free.`,
+      description: `Practise the Model Town Board online, from lanes and the roundabout to routes and parking, then learn ${SIGN_COUNT} Kenyan road signs${theoryOn() ? " and the driving theory" : ""} for your NTSA test. ${freeLabel()}, no account needed.`,
       path: "/",
       extraKeywords: [...BOARD_KEYWORDS, ...ROAD_SIGN_KEYWORDS],
       ogImage: ogCardPath("board"),
@@ -68,15 +65,8 @@ export default function Home() {
     <>
       <SiteNav />
       <main className="min-h-screen text-ink">
-        {theoryOn() ? (
-          <HomeWithTheory />
-        ) : (
-          <>
-            <HomeHero />
-            <HomeSigns />
-          </>
-        )}
-        <HomeSchools wide={theoryOn()} />
+        <HomePage />
+        <HomeSchools />
       </main>
       <SiteFooter />
     </>
@@ -84,26 +74,29 @@ export default function Home() {
 }
 
 /**
- * Home with theory on.
- *
- * A first visit is a landing page: a headline, then the first question of
- * lesson 1, playable where you land, and one button on from it
- * (`HomeLanding`).
- *
- * A learner who has started gets their own page: "What should we do
- * today?", every course a card, the one they are in first, then a few
- * quick things to do (`HomeToday`; owner 2026-12-03, clean like Brilliant).
+ * Which page a learner gets. The server and the first paint always draw
+ * the first visit (`/` is built ahead of time, the same file for
+ * everyone); it becomes the learner's own once their saved progress is
+ * read on the phone and says they have begun something, or they are
+ * signed in.
  */
-function HomeWithTheory() {
-  const theory = useTheoryProgress();
+function HomePage() {
   const board = useCourseStart();
+  const theory = useTheoryProgress();
+  const signs = useSignProgress();
   const session = useSession();
-  const started =
-    theory.ready &&
+  const theoryReady = !theoryOn() || theory.ready;
+  const signsBegun = Boolean(
+    signs &&
+    (Object.keys(signs.pelican ?? {}).length > 0 ||
+      Object.keys(signs["3d"] ?? {}).length > 0),
+  );
+  const begun =
     board.ready &&
-    (theory.started || board.done > 0 || session.status === "signed-in");
-  if (!started) return <HomeLanding />;
-  // Begun: what should we do today? (Brilliant's clean way, owner
-  // 2026-12-03), every course a card, the one in progress first.
-  return <HomeToday />;
+    theoryReady &&
+    (board.done > 0 ||
+      (theoryOn() && theory.started) ||
+      signsBegun ||
+      session.status === "signed-in");
+  return begun ? <HomeToday /> : <HomeLanding />;
 }

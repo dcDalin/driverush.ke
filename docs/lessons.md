@@ -596,8 +596,10 @@ in `docs/home.md`; in short:
     course page for now (owner, 2026-12-02).
 - **Progress** is lessons done and plates earned. No points, leagues or
   shop.
-- **The tab bar** is Home, Theory, Board, Signs; reading pages light Theory,
-  and Guides stay in the footer (`siteTabs`, `activeTab` in `app/lib/nav.ts`).
+- **The tab bar** is Home, Board, Signs, Theory: the board first, theory
+  third (owner, 2026-12-03). General reading pages light Theory, a board
+  guide the Board, a sign class the Signs, and Guides stay in the footer
+  (`siteTabs`, `activeTab` in `app/lib/nav.ts`).
 
 ## What is not built yet
 

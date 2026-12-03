@@ -34,6 +34,8 @@ import {
   kes,
   MoreDays,
   OwnPass,
+  OwnPassPreview,
+  PassIncludes,
   SchoolPass,
 } from "~/components/account/pass-offers";
 import { PageHero } from "~/components/page/page-hero";
@@ -51,6 +53,7 @@ import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { levelById } from "~/lib/board/curriculum";
+import { FREE_LEVELS } from "~/lib/board/paywall";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
@@ -82,7 +85,11 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const back = LEVEL.test(level) && levelById(level) ? level : undefined;
   if (!paymentsEnabled()) return data({ state: "off" as const }, { headers });
   if (!caller.signedIn) {
-    return data({ state: "signed-out" as const }, { headers });
+    // The price before the account (plans are public): a guest sees what a
+    // pass opens and costs, and signs in only to pay.
+    const plans = await listPassPlans(supabase);
+    const own = plans.find((p) => p.code === "learner_pass");
+    return data({ state: "signed-out" as const, own }, { headers });
   }
 
   const typed = url.searchParams.get("code");
@@ -198,16 +205,47 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
     );
   }
   if (loaderData.state === "signed-out") {
+    const own = loaderData.own;
+    if (!own) {
+      return (
+        <AccountPage>
+          <AccountSignIn
+            title={
+              <>
+                Get the <em>full course</em>
+              </>
+            }
+            body="Sign in first: your pass is kept on your account, on every phone you use."
+          />
+        </AccountPage>
+      );
+    }
     return (
       <AccountPage>
-        <AccountSignIn
+        <PageHero
+          size="md"
           title={
             <>
               Get the <em>full course</em>
             </>
           }
-          body="Sign in first: your pass is kept on your account, on every phone you use."
+          lede={`Everything on the board, from level ${FREE_LEVELS + 1} to the last mock test. On your own, or through your driving school.`}
         />
+        <AccountColumn>
+          <PassIncludes />
+          <OwnPassPreview price={own.price_kes} days={own.days} />
+          <p className="m-0 rounded-3xl border border-line bg-surface px-6 py-5 text-[15px] leading-relaxed text-ink-2">
+            <strong className="block font-display text-[17px] text-ink">
+              Learning at a driving school?
+            </strong>
+            Sign in, then type its DriveRush code here: your school sets the
+            price and sees your progress.
+          </p>
+          <p className="m-0 text-center text-[13.5px] leading-relaxed text-pretty text-ink-3">
+            You pay on Paystack&apos;s page: approve the M-Pesa prompt on your
+            phone, or use a card.
+          </p>
+        </AccountColumn>
       </AccountPage>
     );
   }
@@ -241,9 +279,10 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
             Get the <em>full course</em>
           </>
         }
-        lede={`All 59 levels of the Model Town Board and every mock test. One payment by M-Pesa or card, for ${days} days.`}
+        lede="Pick how you pay. Through your driving school, or on your own."
       />
       <AccountColumn>
+        <PassIncludes />
         {d.running.length > 0 && (
           <div className="rounded-3xl border border-success-line bg-success-soft px-5 py-4 text-[14.5px] leading-relaxed text-success-strong">
             {d.running.map((r) => (

@@ -1,58 +1,92 @@
 # The home page
 
 What a visitor meets at `/`, why it is built the way it is, and what to keep
-when changing it. This is the page with theory on (`VITE_THEORY=on`); with
-it off the home page is the board's, as before (`home-hero.tsx`,
-`home-signs.tsx`).
+when changing it. One page for every build: theory on (`VITE_THEORY=on`)
+adds a section and a tile, passes on (`VITE_PASSES=on`) adds the price.
+
+## The order: board, signs, theory
+
+The owner, 2026-12-03: the Model Town Board is what most learners and
+driving schools pay for and care about, then the road signs (3D and the
+chart), then theory. Every way into the product follows that order: the
+landing page, a returning learner's page, the tab bar (Home, Board, Signs,
+Theory), the top bar's button, the footer's Train column.
 
 ## The journey
 
-**A first visit** lands on a headline, one button, and the first question
-(owner, 2026-12-03: "Headline, then the question", clean like Brilliant).
+**A first visit** lands on the board (`home-landing.tsx`).
 
-1. A centred serif headline ("Pass your driving test. _Learn it by
-   doing._"), one line under it, and one button: "Start lesson 1"
-   (`PageHero`). A quiet "I already have an account" under it.
-2. Just below, the first question of the first theory lesson, playable
-   where the visitor lands: a STOP sign, a clear-looking road, "What do you
-   do?". Picking an answer plays it out on the road, as every lesson does,
-   and "Keep going" appears under it. No account is asked for.
-3. "Keep going" hands the answer to the lesson, which opens at its second
-   block: nothing is asked twice.
-4. The lesson ends on its stars. The account comes after that, as a way to
-   keep what was earned ("Keep your progress", the guest toast).
+1. A centred serif headline ("Pass the Model Town Board. _Drive it
+   yourself._"), one line, then the board's card: its picture (the
+   roundabout, the car in the day's school paint, "Car by" under it) and
+   one button, "Start level 1", straight into the game. A quiet "I
+   already have an account" under it. No account is asked for.
+2. How the board works, in three cards: drive the task, hear the rule you
+   broke, sit the mock test.
+3. The road signs: both trainers as rows, each one tap from a first sign.
+4. With theory on: theory's first question, playable on the page (the
+   first block of lesson 1). Its button is a quiet one ("Start lesson 1",
+   then "Keep going", which hands the answer to the lesson so nothing is
+   asked twice): the board keeps the page's one rush button.
+5. With passes on: what is free and what the pass opens, side by side, and
+   "See what a pass costs" (`/pass`, which shows the price to a guest).
+6. The button again, then the driving schools on the board.
 
-Under the question, as centred sections (`PageSection`) and nothing else:
-the three courses as tiles, how a lesson works in three cards, what it is
-built on (the NTSA handbook, the count of signs, the count of board
-levels), the button again, and the driving schools on the board.
+On a phone the button comes back above the tab bar once the hero's has
+scrolled away (`StickyStart`).
 
-**A learner who has begun** gets "What should we do today?"
-(`home-today.tsx`): every course as a card to swipe through, the one they
-are in first (its picture, how far they are, what is next, one pill
-button), then a few quick things as chips (Review, Mistakes, Today's drive,
-Free drive), then how today is going (`TheoryToday`) and what an account
-keeps (`HomeAccount`).
+**A learner who has begun** (a level done, a theory lesson begun, a sign
+seen, or signed in) gets "What should we do today?" (`home-today.tsx`):
+
+1. The board's own card in full (`CourseCard full`): Continue, how far, the
+   learner's numbers, the test date card. Only a learner who has begun
+   theory and not the board gets theory's card here instead.
+2. Quick things as chips: Today's drive, Free drive, then Review and Fix my
+   mistakes once theory is begun.
+3. "Your other courses" as tiles with progress, in the same order.
+4. How today is going in theory (`TheoryToday`, once begun) and what an
+   account keeps or the way to a pass (`HomeAccount`).
 
 The server and the first paint always draw the first visit: `/` is built
 ahead of time and is the same file for everyone. The page becomes the
 learner's own once their saved progress is read on the phone.
 
+## The way to a pass
+
+Paying is made as short as it can be, and offered when it means most:
+
+- **The end of the last free level** (level 16, a graded drive) and of the
+  free mock test: its card offers the pass in place of a "Next" that would
+  lead into a lock (`free-done-offer.tsx`, in `board-player.tsx` and
+  `board-level.tsx`).
+- **A locked level or lesson** (`pass-wall.tsx`, `lesson-wall.tsx`): one
+  button to `/pass`, for guests too.
+- **`/pass` shows a guest the price** (plans are public to `anon`): what a
+  pass opens, the own pass at its price, and one button, "Sign in to pay",
+  that opens the sign-in sheet (reason `pass`). Signed in, the page reads
+  again and the same button pays. Google brings the learner back to the
+  same address, query and all, so `?invite=` and `?level=` survive.
+- **Home** names what is free and what the pass opens (passes on), and a
+  signed-in learner without a pass sees "Get the full course" under their
+  card (`HomeAccount`).
+
+Each way in fires `pass_offer_clicked` with its `surface`
+(`docs/analytics.md`).
+
 ## Where it is
 
-| What                                                          | Where                                                                                             |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| The route, and which page a learner gets                      | `app/routes/home.tsx` (`HomeWithTheory`)                                                          |
-| The landing page                                              | `app/components/home/home-landing.tsx`                                                            |
-| The opening question's words, and the hand-over to the lesson | `app/lib/lesson/home-demo.ts`                                                                     |
-| The road the question is asked on                             | `app/components/lesson/custom/junction-road.tsx`                                                  |
-| The three courses' pictures                                   | `app/components/course/course-cover.tsx`                                                          |
-| A course page's opening card                                  | `app/components/course/course-start.tsx`                                                          |
-| A course's tile                                               | `app/components/home/course-tile.tsx`                                                             |
-| A returning learner's page                                    | `app/components/home/home-today.tsx`                                                              |
-| The top bar's button                                          | `app/components/brand/site-nav.tsx`, `app/components/lesson/use-theory-start.ts`                  |
-| Its events                                                    | `home_demo_answered`, `home_cta_clicked`, `home_course_clicked` in `docs/analytics.md`            |
-| Its tests                                                     | `app/lib/lesson/home-demo.test.ts`, `e2e/specs/landing.spec.ts`, `e2e/specs/course-pages.spec.ts` |
+| What                                      | Where                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| The route, and which page a learner gets  | `app/routes/home.tsx` (`HomePage`)                                                    |
+| The landing page                          | `app/components/home/home-landing.tsx`                                                |
+| A returning learner's page                | `app/components/home/home-today.tsx`                                                  |
+| The board's card                          | `app/components/board/board-levels.tsx` (`CourseCard`)                                |
+| A course's opening card and its tile      | `app/components/course/course-start.tsx`, `app/components/home/course-tile.tsx`       |
+| The theory question's words and hand-over | `app/lib/lesson/home-demo.ts`                                                         |
+| The pass offer after the last free level  | `app/components/board/free-done-offer.tsx`                                            |
+| The tabs and the top bar's button         | `app/lib/nav.ts`, `app/components/brand/site-nav.tsx`                                 |
+| Its events                                | `home_cta_clicked`, `home_demo_answered`, `home_course_clicked`, `pass_offer_clicked` |
+| Its tests                                 | `e2e/specs/landing.spec.ts`, `e2e/specs/course-pages.spec.ts`, `app/lib/nav.test.ts`  |
 
 ## The courses' own pages
 
@@ -78,32 +112,36 @@ The board guides' "Practise it on the board" card carries the same picture.
 
 ## Rules to keep
 
-1. **One filled button on the first screen.** It says "Start lesson 1" and
-   opens something playable. The only other choice up there is a quiet
-   "I already have an account". The courses are tiles with their action in
-   words: never three buttons side by side.
-2. **The hero is the product.** The first thing a visitor can do is answer
-   a real question from a real lesson. No illustration of the product, no
-   video of it.
-3. **Nothing between the button and the lesson.** No account, no email, no
+1. **The board leads.** On the landing page, a returning learner's page,
+   the tabs and the top bar's button, the board comes first, then the
+   signs, then theory. Theory leads only for a learner in theory and not
+   the board, so nobody is pulled away from what they are doing.
+2. **One rush button on the first screen.** It says "Start level 1" and
+   opens the game. The only other choice up there is a quiet "I already
+   have an account". Further down, the courses' own ways in are rows,
+   tiles or quiet buttons: never a second rush pill.
+3. **Nothing between the button and the board.** No account, no email, no
    typed field, no questions about goals.
-4. **What is on the page is the lesson's.** The opening question's words
-   are copied from the lesson's file, and `home-demo.test.ts` fails if they
-   drift. Change the lesson's first block and the page must change with it.
+4. **What is on the page is the product's.** The board's picture is the
+   board's own paint and cars; the theory question's words are copied from
+   the lesson's file, and `home-demo.test.ts` fails if they drift.
 5. **The button fits the first screen** on a 390 by 844 phone above the tab
    bar, and at 1280 by 800. On a phone it comes back above the tab bar once
    the hero scrolls away.
 6. **A returning learner has one highlighted next step.** Everything else
    on their page is quieter than Continue.
-7. **The pictures are one family.** Every cover is the lesson scenes' ground
-   (the board's paint), the board's own vehicles from above and signs
-   facing you, at one scale, with no words laid over them. A new course gets
-   a cover drawn the same way in `course-cover.tsx`.
+7. **The pictures are one family** (`course-cover.tsx`): the board's paint,
+   the board's own vehicles from above and signs facing you, with no words
+   laid over them.
 8. **Numbers on the page are ours and true.** Counts come from the code
-   (`SIGN_COUNT`, `COURSE_LEVELS`). No learner counts or ratings until
-   there are real ones to quote.
-9. **Price is said in one place.** "Free" while every lesson is, "Free to
-   start" once passes are on sale (`passesOn()`).
+   (`SIGN_COUNT`, `COURSE_LEVELS`, `FREE_LEVELS`, `FREE_CHAPTERS`). No
+   learner counts or ratings until there are real ones to quote. The price
+   itself is said on `/pass`, read from the plans, never typed on a
+   prerendered page.
+9. **Price words come from one place.** "Free" while every level is,
+   "First 16 levels free" once passes are on sale (`freeLabel()`).
+10. **The pass is offered, never pushed.** It is asked for where a lock
+    would otherwise be met, and named once on home; no pop-ups, no timers.
 
 ## What it was modelled on
 
@@ -128,17 +166,18 @@ What they do, and what was taken:
   page now says so and gets out of the way.
 - **Show the product in the hero.** Brilliant's hero is a fan of real
   lesson cards; its 2024 hero wove product widgets through the headline.
-  Neither is playable. Ours goes one step past both: the question can be
-  answered on the page.
+  Neither is playable. Ours is the board itself, one tap away, and with
+  theory on the first theory question can be answered on the page.
 - **The landing page leaves things out.** Neither has pricing, a feature
   grid, a carousel or a testimonial wall above the product. Each section is
-  one picture, one short heading and two or three lines. Ours has three
-  short sections under the courses and stops.
+  one picture, one short heading and two or three lines. Ours has a few
+  short sections under the board and stops; the price section comes after
+  every course, never above the product.
 - **A returning learner sees one next step.** Duolingo's home is a path
   with exactly one lit node and a "START" bubble; its own blog says the path
   exists because learners were unsure they were using the app the right
-  way. Our road and its Continue are the same idea, and the home page now
-  leads with them.
+  way. The board's Continue, first on a returning learner's page, is the
+  same idea.
 - **Covers as one family.** Brilliant's course tiles are each one object, in
   one view, a few flat tones, no text. Ours follow the same rule with our
   own material: the board's ground and cars.
@@ -164,11 +203,8 @@ Duolingo case study.
 
 ## Not done yet
 
-- The social cards (`/og/*.png`, `npm run build:og`) and the default card's
-  words still say "Model Town Board. Drive it.".
-- With theory off, the home page's first visit still opens on the old
-  still of the board (`board-thumb.tsx`); everything else has the covers.
+- The social cards (`/og/*.png`, `npm run build:og`) still say "Model Town
+  Board. Drive it.", which now fits the page again.
 - No ask to save progress on a lesson's end card: a guest gets the toast,
   and "Keep your progress" on home.
-- `/theory` is still kept out of search (`noindex`), so the home page is
-  the course's only public door.
+- `/theory` is still kept out of search (`noindex`).

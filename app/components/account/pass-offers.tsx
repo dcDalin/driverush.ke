@@ -11,6 +11,8 @@
 import type * as React from "react";
 import { HoneypotInputs } from "remix-utils/honeypot/react";
 
+import { Icon } from "~/components/brand/icon";
+import { CheckIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -20,7 +22,10 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { SelectField, ServerFormProvider } from "~/components/ui/forms/server";
+import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
+import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { useServerForm } from "~/lib/forms/use-server-form";
+import { theoryOn } from "~/lib/lesson/theory-flag";
 import { cn } from "~/lib/utils";
 import { BuyPassSchema } from "~/schemas/billing";
 
@@ -248,6 +253,69 @@ export function MoreDays({
         values={{ plan: "learner_extension", level }}
         lead={lead}
       />
+    </OfferCard>
+  );
+}
+
+/**
+ * What a pass opens, as a short list under the page's headline: the board
+ * first, because it is what a pass is bought for (owner, 2026-12-03).
+ */
+export function PassIncludes() {
+  const items = [
+    `All ${COURSE_LEVELS.length} levels of the Model Town Board`,
+    "Every mock test",
+    ...(theoryOn() ? ["Every theory lesson"] : []),
+    "Paid once by M-Pesa or card. No subscription.",
+  ];
+  return (
+    <ul className="m-0 grid list-none gap-2.5 rounded-3xl border border-line bg-surface p-6 shadow-[0_3px_0_0_var(--color-paper-lip)]">
+      {items.map((item) => (
+        <li
+          key={item}
+          className="flex items-start gap-2.5 text-[15.5px] leading-snug text-ink"
+        >
+          <Icon
+            icon={CheckIcon}
+            size={16}
+            className="mt-0.5 shrink-0 text-success-strong"
+          />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * A guest's view of their own pass: the price, the same card, and one
+ * button that signs them in (Google first). Once signed in the page reads
+ * again and the button pays.
+ */
+export function OwnPassPreview({
+  price,
+  days,
+}: {
+  price: number;
+  days: number;
+}) {
+  const show = useSignInSheet((s) => s.show);
+  return (
+    <OfferCard
+      title="On your own"
+      price={price}
+      terms={`Once, for ${days} days. No subscription.`}
+      more="Sign in first: the pass is kept on your account, on every phone you use, and your progress so far comes with you."
+    >
+      <Button
+        type="button"
+        variant="rush"
+        size="xl"
+        className="w-full"
+        onClick={() => show("pass")}
+      >
+        Sign in to pay {kes(price)}
+      </Button>
     </OfferCard>
   );
 }

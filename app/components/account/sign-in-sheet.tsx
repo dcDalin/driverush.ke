@@ -74,6 +74,11 @@ const TITLES = {
       Save your <em>progress</em>
     </>
   ),
+  pass: (
+    <>
+      Sign in to get <em>your pass</em>
+    </>
+  ),
 } as const;
 
 const STEP_TITLES: Partial<Record<Step, React.ReactNode>> = {
@@ -125,9 +130,11 @@ export default function SignInSheet() {
     "sign-in":
       reason === "save-progress"
         ? "Sign in and your progress stays with you on any phone."
-        : withGoogle
-          ? "Use your Google account, or your email and password."
-          : "Use your email and password.",
+        : reason === "pass"
+          ? "Your pass is kept on your account, and your progress so far comes with you. Then you pay."
+          : withGoogle
+            ? "Use your Google account, or your email and password."
+            : "Use your email and password.",
     "sign-up": "Your progress stays with you on any phone.",
     confirm: sentTo,
     forgot: "Type your email and we send you a code to set a new password.",
@@ -244,7 +251,9 @@ function SignInStep({
   onSignUp: () => void;
   onForgot: () => void;
 }) {
-  const { pathname } = useLocation();
+  // Back to the same page after Google, query and all: `/pass?invite=`
+  // and `?level=` must survive the round trip.
+  const { pathname, search } = useLocation();
   const [failure, setFailure] = React.useState<string | null>(null);
   const [googleBusy, setGoogleBusy] = React.useState(false);
   const methods = useForm<PasswordSignInSchemaTypes>({
@@ -280,7 +289,7 @@ function SignInStep({
             onClick={async () => {
               setGoogleBusy(true);
               setFailure(null);
-              const { error } = await signInWithGoogle(pathname);
+              const { error } = await signInWithGoogle(`${pathname}${search}`);
               // On success the browser is already leaving for Google.
               if (error) {
                 setGoogleBusy(false);

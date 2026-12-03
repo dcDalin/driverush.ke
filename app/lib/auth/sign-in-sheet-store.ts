@@ -4,7 +4,8 @@
  */
 import { create } from "zustand";
 
-export type SignInReason = "account" | "save-progress";
+/** Why it opened: a plain sign-in, keeping progress, or paying for a pass. */
+export type SignInReason = "account" | "save-progress" | "pass";
 
 type SignInSheetState = {
   open: boolean;
