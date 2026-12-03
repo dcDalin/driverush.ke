@@ -22,6 +22,7 @@ import {
   PROPS,
 } from "./catalog";
 import { Building, StreetLight } from "./dukas";
+import { AcaciaTree } from "./roadside";
 import { Prop } from "./props";
 import { emptyPose, poseAt } from "./sample";
 
@@ -144,6 +145,17 @@ export function StandingView({
         position={[x, ground(x, z), z]}
         rotation={toward}
         tier={tier}
+      />
+    );
+  }
+  if (thing.name.startsWith("tree-")) {
+    const spec = PROPS[thing.name as PropName];
+    return (
+      <AcaciaTree
+        x={x}
+        z={z}
+        seed={Math.round(thing.x * 13 + thing.y)}
+        height={Math.min(7, spec?.height ?? 6)}
       />
     );
   }

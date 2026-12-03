@@ -16,6 +16,7 @@ import * as THREE from "three";
 
 import { STREET, type StreetLayout } from "~/lib/lesson/street/street";
 
+import { Acacias, PowerLine } from "./roadside";
 import { toMetres } from "./sample";
 import { type TextureName, TEXTURES } from "./world-assets.gen";
 
@@ -226,6 +227,17 @@ export function StreetGround({ layout }: { layout: StreetLayout }) {
 
   return (
     <group>
+      {/* Power poles along the far verge, acacias back in the grass. */}
+      <PowerLine x0={X0 + 6} x1={X1 - 6} z={farEdge + 0.35} />
+      <Acacias x0={X0} x1={X1} z0={farEdge - 40} z1={farEdge - 14} count={14} />
+      <Acacias
+        x0={X0}
+        x1={X1}
+        z0={nearEdge + 30}
+        z1={nearEdge + 60}
+        count={8}
+        seed={2}
+      />
       {/* Grass to the horizon. */}
       <Flat x0={X0 - 80} x1={X1 + 80} z0={-130} z1={130} y={-0.02}>
         <meshStandardMaterial

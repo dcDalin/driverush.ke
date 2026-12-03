@@ -44,7 +44,7 @@ const SHOT: Shot = {
   box: STREET_BOX,
   tall: 2.2,
   yaw: -16,
-  pitch: 36,
+  pitch: 30,
   trim: 0.16,
 };
 
