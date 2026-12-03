@@ -132,6 +132,15 @@
   --color-game-gold: var(--game-gold);
   --color-game-gold-hover: var(--game-gold-hover);
   --color-game-gold-foreground: var(--game-gold-foreground);
+  /* The way driven when it went wrong, and the green box a task ends in. */
+  --color-game-wrong: var(--game-wrong);
+  --color-game-goal: var(--game-goal);
+  --color-game-goal-foreground: var(--game-goal-foreground);
+  /* Greys on the game's ground: small print, a pick already tried, the
+     joystick's knob. */
+  --color-game-ink-2: var(--game-ink-2);
+  --color-game-muted: var(--game-muted);
+  --color-game-raised: var(--game-raised);
 
   /* ---------- Status — semantic aliases over brand voices ---------- */
   --color-success: var(--success);
@@ -316,6 +325,12 @@
   --game-gold: #f6c416;
   --game-gold-hover: #ffd84d;
   --game-gold-foreground: #17181b;
+  --game-wrong: #ff6b5e;
+  --game-goal: #5fe08a;
+  --game-goal-foreground: #0c3d1f;
+  --game-ink-2: #5b6068;
+  --game-muted: #3a3c42;
+  --game-raised: #2b2d33;
 
   /* Depth: each voice's pressed edge, and the tiles' (see @theme) */
   --lip-sm: 2px;

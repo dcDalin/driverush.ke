@@ -69,11 +69,18 @@ export function lessonScore(
   return Math.round(earned / total);
 }
 
+/**
+ * Stars for a score out of 100: 3 at 90 and over, 2 at 70, else 1. A
+ * lesson and a drive on the board (`board/score.ts`) earn them the same way.
+ */
+export function starsForScore(score: number): 1 | 2 | 3 {
+  return score >= 90 ? 3 : score >= 70 ? 2 : 1;
+}
+
 /** Stars for a finished lesson: 3 at 90 and over, 2 at 70, else 1. */
 export function lessonStars(
   blocks: readonly BlockInfo[],
   saved: Saved,
 ): number {
-  const score = lessonScore(blocks, saved);
-  return score >= 90 ? 3 : score >= 70 ? 2 : 1;
+  return starsForScore(lessonScore(blocks, saved));
 }

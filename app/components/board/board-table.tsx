@@ -2291,6 +2291,7 @@ function Scene({
           <planeGeometry args={[glow.x1 - glow.x0, glow.z1 - glow.z0]} />
           <meshBasicMaterial
             ref={glowMaterial}
+            // --game-gold-hover (app.css): three.js takes a colour, not a token
             color="#ffd84d"
             transparent
             opacity={0.34}

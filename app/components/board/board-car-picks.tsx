@@ -75,12 +75,12 @@ export function BoardCarPicks({
           style={{ visibility: "hidden" }}
           className="pointer-events-auto absolute top-0 left-0 flex flex-col items-center pb-0.5 outline-none"
         >
-          <span className="rounded-md border-2 border-[#17181b] bg-[#f6c416] px-1.5 py-0.5 font-mono text-[11px] leading-none font-bold text-[#17181b]">
+          <span className="rounded-md border-2 border-game-gold-foreground bg-game-gold px-1.5 py-0.5 font-mono text-[11px] leading-none font-bold text-game-gold-foreground">
             {car.lane}
           </span>
           <span
             aria-hidden
-            className="-mt-px size-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-[#f6c416]"
+            className="-mt-px size-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-game-gold"
           />
         </button>
       ))}

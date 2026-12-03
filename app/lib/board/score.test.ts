@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
 
+import type { BlockInfo } from "~/lib/lesson/block-types";
+import { lessonStars, starsForScore } from "~/lib/lesson/score";
+
 import { BOARD_CHALLENGES } from "./challenges";
 import { challengeRoute, taskParks } from "./route-demos";
 import {
   beats,
+  bestLine,
   type BestScore,
+  driveRecord,
+  driveStars,
+  liveStars,
   OFF_ROUTE_SCORE,
   parSeconds,
   SCORE_MAX,
   SCORE_VERSION,
   scoreFor,
+  scorePercent,
 } from "./score";
 
 const clean = { faults: 0, hinted: false, seconds: 20, par: 30 };
@@ -76,5 +84,123 @@ describe("a personal best", () => {
 
   it("from an older way of scoring is replaced", () => {
     expect(beats({ ...best, score: 100 }, { ...best, v: 0 })).toBe(true);
+  });
+});
+
+describe("a drive scored like a lesson", () => {
+  it("is shown as a percentage, the score over 10", () => {
+    expect(scorePercent(SCORE_MAX)).toBe(100);
+    expect(scorePercent(850)).toBe(85);
+    expect(scorePercent(894)).toBe(89);
+    expect(scorePercent(895)).toBe(90);
+    expect(scorePercent(OFF_ROUTE_SCORE)).toBe(5);
+    expect(scorePercent(0)).toBe(0);
+  });
+
+  it("earns stars by the lesson's rule: 3 at 90%, 2 at 70%, else 1", () => {
+    const at = (percent: number) => driveStars(percent * 10, false);
+    expect(at(100)).toBe(3);
+    expect(at(90)).toBe(3);
+    expect(at(89)).toBe(2);
+    expect(at(70)).toBe(2);
+    expect(at(69)).toBe(1);
+    expect(at(20)).toBe(1);
+  });
+
+  it("matches a lesson's stars at every score", () => {
+    const block: BlockInfo = {
+      id: "only",
+      type: "Choice",
+      scored: true,
+      weight: 1,
+      hash: "h",
+      skills: [],
+    };
+    for (let percent = 0; percent <= 100; percent += 1) {
+      const lesson = lessonStars([block], { only: { score: percent } });
+      expect(driveStars(percent * 10, false), String(percent)).toBe(lesson);
+      expect(starsForScore(percent)).toBe(lesson);
+    }
+  });
+
+  it("costs a star for one mistake, and keeps two at the small-mistake limit", () => {
+    const stars = (faults: number) =>
+      driveStars(scoreFor({ ...clean, faults }), false);
+    expect(stars(0)).toBe(3);
+    expect(stars(1)).toBe(2);
+    expect(stars(2)).toBe(2);
+    // slow on top: past par it can fall to one
+    expect(
+      driveStars(scoreFor({ ...clean, faults: 1, seconds: 45 }), false),
+    ).toBe(1);
+  });
+
+  it("is two stars at most when the way was shown", () => {
+    expect(driveStars(scoreFor({ ...clean, hinted: true }), true)).toBe(2);
+    expect(driveStars(SCORE_MAX, true)).toBe(2);
+  });
+
+  it("shows the stars it is heading for while it is driven", () => {
+    expect(liveStars(0, false)).toBe(3);
+    expect(liveStars(1, false)).toBe(2);
+    expect(liveStars(2, false)).toBe(2);
+    expect(liveStars(0, true)).toBe(2);
+  });
+});
+
+describe("the end card's line about the best", () => {
+  it("says nothing more at a first pass", () => {
+    expect(bestLine(920, null)).toEqual({ kind: "first" });
+  });
+
+  it("cheers a higher percentage as a new best, with the old one", () => {
+    expect(bestLine(920, 780)).toEqual({ kind: "new", score: 92, was: 78 });
+  });
+
+  it("keeps the best when this drive did no better as a percentage", () => {
+    expect(bestLine(900, 900)).toEqual({ kind: "kept", best: 90 });
+    expect(bestLine(700, 900)).toEqual({ kind: "kept", best: 90 });
+    // quicker at the same percentage is kept as the best, not cheered
+    expect(bestLine(901, 899)).toEqual({ kind: "kept", best: 90 });
+  });
+});
+
+describe("a done level's cover", () => {
+  const best: BestScore = {
+    v: SCORE_VERSION,
+    score: 920,
+    ms: 30_000,
+    par: 30,
+    faults: 0,
+    hinted: false,
+  };
+
+  it("shows the best stars and %, times done and the first score", () => {
+    expect(
+      driveRecord(
+        {
+          bestStars: { left: 3 },
+          bestScores: { left: best },
+          firstScores: { left: { score: 780, at: 1 } },
+          plays: { left: 4 },
+        },
+        "left",
+      ),
+    ).toEqual({ stars: 3, best: 92, first: 78, times: 4 });
+  });
+
+  it("from before scores were kept: done once, nothing made up", () => {
+    expect(driveRecord({ bestStars: { left: 2 } }, "left")).toEqual({
+      stars: 2,
+      best: null,
+      first: null,
+      times: 1,
+    });
+    expect(
+      driveRecord(
+        { bestStars: { left: 2 }, bestScores: { left: { ...best, v: 0 } } },
+        "left",
+      ).best,
+    ).toBeNull();
   });
 });

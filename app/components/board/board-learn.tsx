@@ -251,7 +251,7 @@ export function BoardLearn({
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-end sm:flex-row sm:justify-start">
       <section
         aria-label="Learn the board"
-        className="dr-rise pointer-events-auto flex max-h-[54dvh] w-full flex-col border-t-2 border-white/15 bg-[#101114]/95 pb-[env(safe-area-inset-bottom)] text-white sm:h-full sm:max-h-none sm:w-[23.5rem] sm:border-t-0 sm:border-r-2"
+        className="dr-rise pointer-events-auto flex max-h-[54dvh] w-full flex-col border-t-2 border-white/15 bg-game/95 pb-[env(safe-area-inset-bottom)] text-white sm:h-full sm:max-h-none sm:w-[23.5rem] sm:border-t-0 sm:border-r-2"
       >
         <header className="flex items-center justify-between gap-2 px-3.5 pt-3">
           <h2 className="m-0 font-display text-[19px] leading-none font-extrabold tracking-tight uppercase">
@@ -496,7 +496,7 @@ export function BoardLearn({
             ) : tab === "board" ? (
               <div className="grid gap-3">
                 {picked ? (
-                  <div className="rounded-md border-2 border-[#f6c416] bg-white/5 p-3">
+                  <div className="rounded-md border-2 border-game-gold bg-white/5 p-3">
                     <h3 className="m-0 text-[17px] leading-snug font-bold">
                       {picked.name}
                     </h3>

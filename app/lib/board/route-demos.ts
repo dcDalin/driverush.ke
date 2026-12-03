@@ -53,7 +53,11 @@ export const TURN_COLOR: Record<Turn, string> = {
   right: "#fb923c",
   back: "#e879f9",
 };
-export const ROUTE_COLOR = "#fde047";
+/**
+ * The right way, drawn over the board: --amber as the dark theme has it
+ * (`.dark` in `app/app.css`), bright on the game's dark ground.
+ */
+export const ROUTE_COLOR = "#ffcf4a";
 export const REVERSE_COLOR = "#f87171";
 
 export const APPROACHES: readonly {

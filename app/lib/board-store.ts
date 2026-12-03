@@ -21,7 +21,13 @@ import {
   hasParkedCars,
   isFreeDrive,
 } from "./board/challenges";
-import { learnedKey, type Level, levelById, unitOf } from "./board/curriculum";
+import {
+  learnedKey,
+  type Level,
+  levelById,
+  levelDone,
+  unitOf,
+} from "./board/curriculum";
 import type { ArmId } from "./board/geometry";
 import type { Seat } from "./board/joystick";
 import {
@@ -49,6 +55,8 @@ import {
 import {
   beats,
   type BestScore,
+  driveStars,
+  type FirstScore,
   OFF_ROUTE_SCORE,
   parSeconds,
   SCORE_VERSION,
@@ -147,6 +155,10 @@ type BoardState = {
   bestStars: Record<string, number>;
   /** The best score on each task, with what it was worked out from. */
   bestScores?: Record<string, BestScore>;
+  /** Each task's first pass: its score and when, for "from X% to Y%". */
+  firstScores?: Record<string, FirstScore>;
+  /** Times each task was passed, for a done level's cover. */
+  plays?: Record<string, number>;
   /** Lessons watched to the end. */
   learned?: string[];
   /** Levels finished today, for the day's goal on the Board page. */
@@ -166,6 +178,11 @@ type BoardState = {
   homes?: Record<string, Record<string, QueuePose>>;
   // ---- transient ----
   overlayOpen: boolean;
+  /**
+   * A done driving level opened on its cover (the best kept, how often
+   * passed): the car on its start line, waiting for Redo or Watch it again.
+   */
+  cover: boolean;
   mode: BoardMode;
   /** The level of the course that is open, when the game was opened on one. */
   level: string | null;
@@ -198,6 +215,8 @@ type BoardState = {
   lastPar: number;
   /** That score is the best yet on its task. */
   lastBest: boolean;
+  /** The best score on the task before this drive (0 to 1,000); null at a first pass. */
+  lastBestBefore: number | null;
   /**
    * A route task passed by another correct way than the answer: "also" as
    * good, "longer" a star down. Null when passed by the answer.
@@ -222,8 +241,19 @@ type BoardState = {
   runStreak: number;
   runBestStreak: number;
   // ---- actions ----
-  /** Start a round, or the given tasks; `level` when they are a course level's. */
-  start: (ids?: readonly string[], level?: string) => void;
+  /**
+   * Start a round, or the given tasks; `level` when they are a course level's.
+   * With `cover`, the car waits on its start line under the level's cover.
+   */
+  start: (
+    ids?: readonly string[],
+    level?: string,
+    opts?: { cover?: boolean },
+  ) => void;
+  /** From a done level's cover: drive it again, for a better score. */
+  go: () => void;
+  /** From a done level's cover: watch the right way played on the table. */
+  watchAgain: () => void;
   /** After a fault: same challenge, from its start line. */
   retry: () => void;
   /** The learner's own restart while driving. Not a fault. */
@@ -234,8 +264,11 @@ type BoardState = {
   learn: () => void;
   /** Drive anywhere on the board: no task, every rule judged and counted. */
   freeDrive: (surface?: string) => void;
-  /** Open one level of the course: its cards, its playback or its task. */
-  startLevel: (id: string) => void;
+  /**
+   * Open one level of the course: its cards, its playback or its task. A
+   * driving level already passed opens on its cover, unless `cover` is false.
+   */
+  startLevel: (id: string, opts?: { cover?: boolean }) => void;
   /** The level's cards were read to the end, or its lanes all looked at. */
   completeLevel: () => void;
   /** Take one car of a lane options level and drive it to its place. */
@@ -274,6 +307,7 @@ const FRESH_RUN = {
   lastSeconds: 0,
   lastPar: 0,
   lastBest: false,
+  lastBestBefore: null as number | null,
   lastWay: null,
   notice: null as BoardNotice | null,
   noticeCount: 0,
@@ -286,6 +320,7 @@ const FRESH_RUN = {
   runBestStreak: 0,
   lanes: null as LanesRun | null,
   freeLog: [] as FreeEntry[],
+  cover: false,
 };
 
 /** Is this run a free drive? */
@@ -352,10 +387,6 @@ function emitAttempt(
   });
 }
 
-export function starsFor(faults: number): number {
-  return faults === 0 ? 3 : faults === 1 ? 2 : 1;
-}
-
 /** Passed by a correct way that is clearly longer than the answer. */
 const LONGER_WAY: Fault = { id: "longer_way", serious: false };
 
@@ -365,7 +396,10 @@ export const SMALL_FAULT_LIMIT = 3;
 const SET_BACK = 12;
 /** Driven past the box, it goes back far enough to come up to it again. */
 const SET_BACK_PAST = 28;
-/** The line the car drove, painted on the table when the examiner stops it. */
+/**
+ * The line the car drove, painted on the table when the examiner stops it:
+ * --game-wrong (`app/app.css`), as a value for the table to draw.
+ */
 const DRIVEN_COLOR = "#ff6b5e";
 
 export const useBoardStore = create<BoardState>()(
@@ -697,8 +731,6 @@ export const useBoardStore = create<BoardState>()(
         }
         // Clean means alone and first time: no mistake on any attempt, no hint.
         const clean = taskFaults === 0 && !hinted;
-        // The stars are for this attempt. Shown the way, it is two at most.
-        const stars = Math.min(starsFor(faults), hinted ? 2 : 3);
         // The score: how clean this attempt was, and its time against par.
         const seconds = elapsedSeconds();
         const route = challengeRoute(challenge);
@@ -711,9 +743,17 @@ export const useBoardStore = create<BoardState>()(
           faults,
           hinted,
         };
-        const best = beats(scored, get().bestScores?.[challenge.id]);
+        // The stars are for this attempt, from its score as a percentage,
+        // the way a lesson's are. Shown the way, it is two at most.
+        const stars = driveStars(scored.score, hinted);
+        const before = get().bestScores?.[challenge.id];
+        const best = beats(scored, before);
         set((s) => {
           const runStreak = clean ? s.runStreak + 1 : 0;
+          // Passed before there was a count: that pass counts as one.
+          const plays =
+            (s.plays?.[challenge.id] ??
+              (before || s.bestStars[challenge.id] ? 1 : 0)) + 1;
           return {
             phase: "passed",
             lastStars: stars,
@@ -721,9 +761,23 @@ export const useBoardStore = create<BoardState>()(
             lastSeconds: seconds,
             lastPar: par,
             lastBest: best,
+            lastBestBefore:
+              before && before.v === SCORE_VERSION ? before.score : null,
             bestScores: best
               ? { ...s.bestScores, [challenge.id]: scored }
               : s.bestScores,
+            plays: { ...s.plays, [challenge.id]: plays },
+            // Only a true first pass: one from before scores were kept is
+            // not known, and is never made up.
+            firstScores:
+              before ||
+              s.bestStars[challenge.id] ||
+              s.firstScores?.[challenge.id]
+                ? s.firstScores
+                : {
+                    ...s.firstScores,
+                    [challenge.id]: { score: scored.score, at: Date.now() },
+                  },
             runStreak,
             runBestStreak: Math.max(s.runBestStreak, runStreak),
             runClean: clean ? [...s.runClean, challenge.id] : s.runClean,
@@ -758,6 +812,18 @@ export const useBoardStore = create<BoardState>()(
         });
         const level = levelById(get().level);
         if (level?.kind === "drive") levelCompleted(level);
+      };
+
+      /** A level is under way: said to analytics and as a practice event. */
+      const levelOpened = (level: Level) => {
+        if (level.kind === "mock") return;
+        analytics.boardLevelStarted({
+          level: level.id,
+          number: level.n,
+          kind: level.kind,
+          unit: unitOf(level).id,
+        });
+        emitEvent("level_started", { level: level.id });
       };
 
       const levelCompleted = (level: Level) => {
@@ -827,8 +893,10 @@ export const useBoardStore = create<BoardState>()(
           missed: false,
           lastScore: null,
           lastBest: false,
+          lastBestBefore: null,
           lastWay: null,
           notice: null,
+          cover: false,
           attempt: s.attempt + 1,
         }));
       };
@@ -847,7 +915,7 @@ export const useBoardStore = create<BoardState>()(
         attempt: 0,
         ...FRESH_RUN,
 
-        start: (ids, level) => {
+        start: (ids, level, opts) => {
           const wanted = ids ? new Set(ids) : null;
           const queue = wanted
             ? BOARD_CHALLENGES.filter((c) => wanted.has(c.id))
@@ -864,12 +932,41 @@ export const useBoardStore = create<BoardState>()(
             hinted: false,
             round: !wanted,
           });
+          if (opts?.cover && wanted) {
+            // On its start line, still: nothing is driven until Redo.
+            begin();
+            stopDriving();
+            set({ phase: "ready", cover: true });
+            return;
+          }
           analytics.boardStarted({
             challenges: queue.length,
             scope: wanted ? "drill" : "round",
             mock: !wanted,
           });
           begin();
+        },
+
+        go: () => {
+          const s = get();
+          if (!s.cover || s.phase === "driving") return;
+          if (s.settings.sound) warmSfx();
+          analytics.boardStarted({
+            challenges: s.queue.length,
+            scope: "drill",
+            mock: false,
+          });
+          const level = levelById(s.level);
+          if (level) levelOpened(level);
+          set({ faults: 0, taskFaults: 0, tries: 1, hinted: false });
+          begin();
+        },
+
+        watchAgain: () => {
+          const s = get();
+          if (!s.cover || s.phase !== "ready") return;
+          // Not a hint: nothing is being driven. Try it yourself is a fresh go.
+          set({ phase: "watch", notice: null });
         },
 
         retry: () => {
@@ -953,6 +1050,8 @@ export const useBoardStore = create<BoardState>()(
             task &&
             before.phase !== "complete" &&
             before.phase !== "ready" &&
+            // Watching from a done level's cover is not a drive left.
+            !before.cover &&
             // A level that was passed is finished, not walked away from.
             !(before.level && before.phase === "passed")
           ) {
@@ -1021,24 +1120,24 @@ export const useBoardStore = create<BoardState>()(
           begin();
         },
 
-        startLevel: (id) => {
+        startLevel: (id, opts) => {
           const level = levelById(id);
           // A level that doesn't exist (an old or mistyped link) is a round.
           if (!level || level.kind === "mock") {
             get().start();
             return;
           }
-          analytics.boardLevelStarted({
-            level: level.id,
-            number: level.n,
-            kind: level.kind,
-            unit: unitOf(level).id,
-          });
-          emitEvent("level_started", { level: level.id });
           if (level.kind === "drive") {
+            // Passed before: its cover first. Started when Redo is pressed.
+            if (opts?.cover !== false && levelDone(level, get())) {
+              get().start([level.challenge], level.id, { cover: true });
+              return;
+            }
+            levelOpened(level);
             get().start([level.challenge], level.id);
             return;
           }
+          levelOpened(level);
           if (level.kind === "warmup") {
             if (get().settings.sound) warmSfx();
             set({
@@ -1153,6 +1252,11 @@ export const useBoardStore = create<BoardState>()(
 
         resume: () => {
           if (get().phase !== "watch") return;
+          // Watched from a done level's cover: a fresh go, as Redo.
+          if (get().cover) {
+            get().go();
+            return;
+          }
           // Watching after being stopped, then going again, is another try.
           if (get().fault) set((s) => ({ tries: s.tries + 1 }));
           begin();
@@ -1191,6 +1295,8 @@ export const useBoardStore = create<BoardState>()(
             progress: {},
             bestStars: {},
             bestScores: {},
+            firstScores: {},
+            plays: {},
             learned: [],
             places: {},
             homes: {},
@@ -1210,6 +1316,8 @@ export const useBoardStore = create<BoardState>()(
         progress: s.progress,
         bestStars: s.bestStars,
         bestScores: s.bestScores,
+        firstScores: s.firstScores,
+        plays: s.plays,
         learned: s.learned,
         places: s.places,
         homes: s.homes,
@@ -1227,6 +1335,8 @@ export const useBoardStore = create<BoardState>()(
           progress: prev?.progress ?? {},
           bestStars: prev?.bestStars ?? {},
           bestScores: prev?.bestScores ?? {},
+          firstScores: prev?.firstScores ?? {},
+          plays: prev?.plays ?? {},
           learned: prev?.learned ?? [],
           places: prev?.places ?? {},
           homes: prev?.homes ?? {},

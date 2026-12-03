@@ -1357,9 +1357,9 @@ describe("leaving the route breaks no rule, but it is not a pass", () => {
   };
 
   /** Drive a task through the store, the way the game does. */
-  function roam(id: string, how: Roam = {}) {
+  function roam(id: string, how: Roam = {}, keep = false) {
     useBoardStore.getState().exit();
-    useBoardStore.getState().resetProgress();
+    if (!keep) useBoardStore.getState().resetProgress();
     useBoardStore.getState().start([id]);
     const challenge = useBoardStore.getState().queue[0]!;
     const route = challengeRoute(challenge)!;
@@ -1457,5 +1457,77 @@ describe("leaving the route breaks no rule, but it is not a pass", () => {
     expect(s.fault?.id).toMatch(
       /exit_lane|roundabout_lane_change|wrong_exit|solid_line/,
     );
+  });
+
+  it("stars come from the score as a percentage, as a lesson's do", () => {
+    const s = roam("down-the-street");
+    expect(s.lastScore).toBe(SCORE_MAX);
+    expect(s.lastStars).toBe(3);
+    expect(s.bestStars["down-the-street"]).toBe(3);
+  });
+
+  it("a pass is counted, the first score kept, and the best before said", () => {
+    const first = roam("down-the-street");
+    expect(first.lastBestBefore).toBeNull();
+    expect(first.plays?.["down-the-street"]).toBe(1);
+    expect(first.firstScores?.["down-the-street"]?.score).toBe(SCORE_MAX);
+    const again = roam("down-the-street", {}, true);
+    expect(again.phase).toBe("passed");
+    expect(again.lastBestBefore).toBe(SCORE_MAX);
+    expect(again.plays?.["down-the-street"]).toBe(2);
+    // the first pass stays the first
+    expect(again.firstScores?.["down-the-street"]).toEqual(
+      first.firstScores?.["down-the-street"],
+    );
+  });
+
+  it("a pass from before passes were counted counts as one, and no first score is made up", () => {
+    useBoardStore.getState().resetProgress();
+    useBoardStore.setState({ bestStars: { "down-the-street": 2 } });
+    const s = roam("down-the-street", {}, true);
+    expect(s.plays?.["down-the-street"]).toBe(2);
+    expect(s.firstScores?.["down-the-street"]).toBeUndefined();
+  });
+
+  it("a driving level passed before opens on its cover, and Redo drives it", () => {
+    useBoardStore.getState().resetProgress();
+    useBoardStore.setState({ bestStars: { "down-the-street": 2 } });
+    const store = () => useBoardStore.getState();
+    store().startLevel("drive-down-the-street");
+    expect(store().overlayOpen).toBe(true);
+    expect(store().cover).toBe(true);
+    expect(store().phase).toBe("ready");
+    expect(store().queue[0]?.id).toBe("down-the-street");
+    store().go();
+    expect(store().cover).toBe(false);
+    expect(store().phase).toBe("driving");
+    expect(store().hinted).toBe(false);
+  });
+
+  it("watching from the cover is not a hint, and Try it yourself is a fresh go", () => {
+    useBoardStore.getState().resetProgress();
+    useBoardStore.setState({ bestStars: { "down-the-street": 3 } });
+    const store = () => useBoardStore.getState();
+    store().startLevel("drive-down-the-street");
+    store().watchAgain();
+    expect(store().phase).toBe("watch");
+    expect(store().hinted).toBe(false);
+    store().resume();
+    expect(store().phase).toBe("driving");
+    expect(store().cover).toBe(false);
+    expect(store().hinted).toBe(false);
+  });
+
+  it("a driving level not passed yet, or asked for afresh, starts at once", () => {
+    const store = () => useBoardStore.getState();
+    store().resetProgress();
+    store().startLevel("drive-down-the-street");
+    expect(store().cover).toBe(false);
+    expect(store().phase).toBe("driving");
+    store().exit();
+    useBoardStore.setState({ bestStars: { "down-the-street": 1 } });
+    store().startLevel("drive-down-the-street", { cover: false });
+    expect(store().cover).toBe(false);
+    expect(store().phase).toBe("driving");
   });
 });

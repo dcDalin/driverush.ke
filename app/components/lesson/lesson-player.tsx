@@ -26,6 +26,7 @@ import {
   StarIcon,
 } from "~/components/brand/icons";
 import { LoadingPanel } from "~/components/brand/traffic-loader";
+import { BestNote, ResultStars, Stat } from "~/components/progress/result-card";
 import { Button } from "~/components/ui/button";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
@@ -589,44 +590,18 @@ function LessonDone({
             {idea}
           </p>
         ) : null}
-        {/* The stars land one by one, each throwing sparks; a full three
-            answer the third with a crown of them
-            (`scripts/build-celebrations.mjs`). */}
-        <LottieMoment
-          name={`stars-${Math.max(0, Math.min(3, stars)) as 0 | 1 | 2 | 3}`}
-          label={`${stars} of 3 stars`}
+        <ResultStars
+          stars={stars}
           className="-my-6 aspect-[360/220] w-full max-w-[22rem]"
-          fallback={
-            <div className="absolute inset-0 flex items-center justify-center gap-3">
-              {[1, 2, 3].map((n) => (
-                <span
-                  key={n}
-                  className={cn(
-                    "grid size-16 place-items-center rounded-full",
-                    n <= stars
-                      ? "bg-kenya-gold text-kenya-gold-foreground"
-                      : "bg-state-todo text-ink-2",
-                  )}
-                >
-                  <Icon icon={StarIcon} size={30} />
-                </span>
-              ))}
-            </div>
-          }
         />
         {/* A redo: a new best is cheered; otherwise the best is kept, and
             the way to beat it is offered. */}
-        {bestBefore !== undefined && score > bestBefore ? (
-          <p className="dr-pop m-0 -mt-2 rounded-full bg-success-soft px-3 py-1 text-[15px] font-semibold text-success-strong">
-            New best: {score}% (was {bestBefore}%)
-          </p>
-        ) : bestBefore !== undefined ? (
-          <p className="m-0 -mt-2 text-[15px] text-ink-2">
-            Your best stays {bestBefore}%
-            {kept > 0 ? ` and ${kept} ${kept === 1 ? "star" : "stars"}` : ""}.
-            {bestBefore < 100 ? " Have another go to beat it." : ""}
-          </p>
-        ) : null}
+        <BestNote
+          score={score}
+          bestBefore={bestBefore}
+          keptStars={kept}
+          className="-mt-2"
+        />
         <dl className="m-0 grid w-full grid-cols-3 gap-3">
           <Stat label="Score" value={`${score}%`} />
           <Stat
@@ -746,31 +721,5 @@ function BroughtBy() {
         className="h-6 w-auto max-w-28 object-contain"
       />
     </p>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  className,
-}: {
-  label: string;
-  value: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "rounded-soft border border-line bg-surface px-2 py-3",
-        className,
-      )}
-    >
-      <dt className="text-[12px] font-bold tracking-wide text-ink-2 uppercase">
-        {label}
-      </dt>
-      <dd className="m-0 mt-1 font-display text-[24px] leading-none font-semibold text-ink">
-        {value}
-      </dd>
-    </div>
   );
 }

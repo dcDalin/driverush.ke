@@ -294,7 +294,8 @@ export function BoardControls({
         zone: el,
         mode: "dynamic",
         size: STICK_SIZE,
-        color: { back: "rgba(23, 24, 27, 0.55)", front: "#2b2d33" },
+        // The knob is --game-raised; its well --game-gold-foreground at 55%.
+        color: { back: "rgba(23, 24, 27, 0.55)", front: "var(--game-raised)" },
         fadeTime: 120,
         threshold: 0,
       });
@@ -362,7 +363,7 @@ export function BoardControls({
       {((hint && !quietHint) || note) && (
         <p
           key={hint ? (nudging ? "nudge" : "hint") : "note"}
-          className="dr-rise m-0 max-w-[17rem] rounded-md bg-[#101114]/85 px-3 py-1.5 text-center text-[12.5px] leading-snug font-semibold text-white"
+          className="dr-rise m-0 max-w-[17rem] rounded-md bg-game/85 px-3 py-1.5 text-center text-[12.5px] leading-snug font-semibold text-white"
         >
           {hint && !quietHint ? (
             nudging ? (
@@ -385,7 +386,7 @@ export function BoardControls({
       <p
         ref={gear}
         role="status"
-        className="m-0 rounded-md border-2 border-[#17181b] bg-[#f6c416] px-3 py-1 text-center font-mono text-[11px] font-bold tracking-widest text-[#17181b] uppercase opacity-0 transition-opacity duration-150"
+        className="m-0 rounded-md border-2 border-game-gold-foreground bg-game-gold px-3 py-1 text-center font-mono text-[11px] font-bold tracking-widest text-game-gold-foreground uppercase opacity-0 transition-opacity duration-150"
       />
 
       {/* Anywhere in this band, a thumb gets a stick right under it. On a
@@ -409,7 +410,7 @@ export function BoardControls({
         <div
           ref={base}
           data-held="false"
-          className="relative flex size-36 items-center justify-center rounded-full border-2 border-white/30 bg-[#17181b]/70 shadow-[0_6px_0_rgba(0,0,0,0.45)] transition-opacity duration-100 data-[held=true]:opacity-0"
+          className="relative flex size-36 items-center justify-center rounded-full border-2 border-white/30 bg-game-gold-foreground/70 shadow-[0_6px_0_rgba(0,0,0,0.45)] transition-opacity duration-100 data-[held=true]:opacity-0"
         >
           {nudging && <span aria-hidden className="board-stick-ring" />}
           {/* Four ticks: the knob points at the screen, not at the car. */}
@@ -427,7 +428,7 @@ export function BoardControls({
             ref={knob}
             data-held="false"
             data-nudge={nudging ? "true" : undefined}
-            className="size-16 rounded-full border-2 border-[#f6c416] bg-[#2b2d33] shadow-[0_4px_0_rgba(0,0,0,0.55),inset_0_2px_0_rgba(255,255,255,0.18)] will-change-transform data-[held=false]:transition-transform data-[held=false]:duration-150"
+            className="size-16 rounded-full border-2 border-game-gold bg-game-raised shadow-[0_4px_0_rgba(0,0,0,0.55),inset_0_2px_0_rgba(255,255,255,0.18)] will-change-transform data-[held=false]:transition-transform data-[held=false]:duration-150"
           />
         </div>
       </div>

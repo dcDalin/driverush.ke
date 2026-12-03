@@ -135,11 +135,11 @@ export function BoardFinishCue({
         className="absolute top-0 left-0 flex flex-col items-center will-change-transform"
         style={{ visibility: "hidden" }}
       >
-        <span className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#0c3d1f] bg-[#5fe08a] px-2.5 py-1 font-mono text-[11px] font-bold tracking-widest text-[#0c3d1f] uppercase shadow-[0_3px_0_rgba(0,0,0,0.45)]">
+        <span className="inline-flex items-center gap-1.5 rounded-md border-2 border-game-goal-foreground bg-game-goal px-2.5 py-1 font-mono text-[11px] font-bold tracking-widest text-game-goal-foreground uppercase shadow-[0_3px_0_rgba(0,0,0,0.45)]">
           <Icon icon={FinishIcon} size={14} />
           {parks ? "Park here" : "Stop here"}
         </span>
-        <span className="h-3 w-0.5 bg-[#5fe08a]" />
+        <span className="h-3 w-0.5 bg-game-goal" />
       </div>
 
       <button
@@ -147,12 +147,12 @@ export function BoardFinishCue({
         type="button"
         aria-label="Show where this task ends"
         onClick={onPeek}
-        className="pointer-events-auto absolute top-0 left-0 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-[#0c3d1f] bg-[#5fe08a] py-1.5 pr-3.5 pl-2 text-[#0c3d1f] shadow-[0_4px_0_rgba(0,0,0,0.45)] will-change-transform outline-none focus-visible:border-white"
+        className="pointer-events-auto absolute top-0 left-0 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-game-goal-foreground bg-game-goal py-1.5 pr-3.5 pl-2 text-game-goal-foreground shadow-[0_4px_0_rgba(0,0,0,0.45)] will-change-transform outline-none focus-visible:border-white"
         style={{ visibility: "hidden" }}
       >
         <span
           ref={arrow}
-          className="inline-flex size-7 items-center justify-center rounded-full bg-[#0c3d1f] text-[#5fe08a]"
+          className="inline-flex size-7 items-center justify-center rounded-full bg-game-goal-foreground text-game-goal"
         >
           <Icon icon={ArrowRightIcon} size={16} />
         </span>

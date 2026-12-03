@@ -63,7 +63,7 @@ export function BoardSignCue({
       key={control}
       role="status"
       data-msg="sign"
-      className="dr-rise flex w-full items-center gap-3 rounded-md border-2 border-white/25 bg-[#101114]/92 px-3 py-2.5 text-white shadow-[0_4px_0_rgba(0,0,0,0.45)]"
+      className="dr-rise flex w-full items-center gap-3 rounded-md border-2 border-white/25 bg-game/92 px-3 py-2.5 text-white shadow-[0_4px_0_rgba(0,0,0,0.45)]"
     >
       {sign && (
         <SignImage

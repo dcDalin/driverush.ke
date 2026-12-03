@@ -75,8 +75,8 @@ export function BoardSheet({
           // read correctly here whatever theme the site is in.
           "dark dr-sheet pointer-events-auto flex max-h-[62dvh] w-full max-w-md flex-col overflow-hidden rounded-md border-2 shadow-[0_6px_0_rgba(0,0,0,0.45)]",
           tone === "watch"
-            ? "border-white/20 bg-[#101114]/95 text-white"
-            : "border-white/20 bg-[#101114]/95 text-ink",
+            ? "border-white/20 bg-game/95 text-white"
+            : "border-white/20 bg-game/95 text-ink",
           className,
         )}
       >
