@@ -9,15 +9,13 @@
  */
 import * as React from "react";
 
-import { Icon } from "~/components/brand/icon";
-import { LearnerIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
 import { useSession } from "~/lib/auth/session";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 
 const AccountMenu = React.lazy(() => import("./account-menu"));
 
-const EMPTY_SLOT = <span aria-hidden className="inline-block h-9 w-9" />;
+const EMPTY_SLOT = <span aria-hidden className="inline-block h-10 w-10" />;
 
 export function AccountButton() {
   const session = useSession();
@@ -28,13 +26,14 @@ export function AccountButton() {
 
   if (session.status === "signed-out") {
     return (
+      // A plain ink pill, the shape of the bar it sits in (owner, 2026-12-03).
       <Button
         type="button"
-        variant="paper"
+        variant="ink"
         size="sm"
+        className="h-10 rounded-full px-5 text-[14px]"
         onClick={() => show("account")}
       >
-        <Icon icon={LearnerIcon} size={16} />
         Sign in
       </Button>
     );

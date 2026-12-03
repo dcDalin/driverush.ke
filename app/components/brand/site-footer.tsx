@@ -10,6 +10,7 @@ import { MailIcon, PhoneIcon } from "~/components/brand/icons";
 import { Logo } from "~/components/brand/logo";
 import { PoweredByGonasi } from "~/components/brand/powered-by-gonasi";
 import { SignCredit } from "~/components/brand/sign-credit";
+import { ThemeSwitch } from "~/components/brand/theme-switch";
 import { THEORY_PATH } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
 import {
@@ -169,11 +170,14 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-col items-start gap-5 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PoweredByGonasi
-            variant="lockup"
-            tone="on-light"
-            utmMedium="home_footer"
-          />
+          <div className="flex flex-wrap items-center gap-5">
+            <PoweredByGonasi
+              variant="lockup"
+              tone="on-light"
+              utmMedium="home_footer"
+            />
+            <ThemeSwitch />
+          </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-sans text-[11px] font-medium tracking-wider uppercase opacity-60">
             <span>© 2026 DriveRush.ke</span>
             <span aria-hidden>·</span>

@@ -1,5 +1,5 @@
 /**
- * Shared top bar. On a phone it is the logo, the light/dark switch and the
+ * Shared top bar. On a phone it is the logo and the
  * account button (sign in, or the learner's initial): the
  * tab bar at the bottom does the moving around (`tab-bar.tsx`). On a wide
  * screen it carries the same four places as links, and one button that starts
@@ -87,7 +87,7 @@ export function SiteNav() {
             variant="rush"
             size="sm"
             asChild
-            className="hidden md:inline-flex"
+            className="hidden h-10 rounded-full px-5 text-[14px] md:inline-flex"
           >
             <Link prefetch={linkPrefetch()} to={href}>
               <CourseLabel label={label} ready={ready} started={started} />

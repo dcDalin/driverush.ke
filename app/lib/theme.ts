@@ -87,6 +87,56 @@ export function applyTheme(theme: Theme, { persist = true } = {}) {
   }
 }
 
+/** What the learner picked: a side, or "system" to follow the OS. */
+export type ThemeChoice = Theme | "system";
+
+/** Fired on window when the choice changes in this tab (other tabs: `storage`). */
+const CHOICE_EVENT = "dr-theme-choice";
+
+function storedChoice(): ThemeChoice {
+  try {
+    const v = localStorage.getItem(THEME_STORAGE_KEY);
+    return v === "dark" || v === "light" ? v : "system";
+  } catch {
+    return "system";
+  }
+}
+
+/** Pick a side, or `"system"` to forget the choice and follow the OS again. */
+export function setThemeChoice(choice: ThemeChoice) {
+  if (choice === "system") {
+    try {
+      localStorage.removeItem(THEME_STORAGE_KEY);
+    } catch {
+      // storage off: nothing was saved anyway.
+    }
+    applyTheme(systemTheme(), { persist: false });
+  } else {
+    applyTheme(choice);
+  }
+  window.dispatchEvent(new Event(CHOICE_EVENT));
+}
+
+/**
+ * The learner's choice, kept current across this tab and others. `undefined`
+ * on the server and the first render (storage is the browser's), so a switch
+ * shows nothing picked until it knows.
+ */
+export function useThemeChoice(): ThemeChoice | undefined {
+  const [choice, setChoice] = React.useState<ThemeChoice>();
+  React.useEffect(() => {
+    const sync = () => setChoice(storedChoice());
+    sync();
+    window.addEventListener(CHOICE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CHOICE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  return choice;
+}
+
 /** Flip light↔dark, remember the new choice, and return it. */
 export function toggleTheme(): Theme {
   const next: Theme = getActiveTheme() === "dark" ? "light" : "dark";

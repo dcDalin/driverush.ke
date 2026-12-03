@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import { Icon } from "~/components/brand/icon";
 import { ChevronDownIcon } from "~/components/brand/icons";
+import { ThemeSwitch } from "~/components/brand/theme-switch";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import {
@@ -47,7 +48,7 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
           type="button"
           variant="paper"
           size="sm"
-          className="gap-1.5 rounded-full py-0 pr-2 pl-1"
+          className="h-10 gap-1.5 rounded-full py-0 pr-3 pl-1"
           aria-label="Your account"
           title={user.email ?? "Your account"}
         >
@@ -81,6 +82,10 @@ export default function AccountMenu({ session }: { session: SignedIn }) {
         <MyPasses />
         <MySchool userId={user.id} onGo={() => setMenuOpen(false)} />
         <MyPlaces userId={user.id} onGo={() => setMenuOpen(false)} />
+        <div className="mb-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <span className="text-[13px] font-medium text-ink-2">Theme</span>
+          <ThemeSwitch />
+        </div>
         <Button
           type="button"
           variant="paper"
