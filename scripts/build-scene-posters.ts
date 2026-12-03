@@ -107,7 +107,7 @@ async function main() {
     for (const [name, scene] of scenes) {
       const shots: Record<string, string> = {};
       const page = await browser.newPage({ viewport: SIZE });
-      const base = `${DEV_URL}/tools/world?shot=1&tier=high&scene=${name}`;
+      const base = `${DEV_URL}/tools/world?shot=1&tier=high&promos=off&scene=${name}`;
       const snap = async (moment: string, query: string) => {
         await shown(page, `${base}&${query}`);
         const png = await page.screenshot({ type: "png" });

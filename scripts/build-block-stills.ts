@@ -77,10 +77,13 @@ try {
     const page = await browser.newPage({
       viewport: { width: 960, height: 900 },
     });
-    await page.goto(`${DEV_URL}${path}?preview=1&still=start&tier=high`, {
-      waitUntil: "domcontentloaded",
-      timeout: 120_000,
-    });
+    await page.goto(
+      `${DEV_URL}${path}?preview=1&still=start&tier=high&promos=off`,
+      {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      },
+    );
     // One scene at a time: brought into view, waited for, photographed.
     await page.waitForSelector("[data-still-key]", { timeout: 120_000 });
     const keys = await page.$$eval("[data-still-key]", (els) =>

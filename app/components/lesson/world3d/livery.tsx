@@ -53,10 +53,22 @@ function picture(
 
 let decided: Promise<Sponsor | null> | null = null;
 
+/**
+ * `?promos=off`: no livery and no ads (the stills' photographers: a still
+ * is shown to anyone whose phone cannot draw the scene, paying or not).
+ */
+export function promosOff(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get("promos") === "off";
+  } catch {
+    return false;
+  }
+}
+
 /** Whose livery this visit wears, decided once, out of any render. */
 function liveryDecided(): Promise<Sponsor | null> {
   decided ??= new Promise((done) =>
-    window.setTimeout(() => done(visitSponsor()), 0),
+    window.setTimeout(() => done(promosOff() ? null : visitSponsor()), 0),
   );
   return decided;
 }

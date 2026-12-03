@@ -14,6 +14,8 @@ import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
 import { usePromos } from "~/lib/promos/store";
 import { adsFor, pickByWeight, type Promo } from "~/lib/promos/types";
 
+import { promosOff } from "./livery";
+
 const PATIENCE = 8000;
 const pictures = new Map<string, Promise<THREE.Texture | null>>();
 const loader = new THREE.TextureLoader().setCrossOrigin("anonymous");
@@ -44,7 +46,7 @@ export function useBillboardAd(): Promo | null {
   const entitlement = useEntitlement();
   const list = usePromos();
   return React.useMemo(() => {
-    if (!seesPromotions(entitlement)) return null;
+    if (!seesPromotions(entitlement) || promosOff()) return null;
     roll ??= Math.random();
     return pickByWeight(
       adsFor(list, "billboard").filter((p) => p.billboard),
