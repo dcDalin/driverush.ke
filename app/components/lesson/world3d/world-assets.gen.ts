@@ -149,3 +149,11 @@ export const SKY_FILES = {
     credit: "Poly Haven, preller_drive (CC0)",
   },
 } as const;
+
+/** Sketchfab picks the owner has downloaded (empty until they are in). */
+export const MODEL_FILES: Readonly<
+  Record<
+    string,
+    { src: string; height?: number; length?: number; credit: string }
+  >
+> = {};

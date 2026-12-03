@@ -34,13 +34,15 @@ import {
   KHRMeshQuantization,
 } from "@gltf-transform/extensions";
 import {
+  dedup,
   meshopt,
   prune,
   quantize,
   resample,
+  simplify,
   weld,
 } from "@gltf-transform/functions";
-import { MeshoptEncoder } from "meshoptimizer";
+import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 
 const root = join(import.meta.dirname, "..");
 const src =
@@ -172,7 +174,8 @@ if (!existsSync(src)) {
 }
 mkdirSync(out, { recursive: true });
 for (const file of readdirSync(out)) {
-  if (/^(tex|person|animal|prop|sky)-/.test(file)) rmSync(join(out, file));
+  if (/^(tex|person|animal|prop|sky|model)-/.test(file))
+    rmSync(join(out, file));
 }
 
 const textures = {};
@@ -226,6 +229,7 @@ const ANIMALS = {
 };
 
 await MeshoptEncoder.ready;
+await MeshoptSimplifier.ready;
 const io = new NodeIO()
   .registerExtensions([
     EXTMeshoptCompression,
@@ -436,6 +440,121 @@ if (existsSync(ph)) {
   }
 }
 
+// ---- Sketchfab picks (CC BY 4.0), downloaded by the owner ----------------------
+
+/**
+ * Each pick: its folder under `world/sketchfab/` (the glTF or GLB Sketchfab
+ * gives), the share of triangles to keep, how big it stands (m: `height`
+ * or `length`), and the materials or nodes that carry a brand to take out
+ * (`strip`, matched by name). Skipped when the folder is not there yet.
+ */
+const SKETCHFAB = {
+  boda: {
+    dir: "pulsar-135",
+    keep: 0.35,
+    length: 2.0,
+    strip: /decal|logo|bajaj|pulsar|plate/i,
+    credit: "Pulsar 135 LS by EmanuelRestrepoVelez (CC BY 4.0), changed",
+  },
+  bus: {
+    dir: "kenyan-bus-nganya",
+    keep: 0.6,
+    length: 8.5,
+    strip: /logo|plate/i,
+    credit: "Kenyan Bus/nganya by oluocharnold2005 (CC BY 4.0), changed",
+  },
+  tuktuk: {
+    dir: "auto-rickshaw",
+    keep: 0.15,
+    length: 2.6,
+    strip: /plate/i,
+    credit: "Indian Auto Rickshaw by doron_altaratz (CC BY 4.0), changed",
+  },
+  zebu: {
+    dir: "zebu-bull",
+    keep: 0.4,
+    length: 2.3,
+    strip: null,
+    credit: "Zebu Bull by MilySonaManohar (CC BY 4.0), changed",
+  },
+  acacia: {
+    dir: "acacia-tree",
+    keep: 0.5,
+    height: 7,
+    strip: null,
+    credit: "Acacia tree by evolveduk (CC BY 4.0), changed",
+  },
+  tree: {
+    dir: "realistic-tree",
+    keep: 0.4,
+    height: 8,
+    strip: null,
+    credit: "Realistic Tree by danielpetrov (CC BY 4.0), changed",
+  },
+  barrier: {
+    dir: "concrete-barrier",
+    keep: 0.6,
+    length: 2,
+    strip: /graffiti/i,
+    credit:
+      "concrete road barrier photoscanned by widthRider (CC BY 4.0), changed",
+  },
+};
+
+const models = {};
+const sketchfab = join(src, "world/sketchfab");
+for (const [name, m] of Object.entries(SKETCHFAB)) {
+  const dir = join(sketchfab, m.dir);
+  if (!existsSync(dir)) continue;
+  const found = readdirSync(dir, { recursive: true }).find((f) =>
+    /\.(glb|gltf)$/i.test(String(f)),
+  );
+  if (!found) {
+    console.warn(`sketchfab ${name}: no .glb/.gltf in ${dir}`);
+    continue;
+  }
+  const file = join(dir, String(found));
+  const doc = await io.read(file);
+  const root = doc.getRoot();
+  // Brands, plates and graffiti out, as their authors' licences allow.
+  if (m.strip) {
+    for (const node of root.listNodes()) {
+      const mat = node.getMesh()?.listPrimitives()[0]?.getMaterial();
+      if (
+        m.strip.test(node.getName()) ||
+        (mat && m.strip.test(mat.getName()))
+      ) {
+        node.setMesh(null);
+      }
+    }
+  }
+  const base = join(dir, String(found), "..");
+  for (const texture of root.listTextures()) {
+    const uri = texture.getURI();
+    const onDisk = uri ? join(base, decodeURIComponent(uri)) : null;
+    const normal = /nor/i.test(texture.getName() + uri);
+    if (onDisk && existsSync(onDisk)) {
+      texture
+        .setImage(webpOf(onDisk, normal ? 512 : 1024, 80))
+        .setMimeType("image/webp")
+        .setURI("");
+    }
+  }
+  await doc.transform(
+    dedup(),
+    weld(),
+    simplify({ simplifier: MeshoptSimplifier, ratio: m.keep, error: 0.002 }),
+  );
+  const glb = await pack(doc);
+  bytes += glb.length;
+  models[name] = {
+    src: write(`model-${name}`, "glb", glb),
+    ...(m.height ? { height: m.height } : { length: m.length }),
+    credit: m.credit,
+  };
+  console.log(`sketchfab ${name}: ${(glb.length / 1024).toFixed(0)} KB`);
+}
+
 // ---- skies: Poly Haven HDRIs (CC0) --------------------------------------------
 
 const SKIES = {
@@ -473,6 +592,11 @@ export const ANIMAL_FILES = ${JSON.stringify(animals, null, 2)} as const;
 export const PROP_FILES = ${JSON.stringify(props, null, 2)} as const;
 
 export const SKY_FILES = ${JSON.stringify(skies, null, 2)} as const;
+
+/** Sketchfab picks the owner has downloaded (empty until they are in). */
+export const MODEL_FILES: Readonly<
+  Record<string, { src: string; height?: number; length?: number; credit: string }>
+> = ${JSON.stringify(models, null, 2)};
 `,
 );
 console.log(`Textures: ${(bytes / 1024).toFixed(0)} KB`);
