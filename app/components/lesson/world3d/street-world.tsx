@@ -15,8 +15,10 @@ import {
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
 import { BUILDINGS, STANDING_HEIGHT, type ThingName } from "./catalog";
+import type { SceneAsk } from "./scene-cue";
 import { SceneStage } from "./scene-stage";
 import { groundAt, STREET_BOX, StreetGround } from "./street-ground";
+import type { TeachMoment } from "./teach";
 
 export type StreetPlay = {
   run: StreetRun;
@@ -60,6 +62,8 @@ export function StreetStage({
   flagSlot,
   stills,
   onReady,
+  cue,
+  done,
 }: {
   scene: StreetScene;
   play: StreetPlay;
@@ -67,6 +71,10 @@ export function StreetStage({
   /** Its still picture or film, for a phone that cannot draw it. */
   stills?: { poster?: string; video?: string };
   onReady?: () => void;
+  /** What the learner should do now (`SceneStage`'s `cue`). */
+  cue?: SceneAsk | null;
+  /** The learner is done: replay the lesson and nudge on (`SceneStage`). */
+  done?: boolean;
   /** Draws the run's flag over the picture once it is due. */
   flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
 }) {
@@ -96,6 +104,10 @@ export function StreetStage({
         ];
       }),
     [scene, run, seen],
+  );
+  const moments = React.useMemo(
+    () => momentsOf(scene, run, play.sightFrom ?? 0),
+    [scene, run, play.sightFrom],
   );
   const ground = React.useMemo(
     () => ({
@@ -147,6 +159,76 @@ export function StreetStage({
       flagSlot={flagSlot}
       stills={stills}
       onReady={onReady}
+      cue={cue}
+      done={done}
+      moments={moments}
     />
   );
+}
+
+/** What an actor is called in a coach mark. */
+function nameOf(look: StreetScene["actors"][number]["look"]): string {
+  if ("vehicle" in look) {
+    return look.vehicle === "you"
+      ? "you"
+      : look.vehicle === "matatu"
+        ? "the matatu"
+        : look.vehicle === "lorry"
+          ? "the lorry"
+          : "this car";
+  }
+  if ("boda" in look) return "the boda";
+  if ("person" in look)
+    return look.person === "child" ? "the child" : "this person";
+  if ("ball" in look) return "the ball";
+  return "the cattle";
+}
+
+/**
+ * A street scene's teaching moments, from what it already says: the
+ * hazard's window opening, someone hidden coming into sight, the moment a
+ * crash or near miss happens, and who the scene marks to watch.
+ */
+export function momentsOf(
+  scene: StreetScene,
+  run: StreetRun,
+  sightFrom: number,
+): TeachMoment[] {
+  const out: TeachMoment[] = [];
+  const byId = new Map(scene.actors.map((a) => [a.id, a]));
+  if (scene.hazard) {
+    const who = byId.get(scene.hazard.actor);
+    out.push({
+      at: scene.hazard.from + 0.15,
+      actor: scene.hazard.actor,
+      text: who ? `Hazard: ${nameOf(who.look)}` : "The hazard",
+    });
+  }
+  const seen = firstSeen(scene, run, sightFrom);
+  for (const [id, at] of Object.entries(seen)) {
+    if (at < run.seconds - 0.2) {
+      out.push({ at, actor: id, text: "Hidden until now" });
+    }
+  }
+  if (run.flag) {
+    const who =
+      scene.actors.find((a) => a.mark) ??
+      (scene.hazard ? byId.get(scene.hazard.actor) : undefined);
+    out.push({
+      at: Math.max(0, run.flag.at - 0.25),
+      actor: who?.id ?? "you",
+      text: run.flag.text,
+    });
+  }
+  if (!out.length) {
+    const marked = scene.actors.find((a) => a.mark);
+    if (marked) {
+      out.push({
+        at: Math.min(run.seconds, (scene.freeze ?? 0) + 0.4),
+        actor: marked.id,
+        text: `Watch ${nameOf(marked.look)}`,
+      });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
 }

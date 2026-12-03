@@ -663,6 +663,11 @@ function GoTask({
   return (
     <div className="flex flex-col gap-4">
       <SceneStage
+        cue={
+          active && !result && s.phase === "waiting"
+            ? { text: "Tap Go when everyone has stopped", point: "down" }
+            : null
+        }
         label={LABEL}
         shot={SHOT}
         ground={GROUND_DRAWN}

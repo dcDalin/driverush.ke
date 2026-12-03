@@ -27,6 +27,14 @@ import {
   StandingView,
 } from "./cast";
 import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
+import { type SceneAsk, SceneAskContext, SceneCue } from "./scene-cue";
+import {
+  CoachMark,
+  CrashJolt,
+  SceneControls,
+  SceneDoneContext,
+  type TeachMoment,
+} from "./teach";
 import { type SceneClock, useSceneClock } from "./use-scene-clock";
 import { type Light, WorldCanvas } from "./world-canvas";
 
@@ -68,6 +76,22 @@ export type SceneStageProps = {
    * film of it (played on the same clock: `onClock` then reads the film).
    */
   stills?: { poster?: string; video?: string };
+  /**
+   * The scene is waiting for the learner: what to do. Left out, a question
+   * under the scene says so (`SceneAskContext`); null says nothing.
+   */
+  cue?: SceneAsk | null;
+  /**
+   * Where the lesson happens in the run: slowed down and ringed on the road
+   * when the learner watches the answer, and every time it replays.
+   */
+  moments?: readonly TeachMoment[];
+  /**
+   * The learner is done with this scene (answered, and it is the step in
+   * play): it replays its lesson on a loop and nudges them on. Left out, a
+   * question under the scene says so (`SceneDoneContext`).
+   */
+  done?: boolean;
   className?: string;
 };
 
@@ -76,6 +100,21 @@ function useStillKey(): string | null {
   const block = React.useContext(BlockContext);
   const { pathname } = useLocation();
   return block ? `${pathname}#${block.id}` : null;
+}
+
+/** Whether an element is on screen (true until known, so nothing waits). */
+function useOnScreen(ref: React.RefObject<HTMLElement | null>) {
+  const [on, setOn] = React.useState(true);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) =>
+      setOn(e?.isIntersecting ?? true),
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  return on;
 }
 
 function useHoldStart() {
@@ -107,8 +146,21 @@ export function SceneStage({
   overlay,
   onReady,
   stills,
+  cue,
+  moments = [],
+  done: doneProp,
   className,
 }: SceneStageProps) {
+  const asked = React.useContext(SceneAskContext);
+  const doneAsked = React.useContext(SceneDoneContext);
+  const done = doneProp ?? doneAsked;
+  // What the learner must do now; once done, the nudge to move on.
+  const task = cue === undefined ? asked : cue;
+  const ask: SceneAsk | null =
+    task ?? (done ? { text: "Got it? Tap Continue", point: "down" } : null);
+  // A scene off screen does not loop (nor draw).
+  const frame = React.useRef<HTMLDivElement>(null);
+  const visible = useOnScreen(frame);
   const [ready, setReady] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const film = React.useRef<HTMLVideoElement>(null);
@@ -135,14 +187,20 @@ export function SceneStage({
     };
     flag = null;
   }
+  // Done, the scene replays its lesson until the learner moves on.
+  const looping = done && !playback.finished && !holdStart;
+  // Teaching moments slow the play down once the learner is watching an
+  // answer (never while they are still deciding: that would tell them).
+  const teaching = !task && !holdStart;
   const clock = useSceneClock({
     duration: playback.duration,
     run: playback.key,
     startAt: playback.startAt ?? 0,
     finished: playback.finished ?? false,
-    paused: playback.paused ?? false,
-    loop: playback.loop ?? false,
+    paused: (playback.paused ?? false) || (looping && !visible),
+    loop: (playback.loop ?? false) || looping,
     ready,
+    slowAt: teaching ? moments.map((m) => m.at) : undefined,
   });
   React.useEffect(() => {
     // Drawn as a film, the film is the clock.
@@ -183,14 +241,22 @@ export function SceneStage({
               ),
         }
       : null;
-  const live = ready && !playback.finished && !playback.paused;
+  const live = ready && visible && !playback.finished && !playback.paused;
+  const byId = React.useMemo(
+    () => new Map(cast.map((m) => [m.id, m.track])),
+    [cast],
+  );
+  // Watch again and slow motion, once there is an answer to watch.
+  const controls = ready && !failed && !task && !holdStart;
   return (
     <div
+      ref={frame}
       className={cn(
         "scene-frame relative overflow-hidden rounded-soft border border-line",
         className,
       )}
       data-still-key={stillKey ?? undefined}
+      data-waiting={ready && ask && !holdStart ? "" : undefined}
       data-still-ready={ready && !failed ? "" : undefined}
     >
       <WorldCanvas
@@ -256,11 +322,30 @@ export function SceneStage({
                 </React.Fragment>
               ) : null,
             )}
+            {moments.map((m) => {
+              const track = m.actor ? byId.get(m.actor) : undefined;
+              return track ? (
+                <CoachMark
+                  key={`${m.at}-${m.actor}`}
+                  moment={m}
+                  track={track}
+                  clock={clock}
+                  active={teaching}
+                />
+              ) : null;
+            })}
+            {flag && /crash/i.test(flag.text) && !holdStart ? (
+              <CrashJolt at={flag.at} clock={clock} />
+            ) : null}
             {extras?.(clock, tier)}
           </SceneMetre.Provider>
         )}
       </WorldCanvas>
       {overlay?.(clock, ready)}
+      {controls ? <SceneControls clock={clock} /> : null}
+      {ready && ask && !holdStart ? (
+        <SceneCue key={ask.text} ask={ask} />
+      ) : null}
       {due && flagSlot ? (
         <React.Fragment key={playback.key}>{flagSlot(due)}</React.Fragment>
       ) : null}

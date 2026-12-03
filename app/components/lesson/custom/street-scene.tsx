@@ -151,61 +151,73 @@ function PredictStage({
     );
     return () => window.clearTimeout(timer);
   }, [playing, watched, freeze]);
-  if (play.outcome === null) {
-    const waiting = !block.preview && watched === 0;
-    const watch = () => {
-      setWatched((n) => n + 1);
-      setPlaying(true);
-    };
-    return (
-      <div className="relative">
-        <StreetStage
-          scene={scene}
-          play={{
-            run: lead,
-            key: `lead-${play.run}-${watched}`,
-            quiet: true,
-            paused: waiting,
-            finished: block.preview,
-          }}
-          stills={stillsFor(sceneOf(name), "freeze")}
-        />
-        {waiting ? (
-          <Button
-            size="lg"
-            onClick={watch}
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-md"
-          >
-            Watch
-          </Button>
-        ) : !playing && !block.preview ? (
-          <Button
-            size="sm"
-            variant="paper"
-            onClick={watch}
-            className="absolute right-2 bottom-2 shadow-sm"
-          >
-            Watch again
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
+  // One stage for the whole block (watch, decide, the answer), so the
+  // scene never reloads between them: only what it plays changes.
+  const deciding = play.outcome === null;
+  const waiting = deciding && !block.preview && watched === 0;
+  const watch = () => {
+    setWatched((n) => n + 1);
+    setPlaying(true);
+  };
   return (
-    <StreetStage
-      scene={scene}
-      play={{
-        run: runOf(play.outcome),
-        key: `${play.outcome}-${play.run}`,
-        startAt: freeze,
-        finished: play.finished,
-        marked: markedOf(scene),
-      }}
-      stills={stillsFor(
-        sceneOf(name),
-        play.outcome === STORY ? "end" : `end-${play.outcome}`,
-      )}
-    />
+    <div className="relative">
+      <StreetStage
+        scene={scene}
+        play={
+          deciding
+            ? {
+                run: lead,
+                key: `lead-${play.run}-${watched}`,
+                quiet: true,
+                paused: waiting,
+                finished: block.preview,
+              }
+            : {
+                run: runOf(play.outcome!),
+                key: `${play.outcome}-${play.run}`,
+                startAt: freeze,
+                finished: play.finished,
+                marked: markedOf(scene),
+              }
+        }
+        stills={
+          deciding
+            ? stillsFor(sceneOf(name), "freeze")
+            : stillsFor(
+                sceneOf(name),
+                play.outcome === STORY ? "end" : `end-${play.outcome}`,
+              )
+        }
+        // First watch the road; while it plays, just watch; then decide.
+        cue={
+          !deciding
+            ? undefined
+            : waiting
+              ? { text: "Tap Watch, then decide what happens" }
+              : playing
+                ? null
+                : undefined
+        }
+      />
+      {waiting ? (
+        <Button
+          size="lg"
+          onClick={watch}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-md"
+        >
+          Watch
+        </Button>
+      ) : deciding && !playing && !block.preview ? (
+        <Button
+          size="sm"
+          variant="paper"
+          onClick={watch}
+          className="absolute top-2 left-2 shadow-sm"
+        >
+          Watch again
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -326,6 +338,16 @@ export function HazardTap({
           onClock={(now) => {
             clock.current = now;
           }}
+          done={after && block.active && judged}
+          cue={
+            after
+              ? null
+              : playing === "ready"
+                ? { text: "Tap Start, then watch the road", point: "down" }
+                : playing === "playing"
+                  ? { text: "Tap the moment you would slow down" }
+                  : null
+          }
         />
         {playing === "playing" ? (
           <button

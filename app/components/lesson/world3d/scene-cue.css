@@ -1,0 +1,46 @@
+/*
+ * "Your turn" (`scene-cue.tsx`): the pill rises in, its dot breathes, its
+ * arrow nudges toward where to act, and the scene's frame glows amber.
+ * Transform and opacity only; still for anyone who asks for less motion.
+ */
+.scene-cue {
+  animation: scene-cue-in 320ms var(--ease-snap, ease-out) both;
+}
+.scene-cue-dot {
+  animation: scene-cue-breathe 1.4s ease-in-out infinite;
+}
+.scene-cue-arrow {
+  animation: scene-cue-nudge 1.2s ease-in-out infinite;
+}
+.scene-frame[data-waiting] {
+  box-shadow:
+    0 0 0 2px var(--color-amber),
+    0 0 22px -4px color-mix(in oklab, var(--color-amber) 70%, transparent);
+  transition: box-shadow 300ms ease;
+}
+
+@keyframes scene-cue-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes scene-cue-breathe {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+@keyframes scene-cue-nudge {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-cue,
+  .scene-cue-dot,
+  .scene-cue-arrow {
+    animation: none;
+  }
+}

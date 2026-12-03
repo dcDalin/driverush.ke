@@ -22,7 +22,12 @@ import type { CarModel } from "~/components/board/car-model";
 import { seatRider } from "~/components/lesson/world3d/rider-pose";
 import { BOARD_CARS } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
-import { type ActorKind, METRE, restHeight } from "~/lib/lesson/sim/drive";
+import {
+  type ActorKind,
+  KIND,
+  METRE,
+  restHeight,
+} from "~/lib/lesson/sim/drive";
 import type { Track } from "~/lib/lesson/sim/track";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
@@ -124,9 +129,13 @@ export function Vehicle({
     group.add(body);
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
-    if (tier === "low") group.add(blobShadow(size.z, size.x));
+    // Drawn exactly as long as the physics' body (`KIND`), so what touches
+    // on screen is what collided, and nothing seems to pass into anything.
+    const fit = KIND[kind].length / Math.max(size.z, 1e-3);
+    body.scale.setScalar(fit);
+    if (tier === "low") group.add(blobShadow(size.z * fit, size.x * fit));
     return { group, body, model };
-  }, [gltf, spec.paint, tier]);
+  }, [gltf, spec.paint, tier, kind]);
   const scratch = React.useRef(emptyPose());
   const metre = React.useContext(SceneMetre);
   const last = React.useRef<{

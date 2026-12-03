@@ -20,6 +20,8 @@ import {
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { WhyScene } from "../why";
+import { type SceneAsk, SceneAskContext } from "../world3d/scene-cue";
+import { SceneDoneContext } from "../world3d/teach";
 
 export type ScenePlay<Outcome extends string> = {
   /** What to play; null while the learner is still deciding. */
@@ -126,14 +128,40 @@ export function SceneChoice<Outcome extends string>({
     return q.missed.includes(i) ? "ruled" : "idle";
   };
 
+  // While the learner decides, the scene says it is their turn.
+  const ask: SceneAsk | null =
+    block.active && !block.settled && q.phase === "answering"
+      ? {
+          text:
+            q.answer !== null
+              ? predict
+                ? "Now lock it in below"
+                : "Now tap Check below"
+              : predict
+                ? "What happens next? Pick below"
+                : "Your call: pick below",
+          point: "down",
+        }
+      : null;
+
+  // Answered, and still the step in play: the scene replays its lesson
+  // and nudges the learner on.
+  const done =
+    block.active &&
+    (q.phase === "right" || q.phase === "wrong" || q.phase === "revealed");
+
   return (
     <div className="flex flex-col gap-4">
-      {scene({
-        outcome,
-        // One run per Check: the verdict landing does not restart it.
-        run: `${q.phase === "answering" ? "idle" : "play"}-${q.checks}`,
-        finished: outcome !== null && !(played && answeredNow),
-      })}
+      <SceneDoneContext.Provider value={done}>
+        <SceneAskContext.Provider value={ask}>
+          {scene({
+            outcome,
+            // One run per Check: the verdict landing does not restart it.
+            run: `${q.phase === "answering" ? "idle" : "play"}-${q.checks}`,
+            finished: outcome !== null && !(played && answeredNow),
+          })}
+        </SceneAskContext.Provider>
+      </SceneDoneContext.Provider>
       <Prompt>{prompt}</Prompt>
       <div role="group" className="flex flex-col gap-3">
         {order.map((i) => (

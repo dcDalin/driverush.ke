@@ -32,10 +32,14 @@ import { REACTION_SECONDS } from "./stopping";
 export const U = 3.7;
 export const LINE = 268;
 export const WAITING = LINE - 4;
-/** Your car as drawn: 39.1 units nose to tail. */
-const CAR_LENGTH = 39.1;
-/** The cars are drawn this much bigger than life (a 3.94 m saloon). */
-const SIZE = CAR_LENGTH / U / 3.94;
+/** Your car nose to tail (a 3.94 m saloon), in the scene's units. */
+const CAR_LENGTH = 3.94 * U;
+/**
+ * The runs drive the cars at their real size, as the 3D draws them, so a
+ * collision happens where the bodies meet (they were once drawn, and
+ * driven, 2.7 times life size).
+ */
+const SIZE = 1;
 
 /** How long amber shows before red, and red on both roads before the cross road's green. */
 export const AMBER_SECONDS = 3;
@@ -93,12 +97,12 @@ export type LightsRun = {
   front: number;
   /**
    * The physics' 3D pose for each track's keys (`SimResult.poses`), where
-   * it drove; driven at this scene's bigger-than-life size (`SIZE`).
+   * it drove, at the cars' real size.
    */
   poses?: { you?: readonly number[]; matatu?: readonly number[] };
 };
 
-/** How much bigger than life the runs drive the cars (the 3D picture draws them true). */
+/** How much bigger than life the runs drive the cars: not at all (kept for the scene). */
 export const DRAWN_SIZE = SIZE;
 
 const runs = new Map<string, LightsRun>();

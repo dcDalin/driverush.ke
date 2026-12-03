@@ -26,6 +26,7 @@ import {
 import { cue, useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { JunctionStage } from "../world3d/junction-world";
+import { SceneAskContext } from "../world3d/scene-cue";
 import {
   type JunctionOutcome as Outcome,
   JunctionRoad as Road,
@@ -327,31 +328,39 @@ function GapTask({
 
   return (
     <div className="flex flex-col gap-4">
-      <Road
-        sign={sign}
-        outcome={
-          s.failed
-            ? "lurch"
-            : s.phase === "done" || s.phase === "joining" || block.settled
-              ? "join"
-              : s.phase === "wrong"
-                ? "lurch"
-                : "wait"
+      <SceneAskContext.Provider
+        value={
+          active && !result && s.phase === "waiting"
+            ? { text: "Tap Go when the gap is safe", point: "down" }
+            : null
         }
-        // Joining and then done is one drive: the verdict must not restart it.
-        runKey={`gap-${run}-${s.phase === "joining" ? "done" : s.phase}`}
-        convoy={{
-          run,
-          pressedAt,
-          missAt,
-          onClock: (now) => {
-            clock.current = now;
-          },
-        }}
-        onSettled={setSettled}
-        boda={false}
-        stage={JunctionStage}
-      />
+      >
+        <Road
+          sign={sign}
+          outcome={
+            s.failed
+              ? "lurch"
+              : s.phase === "done" || s.phase === "joining" || block.settled
+                ? "join"
+                : s.phase === "wrong"
+                  ? "lurch"
+                  : "wait"
+          }
+          // Joining and then done is one drive: the verdict must not restart it.
+          runKey={`gap-${run}-${s.phase === "joining" ? "done" : s.phase}`}
+          convoy={{
+            run,
+            pressedAt,
+            missAt,
+            onClock: (now) => {
+              clock.current = now;
+            },
+          }}
+          onSettled={setSettled}
+          boda={false}
+          stage={JunctionStage}
+        />
+      </SceneAskContext.Provider>
       <Prompt>{prompt}</Prompt>
     </div>
   );

@@ -206,8 +206,9 @@ export function runRapier(input: SimInput): SimResult {
         RAPIER.ActiveCollisionTypes.DEFAULT |
           RAPIER.ActiveCollisionTypes.KINEMATIC_FIXED,
       )
-      // Someone on foot is felt (a crash) but cannot shove a car.
-      .setSensor(walker);
+      // Someone on foot is solid: a car that reaches them stops against
+      // them, never drives through.
+      .setSensor(false);
     const collider = world.createCollider(colliderDesc, body);
 
     let car: RAPIER.DynamicRayCastVehicleController | null = null;
@@ -324,7 +325,8 @@ export function runRapier(input: SimInput): SimResult {
         speed: round2(speed),
       });
       for (const d of [a, b]) {
-        if (d.spec.kind !== "walker") d.crashed = true;
+        // Both stop where they met (someone on foot stands still).
+        d.crashed = true;
       }
     });
   }
@@ -455,7 +457,8 @@ function drive(
 
   // Someone on foot walks their path at their pace, waiting where told.
   if (d.spec.kind === "walker") {
-    const waiting = t < (d.spec.waitFor ?? 0) || holding(d, t, 0, M);
+    const waiting =
+      d.crashed || t < (d.spec.waitFor ?? 0) || holding(d, t, 0, M);
     const pace = waiting ? 0 : d.spec.cruise;
     const step = pace * M * STEP;
     const next = pathAt(d.path, d.s + step);

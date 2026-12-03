@@ -621,6 +621,11 @@ function PassTask({
   return (
     <div className="flex flex-col gap-4">
       <SceneStage
+        cue={
+          active && !result && s.phase === "waiting"
+            ? { text: "Tap Overtake when it is safe and legal", point: "down" }
+            : null
+        }
         label="A two-way road. Your car follows a slow lorry while the yellow line down the middle changes between continuous and broken, and traffic comes the other way."
         shot={SHOT}
         ground={PASS_GROUND}

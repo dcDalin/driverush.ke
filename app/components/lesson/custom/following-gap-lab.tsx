@@ -585,6 +585,11 @@ function Challenge({
       <Prompt>{children}</Prompt>
       <div className="relative rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
         <SceneStage
+          cue={
+            active && !result && s.phase === "choosing"
+              ? { text: "Set your gap below, then tap Go", point: "down" }
+              : null
+          }
           label={
             played
               ? `With a gap of ${s.gap} seconds you ${inTime ? "stop before" : "hit"} the crate.`
