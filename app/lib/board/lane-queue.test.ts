@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { CAR } from "./car";
 import { sizeOf } from "./cars";
 import type { TurnChallenge } from "./challenges";
@@ -27,7 +28,6 @@ import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   setVehicle,
   stick,
   stopDriving,
@@ -121,7 +121,7 @@ function playLesson(arm: ArmId, choose: (front: QueueCar[]) => QueueCar): void {
   }
 }
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 beforeEach(() => {
   stopDriving();
   setVehicle("saloon");

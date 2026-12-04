@@ -11,6 +11,7 @@ import {
   GridIcon,
   ImageIcon,
   LinkIcon,
+  PlayIcon,
   RoadIcon,
   Sign3DIcon,
   SoundIcon,
@@ -93,6 +94,15 @@ export const TOOLS: Tool[] = [
     blurb:
       "A sponsoring driving school before it goes live: its car paint flat and in 3D from every seat, its logo on the brass plate and painted on the board, and the lines and card that name it.",
     icon: StarIcon,
+    status: "live",
+  },
+  {
+    slug: "shots",
+    path: "/tools/shots",
+    title: "Shot editor",
+    blurb:
+      "Place the board director's camera shots on the real table: move the camera and its aim, scrub a shot, preview it, and save it for the board and the lessons to play.",
+    icon: PlayIcon,
     status: "live",
   },
   {

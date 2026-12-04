@@ -39,28 +39,10 @@ function threeRules() {
   // Files still to move to JSX. Each phase of the R3F move empties some;
   // the list must end empty.
   const notYetJsx = [
-    "app/components/board/board-paint.ts",
-    "app/components/board/board-room.ts",
-    "app/components/board/board-sponsor.ts",
-    "app/components/board/board-table.tsx",
+    // Kept only for the lesson scenes' cars (`carFromGltf`, `wearTopBoard`)
+    // until they use `<BoardCar>`; the board itself no longer does.
     "app/components/board/car-glb.ts",
-    "app/components/board/car-model.ts",
-    "app/components/board/route-ribbon.ts",
-    "app/components/board/sponsor-car-canvas.tsx",
     "app/components/board/top-board.ts",
-    "app/components/lesson/world3d/actors.tsx",
-    "app/components/lesson/world3d/dukas.tsx",
-    "app/components/lesson/world3d/headlights.tsx",
-    "app/components/lesson/world3d/lane-lines.tsx",
-    "app/components/lesson/world3d/mirrors.tsx",
-    "app/components/lesson/world3d/models.tsx",
-    "app/components/lesson/world3d/overlap-watch.ts",
-    "app/components/lesson/world3d/props.tsx",
-    "app/components/lesson/world3d/road-sign.tsx",
-    "app/components/lesson/world3d/signal-head.tsx",
-    "app/components/lesson/world3d/still.tsx",
-    "app/components/lesson/world3d/weather.tsx",
-    "app/components/lesson/world3d/world-canvas.tsx",
   ];
   return [
     {

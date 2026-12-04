@@ -39,7 +39,7 @@ const jobs: Job[] = [
   })),
   {
     name: "board",
-    url: "/model-town-board/play",
+    url: "/model-town-board/play?sponsor=heltz",
     canvas: "board",
     board: true,
   },
@@ -51,11 +51,23 @@ async function measure(browser: Browser, job: Job): Promise<CanvasCost> {
     deviceScaleFactor: 2,
   });
   if (job.board) {
+    // The low tier and one car, so runs compare. The visit is marked as
+    // started first: a new tab's first page would otherwise wipe these as a
+    // new guest visit (`app/lib/progress/guest-visit.ts`), and the board
+    // would run on the tier this Mac gets (high, with shadows).
     await context.addInitScript(() => {
+      sessionStorage.setItem("driverush:visit", "1");
       localStorage.setItem(
         "driverush:board",
         JSON.stringify({
-          state: { settings: { sound: false, quality: "low", coached: true } },
+          state: {
+            settings: {
+              sound: false,
+              quality: "low",
+              coached: true,
+              car: "saloon",
+            },
+          },
           version: 1,
         }),
       );

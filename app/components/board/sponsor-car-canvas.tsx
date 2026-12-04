@@ -1,108 +1,58 @@
 /**
- * The saloon in a school's paint, on its own, for `/tools/sponsor`: turn it
- * round by hand, or jump to the board camera's own tilt from each side to see
- * what a learner at the table sees. Loaded lazily: all of three is in here.
+ * A board car in a school's paint, on its own, for `/tools/sponsor` and the
+ * car menu's pictures (`/tools/car-thumb`): turn it round by hand, or jump to
+ * the board camera's own tilt from each side to see what a learner at the
+ * table sees. Loaded lazily: all of three is in here.
+ *
+ * It is the board's own car (`<BoardCar>`), lit as the board lights it at
+ * its best setting: the same room reflected (`<RoomLight>`), the same sun.
  */
-import { OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import { Canvas, useFrame } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import {
-  loadPicture,
-  loadWrap,
-  wearWrap,
-} from "~/components/board/board-sponsor";
-import { carFromGltf } from "~/components/board/car-glb";
-import type { CarModel } from "~/components/board/car-model";
-import { wearTopBoard } from "~/components/board/top-board";
 import { BOARD_CARS, type BoardCarId } from "~/lib/board/cars";
 import type { TopBoard } from "~/lib/board/school-catalog";
+import { RoomLight } from "~/lib/three/room-light";
+
+import { BoardCar } from "./table/board-car";
+import { type CarParts, steerWheels } from "./table/car-parts";
 
 export type CarView = { heading: number; tilt: number; dist: number };
 
-function Car({
-  src,
-  wrapUrl,
-  base,
-  topBoard,
+/** Where the camera looks: the middle of a car, a little off the ground. */
+const AIM: [number, number, number] = [0, 0.7, 0];
+
+/**
+ * The wheels, turned the way the board turns them: each about its own axle
+ * at walking pace, the front pair swung lock to lock. A wheel that is not
+ * true on its axle shows here at once.
+ */
+function Wheels({
+  parts,
   roll,
   steer,
   turned,
   lock,
-  simple,
 }: {
-  src: string;
-  wrapUrl: string | null;
-  base: string;
-  topBoard: TopBoard | null;
+  parts: React.RefObject<CarParts | null>;
   roll: boolean;
   steer: boolean;
   turned: number | null;
   lock: number | null;
-  simple: boolean;
 }) {
-  const gltf = useLoader(GLTFLoader, src, (loader) =>
-    loader.setMeshoptDecoder(MeshoptDecoder),
-  );
-  const invalidate = useThree((s) => s.invalidate);
-  const holder = React.useMemo(() => {
-    const group = new THREE.Group();
-    const model = carFromGltf(gltf.scene, {
-      paint: new THREE.Color(base).getHex(),
-      simple,
-    });
-    group.add(model);
-    group.userData.model = model;
-    return group;
-  }, [gltf, base, simple]);
-  React.useEffect(() => {
-    if (!wrapUrl) return;
-    let alive = true;
-    let texture: THREE.Texture | null = null;
-    loadWrap(wrapUrl, 8).then((loaded) => {
-      if (!alive) return loaded.dispose();
-      texture = loaded;
-      wearWrap(holder, loaded, base);
-      invalidate();
-    });
-    return () => {
-      alive = false;
-      wearWrap(holder, null, base);
-      texture?.dispose();
-    };
-  }, [holder, wrapUrl, base, invalidate]);
-  React.useEffect(() => {
-    if (!topBoard) return;
-    let alive = true;
-    let texture: THREE.Texture | null = null;
-    loadPicture(topBoard.src, 8).then((loaded) => {
-      if (!alive) return loaded.dispose();
-      texture = loaded;
-      wearTopBoard(holder, topBoard, loaded);
-      invalidate();
-    });
-    return () => {
-      alive = false;
-      wearTopBoard(holder, null, null);
-      texture?.dispose();
-    };
-  }, [holder, topBoard, invalidate]);
-  // The wheels, turned the way the board turns them (board-table.tsx): each
-  // about its own axle at walking pace, the front pair swung lock to lock.
-  // A wheel that is not true on its axle shows here at once.
   useFrame((state, dt) => {
-    const model = holder.userData.model as CarModel;
+    const car = parts.current;
+    if (!car) return;
     if (turned != null) {
-      for (const wheel of model.userData.wheels) {
+      for (const wheel of car.wheels) {
         wheel.rotation.x = (-turned * Math.PI) / 180;
       }
     } else if (roll) {
-      for (const wheel of model.userData.wheels) {
-        const radius = (wheel.userData.radius as number | undefined) ?? 0.32;
+      for (const wheel of car.wheels) {
+        const own: unknown = wheel.userData.radius;
+        const radius = typeof own === "number" ? own : car.wheelRadius;
         wheel.rotation.x -= (1.4 * Math.min(dt, 0.05)) / radius;
       }
     }
@@ -112,54 +62,20 @@ function Car({
         : steer
           ? Math.sin(state.clock.elapsedTime * 1.2) * 0.45
           : 0;
-    for (const hub of model.userData.steering) hub.rotation.y = -swing;
-  });
-  return <primitive object={holder} />;
-}
-
-/**
- * The room the paint, the chrome and the lamps reflect: the board's own
- * (board-table.tsx), so a car looks here as it does on the table. Without it
- * every metal part comes out black.
- */
-function Room() {
-  const gl = useThree((s) => s.gl);
-  const scene = useThree((s) => s.scene);
-  const invalidate = useThree((s) => s.invalidate);
-  React.useEffect(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = pmrem.fromScene(new RoomEnvironment(), 0.035);
-    scene.environment = room.texture;
-    scene.environmentIntensity = 0.5;
-    invalidate();
-    return () => {
-      scene.environment = null;
-      room.dispose();
-      pmrem.dispose();
-    };
-  }, [gl, scene, invalidate]);
+    steerWheels(car, swing);
+  }, -1);
   return null;
 }
 
-function Aim({ view }: { view: CarView }) {
-  const camera = useThree((s) => s.camera);
-  const controls = useThree((s) => s.controls) as unknown as {
-    target: THREE.Vector3;
-    update: () => void;
-  } | null;
-  React.useEffect(() => {
-    const h = (view.heading * Math.PI) / 180;
-    const t = (view.tilt * Math.PI) / 180;
-    camera.position.set(
-      Math.sin(h) * Math.cos(t) * view.dist,
-      0.7 + Math.sin(t) * view.dist,
-      Math.cos(h) * Math.cos(t) * view.dist,
-    );
-    camera.lookAt(0, 0.7, 0);
-    controls?.target.set(0, 0.7, 0);
-    controls?.update();
-  }, [camera, controls, view]);
-  return null;
+/** Where the camera stands for a view: round the car, up at a tilt. */
+function standAt(view: CarView): [number, number, number] {
+  const h = (view.heading * Math.PI) / 180;
+  const t = (view.tilt * Math.PI) / 180;
+  return [
+    Math.sin(h) * Math.cos(t) * view.dist,
+    AIM[1] + Math.sin(t) * view.dist,
+    Math.cos(h) * Math.cos(t) * view.dist,
+  ];
 }
 
 export default function SponsorCarCanvas({
@@ -197,19 +113,38 @@ export default function SponsorCarCanvas({
   /** As the board's lighter picture draws it: plain materials, no room. */
   simple?: boolean;
 }) {
+  const parts = React.useRef<CarParts | null>(null);
+  const roof = React.useMemo(
+    () => (topBoard ? { spec: topBoard, src: topBoard.src } : null),
+    [topBoard],
+  );
+  const src = (BOARD_CARS.find((one) => one.id === car) ?? BOARD_CARS[0]).src;
   return (
     <Canvas
-      camera={{ fov: 35, position: [6, 4, 6] }}
       dpr={[1, 2]}
-      gl={{ antialias: true }}
-      onCreated={({ gl }) => {
-        gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 0.8;
+      gl={{
+        antialias: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 0.8,
       }}
     >
+      {/* The view: jumped to by the buttons, turned by hand after. */}
+      <PerspectiveCamera
+        key={`${view.heading}:${view.tilt}:${view.dist}`}
+        makeDefault
+        fov={35}
+        position={standAt(view)}
+      />
+      <OrbitControls
+        makeDefault
+        target={AIM}
+        enablePan={false}
+        minDistance={4}
+        maxDistance={20}
+      />
       {!bare && <color attach="background" args={["#4f4c47"]} />}
-      {/* The board's own light at its best setting (board-table.tsx). */}
-      <Room />
+      {/* The board's own light at its best setting. */}
+      {!simple && <RoomLight intensity={0.5} />}
       <hemisphereLight args={["#dfeaff", "#6a7a4a", 0.6]} />
       <directionalLight position={[6, 10, 4]} intensity={3.1} color="#fff0d6" />
       {!bare && (
@@ -218,27 +153,25 @@ export default function SponsorCarCanvas({
           <meshStandardMaterial color="#1b1c1f" roughness={0.95} />
         </mesh>
       )}
-      <React.Suspense fallback={null}>
-        <Car
-          key={car}
-          src={BOARD_CARS.find((c) => c.id === car)!.src}
-          wrapUrl={wrapUrl}
-          base={base}
-          topBoard={topBoard}
-          roll={roll}
-          steer={steer}
-          turned={turned}
-          lock={lock}
-          simple={simple}
-        />
-      </React.Suspense>
-      <OrbitControls
-        makeDefault
-        enablePan={false}
-        minDistance={4}
-        maxDistance={20}
+      <BoardCar
+        key={car}
+        model={src}
+        base={base}
+        wrap={wrapUrl}
+        roof={roof}
+        plate="KDR 254U"
+        simple={simple}
+        parts={parts}
+        // Pictured on its own: no painted shadow under it.
+        blob={false}
       />
-      <Aim view={view} />
+      <Wheels
+        parts={parts}
+        roll={roll}
+        steer={steer}
+        turned={turned}
+        lock={lock}
+      />
     </Canvas>
   );
 }

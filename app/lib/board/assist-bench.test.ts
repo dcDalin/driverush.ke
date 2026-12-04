@@ -42,20 +42,13 @@ import { appendFileSync } from "node:fs";
 
 import { beforeAll, beforeEach, describe, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import { ALL_LEVELS } from "./curriculum";
 import { bearingOf, wrapPi } from "./geometry";
 import { locate } from "./geometry";
 import { challengeRoute } from "./route-demos";
-import {
-  assistState,
-  car,
-  drive,
-  loadPhysics,
-  stick,
-  tick,
-  view,
-} from "./runtime";
+import { assistState, car, drive, stick, tick, view } from "./runtime";
 
 const STEP = 1 / 60;
 const DEG = Math.PI / 180;
@@ -319,7 +312,7 @@ const levels = ALL_LEVELS.filter(
   );
 
 describe.runIf(RUN)("assist bench", () => {
-  beforeAll(() => loadPhysics());
+  beforeAll(() => boardPhysics());
   beforeEach(() => {
     useBoardStore.getState().exit();
     useBoardStore.getState().resetProgress();

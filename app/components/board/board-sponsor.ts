@@ -1,8 +1,10 @@
 /**
- * A sponsoring driving school on the 3D table: its paint on the learner's
- * car, its logo engraved on the frame's brass plates, and its logo painted
- * faintly in one green field of the board. Which school, and the rules for
- * picking it, are in `~/lib/board/school-catalog` and `sponsor-visit`.
+ * A sponsoring driving school's pictures, for the places that are not the
+ * board's JSX scene: the lesson scenes' cars (`wearWrap`, `loadWrap`,
+ * `loadPicture`) and the sponsor tool's plate (`sponsoredPlate`). On the
+ * board itself the school's paint, plates and logo are `table/board-car.tsx`
+ * and `table/table-top.tsx`. Which school, and the rules for picking it, are
+ * in `~/lib/board/school-catalog` and `sponsor-visit`.
  *
  * The pictures come from Supabase Storage (another origin), so every load
  * asks with CORS (`crossOrigin = "anonymous"`): WebGL and the canvas that
@@ -17,7 +19,6 @@ import * as THREE from "three";
 
 import type { CarModel } from "~/components/board/car-model";
 import type { BoardCarId } from "~/lib/board/cars";
-import { SPONSOR_PAINT, sponsorSpot } from "~/lib/board/full-board";
 import type { Sponsor } from "~/lib/board/school-catalog";
 
 const loader = new THREE.TextureLoader().setCrossOrigin("anonymous");
@@ -191,42 +192,4 @@ export function sponsoredPlate(logo: HTMLImageElement): THREE.CanvasTexture {
   ctx.drawImage(cut("#3d2f12"), lx, ly);
   texture.needsUpdate = true;
   return texture;
-}
-
-// ---- the logo painted on the board ------------------------------------------------
-
-/**
- * The school's logo painted in its green field, pale and faded like old
- * board paint, so it never competes with the road markings. Reads upright
- * from the south side of the table.
- */
-export function boardLogo(logo: HTMLImageElement): THREE.Mesh {
-  const spot = sponsorSpot();
-  const w = spot.x1 - spot.x0;
-  const h = spot.z1 - spot.z0;
-  // Fit the logo inside the spot, keeping its shape.
-  const k = Math.min(w / logo.width, h / logo.height);
-  const texture = new THREE.Texture(logo);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 16;
-  texture.needsUpdate = true;
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(logo.width * k, logo.height * k),
-    new THREE.MeshStandardMaterial({
-      map: texture,
-      color: SPONSOR_PAINT.color,
-      transparent: true,
-      opacity: SPONSOR_PAINT.opacity,
-      depthWrite: false,
-      roughness: 0.9,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    }),
-  );
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set((spot.x0 + spot.x1) / 2, 0.04, (spot.z0 + spot.z1) / 2);
-  mesh.renderOrder = 2;
-  mesh.receiveShadow = true;
-  return mesh;
 }

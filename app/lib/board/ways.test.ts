@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import { CAR } from "./car";
 import {
@@ -25,7 +26,7 @@ import {
   routeDemoById,
   taskParks,
 } from "./route-demos";
-import { car, loadPhysics, stick, tick } from "./runtime";
+import { car, stick, tick } from "./runtime";
 import { shownWays, type Way, wayLimit } from "./ways";
 
 const STEP = 1 / 60;
@@ -180,7 +181,7 @@ describe("the ways a lesson can be driven", () => {
 });
 
 describe("driving another correct way", () => {
-  beforeAll(() => loadPhysics());
+  beforeAll(() => boardPhysics());
   afterEach(() => {
     useBoardStore.getState().exit();
     useBoardStore.getState().resetProgress();

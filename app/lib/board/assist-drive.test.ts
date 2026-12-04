@@ -6,6 +6,7 @@
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import type { CarInput, CarState } from "./car";
 import { ALL_LEVELS } from "./curriculum";
@@ -23,12 +24,12 @@ import {
   stickToInput,
 } from "./joystick";
 import { challengeRoute } from "./route-demos";
-import { car, drive, loadPhysics, stick, tick } from "./runtime";
+import { car, drive, stick, tick } from "./runtime";
 
 const STEP = 1 / 60;
 const DEG = Math.PI / 180;
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 beforeEach(() => {
   useBoardStore.getState().exit();
   useBoardStore.getState().resetProgress();

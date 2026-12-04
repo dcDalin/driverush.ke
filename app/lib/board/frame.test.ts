@@ -3,8 +3,9 @@
  * it, and no part of a car, as it is drawn, ever goes into it, however it is
  * driven at it.
  */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { BOARD_CARS, sizeOf } from "./cars";
 import { BOARD_CHALLENGES } from "./challenges";
 import {
@@ -20,6 +21,8 @@ import { FIRST_DRIVE } from "./warmup";
 
 const DEG = Math.PI / 180;
 const TASKS = [FIRST_DRIVE, ...BOARD_CHALLENGES];
+
+beforeAll(() => boardPhysics());
 
 /** How far the drawn car reaches into the frame, in metres. */
 function intoFrame(

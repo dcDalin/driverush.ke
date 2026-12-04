@@ -1,5 +1,5 @@
 /**
- * The board's paint, as shapes.
+ * `<BoardPaint>`: the board's paint, as shapes.
  *
  * The table used to wear the board's drawing as one picture, stretched over
  * its top. Closed in on a car, a lane line was four or five pixels of that
@@ -12,11 +12,16 @@
  * shape with a hard edge, sharp however close the view comes, and the whole
  * board costs less memory than one small picture. The lane numbers are the
  * only letters; they come from a small sheet of digits.
+ *
+ * The shapes are worked out once a page and shared by every table that
+ * shows them (`dispose={null}`).
  */
+import * as React from "react";
 import * as THREE from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 
 import {
+  BOUNDS,
   COLORS,
   fullBoardSvg,
   LANE_NUMBER,
@@ -42,8 +47,17 @@ function seeded(seed: number): () => number {
  * patches so no large area looks printed. One small tile, repeated, in place
  * of grain painted into a board-sized picture. It wraps without a seam.
  */
-function grainTexture(): THREE.CanvasTexture {
+function grainTexture(): THREE.Texture {
   const size = GRAIN_PX;
+  if (typeof document === "undefined") {
+    const none = new THREE.DataTexture(
+      new Uint8Array([230, 230, 230, 255]),
+      1,
+      1,
+    );
+    none.wrapS = none.wrapT = THREE.RepeatWrapping;
+    return none;
+  }
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const texture = new THREE.CanvasTexture(canvas);
@@ -285,7 +299,10 @@ const DIGIT_PX = 192;
 const DIGIT_BOX = 2.4;
 
 /** The digits 1 to 4 side by side, white on nothing. */
-function digitSheet(count: number): THREE.CanvasTexture {
+function digitSheet(count: number): THREE.Texture {
+  if (typeof document === "undefined") {
+    return new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+  }
   const canvas = document.createElement("canvas");
   canvas.width = DIGIT_PX * count;
   canvas.height = DIGIT_PX;
@@ -351,75 +368,160 @@ function numberGeometry(count: number): THREE.BufferGeometry {
   return geometry;
 }
 
-export type BoardPaint = {
-  group: THREE.Group;
-  dispose: () => void;
+type Paint = {
+  board: THREE.BufferGeometry;
+  numbers: THREE.BufferGeometry;
+  grain: THREE.Texture;
+  sheet: THREE.Texture;
 };
+let made: Paint | null | undefined;
 
 /**
- * Build the board's top. Throws if the drawing can't be read, and the table
- * then falls back to wearing it as a picture.
+ * The board's paint as shapes, worked out the first time it is asked for.
+ * Null when the drawing cannot be read as shapes: the table then wears it
+ * as a picture (`paintPicture`).
  */
-export function buildBoardPaint(options: {
+export function boardPaintShapes(): Paint | null {
+  if (made !== undefined) return made;
+  try {
+    const count = Math.max(1, ...laneNumbers().map((n) => n.lane));
+    made = {
+      board: paintGeometry(),
+      numbers: numberGeometry(count),
+      grain: grainTexture(),
+      sheet: digitSheet(count),
+    };
+  } catch {
+    made = null;
+  }
+  return made;
+}
+
+export function BoardPaint({
+  paint,
+  shadows,
+  anisotropy,
+}: {
+  paint: Paint;
   /** The paint takes the shadows of the cars and kerbs. */
   shadows: boolean;
   /** How far the grain may be sharpened at a slant; the chip's limit. */
   anisotropy: number;
-}): BoardPaint {
-  const group = new THREE.Group();
+}) {
+  React.useEffect(() => {
+    // Shared by every table: the sharpest any of them asks for.
+    for (const texture of [paint.grain, paint.sheet]) {
+      if (texture.anisotropy < anisotropy) {
+        texture.anisotropy = anisotropy;
+        texture.needsUpdate = true;
+      }
+    }
+  }, [paint, anisotropy]);
+  return (
+    // Shared shapes and pictures: nothing here is freed when a table goes.
+    <group dispose={null}>
+      {/* Everything is on one plane and painted in order, so nothing here
+          writes depth: a later shape simply covers an earlier one, as paint
+          does. The nudge keeps it clear of the table top just beneath it.
+          After everything solid, so the cars and kerbs standing on it
+          cover it. */}
+      <mesh geometry={paint.board} receiveShadow={shadows} renderOrder={1}>
+        <meshStandardMaterial
+          vertexColors
+          map={paint.grain}
+          roughness={0.95}
+          envMapIntensity={0.4}
+          depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-1}
+        />
+      </mesh>
+      {/* Before anything else see-through: a car's soft shadow lies over a
+          number. The lines are white under the grain; the digits carry no
+          grain, so they are toned to the same white. */}
+      <mesh geometry={paint.numbers} receiveShadow={shadows} renderOrder={-1}>
+        <meshStandardMaterial
+          color="#d4d4d4"
+          map={paint.sheet}
+          transparent
+          roughness={0.95}
+          envMapIntensity={0.4}
+          depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-2}
+        />
+      </mesh>
+    </group>
+  );
+}
 
-  const grain = grainTexture();
-  grain.anisotropy = Math.max(1, options.anisotropy);
-  // Everything is on one plane and painted in order, so nothing here writes
-  // depth: a later shape simply covers an earlier one, as paint does. The
-  // nudge keeps it clear of the table top just beneath it.
-  const paint = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    map: grain,
-    roughness: 0.95,
-    envMapIntensity: 0.4,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
+// ---- the paint as one picture, when the shapes cannot be had ----------------
+
+const BOARD_W = BOUNDS.x1 - BOUNDS.x0;
+const BOARD_H = BOUNDS.z1 - BOUNDS.z0;
+
+/**
+ * Give the flat drawing some tooth: fine grain like flock and tarmac, and
+ * broader patches so no large area looks printed.
+ */
+function roughen(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 256;
+  const t = tile.getContext("2d");
+  if (!t) return;
+  const image = t.createImageData(256, 256);
+  const rnd = seeded(7);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const v = 196 + rnd() * 59;
+    image.data[i] = image.data[i + 1] = image.data[i + 2] = v;
+    image.data[i + 3] = 255;
+  }
+  t.putImageData(image, 0, 0);
+  const pattern = ctx.createPattern(tile, "repeat");
+  if (!pattern) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = pattern;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalAlpha = 0.55;
+  ctx.scale(11, 11);
+  ctx.fillRect(0, 0, width / 11 + 1, height / 11 + 1);
+  ctx.restore();
+}
+
+/**
+ * Paint the board's top from its drawing, as one picture: only when the
+ * drawing could not be read as shapes (or `?paint=picture`, to set the two
+ * side by side). Resolves once it can be used; the caller frees it.
+ */
+export function paintPicture(width: number): Promise<THREE.CanvasTexture> {
+  return new Promise((resolve, reject) => {
+    const svg = fullBoardSvg({ width, noKerbs: true });
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    const image = new Image();
+    image.onload = () => {
+      const height = Math.round((width * BOARD_H) / BOARD_W);
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      URL.revokeObjectURL(url);
+      if (!ctx) {
+        reject(new Error("no 2d canvas"));
+        return;
+      }
+      ctx.drawImage(image, 0, 0, width, height);
+      roughen(ctx, width, height);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      resolve(texture);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("the board drawing did not load"));
+    };
+    image.src = url;
   });
-  const board = new THREE.Mesh(paintGeometry(), paint);
-  board.receiveShadow = options.shadows;
-  // After everything solid, so the cars and kerbs standing on it cover it.
-  board.renderOrder = 1;
-  group.add(board);
-
-  const count = Math.max(1, ...laneNumbers().map((n) => n.lane));
-  const sheet = digitSheet(count);
-  sheet.anisotropy = Math.max(1, options.anisotropy);
-  const letters = new THREE.MeshStandardMaterial({
-    // The lines are white under the grain; the digits carry no grain, so
-    // they are toned to the same white.
-    color: "#d4d4d4",
-    map: sheet,
-    transparent: true,
-    roughness: 0.95,
-    envMapIntensity: 0.4,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -2,
-  });
-  const numbers = new THREE.Mesh(numberGeometry(count), letters);
-  numbers.receiveShadow = options.shadows;
-  // Before anything else see-through: a car's soft shadow lies over a number.
-  numbers.renderOrder = -1;
-  group.add(numbers);
-
-  return {
-    group,
-    dispose() {
-      board.geometry.dispose();
-      numbers.geometry.dispose();
-      paint.dispose();
-      letters.dispose();
-      grain.dispose();
-      sheet.dispose();
-    },
-  };
 }

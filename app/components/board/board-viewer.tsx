@@ -23,15 +23,11 @@ import type { BoardQuality } from "~/lib/board-store";
 import { cn } from "~/lib/utils";
 
 /**
- * The scene, and the joystick's library with it: loaded together, a download
- * that fails after a deploy fails here, where the learner is told, and never
- * leaves a board with a dead joystick.
+ * The scene, with its stick and physics in it: a download that fails after a
+ * deploy fails here, where the learner is told, and never leaves a board
+ * with a dead joystick.
  */
-const loadTable = () =>
-  Promise.all([
-    import("~/components/board/board-table"),
-    import("nipplejs"),
-  ]).then(([table]) => table);
+const loadTable = () => import("~/components/board/board-table");
 
 /**
  * Try again, after the board failed to load. Online, the page is loaded

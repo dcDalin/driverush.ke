@@ -1,15 +1,33 @@
 /**
- * The table top as a physics world, by Matter.js. The learner's car is a real
+ * The table top as a physics world, by Rapier. The learner's car is a real
  * body with weight and momentum: the engine pushes it along its heading, the
  * tyres stop it sliding sideways, and how sharply it turns depends on its
  * speed. Kerbs, the central reserves, the island and the ends of the roads are
  * solid, so the car bumps into them instead of driving over them. Other cars
- * can be shoved.
+ * can be shoved; a car turned upside down to close a way cannot.
  *
- * The table is flat, so two dimensions are all the car needs. Matter runs
- * without a browser, so all of this is covered by the unit tests.
+ * The table is flat: every body slides on it, turning about the upright axis
+ * only, its height and tilt locked (no gravity, no floor to pay for).
+ *
+ * Two places run it, with the same functions:
+ *  - the scene (`components/board/table/board-physics.tsx`): `<RigidBody>`s
+ *    inside `<SteppedPhysics>`, `boardCarStep` before each step and
+ *    `readStep` after it, through `@react-three/rapier`'s step hooks;
+ *  - Node, for the tests (`createPhysics` / `physicsStep`): the same bodies
+ *    built by hand in a world of their own, stepped here.
+ * Both are made from this file's data (`fixedPieces`, `otherBodies`,
+ * `CAR_COLLIDER`), so a body behaves the same in a test as on a phone.
+ *
+ * What the car touched is read from the world's contact pairs right after
+ * each step (`readStep`), not from the collision events `@react-three/rapier`
+ * hands out after the frame: the referee needs it in the step it happened,
+ * as Matter.js gave it before.
  */
-import Matter from "matter-js";
+import type {
+  RapierCollider,
+  RapierContext,
+  RapierRigidBody,
+} from "@react-three/rapier";
 
 import { CAR, type CarInput, type CarState } from "./car";
 import { type BoardCarId, type CarSize, modelBeside, sizeOf } from "./cars";
@@ -24,11 +42,10 @@ import {
 } from "./full-board";
 import { ISLAND_R } from "./geometry";
 
-const { Bodies, Body, Composite, Engine, Events } = Matter;
+/** The Rapier `@react-three/rapier` runs (its module, and its world). */
+export type Rapier = RapierContext["rapier"];
+export type World = RapierContext["world"];
 
-/** Matter's tolerances suit bodies tens of units across, so work in decimetres. */
-const SCALE = 10;
-const STEP_MS = 1000 / 60;
 const DT = 1 / 60;
 /** The share of sideways speed the tyres kill each step. No drifting. */
 const GRIP = 0.9;
@@ -49,28 +66,226 @@ const BACKOFF_SPEED = 0.9;
 const KERB_DEPTH = 2;
 /** A car's corner this close to the frame is up against it. */
 const FRAME_NEAR = 0.02;
+/** Two shapes this close count as touching (Rapier keeps a small gap). */
+const TOUCH = 0.03;
+/**
+ * How fast a shoved car comes to rest, and the learner's car once a crash
+ * plays out by itself: Rapier's damping, per second, matched to the share
+ * of speed Matter.js took off each step before (0.09 and 0.07).
+ */
+const SHOVED_DAMPING = 5.9;
+const CRASH_DAMPING = 4.5;
+
+/** Every body's middle, and how tall the cars and the scenery stand. */
+export const BODY_Y = 0.5;
+export const CAR_HALF_HEIGHT = 0.5;
+export const FIXED_HALF_HEIGHT = 1;
+/** A car's corners are rounded this much, so it slides off what it grazes. */
+export const CHAMFER = 0.35;
+
+/**
+ * Every car's collider: the learner's car slides along a kerb rather than
+ * sticking to it, and a bump has a little bounce. Friction takes the lower
+ * of the two touching shapes', the bounce the higher, as Matter.js did.
+ */
+export const CAR_COLLIDER = {
+  friction: 0.1,
+  restitution: 0.15,
+  density: 1,
+  frictionRule: "Min",
+  restitutionRule: "Max",
+} as const;
+export const FIXED_COLLIDER = { friction: 0.1, restitution: 0 } as const;
+
+/** What a body is, carried in its `userData`. */
+export type BodyTag =
+  | { kind: "player" }
+  | { kind: "car"; index: number }
+  /** A car the instructor has turned upside down to close a way. */
+  | { kind: "block"; index: number }
+  | { kind: "kerb" }
+  | { kind: "reserve" }
+  | { kind: "island" }
+  | { kind: "end" };
+
+const KINDS = new Set<BodyTag["kind"]>([
+  "player",
+  "car",
+  "block",
+  "kerb",
+  "reserve",
+  "island",
+  "end",
+]);
+
+export function isBodyTag(value: unknown): value is BodyTag {
+  if (typeof value !== "object" || value === null || !("kind" in value)) {
+    return false;
+  }
+  const { kind } = value;
+  return typeof kind === "string" && KINDS.has(kind as BodyTag["kind"]);
+}
 
 /** What the learner's car has just touched. */
-export type Contact =
-  | "kerb"
-  | "reserve"
-  | "island"
-  | "end"
-  | "car"
-  /** A car the instructor has turned upside down to close a way. */
-  | "block";
+export type Contact = Exclude<BodyTag["kind"], "player">;
 
 export type OtherPose = { x: number; z: number; heading: number };
 
+/**
+ * The board's compass heading (0 = away from the south seat, clockwise) as a
+ * turn about the upright axis, and back.
+ */
+export const yawOf = (heading: number) => -heading;
+export const quatOf = (heading: number) => ({
+  x: 0,
+  y: Math.sin(yawOf(heading) / 2),
+  z: 0,
+  w: Math.cos(yawOf(heading) / 2),
+});
+function headingOfBody(body: RapierRigidBody): number {
+  const q = body.rotation();
+  return -2 * Math.atan2(q.y, q.w);
+}
+const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** A round box's half extents and corner radius, for `RoundCuboidCollider`. */
+export function carShape(size: CarSize): [number, number, number, number] {
+  return [
+    size.width / 2 - CHAMFER,
+    CAR_HALF_HEIGHT - CHAMFER,
+    size.length / 2 - CHAMFER,
+    CHAMFER,
+  ];
+}
+
+// ---- the scenery, as data ----------------------------------------------------
+
+export type FixedPiece =
+  | {
+      kind: "kerb" | "reserve" | "end";
+      shape: "cuboid";
+      x: number;
+      z: number;
+      /** Turn about the upright axis, radians. */
+      yaw: number;
+      hx: number;
+      hz: number;
+    }
+  | { kind: "island"; shape: "cylinder"; x: number; z: number; radius: number };
+
+/** A fixed box, given by two opposite corners in metres. */
+function box(
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  kind: "reserve" | "end",
+): FixedPiece {
+  return {
+    kind,
+    shape: "cuboid",
+    x: (x0 + x1) / 2,
+    z: (z0 + z1) / 2,
+    yaw: 0,
+    hx: Math.abs(x1 - x0) / 2,
+    hz: Math.abs(z1 - z0) / 2,
+  };
+}
+
+let scenery: FixedPiece[] | null = null;
+
+/**
+ * Everything on the table that doesn't move: the island, a wall behind every
+ * kerb on the board, the pieces of central reserve, and the frame, which is
+ * where a road ends. Worked out once.
+ */
+export function fixedPieces(): readonly FixedPiece[] {
+  if (scenery) return scenery;
+  const out: FixedPiece[] = [
+    { kind: "island", shape: "cylinder", x: 0, z: 0, radius: ISLAND_R },
+  ];
+  for (const kerb of kerbSegments()) {
+    const dx = kerb.bx - kerb.ax;
+    const dz = kerb.bz - kerb.az;
+    const length = Math.hypot(dx, dz);
+    if (length < 0.01) continue;
+    const mx = (kerb.ax + kerb.bx) / 2;
+    const mz = (kerb.az + kerb.bz) / 2;
+    // The wall stands on the field side of the kerb line, never on the road.
+    let nx = -dz / length;
+    let nz = dx / length;
+    if (onTarmac(mx + nx * 0.5, mz + nz * 0.5)) {
+      nx = -nx;
+      nz = -nz;
+    }
+    out.push({
+      kind: "kerb",
+      shape: "cuboid",
+      x: mx + (nx * KERB_DEPTH) / 2,
+      z: mz + (nz * KERB_DEPTH) / 2,
+      // Its length runs along the kerb line.
+      yaw: -Math.atan2(dz, dx),
+      hx: (length + 0.2) / 2,
+      hz: KERB_DEPTH / 2,
+    });
+  }
+  for (const r of reserves()) out.push(box(r.x0, r.z0, r.x1, r.z1, "reserve"));
+  const { x0, x1, z0, z1 } = BOUNDS;
+  const frame = 4;
+  out.push(
+    box(x0 - frame, z0 - frame, x1 + frame, z0, "end"),
+    box(x0 - frame, z1, x1 + frame, z1 + frame, "end"),
+    box(x0 - frame, z0, x0, z1, "end"),
+    box(x1, z0, x1 + frame, z1, "end"),
+  );
+  scenery = out;
+  return out;
+}
+
+/** A car standing on the table at the start of a task. */
+export type CarBody = {
+  tag: Extract<BodyTag, { kind: "car" | "block" }>;
+  x: number;
+  z: number;
+  heading: number;
+  size: CarSize;
+  /** An upside-down car stays where the instructor put it. */
+  fixed: boolean;
+};
+
+/** The task's other cars as bodies: each takes up its own model's room. */
+export function otherBodies(
+  challenge: BoardChallenge,
+  driven: BoardCarId,
+): CarBody[] {
+  return challenge.otherCars.map((other, i) => ({
+    tag: other.flipped
+      ? { kind: "block", index: i }
+      : { kind: "car", index: i },
+    x: other.x,
+    z: other.z,
+    heading: other.heading,
+    size: sizeOf(modelBeside(driven, other.car, i)),
+    fixed: Boolean(other.flipped),
+  }));
+}
+
+/** How a shoved car slows down, for its `<RigidBody>`. */
+export const OTHER_DAMPING = SHOVED_DAMPING;
+
+// ---- the world ---------------------------------------------------------------
+
 export type Physics = {
-  engine: Matter.Engine;
-  player: Matter.Body;
+  world: World;
+  player: RapierRigidBody;
+  others: RapierRigidBody[];
+  /** Made here, in a world of its own: stepped and freed here too. */
+  own: boolean;
   /** The driven vehicle's wheelbase: a long one turns in a wider circle. */
   wheelbase: number;
   /** Its length and width, square-cornered, as it is drawn. */
   length: number;
   width: number;
-  others: Matter.Body[];
   /** Where the other cars are now. Read by the scene. */
   poses: OtherPose[];
   /** New contacts made during the latest step. */
@@ -95,119 +310,33 @@ export type Physics = {
   walls: { x: number; z: number }[];
   /** The car is up against the frame, by its drawn corners. */
   atFrame: boolean;
+  /** The car's heading, counted on past a full turn as Matter.js did. */
+  heading: number;
+  /** The other cars' headings, the same way. */
+  otherHeadings: number[];
+  /** What the car was touching after the last step (collider handles). */
+  touched: Set<number>;
+  /** How fast it was going into the step, for how hard a hit was. */
+  speed: number;
 };
 
-function carBody(
-  x: number,
-  z: number,
-  heading: number,
-  label: string,
-  /** How big it is: a lorry takes up a lorry's room. */
+/** A fresh drive's state round bodies already in a world. */
+function physicsOf(
+  world: World,
+  player: RapierRigidBody,
+  others: RapierRigidBody[],
   size: CarSize,
-  /** An upside-down car stays where the instructor put it. */
-  fixed = false,
-) {
-  return Bodies.rectangle(
-    x * SCALE,
-    z * SCALE,
-    size.width * SCALE,
-    size.length * SCALE,
-    {
-      label,
-      isStatic: fixed,
-      angle: heading,
-      chamfer: { radius: 0.35 * SCALE },
-      frictionAir: label === "car" ? 0.09 : 0,
-      // The learner's car slides along a kerb rather than sticking to it.
-      friction: label === "car" ? 0.2 : 0,
-      restitution: 0.15,
-    },
-  );
-}
-
-/** A fixed box, given by two opposite corners in metres. */
-function box(x0: number, z0: number, x1: number, z1: number, label: Contact) {
-  return Bodies.rectangle(
-    ((x0 + x1) / 2) * SCALE,
-    ((z0 + z1) / 2) * SCALE,
-    Math.abs(x1 - x0) * SCALE,
-    Math.abs(z1 - z0) * SCALE,
-    { isStatic: true, label },
-  );
-}
-
-/**
- * Everything on the table that doesn't move: the island, a wall behind every
- * kerb on the board, the pieces of central reserve, and the frame, which is
- * where a road ends.
- */
-function scenery(): Matter.Body[] {
-  const bodies: Matter.Body[] = [
-    Bodies.circle(0, 0, ISLAND_R * SCALE, { isStatic: true, label: "island" }),
-  ];
-  for (const kerb of kerbSegments()) {
-    const dx = kerb.bx - kerb.ax;
-    const dz = kerb.bz - kerb.az;
-    const length = Math.hypot(dx, dz);
-    if (length < 0.01) continue;
-    const mx = (kerb.ax + kerb.bx) / 2;
-    const mz = (kerb.az + kerb.bz) / 2;
-    // The wall stands on the field side of the kerb line, never on the road.
-    let nx = -dz / length;
-    let nz = dx / length;
-    if (onTarmac(mx + nx * 0.5, mz + nz * 0.5)) {
-      nx = -nx;
-      nz = -nz;
-    }
-    bodies.push(
-      Bodies.rectangle(
-        (mx + (nx * KERB_DEPTH) / 2) * SCALE,
-        (mz + (nz * KERB_DEPTH) / 2) * SCALE,
-        (length + 0.2) * SCALE,
-        KERB_DEPTH * SCALE,
-        { isStatic: true, label: "kerb", angle: Math.atan2(dz, dx) },
-      ),
-    );
-  }
-  for (const r of reserves()) {
-    bodies.push(box(r.x0, r.z0, r.x1, r.z1, "reserve"));
-  }
-  const { x0, x1, z0, z1 } = BOUNDS;
-  const frame = 4;
-  bodies.push(
-    box(x0 - frame, z0 - frame, x1 + frame, z0, "end"),
-    box(x0 - frame, z1, x1 + frame, z1 + frame, "end"),
-    box(x0 - frame, z0, x0, z1, "end"),
-    box(x1, z0, x1 + frame, z1, "end"),
-  );
-  return bodies;
-}
-
-export function createPhysics(
-  challenge: BoardChallenge,
-  car: CarState,
-  /** The vehicle being driven. Left out, a car. */
-  driven: BoardCarId = "saloon",
-) {
-  const engine = Engine.create({ gravity: { x: 0, y: 0 } });
-  const size = sizeOf(driven);
-  const player = carBody(car.x, car.z, car.heading, "player", size);
-  const others = challenge.otherCars.map((other, i) => {
-    const its = sizeOf(modelBeside(driven, other.car, i));
-    return other.flipped
-      ? carBody(other.x, other.z, other.heading, "block", its, true)
-      : carBody(other.x, other.z, other.heading, "car", its);
-  });
-  Composite.add(engine.world, [player, ...others, ...scenery()]);
-
-  const physics: Physics = {
-    engine,
+  own: boolean,
+): Physics {
+  return {
+    world,
     player,
+    others,
+    own,
     wheelbase: size.wheelbase,
     length: size.length,
     width: size.width,
-    others,
-    poses: challenge.otherCars.map(({ x, z, heading }) => ({ x, z, heading })),
+    poses: others.map(() => ({ x: 0, z: 0, heading: 0 })),
     contacts: [],
     crashed: false,
     hitBlock: false,
@@ -219,56 +348,224 @@ export function createPhysics(
     backoff: 0,
     walls: [],
     atFrame: false,
+    heading: 0,
+    otherHeadings: others.map(() => 0),
+    touched: new Set(),
+    speed: 0,
   };
+}
 
-  Events.on(engine, "collisionActive", (event) => {
-    for (const pair of event.pairs) {
-      const other =
-        pair.bodyA === player
-          ? pair.bodyB
-          : pair.bodyB === player
-            ? pair.bodyA
-            : null;
-      if (other?.isStatic) physics.touching = true;
-    }
-  });
+function placeBody(body: RapierRigidBody, x: number, z: number, h: number) {
+  body.setTranslation({ x, y: BODY_Y, z }, true);
+  body.setRotation(quatOf(h), true);
+  body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+  body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+}
 
-  Events.on(engine, "collisionStart", (event) => {
-    for (const pair of event.pairs) {
-      const other =
-        pair.bodyA === player
-          ? pair.bodyB
-          : pair.bodyB === player
-            ? pair.bodyA
-            : null;
-      if (!other) continue;
-      const kind = other.label as Contact;
-      physics.contacts.push(kind);
-      physics.impact = Math.min(
-        1,
-        Math.max(0.35, (Body.getSpeed(player) * 60) / SCALE / CAR.maxSpeed),
-      );
-      if ((kind === "car" || kind === "block") && !physics.crashed) {
-        physics.crashed = true;
-        physics.hitBlock = kind === "block";
-        // From here the bump plays out by itself.
-        player.frictionAir = 0.07;
-      }
-    }
+/**
+ * Put every body where a fresh attempt has it: the learner's car on `car`,
+ * the others where the task stands them, all at rest, and the drive's own
+ * state cleared.
+ */
+export function resetPhysics(
+  physics: Physics,
+  car: CarState,
+  starts: readonly OtherPose[],
+): void {
+  placeBody(physics.player, car.x, car.z, car.heading);
+  physics.player.setLinearDamping(0);
+  physics.player.setAngularDamping(0);
+  physics.heading = car.heading;
+  physics.others.forEach((body, i) => {
+    const at = starts[i];
+    if (!at) return;
+    if (body.isDynamic()) placeBody(body, at.x, at.z, at.heading);
+    physics.otherHeadings[i] = at.heading;
+    const pose = physics.poses[i];
+    if (pose) Object.assign(pose, at);
   });
+  Object.assign(physics, {
+    crashed: false,
+    hitBlock: false,
+    crashTime: 0,
+    impact: 0,
+    steer: 0,
+    stalled: 0,
+    touching: false,
+    backoff: 0,
+    atFrame: false,
+    speed: 0,
+  });
+  physics.contacts.length = 0;
+  physics.walls.length = 0;
+  physics.touched.clear();
+}
+
+/** The driven vehicle changed size: the scene has a new collider for it. */
+export function resizePhysics(physics: Physics, size: CarSize): void {
+  physics.wheelbase = size.wheelbase;
+  physics.length = size.length;
+  physics.width = size.width;
+}
+
+/**
+ * The drive round bodies the scene made (`<RigidBody>`s, tagged with
+ * `BodyTag`s), placed for a fresh attempt.
+ */
+export function attachPhysics(
+  world: World,
+  player: RapierRigidBody,
+  others: RapierRigidBody[],
+  car: CarState,
+  starts: readonly OtherPose[],
+  driven: BoardCarId,
+): Physics {
+  const physics = physicsOf(world, player, others, sizeOf(driven), false);
+  resetPhysics(physics, car, starts);
   return physics;
 }
 
-/** Engine, brakes, tyres and steering for one step. */
-function driveCar(physics: Physics, input: CarInput): void {
+let RAPIER: Rapier | null = null;
+
+/**
+ * Hands over Rapier for drives with no scene (the tests): `createPhysics`
+ * builds its own world with it. The scene's world never needs this.
+ */
+export function setRapier(rapier: Rapier): void {
+  RAPIER = rapier;
+}
+
+export function hasRapier(): boolean {
+  return RAPIER !== null;
+}
+
+/**
+ * The table in a world of its own, for a drive with no scene: the same
+ * bodies `board-physics.tsx` declares, built by hand.
+ */
+export function createPhysics(
+  challenge: BoardChallenge,
+  car: CarState,
+  /** The vehicle being driven. Left out, a car. */
+  driven: BoardCarId = "saloon",
+): Physics {
+  const rapier = RAPIER;
+  if (!rapier) throw new Error("createPhysics: no Rapier (setRapier first)");
+  const world = new rapier.World({ x: 0, y: 0, z: 0 });
+  world.timestep = DT;
+  const rules = rapier.CoefficientCombineRule;
+
+  const kinds = new Map<string, RapierRigidBody>();
+  const fixedOf = (kind: FixedPiece["kind"]) => {
+    let body = kinds.get(kind);
+    if (!body) {
+      body = world.createRigidBody(rapier.RigidBodyDesc.fixed());
+      body.userData = { kind } satisfies BodyTag;
+      kinds.set(kind, body);
+    }
+    return body;
+  };
+  for (const piece of fixedPieces()) {
+    const desc =
+      piece.shape === "cuboid"
+        ? rapier.ColliderDesc.cuboid(piece.hx, FIXED_HALF_HEIGHT, piece.hz)
+            .setTranslation(piece.x, BODY_Y, piece.z)
+            .setRotation(quatOfYaw(piece.yaw))
+        : rapier.ColliderDesc.cylinder(
+            FIXED_HALF_HEIGHT,
+            piece.radius,
+          ).setTranslation(piece.x, BODY_Y, piece.z);
+    desc
+      .setFriction(FIXED_COLLIDER.friction)
+      .setRestitution(FIXED_COLLIDER.restitution);
+    world.createCollider(desc, fixedOf(piece.kind));
+  }
+
+  const carBody = (
+    tag: BodyTag,
+    x: number,
+    z: number,
+    heading: number,
+    size: CarSize,
+    fixed: boolean,
+    damping: number,
+  ) => {
+    const body = world.createRigidBody(
+      (fixed ? rapier.RigidBodyDesc.fixed() : rapier.RigidBodyDesc.dynamic())
+        .setTranslation(x, BODY_Y, z)
+        .setRotation(quatOf(heading))
+        .enabledRotations(false, true, false)
+        .enabledTranslations(true, false, true)
+        .setLinearDamping(damping)
+        .setAngularDamping(damping),
+    );
+    body.userData = tag;
+    const [hx, hy, hz, r] = carShape(size);
+    world.createCollider(
+      rapier.ColliderDesc.roundCuboid(hx, hy, hz, r)
+        .setDensity(CAR_COLLIDER.density)
+        .setFriction(CAR_COLLIDER.friction)
+        .setRestitution(CAR_COLLIDER.restitution)
+        .setFrictionCombineRule(rules[CAR_COLLIDER.frictionRule])
+        .setRestitutionCombineRule(rules[CAR_COLLIDER.restitutionRule]),
+      body,
+    );
+    return body;
+  };
+
+  const size = sizeOf(driven);
+  const player = carBody(
+    { kind: "player" },
+    car.x,
+    car.z,
+    car.heading,
+    size,
+    false,
+    0,
+  );
+  const starts = otherBodies(challenge, driven);
+  const others = starts.map((one) =>
+    carBody(
+      one.tag,
+      one.x,
+      one.z,
+      one.heading,
+      one.size,
+      one.fixed,
+      SHOVED_DAMPING,
+    ),
+  );
+  const physics = physicsOf(world, player, others, size, true);
+  resetPhysics(physics, car, starts);
+  return physics;
+}
+
+function quatOfYaw(yaw: number) {
+  return { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
+}
+
+/** Frees a world `createPhysics` made. A scene's world is the scene's. */
+export function freePhysics(physics: Physics | null): void {
+  if (physics?.own) physics.world.free();
+}
+
+// ---- one step ----------------------------------------------------------------
+
+/**
+ * Engine, brakes, tyres and steering for one step: the car's velocity and
+ * turn set for the step about to run. Pure handling on a Rapier body, run in
+ * `useBeforePhysicsStep` in the scene and before `world.step()` in a test.
+ */
+export function boardCarStep(physics: Physics, input: CarInput): void {
+  physics.contacts.length = 0;
+  if (physics.crashed) return;
   const { player } = physics;
-  const sin = Math.sin(player.angle);
-  const cos = Math.cos(player.angle);
+  const sin = Math.sin(physics.heading);
+  const cos = Math.cos(physics.heading);
   // Metres a second, split into "along the car" and "across the car".
-  const vx = (player.velocity.x * 60) / SCALE;
-  const vz = (player.velocity.y * 60) / SCALE;
-  let forward = vx * sin - vz * cos;
-  let across = vx * cos + vz * sin;
+  const v = player.linvel();
+  let forward = v.x * sin - v.z * cos;
+  let across = v.x * cos + v.z * sin;
 
   if (input.throttle < 0) {
     // Reverse gear: stop first, then back up at a walking pace.
@@ -335,57 +632,56 @@ function driveCar(physics: Physics, input: CarInput): void {
       moveZ -= into * out.z;
     }
   }
-  // Matter measures speed per step, not per second.
-  Body.setVelocity(player, {
-    x: (moveX * SCALE) / 60,
-    y: (moveZ * SCALE) / 60,
-  });
-  Body.setAngularVelocity(player, yaw / 60);
+  physics.speed = Math.hypot(moveX, moveZ);
+  player.setLinvel({ x: moveX, y: 0, z: moveZ }, true);
+  // The heading grows clockwise; a turn about the upright axis the other way.
+  player.setAngvel({ x: 0, y: -yaw, z: 0 }, true);
 }
 
 /** The corners of the car as it is drawn: square, where its body is rounded. */
 function drawnCorners(physics: Physics) {
-  const { player } = physics;
+  const at = physics.player.translation();
   return carCorners(
-    {
-      x: player.position.x / SCALE,
-      z: player.position.y / SCALE,
-      heading: player.angle,
-    },
+    { x: at.x, z: at.z, heading: physics.heading },
     physics.length,
     physics.width,
   );
 }
 
+const impactOf = (speed: number) =>
+  Math.min(1, Math.max(0.35, speed / CAR.maxSpeed));
+
 /**
  * The frame is solid wood: no part of the car is ever drawn inside it. The
- * body has rounded corners and Matter lets it sink a little way into what it
- * hits, so at an angle a square bumper would show buried in the wood. The car
- * is set back against the frame's inner face by its drawn corners.
+ * body has rounded corners and can sink a little way into what it hits, so
+ * at an angle a square bumper would show buried in the wood. The car is set
+ * back against the frame's inner face by its drawn corners.
  */
 function holdInFrame(physics: Physics): void {
   const { player } = physics;
   const shift = frameShift(drawnCorners(physics));
-  const into = shift.x !== 0 || shift.z !== 0;
-  if (into) {
+  if (shift.x !== 0 || shift.z !== 0) {
     // Arriving at the frame is a contact, as hitting it is, even when the
     // rounded body never got into its wall.
     if (!physics.atFrame && !physics.contacts.includes("end")) {
       physics.contacts.push("end");
-      physics.impact = Math.min(
-        1,
-        Math.max(0.35, (Body.getSpeed(player) * 60) / SCALE / CAR.maxSpeed),
-      );
+      physics.impact = impactOf(physics.speed);
     }
-    Body.setPosition(player, {
-      x: player.position.x + shift.x * SCALE,
-      y: player.position.y + shift.z * SCALE,
-    });
+    const at = player.translation();
+    player.setTranslation(
+      { x: at.x + shift.x, y: BODY_Y, z: at.z + shift.z },
+      true,
+    );
     // Nor does it keep moving into the frame.
-    const velocity = { ...player.velocity };
-    if (shift.x * velocity.x < 0) velocity.x = 0;
-    if (shift.z * velocity.y < 0) velocity.y = 0;
-    Body.setVelocity(player, velocity);
+    const v = player.linvel();
+    player.setLinvel(
+      {
+        x: shift.x * v.x < 0 ? 0 : v.x,
+        y: 0,
+        z: shift.z * v.z < 0 ? 0 : v.z,
+      },
+      true,
+    );
   }
   const against = frameShift(drawnCorners(physics), FRAME_NEAR);
   physics.atFrame = against.x !== 0 || against.z !== 0;
@@ -393,69 +689,111 @@ function holdInFrame(physics: Physics): void {
   if (physics.atFrame) physics.touching = true;
 }
 
-/** Every wall the car is against after this step, and which way is out. */
-function findWalls(physics: Physics): void {
-  const { player } = physics;
-  physics.walls.length = 0;
-  for (const pair of physics.engine.pairs.list) {
-    if (!pair.isActive) continue;
-    const other =
-      pair.bodyA === player
-        ? pair.bodyB
-        : pair.bodyB === player
-          ? pair.bodyA
-          : null;
-    if (!other?.isStatic) continue;
-    let { x, y } = pair.collision.normal;
-    // Turned to point from the wall towards the car.
-    if (
-      x * (player.position.x - other.position.x) +
-        y * (player.position.y - other.position.y) <
-      0
-    ) {
-      x = -x;
-      y = -y;
-    }
-    physics.walls.push({ x, z: y });
-  }
-  // The frame, which the car may have been set back against just now.
-  if (!physics.atFrame) return;
-  const out = frameShift(drawnCorners(physics), FRAME_NEAR);
-  if (out.x !== 0) physics.walls.push({ x: Math.sign(out.x), z: 0 });
-  if (out.z !== 0) physics.walls.push({ x: 0, z: Math.sign(out.z) });
+function tagOf(collider: RapierCollider): BodyTag | null {
+  const data = collider.parent()?.userData;
+  return isBodyTag(data) ? data : null;
 }
 
 /**
- * Advance the table one step and copy the car's new place into `car`. Returns
- * true once a crash into another car has played out.
+ * What the car is touching after this step: new contacts (the referee's),
+ * whether it rests on the scenery, and which way out of each wall it is
+ * against.
  */
-export function physicsStep(
+function readContacts(physics: Physics): void {
+  const { world, player } = physics;
+  const mine = player.collider(0);
+  physics.walls.length = 0;
+  const now = new Set<number>();
+  const at = player.translation();
+  world.contactPairsWith(mine, (other) => {
+    const tag = tagOf(other);
+    if (!tag || tag.kind === "player") return;
+    let close = false;
+    let nx = 0;
+    let nz = 0;
+    world.contactPair(mine, other, (manifold) => {
+      for (let i = 0; i < manifold.numContacts(); i += 1) {
+        if (manifold.contactDist(i) > TOUCH) continue;
+        close = true;
+        const n = manifold.normal();
+        nx = n.x;
+        nz = n.z;
+      }
+    });
+    if (!close) return;
+    now.add(other.handle);
+    const fixed = other.parent()?.isFixed() ?? true;
+    if (fixed && tag.kind !== "car" && tag.kind !== "block") {
+      physics.touching = true;
+      const length = Math.hypot(nx, nz);
+      if (length > 1e-6) {
+        nx /= length;
+        nz /= length;
+        // Turned to point from the wall towards the car.
+        const from = other.translation();
+        if (nx * (at.x - from.x) + nz * (at.z - from.z) < 0) {
+          nx = -nx;
+          nz = -nz;
+        }
+        physics.walls.push({ x: nx, z: nz });
+      }
+    }
+    if (physics.touched.has(other.handle)) return;
+    // A new touch: what it was, and how hard.
+    physics.contacts.push(tag.kind);
+    physics.impact = impactOf(physics.speed);
+    if ((tag.kind === "car" || tag.kind === "block") && !physics.crashed) {
+      physics.crashed = true;
+      physics.hitBlock = tag.kind === "block";
+      // From here the bump plays out by itself.
+      player.setLinearDamping(CRASH_DAMPING);
+      player.setAngularDamping(CRASH_DAMPING);
+    }
+  });
+  physics.touched = now;
+}
+
+/**
+ * After a step: what was touched, the car kept out of the frame, and every
+ * car's new place copied out (`car` for the learner's, `poses` for the
+ * rest). Returns true once a crash into another car has played out.
+ */
+export function readStep(
   physics: Physics,
   car: CarState,
   input: CarInput,
 ): boolean {
   const { player } = physics;
-  physics.contacts.length = 0;
-  if (!physics.crashed) driveCar(physics, input);
-
-  Engine.update(physics.engine, STEP_MS);
+  physics.heading += wrapPi(headingOfBody(player) - physics.heading);
+  readContacts(physics);
   holdInFrame(physics);
-  findWalls(physics);
+  // The frame, which the car may have been set back against just now.
+  if (physics.atFrame) {
+    const out = frameShift(drawnCorners(physics), FRAME_NEAR);
+    if (out.x !== 0) physics.walls.push({ x: Math.sign(out.x), z: 0 });
+    if (out.z !== 0) physics.walls.push({ x: 0, z: Math.sign(out.z) });
+  }
 
   physics.others.forEach((body, i) => {
-    const pose = physics.poses[i]!; // one pose per other body
-    pose.x = body.position.x / SCALE;
-    pose.z = body.position.y / SCALE;
-    pose.heading = body.angle;
+    const pose = physics.poses[i];
+    if (!pose) return;
+    const at = body.translation();
+    const was = physics.otherHeadings[i] ?? 0;
+    const heading = was + wrapPi(headingOfBody(body) - was);
+    physics.otherHeadings[i] = heading;
+    pose.x = at.x;
+    pose.z = at.z;
+    pose.heading = heading;
   });
 
-  const sin = Math.sin(player.angle);
-  const cos = Math.cos(player.angle);
-  car.x = player.position.x / SCALE;
-  car.z = player.position.y / SCALE;
-  car.heading = player.angle;
-  car.speed =
-    ((player.velocity.x * sin - player.velocity.y * cos) * 60) / SCALE;
+  const at = player.translation();
+  const v = player.linvel();
+  const sin = Math.sin(physics.heading);
+  const cos = Math.cos(physics.heading);
+  car.x = at.x;
+  car.z = at.z;
+  car.heading = physics.heading;
+  car.speed = v.x * sin - v.z * cos;
   // only a car in reverse gear counts as going backwards, not one bumped back
   if (input.throttle >= 0 && car.speed < 0) car.speed = 0;
   car.steer = physics.crashed ? 0 : physics.steer;
@@ -463,4 +801,19 @@ export function physicsStep(
   if (!physics.crashed) return false;
   physics.crashTime += DT;
   return physics.crashTime >= CRASH_TIME;
+}
+
+/**
+ * Advance a world of its own one step (a test's, or a drive with no scene)
+ * and copy the car's new place into `car`. Returns true once a crash into
+ * another car has played out.
+ */
+export function physicsStep(
+  physics: Physics,
+  car: CarState,
+  input: CarInput,
+): boolean {
+  boardCarStep(physics, input);
+  physics.world.step();
+  return readStep(physics, car, input);
 }

@@ -1,9 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import { ALL_LEVELS, levelById, levelDone, nextLevel } from "./curriculum";
 import { locate } from "./geometry";
-import { car, loadPhysics, stick, tick } from "./runtime";
+import { car, stick, tick } from "./runtime";
 import { FIRST_DRIVE, WARMUP_LEVEL_ID } from "./warmup";
 
 /** Hold the stick for a while, at sixty frames a second. */
@@ -16,7 +17,7 @@ function hold(x: number, y: number, seconds: number) {
   }
 }
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 beforeEach(() => {
   useBoardStore.getState().exit();
   useBoardStore.getState().resetProgress();

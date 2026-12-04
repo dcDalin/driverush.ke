@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { CAR } from "./car";
 import type { TurnChallenge } from "./challenges";
 import {
@@ -28,7 +29,6 @@ import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   stick,
   stopDriving,
   tick,
@@ -210,7 +210,7 @@ function driveLine(challenge: TurnChallenge, path: Vec[]) {
 }
 
 describe("the referee follows the table", () => {
-  beforeAll(() => loadPhysics());
+  beforeAll(() => boardPhysics());
   afterEach(() => {
     drive.assist = true;
   });

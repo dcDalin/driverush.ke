@@ -6,6 +6,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import type { CarInput, CarState } from "./car";
 import { BOARD_CHALLENGES, type TurnChallenge } from "./challenges";
 import {
@@ -27,7 +28,6 @@ import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   stick,
   stopDriving,
   tick,
@@ -38,7 +38,7 @@ const DEG = Math.PI / 180;
 const NONE: Keys = { up: false, down: false, left: false, right: false };
 
 beforeAll(async () => {
-  await loadPhysics();
+  await boardPhysics();
 });
 
 describe("the keys as a knob", () => {

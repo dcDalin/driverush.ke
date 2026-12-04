@@ -1,6 +1,7 @@
-import Matter from "matter-js";
+import type { RapierCollider } from "@react-three/rapier";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import { faultTip } from "./board-rules";
 import { CAR } from "./car";
@@ -45,14 +46,13 @@ import {
   shuffleParkingLayout,
   targetBays,
 } from "./parking-layouts";
-import { createPhysics, physicsStep } from "./physics";
+import { BODY_Y, createPhysics, isBodyTag, physicsStep } from "./physics";
 import { type Fault, STOPS_ALWAYS } from "./referee";
 import { challengeRoute, taskParks, taskUsesAngleBay } from "./route-demos";
 import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   setVehicle,
   stick,
   stopDriving,
@@ -302,7 +302,7 @@ const SHIPPED_LANES: Record<string, number> = {
   "three-lane-back": 3,
 };
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 beforeEach(() => {
   stopDriving();
   setVehicle("saloon");
@@ -666,16 +666,19 @@ describe("solid things are solid", () => {
 
   it("no kerb wall stands on the road, anywhere on the board", () => {
     const physics = createPhysics(task("straight"), { ...car });
-    const walls = Matter.Composite.allBodies(physics.engine.world).filter(
-      (body) => body.isStatic && body.label === "kerb",
-    );
+    const walls: RapierCollider[] = [];
+    physics.world.forEachCollider((collider) => {
+      const tag = collider.parent()?.userData;
+      if (isBodyTag(tag) && tag.kind === "kerb") walls.push(collider);
+    });
     expect(walls.length).toBeGreaterThan(100);
     const blocked: string[] = [];
     for (let x = BOUNDS.x0 + 1; x < BOUNDS.x1; x += 1) {
       for (let z = BOUNDS.z0 + 1; z < BOUNDS.z1; z += 1) {
         // Well inside the tarmac, where a car's middle can be.
         if (!onTarmac(x, z, -0.9)) continue;
-        if (Matter.Query.point(walls, { x: x * 10, y: z * 10 }).length > 0) {
+        const point = { x, y: BODY_Y, z };
+        if (walls.some((wall) => wall.containsPoint(point))) {
           blocked.push(`${x},${z}`);
         }
       }
@@ -1385,7 +1388,7 @@ describe("leaving the route breaks no rule, but it is not a pass", () => {
     return { ...useBoardStore.getState(), wentOn };
   }
 
-  beforeAll(() => loadPhysics());
+  beforeAll(() => boardPhysics());
   afterEach(() => {
     useBoardStore.getState().exit();
     useBoardStore.getState().resetProgress();

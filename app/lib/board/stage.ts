@@ -68,7 +68,46 @@ export const cam = {
   outSpan: 64,
   /** The view to go back to after a look at the finish. */
   back: null as { free: boolean; span: number } | null,
+  /**
+   * Counts the asks to move the view (a zoom button, a look at the finish,
+   * "Show the whole table"): the scene glides its camera controls to the
+   * view `cam` now describes whenever this changes.
+   */
+  ask: 0,
+  /** The last ask was for the whole table: the controls frame all of it. */
+  fit: false,
+  /**
+   * The diorama: the whole table from a low corner of the room, drawn with
+   * no perspective, like a model on a shelf (never straight down: the owner
+   * bans flat top-down boards). The drive goes on under it.
+   */
+  diorama: false,
 };
+
+/** The view is asked to move: the scene glides there. */
+function asked(fit = false): void {
+  cam.ask += 1;
+  cam.fit = fit;
+  wake();
+}
+
+const dioramaListeners = new Set<() => void>();
+
+/** Switch the diorama view on or off (the drive's "Whole board" button). */
+export function setDiorama(on: boolean): void {
+  if (cam.diorama === on) return;
+  cam.diorama = on;
+  for (const listener of dioramaListeners) listener();
+  wake();
+}
+
+/** Hear the diorama switch (for the button's pressed look). */
+export function subscribeDiorama(listener: () => void): () => void {
+  dioramaListeners.add(listener);
+  return () => {
+    dioramaListeners.delete(listener);
+  };
+}
 
 /**
  * Where the task's finish is on the screen, for the marker drawn over the
@@ -132,7 +171,7 @@ export function panBy(dx: number, dz: number): void {
   cam.follow = false;
   cam.x = clamp(cam.x + dx, BOUNDS.x0, BOUNDS.x1);
   cam.z = clamp(cam.z + dz, BOUNDS.z0, BOUNDS.z1);
-  wake();
+  asked();
 }
 
 /**
@@ -195,7 +234,7 @@ export function zoomBy(factor: number): void {
   cam.zoomed = true;
   cam.back = null;
   cam.span = clamp(Math.min(cam.span, cam.max) * factor, cam.min, cam.max);
-  wake();
+  asked();
 }
 
 /**
@@ -223,7 +262,7 @@ export function fitTable(): void {
   cam.x = CX;
   cam.z = CZ;
   cam.span = cam.max;
-  wake();
+  asked(true);
 }
 
 /** Look at one part of the board. `sideways` is true from the left or right seat. */
@@ -239,7 +278,7 @@ export function flyTo(box: Box, sideways = false): void {
   const wide = across / Math.max(0.3, 1 - 2 * cam.side);
   const tall = (deep * SLANT * cam.aspect) / Math.max(0.3, 1 - 2 * cam.lift);
   cam.span = clamp(Math.max(wide, tall) * 1.2, cam.min, cam.max);
-  wake();
+  asked();
 }
 
 /**
@@ -264,7 +303,7 @@ export function peekAt(box: Box, sideways = false): void {
   const tall = (deep * SLANT * cam.aspect) / 0.34;
   cam.span = clamp(Math.max(across * 1.3, tall), cam.min, cam.max);
   cam.back = back;
-  wake();
+  asked();
 }
 
 /** Go back to the view from before the look at the finish. */
@@ -274,7 +313,7 @@ export function endPeek(): void {
   cam.free = cam.back.free;
   cam.follow = true;
   cam.back = null;
-  wake();
+  asked();
 }
 
 /** While driving: give the zoom back to the drive, which follows the car. */
@@ -377,6 +416,8 @@ export const useStage = create<StageState>()((set, get) => ({
     cam.free = true;
     cam.follow = true;
     cam.span = clamp(Math.min(cam.span, 62), cam.min, cam.max);
+    cam.ask += 1;
+    cam.fit = false;
     set({
       route,
       playing: true,

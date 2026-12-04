@@ -9,6 +9,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { blockById, blocks, closedEdges, touchesBlock } from "./blocks";
 import { faultTip } from "./board-rules";
 import type { CarState } from "./car";
@@ -36,7 +37,6 @@ import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   stick,
   stopDriving,
   tick,
@@ -73,7 +73,7 @@ function walk(route: Route, each: (x: number, z: number) => void): void {
   }
 }
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 beforeEach(() => {
   stopDriving();
   drive.seat = "south";
