@@ -50,7 +50,7 @@ $$;
 
 -- ── Idempotent: the same batch twice ───────────────────────────────────
 create temp table batch as select jsonb_build_array(
-  pg_temp.ev('level_completed', pg_temp.t0(), '{"level": "roads"}'),
+  pg_temp.ev('level_completed', pg_temp.t0(), '{"level": "kerbs"}'),
   pg_temp.ev('task_attempt', pg_temp.t0() + interval '10 minutes', pg_temp.attempt(pg_temp.ch())),
   pg_temp.ev('practice_time', pg_temp.t0() + interval '20 minutes', '{"payload": {"surface": "board", "seconds": 300}}')
 ) as b;
@@ -169,7 +169,7 @@ select is((select derived from public.learner_events where id = '00000000-0000-4
   'a level the catalog does not know yet is kept, not yet counted');
 select private.catalog_sync(jsonb_set(
   (select jsonb_build_object('hash', 'x', 'courses', '[]'::jsonb, 'units', '[]'::jsonb, 'challenges', '[]'::jsonb,
-          'signs', '[]'::jsonb, 'aliases', '[{"alias": "a-level-from-the-future", "level": "roads"}]'::jsonb,
+          'signs', '[]'::jsonb, 'aliases', '[{"alias": "a-level-from-the-future", "level": "kerbs"}]'::jsonb,
           'levels', '[]'::jsonb)), '{levels}', '[]'));
 select is((select derived from public.learner_events where id = '00000000-0000-4000-8000-0000000000c1'), true,
   'once the catalog knows it, it is counted');

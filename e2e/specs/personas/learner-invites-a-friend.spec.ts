@@ -92,10 +92,8 @@ test("a friend who signs up from the link and buys a pass earns the inviter 7 da
   ).toBeVisible();
 
   // The 7 days are a pass of their own: the full course is open.
-  await open(inviter, "/model-town-board/play?level=watch-first-exit");
-  await expect(
-    inviter.getByText("Left at the roundabout").first(),
-  ).toBeVisible();
+  await open(inviter, "/model-town-board/play?level=drive-left");
+  await expect(inviter.getByText("Turn left").first()).toBeVisible();
   await expect(
     inviter.getByRole("dialog", { name: /needs a pass/ }),
   ).toHaveCount(0);

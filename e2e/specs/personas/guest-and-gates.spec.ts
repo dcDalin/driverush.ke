@@ -1,6 +1,6 @@
 /**
  * What a guest and the wrong person meet: the school dashboard, the console
- * and the pass ask a guest to sign in; level 17 needs a pass; a school
+ * and the pass ask a guest to sign in; level 15 needs a pass; a school
  * that is not ready is not public; DriveRush staff are sent from a school's
  * dashboard to the console; a learner is not staff.
  */
@@ -28,10 +28,10 @@ test("guests are asked to sign in, and paid levels need a pass", async ({
   await expect(
     page.getByRole("heading", { name: "Your driving schools" }),
   ).toBeVisible();
-  await page.goto("/model-town-board/play?level=watch-first-exit");
-  await say(page, "Guest", "Opens level 17: it needs a pass");
+  await page.goto("/model-town-board/play?level=drive-left");
+  await say(page, "Guest", "Opens level 15: it needs a pass");
   await expect(
-    page.getByRole("heading", { name: "Level 17 needs a pass" }),
+    page.getByRole("heading", { name: "Level 15 needs a pass" }),
   ).toBeVisible();
 });
 

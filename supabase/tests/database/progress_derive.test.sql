@@ -176,14 +176,14 @@ select is((select stuck_level_id from pg_temp.summary(pg_temp.p('eve'))), (selec
 insert into public.learner_progress (user_id, track_id, store, data)
 values (pg_temp.w('learner_free')::uuid, pg_temp.own(pg_temp.w('learner_free')::uuid), 'board',
         jsonb_build_object('json', jsonb_build_object('state', jsonb_build_object(
-          'learned', jsonb_build_array('lv:roads', 'lv:four-lane'),
+          'learned', jsonb_build_array('lv:kerbs', 'lv:four-lane'),
           'bestStars', jsonb_build_object(pg_temp.task(1), 2),
           'mockBest', '{"clean": 4, "total": 5, "day": "2026-11-20"}'::jsonb), 'version', 1)));
 select is((select count(*)::int from public.learner_level_progress
             where track_id = pg_temp.own(pg_temp.w('learner_free')::uuid) and status = 'completed' and source = 'blob'), 3,
   'a saved board fills the tables: a slides level and an old level split in two');
 select is((select first_completed_at from public.learner_level_progress
-            where track_id = pg_temp.own(pg_temp.w('learner_free')::uuid) and level_id = 'roads'), null,
+            where track_id = pg_temp.own(pg_temp.w('learner_free')::uuid) and level_id = 'kerbs'), null,
   'with no completion date (done before events)');
 update public.learner_progress
    set data = jsonb_set(data, '{json,state,bestStars}', jsonb_build_object(pg_temp.task(1), 1))

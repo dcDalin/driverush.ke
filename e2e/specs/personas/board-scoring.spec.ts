@@ -5,7 +5,7 @@
  * with a way to redo it for a better score; a redo is a fresh go and the
  * best stays.
  *
- * Hassan (free, seeded) passed level 16, "Go straight", with a score: his
+ * Hassan (free, seeded) passed level 14, "Go straight", with a score: his
  * account brings it to a new phone. Steering the 3D car itself through
  * clicks is left to the unit tests of the board, its referee and the end
  * card (`docs/testing.md`, "Not walked end to end").
@@ -21,12 +21,12 @@ test("a learner's best drive shows on the list and on the level's cover, and a r
   await say(
     learner,
     "Learner",
-    "Hassan passed level 16, Go straight: the list shows its stars and best",
+    "Hassan passed level 14, Go straight: the list shows its stars and best",
   );
   await open(learner, "/model-town-board/levels");
   await expect(
     learner.getByRole("link", {
-      name: /^Level 16: Go straight\. .*Best \d+%\./,
+      name: /^Level 14: Go straight\. .*Best \d+%\./,
     }),
   ).toBeVisible();
   await expect(
@@ -43,7 +43,7 @@ test("a learner's best drive shows on the list and on the level's cover, and a r
   await open(learner, "/model-town-board/play?level=drive-straight");
   const cover = learner.getByRole("region", { name: "Go straight" });
   await expect(cover).toBeVisible();
-  await expect(cover).toContainText("Level 16 of 59 · Done");
+  await expect(cover).toContainText("Level 14 of 56 · Done");
   await expect(
     cover.getByRole("img", { name: /^Your best: [1-3] of 3 stars$/ }),
   ).toBeVisible();
@@ -66,7 +66,7 @@ test("a learner's best drive shows on the list and on the level's cover, and a r
   await open(learner, "/model-town-board/levels");
   await expect(
     learner.getByRole("link", {
-      name: /^Level 16: Go straight\. .*Best \d+%\./,
+      name: /^Level 14: Go straight\. .*Best \d+%\./,
     }),
   ).toBeVisible();
 });

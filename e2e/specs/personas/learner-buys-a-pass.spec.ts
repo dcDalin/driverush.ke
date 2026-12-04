@@ -10,8 +10,8 @@ import { expect, schoolId, test } from "../../support/personas";
 import { addStudent, payOnPaystack } from "../../support/school-flows";
 import { say } from "../../support/teach";
 
-const LOCKED = "/model-town-board/play?level=watch-first-exit";
-const WALL = "Level 17 needs a pass";
+const LOCKED = "/model-town-board/play?level=drive-left";
+const WALL = "Level 15 needs a pass";
 
 test("a free learner meets the paywall, buys DriveRush's own pass and goes straight back to the level", async ({
   person,
@@ -26,12 +26,12 @@ test("a free learner meets the paywall, buys DriveRush's own pass and goes strai
   await say(
     learner,
     "Learner",
-    "Opens level 17, past the free levels: the paywall says what a pass opens",
+    "Opens level 15, past the free levels: the paywall says what a pass opens",
   );
   await learner.goto(LOCKED);
   await expect(learner.getByRole("heading", { name: WALL })).toBeVisible();
   await learner.getByRole("link", { name: "Get a pass" }).click();
-  await expect(learner).toHaveURL(/\/pass\?level=watch-first-exit/);
+  await expect(learner).toHaveURL(/\/pass\?level=drive-left/);
 
   await say(
     learner,
@@ -46,10 +46,8 @@ test("a free learner meets the paywall, buys DriveRush's own pass and goes strai
     "Learner",
     "Comes back to the level they wanted: open now, no wall",
   );
-  await learner.getByRole("link", { name: /Go to level 17/ }).click();
-  await expect(
-    learner.getByText("Left at the roundabout").first(),
-  ).toBeVisible();
+  await learner.getByRole("link", { name: /Go to level 15/ }).click();
+  await expect(learner.getByText("Turn left").first()).toBeVisible();
   await expect(learner.getByRole("heading", { name: WALL })).toHaveCount(0);
 
   const { data: user } = await db
@@ -170,9 +168,7 @@ test("a learner renews an ended school pass and plays on with the same progress"
     "Plays on: the same school, the same progress, a new 60 days",
   );
   await learner.goto(LOCKED);
-  await expect(
-    learner.getByText("Left at the roundabout").first(),
-  ).toBeVisible();
+  await expect(learner.getByText("Turn left").first()).toBeVisible();
   await expect(
     learner.getByRole("heading", { name: /pass has ended/ }),
   ).toHaveCount(0);

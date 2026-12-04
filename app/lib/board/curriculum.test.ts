@@ -166,28 +166,32 @@ describe("progress through the course", () => {
       learned: ["straight-over", "first-exit"],
       bestStars: { straight: 2 },
     };
-    // Both watch levels it took over: the roundabout lesson is done.
-    expect(levelDone(levelById("watch-straight-over")!, saved)).toBe(true);
-    expect(levelById("watch-straight-over")!.id).toBe("roundabout-ways");
     expect(levelDone(levelById("drive-straight")!, saved)).toBe(true);
-    expect(levelDone(levelById("roads")!, saved)).toBe(false);
+    // An old link to a watch level a lesson took over opens the lesson.
+    expect(levelById("watch-straight-over")!.id).toBe("roundabout-ways");
     // Having passed a task, the first drive counts as had. Continue goes to
     // the first thing not done, which is the first lesson.
     expect(nextLevel(saved).id).toBe("board-roads");
   });
 
-  it("counts a lesson done only when every level it took over was", () => {
+  it("counts a lesson done only once the lesson itself is finished", () => {
+    // The levels it took the place of are retired: the database counts
+    // only the lesson, so the phone does too (a school's view agrees).
     const lesson = levelById("board-roads")!;
-    const some = { learned: ["lv:roads", "lv:lines"], bestStars: {} };
-    expect(levelDone(lesson, some)).toBe(false);
-    const all = {
+    const before = {
       learned: ["lv:roads", "lv:roundabout-parts", "lv:lines"],
       bestStars: {},
     };
-    expect(levelDone(lesson, all)).toBe(true);
+    expect(levelDone(lesson, before)).toBe(false);
     expect(
       levelDone(lesson, { learned: ["lv:board-roads"], bestStars: {} }),
     ).toBe(true);
+    expect(
+      levelDone(levelById("roundabout-ways")!, {
+        learned: ["straight-over", "first-exit"],
+        bestStars: {},
+      }),
+    ).toBe(false);
   });
 
   it("gives every lesson level its lesson file, and opens it in the player", () => {

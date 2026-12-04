@@ -127,7 +127,14 @@ describe("a school invites a learner, who joins by paying", () => {
       store: "board",
       data: {
         json: {
-          state: { learned: ["lv:roads", "lv:lines", "lv:kerbs", "lv:stops"] },
+          state: {
+            learned: [
+              "lv:kerbs",
+              "lv:stops",
+              "lv:parking-zone",
+              "lv:changing-lanes",
+            ],
+          },
         },
       },
       version: 1,

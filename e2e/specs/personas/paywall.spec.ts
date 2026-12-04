@@ -18,9 +18,9 @@ import { open } from "../../support/flows";
 import { expect, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
-/** Level 17, the first one past the roundabout's free opening. */
-const WALLED = "/model-town-board/play?level=watch-first-exit";
-/** Level 18's task, "Turn left": a link to it is walled like the level. */
+/** Level 16, "Turn right": past the roundabout's free opening. */
+const WALLED = "/model-town-board/play?level=drive-right";
+/** Level 15's task, "Turn left": a link to it is walled like the level. */
 const WALLED_TASK = "/model-town-board/play?task=left";
 
 const passChips = (page: Page) => page.locator('[data-chip="pass"]');
@@ -51,15 +51,15 @@ test("a guest sees what is free and what needs a pass", async ({ person }) => {
   await say(
     guest,
     "Guest",
-    "The levels list says the same: level 17 needs a pass, level 16 is free",
+    "The levels list says the same: level 15 needs a pass, level 14 is free",
   );
   await open(guest, "/model-town-board/levels");
   await expect(
-    guest.getByRole("link", { name: /^Level 17: .*Needs a pass\./ }),
+    guest.getByRole("link", { name: /^Level 15: .*Needs a pass\./ }),
   ).toBeVisible();
   await expect(
     guest.getByRole("link", {
-      name: /^Level 16: Go straight\.(?!.*Needs a pass)/,
+      name: /^Level 14: Go straight\.(?!.*Needs a pass)/,
     }),
   ).toBeVisible();
   await expect(passChips(guest).first()).toBeVisible();
@@ -72,10 +72,10 @@ test("a free learner meets the wall, on a level and on a task's link", async ({
   await say(
     learner,
     "Learner",
-    "Esther has no pass. She opens level 17: the wall, with what a pass opens",
+    "Esther has no pass. She opens level 16: the wall, with what a pass opens",
   );
   await open(learner, WALLED);
-  const wall = learner.getByRole("dialog", { name: /Level 17 needs a pass/ });
+  const wall = learner.getByRole("dialog", { name: /Level 16 needs a pass/ });
   await expect(wall).toBeVisible();
   // Free and with a pass, side by side, and the way to a pass.
   await expect(wall.locator("[data-compare]")).toBeVisible();
@@ -84,17 +84,17 @@ test("a free learner meets the wall, on a level and on a task's link", async ({
   await say(
     learner,
     "Learner",
-    "A friend's link to level 18's task is walled the same way",
+    "A friend's link to level 15's task is walled the same way",
   );
   await open(learner, WALLED_TASK);
   await expect(
-    learner.getByRole("dialog", { name: /Level 18 needs a pass/ }),
+    learner.getByRole("dialog", { name: /Level 15 needs a pass/ }),
   ).toBeVisible();
 
   await say(
     learner,
     "Learner",
-    "Level 16, Go straight, is free: it opens with no wall",
+    "Level 14, Go straight, is free: it opens with no wall",
   );
   await open(learner, "/model-town-board/play?level=drive-straight");
   await expect(learner.getByText("Go straight").first()).toBeVisible();
@@ -187,11 +187,9 @@ test("a learner with a pass sees no lock", async ({ as }) => {
     learner.getByRole("link", { name: /Needs a pass\./ }),
   ).toHaveCount(0);
 
-  await say(learner, "Learner", "Level 17 opens: no wall");
+  await say(learner, "Learner", "Level 16 opens: no wall");
   await open(learner, WALLED);
-  await expect(
-    learner.getByText("Left at the roundabout").first(),
-  ).toBeVisible();
+  await expect(learner.getByText("Turn right").first()).toBeVisible();
   await expect(
     learner.getByRole("dialog", { name: /needs a pass/ }),
   ).toHaveCount(0);

@@ -45,9 +45,9 @@ test("a learner reads a level, answers on the board, and it counts", async ({
   await say(
     page,
     "Learner",
-    "Opens level 2, The four roads: a few cards to read, one at a time",
+    "Opens level 3, the kerbs: a few cards to read, one at a time",
   );
-  await page.goto("/model-town-board/play?level=roads");
+  await page.goto("/model-town-board/play?level=kerbs");
   await say(
     page,
     "Learner",
@@ -58,7 +58,7 @@ test("a learner reads a level, answers on the board, and it counts", async ({
   await say(
     page,
     "Learner",
-    "Level 2 done: kept on the phone, and in their progress for their school",
+    "Level 3 done: kept on the phone, and in their progress for their school",
   );
   // Sent when the phone next sends (30 s after practice, or back online).
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
@@ -75,7 +75,7 @@ test("a learner reads a level, answers on the board, and it counts", async ({
           .from("learner_level_progress")
           .select("status")
           .eq("user_id", user!.id)
-          .eq("level_id", "roads");
+          .eq("level_id", "kerbs");
         return data?.[0]?.status ?? null;
       },
       { timeout: 30_000 },

@@ -86,7 +86,7 @@ test("a learner who has begun gets the board's Continue first", async ({
   await expect(
     main.getByRole("link", { name: /Continue: level 2/ }).first(),
   ).toBeVisible();
-  await expect(main.getByText("1 of 59").first()).toBeVisible();
+  await expect(main.getByText("1 of 56").first()).toBeVisible();
   await say(page, "Learner", "The other courses wait under it, signs first");
   await expect(
     main.getByRole("heading", { name: "Your other courses" }),

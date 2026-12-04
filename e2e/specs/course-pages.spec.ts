@@ -25,7 +25,7 @@ test("the board's page opens on its picture and one Start button", async ({
   await expect(
     main.locator('svg[aria-label*="roundabout"]:visible').first(),
   ).toBeVisible();
-  await expect(main.getByText("0 of 59")).toBeVisible();
+  await expect(main.getByText("0 of 56")).toBeVisible();
   await expect(main.getByRole("heading", { name: "Units" })).toBeVisible();
 });
 

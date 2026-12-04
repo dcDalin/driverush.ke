@@ -156,7 +156,7 @@ begin
     from auth.users as u where u.email in ('amina@learner.test', 'brian@learner.test');
   insert into public.learner_progress (user_id, track_id, store, data, version)
   select u.id, private.ensure_own_track(u.id), 'board',
-         '{"json": {"state": {"learned": ["lv:first-drive", "lv:roads", "lv:roundabout-parts", "lv:lines", "lv:kerbs"]}, "version": 1}}'::jsonb, 1
+         '{"json": {"state": {"learned": ["lv:first-drive", "lv:board-roads", "lv:kerbs", "lv:stops", "lv:parking-zone"]}, "version": 1}}'::jsonb, 1
     from auth.users as u where u.email = 'amina@learner.test';
 
   -- Amina paid through Heltz: a settled school pass, as the webhook leaves it.

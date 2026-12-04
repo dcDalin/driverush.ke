@@ -3,7 +3,7 @@
  * joins a school by paying its pass):
  *
  *   - someone with an account joins a school from its invite by paying its
- *     price on (fake) Paystack: the pass opens level 17, the board wears the
+ *     price on (fake) Paystack: the pass opens level 15, the board wears the
  *     school's cars, the owner's Money page shows the sale and both fees,
  *     the console's books balance, and a payout reaches both ledgers;
  *   - two schools add someone: they say no to one, join the other, leave;
@@ -37,15 +37,15 @@ test("an existing learner joins by paying the school's price, and the books foll
   await learner.goto("/guides");
   await signUp(learner, email);
 
-  // Level 17 needs a pass.
+  // Level 15 needs a pass.
   await say(
     learner,
     "Learner",
-    "Opens level 17 before joining: it needs a pass",
+    "Opens level 15 before joining: it needs a pass",
   );
-  await learner.goto("/model-town-board/play?level=watch-first-exit");
+  await learner.goto("/model-town-board/play?level=drive-left");
   await expect(
-    learner.getByRole("heading", { name: "Level 17 needs a pass" }),
+    learner.getByRole("heading", { name: "Level 15 needs a pass" }),
   ).toBeVisible();
 
   const owner = await as("owner@heltz.test");
@@ -81,9 +81,9 @@ test("an existing learner joins by paying the school's price, and the books foll
   await payOnPaystack(learner);
   await learner.goto("/account/schools");
   await expect(learner.getByText(/With Heltz Driving Academy/)).toBeVisible();
-  await learner.goto("/model-town-board/play?level=watch-first-exit");
+  await learner.goto("/model-town-board/play?level=drive-left");
   await expect(
-    learner.getByRole("heading", { name: "Level 17 needs a pass" }),
+    learner.getByRole("heading", { name: "Level 15 needs a pass" }),
   ).toHaveCount(0);
   // The board wears the school's cars.
   await say(
@@ -297,9 +297,9 @@ test("su refunds DriveRush's own pass; a school pass has no refund", async ({
     "DriveRush su",
     "Refunds the learner's own pass: it ends, and the books show it",
   );
-  await learner.goto("/model-town-board/play?level=watch-first-exit");
+  await learner.goto("/model-town-board/play?level=drive-left");
   await expect(
-    learner.getByRole("heading", { name: "Level 17 needs a pass" }),
+    learner.getByRole("heading", { name: "Level 15 needs a pass" }),
   ).toBeVisible();
   await su.goto("/console/finance/journal?kind=refund");
   await expect(su.getByText(/Pass refunded, KES 1200/).first()).toBeVisible();

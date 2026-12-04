@@ -86,8 +86,8 @@ select is(tests.value_as('otp:' || pg_temp.w('su'), 'select private.is_staff()')
 -- ── School progress: its own track, by branch ──────────────────────────
 select tests.run_as(pg_temp.w('owner_a'), format('select public.school_release_student(%L)', (select id from inv)));
 insert into public.learner_progress (user_id, track_id, store, data)
-values (pg_temp.w('learner_a1')::uuid, private.ensure_own_track(pg_temp.w('learner_a1')::uuid), 'board', '{"json": {"state": {"learned": ["lv:roads"]}}}'),
-       (pg_temp.w('learner_a1')::uuid, pg_temp.w('track_a1')::uuid, 'board', '{"json": {"state": {"learned": ["lv:roads", "lv:lines"]}}}');
+values (pg_temp.w('learner_a1')::uuid, private.ensure_own_track(pg_temp.w('learner_a1')::uuid), 'board', '{"json": {"state": {"learned": ["lv:kerbs"]}}}'),
+       (pg_temp.w('learner_a1')::uuid, pg_temp.w('track_a1')::uuid, 'board', '{"json": {"state": {"learned": ["lv:kerbs", "lv:stops"]}}}');
 select is(tests.value_as(pg_temp.w('owner_a'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))), '2',
   'the owner sees every enrolled learner''s progress');
 select is(tests.value_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_student_progress(%L)', pg_temp.w('school_a'))),

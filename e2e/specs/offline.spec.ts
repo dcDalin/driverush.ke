@@ -39,7 +39,9 @@ test.describe("the board offline", () => {
     await workerReady(page);
     await page.goto("/model-town-board/levels");
     await expect(
-      page.getByRole("link", { name: /The four roads/ }).first(),
+      page
+        .getByRole("link", { name: /Kerbs, the central reserve and the gap/ })
+        .first(),
     ).toBeVisible();
 
     await context.setOffline(true);
@@ -48,10 +50,12 @@ test.describe("the board offline", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.goto("/model-town-board/levels");
     await expect(
-      page.getByRole("link", { name: /The four roads/ }).first(),
+      page
+        .getByRole("link", { name: /Kerbs, the central reserve and the gap/ })
+        .first(),
     ).toBeVisible();
     // A level, from the game's page saved on install.
-    await page.goto("/model-town-board/play?level=roads");
+    await page.goto("/model-town-board/play?level=kerbs");
     await expect(page.getByRole("button", { name: "Next card" })).toBeVisible();
     await context.setOffline(false);
   });
@@ -65,28 +69,24 @@ test.describe("the board offline", () => {
     await say(
       page,
       "Learner",
-      "A learner with their own pass signs in and opens level 17",
+      "A learner with their own pass signs in and opens level 15",
     );
     await workerReady(page);
-    // Level 17 is past the free levels: open with dan's own pass.
-    await page.goto("/model-town-board/play?level=watch-first-exit");
+    // Level 15 is past the free levels: open with dan's own pass.
+    await page.goto("/model-town-board/play?level=drive-left");
+    await expect(page.getByText("Turn left").first()).toBeVisible();
     await expect(
-      page.getByText("Left at the roundabout").first(),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Level 17 needs a pass" }),
+      page.getByRole("heading", { name: "Level 15 needs a pass" }),
     ).toHaveCount(0);
 
     await context.setOffline(true);
     await say(page, "Learner", "Loses the connection");
     await page.reload();
-    await expect(
-      page.getByText("Left at the roundabout").first(),
-    ).toBeVisible();
+    await expect(page.getByText("Turn left").first()).toBeVisible();
     // The pass kept on the phone: no wall while there is no way to check.
     await page.waitForTimeout(2000);
     await expect(
-      page.getByRole("heading", { name: "Level 17 needs a pass" }),
+      page.getByRole("heading", { name: "Level 15 needs a pass" }),
     ).toHaveCount(0);
     await context.setOffline(false);
   });

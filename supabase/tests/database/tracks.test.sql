@@ -96,7 +96,7 @@ select is(pg_temp.ent(pg_temp.p('nia'), 'chosen_track_id'), pg_temp.track(pg_tem
   'the new pass is the one in use');
 
 -- She practises on A, then pays A again: same track, nothing copied again.
-update public.learner_progress set data = '{"at": "school A level 30", "json": {"state": {"learned": ["lv:roads", "lv:lines", "lv:kerbs"]}}}'
+update public.learner_progress set data = '{"at": "school A level 30", "json": {"state": {"learned": ["lv:kerbs", "lv:stops", "lv:parking-zone"]}}}'
  where track_id = pg_temp.track(pg_temp.p('nia'), 'school_a') and store = 'board';
 select isnt(pg_temp.pay(pg_temp.p('nia'), 'school_pass', 'TRKA', pg_temp.w('a1')), '', 'she renews school A by its code');
 select is((select count(*)::int from public.learner_tracks where user_id = pg_temp.p('nia') and school_id is not null), 1,
@@ -119,7 +119,7 @@ select is((select count(*)::int from public.school_student_links where user_id =
 select is(tests.value_as(pg_temp.w('owner_a'), format(
   $$select levels_done from public.school_student_progress(%L) where user_id = %L$$,
   pg_temp.w('school_a'), pg_temp.p('nia'))), '3', 'school A sees her board on A''s track');
-update public.learner_progress set data = '{"at": "school B level 31", "json": {"state": {"learned": ["lv:roads", "lv:lines", "lv:kerbs", "lv:stops"]}}}'
+update public.learner_progress set data = '{"at": "school B level 31", "json": {"state": {"learned": ["lv:kerbs", "lv:stops", "lv:parking-zone", "lv:changing-lanes"]}}}'
  where track_id = pg_temp.track(pg_temp.p('nia'), 'school_b') and store = 'board';
 select is(tests.value_as(pg_temp.w('owner_b'), format(
   $$select levels_done from public.school_student_progress(%L) where user_id = %L$$,

@@ -43,7 +43,7 @@ test("an ended school pass is view only, with renew and own progress", async ({
     })
     .eq("user_id", user!.id);
 
-  await learner.goto("/model-town-board/play?level=watch-first-exit");
+  await learner.goto("/model-town-board/play?level=drive-left");
   await say(
     learner,
     "Learner",

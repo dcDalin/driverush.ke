@@ -225,8 +225,8 @@ describe("what a school reads", () => {
     const heltzTrack = tracks.find((t) => t.school_id === heltz)!;
     const topgearTrack = tracks.find((t) => t.school_id === topgear)!;
     for (const [track, done] of [
-      [heltzTrack.id, ["lv:roads"]],
-      [topgearTrack.id, ["lv:roads", "lv:lines", "lv:kerbs"]],
+      [heltzTrack.id, ["lv:kerbs"]],
+      [topgearTrack.id, ["lv:kerbs", "lv:stops", "lv:parking-zone"]],
     ] as const) {
       const { error } = await save(me.db, {
         user_id: me.id,

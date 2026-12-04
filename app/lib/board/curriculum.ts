@@ -69,10 +69,11 @@ export type LevelDef =
   /**
    * A lesson in the lesson player: its file is `content/board/lessons.ts`'s,
    * under the level's own id. `replaces`: the levels it took the place of
-   * (owner, 2026-12-04). Finishing any of them before counts it done on the
-   * phone, and a link to one opens the lesson. Unlike `formerly` they are not
-   * the lesson's old ids: the catalog keeps them as levels of their own,
-   * retired, with the progress they had.
+   * (owner, 2026-12-04). A link to one opens the lesson, but finishing them
+   * before does not count the lesson done: its questions are new, and the
+   * database counts only the lesson. Unlike `formerly` they are not the
+   * lesson's old ids: the catalog keeps them as levels of their own, retired,
+   * with the progress they had.
    */
   | (LevelBase & { kind: "lesson"; replaces: readonly string[] })
   /** A task from `challenges.ts`, driven by the learner. */
@@ -545,17 +546,10 @@ export function levelDone(level: Level, saved: CourseProgress): boolean {
     case "watch":
       return Boolean(saved.learned?.includes(level.demo));
     case "lesson":
-      // Finished as the lesson, or every level it took the place of was
-      // finished before (a watch level is written by its demo's id).
-      return (
-        Boolean(saved.learned?.includes(`lv:${level.id}`)) ||
-        (level.replaces.length > 0 &&
-          level.replaces.every((id) =>
-            id.startsWith("watch-")
-              ? Boolean(saved.learned?.includes(id.slice("watch-".length)))
-              : Boolean(saved.learned?.includes(`lv:${id}`)),
-          ))
-      );
+      // Finished as the lesson itself: the levels it took the place of are
+      // retired, and the database counts only the lesson (its scored
+      // questions are new), so the phone and a school's view agree.
+      return Boolean(saved.learned?.includes(`lv:${level.id}`));
     case "mock":
       return false;
     case "warmup":
