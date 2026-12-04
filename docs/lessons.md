@@ -526,6 +526,16 @@ reduced motion, or for the stills. A camera that rides along sets its
 whole pose each frame (`FollowCamera`, `RideAlong`), so nothing of a move
 stays behind.
 
+**A different car scene to scene** (owner, 2026-12-04: "mix up the cars
+… such that we don't always have the same one";
+`app/lib/lesson/car-mix.ts`). Your car and the traffic's cars are any of
+the board's cars (saloon, hatchback, wagon, crossover, SUV), picked by the
+scene's page and block and each car's id: the same scene is the same every
+time (its still too), the next one likely another. The school's livery is
+fitted to the model it is, as on the board. Matatus, lorries and pickups
+stay what they are; a low-tier phone keeps the usual models (light
+assets).
+
 **Every scene opens on the school's car** (owner, 2026-12-04: "locking
 into the car before showing it all … it is paramount that we sell the
 driving schools"; `app/components/lesson/world3d/livery-intro.tsx`, the
