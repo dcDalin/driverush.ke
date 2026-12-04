@@ -5,7 +5,7 @@
  * school pass that ended, renewed, carrying on with the same progress.
  * Paystack is the local fake (`e2e/support/fake-paystack.ts`).
  */
-import { freshEmail, signUp } from "../../support/flows";
+import { boardLoaded, freshEmail, signUp } from "../../support/flows";
 import { expect, schoolId, test } from "../../support/personas";
 import { addStudent, payOnPaystack } from "../../support/school-flows";
 import { say } from "../../support/teach";
@@ -29,6 +29,7 @@ test("a free learner meets the paywall, buys DriveRush's own pass and goes strai
     "Opens level 15, past the free levels: the paywall says what a pass opens",
   );
   await learner.goto(LOCKED);
+  await boardLoaded(learner);
   await expect(learner.getByRole("heading", { name: WALL })).toBeVisible();
   await learner.getByRole("link", { name: "Get a pass" }).click();
   await expect(learner).toHaveURL(/\/pass\?level=drive-left/);
@@ -47,6 +48,7 @@ test("a free learner meets the paywall, buys DriveRush's own pass and goes strai
     "Comes back to the level they wanted: open now, no wall",
   );
   await learner.getByRole("link", { name: /Go to level 15/ }).click();
+  await boardLoaded(learner);
   await expect(
     learner.getByText("Turn left").filter({ visible: true }).first(),
   ).toBeVisible();
@@ -170,6 +172,7 @@ test("a learner renews an ended school pass and plays on with the same progress"
     "Plays on: the same school, the same progress, a new 60 days",
   );
   await learner.goto(LOCKED);
+  await boardLoaded(learner);
   await expect(
     learner.getByText("Turn left").filter({ visible: true }).first(),
   ).toBeVisible();

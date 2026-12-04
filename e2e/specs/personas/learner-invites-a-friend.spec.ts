@@ -7,7 +7,7 @@
  */
 import type { Page } from "@playwright/test";
 
-import { freshEmail, open, signUp } from "../../support/flows";
+import { boardLoaded, freshEmail, open, signUp } from "../../support/flows";
 import { expect, test } from "../../support/personas";
 import { payOnPaystack } from "../../support/school-flows";
 import { say } from "../../support/teach";
@@ -93,7 +93,10 @@ test("a friend who signs up from the link and buys a pass earns the inviter 7 da
 
   // The 7 days are a pass of their own: the full course is open.
   await open(inviter, "/model-town-board/play?level=drive-left");
-  await expect(inviter.getByText("Turn left").first()).toBeVisible();
+  await boardLoaded(inviter);
+  await expect(
+    inviter.getByText("Turn left").filter({ visible: true }).first(),
+  ).toBeVisible();
   await expect(
     inviter.getByRole("dialog", { name: /needs a pass/ }),
   ).toHaveCount(0);

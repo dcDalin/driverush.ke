@@ -219,3 +219,16 @@ export async function newLearner(page: Page, label = "learner") {
   await signInWithPassword(page, email);
   return email;
 }
+
+/**
+ * The board's game page has loaded: its "Loading the board" screens (the
+ * game's code, then the 3D table with its cars, paint and physics) are
+ * gone. CI draws WebGL without a GPU, where that can take most of a minute
+ * (a phone's GPU does it in a few seconds), so a check of a level's words
+ * waits for this first.
+ */
+export async function boardLoaded(page: Page, timeout = 90_000) {
+  await expect(
+    page.getByRole("status").filter({ hasText: "Loading the board" }),
+  ).toHaveCount(0, { timeout });
+}

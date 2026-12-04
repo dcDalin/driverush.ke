@@ -14,7 +14,7 @@
  */
 import type { Page } from "@playwright/test";
 
-import { newLearner, open } from "../../support/flows";
+import { boardLoaded, newLearner, open } from "../../support/flows";
 import { expect, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
@@ -195,7 +195,10 @@ test("a learner with a pass sees no lock", async ({ as }) => {
 
   await say(learner, "Learner", "Level 16 opens: no wall");
   await open(learner, WALLED);
-  await expect(learner.getByText("Turn right").first()).toBeVisible();
+  await boardLoaded(learner);
+  await expect(
+    learner.getByText("Turn right").filter({ visible: true }).first(),
+  ).toBeVisible();
   await expect(
     learner.getByRole("dialog", { name: /needs a pass/ }),
   ).toHaveCount(0);

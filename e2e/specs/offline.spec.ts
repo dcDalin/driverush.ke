@@ -11,7 +11,7 @@
  */
 import { type Page } from "@playwright/test";
 
-import { newLearner, signInWithPassword } from "../support/flows";
+import { boardLoaded, newLearner, signInWithPassword } from "../support/flows";
 import { expect, say, test } from "../support/teach";
 
 const BUILT = Boolean(process.env.CI || process.env.E2E_BUILT);
@@ -92,6 +92,7 @@ test.describe("the board offline", () => {
     await workerReady(page);
     // Level 15 is past the free levels: open with dan's own pass.
     await page.goto("/model-town-board/play?level=drive-left");
+    await boardLoaded(page);
     await expect(page.getByText("Turn left").first()).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Level 15 needs a pass" }),
@@ -100,6 +101,7 @@ test.describe("the board offline", () => {
     await context.setOffline(true);
     await say(page, "Learner", "Loses the connection");
     await page.reload();
+    await boardLoaded(page);
     await expect(page.getByText("Turn left").first()).toBeVisible();
     // The pass kept on the phone: no wall while there is no way to check.
     await page.waitForTimeout(2000);
