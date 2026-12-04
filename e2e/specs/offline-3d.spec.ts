@@ -44,8 +44,9 @@ function failuresOf(page: Page): string[] {
   const failed: string[] = [];
   page.on("requestfailed", (request) => {
     const url = new URL(request.url());
-    // Analytics are dropped offline on purpose.
+    // Analytics are dropped offline on purpose (PostHog, through `/ingest`).
     if (url.origin !== new URL(page.url()).origin) return;
+    if (url.pathname.startsWith("/ingest/")) return;
     failed.push(`${request.url()} (${request.failure()?.errorText ?? "?"})`);
   });
   return failed;
@@ -53,6 +54,8 @@ function failuresOf(page: Page): string[] {
 
 test.describe("the 3D offline", () => {
   test.skip(!BUILT, "needs the built app: the service worker is off in dev");
+  // Saving the whole theory course for offline takes a while.
+  test.setTimeout(240_000);
 
   test("the board's table and a lesson's scene draw with no connection", async ({
     page,
@@ -66,10 +69,13 @@ test.describe("the 3D offline", () => {
       timeout: 60_000,
     });
     await page.goto(LESSON);
-    await say(page, "Learner", "Opens a lesson: the course is saved too");
     await expect(page.locator("[data-still-ready]").first()).toBeAttached({
       timeout: 60_000,
     });
+    // The course page is what asks the worker to save the course
+    // (`app/lib/lesson/theory-offline.ts`).
+    await page.goto("/theory");
+    await say(page, "Learner", "Opens the course: it is saved on the phone");
     await theorySaved(page);
 
     await context.setOffline(true);

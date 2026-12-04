@@ -42,6 +42,10 @@ function offlineList(
   return {
     name: `driverush:offline-list:${fileName}`,
     apply: "build",
+    // After Vite's own CSS pass, which drops the empty script of a chunk
+    // that is only CSS: listed, it answered 404, and the worker saves a
+    // list whole or not at all, so nothing was saved for offline.
+    enforce: "post",
     generateBundle(_, bundle) {
       if (this.environment?.name !== "client") return;
       const files = new Set<string>();
