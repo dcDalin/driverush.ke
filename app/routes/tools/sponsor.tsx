@@ -19,6 +19,8 @@ import { BOARD_CARS, type BoardCarId, sizeOf } from "~/lib/board/cars";
 import { fullBoardSvg } from "~/lib/board/full-board";
 import { useLiveryPreview } from "~/lib/board/livery-preview";
 import { sponsorById, useCatalog } from "~/lib/board/school-catalog";
+import { promoSponsors } from "~/lib/promos/sponsors";
+import { usePromos } from "~/lib/promos/store";
 import { cn } from "~/lib/utils";
 
 import type { Route } from "./+types/sponsor";
@@ -106,11 +108,23 @@ function PlatePreview({ logo }: { logo: string }) {
 export default function SponsorTool() {
   const [params, setParams] = useSearchParams();
   const schools = useCatalog();
+  const promos = usePromos();
   const preview = useLiveryPreview();
+  // The live exclusive liveries too (`?id=promo-faras`), as the board shows
+  // them; a school's own promotion is already among the schools.
+  const choices = React.useMemo(
+    () => [
+      ...schools,
+      ...promoSponsors(promos, schools).filter(
+        (p) => !schools.some((s) => s.id === p.id),
+      ),
+    ],
+    [schools, promos],
+  );
   const sponsor =
     preview.state === "ready"
       ? preview.sponsor
-      : (sponsorById(params.get("id"), schools) ?? schools[0] ?? null);
+      : (sponsorById(params.get("id"), choices) ?? schools[0] ?? null);
   const [view, setView] = React.useState(VIEWS[2]!.view);
   const [overlay, setOverlay] = React.useState(false);
   const [car, setCar] = React.useState<BoardCarId>("saloon");
@@ -156,7 +170,7 @@ export default function SponsorTool() {
           Check every part below before publishing it.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {schools.map((s) => (
+          {choices.map((s) => (
             <Button
               key={s.id}
               variant={s.id === sponsor.id ? "ink" : "paper"}

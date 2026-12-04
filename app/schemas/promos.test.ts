@@ -170,6 +170,31 @@ describe("PromoFiltersSchema", () => {
 });
 
 describe("parseActivePromos", () => {
+  it("keeps another vehicle's wrap and drops a row with an unknown one", () => {
+    const wrap = (kind: string) => ({
+      hi: `promo-media/${ID}/${kind}/0123456789abcdef.webp`,
+      lo: `promo-media/${ID}/${kind}/fedcba9876543210.webp`,
+    });
+    const row = {
+      id: ID,
+      slug: "faras",
+      kind: "livery",
+      title: "Faras",
+      colours: { paint: "#029e33", ink: "#18384a" },
+      weight: 7,
+      media: { wrap: wrap("wrap"), wrap_pickup: wrap("wrap_pickup") },
+      placements: [],
+      school: null,
+    };
+    const [kept] = parseActivePromos([row]);
+    expect(kept?.media.wrap_pickup).toEqual(wrap("wrap_pickup"));
+    expect(
+      parseActivePromos([
+        { ...row, media: { ...row.media, wrap_pickup: { hi: "x" } } },
+      ]),
+    ).toEqual([]);
+  });
+
   it("keeps good rows and drops a bad one", () => {
     const good = {
       id: ID,

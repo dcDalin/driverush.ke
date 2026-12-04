@@ -1,0 +1,10 @@
+{
+  "note": "Faras (ride-hailing, Nairobi): a premium client, not a driving school. Their white cars with the big green door panel, copied from the photos (scripts/sponsor-art/faras/reference-*.jpg) and their logo; no roof board. A promotion's art, written to seed/fixtures/promos/faras/. See faras/design.mjs.",
+  "promo": true,
+  "cars": ["saloon", "hatchback", "suv", "pickup"],
+  "design": "faras/design.mjs",
+  "fonts": ["Poppins-Bold.ttf"],
+  "colors": {
+    "base": "#f7f7f4"
+  }
+}

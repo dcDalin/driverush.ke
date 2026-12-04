@@ -3,9 +3,11 @@
 DriveRush staff run two kinds of paid promotion from the console (owner,
 2026-12-03), with no commit and no deploy:
 
-- **Exclusive liveries**: a car wrap, and a roof board if the partner's
-  cars have one, that the learner's car wears when they have no running
-  school pass. At most **5** are live at the same moment. A ride-hailing
+- **Exclusive liveries**: car wraps (the saloon's, and any other vehicles'
+  the partner runs), and a roof board if the partner's cars have one, that
+  the learner's car wears when they have no running school pass. A company
+  that pays for one is a premium client; the first is Faras (owner,
+  2026-12-04): saloon, hatchback, SUV and pickup, no roof board. At most **5** are live at the same moment. A ride-hailing
   partner (Faras, Yego and the like, owner 2026-12-04) has no roof board:
   its promotion has a `wrap` and no `top_board`. A school's own livery (its
   `school_liveries` row) is a different thing: only that school's learners
@@ -117,8 +119,11 @@ never `paid_until`, `amount_kes`, contacts or notes.
 - `media` paths carry their bucket (`promo-media/...`, or `school-media/...`
   for a school's promotion with `use_school_livery`, which wears the
   school's live livery's saloon wrap and roof board instead of its own).
-- `media` keys: `wrap` (`{hi, lo}`, the saloon), `top_board`, `billboard`,
-  `shop_board`, `logo`, `banner` (each `{path, width, height}`).
+- `media` keys: `wrap` (`{hi, lo}`, the saloon: the one a livery needs to go
+  live), `wrap_<car>` (`{hi, lo}`, optional, for `hatchback`, `wagon`,
+  `crossover`, `suv`, `pickup`, `van`, `lorry`; `PROMO_WRAP_CARS` in
+  `app/schemas/promos.ts`), `top_board` (optional: Faras's cars have none),
+  `billboard`, `shop_board`, `logo`, `banner` (each `{path, width, height}`).
 - `placements` lists only the places switched on whose picture exists:
   `billboard` draws `billboard`, `shop_board` draws `shop_board`,
   `roof_board` draws `top_board`, `board_room_banner` draws `banner`,
@@ -147,11 +152,17 @@ const billboard = pickByWeight(adsFor(promos, "billboard"), roll); // billboard.
 ```
 
 `Promo` has `id`, `slug`, `kind`, `title`, `colors` (`paint`, `ink`),
-`weight`, `wrap` (`CarPaint`), `topBoard` (`TopBoard`, as the board's roof
-board takes it), `billboard`, `shopBoard`, `logo`, `banner` (each
+`weight`, `wrap` (`CarPaint`, the saloon's), `cars` (every vehicle it
+wraps, the saloon included), `topBoard` (`TopBoard`, as the board's roof
+board takes it; none for cars without one), `billboard`, `shopBoard`, `logo`, `banner` (each
 `{src, width, height}`), `placements` and `school`. Which learners see an
 exclusive livery (those with no running school pass) is decided where the
-board picks a livery, not here.
+board picks a livery, not here. `promoSponsor` (`app/lib/promos/sponsors.ts`)
+turns a company's livery into a board school with `livery.cars = cars`, so a
+learner who has not picked a car gets one of the wrapped vehicles
+(`board-player.tsx`) and the lesson scenes fall back to the saloon. Staff
+pin one with `?sponsor=promo-<slug>` on the board, or look at it in
+`/tools/sponsor?id=promo-<slug>`.
 
 ### Where ads show, and to whom
 
@@ -190,6 +201,7 @@ sharp and stores WebP with the staff member's own session
 | Picture      | Stored at                                    |
 | ------------ | -------------------------------------------- |
 | `wrap`       | square only: 2048 (hi) and 1024 (lo)         |
+| `wrap_<car>` | the same as `wrap`, one per vehicle          |
 | `top_board`  | 1024 wide, with its metres, corner cut, edge |
 | `billboard`  | 1536 x 512, cropped to fill                  |
 | `shop_board` | 1024 x 384, cropped to fill                  |
@@ -221,12 +233,16 @@ The overview has a "Promotions live" tile.
 
 ## Local testing
 
-`npm run db:reset` has no promotions. Two fictional fixtures make a working
-setup (`seed/README.md`):
+`npm run db:reset` has no promotions. Three fixtures make a working setup
+(`seed/README.md`):
 
 ```bash
+npm run promo:publish faras -- --live             # Faras, a premium client: saloon, hatchback, SUV and pickup, no roof board
 npm run promo:publish heltz-exclusive -- --live   # an exclusive livery for the seeded heltz school
 npm run promo:publish savanna-tyres -- --live     # a made-up company's ad in every place: billboard, shop board, roof board, banner, lesson card
 ```
 
-The full demo (`npm run db:seed`) publishes and switches on both.
+The full demo (`npm run db:seed`) publishes and switches on all three. A
+company's livery art is made as in [livery-generation.md](livery-generation.md);
+Faras is the worked example (`scripts/sponsor-art/faras.json`,
+`faras/design.mjs`, `faras/trace.mjs`).

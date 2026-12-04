@@ -82,8 +82,9 @@ async function main() {
   const media = await step("profiles, liveries, sponsorships", () =>
     seedMedia(ROOT),
   );
-  const promos = await step("promotions: an exclusive livery, an ad", () =>
-    seedPromos(ROOT),
+  const promos = await step(
+    "promotions: two exclusive liveries (Faras, Heltz), an ad",
+    () => seedPromos(ROOT),
   );
   const learners = await step("learners", () => seedLearners(schools));
   const rows = await step("progress", () => seedProgress(learners));

@@ -23,6 +23,7 @@ function ad(slug: string, weight: number, placements: PromoSlot[]): Promo {
     title: slug,
     colors: { paint: "#1f6f43", ink: "#0f2d1c" },
     weight,
+    cars: {},
     billboard: pic(`${slug}-billboard`),
     shopBoard: pic(`${slug}-shop`),
     banner: pic(`${slug}-banner`),

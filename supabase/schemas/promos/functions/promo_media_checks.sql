@@ -2,10 +2,14 @@
 -- FUNCTIONS: CHECKs for promotion media
 -- ===================================================
 -- Files in the promo-media bucket are named by content, like school-media:
---   <promo_id>/<wrap|top_board|billboard|shop_board|logo|banner>/<sha256, 16 hex>.<webp|png|jpg>
--- so a path never changes meaning, is cached for a year, and only ever
--- points into its own promotion's folder. promos.media holds them:
+--   <promo_id>/<kind>/<sha256, 16 hex>.<webp|png|jpg>
+-- (kind: wrap, wrap_<vehicle>, top_board, billboard, shop_board, logo,
+-- banner) so a path never changes meaning, is cached for a year, and only
+-- ever points into its own promotion's folder. promos.media holds them:
 --   { "wrap":       { "hi": path, "lo": path },            the saloon's wrap
+--     "wrap_<vehicle>": { "hi": path, "lo": path },        another vehicle's
+--       (hatchback, wagon, crossover, suv, pickup, van, lorry; optional,
+--       the saloon's is the one a livery needs; owner 2026-12-04, Faras)
 --     "top_board":  { path, width, height, metres: { width, height }, cut, edge },
 --     "billboard":  { path, width, height },  "shop_board": { ... },
 --     "logo":       { path, width, height },  "banner":     { ... } }
@@ -21,7 +25,7 @@ immutable
 set search_path = ''
 as $$
   select p_path is not null
-     and p_path ~ '^[0-9a-f-]{36}/(wrap|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$'
+     and p_path ~ '^[0-9a-f-]{36}/(wrap|wrap_(hatchback|wagon|crossover|suv|pickup|van|lorry)|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$'
      and split_part(p_path, '/', 1) = p_promo_id::text
      and split_part(p_path, '/', 2) = p_kind;
 $$;
@@ -57,13 +61,21 @@ as $$
   select jsonb_typeof(p_media) = 'object'
      and not exists (
        select 1 from jsonb_object_keys(p_media) as k
-        where k not in ('wrap', 'top_board', 'billboard', 'shop_board', 'logo', 'banner')
+        where k not in ('wrap', 'wrap_hatchback', 'wrap_wagon', 'wrap_crossover',
+                        'wrap_suv', 'wrap_pickup', 'wrap_van', 'wrap_lorry',
+                        'top_board', 'billboard', 'shop_board', 'logo', 'banner')
      )
-     and (not p_media ? 'wrap' or (
-       jsonb_typeof(p_media -> 'wrap') = 'object'
-       and private.valid_promo_path(p_media #>> '{wrap,hi}', p_promo_id, 'wrap')
-       and private.valid_promo_path(p_media #>> '{wrap,lo}', p_promo_id, 'wrap')
-     ))
+     -- Every wrap (the saloon's and each other vehicle's): hi and lo, both
+     -- in this promotion's folder for that kind.
+     and not exists (
+       select 1 from jsonb_object_keys(p_media) as k
+        where k like 'wrap%'
+          and not (
+            jsonb_typeof(p_media -> k) = 'object'
+            and private.valid_promo_path(p_media -> k ->> 'hi', p_promo_id, k)
+            and private.valid_promo_path(p_media -> k ->> 'lo', p_promo_id, k)
+          )
+     )
      and (not p_media ? 'top_board' or (
        private.valid_promo_ref(p_media -> 'top_board', p_promo_id, 'top_board')
        and jsonb_typeof(p_media #> '{top_board,metres}') = 'object'
@@ -90,7 +102,7 @@ immutable
 set search_path = ''
 as $$
   select p_name is not null
-     and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(wrap|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$';
+     and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(wrap|wrap_(hatchback|wagon|crossover|suv|pickup|van|lorry)|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$';
 $$;
 
 revoke all on function private.valid_promo_path(text, uuid, text) from public;
@@ -107,6 +119,6 @@ comment on function private.valid_promo_path(text, uuid, text) is
 comment on function private.valid_promo_ref(jsonb, uuid, text) is
   'CHECK: { path, width, height } pointing at this promotion''s media of one kind.';
 comment on function private.valid_promo_media(jsonb, uuid) is
-  'CHECK: a promotion''s media by slot (wrap, top_board, billboard, shop_board, logo, banner), all in its own folder.';
+  'CHECK: a promotion''s media by slot (wrap, wrap_<vehicle>, top_board, billboard, shop_board, logo, banner), all in its own folder.';
 comment on function private.is_promo_path(text) is
   'Storage policy: a promotion file <promo_id>/<kind>/<16 hex>.<webp|png|jpg>.';

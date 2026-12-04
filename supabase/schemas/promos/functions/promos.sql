@@ -99,7 +99,15 @@ as $$
     'shop_board', private.promo_ref_out(p_promo.media -> 'shop_board', 'promo-media'),
     'logo', private.promo_ref_out(p_promo.media -> 'logo', 'promo-media'),
     'banner', private.promo_ref_out(p_promo.media -> 'banner', 'promo-media')
-  ));
+  )) || coalesce((
+    -- The other vehicles' wraps (wrap_hatchback, wrap_suv, ...), a company's
+    -- own; a school's promotion wears the school's whole livery in the app.
+    select jsonb_object_agg(k, jsonb_build_object(
+             'hi', 'promo-media/' || (p_promo.media -> k ->> 'hi'),
+             'lo', 'promo-media/' || (p_promo.media -> k ->> 'lo')))
+      from jsonb_object_keys(p_promo.media) as k
+     where k like 'wrap\_%' and not p_promo.use_school_livery
+  ), '{}'::jsonb);
 $$;
 
 -- Ready to be switched on: a livery has a saloon wrap (its own, or the
