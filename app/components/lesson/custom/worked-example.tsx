@@ -19,9 +19,7 @@
 import * as React from "react";
 
 import { sceneByName } from "~/lib/lesson/street/scenes";
-import { cutAt, type StreetRun, streetRun } from "~/lib/lesson/street/street";
-import { streetBucket } from "~/lib/lesson/world/bake-list";
-import { loadRuns } from "~/lib/lesson/world/load-runs";
+import { streetPlan } from "~/lib/lesson/street/street";
 import { cn } from "~/lib/utils";
 
 import { feel } from "../feel";
@@ -30,20 +28,8 @@ import { Step } from "../kit/order";
 import { partsOf, Prompt, promptOf } from "../kit/parts";
 import { Rich } from "../kit/rich";
 import { useBlock } from "../lesson-runtime";
+import { useLiveRun } from "../world3d/use-run";
 import { StreetStage } from "./street-scene";
-
-/** The scene's run cut at a moment, to play up to it and hold. */
-export function runUpTo(run: StreetRun, at: number): StreetRun {
-  const end = Math.max(0.05, Math.min(at, run.seconds));
-  return {
-    ...run,
-    seconds: end,
-    flag: run.flag && run.flag.at <= end ? run.flag : null,
-    tracks: Object.fromEntries(
-      Object.entries(run.tracks).map(([id, t]) => [id, cutAt(t, end)]),
-    ),
-  };
-}
 
 export function WorkedExample({
   title,
@@ -90,12 +76,10 @@ export function WorkedExample({
   }, [active, result, shown, steps.length, complete, setFooter, next]);
 
   const scene = sceneName ? sceneByName(sceneName) : null;
-  // The scene's runs, baked (`npm run scenes:bake`), before anything plays.
-  if (sceneName && scene) React.use(loadRuns(streetBucket(sceneName)));
-  const run = React.useMemo(
-    () =>
-      scene && sceneName ? streetRun(sceneName, scene, outcome ?? null) : null,
-    [scene, sceneName, outcome],
+  // One run, played live a step at a time: each step plays on from where
+  // the last one held (the physics keeps going between them).
+  const run = useLiveRun(`${sceneName}:${outcome ?? ""}`, () =>
+    scene ? streetPlan(scene, outcome ?? null) : null,
   );
   const atOf = (i: number) => {
     const at = steps[i]?.props.at;
@@ -104,7 +88,10 @@ export function WorkedExample({
   const current = count - 1;
   // Each new step slides into view above the bar.
   const reveal = useRevealRef<HTMLLIElement>(current);
-  const playTo = atOf(current) ?? run?.seconds ?? 0;
+  const playTo = Math.max(
+    0.05,
+    Math.min(atOf(current) ?? run?.seconds ?? 0, run?.seconds ?? 0),
+  );
   const playFrom = current > 0 ? (atOf(current - 1) ?? 0) : 0;
 
   return (
@@ -124,7 +111,9 @@ export function WorkedExample({
           // Its steps say it: no captions of the scene's own over them.
           teach={false}
           play={{
-            run: runUpTo(run, playTo),
+            run,
+            runKey: "steps",
+            duration: playTo,
             key: `step-${current}`,
             startAt: all && !active ? playTo : playFrom,
             finished: block.preview,

@@ -19,7 +19,10 @@
 import type { Key, Track } from "~/lib/lesson/sim/track";
 
 import { CAR, LORRY, ROAD_SPEED } from "./overtake";
-import { type Actor, METRE, simulate } from "./sim/drive";
+import { idm } from "./sim/brains";
+import { type Actor, KIND, METRE } from "./sim/drive";
+import { firstCrash, nearMissAt } from "./sim/judge";
+import type { RunPlan } from "./sim/live-run";
 
 export type OvertakeOutcome = "overtake" | "wait";
 
@@ -93,47 +96,44 @@ function committed(at: number): Actor {
   // Pure pursuit turns about a lookahead early: the way out starts that
   // much on, so it is still tucked in until `at`.
   const out = CAR_X + 15 + gone + (at > 0 ? 100 : 0);
-  const pass = (back: number): Actor => ({
+  return {
     ...tucked,
     looks: false,
-    path: round(out, back),
+    path: round(out, clearOf(at) + 60),
     cruise: LORRY_SPEED,
     then: { t: at, cruise: LORRY_SPEED + 9 },
-  });
-  const first = simulate({
-    seconds: 8,
-    actors: [LORRY_ACTOR, pass(1e5)],
-  });
-  const you = first.tracks.you!;
-  const lorry = first.tracks.lorry!;
-  const half = (3.94 / 2) * METRE;
-  const clear = you.find(
-    (k, i) =>
-      k.t > at && k.x - half > (lorry[i]?.x ?? 0) + (6.7 / 2) * METRE + 12,
-  );
-  // Pure pursuit aims about a lookahead ahead: start the way back there.
-  const back = (clear?.x ?? LORRY_X + 600) + 60;
-  return pass(back);
+  };
 }
 
-/** Seen from the picture, which moves with the road. */
-function inPicture(track: Track): Track {
-  return track.map((key): Key => ({
-    ...key,
-    x: Math.round((key.x - ROAD_SPEED * key.t) * 100) / 100,
-  }));
+/**
+ * Where your car's rear is clear of the lorry's front by 12 units, having
+ * put its foot down at `at` (a reaction time later): worked out from how
+ * the Intelligent Driver Model pulls away on an empty road, the way back
+ * in starts there. Pure pursuit aims about a lookahead ahead, so the way
+ * back is laid a little past it.
+ */
+function clearOf(at: number): number {
+  const dt = 1 / 60;
+  const wanted = LORRY_SPEED + 9;
+  const go = at + (tucked.reaction ?? 0.7);
+  const half = (KIND.car.length / 2) * METRE;
+  const lorryHalf = (KIND.lorry.length / 2) * METRE;
+  let x = CAR_X;
+  let v = LORRY_SPEED;
+  for (let t = 0; t < 12; t += dt) {
+    if (t >= go) v += idm(v, wanted, KIND.car) * dt;
+    x += v * METRE * dt;
+    const lorry = LORRY_X + ROAD_SPEED * (t + dt);
+    // The way out and back is longer than the road it covers: a margin.
+    if (t > at && x - half > lorry + lorryHalf + 12 + 20) return x;
+  }
+  return LORRY_X + 600;
 }
 
-export type OvertakeRun = {
+/** The picture while you decide: everyone going along together. */
+export type OvertakeStill = {
   seconds: number;
   tracks: { you: Track; lorry: Track; matatu: Track };
-  flag: { text: string; at: number } | null;
-  /** The physics' 3D pose for each track's keys (`SimResult.poses`), where it drove. */
-  poses: {
-    you?: readonly number[];
-    lorry?: readonly number[];
-    matatu?: readonly number[];
-  };
 };
 
 const still = (x: number, y: number, r: number): Track => [
@@ -142,40 +142,41 @@ const still = (x: number, y: number, r: number): Track => [
 ];
 
 /** A matatu well off the picture's right, going with the picture. */
-const AWAY: Track = [
+export const AWAY: Track = [
   { t: 0, x: 460, y: LANES.theirs, r: 180 },
   { t: 1, x: 460, y: LANES.theirs, r: 180 },
 ];
 
-const runs = new Map<string, OvertakeRun>();
+/** Waiting for an answer: everything as it stands. */
+export const OVERTAKE_WAITING: OvertakeStill = {
+  seconds: 1,
+  tracks: {
+    you: still(CAR_X, LANES.mine, 0),
+    lorry: still(LORRY_X, LANES.mine, 0),
+    matatu: AWAY,
+  },
+};
 
-/** The run for one answer (worked out once, then remembered). */
-export function overtakeRun(
-  outcome: OvertakeOutcome | null,
+/** How long an answer plays (seconds). */
+export function overtakeSeconds(
+  outcome: OvertakeOutcome,
   options: { broken: boolean; oncoming: boolean },
-): OvertakeRun {
-  const key = `${outcome}:${options.broken}:${options.oncoming}`;
-  const known = runs.get(key);
-  if (known) return known;
-  if (!outcome) {
-    // Waiting for an answer: everything as it stands.
-    const run: OvertakeRun = {
-      seconds: 1,
-      tracks: {
-        you: still(CAR_X, LANES.mine, 0),
-        lorry: still(LORRY_X, LANES.mine, 0),
-        matatu: AWAY,
-      },
-      flag: null,
-      poses: {},
-    };
-    runs.set(key, run);
-    return run;
-  }
+): number {
   const late = outcome === "wait" && options.broken && options.oncoming;
-  const seconds = late ? 9.5 : 6.6;
+  return late ? 9.5 : 6.6;
+}
+
+/**
+ * The run for one answer, judged as it plays: a crash; a near miss when you
+ * pull out into the matatu (it comes within a metre, or brakes in an
+ * emergency); over a continuous line, straight away, with nobody coming.
+ */
+export function overtakePlan(
+  outcome: OvertakeOutcome,
+  options: { broken: boolean; oncoming: boolean },
+): RunPlan {
+  const late = outcome === "wait" && options.broken && options.oncoming;
   const actors: Actor[] = [LORRY_ACTOR];
-  let flag: OvertakeRun["flag"] = null;
   const passes = outcome === "overtake";
   if (passes && options.oncoming) {
     // Out, a matatu right there: brakes, drops back in behind the lorry.
@@ -195,34 +196,32 @@ export function overtakeRun(
   }
   const traffic = options.oncoming;
   if (traffic) actors.push(MATATU_ACTOR);
-
-  const sim = simulate({ seconds, actors, watch: [["you", "matatu"]] });
-  const crash = sim.crashes.find((c) => c.a === "you" || c.b === "you");
-  const braked = sim.hardest.matatu;
-  const close = sim.closest && sim.closest.gap < 1 ? sim.closest : null;
-  if (crash) flag = { text: "Crash", at: crash.t };
-  else if (passes && traffic && (close || (braked && braked.brake > 4.5))) {
-    flag = {
-      text: "Near miss",
-      at: close?.t ?? (braked ? braked.t + 0.3 : 0.8),
-    };
-  } else if (passes && !options.broken) {
-    flag = { text: "Over a continuous line", at: 0.4 };
-  }
-  const run: OvertakeRun = {
-    seconds,
-    tracks: {
-      you: inPicture(sim.tracks.you!),
-      lorry: inPicture(sim.tracks.lorry!),
-      matatu: traffic ? inPicture(sim.tracks.matatu!) : AWAY,
+  return {
+    input: {
+      seconds: overtakeSeconds(outcome, options),
+      actors,
+      watch: [["you", "matatu"]],
     },
-    flag,
-    poses: {
-      you: sim.poses.you,
-      lorry: sim.poses.lorry,
-      matatu: traffic ? sim.poses.matatu : undefined,
+    judge: (run) => {
+      const crash = firstCrash(run, "you");
+      if (crash) return { text: "Crash", at: crash.t };
+      if (passes && traffic) {
+        const miss = nearMissAt(run, ["matatu"]);
+        return miss === null ? null : { text: "Near miss", at: miss };
+      }
+      if (passes && !options.broken && run.t >= 0.4) {
+        return { text: "Over a continuous line", at: 0.4 };
+      }
+      return null;
     },
   };
-  runs.set(key, run);
-  return run;
 }
+
+/**
+ * A run's track as the picture shows it (the camera rides with the road):
+ * each key moved back by how far the road went by.
+ */
+export const inPictureKey = (key: Key): Key => ({
+  ...key,
+  x: Math.round((key.x - ROAD_SPEED * key.t) * 100) / 100,
+});

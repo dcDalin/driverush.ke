@@ -1,6 +1,6 @@
 /**
  * A scene's cast and its standing things, from plain data: who each actor
- * is drawn as (`Look`), their track and baked pose; a prop by name at a
+ * is drawn as (`Look`), their track and the physics' pose; a prop by name at a
  * spot. Every scene block hands its own to `SceneStage` this way.
  */
 import { useFrame } from "@react-three/fiber";

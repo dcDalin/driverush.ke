@@ -37,10 +37,11 @@ import {
   ROAD_SPEED,
   VIEW,
 } from "~/lib/lesson/overtake";
-import { type OvertakeRun, overtakeRun } from "~/lib/lesson/overtake-physics";
+import { overtakePlan } from "~/lib/lesson/overtake-physics";
 import { ROAD_LINES, type RoadLine } from "~/lib/lesson/road-lines";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { KIND, METRE } from "~/lib/lesson/sim/drive";
+import type { LiveRun } from "~/lib/lesson/sim/live-run";
 import type { Key, Track } from "~/lib/lesson/sim/track";
 import { cn } from "~/lib/utils";
 
@@ -49,7 +50,6 @@ import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { whyWith } from "../why";
 import { type Clock, Vehicle } from "../world3d/actors";
-import { Redraw, RedrawOn } from "../world3d/block-clock";
 import type { Shot } from "../world3d/camera";
 import type { CastMember } from "../world3d/cast";
 import {
@@ -63,7 +63,8 @@ import {
 } from "../world3d/overtake-world";
 import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
-import { useSceneClock } from "../world3d/use-scene-clock";
+import { useLiveRun } from "../world3d/use-run";
+import { ClockDriver, useSceneClock } from "../world3d/use-scene-clock";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 
 type Outcome = "overtake" | "wait";
@@ -133,14 +134,6 @@ const SHOT: Shot = {
 /** Where the world is, `t` seconds in, for a point the picture shows at x. */
 const world = (x: number, t: number) => x + ROAD_SPEED * t;
 
-/** A track as the picture drew it, put on the road that stands. */
-function onRoad(track: Track): Track {
-  return track.map((k) => ({
-    ...k,
-    x: Math.round(world(k.x, k.t) * 100) / 100,
-  }));
-}
-
 /** Going along with the lorry for `seconds`: at x in the picture all along. */
 function cruise(x: number, y: number, r: number, seconds: number): Track {
   return [
@@ -205,14 +198,15 @@ function deciding(): CastMember[] {
   ];
 }
 
-function played(run: OvertakeRun, oncoming: boolean): CastMember[] {
+/** The answer as the physics plays it, live, on the road that stands. */
+function played(run: LiveRun, oncoming: boolean): CastMember[] {
   return [
-    car("lorry", "lorry", onRoad(run.tracks.lorry), run.poses.lorry),
+    car("lorry", "lorry", run.tracks.lorry!, run.poses.lorry),
     // With no traffic the matatu is nowhere near (it stays out of the picture).
     ...(oncoming
-      ? [car("matatu", "matatu", onRoad(run.tracks.matatu), run.poses.matatu)]
+      ? [car("matatu", "matatu", run.tracks.matatu!, run.poses.matatu)]
       : []),
-    car("you", "you", onRoad(run.tracks.you), run.poses.you),
+    car("you", "you", run.tracks.you!, run.poses.you),
   ];
 }
 
@@ -226,15 +220,15 @@ function ChooseScene({
   oncoming: boolean;
 }) {
   const broken = ROAD_LINES[line].broken;
-  // Played by the physics (`overtake-physics.ts`): a real lane change, and
-  // a matatu that brakes for you; the flag says what happened.
-  const run = overtakeRun(play.outcome, { broken, oncoming });
+  // Played live by the physics (`overtake-physics.ts`): a real lane
+  // change, and a matatu that brakes for you; the flag says what happened
+  // when it does.
+  const run = useLiveRun(`${play.outcome}:${broken}:${oncoming}`, () =>
+    play.outcome ? overtakePlan(play.outcome, { broken, oncoming }) : null,
+  );
   const cast = React.useMemo(
-    () => [
-      ...CHOOSE_BODAS,
-      ...(play.outcome ? played(run, oncoming) : deciding()),
-    ],
-    [run, oncoming, play.outcome],
+    () => [...CHOOSE_BODAS, ...(run ? played(run, oncoming) : deciding())],
+    [run, oncoming],
   );
   return (
     <SceneStage
@@ -243,8 +237,9 @@ function ChooseScene({
       ground={broken ? GROUNDS.broken : GROUNDS.solid}
       cast={cast}
       standing={CHOOSE_SIDE}
+      run={run}
       playback={
-        play.outcome
+        run
           ? {
               key: `${play.outcome}-${play.run}`,
               duration: run.seconds,
@@ -258,7 +253,6 @@ function ChooseScene({
               seamless: true,
             }
       }
-      flag={run.flag}
       flagSlot={(f) => <SceneFlag delay={f.delay}>{f.text}</SceneFlag>}
       extras={(clock) => <FollowCamera shot={SHOT} clock={clock} />}
     />
@@ -429,12 +423,7 @@ function PassMoments() {
           paused: true,
           startAt: t,
         }}
-        extras={(clock) => (
-          <>
-            <FollowCamera shot={SHOT} clock={clock} />
-            <RedrawOn value={t} />
-          </>
-        )}
+        extras={(clock) => <FollowCamera shot={SHOT} clock={clock} />}
       />
       <Slider
         min={0}
@@ -652,7 +641,8 @@ function PassTask({
             {phase === "waiting" && !over ? null : (
               <YourMove track={yours} clock={you} loop={clock} tier={tier} />
             )}
-            <Redraw clock={you} />
+            {/* Your own move's clock, ticked by the canvas's frames. */}
+            <ClockDriver clock={you} />
           </>
         )}
         overlay={() =>

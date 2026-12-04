@@ -11,7 +11,9 @@
  */
 import type { Track } from "~/lib/lesson/sim/track";
 
-import { type Actor, METRE, simulate } from "./sim/drive";
+import { type Actor, METRE } from "./sim/drive";
+import { firstCrash, nearMissAt } from "./sim/judge";
+import { restedAt, type RunPlan } from "./sim/live-run";
 
 export type CrossingOutcome = "stop" | "through" | "on";
 
@@ -140,78 +142,53 @@ function child(outcome: CrossingOutcome): Actor {
   }
 }
 
-export type CrossingRun = {
+/** The picture before an answer: your car coming up, the child at the kerb. */
+export const CROSSING_WAITING: {
   seconds: number;
-  tracks: { you: Track; walker: Track };
-  flag: { text: string; at: number } | null;
-  /** Each one's 3D pose, sample for sample (`SimResult.poses`). */
-  poses?: Readonly<Record<string, readonly number[]>>;
+  tracks: { you: Track; child: Track };
+} = {
+  seconds: 1,
+  tracks: {
+    you: [
+      { t: 0, x: CROSSING.start, y: CROSSING.lane, r: 0 },
+      { t: 1, x: CROSSING.start, y: CROSSING.lane, r: 0 },
+    ],
+    child: [
+      { t: 0, ...KERB, r: 90 },
+      { t: 1, ...KERB, r: 90 },
+    ],
+  },
 };
 
-const runs = new Map<CrossingOutcome | "waiting", CrossingRun>();
-
-/** The run for one answer (worked out once, then remembered). */
-export function crossingRun(outcome: CrossingOutcome | null): CrossingRun {
-  const key = outcome ?? "waiting";
-  const known = runs.get(key);
-  if (known) return known;
-  if (!outcome) {
-    const run: CrossingRun = {
-      seconds: 1,
-      tracks: {
-        you: [
-          { t: 0, x: CROSSING.start, y: CROSSING.lane, r: 0 },
-          { t: 1, x: CROSSING.start, y: CROSSING.lane, r: 0 },
-        ],
-        walker: [
-          { t: 0, ...KERB, r: 90 },
-          { t: 1, ...KERB, r: 90 },
-        ],
-      },
-      flag: null,
-    };
-    runs.set(key, run);
-    return run;
-  }
-  const seconds = outcome === "stop" ? 8.5 : outcome === "on" ? 8.6 : 4;
-  const sim = simulate({
-    seconds,
-    actors: [you(outcome), child(outcome)],
-    watch: [["you", "child"]],
-  });
-  const crash = sim.crashes[0];
-  const close = sim.closest && sim.closest.gap < 1 ? sim.closest : null;
-  const youTrack = sim.tracks.you!;
-  // Where it came to rest, and when: for "on the crossing".
-  const end = youTrack.at(-1)!;
-  const rest = youTrack.find((k) => Math.abs(k.x - end.x) < 0.5);
-  const run: CrossingRun = {
-    seconds,
-    tracks: { you: youTrack, walker: sim.tracks.child! },
-    poses: sim.poses && { you: sim.poses.you!, walker: sim.poses.child! },
-    flag: crash
-      ? { text: "Crash", at: crash.t }
-      : outcome === "on"
-        ? { text: "Stopped on the crossing", at: rest?.t ?? 1.3 }
-        : close
-          ? { text: "Near miss", at: close.t }
-          : null,
-  };
-  runs.set(key, run);
-  return run;
-}
-
 /**
- * When an answer's moment comes (seconds): the near miss and the jump
- * back, the stop on the stripes, or the car at rest at its line. The
- * verdict waits for it, so the learner sees it happen before reading why.
+ * The run for one answer, judged as it plays: a crash when it happens; a
+ * car stopped with its nose on the stripes once it is at rest; a near miss
+ * once the child has jumped back and the car has gone by.
  */
-export function crossingMoment(outcome: CrossingOutcome): number {
-  const run = crossingRun(outcome);
-  if (run.flag) return run.flag.at;
-  const you = run.tracks.you;
-  const rest = you.find(
-    (k, i) => i > 0 && k.t > 0.3 && Math.abs(k.x - you[i - 1]!.x) < 0.05,
-  );
-  return rest?.t ?? 1;
+export function crossingPlan(outcome: CrossingOutcome): RunPlan {
+  const seconds = outcome === "stop" ? 8.5 : outcome === "on" ? 8.6 : 4;
+  return {
+    input: {
+      seconds,
+      actors: [you(outcome), child(outcome)],
+      watch: [["you", "child"]],
+    },
+    judge: (run) => {
+      const crash = firstCrash(run);
+      if (crash) return { text: "Crash", at: crash.t };
+      if (outcome === "on") {
+        const rest = restedAt(run, "you");
+        return rest === null
+          ? null
+          : { text: "Stopped on the crossing", at: rest };
+      }
+      const miss = nearMissAt(run);
+      return miss === null ? null : { text: "Near miss", at: miss };
+    },
+    // The verdict waits for the near miss and the jump back, the stop on
+    // the stripes, or the car at rest at its line, so the learner sees it
+    // happen before reading why.
+    moment: (run) =>
+      run.flag?.at ?? restedAt(run, "you") ?? (run.done ? 1 : null),
+  };
 }

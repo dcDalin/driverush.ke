@@ -1,16 +1,16 @@
 /**
- * A street scene in 3D (`StreetScene`, played from its baked run) on the
- * shared stage (`SceneStage`): the street's own ground from its layout,
- * its props, and its cast at the clock's moment.
+ * A street scene in 3D (`StreetScene`, its run played live) on the shared
+ * stage (`SceneStage`): the street's own ground from its layout, its props,
+ * and its cast at the clock's moment.
  */
 import * as React from "react";
 import { useLocation } from "react-router";
 
+import type { LiveRun } from "~/lib/lesson/sim/live-run";
 import {
-  firstSeen,
+  sightViews,
   signalsFor,
   STREET,
-  type StreetRun,
   type StreetScene,
 } from "~/lib/lesson/street/street";
 
@@ -28,11 +28,17 @@ import type { SceneAsk } from "./scene-cue";
 import { SceneStage } from "./scene-stage";
 import { groundAt, STREET_BOX, StreetGround } from "./street-ground";
 import type { TeachMoment } from "./teach";
+import { useRunVersion } from "./use-run";
 
 export type StreetPlay = {
-  run: StreetRun;
+  /** The run, played live on the stage. */
+  run: LiveRun;
   /** Restart whenever this changes. */
   key: string;
+  /** The physics starts afresh when this changes (left out, `key`). */
+  runKey?: string;
+  /** How long the picture plays (left out, the run's): a step that holds partway. */
+  duration?: number;
   /** Which run this is (an outcome's name, `null` the story): its signals. */
   outcome?: string | null;
   /** Seconds into the run to start from. */
@@ -98,9 +104,11 @@ export function StreetStage({
   flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
 }) {
   const { run } = play;
+  // Heard when someone hidden comes into sight, or the run says something.
+  const version = useRunVersion(run);
   const sightFrom = play.sightFrom ?? 0;
-  const seen = React.useMemo(
-    () => (play.reveal ? {} : firstSeen(scene, run, sightFrom)),
+  const hidden = React.useMemo(
+    () => (play.reveal ? {} : sightViews(scene, run, sightFrom)),
     [scene, run, play.reveal, sightFrom],
   );
   const signals = React.useMemo(
@@ -110,28 +118,26 @@ export function StreetStage({
   const cast = React.useMemo<CastMember[]>(
     () =>
       scene.actors.flatMap((actor) => {
-        let track = run.tracks[actor.id];
+        const track = hidden[actor.id] ?? run.tracks[actor.id];
         if (!track) return [];
-        const at = seen[actor.id];
-        if (at !== undefined) {
-          track = track.map((k) => ({ ...k, o: k.t < at ? 0 : 1 }));
-        }
         return [
           {
             id: actor.id,
             look: actor.look,
             kind: actor.kind,
             track,
-            pose: run.poses?.[actor.id],
+            pose: run.poses[actor.id],
             signals: signals[actor.id],
           },
         ];
       }),
-    [scene, run, seen, signals],
+    [scene, run, hidden, signals],
   );
   const moments = React.useMemo(
-    () => momentsOf(scene, run, play.sightFrom ?? 0),
-    [scene, run, play.sightFrom],
+    () => momentsOf(scene, run),
+    // A new note or flag on the run is a new moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scene, run, version],
   );
   const ground = React.useMemo(
     () => ({
@@ -210,16 +216,18 @@ export function StreetStage({
         cast={cast}
         standing={standing}
         marked={play.marked}
+        run={run}
+        runKey={play.runKey}
         playback={{
           key: play.key,
-          duration: run.seconds,
+          duration: play.duration ?? run.seconds,
           startAt: play.startAt,
           loopFrom: play.loopFrom,
           finished: play.finished,
           paused: play.paused,
         }}
         onClock={onClock}
-        flag={play.quiet ? null : run.flag}
+        flag={play.quiet ? null : undefined}
         flagSlot={flagSlot}
         stills={stills}
         onReady={onReady}
@@ -254,13 +262,10 @@ function nameOf(look: StreetScene["actors"][number]["look"]): string {
 /**
  * A street scene's teaching moments, from what it already says: the
  * hazard's window opening, someone hidden coming into sight, the moment a
- * crash or near miss happens, and who the scene marks to watch.
+ * crash or near miss happens (as the run finds them, or as the last whole
+ * take did), and who the scene marks to watch.
  */
-export function momentsOf(
-  scene: StreetScene,
-  run: StreetRun,
-  sightFrom: number,
-): TeachMoment[] {
+export function momentsOf(scene: StreetScene, run: LiveRun): TeachMoment[] {
   // A teacher wrote this scene's moments: those, as written.
   if (scene.teach) {
     return [...scene.teach.moments].sort((a, b) => a.at - b.at);
@@ -275,20 +280,19 @@ export function momentsOf(
       text: who ? `Hazard: ${nameOf(who.look)}` : "The hazard",
     });
   }
-  const seen = firstSeen(scene, run, sightFrom);
-  for (const [id, at] of Object.entries(seen)) {
-    if (at < run.seconds - 0.2) {
-      out.push({ at, actor: id, text: "Hidden until now" });
-    }
+  for (const [note, at] of Object.entries(run.knownNotes())) {
+    if (!note.startsWith("seen:") || at >= run.seconds - 0.2) continue;
+    out.push({ at, actor: note.slice(5), text: "Hidden until now" });
   }
-  if (run.flag) {
+  const flag = run.knownFlag();
+  if (flag) {
     const who =
       scene.actors.find((a) => a.mark) ??
       (scene.hazard ? byId.get(scene.hazard.actor) : undefined);
     out.push({
-      at: Math.max(0, run.flag.at - 0.25),
+      at: Math.max(0, flag.at - 0.25),
       actor: who?.id ?? "you",
-      text: run.flag.text,
+      text: flag.text,
     });
   }
   if (!out.length) {

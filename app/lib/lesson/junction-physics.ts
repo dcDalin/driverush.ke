@@ -10,9 +10,9 @@
  * line at y 154). Kenya keeps left, so the near lane (y 110 to 150) is
  * traffic going left, coming from your right.
  */
-import type { Track } from "~/lib/lesson/sim/track";
-
-import { type Actor, simulate } from "./sim/drive";
+import type { Actor } from "./sim/drive";
+import { firstCrash, nearMissAt } from "./sim/judge";
+import type { RunPlan } from "./sim/live-run";
 
 export type JunctionPlay =
   "roll" | "stop" | "slow" | "join" | "wait" | "still" | "lurch";
@@ -72,19 +72,6 @@ const BODA: Actor = {
   sees: "path",
 };
 
-export type JunctionRun = {
-  seconds: number;
-  tracks: { you: Track; matatu?: Track; boda?: Track };
-  /** What to say over the picture, and when (seconds into the run). */
-  flag: { text: "Crash" | "Near miss"; at: number } | null;
-  /** Every collision in the run (for the tests). */
-  crashes: readonly { t: number; a: string; b: string }[];
-  /** The hardest each road user braked (for the tests). */
-  hardest: Readonly<Record<string, { brake: number; t: number }>>;
-  /** Each one's 3D pose, sample for sample (`SimResult.poses`). */
-  poses?: Readonly<Record<string, readonly number[]>>;
-};
-
 function you(play: JunctionPlay): Actor {
   const base = {
     id: "you",
@@ -135,26 +122,29 @@ function you(play: JunctionPlay): Actor {
   }
 }
 
-const runs = new Map<string, JunctionRun>();
+/** How long each choice plays (seconds). */
+export function junctionSeconds(play: JunctionPlay): number {
+  return play === "still" || play === "wait"
+    ? 0.5
+    : play === "roll"
+      ? 3.4
+      : play === "lurch"
+        ? 2
+        : play === "join"
+          ? 5
+          : 6.5;
+}
 
-/** The run for one choice (worked out once, then remembered). */
-export function junctionRun(
+/**
+ * The run for one choice, judged as it plays: a crash when you are hit; a
+ * near miss when you roll out and someone comes within a metre of you, or
+ * has to brake in an emergency (harder than 4.5 m/s²) because you were in
+ * the way.
+ */
+export function junctionPlan(
   play: JunctionPlay,
   options: { boda: boolean; traffic: boolean },
-): JunctionRun {
-  const key = `${play}:${options.boda}:${options.traffic}`;
-  const known = runs.get(key);
-  if (known) return known;
-  const seconds =
-    play === "still" || play === "wait"
-      ? 0.5
-      : play === "roll"
-        ? 3.4
-        : play === "lurch"
-          ? 2
-          : play === "join"
-            ? 5
-            : 6.5;
+): RunPlan {
   const moving = play !== "still" && play !== "wait";
   const actors: Actor[] = [you(play)];
   if (options.traffic) {
@@ -163,50 +153,34 @@ export function junctionRun(
       actors.push(moving ? BODA : { ...BODA, speed: 0, cruise: 0 });
     }
   }
-  const sim = simulate({
-    seconds,
-    actors,
-    watch: [
-      ["you", "matatu"],
-      ["you", "boda"],
-    ],
-  });
-  const crash = sim.crashes.find((c) => c.a === "you" || c.b === "you");
-  // A near miss: someone came within a metre of you, or had to brake in
-  // an emergency (harder than 4.5 m/s²) because you were in the way.
-  const close = sim.closest && sim.closest.gap < 1 ? sim.closest : null;
-  const forced = (["matatu", "boda"] as const)
-    .map((id) => sim.hardest[id])
-    .filter((h) => h && h.brake > 4.5)
-    .sort((p, q) => p!.t - q!.t)[0];
-  const scare =
-    play === "roll" ? (close?.t ?? (forced ? forced.t + 0.3 : null)) : null;
-  const run: JunctionRun = {
-    seconds,
-    tracks: {
-      you: sim.tracks.you!,
-      matatu: sim.tracks.matatu,
-      boda: sim.tracks.boda,
+  return {
+    input: {
+      seconds: junctionSeconds(play),
+      actors,
+      watch: [
+        ["you", "matatu"],
+        ["you", "boda"],
+      ],
     },
-    crashes: sim.crashes,
-    hardest: sim.hardest,
-    poses: sim.poses,
-    flag: crash
-      ? { text: "Crash", at: crash.t }
-      : scare !== null
-        ? { text: "Near miss", at: scare }
-        : null,
+    judge: (run) => {
+      const crash = firstCrash(run, "you");
+      if (crash) return { text: "Crash", at: crash.t };
+      if (play !== "roll") return null;
+      const scare = nearMissAt(run, ["matatu", "boda"]);
+      return scare === null ? null : { text: "Near miss", at: scare };
+    },
   };
-  runs.set(key, run);
-  return run;
 }
 
+/** Your way's last stretch: the near lane, heading left (degrees). */
+const LANE_HEADING = 180;
+
 /**
- * When a car joining from the line is in its lane (seconds): its turn all
- * but done. The gap task's verdict lands then, not as it pulls away.
+ * Whether a car joining from the line is in its lane: its turn all but
+ * done (within 12° of the lane). The gap task's verdict lands then, not
+ * as it pulls away.
  */
-export function joinedAt(): number {
-  const you = junctionRun("join", { boda: false, traffic: false }).tracks.you;
-  const end = you.at(-1)!;
-  return you.find((k) => Math.abs((k.r ?? 0) - (end.r ?? 0)) < 12)?.t ?? 2;
+export function joined(heading: number): boolean {
+  const off = ((((heading - LANE_HEADING) % 360) + 540) % 360) - 180;
+  return Math.abs(off) < 12;
 }

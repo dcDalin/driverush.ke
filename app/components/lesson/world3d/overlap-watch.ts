@@ -73,6 +73,16 @@ export function watchBody(
 /** What a fixed thing's marker carries (`userData.still`): its half sizes (m). */
 export type StillMark = { name: string; hl: number; hw: number };
 
+/** The marker's half sizes from a post's half width or a footprint's. */
+function markOf(
+  name: string,
+  size: { r: number } | { hl: number; hw: number },
+): StillMark {
+  return "r" in size
+    ? { name, hl: size.r, hw: size.r }
+    : { name, hl: size.hl, hw: size.hw };
+}
+
 /**
  * Marks something that stands still (a post, a trunk, a building) for the
  * check: `r` is a post's half width, or `hl` by `hw` a footprint along the
@@ -85,28 +95,18 @@ export function markStill(
   size: { r: number } | { hl: number; hw: number },
 ) {
   if (!WATCHING) return;
-  const mark: StillMark =
-    "r" in size
-      ? { name, hl: size.r, hw: size.r }
-      : { name, hl: size.hl, hw: size.hw };
-  object.userData.still = mark;
+  object.userData.still = markOf(name, size);
 }
 
 /**
- * Marks a whole built thing (a building) by its footprint: a marker at the
- * middle of its box, as long and wide as the box, in its own frame. Call
- * it before the thing is placed (its box is then its own).
+ * The same mark as an element's `userData` (`<group userData={...}>`), or
+ * nothing in a build: for things drawn as JSX.
  */
-export function markBox(object: THREE.Object3D, name: string) {
-  if (!WATCHING) return;
-  const box = new THREE.Box3().setFromObject(object);
-  if (box.isEmpty()) return;
-  const size = box.getSize(new THREE.Vector3());
-  const middle = box.getCenter(new THREE.Vector3());
-  const marker = new THREE.Object3D();
-  marker.position.set(middle.x, 0, middle.z);
-  markStill(marker, name, { hl: size.z / 2, hw: size.x / 2 });
-  object.add(marker);
+export function stillData(
+  name: string,
+  size: { r: number } | { hl: number; hw: number },
+): { still: StillMark } | undefined {
+  return WATCHING ? { still: markOf(name, size) } : undefined;
 }
 
 /** Each canvas's fixed things, found again every so often. */

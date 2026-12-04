@@ -1,14 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { runPlan } from "../../../test/support/run-plan";
 import {
   closestPass,
   convoyAfter,
+  convoyStepper,
   gapIsSafe,
   judgeGo,
   nextSafe,
   PERIOD,
 } from "./junction-gap";
-import { junctionRun } from "./junction-physics";
+import { junctionPlan } from "./junction-physics";
 import { KIND, METRE } from "./sim/drive";
 import type { Track } from "./sim/track";
 
@@ -91,9 +93,20 @@ function at(track: Track, t: number) {
   };
 }
 
+/** Your car's two runs, played once on the physics. */
+const yours: Partial<Record<"join" | "lurch", readonly Track[number][]>> = {};
+beforeAll(async () => {
+  for (const play of ["join", "lurch"] as const) {
+    const run = await runPlan(
+      junctionPlan(play, { boda: false, traffic: false }),
+    );
+    yours[play] = run.tracks.you!;
+  }
+});
+
 /** Your car's run, starting when Go was pressed (as the stage plays it). */
 function yoursFrom(play: "join" | "lurch", pressedAt: number): Track {
-  const run = junctionRun(play, { boda: false, traffic: false }).tracks.you;
+  const run = yours[play]!;
   return [
     { ...run[0]!, t: 0 },
     ...run.map((k) => ({ ...k, t: k.t + pressedAt })),
@@ -140,6 +153,25 @@ describe("the strip once Go is pressed", { timeout: 60_000 }, () => {
       const safe = nextSafe(t);
       expect(gapIsSafe(safe)).toBe(true);
       expect(worstOverlap(safe, "join")).toBeLessThan(0);
+    }
+  });
+
+  it("drives the same a step at a time, as your live track is written", () => {
+    const pressedAt = nextSafe(1);
+    const you = yoursFrom("join", pressedAt);
+    const all = convoyAfter(pressedAt, you, { join: true, seconds: 6 });
+    const live = convoyStepper(pressedAt, { join: true });
+    for (let t = pressedAt; t <= pressedAt + 6; t += 1 / 60) {
+      // Only what has been written by then.
+      live.advance(
+        you.filter((k) => k.t <= t + 1 / 60),
+        t,
+      );
+    }
+    for (const [i, f] of all.entries()) {
+      const g = live.followers[i]!;
+      const at6 = (track: Track) => track.find((k) => k.t >= pressedAt + 5.9)!;
+      expect(at6(g.track).x).toBeCloseTo(at6(f.track).x, 0);
     }
   });
 

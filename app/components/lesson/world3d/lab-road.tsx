@@ -28,7 +28,7 @@ import type { BoardTier } from "~/lib/board/quality";
 import type { Track } from "~/lib/lesson/sim/track";
 
 import { Boda, type Clock, SceneMetre } from "./actors";
-import { frame, type Shot } from "./camera";
+import { frame, isPerspective, type Shot } from "./camera";
 import { type StandingThing, StandingView } from "./cast";
 import { type PropName, PROPS } from "./catalog";
 import { Building, type BuildingKind, StreetLight } from "./dukas";
@@ -750,7 +750,7 @@ export function RideAlong({
   const base = React.useRef(new THREE.Vector3());
   const turn = React.useRef(new THREE.Quaternion());
   React.useLayoutEffect(() => {
-    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    if (!isPerspective(camera)) return;
     frame(camera, shot, size.width / Math.max(1, size.height));
     base.current.copy(camera.position);
     turn.current.copy(camera.quaternion);

@@ -84,7 +84,8 @@ export function YouLivery({
   tier,
   carId = "saloon",
 }: {
-  holder: THREE.Object3D;
+  /** The car's holder (its `userData.model` is the car). */
+  holder: React.RefObject<THREE.Object3D | null>;
   /** The model the car is: its own wrap of the livery. */
   carId?: BoardCarId;
   /** The car's own colour, without a livery. */
@@ -105,11 +106,13 @@ export function YouLivery({
     // Once per look: wearing it again (an effect run twice) would swap in
     // new materials and free the old ones while the scene's shaders are
     // still being compiled from them.
+    const car = holder.current;
+    if (!car) return;
     const look = `${wrap?.uuid ?? sponsor?.livery?.base ?? base}|${roof?.uuid ?? ""}|${small}`;
-    if (holder.userData.worn === look) return;
-    holder.userData.worn = look;
-    wearWrap(holder, wrap, sponsor?.livery?.base ?? base);
-    wearTopBoard(holder, board, roof, small);
+    if (car.userData.worn === look) return;
+    car.userData.worn = look;
+    wearWrap(car, wrap, sponsor?.livery?.base ?? base);
+    wearTopBoard(car, board, roof, small);
   }, [holder, wrap, roof, board, base, small, sponsor]);
   React.useEffect(() => {
     if (sponsor && (wrap || roof)) sponsorShown(sponsor, "car");

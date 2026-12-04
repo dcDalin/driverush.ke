@@ -12,9 +12,9 @@
  */
 import * as React from "react";
 
-import { CROSSING } from "~/lib/lesson/crossing-physics";
+import { CROSSING, CROSSING_WAITING } from "~/lib/lesson/crossing-physics";
 import { METRE } from "~/lib/lesson/sim/drive";
-import type { Track } from "~/lib/lesson/sim/track";
+import type { LiveRun } from "~/lib/lesson/sim/live-run";
 
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
@@ -171,38 +171,34 @@ export function CrossingStage({
   run,
   playKey,
   finished,
-  flag,
   flagSlot,
 }: {
   label: string;
-  run: {
-    seconds: number;
-    tracks: { you: Track; walker: Track };
-    poses?: Readonly<Record<string, readonly number[]>>;
-  };
+  /** The answer's run, played live; null: the picture before an answer. */
+  run: LiveRun | null;
   playKey: string;
   finished: boolean;
-  flag: { text: string; at: number } | null;
   flagSlot: (flag: { text: string; delay: number }) => React.ReactNode;
 }) {
+  const shown = run ?? CROSSING_WAITING;
   const cast = React.useMemo<CastMember[]>(
     () => [
       {
         id: "you",
         look: { vehicle: "you" },
         kind: "car",
-        track: run.tracks.you,
-        pose: run.poses?.you,
+        track: shown.tracks.you!,
+        pose: run?.poses.you,
       },
       {
         id: "walker",
         look: { person: "child" },
         kind: "walker",
-        track: run.tracks.walker,
+        track: shown.tracks.child!,
       },
       PARKED_BODA,
     ],
-    [run],
+    [shown, run],
   );
   return (
     <SceneStage
@@ -213,8 +209,8 @@ export function CrossingStage({
       standing={STANDING}
       // The child is the one to watch: a marker over her head.
       marked={MARKED}
-      playback={{ key: playKey, duration: run.seconds, finished }}
-      flag={flag}
+      run={run}
+      playback={{ key: playKey, duration: shown.seconds, finished }}
       flagSlot={flagSlot}
       extras={() => (
         <>

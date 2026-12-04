@@ -39,8 +39,9 @@ import {
   SIGNALS,
 } from "~/lib/lesson/lights";
 import { trueFalseScore } from "~/lib/lesson/score";
-import { KIND, POSE_STRIDE, restHeight } from "~/lib/lesson/sim/drive";
-import type { Track } from "~/lib/lesson/sim/track";
+import { KIND, restHeight } from "~/lib/lesson/sim/drive";
+import type { LiveRun } from "~/lib/lesson/sim/live-run";
+import type { Key } from "~/lib/lesson/sim/track";
 import {
   amberRun,
   arriveRun,
@@ -73,8 +74,10 @@ import {
 } from "../world3d/flat-ground";
 import { type LaneLine, LaneLines } from "../world3d/lane-lines";
 import { SceneFlag } from "../world3d/scene-flag";
+import { SceneMomentContext, useMomentWait } from "../world3d/scene-moment";
 import { SceneStage } from "../world3d/scene-stage";
 import { SignalPost } from "../world3d/signal-head";
+import { useLiveRun } from "../world3d/use-run";
 import { REVEAL_AFTER } from "./scene-choice";
 
 // ---- the signal head ------------------------------------------------------
@@ -301,27 +304,25 @@ function walker(seconds: number): CastMember {
  * The runs' cars are bigger than life: drawn true, with the front where
  * the run's front is (it is the front that stops at the line).
  */
-function frontFirst(track: Track, kind: "car" | "matatu"): Track {
+function frontFirstKey(k: Key, kind: "car" | "matatu"): Key {
   const d = (KIND[kind].length * U * (DRAWN_SIZE - 1)) / 2;
-  return track.map((k) => {
-    const r = ((k.r ?? 0) * Math.PI) / 180;
-    return { ...k, x: k.x + Math.cos(r) * d, y: k.y + Math.sin(r) * d };
-  });
+  const r = ((k.r ?? 0) * Math.PI) / 180;
+  return { ...k, x: k.x + Math.cos(r) * d, y: k.y + Math.sin(r) * d };
 }
 
 /** The run's pose for a car drawn true: level on its springs, its wheels turning at their own size. */
-function trueToLife(
-  pose: readonly number[] | undefined,
-  kind: "car" | "matatu",
-): number[] | undefined {
-  if (!pose) return undefined;
-  const rest = restHeight(kind);
-  const out = [...pose];
-  for (let i = 0; i < out.length; i += POSE_STRIDE) {
-    out[i] = rest;
-    out[i + 3] = (out[i + 3] ?? 0) * DRAWN_SIZE;
-  }
-  return out;
+function trueToLifeInto(out: number[], kind: "car" | "matatu") {
+  out[0] = restHeight(kind);
+  out[3] = (out[3] ?? 0) * DRAWN_SIZE;
+}
+
+/** Your car and the matatu as the picture draws them, from the live run. */
+function drawn(run: LiveRun, id: "you" | "matatu") {
+  const kind = id === "you" ? "car" : "matatu";
+  return run.view(`drawn:${id}`, id, {
+    key: (k) => frontFirstKey(k, kind),
+    pose: (_p, out) => trueToLifeInto(out, kind),
+  });
 }
 
 /** Where each signal post stands (m) and which ways its heads face. */
@@ -446,7 +447,10 @@ function Road({
   view,
   head = true,
   onClock: tell,
+  onMoment,
 }: {
+  /** The run's moment has been shown (a car come up to the light). */
+  onMoment?: () => void;
   /** Also hands the picture's clock to the block (seconds into the run). */
   onClock?: (now: () => number) => void;
   run: LightsRun;
@@ -478,8 +482,15 @@ function Road({
     `${play}-${still}`,
   );
   const lamps = SIGNAL_LAMPS[signal];
-  // The traffic, as the physics drove it (`traffic-lights-physics.ts`).
+  // The traffic, played live by the physics (`traffic-lights-physics.ts`).
+  const live = useLiveRun(run.id, () => run.plan);
   const cast = React.useMemo<CastMember[]>(() => {
+    const you = live
+      ? drawn(live, "you")
+      : {
+          track: (run.still ?? []).map((k) => frontFirstKey(k, "car")),
+          pose: undefined,
+        };
     const out: CastMember[] = [
       BODA,
       walker(run.seconds),
@@ -487,28 +498,30 @@ function Road({
         id: "you",
         look: { vehicle: "you" },
         kind: "car",
-        track: frontFirst(run.tracks.you, "car"),
-        pose: trueToLife(run.poses?.you, "car"),
+        track: you.track,
+        pose: you.pose,
       },
     ];
-    if (run.tracks.matatu) {
+    if (live?.tracks.matatu) {
+      const matatu = drawn(live, "matatu");
       out.push({
         id: "matatu",
         look: { vehicle: "matatu" },
         kind: "matatu",
-        track: frontFirst(run.tracks.matatu, "matatu"),
-        pose: trueToLife(run.poses?.matatu, "matatu"),
+        track: matatu.track,
+        pose: matatu.pose,
       });
     }
     return out;
-  }, [run]);
+  }, [run, live]);
   const shot = React.useMemo(() => shotOf(view), [view]);
   const mineLamps = React.useCallback(
     (t: number) => SIGNAL_LAMPS[signalAt(run, t)],
     [run],
   );
   const acrossLamps = React.useCallback((t: number) => crossAt(run, t), [run]);
-  const flag = run.flag;
+  // What went wrong, once the run has shown it (`useLiveRun` hears it).
+  const flag = live?.flag ?? null;
 
   return (
     <SceneStage
@@ -519,8 +532,9 @@ function Road({
       cast={cast}
       standing={STANDING}
       playback={{ key: play, duration: run.seconds, finished: Boolean(still) }}
+      run={live}
+      onMoment={onMoment}
       onClock={onClock}
-      flag={flag}
       flagSlot={(f) => <SceneFlag delay={f.delay}>{f.text}</SceneFlag>}
       extras={(clock, tier) => (
         <>
@@ -721,18 +735,6 @@ function amberScene(
   return { run: amberRun(distance, call), still: how === "still" };
 }
 
-/**
- * How long a call plays before its verdict (ms). Going on is judged by
- * what the light and the cross road did, so the verdict waits for red
- * and for the crash or near miss; a stop needs only the usual beat.
- */
-function amberVerdictAfter(distance: AmberDistance, call: AmberCall): number {
-  if (call !== "go") return REVEAL_AFTER;
-  const run = amberRun(distance, call);
-  const moment = Math.max(run.then?.at ?? 0, run.flag?.at ?? 0);
-  return Math.max(REVEAL_AFTER, Math.round((moment + 0.4) * 1000));
-}
-
 function AmberTask({
   distance,
   predict,
@@ -752,22 +754,11 @@ function AmberTask({
     () => block.active && block.savedState === undefined,
   );
   const [arrived, setArrived] = React.useState(!arrives);
-  const clock = React.useRef<() => number>(() => 0);
-  React.useEffect(() => {
-    if (arrived) return;
-    const end = arriveRun(distance).seconds;
-    let frame = 0;
-    const tick = () => {
-      if (clock.current() >= end - 0.05) {
-        setArrived(true);
-        return;
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [arrived, distance]);
   const waiting = !arrived && !block.settled && !block.preview;
+  // Going on is judged by what the light and the cross road did: the
+  // verdict waits for red and for whatever the run shows, as the picture
+  // shows it. A stop needs only the usual beat.
+  const seen = useMomentWait(REVEAL_AFTER);
   const q = useQuestion<AmberCall>({
     block,
     predict,
@@ -782,7 +773,7 @@ function AmberTask({
     // The verdict lands once the car has met the light (going on, once
     // it is red and whatever happens has); two answers, so a wrong one is
     // shown up rather than retried.
-    revealAfter: (call) => amberVerdictAfter(distance, call),
+    revealAfter: (call) => (call === "go" ? seen.wait() : REVEAL_AFTER),
     choices: 2,
   });
 
@@ -819,18 +810,19 @@ function AmberTask({
 
   return (
     <div className="flex flex-col gap-4">
-      <Road
-        // One run per Check: the verdict landing does not restart it.
-        play={`${q.phase === "answering" ? "idle" : "play"}-${q.checks}`}
-        onClock={(now) => {
-          clock.current = now;
-        }}
-        run={scene.run}
-        view={AMBER_VIEW[distance]}
-        still={scene.still}
-        measure={shown === null ? AMBER_AT[distance] : undefined}
-        label={`Your car is ${AMBER_AT[distance]} metres from the stop line at 50 km/h when the light turns amber.`}
-      />
+      <SceneMomentContext value={seen.reached}>
+        <Road
+          // One run per Check: the verdict landing does not restart it.
+          play={`${q.phase === "answering" ? "idle" : "play"}-${q.checks}`}
+          // The car has come up to where the amber shows: now answer.
+          onMoment={arrived ? undefined : () => setArrived(true)}
+          run={scene.run}
+          view={AMBER_VIEW[distance]}
+          still={scene.still}
+          measure={shown === null ? AMBER_AT[distance] : undefined}
+          label={`Your car is ${AMBER_AT[distance]} metres from the stop line at 50 km/h when the light turns amber.`}
+        />
+      </SceneMomentContext>
       <Prompt>{children}</Prompt>
       <GatedAnswers open={!waiting} reason="Watch the car come up first">
         <div role="group" className="grid grid-cols-2 gap-3">

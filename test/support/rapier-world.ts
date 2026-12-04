@@ -7,28 +7,46 @@
  *   const { rapier, world } = await rapierWorld();
  *   const body = world.createRigidBody(rapier.RigidBodyDesc.dynamic());
  *   stepWorld(world, 60); // one second at 1/60 s
+ *
+ * Rapier is loaded from where `@react-three/rapier` finds it: a bare
+ * `@dimforge/rapier3d-compat` import can resolve to another, older copy
+ * (three's types bring one), whose API differs.
  */
-import RAPIER from "@dimforge/rapier3d-compat";
+import { createRequire } from "node:module";
+
+import type { RapierContext } from "@react-three/rapier";
 
 import { STEP } from "~/lib/three/stepped-physics";
 
-let ready: Promise<void> | null = null;
+export type Rapier = RapierContext["rapier"];
+type World = RapierContext["world"];
 
-export type Rapier = typeof RAPIER;
+let loaded: Promise<Rapier> | null = null;
+
+/** The Rapier `@react-three/rapier` uses, its WebAssembly ready. */
+export function loadRapier(): Promise<Rapier> {
+  loaded ??= (async () => {
+    const here = createRequire(import.meta.url);
+    const beside = createRequire(here.resolve("@react-three/rapier"));
+    const rapier = beside("@dimforge/rapier3d-compat") as Rapier;
+    await rapier.init();
+    return rapier;
+  })();
+  return loaded;
+}
 
 export async function rapierWorld(
   gravity: { x: number; y: number; z: number } = { x: 0, y: -9.81, z: 0 },
-): Promise<{ rapier: Rapier; world: RAPIER.World }> {
-  ready ??= RAPIER.init();
-  await ready;
-  const world = new RAPIER.World(gravity);
+): Promise<{ rapier: Rapier; world: World }> {
+  const rapier = await loadRapier();
+  const world = new rapier.World(gravity);
   world.timestep = STEP;
-  return { rapier: RAPIER, world };
+  return { rapier, world };
 }
 
 /** Steps a world `steps` times at the scenes' fixed 1/60 s. */
 export function stepWorld(
-  world: RAPIER.World,
+  world: World,
   steps: number,
   each?: (step: number) => void,
 ): void {

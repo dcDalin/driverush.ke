@@ -4,13 +4,17 @@
  * metal. Kenya's signs (Traffic Signs Rules): STOP is a red octagon with
  * a white border and white letters; GIVE WAY a white inverted triangle
  * with a red border.
+ *
+ * Each kind's face, plate and their materials are made once and shared by
+ * every sign of that kind (`dispose={null}`); a sign's pole is its own (its
+ * height).
  */
-import * as React from "react";
 import * as THREE from "three";
 
 import type { BoardTier } from "~/lib/board/quality";
 
-import { markStill } from "./overlap-watch";
+import { canvasTexture } from "./canvas-texture";
+import { stillData } from "./overlap-watch";
 
 export type RoadSignKind = "stop" | "give-way";
 
@@ -18,12 +22,8 @@ const RED = "#c8102e";
 const WHITE = "#f6f6f2";
 
 /** The face, drawn once per kind (square canvas, transparent round it). */
-function drawFace(kind: RoadSignKind): HTMLCanvasElement {
+function drawFace(kind: RoadSignKind, ctx: CanvasRenderingContext2D) {
   const size = 256;
-  const c = document.createElement("canvas");
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext("2d")!;
   const mid = size / 2;
   const path = (points: readonly (readonly [number, number])[]) => {
     ctx.beginPath();
@@ -66,7 +66,6 @@ function drawFace(kind: RoadSignKind): HTMLCanvasElement {
     ctx.fillStyle = WHITE;
     ctx.fill();
   }
-  return c;
 }
 
 /** The face's outline, for the metal plate behind it (on the flat, -1 to 1). */
@@ -83,6 +82,44 @@ function plateShape(kind: RoadSignKind): THREE.Shape {
           new THREE.Vector2(1, 0.828),
         ];
   return new THREE.Shape(points.map((p) => p.multiplyScalar(0.97)));
+}
+
+const STEEL = new THREE.MeshStandardMaterial({
+  color: "#a3a8ad",
+  roughness: 0.45,
+  metalness: 0.65,
+});
+const PLATE = new THREE.MeshStandardMaterial({
+  color: "#8d9298",
+  roughness: 0.6,
+  metalness: 0.5,
+  side: THREE.DoubleSide,
+});
+const UNIT_FACE = new THREE.PlaneGeometry(1, 1);
+
+const kinds = new Map<
+  RoadSignKind,
+  { face: THREE.MeshStandardMaterial; plate: THREE.ShapeGeometry }
+>();
+/** A kind's painted face and its plate's outline, made once for every sign of it. */
+function kindOf(kind: RoadSignKind) {
+  let made = kinds.get(kind);
+  if (!made) {
+    const texture = canvasTexture(256, 256, (ctx) => drawFace(kind, ctx));
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    made = {
+      face: new THREE.MeshStandardMaterial({
+        map: texture,
+        transparent: true,
+        alphaTest: 0.5,
+        roughness: 0.55,
+      }),
+      plate: new THREE.ShapeGeometry(plateShape(kind)),
+    };
+    kinds.set(kind, made);
+  }
+  return made;
 }
 
 /**
@@ -105,55 +142,40 @@ export function RoadSign({
   height?: number;
   tier: BoardTier;
 }) {
-  const made = React.useMemo(() => {
-    const g = new THREE.Group();
-    const steel = new THREE.MeshStandardMaterial({
-      color: "#a3a8ad",
-      roughness: 0.45,
-      metalness: 0.65,
-    });
-    const pole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.04, height, 10),
-      steel,
-    );
-    pole.position.y = height / 2;
-    const texture = new THREE.CanvasTexture(drawFace(kind));
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(size, size),
-      new THREE.MeshStandardMaterial({
-        map: texture,
-        transparent: true,
-        alphaTest: 0.5,
-        roughness: 0.55,
-      }),
-    );
-    face.position.set(0, height, 0.06);
-    const plate = new THREE.Mesh(
-      new THREE.ShapeGeometry(plateShape(kind)),
-      new THREE.MeshStandardMaterial({
-        color: "#8d9298",
-        roughness: 0.6,
-        metalness: 0.5,
-        side: THREE.DoubleSide,
-      }),
-    );
-    plate.scale.setScalar(size / 2);
-    plate.position.set(0, height, 0.05);
-    g.add(pole, plate, face);
-    markStill(g, `${kind} sign`, { r: 0.08 });
-    g.traverse((n) => {
-      if ((n as THREE.Mesh).isMesh) n.castShadow = tier === "high";
-    });
-    return { group: g, texture };
-  }, [kind, size, height, tier]);
-  React.useEffect(() => () => made.texture.dispose(), [made]);
+  const shared = kindOf(kind);
+  const shadows = tier === "high";
   return (
-    <primitive
-      object={made.group}
+    <group
       position={position}
       rotation={[0, rotation, 0]}
-    />
+      userData={stillData(`${kind} sign`, { r: 0.08 })}
+    >
+      <mesh
+        name="pole"
+        position-y={height / 2}
+        material={STEEL}
+        castShadow={shadows}
+      >
+        <cylinderGeometry args={[0.035, 0.04, height, 10]} />
+      </mesh>
+      <mesh
+        name="plate"
+        geometry={shared.plate}
+        material={PLATE}
+        scale={size / 2}
+        position={[0, height, 0.05]}
+        castShadow={shadows}
+        dispose={null}
+      />
+      <mesh
+        name="face"
+        geometry={UNIT_FACE}
+        material={shared.face}
+        scale={[size, size, 1]}
+        position={[0, height, 0.06]}
+        castShadow={shadows}
+        dispose={null}
+      />
+    </group>
   );
 }

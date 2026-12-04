@@ -29,16 +29,18 @@ import {
   YOUR_LINE,
 } from "~/lib/lesson/dead-lights";
 import {
-  chooseRun,
-  goLoop,
-  goLoopPoses,
+  choosePlan,
+  GO_LOOP_FROM,
+  goLoopPlan,
+  goLoopViews,
   type LoopId,
   seenMoving,
-  yourMove,
+  yourMovePlan,
 } from "~/lib/lesson/dead-lights-physics";
 import { judgedAt } from "~/lib/lesson/reaction";
 import { trueFalseScore } from "~/lib/lesson/score";
 import { METRE } from "~/lib/lesson/sim/drive";
+import type { Track } from "~/lib/lesson/sim/track";
 import { cn } from "~/lib/utils";
 
 import { Prompt, promptOf } from "../kit/parts";
@@ -46,7 +48,6 @@ import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { whyWith } from "../why";
 import { type Clock, Vehicle } from "../world3d/actors";
-import { Redraw, RedrawOn } from "../world3d/block-clock";
 import type { Shot } from "../world3d/camera";
 import type { CastMember, StandingThing } from "../world3d/cast";
 import { StreetLight } from "../world3d/dukas";
@@ -59,7 +60,9 @@ import { type LaneLine, LaneLines } from "../world3d/lane-lines";
 import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
 import { SignalPost } from "../world3d/signal-head";
-import { useSceneClock } from "../world3d/use-scene-clock";
+import { LiveSim } from "../world3d/sim-world";
+import { useLiveRun } from "../world3d/use-run";
+import { ClockDriver, useSceneClock } from "../world3d/use-scene-clock";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 
 type Outcome = "through" | "stop";
@@ -344,7 +347,10 @@ function ChooseScene({
   quiet: boolean;
 }) {
   const set = quiet ? "quiet" : "busy";
-  const run = chooseRun(set, play.outcome);
+  // Played live: what happens is said when it does.
+  const run = useLiveRun(`${set}:${play.outcome}`, () =>
+    choosePlan(set, play.outcome),
+  )!;
   const cast = React.useMemo<CastMember[]>(
     () => [
       ...WAITING_BODAS,
@@ -352,14 +358,14 @@ function ChooseScene({
         id: "you",
         look: { vehicle: "you" },
         kind: "car",
-        track: run.tracks.you,
+        track: run.tracks.you!,
         pose: run.poses.you,
       },
       {
         id: "matatu",
         look: { vehicle: "matatu" },
         kind: "matatu",
-        track: run.tracks.matatu,
+        track: run.tracks.matatu!,
         pose: run.poses.matatu,
       },
       // The quiet junction's car facing you is parked far up the road:
@@ -371,7 +377,7 @@ function ChooseScene({
               id: "facing",
               look: { vehicle: "car-silver" as const },
               kind: "car" as const,
-              track: run.tracks.facing,
+              track: run.tracks.facing!,
               pose: run.poses.facing,
             },
           ]),
@@ -385,12 +391,12 @@ function ChooseScene({
       ground={GROUND_DRAWN}
       cast={cast}
       standing={STANDING}
+      run={run}
       playback={{
         key: `${play.outcome}-${play.run}`,
         duration: run.seconds,
         finished: play.finished || !play.outcome,
       }}
-      flag={run.flag}
       flagSlot={(f) => <SceneFlag delay={f.delay}>{f.text}</SceneFlag>}
       extras={(clock, tier) => <Crossroads3D clock={clock} tier={tier} />}
     />
@@ -406,22 +412,35 @@ type GoState = {
   failed?: boolean;
 };
 
-/** The others' twelve seconds, played by the physics, to the rules' timetable. */
-const LOOP = goLoop();
-const LOOP_POSES = goLoopPoses();
-
 const GOOD = goodMoment();
 
-/** The others at the junction, as the loop plays them, and the bodas waiting. */
-const OTHERS: readonly CastMember[] = [
-  ...WAITING_BODAS,
-  ...ACTORS.map((a) => ({
-    id: a.id,
-    ...LOOKS[a.kind],
-    track: LOOP[a.id as LoopId],
-    pose: LOOP_POSES[a.id as LoopId],
-  })),
-];
+/**
+ * The others' loop, played live by the physics to the rules' timetable
+ * (`goLoopPlan`): its second loop shown (the clock's zero is the run's
+ * `GO_LOOP_FROM`), and the bodas waiting. The physics is a step ahead of
+ * the picture, and a loop that starts again is drawn from what it played.
+ */
+function useGoLoop() {
+  const run = useLiveRun("go-loop", goLoopPlan)!;
+  return React.useMemo(() => {
+    const views = goLoopViews(run);
+    const tracks = Object.fromEntries(
+      LOOP_IDS_SHOWN.map((id) => [id, views[id].track]),
+    ) as Record<LoopId, Track>;
+    const others: readonly CastMember[] = [
+      ...WAITING_BODAS,
+      ...ACTORS.map((a) => ({
+        id: a.id,
+        ...LOOKS[a.kind],
+        track: views[a.id as LoopId].track,
+        pose: views[a.id as LoopId].pose,
+      })),
+    ];
+    return { run, tracks, others };
+  }, [run]);
+}
+
+const LOOP_IDS_SHOWN = ACTORS.map((a) => a.id as LoopId);
 
 /** Your car, waiting at your line. */
 const YOU_STILL: CastMember = {
@@ -435,8 +454,8 @@ const YOU_STILL: CastMember = {
 };
 
 /** The others the learner can see moving at `t`, as the feedback names them. */
-function whoMoves(t: number) {
-  const seen = seenMoving(t);
+function whoMoves(tracks: Readonly<Record<LoopId, Track>>, t: number) {
+  const seen = seenMoving(tracks, t);
   return ACTORS.filter((a) => (seen as readonly string[]).includes(a.id));
 }
 
@@ -453,8 +472,9 @@ function names(list: readonly { name: string }[]): string {
  */
 function GoMoments() {
   const [t, setT] = React.useState(0);
-  const moving = whoMoves(t);
-  const cast = React.useMemo(() => [...OTHERS, YOU_STILL], []);
+  const loop = useGoLoop();
+  const moving = whoMoves(loop.tracks, t);
+  const cast = React.useMemo(() => [...loop.others, YOU_STILL], [loop]);
   return (
     <div className="flex flex-col gap-3 border-t border-line pt-4">
       <p className="m-0 text-[14px] font-bold text-ink">
@@ -466,6 +486,9 @@ function GoMoments() {
         ground={GROUND_DRAWN}
         cast={cast}
         standing={STANDING}
+        run={loop.run}
+        runOffset={-GO_LOOP_FROM}
+        runKey="moments"
         playback={{
           key: "moments",
           duration: PERIOD,
@@ -473,11 +496,7 @@ function GoMoments() {
           paused: true,
           startAt: t,
         }}
-        extras={(clock, tier) => (
-          <Crossroads3D clock={clock} tier={tier}>
-            <RedrawOn value={t} />
-          </Crossroads3D>
-        )}
+        extras={(clock, tier) => <Crossroads3D clock={clock} tier={tier} />}
       />
       <Slider
         min={0}
@@ -541,7 +560,9 @@ function GoTask({
     loopNow.current = now;
   }, []);
   const onReady = React.useCallback(() => setSettled(true), []);
-  const mine = yourMove(over ? "done" : shown);
+  const loop = useGoLoop();
+  const move = over ? "done" : shown;
+  const mine = useLiveRun(move, () => yourMovePlan(move))!;
   // Your own move plays on its own clock: the others' loop stands while
   // you lurch over the line, or once you are away.
   const you = useSceneClock({
@@ -556,8 +577,11 @@ function GoTask({
     // Judged at the moment drawn (the loop's own animation), with a
     // reaction time's grace (`reaction.ts`).
     const now = loopNow.current();
-    const judged = judgedAt(now, (at) => seenMoving(at).length === 0);
-    const moving = judged.good ? [] : whoMoves(now);
+    const judged = judgedAt(
+      now,
+      (at) => seenMoving(loop.tracks, at).length === 0,
+    );
+    const moving = judged.good ? [] : whoMoves(loop.tracks, now);
     setPressed(true);
     if (moving.length === 0) {
       cue(sound, "correct");
@@ -604,7 +628,7 @@ function GoTask({
     const next = { misses: s.misses + 1, phase: "wrong" as const };
     setS(next);
     save(next);
-  }, [s, sound, save, complete, sheet, settled, block.test]);
+  }, [s, sound, save, complete, sheet, settled, block.test, loop]);
   // The footer's button is set once per phase; it always presses with the
   // latest picture (a stage that settled after the footer was set).
   const goLatest = React.useRef(go);
@@ -672,8 +696,11 @@ function GoTask({
         label={LABEL}
         shot={SHOT}
         ground={GROUND_DRAWN}
-        cast={OTHERS}
+        cast={loop.others}
         standing={STANDING}
+        run={loop.run}
+        runOffset={-GO_LOOP_FROM}
+        runKey="go-loop"
         playback={{
           key: `${run}-${over}`,
           duration: PERIOD,
@@ -685,15 +712,21 @@ function GoTask({
         onReady={onReady}
         extras={(clock, tier) => (
           <Crossroads3D clock={clock} tier={tier}>
+            {/* Your own move: its own run, live on its own clock. */}
+            <ClockDriver clock={you} />
+            <LiveSim
+              key={`${run}-${shown}-${over}:${you.replays}`}
+              run={mine}
+              clock={you}
+            />
             <Vehicle
               name="you"
               kind="car"
-              track={mine.track}
-              pose={mine.pose}
+              track={mine.tracks.you!}
+              pose={mine.poses.you}
               clock={you}
               tier={tier}
             />
-            <Redraw clock={you} />
           </Crossroads3D>
         )}
         overlay={() =>

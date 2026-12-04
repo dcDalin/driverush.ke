@@ -76,18 +76,30 @@ describe("the gap task judges only what the picture shows", () => {
 });
 
 describe("the dead-lights Go task judges what is drawn", () => {
+  /** The loop as the scene shows it, played once on the physics. */
+  async function shownLoop() {
+    const { runPlan } = await import("../../../test/support/run-plan");
+    const { goLoopPlan, goLoopViews, LOOP_IDS } =
+      await import("./dead-lights-physics");
+    const views = goLoopViews(await runPlan(goLoopPlan()));
+    return Object.fromEntries(LOOP_IDS.map((id) => [id, views[id].track])) as {
+      [K in (typeof LOOP_IDS)[number]]: (typeof views)[K]["track"];
+    };
+  }
+
   it("shows nobody moving at Show me's moment", async () => {
     const { seenMoving } = await import("./dead-lights-physics");
     const { goodMoment } = await import("./dead-lights");
-    expect(seenMoving(goodMoment())).toEqual([]);
+    expect(seenMoving(await shownLoop(), goodMoment())).toEqual([]);
   });
 
   it("gives at least a second each loop with nobody seen moving", async () => {
     const { seenMoving } = await import("./dead-lights-physics");
+    const tracks = await shownLoop();
     let longest = 0;
     let run = 0;
     for (let t = 0; t < DL_PERIOD; t += 0.05) {
-      run = seenMoving(t).length === 0 ? run + 0.05 : 0;
+      run = seenMoving(tracks, t).length === 0 ? run + 0.05 : 0;
       longest = Math.max(longest, run);
     }
     expect(longest).toBeGreaterThan(1);

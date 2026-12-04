@@ -112,6 +112,142 @@ function sampleTrack(track: Track, t: number): Key {
 }
 
 /**
+ * The strip after the press, worked out a little at a time as your car's
+ * track is written (a run played live): `advance(you, t)` moves everyone on
+ * to `t` seconds on the scene's clock, reading your car only up to then.
+ * `followers` are the strip's vehicles, their tracks growing.
+ */
+export function convoyStepper(
+  pressedAt: number,
+  options: { join: boolean },
+): { followers: Follower[]; advance: (you: Track, to: number) => void } {
+  const moved = (((pressedAt % PERIOD) + PERIOD) % PERIOD) * SPEED;
+  const metre = METRE;
+  const free = SPEED / metre;
+  type Car = {
+    index: number;
+    kind: (typeof CONVOY)[number]["kind"];
+    half: number;
+    x: number;
+    v: number;
+    accel: number;
+    keys: Key[];
+  };
+  const cars: Car[] = [];
+  // Enough copies of the strip for a minute's driving after the press.
+  const seconds = 60;
+  CONVOY.forEach((v, index) => {
+    const half = (KIND[v.kind].length * metre) / 2;
+    // Its middle now, where the looped strip draws it (-300 to 600).
+    const x0 =
+      -300 +
+      ((((ENTRY_X + v.at + half - moved + 300) % STRIP) + STRIP) % STRIP);
+    for (let copy = 0; copy * STRIP < seconds * SPEED + 900; copy += 1) {
+      const x = x0 + copy * STRIP;
+      cars.push({
+        index,
+        kind: v.kind,
+        half,
+        x,
+        v: free,
+        accel: KIND[v.kind].accel,
+        // Before the press: the strip's straight line, from where it was
+        // at the start to where it is at the press (so the picture before
+        // the press is there before the rest is worked out).
+        keys: [
+          { t: 0, x: x + SPEED * pressedAt, y: CONVOY_Y[v.kind], r: 180 },
+          ...(pressedAt > 0
+            ? [{ t: pressedAt, x, y: CONVOY_Y[v.kind], r: 180 }]
+            : []),
+        ],
+      });
+    }
+  });
+  const youHalf = { l: KIND.car.length / 2, w: KIND.car.breadth / 2 };
+  const dt = 1 / 30;
+  let youWas: Key | null = null;
+  let step = 0;
+  const followers: Follower[] = cars.map((car) => ({
+    index: car.index,
+    kind: car.kind,
+    y: CONVOY_Y[car.kind],
+    track: car.keys,
+  }));
+  const advance = (you: Track, to: number) => {
+    if (!you.length) return;
+    for (; pressedAt + step * dt <= to; step += 1) {
+      const t = pressedAt + step * dt;
+      const me = sampleTrack(you, t);
+      const heading = ((me.r ?? 0) * Math.PI) / 180;
+      // How far your car reaches across and along the road (m).
+      const reachY =
+        Math.abs(Math.sin(heading)) * youHalf.l +
+        Math.abs(Math.cos(heading)) * youHalf.w;
+      const reachX =
+        Math.abs(Math.cos(heading)) * youHalf.l +
+        Math.abs(Math.sin(heading)) * youHalf.w;
+      const inLane = me.y / metre - reachY < LANE_EDGE / metre;
+      const youSpeed = youWas ? Math.abs(me.x - youWas.x) / metre / dt : 0;
+      youWas = me;
+      const blocking = options.join || inLane;
+      // Front first (they go left: the smallest x leads).
+      cars.sort((a, b) => a.x - b.x);
+      for (let i = 0; i < cars.length; i += 1) {
+        const car = cars[i]!;
+        const front = car.x / metre - car.half / metre;
+        let gap = Infinity;
+        let leaderV = free;
+        const ahead = cars[i - 1];
+        if (ahead) {
+          gap = front - (ahead.x + ahead.half) / metre;
+          leaderV = ahead.v;
+        }
+        const yourRear = me.x / metre + reachX;
+        if (blocking && yourRear < front + 0.5) {
+          const toYou = front - yourRear;
+          if (toYou < gap) {
+            gap = toYou;
+            leaderV = youSpeed;
+          }
+        }
+        // The Intelligent Driver Model (Treiber, 2000).
+        const s0 = 2;
+        const headway = 1.2;
+        const comfort = 3;
+        const wanted =
+          s0 +
+          Math.max(
+            0,
+            car.v * headway +
+              (car.v * (car.v - leaderV)) /
+                (2 * Math.sqrt(car.accel * comfort)),
+          );
+        let a =
+          car.accel *
+          (1 - (car.v / free) ** 4 - (gap > 0 ? (wanted / gap) ** 2 : 100));
+        a = Math.max(-8, a);
+        car.v = Math.max(0, car.v + a * dt);
+        let x = car.x - car.v * metre * dt;
+        // Never into what is in front, whatever the model says: its front
+        // stays 0.6 m behind the leader's rear (or where it is, if closer).
+        if (gap !== Infinity) {
+          const leaderRear = car.x - car.half - gap * metre;
+          const least = leaderRear + 0.6 * metre + car.half;
+          if (x < least) {
+            x = Math.min(car.x, least);
+            car.v = Math.min(car.v, leaderV);
+          }
+        }
+        car.x = x;
+        // Where it is a step on.
+        car.keys.push({ t: t + dt, x, y: CONVOY_Y[car.kind], r: 180 });
+      }
+    }
+  };
+  return { followers, advance };
+}
+
+/**
  * The strip from the moment Go was pressed (`pressedAt`, s on the scene's
  * clock), driving as people do instead of looping blind: each vehicle
  * follows the one in front with the Intelligent Driver Model (the same the
@@ -128,114 +264,7 @@ export function convoyAfter(
   you: Track,
   options: { join: boolean; seconds?: number },
 ): Follower[] {
-  const seconds = options.seconds ?? 60;
-  const moved = (((pressedAt % PERIOD) + PERIOD) % PERIOD) * SPEED;
-  const metre = METRE;
-  const free = SPEED / metre;
-  type Car = {
-    index: number;
-    kind: (typeof CONVOY)[number]["kind"];
-    half: number;
-    x: number;
-    v: number;
-    accel: number;
-    keys: Key[];
-  };
-  const cars: Car[] = [];
-  CONVOY.forEach((v, index) => {
-    const half = (KIND[v.kind].length * metre) / 2;
-    // Its middle now, where the looped strip draws it (-300 to 600).
-    const x0 =
-      -300 +
-      ((((ENTRY_X + v.at + half - moved + 300) % STRIP) + STRIP) % STRIP);
-    for (let copy = 0; copy * STRIP < seconds * SPEED + 900; copy += 1) {
-      const x = x0 + copy * STRIP;
-      cars.push({
-        index,
-        kind: v.kind,
-        half,
-        x,
-        v: free,
-        accel: KIND[v.kind].accel,
-        // Before the press: the strip's straight line.
-        keys: [{ t: 0, x: x + SPEED * pressedAt, y: CONVOY_Y[v.kind], r: 180 }],
-      });
-    }
-  });
-  const youHalf = { l: KIND.car.length / 2, w: KIND.car.breadth / 2 };
-  const dt = 1 / 30;
-  let youWas: Key | null = null;
-  for (let step = 0; step * dt <= seconds; step += 1) {
-    const t = pressedAt + step * dt;
-    const me = sampleTrack(you, t);
-    const heading = ((me.r ?? 0) * Math.PI) / 180;
-    // How far your car reaches across and along the road (m).
-    const reachY =
-      Math.abs(Math.sin(heading)) * youHalf.l +
-      Math.abs(Math.cos(heading)) * youHalf.w;
-    const reachX =
-      Math.abs(Math.cos(heading)) * youHalf.l +
-      Math.abs(Math.sin(heading)) * youHalf.w;
-    const inLane = me.y / metre - reachY < LANE_EDGE / metre;
-    const youSpeed = youWas ? Math.abs(me.x - youWas.x) / metre / dt : 0;
-    youWas = me;
-    const blocking = options.join || inLane;
-    // Front first (they go left: the smallest x leads).
-    cars.sort((a, b) => a.x - b.x);
-    for (let i = 0; i < cars.length; i += 1) {
-      const car = cars[i]!;
-      const front = car.x / metre - car.half / metre;
-      let gap = Infinity;
-      let leaderV = free;
-      const ahead = cars[i - 1];
-      if (ahead) {
-        gap = front - (ahead.x + ahead.half) / metre;
-        leaderV = ahead.v;
-      }
-      const yourRear = me.x / metre + reachX;
-      if (blocking && yourRear < front + 0.5) {
-        const toYou = front - yourRear;
-        if (toYou < gap) {
-          gap = toYou;
-          leaderV = youSpeed;
-        }
-      }
-      // The Intelligent Driver Model (Treiber, 2000).
-      const s0 = 2;
-      const headway = 1.2;
-      const comfort = 3;
-      const wanted =
-        s0 +
-        Math.max(
-          0,
-          car.v * headway +
-            (car.v * (car.v - leaderV)) / (2 * Math.sqrt(car.accel * comfort)),
-        );
-      let a =
-        car.accel *
-        (1 - (car.v / free) ** 4 - (gap > 0 ? (wanted / gap) ** 2 : 100));
-      a = Math.max(-8, a);
-      car.v = Math.max(0, car.v + a * dt);
-      let x = car.x - car.v * metre * dt;
-      // Never into what is in front, whatever the model says: its front
-      // stays 0.6 m behind the leader's rear (or where it is, if closer).
-      if (gap !== Infinity) {
-        const leaderRear = car.x - car.half - gap * metre;
-        const least = leaderRear + 0.6 * metre + car.half;
-        if (x < least) {
-          x = Math.min(car.x, least);
-          car.v = Math.min(car.v, leaderV);
-        }
-      }
-      car.x = x;
-      if (step % 2 === 0)
-        car.keys.push({ t, x, y: CONVOY_Y[car.kind], r: 180 });
-    }
-  }
-  return cars.map((car) => ({
-    index: car.index,
-    kind: car.kind,
-    y: CONVOY_Y[car.kind],
-    track: car.keys,
-  }));
+  const convoy = convoyStepper(pressedAt, options);
+  convoy.advance(you, pressedAt + (options.seconds ?? 60));
+  return convoy.followers;
 }

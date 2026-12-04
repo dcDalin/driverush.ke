@@ -16,20 +16,29 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { loadRapier, runRapier } from "../app/lib/lesson/sim/engine";
-import { setEngine } from "../app/lib/lesson/sim/runs";
+import { runHeadless } from "../app/lib/lesson/sim/headless";
+import { LiveRun } from "../app/lib/lesson/sim/live-run";
 import type { Track } from "../app/lib/lesson/sim/track";
 import { sceneByName, STREET_SCENES } from "../app/lib/lesson/street/scenes";
 import {
-  firstSeen,
   outcomesOf,
+  sightViews,
   STREET,
-  streetRun,
+  streetPlan,
   type StreetScene,
 } from "../app/lib/lesson/street/street";
+import { rapierWorld } from "../test/support/rapier-world";
 
-await loadRapier();
-setEngine(runRapier);
+/** One run of a scene, played on the physics as a lesson plays it. */
+async function play(scene: StreetScene, outcome: string | null) {
+  const { rapier, world } = await rapierWorld();
+  const run = new LiveRun(streetPlan(scene, outcome));
+  // Who comes into sight when, noted as it plays.
+  sightViews(scene, run);
+  runHeadless(rapier, world, run);
+  world.free();
+  return run;
+}
 
 const root = join(import.meta.dirname, "..");
 const args = process.argv.slice(2);
@@ -94,7 +103,7 @@ function where(x: number, y: number): string {
   return `x ${Math.round(x)}, y ${Math.round(y)} (${side})`;
 }
 
-function explain(name: string, scene: StreetScene) {
+async function explain(name: string, scene: StreetScene) {
   const out: string[] = [];
   out.push(`\n=== ${name}: ${scene.label}`);
   out.push(`played by: ${(uses.get(name) ?? ["(no lesson)"]).join("; ")}`);
@@ -130,15 +139,20 @@ function explain(name: string, scene: StreetScene) {
     );
   }
   for (const outcome of outcomesOf(scene)) {
-    const run = streetRun(`${name}:explain`, scene, outcome);
+    const run = await play(scene, outcome);
     out.push(
       `-- ${outcome ? `outcome "${outcome}"` : "story"} (${run.seconds} s)`,
     );
     if (run.flag)
       out.push(`   flag: ${run.flag.text} at ${run.flag.at.toFixed(2)}`);
     if (!outcome && scene.hidden?.length) {
-      for (const [id, t] of Object.entries(firstSeen(scene, run))) {
-        out.push(`   ${id} first seen from your seat at ${t.toFixed(2)}`);
+      for (const id of scene.hidden) {
+        const t = run.notes[`seen:${id}`];
+        out.push(
+          t === undefined
+            ? `   ${id} never seen from your seat`
+            : `   ${id} first seen from your seat at ${t.toFixed(2)}`,
+        );
       }
     }
     const you = run.tracks.you;
@@ -198,5 +212,5 @@ if (json) {
     ),
   );
 } else {
-  for (const [n, scene] of list) console.log(explain(n, scene));
+  for (const [n, scene] of list) console.log(await explain(n, scene));
 }

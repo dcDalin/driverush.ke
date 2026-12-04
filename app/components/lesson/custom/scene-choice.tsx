@@ -27,6 +27,7 @@ import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
 import { WhyScene } from "../why";
 import { type SceneAsk, SceneAskContext } from "../world3d/scene-cue";
+import { SceneMomentContext, useMomentWait } from "../world3d/scene-moment";
 import { SceneDoneContext } from "../world3d/teach";
 
 export type ScenePlay<Outcome extends string> = {
@@ -46,6 +47,7 @@ export function SceneChoice<Outcome extends string>({
   why,
   scene,
   momentOf,
+  live,
   fallbackOutcome,
   children,
 }: {
@@ -59,6 +61,12 @@ export function SceneChoice<Outcome extends string>({
    * verdict waits until just after it, never less than `REVEAL_AFTER`.
    */
   momentOf?: (outcome: Outcome) => number;
+  /**
+   * The scene's run is played live: its moment is known only when it is
+   * shown, and the verdict waits for the stage to say so
+   * (`SceneMomentContext`), never less than `REVEAL_AFTER`.
+   */
+  live?: boolean;
   children?: React.ReactNode;
 }) {
   const block = useBlock();
@@ -74,6 +82,7 @@ export function SceneChoice<Outcome extends string>({
 
   // A scene that must be watched first holds the answers back until it is.
   const gate = useGateState();
+  const seen = useMomentWait(REVEAL_AFTER);
   const waiting = gate.reason !== null && !block.settled && !block.preview;
   const q = useQuestion<number>({
     block,
@@ -82,6 +91,7 @@ export function SceneChoice<Outcome extends string>({
     // The scene plays the choice out before the verdict lands: past its
     // moment, where the scene says when that is.
     revealAfter: (i) => {
+      if (live) return seen.wait();
       const outcome =
         (options[i]?.props.outcome as Outcome | undefined) ?? fallbackOutcome;
       const moment = outcome && momentOf ? momentOf(outcome) : 0;
@@ -161,20 +171,22 @@ export function SceneChoice<Outcome extends string>({
 
   return (
     <div className="flex flex-col gap-4">
-      <SceneShownContext value={gate.reportShown}>
-        <WatchGateContext value={gate.report}>
-          <SceneDoneContext.Provider value={done}>
-            <SceneAskContext.Provider value={ask}>
-              {scene({
-                outcome,
-                // One run per Check: the verdict landing does not restart it.
-                run: `${q.phase === "answering" ? "idle" : "play"}-${q.checks}`,
-                finished: outcome !== null && !(played && answeredNow),
-              })}
-            </SceneAskContext.Provider>
-          </SceneDoneContext.Provider>
-        </WatchGateContext>
-      </SceneShownContext>
+      <SceneMomentContext value={live ? seen.reached : null}>
+        <SceneShownContext value={gate.reportShown}>
+          <WatchGateContext value={gate.report}>
+            <SceneDoneContext.Provider value={done}>
+              <SceneAskContext.Provider value={ask}>
+                {scene({
+                  outcome,
+                  // One run per Check: the verdict landing does not restart it.
+                  run: `${q.phase === "answering" ? "idle" : "play"}-${q.checks}`,
+                  finished: outcome !== null && !(played && answeredNow),
+                })}
+              </SceneAskContext.Provider>
+            </SceneDoneContext.Provider>
+          </WatchGateContext>
+        </SceneShownContext>
+      </SceneMomentContext>
       <Prompt>{prompt}</Prompt>
       <GatedAnswers open={!waiting} reason={gate.reason ?? undefined}>
         <div role="group" className="flex flex-col gap-3">

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { STREET_SCENES } from "~/lib/lesson/street/scenes";
-import { streetRun } from "~/lib/lesson/street/street";
+import { streetPlan } from "~/lib/lesson/street/street";
 
-import { runUpTo } from "./custom/worked-example";
+import { runPlan } from "../../../test/support/run-plan";
 import { explanationParts } from "./why";
 
 describe("an explanation under a question", () => {
@@ -35,12 +35,16 @@ describe("an explanation under a question", () => {
 });
 
 describe("a worked example over a scene", () => {
-  it("plays up to a step's moment and holds there", () => {
-    const run = streetRun("matatu-stage", STREET_SCENES["matatu-stage"], null);
-    const cut = runUpTo(run, 1.5);
-    expect(cut.seconds).toBe(1.5);
-    for (const track of Object.values(cut.tracks)) {
-      expect(track.at(-1)?.t).toBe(1.5);
+  it("plays up to a step's moment and holds there", async () => {
+    // A step's clock stops at its moment, and the live physics with it.
+    const run = await runPlan(
+      streetPlan(STREET_SCENES["matatu-stage"], null),
+      1.5,
+    );
+    expect(run.t).toBeCloseTo(1.5, 5);
+    expect(run.done).toBe(false);
+    for (const track of Object.values(run.tracks)) {
+      expect(track.at(-1)?.t).toBeCloseTo(1.5, 3);
     }
   });
 });

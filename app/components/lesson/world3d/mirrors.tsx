@@ -7,15 +7,16 @@
  * What a mirror's camera holds is what its cone holds, so the picture and
  * the block's answer (`seenBy`) agree.
  *
- * Cheap on purpose: a few hundred pixels a mirror, rendered only for the
- * mirrors being looked in, and only when the scene draws (it stands
- * still, so that is on a change).
+ * Cheap on purpose: a small picture a mirror (drei's `<PerspectiveCamera>`
+ * drawing into its own `useFBO` target), made only for the mirrors being
+ * looked in, and only when the scene draws (it stands still, so that is on
+ * a change).
  *
  * `MirrorCone` lays a mirror's view on the road as a pale fan (seen by
  * the main camera only: it is on layer 1, the mirrors look at layer 0).
  */
-import { Hud, OrthographicCamera } from "@react-three/drei";
-import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { Hud, OrthographicCamera, PerspectiveCamera } from "@react-three/drei";
+import { type ThreeEvent, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -42,20 +43,71 @@ const DEG = Math.PI / 180;
 /** The layer the main camera alone sees (the cones). */
 export const MAIN_ONLY = 1;
 
-function rigCamera(rig: MirrorRig) {
-  const aspect = Math.tan(rig.half * DEG) / Math.tan((rig.tall / 2) * DEG);
-  const cam = new THREE.PerspectiveCamera(rig.tall, aspect, rig.near, 400);
-  cam.position.set(rig.x, rig.height, rig.z);
-  const dx = Math.sin(rig.aim * DEG);
-  const dz = Math.cos(rig.aim * DEG);
-  cam.lookAt(
-    rig.x + dx * 10,
-    rig.height - 10 * Math.tan(rig.down * DEG),
-    rig.z + dz * 10,
+/** How wide a mirror's view is for its height. */
+const aspectOf = (rig: MirrorRig) =>
+  Math.tan(rig.half * DEG) / Math.tan((rig.tall / 2) * DEG);
+
+/** The pixels a mirror's picture is drawn at (square; shown stretched to the glass). */
+const MIRROR_PIXELS = 192;
+
+/**
+ * A mirror's eye: drei's camera at the glass, looking back along its aim,
+ * drawing the scene (layer 0: not the cones) into its own target every
+ * frame while it is looked in. Hands its picture up (`onPicture`).
+ */
+function MirrorEye({
+  rig,
+  onPicture,
+}: {
+  rig: MirrorRig;
+  onPicture: (id: string, picture: THREE.Texture | null) => void;
+}) {
+  const camera = React.useRef<THREE.PerspectiveCamera>(null!);
+  React.useLayoutEffect(() => {
+    const cam = camera.current;
+    cam.layers.set(0);
+    const dx = Math.sin(rig.aim * DEG);
+    const dz = Math.cos(rig.aim * DEG);
+    cam.lookAt(
+      rig.x + dx * 10,
+      rig.height - 10 * Math.tan(rig.down * DEG),
+      rig.z + dz * 10,
+    );
+    cam.updateMatrixWorld(true);
+  }, [rig]);
+  return (
+    <PerspectiveCamera
+      ref={camera}
+      manual
+      fov={rig.tall}
+      aspect={aspectOf(rig)}
+      near={rig.near}
+      far={400}
+      position={[rig.x, rig.height, rig.z]}
+      resolution={MIRROR_PIXELS}
+    >
+      {(picture: THREE.Texture) => (
+        <PictureOut id={rig.id} picture={picture} onPicture={onPicture} />
+      )}
+    </PerspectiveCamera>
   );
-  cam.layers.set(0);
-  cam.updateMatrixWorld(true);
-  return { cam, aspect };
+}
+
+/** Hands a mirror's picture up once (it is the same texture every frame). */
+function PictureOut({
+  id,
+  picture,
+  onPicture,
+}: {
+  id: string;
+  picture: THREE.Texture;
+  onPicture: (id: string, picture: THREE.Texture | null) => void;
+}) {
+  React.useEffect(() => {
+    onPicture(id, picture);
+    return () => onPicture(id, null);
+  }, [id, picture, onPicture]);
+  return null;
 }
 
 /** A rounded rectangle, its UVs across its box, flipped left to right. */
@@ -97,40 +149,27 @@ export function MirrorHud({
   shown: readonly string[];
   onTap?: (id: string) => void;
 }) {
-  const { gl, scene, size, invalidate } = useThree();
-  const views = React.useMemo(
-    () =>
-      rigs.map((rig) => {
-        const { cam, aspect } = rigCamera(rig);
-        const h = 128;
-        const target = new THREE.WebGLRenderTarget(Math.round(h * aspect), h, {
-          depthBuffer: true,
-        });
-        target.texture.colorSpace = THREE.LinearSRGBColorSpace;
-        return { rig, cam, aspect, target };
+  const { size, invalidate } = useThree();
+  const [pictures, setPictures] = React.useState<
+    Readonly<Record<string, THREE.Texture>>
+  >({});
+  const onPicture = React.useCallback(
+    (id: string, picture: THREE.Texture | null) =>
+      setPictures((all) => {
+        const next = { ...all };
+        if (picture) next[id] = picture;
+        else delete next[id];
+        return next;
       }),
-    [rigs],
+    [],
   );
-  React.useEffect(
-    () => () => {
-      for (const v of views) v.target.dispose();
-    },
-    [views],
+  const views = React.useMemo(
+    () => rigs.map((rig) => ({ rig, aspect: aspectOf(rig) })),
+    [rigs],
   );
   React.useEffect(() => {
     invalidate();
   }, [shown, invalidate]);
-  // Before the main picture and the frames (the HUD renders at 1).
-  useFrame(() => {
-    const was = gl.getRenderTarget();
-    for (const v of views) {
-      if (!shown.includes(v.rig.id)) continue;
-      gl.setRenderTarget(v.target);
-      gl.clear();
-      gl.render(scene, v.cam);
-    }
-    gl.setRenderTarget(was);
-  });
 
   // The frames, in pixels from the picture's middle.
   const W = size.width;
@@ -150,26 +189,36 @@ export function MirrorHud({
     return { v, w, h, x, y, r: inside ? h * 0.45 : h * 0.28 };
   });
   return (
-    <Hud renderPriority={1}>
-      <OrthographicCamera
-        makeDefault
-        left={-W / 2}
-        right={W / 2}
-        top={H / 2}
-        bottom={-H / 2}
-        position={[0, 0, 10]}
-        near={0.1}
-        far={100}
-      />
-      {frames.map((f) => (
-        <MirrorFrame
-          key={f.v.rig.id}
-          {...f}
-          texture={shown.includes(f.v.rig.id) ? f.v.target.texture : null}
-          onTap={onTap ? () => onTap(f.v.rig.id) : undefined}
+    <>
+      {/* Only the mirrors looked in draw anything. */}
+      {views
+        .filter((v) => shown.includes(v.rig.id))
+        .map((v) => (
+          <MirrorEye key={v.rig.id} rig={v.rig} onPicture={onPicture} />
+        ))}
+      <Hud renderPriority={1}>
+        <OrthographicCamera
+          makeDefault
+          left={-W / 2}
+          right={W / 2}
+          top={H / 2}
+          bottom={-H / 2}
+          position={[0, 0, 10]}
+          near={0.1}
+          far={100}
         />
-      ))}
-    </Hud>
+        {frames.map((f) => (
+          <MirrorFrame
+            key={f.v.rig.id}
+            {...f}
+            texture={
+              shown.includes(f.v.rig.id) ? (pictures[f.v.rig.id] ?? null) : null
+            }
+            onTap={onTap ? () => onTap(f.v.rig.id) : undefined}
+          />
+        ))}
+      </Hud>
+    </>
   );
 }
 
@@ -236,7 +285,7 @@ export function MirrorCone({
   reach?: number;
   colour: string;
 }) {
-  const geometry = React.useMemo(() => {
+  const points = React.useMemo(() => {
     const pts: number[] = [];
     const steps = 8;
     const at = (deg: number) => [
@@ -249,16 +298,17 @@ export function MirrorCone({
       const b = rig.aim - rig.half + (2 * rig.half * (i + 1)) / steps;
       pts.push(rig.x, 0.06, rig.z, ...at(b), ...at(a));
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    return g;
+    return new Float32Array(pts);
   }, [rig, reach]);
   const ref = React.useRef<THREE.Mesh>(null);
   React.useLayoutEffect(() => {
     ref.current?.layers.set(MAIN_ONLY);
   }, []);
   return (
-    <mesh ref={ref} geometry={geometry} renderOrder={2}>
+    <mesh ref={ref} renderOrder={2}>
+      <bufferGeometry key={points.length}>
+        <bufferAttribute attach="attributes-position" args={[points, 3]} />
+      </bufferGeometry>
       <meshBasicMaterial
         color={colour}
         transparent

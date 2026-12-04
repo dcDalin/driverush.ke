@@ -2,7 +2,7 @@
  * The pictures saved with the theory course for offline (`vite.config.ts`
  * reads `course/cover/offline.gen.json`): the course covers' cars, people
  * and trees. The lesson scenes are 3D now; their files are listed from
- * `world-assets.gen.ts` and `runs.gen.ts`. This test fails when the covers'
+ * `world-assets.gen.ts` (their traffic is played live, nothing to fetch). This test fails when the covers'
  * list changed and the file was not made again: `npm run build:lesson-offline`.
  */
 import { readFileSync, writeFileSync } from "node:fs";

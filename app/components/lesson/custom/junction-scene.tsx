@@ -12,7 +12,6 @@
 import * as React from "react";
 
 import { closestPass, judgeGo, nextSafe } from "~/lib/lesson/junction-gap";
-import { joinedAt } from "~/lib/lesson/junction-physics";
 import { pickScore, trueFalseScore } from "~/lib/lesson/score";
 
 import { Option } from "../kit/choice";
@@ -187,8 +186,20 @@ function GapTask({
   // traffic it is judged on) stands until then.
   const [settled, setSettled] = React.useState(false);
   const clock = React.useRef<() => number>(() => 0);
-  const joining = React.useRef(0);
-  React.useEffect(() => () => window.clearTimeout(joining.current), []);
+  // The good gap's verdict, waiting for your car to be in its lane (the
+  // run says when, as the picture shows it: `onJoined`).
+  const joining = React.useRef<(() => void) | null>(null);
+  React.useEffect(
+    () => () => {
+      joining.current = null;
+    },
+    [],
+  );
+  const onJoined = React.useCallback(() => {
+    const land = joining.current;
+    joining.current = null;
+    land?.();
+  }, []);
   const { active, result, complete, setFooter, save, sound } = block;
 
   // The press is judged on the moment the traffic is drawn at: the
@@ -205,30 +216,28 @@ function GapTask({
       // its lane, so the learner sees the gap was good.
       setS({ ...s, phase: "joining" });
       setFooter({ tone: "neutral", title: "Watch…" });
-      window.clearTimeout(joining.current);
-      joining.current = window.setTimeout(
-        () => {
-          cue(sound, "correct");
-          const next = { ...s, phase: "done" as const };
-          setS(next);
-          save(next);
-          complete(
-            {
-              score: trueFalseScore(s.misses),
-              tries: s.misses + 1,
-              revealed: false,
-            },
-            {
-              tone: "right",
-              title: "Good gap.",
-              message:
-                "You waited until nothing near was coming from your right.",
-              why: block.test ? undefined : why,
-            },
-          );
-        },
-        block.preview ? 0 : Math.round(joinedAt() * 1000),
-      );
+      const land = () => {
+        cue(sound, "correct");
+        const next = { ...s, phase: "done" as const };
+        setS(next);
+        save(next);
+        complete(
+          {
+            score: trueFalseScore(s.misses),
+            tries: s.misses + 1,
+            revealed: false,
+          },
+          {
+            tone: "right",
+            title: "Good gap.",
+            message:
+              "You waited until nothing near was coming from your right.",
+            why: block.test ? undefined : why,
+          },
+        );
+      };
+      joining.current = block.preview ? null : land;
+      if (block.preview) land();
     } else if (block.test) {
       // A road test: one go, then on. The traffic still goes by.
       cue(sound, "wrong");
@@ -359,6 +368,7 @@ function GapTask({
             },
           }}
           onSettled={setSettled}
+          onJoined={onJoined}
           boda={false}
           stage={JunctionStage}
         />

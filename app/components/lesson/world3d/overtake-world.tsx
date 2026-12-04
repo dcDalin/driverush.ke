@@ -13,16 +13,17 @@
  */
 import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import { BROKEN, ROAD_SPEED } from "~/lib/lesson/overtake";
 import { METRE } from "~/lib/lesson/sim/drive";
 
 import type { Clock } from "./actors";
-import { frame, type Shot } from "./camera";
+import { frame, isPerspective, type Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
 import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
 import { type LaneLine, LaneLines } from "./lane-lines";
+import { SunContext } from "./scene-light";
 
 /** The road across the picture (units): its edges and middle. */
 export const ROAD = { top: 35, bottom: 125, middle: 80 } as const;
@@ -224,7 +225,8 @@ export function bodaStage(
 export function FollowCamera({ shot, clock }: { shot: Shot; clock: Clock }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
-  const scene = useThree((s) => s.scene);
+  // The canvas's own sun (`world-canvas.tsx`), to take its shadows along.
+  const sunLight = React.useContext(SunContext);
   const base = React.useRef<{
     at: THREE.Vector3;
     turn: THREE.Quaternion;
@@ -237,7 +239,7 @@ export function FollowCamera({ shot, clock }: { shot: Shot; clock: Clock }) {
     tx: number;
   } | null>(null);
   useFrame(() => {
-    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    if (!isPerspective(camera)) return;
     const aspect = size.width / Math.max(1, size.height);
     const b = base.current;
     if (!b || b.aspect !== aspect || b.shot !== shot) {
@@ -255,17 +257,13 @@ export function FollowCamera({ shot, clock }: { shot: Shot; clock: Clock }) {
     camera.position.copy(base.current!.at);
     camera.position.x += shift;
     camera.quaternion.copy(base.current!.turn);
-    if (!sun.current) {
-      scene.traverse((n) => {
-        const light = n as THREE.DirectionalLight;
-        if (!sun.current && light.isDirectionalLight) {
-          sun.current = {
-            light,
-            x: light.position.x,
-            tx: light.target.position.x,
-          };
-        }
-      });
+    const light = sunLight?.current;
+    if (!sun.current && light) {
+      sun.current = {
+        light,
+        x: light.position.x,
+        tx: light.target.position.x,
+      };
     }
     const s = sun.current;
     if (s) {

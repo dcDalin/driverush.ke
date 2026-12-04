@@ -31,8 +31,8 @@ import {
 } from "~/lib/lesson/following";
 import {
   CRATE,
-  frontAtEnd,
-  gapRun,
+  gapPlan,
+  hitOf,
   LANE,
   PER_METRE,
   START,
@@ -59,12 +59,12 @@ import {
   Roadside,
   RoadStrip,
   ShotLight,
-  useClockWait,
   Words,
 } from "../world3d/lab-road";
 import { emptyPose, poseAt } from "../world3d/sample";
 import { SceneFlag } from "../world3d/scene-flag";
 import { SceneStage } from "../world3d/scene-stage";
+import { useLiveRun } from "../world3d/use-run";
 import { Weather } from "../world3d/weather";
 
 /** The lazy loader waits on nothing: the scene loads its own models. */
@@ -404,18 +404,27 @@ function Challenge({
     save(next);
   };
 
-  // The verdict waits for the drive: the stop (or the hit) plays first,
-  // on the picture's own clock.
-  const now = React.useRef<(() => number) | null>(null);
-  const drawn = React.useRef(false);
-  const onClock = React.useCallback((read: () => number) => {
-    now.current = read;
-  }, []);
-  const onReady = React.useCallback(() => {
-    drawn.current = true;
-  }, []);
   const runKey = `${run}-${s.gap}-${s.phase === "choosing" ? "set" : "go"}`;
-  const waitFor = useClockWait(now, drawn, runKey);
+  // The moves are the physics' (`following-physics.ts`), played live: you
+  // react, then brake as the lesson's model does; the lorry drives on; hit
+  // the crate and it is shoved along.
+  const physics = useLiveRun(`${s.gap}:${surface}`, () =>
+    gapPlan(s.gap, surface),
+  )!;
+  const hitAt = hitOf(physics);
+  // The verdict waits for the drive: the stop (or the hit) plays first, and
+  // the run says when it has (`onMoment`), as the picture shows it.
+  const verdict = React.useRef<(() => void) | null>(null);
+  const timer = React.useRef(0);
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+  const onMoment = React.useCallback(() => {
+    const land = verdict.current;
+    verdict.current = null;
+    if (!land) return;
+    // A moment after a hit (the crate shoved on), a beat after a stop.
+    const after = hitOf(physics) !== null ? 900 : 300;
+    timer.current = window.setTimeout(land, after);
+  }, [physics]);
 
   const judge = React.useCallback(() => {
     if (inTime) {
@@ -458,22 +467,11 @@ function Challenge({
     setRun((r) => r + 1);
     update({ ...s, phase: "watching" });
     setFooter({ tone: "neutral", title: "Watch…" });
-    const run = gapRun(s.gap, surface);
     // Until the car is at rest (or a moment after it hits the crate).
-    const end = run.tracks.you.at(-1)?.x ?? 0;
-    const still =
-      run.tracks.you.find((k) => Math.abs(k.x - end) < 0.5)?.t ?? run.seconds;
-    waitFor(
-      block.preview
-        ? 0
-        : run.hitAt === null
-          ? still
-          : Math.min(still, run.hitAt + 0.9),
-      () => judgeLatest.current(),
-      block.preview ? 0 : 300,
-    );
+    if (block.preview) judgeLatest.current();
+    else verdict.current = () => judgeLatest.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, surface, setFooter, block.preview, waitFor]);
+  }, [s, surface, setFooter, block.preview]);
   const judgeLatest = React.useRef(judge);
   React.useLayoutEffect(() => {
     judgeLatest.current = judge;
@@ -534,26 +532,23 @@ function Challenge({
   const thinkEnd = FRONT + stop.thinking;
   const stopAt = FRONT + stop.total;
   const hit = played && !inTime;
-  // The moves are the physics' (`following-physics.ts`): you react, then
-  // brake as the lesson's model does; the lorry drives on; hit the crate
-  // and it is shoved along. The strips keep time with it, and run to where
-  // the car really ends up (a car that hits the crate slides on with it).
-  const physics = gapRun(s.gap, surface);
-  const rest = inTime ? Math.min(stopAt, crate) : frontAtEnd(physics) / PM;
+  // The strips keep time with the physics, and run to where the car really
+  // ends up (a car that hits the crate slides on with it, as far as it goes).
+  const rest = inTime ? Math.min(stopAt, crate) : stopAt + 30;
   const cast = React.useMemo<CastMember[]>(
     () => [
       {
         id: "lorry",
         look: { vehicle: "lorry" },
         kind: "lorry",
-        track: physics.tracks.lorry,
+        track: physics.tracks.lorry!,
         pose: physics.poses.lorry,
       },
       {
         id: "you",
         look: { vehicle: "you" },
         kind: "car",
-        track: physics.tracks.you,
+        track: physics.tracks.you!,
         pose: physics.poses.you,
       },
     ],
@@ -563,12 +558,12 @@ function Challenge({
   const front = React.useMemo(() => {
     const scratch = emptyPose();
     return (t: number) =>
-      poseAt(physics.tracks.you, undefined, t, scratch, PM).x + CAR / 2;
+      poseAt(physics.tracks.you!, undefined, t, scratch, PM).x + CAR / 2;
   }, [physics]);
   const crateAt = React.useMemo(() => {
     const scratch = emptyPose();
     return (t: number) => {
-      const p = poseAt(physics.tracks.crate, undefined, t, scratch, PM);
+      const p = poseAt(physics.tracks.crate!, undefined, t, scratch, PM);
       return { x: p.x, z: p.z };
     };
   }, [physics]);
@@ -599,15 +594,15 @@ function Challenge({
           shot={shot}
           ground={GROUND}
           cast={cast}
+          run={physics}
           playback={{
             key: runKey,
             duration: physics.seconds,
             finished: played && !moving,
             paused: !played,
           }}
-          onClock={onClock}
-          onReady={onReady}
-          flag={moving && hit ? { text: "Hit", at: physics.hitAt ?? 0 } : null}
+          onMoment={onMoment}
+          flag={moving ? undefined : null}
           flagSlot={(flag) => (
             <SceneFlag delay={flag.delay}>{flag.text}</SceneFlag>
           )}
@@ -648,13 +643,13 @@ function Challenge({
                 </group>
               ) : null}
               <Crate
-                track={physics.tracks.crate}
+                track={physics.tracks.crate!}
                 clock={clock}
                 shown={played}
                 size={CRATE / PM}
               />
               {/* the "!" rides with the crate as it is shoved along */}
-              {hit ? (
+              {hit && hitAt !== null ? (
                 <Words
                   text="!"
                   alert
@@ -663,7 +658,7 @@ function Challenge({
                   y={2}
                   size={1.3}
                   clock={clock}
-                  from={physics.hitAt ?? 0}
+                  from={hitAt}
                   follow={crateAt}
                 />
               ) : null}

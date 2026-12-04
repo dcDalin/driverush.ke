@@ -14,10 +14,11 @@ import "./scenes.css";
 
 import type * as React from "react";
 
-import { crossingMoment, crossingRun } from "~/lib/lesson/crossing-physics";
+import { crossingPlan } from "~/lib/lesson/crossing-physics";
 
 import { CrossingStage } from "../world3d/crossing-world";
 import { SceneFlag } from "../world3d/scene-flag";
+import { useLiveRun } from "../world3d/use-run";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 
 type Outcome = "stop" | "through" | "on";
@@ -37,7 +38,7 @@ export function CrossingScene({
       predict={predict}
       why={why}
       scene={(play) => <Scene play={play} />}
-      momentOf={crossingMoment}
+      live
     >
       {children}
     </SceneChoice>
@@ -48,16 +49,18 @@ export function CrossingScene({
 export const PICTURES: readonly string[] = [];
 
 function Scene({ play }: { play: ScenePlay<Outcome> }) {
-  // Played by the physics (`crossing-physics.ts`): the car brakes as a car
-  // can, the child is someone it can hit, and the flag says what happened.
-  const run = crossingRun(play.outcome);
+  // Played live by the physics (`crossing-physics.ts`): the car brakes as
+  // a car can, the child is someone it can hit, and the flag says what
+  // happened when it does.
+  const run = useLiveRun(play.outcome ?? "waiting", () =>
+    play.outcome ? crossingPlan(play.outcome) : null,
+  );
   return (
     <CrossingStage
       label="A two-way road with a pedestrian crossing. Your car is coming up to it, and a child stands at the kerb about to cross."
       run={run}
       playKey={`${play.outcome}-${play.run}`}
       finished={play.finished || !play.outcome}
-      flag={run.flag}
       flagSlot={(flag) => <SceneFlag delay={flag.delay}>{flag.text}</SceneFlag>}
     />
   );

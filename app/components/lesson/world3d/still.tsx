@@ -3,10 +3,7 @@
  * development check that nothing is driven into it (`overlap-watch.ts`).
  * Draws nothing; in a build it is not there at all.
  */
-import * as React from "react";
-import * as THREE from "three";
-
-import { markStill, WATCHING } from "./overlap-watch";
+import { stillData, WATCHING } from "./overlap-watch";
 
 export function Still({
   name,
@@ -28,17 +25,15 @@ export function Still({
   hw?: number;
   yaw?: number;
 }) {
-  const object = React.useMemo(() => {
-    const o = new THREE.Object3D();
-    markStill(
-      o,
-      name,
-      r !== undefined ? { r } : { hl: hl ?? 0.2, hw: hw ?? 0.2 },
-    );
-    return o;
-  }, [name, r, hl, hw]);
   if (!WATCHING) return null;
   return (
-    <primitive object={object} position={[x, 0, z]} rotation={[0, yaw, 0]} />
+    <object3D
+      position={[x, 0, z]}
+      rotation={[0, yaw, 0]}
+      userData={stillData(
+        name,
+        r !== undefined ? { r } : { hl: hl ?? 0.2, hw: hw ?? 0.2 },
+      )}
+    />
   );
 }

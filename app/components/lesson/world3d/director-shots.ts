@@ -58,6 +58,20 @@ export type Pose = { position: THREE.Vector3; quaternion: THREE.Quaternion };
 
 const UP = new THREE.Vector3(0, 1, 0);
 const look = new THREE.Matrix4();
+/**
+ * Scratch for the shots below: they run every frame, so they reuse these
+ * instead of making new vectors (`docs/3d.md`, rule 4). Each function is
+ * done with them before it returns.
+ */
+const ALONG = new THREE.Vector3();
+const AT = new THREE.Vector3();
+const TARGET = new THREE.Vector3();
+const AIM = new THREE.Vector3();
+const FROM = new THREE.Vector3();
+const AIMED: Pose = {
+  position: new THREE.Vector3(),
+  quaternion: new THREE.Quaternion(),
+};
 
 export function lookFrom(at: THREE.Vector3, target: THREE.Vector3, out: Pose) {
   out.position.copy(at);
@@ -85,18 +99,14 @@ export function pushedIn(
   k: number,
   out: Pose,
 ): Pose {
-  const along = focus.clone().sub(base.position);
+  const along = ALONG.copy(focus).sub(base.position);
   const dist = along.length();
   const room = Math.max(0, dist - NEAREST);
   const move = Math.min(room, dist * PUSH * k);
-  const at = base.position.clone().addScaledVector(along.normalize(), move);
-  const aimed: Pose = {
-    position: new THREE.Vector3(),
-    quaternion: new THREE.Quaternion(),
-  };
-  lookFrom(at, focus, aimed);
+  const at = AT.copy(base.position).addScaledVector(along.normalize(), move);
+  lookFrom(at, focus, AIMED);
   out.position.copy(at);
-  out.quaternion.copy(base.quaternion).slerp(aimed.quaternion, k);
+  out.quaternion.copy(base.quaternion).slerp(AIMED.quaternion, k);
   return out;
 }
 
@@ -117,8 +127,8 @@ export function onYourCar(
   const dist = Math.max(FRAME_DEEP / (2 * tanV), FRAME_ACROSS / (2 * tanH));
   const toCamera = Math.atan2(base.position.z - car.z, base.position.x - car.x);
   const angle = toCamera - 0.55 + turn;
-  const target = new THREE.Vector3(car.x, 0.7, car.z);
-  const at = new THREE.Vector3(
+  const target = TARGET.set(car.x, 0.7, car.z);
+  const at = AT.set(
     car.x + Math.cos(angle) * dist * Math.cos(TILT),
     0.7 + dist * Math.sin(TILT),
     car.z + Math.sin(angle) * dist * Math.cos(TILT),
@@ -158,14 +168,14 @@ export function openingShot(
   view: { aspect: number; halfV: number },
   out: Pose,
 ): Pose {
-  const aim = aimOf(base, new THREE.Vector3());
+  const aim = aimOf(base, AIM);
   if (!car) {
     const k = easeInOut(t / CRANE_SECONDS);
-    const from = base.position.clone().sub(aim);
+    const from = FROM.copy(base.position).sub(aim);
     from.applyAxisAngle(UP, 0.4);
     from.multiplyScalar(1.35);
     from.y *= 1.25;
-    const at = aim.clone().add(from).lerp(base.position, k);
+    const at = AT.copy(aim).add(from).lerp(base.position, k);
     lookFrom(at, aim, out);
     out.quaternion.slerp(base.quaternion, k);
     return out;
@@ -173,12 +183,12 @@ export function openingShot(
   const tanV = Math.tan(view.halfV);
   const tanH = tanV * Math.max(0.1, view.aspect);
   const dist = Math.max(FRAME_DEEP / (2 * tanV), FRAME_ACROSS / (2 * tanH));
-  const target = new THREE.Vector3(car.x, 0.7, car.z);
+  const target = TARGET.set(car.x, 0.7, car.z);
   const toCamera = Math.atan2(base.position.z - car.z, base.position.x - car.x);
   const round = easeInOut((t - SHOW.hold) / SHOW.round);
   const angle = toCamera - DRIFT + DRIFT * 0.8 * round;
   const tilt = TILT_FROM + (TILT_TO - TILT_FROM) * round;
-  const close = new THREE.Vector3(
+  const close = AT.set(
     car.x + Math.cos(angle) * dist * Math.cos(tilt),
     0.7 + dist * Math.sin(tilt),
     car.z + Math.sin(angle) * dist * Math.cos(tilt),

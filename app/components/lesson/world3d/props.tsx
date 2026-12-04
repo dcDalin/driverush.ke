@@ -1,14 +1,16 @@
 /**
- * Standing things in a theory scene: trees, lamps, shops, onlookers. Each
- * model is loaded once and placed as a copy, sized to real life.
+ * Standing things in a theory scene: lamps, shrubs, a football. Each model
+ * is loaded once (the shared cache) and drawn as a drei `<Clone>` of it,
+ * sized to real life.
  */
+import { Clone } from "@react-three/drei";
 import * as React from "react";
-import * as THREE from "three";
 
 import type { BoardTier } from "~/lib/board/quality";
+import { useAnyModel } from "~/lib/three/use-model";
 
-import { useGltf } from "./actors";
 import type { PropSpec } from "./catalog";
+import { fitOf } from "./fit";
 
 export function Prop({
   spec,
@@ -26,33 +28,26 @@ export function Prop({
   heading?: number;
   tier: BoardTier;
 }) {
-  const gltf = useGltf(spec.src);
-  const object = React.useMemo(() => {
-    const model = gltf.scene.clone(true);
-    model.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(model);
-    const size = box.getSize(new THREE.Vector3());
-    const centre = box.getCenter(new THREE.Vector3());
-    model.position.set(-centre.x, -box.min.y, -centre.z);
-    const inner = new THREE.Group();
-    inner.add(model);
-    inner.scale.setScalar(spec.height / Math.max(size.y, 0.001));
-    const group = new THREE.Group();
-    group.add(inner);
-    group.traverse((n) => {
-      if ((n as THREE.Mesh).isMesh) {
-        n.castShadow = tier === "high";
-        n.receiveShadow = tier === "high";
-      }
-    });
-    return group;
-  }, [gltf, spec, tier]);
+  const gltf = useAnyModel(spec.src);
+  const fit = React.useMemo(
+    () => fitOf(gltf.scene, { height: spec.height }),
+    [gltf, spec.height],
+  );
+  const shadows = tier === "high";
   return (
-    <primitive
-      object={object}
+    <group
       position={[x, y, z]}
       // The kits' models face +z: toward you at heading 90.
       rotation={[0, ((90 - heading) * Math.PI) / 180, 0]}
-    />
+    >
+      <group scale={fit.scale}>
+        <Clone
+          object={gltf.scene}
+          position={fit.offset}
+          castShadow={shadows}
+          receiveShadow={shadows}
+        />
+      </group>
+    </group>
   );
 }

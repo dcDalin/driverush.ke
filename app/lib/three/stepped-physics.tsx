@@ -44,13 +44,18 @@ export function usePhysicsTime(): React.RefObject<PhysicsTime> {
   return time;
 }
 
+/** The most steps a clock's jump may run in one frame (two minutes). */
+const MAX_CATCH_UP = 120 * 60;
+
 function Stepper({
   speed,
   maxSteps,
+  follow,
   time,
 }: {
-  speed: number;
+  speed: number | (() => number);
   maxSteps: number;
+  follow?: () => number;
   time: React.RefObject<PhysicsTime>;
 }) {
   const { step } = useRapier();
@@ -61,8 +66,20 @@ function Stepper({
   // Early in the frame (negative priority runs first), before anything that
   // reads the bodies' new places.
   useFrame((_, delta) => {
-    if (speed <= 0) return;
-    step(Math.min(delta * speed, maxSteps * STEP));
+    if (follow) {
+      // Whole steps, one at a time, until the physics has reached the
+      // clock it follows (at most one step past it).
+      const target = follow();
+      let n = 0;
+      while (time.current.seconds < target - 1e-9 && n < MAX_CATCH_UP) {
+        step(STEP);
+        n += 1;
+      }
+      return;
+    }
+    const now = typeof speed === "function" ? speed() : speed;
+    if (now <= 0) return;
+    step(Math.min(delta * now, maxSteps * STEP));
   }, -100);
   return null;
 }
@@ -71,15 +88,28 @@ export type SteppedPhysicsProps = Omit<
   PhysicsProps,
   "paused" | "timeStep" | "updateLoop"
 > & {
-  /** 1 is life speed, 0.5 half speed, 0 holds the world still. */
-  speed?: number;
+  /**
+   * 1 is life speed, 0.5 half speed, 0 holds the world still. A function is
+   * read every frame, for a speed kept outside React (the board's drive,
+   * which holds still while a sheet is over the table).
+   */
+  speed?: number | (() => number);
   /** The most steps one frame may run (default 4: 1/15 s). */
   maxSteps?: number;
+  /**
+   * Instead of `speed`: step until the physics' time reaches this clock's
+   * (seconds), one whole step at a time. A scene whose own clock slows,
+   * holds, jumps to a moment or rests on a loop's last frame
+   * (`use-scene-clock.ts`) steps its physics with it: one clock. The clock
+   * keeps a slow frame short, so the physics never piles up steps.
+   */
+  follow?: () => number;
 };
 
 export function SteppedPhysics({
   speed = 1,
   maxSteps = 4,
+  follow,
   children,
   ...props
 }: SteppedPhysicsProps) {
@@ -87,7 +117,12 @@ export function SteppedPhysics({
   return (
     <Physics {...props} paused timeStep={STEP} interpolate={false}>
       <TimeContext value={time}>
-        <Stepper speed={speed} maxSteps={maxSteps} time={time} />
+        <Stepper
+          speed={speed}
+          maxSteps={maxSteps}
+          follow={follow}
+          time={time}
+        />
         {children}
       </TimeContext>
     </Physics>

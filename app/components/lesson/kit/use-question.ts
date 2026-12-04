@@ -68,9 +68,11 @@ type QuestionOptions<A> = {
   /**
    * A scene plays the answer out: the verdict waits this long (ms) after
    * Check, so the learner watches what happens before reading why. Or
-   * worked out from the answer, when each answer's moment comes later.
+   * worked out from the answer, when each answer's moment comes later. A
+   * scene whose run is played live only knows its moment when it comes:
+   * then a promise of the wait, settled when the scene has shown it.
    */
-  revealAfter?: number | ((answer: A) => number);
+  revealAfter?: number | ((answer: A) => number | Promise<number>);
   /**
    * How many answers there are to pick from. With two (or a true/false),
    * a wrong answer shows the right one at once: a second try would be a
@@ -149,7 +151,14 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
 
   // The verdict waiting on a scene to play out (`revealAfter`).
   const pending = React.useRef(0);
-  React.useEffect(() => () => window.clearTimeout(pending.current), []);
+  const waits = React.useRef(0);
+  React.useEffect(
+    () => () => {
+      window.clearTimeout(pending.current);
+      waits.current += 1;
+    },
+    [],
+  );
 
   const land = React.useCallback(
     (s: QuestionState<A>, verdict: Verdict) => {
@@ -261,8 +270,11 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
       typeof o.revealAfter === "function"
         ? o.revealAfter(s.answer)
         : o.revealAfter;
-    const wait = o.block.preview ? 0 : (after ?? 0);
-    if (wait <= 0) {
+    if (o.block.preview || after === undefined) {
+      land(checked, verdict);
+      return;
+    }
+    if (typeof after === "number" && after <= 0) {
       land(checked, verdict);
       return;
     }
@@ -270,7 +282,15 @@ export function useQuestion<A>(options: QuestionOptions<A>) {
     setState({ ...checked, phase: "watching" });
     o.block.setFooter({ tone: "neutral", title: "Watch…" });
     window.clearTimeout(pending.current);
-    pending.current = window.setTimeout(() => land(checked, verdict), wait);
+    const asked = ++waits.current;
+    void Promise.resolve(after).then((wait) => {
+      // A newer Check (or the block gone) wins.
+      if (asked !== waits.current) return;
+      pending.current = window.setTimeout(
+        () => land(checked, verdict),
+        Math.max(0, wait),
+      );
+    });
   }, [land]);
 
   /** Answer and Check in one tap (a self-rated card's buttons). */

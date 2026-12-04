@@ -10,7 +10,7 @@
  * moment, read every frame, so a light changes exactly when the scene's
  * clock says (what is judged is what was seen).
  */
-import { useFrame, useThree } from "@react-three/fiber";
+import { type ThreeElements, useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -18,7 +18,8 @@ import type { BoardTier } from "~/lib/board/quality";
 import type { Lamp } from "~/lib/lesson/lights";
 
 import type { Clock } from "./actors";
-import { markStill } from "./overlap-watch";
+import { canvasTexture } from "./canvas-texture";
+import { stillData } from "./overlap-watch";
 
 export type LampsAt = readonly Lamp[] | ((t: number) => readonly Lamp[]);
 
@@ -44,55 +45,53 @@ let haloTexture: THREE.Texture | null = null;
 /** A soft round glow, drawn once. */
 function halo() {
   if (haloTexture) return haloTexture;
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
-  g.addColorStop(0, "rgba(255,255,255,1)");
-  g.addColorStop(0.25, "rgba(255,255,255,0.55)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 64, 64);
-  haloTexture = new THREE.CanvasTexture(c);
+  haloTexture = canvasTexture(64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.25, "rgba(255,255,255,0.55)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  });
   haloTexture.colorSpace = THREE.SRGBColorSpace;
   return haloTexture;
 }
 
-type Head = {
-  group: THREE.Group;
-  lenses: Record<Lamp, THREE.MeshStandardMaterial>;
-  halos: Record<Lamp, THREE.Sprite>;
-};
-
-/** One head, its lenses facing +z, its middle at the origin. */
-function makeHead(tier: BoardTier): Head {
-  const g = new THREE.Group();
-  const black = new THREE.MeshStandardMaterial({
-    color: "#15171b",
-    roughness: 0.55,
-    metalness: 0.2,
-  });
-  const white = new THREE.MeshStandardMaterial({
-    color: "#e9e9e4",
-    roughness: 0.6,
-  });
-  const border = new THREE.Mesh(
-    new THREE.BoxGeometry(HOUSING.w + 0.34, HOUSING.h + 0.3, 0.02),
-    white,
-  );
-  border.position.z = -HOUSING.d / 2 - 0.02;
-  const board = new THREE.Mesh(
-    new THREE.BoxGeometry(HOUSING.w + 0.26, HOUSING.h + 0.22, 0.03),
-    black,
-  );
-  board.position.z = -HOUSING.d / 2 - 0.005;
-  const housing = new THREE.Mesh(
-    new THREE.BoxGeometry(HOUSING.w, HOUSING.h, HOUSING.d),
-    black,
-  );
-  g.add(border, board, housing);
+// What every head and pole shares, made once (`dispose={null}` below).
+const BLACK = new THREE.MeshStandardMaterial({
+  color: "#15171b",
+  roughness: 0.55,
+  metalness: 0.2,
+});
+const WHITE = new THREE.MeshStandardMaterial({
+  color: "#e9e9e4",
+  roughness: 0.6,
+});
+const VISOR_BLACK = new THREE.MeshStandardMaterial({
+  color: "#15171b",
+  roughness: 0.55,
+  metalness: 0.2,
+  side: THREE.DoubleSide,
+});
+const STEEL = new THREE.MeshStandardMaterial({
+  color: "#8f969d",
+  roughness: 0.45,
+  metalness: 0.65,
+});
+const BAND_BLACK = new THREE.MeshStandardMaterial({
+  color: "#17181b",
+  roughness: 0.6,
+});
+const BAND_WHITE = new THREE.MeshStandardMaterial({
+  color: "#ecece6",
+  roughness: 0.6,
+});
+const HEAD_PARTS = {
+  border: new THREE.BoxGeometry(HOUSING.w + 0.34, HOUSING.h + 0.3, 0.02),
+  board: new THREE.BoxGeometry(HOUSING.w + 0.26, HOUSING.h + 0.22, 0.03),
+  housing: new THREE.BoxGeometry(HOUSING.w, HOUSING.h, HOUSING.d),
   // A visor over each lens: a half tube, open below.
-  const visorGeometry = new THREE.CylinderGeometry(
+  visor: new THREE.CylinderGeometry(
     LENS + 0.03,
     LENS + 0.03,
     0.2,
@@ -101,81 +100,168 @@ function makeHead(tier: BoardTier): Head {
     true,
     Math.PI / 2,
     Math.PI,
-  );
-  visorGeometry.rotateX(Math.PI / 2);
-  const visorMaterial = black.clone();
-  visorMaterial.side = THREE.DoubleSide;
-  const lensGeometry = new THREE.CircleGeometry(LENS, 24);
-  const lenses = {} as Head["lenses"];
-  const halos = {} as Head["halos"];
-  ORDER.forEach((lamp, i) => {
-    const y = (1 - i) * SPACING;
-    const lens = new THREE.MeshStandardMaterial({
-      color: DARK[lamp],
-      emissive: LIT[lamp],
-      emissiveIntensity: 0,
-      roughness: 0.25,
-      metalness: 0,
+  ).rotateX(Math.PI / 2),
+  lens: new THREE.CircleGeometry(LENS, 24),
+  band: new THREE.CylinderGeometry(0.075, 0.075, 0.25, 12),
+};
+
+const halos = new Map<Lamp, THREE.SpriteMaterial>();
+/** A lamp's glow, shared by every head (each head shows or hides its own). */
+function haloMaterial(lamp: Lamp) {
+  let m = halos.get(lamp);
+  if (!m) {
+    m = new THREE.SpriteMaterial({
+      map: halo(),
+      color: LIT[lamp],
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.85,
     });
-    const face = new THREE.Mesh(lensGeometry, lens);
-    face.position.set(0, y, HOUSING.d / 2 + 0.004);
-    const visor = new THREE.Mesh(visorGeometry, visorMaterial);
-    visor.position.set(0, y, HOUSING.d / 2 + 0.1);
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: halo(),
-        color: LIT[lamp],
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        opacity: 0.85,
-      }),
-    );
-    glow.scale.setScalar(0.95);
-    glow.position.set(0, y, HOUSING.d / 2 + 0.06);
-    glow.visible = false;
-    g.add(face, visor, glow);
-    lenses[lamp] = lens;
-    halos[lamp] = glow;
-  });
-  g.traverse((n) => {
-    if ((n as THREE.Mesh).isMesh) n.castShadow = tier === "high";
-  });
-  return { group: g, lenses, halos };
+    halos.set(lamp, m);
+  }
+  return m;
 }
 
-function makePole(height: number, tier: BoardTier) {
-  const g = new THREE.Group();
-  const steel = new THREE.MeshStandardMaterial({
-    color: "#8f969d",
-    roughness: 0.45,
-    metalness: 0.65,
+const scratch = {
+  normal: new THREE.Vector3(),
+  at: new THREE.Vector3(),
+  to: new THREE.Vector3(),
+};
+
+/**
+ * One head, its lenses facing +z, its middle at the origin: lit from the
+ * scene clock's moment every frame (its lenses its own, to light).
+ */
+function Head({
+  lamps,
+  clock,
+  shadows,
+  ...props
+}: ThreeElements["group"] & {
+  lamps: LampsAt;
+  clock: Clock;
+  shadows: boolean;
+}) {
+  const group = React.useRef<THREE.Group>(null!);
+  const lenses = React.useRef<
+    Partial<Record<Lamp, THREE.MeshStandardMaterial | null>>
+  >({});
+  const glows = React.useRef<Partial<Record<Lamp, THREE.Sprite | null>>>({});
+  const shown = React.useRef<string | null>(null);
+  const camera = useThree((s) => s.camera);
+  useFrame(() => {
+    const lit = typeof lamps === "function" ? lamps(clock.now()) : lamps;
+    const now = lit.join(" ");
+    const changed = now !== shown.current;
+    shown.current = now;
+    // The halo only shows from in front of the head.
+    group.current.getWorldDirection(scratch.normal);
+    group.current.getWorldPosition(scratch.at);
+    scratch.to.copy(camera.position).sub(scratch.at);
+    const facing = scratch.normal.dot(scratch.to) > 0;
+    for (const lamp of ORDER) {
+      const on = lit.includes(lamp);
+      const lens = lenses.current[lamp];
+      if (changed && lens) {
+        lens.color.set(on ? LIT[lamp] : DARK[lamp]);
+        lens.emissiveIntensity = on ? 2.6 : 0;
+      }
+      const glow = glows.current[lamp];
+      if (glow) glow.visible = on && facing;
+    }
   });
-  const black = new THREE.MeshStandardMaterial({
-    color: "#17181b",
-    roughness: 0.6,
-  });
-  const white = new THREE.MeshStandardMaterial({
-    color: "#ecece6",
-    roughness: 0.6,
-  });
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.055, 0.07, height, 12),
-    steel,
+  return (
+    <group ref={group} {...props}>
+      <mesh
+        geometry={HEAD_PARTS.border}
+        material={WHITE}
+        position-z={-HOUSING.d / 2 - 0.02}
+        castShadow={shadows}
+        dispose={null}
+      />
+      <mesh
+        geometry={HEAD_PARTS.board}
+        material={BLACK}
+        position-z={-HOUSING.d / 2 - 0.005}
+        castShadow={shadows}
+        dispose={null}
+      />
+      <mesh
+        name="housing"
+        geometry={HEAD_PARTS.housing}
+        material={BLACK}
+        castShadow={shadows}
+        dispose={null}
+      />
+      {ORDER.map((lamp, i) => {
+        const y = (1 - i) * SPACING;
+        return (
+          <React.Fragment key={lamp}>
+            <mesh
+              name={`lens-${lamp}`}
+              geometry={HEAD_PARTS.lens}
+              position={[0, y, HOUSING.d / 2 + 0.004]}
+              castShadow={shadows}
+            >
+              {/* Its own: this head lights it. */}
+              <meshStandardMaterial
+                ref={(m) => {
+                  lenses.current[lamp] = m;
+                }}
+                color={DARK[lamp]}
+                emissive={LIT[lamp]}
+                emissiveIntensity={0}
+                roughness={0.25}
+                metalness={0}
+              />
+            </mesh>
+            <mesh
+              geometry={HEAD_PARTS.visor}
+              material={VISOR_BLACK}
+              position={[0, y, HOUSING.d / 2 + 0.1]}
+              castShadow={shadows}
+              dispose={null}
+            />
+            <sprite
+              ref={(g) => {
+                glows.current[lamp] = g;
+              }}
+              name={`halo-${lamp}`}
+              material={haloMaterial(lamp)}
+              scale={0.95}
+              position={[0, y, HOUSING.d / 2 + 0.06]}
+              visible={false}
+              dispose={null}
+            />
+          </React.Fragment>
+        );
+      })}
+    </group>
   );
-  pole.position.y = height / 2;
-  g.add(pole);
-  // The foot, banded black and white so it is seen.
-  const band = new THREE.CylinderGeometry(0.075, 0.075, 0.25, 12);
-  for (let i = 0; i < 6; i += 1) {
-    const b = new THREE.Mesh(band, i % 2 === 0 ? black : white);
-    b.position.y = 0.125 + i * 0.25;
-    g.add(b);
-  }
-  g.traverse((n) => {
-    if ((n as THREE.Mesh).isMesh) n.castShadow = tier === "high";
-  });
-  return g;
+}
+
+/** A pole `height` tall, its foot banded black and white so it is seen. */
+function Pole({ height, shadows }: { height: number; shadows: boolean }) {
+  return (
+    <>
+      {/* Its own cylinder (its height is this post's); the steel is shared,
+          and a material given as a prop is never freed with the mesh. */}
+      <mesh position-y={height / 2} material={STEEL} castShadow={shadows}>
+        <cylinderGeometry args={[0.055, 0.07, height, 12]} />
+      </mesh>
+      {Array.from({ length: 6 }, (_, i) => (
+        <mesh
+          key={i}
+          geometry={HEAD_PARTS.band}
+          material={i % 2 === 0 ? BAND_BLACK : BAND_WHITE}
+          position-y={0.125 + i * 0.25}
+          castShadow={shadows}
+          dispose={null}
+        />
+      ))}
+    </>
+  );
 }
 
 /**
@@ -210,60 +296,30 @@ export function SignalPost({
    */
   scale?: number;
 }) {
-  const made = React.useMemo(() => {
-    const group = new THREE.Group();
-    group.add(makePole(height + 0.1, tier));
-    markStill(group, "signal post", { r: 0.12 });
-    const heads = faces.map((face) => {
-      const head = makeHead(tier);
-      const arm = new THREE.Group();
-      arm.rotation.y = face;
-      head.group.position.set(0, height + HOUSING.h / 2, 0.2);
-      arm.add(head.group);
-      group.add(arm);
-      return head;
-    });
-    return { group, heads };
-  }, [faces, height, tier]);
-
   const invalidate = useThree((s) => s.invalidate);
   // A light set as data draws again when it changes.
   const key = typeof lamps === "function" ? null : lamps.join(" ");
   React.useEffect(() => {
     invalidate();
   }, [key, invalidate]);
-
-  const shown = React.useRef<string | null>(null);
-  const camera = useThree((s) => s.camera);
-  const scratch = React.useMemo(
-    () => ({
-      normal: new THREE.Vector3(),
-      at: new THREE.Vector3(),
-      to: new THREE.Vector3(),
-    }),
-    [],
+  const shadows = tier === "high";
+  return (
+    <group
+      position={[x, y, z]}
+      scale={scale}
+      userData={stillData("signal post", { r: 0.12 })}
+    >
+      <Pole height={height + 0.1} shadows={shadows} />
+      {faces.map((face, i) => (
+        <group key={`${i}:${face}`} rotation-y={face}>
+          <Head
+            lamps={lamps}
+            clock={clock}
+            shadows={shadows}
+            position={[0, height + HOUSING.h / 2, 0.2]}
+          />
+        </group>
+      ))}
+    </group>
   );
-  useFrame(() => {
-    const lit = typeof lamps === "function" ? lamps(clock.now()) : lamps;
-    const now = lit.join(" ");
-    const changed = now !== shown.current;
-    shown.current = now;
-    for (const head of made.heads) {
-      // The halo only shows from in front of the head.
-      head.group.getWorldDirection(scratch.normal);
-      head.group.getWorldPosition(scratch.at);
-      scratch.to.copy(camera.position).sub(scratch.at);
-      const facing = scratch.normal.dot(scratch.to) > 0;
-      for (const lamp of ORDER) {
-        const on = lit.includes(lamp);
-        if (changed) {
-          head.lenses[lamp].color.set(on ? LIT[lamp] : DARK[lamp]);
-          head.lenses[lamp].emissiveIntensity = on ? 2.6 : 0;
-        }
-        head.halos[lamp].visible = on && facing;
-      }
-    }
-  });
-
-  return <primitive object={made.group} position={[x, y, z]} scale={scale} />;
 }

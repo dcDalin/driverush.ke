@@ -81,10 +81,20 @@ export function frame(
   camera.updateProjectionMatrix();
 }
 
+/**
+ * A camera that frames by its field of view. Asked by its flag, not by
+ * `instanceof`: a camera made by another copy of three (a test's) is one too.
+ */
+export function isPerspective(
+  camera: THREE.Camera,
+): camera is THREE.PerspectiveCamera {
+  return (camera as THREE.PerspectiveCamera).isPerspectiveCamera === true;
+}
+
 export function SceneCamera({ shot }: { shot: Shot }) {
   const { camera, size, invalidate } = useThree();
   React.useLayoutEffect(() => {
-    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    if (!isPerspective(camera)) return;
     frame(camera, shot, size.width / Math.max(1, size.height));
     invalidate();
   }, [camera, shot, size.width, size.height, invalidate]);

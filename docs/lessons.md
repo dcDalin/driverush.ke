@@ -335,7 +335,7 @@ The body is the lesson's blocks, top to bottom:
 | `<FocusQuiz image ratio?>`                        | names each place on a picture in their head, one at a time (the rest blurred), then shows it; not scored                                                                                                                                                               | `<Region x y w h label>`              |
 | `<KeepLeft mode="watch">`                         | a 3D film of a two-way country road: your car waits behind a lorry, signals, overtakes on clear road and comes back to the left; a boda keeps to the edge; loops with no seam; not scored, done after one loop                                                         |                                       |
 | `<ExaminerAsks answer>`                           | answers out loud, shows the answer, says honestly whether they had it; self-rated: no stars, no road tests, a miss goes to review                                                                                                                                      |                                       |
-| `<TriangleLab>`                                   | sets how far behind and ahead of a broken-down car the two triangles go, then watches a car come round the bend (right: both at least 50 m, Traffic Act s. 53(3))                                                                                                      |                                       |
+| `<TriangleLab>`                                   | sets how far behind and ahead of a broken-down car the two triangles go (sliders, or drag either triangle along the road in 3D: judged where it is let go), then watches a car come round the bend (right: both at least 50 m, Traffic Act s. 53(3))                   |                                       |
 | `<CprRhythm>`                                     | taps the chest 30 times; right is 100 to 120 a minute (`predict`: a guided try with the beat shown, not scored)                                                                                                                                                        |                                       |
 | `<MirrorView at>`                                 | lights each mirror's view, then says which shows the boda, or none (`at`: behind, right-behind, left-behind, right-blind, left-blind; `hazard="car"` for a car)                                                                                                        |                                       |
 | `<HeadlightReach>`                                | drags the speed against dipped and full beam (`mode="challenge"`: the fastest speed that stops inside dipped beam, scored)                                                                                                                                             |                                       |
@@ -461,30 +461,49 @@ scene's words show and its clock still runs.
 ### How the traffic moves: physics
 
 Cars, matatus, lorries and bodas are driven by physics, not drawn along
-keyframes: Rapier 3D, its deterministic build (`app/lib/lesson/sim/engine.ts`,
-behind `simulate` in `app/lib/lesson/sim/drive.ts`). Each vehicle is a rigid
-body with its real size and mass on four sprung ray-cast wheels. Each step:
-the driver steers along a path with pure pursuit (the wheelbase and
-steering lock give a real turning circle); chooses how hard to accelerate
-or brake with the Intelligent Driver Model, keeping a safe gap to whatever
-its rays find ahead; stops at a line at a steady, comfortable rate; acts
-on what it saw a reaction time ago; and brakes no harder than its tyres'
-grip. Collisions are real rigid-body contacts; a car that crashed slides
-to rest on locked wheels. Each sample carries the 3D pose too (body
+keyframes: Rapier 3D, live on the phone through `@react-three/rapier`
+(owner, 2026-12-04; `docs/3d.md`, rule 7). Each vehicle is a
+`<RigidBody>` with its real size and mass on four sprung ray-cast wheels
+(Rapier's `DynamicRayCastVehicleController`); someone on foot is
+kinematic; a crate is a loose box. Each step the brains
+(`app/lib/lesson/sim/brains.ts`, pure functions) steer along a path with
+pure pursuit (the wheelbase and steering lock give a real turning circle);
+choose how hard to accelerate or brake with the Intelligent Driver Model,
+keeping a safe gap to whatever their rays (`world.castRay`) find ahead;
+stop at a line at a steady, comfortable rate; act on what they saw a
+reaction time ago; and brake no harder than the tyres' grip. Collisions
+are real rigid-body contacts (`onCollisionEnter`, each body tagged with a
+typed `BodyTag`); a car that crashed slides to rest on locked wheels.
+
+A scene plays its run as the learner watches it
+(`app/components/lesson/world3d/sim-world.tsx`): the physics is stepped to
+the scene's own clock (`<SteppedPhysics follow>`), so half speed, a held
+opening, a jump to a moment and a hidden tab all come from one clock.
+What happened is written step by step into a `LiveRun`
+(`app/lib/lesson/sim/live-run.ts`): every actor's track and 3D pose (body
 height, pitch and roll of the sprung body, wheel turn, steering, brake
-lamps).
+lamps), 60 samples a second, and the results so far (crashes, the closest
+two came, the hardest each braked). The picture is drawn from it at the
+clock's moment, so a scene can stand at any moment it has played; Watch
+again starts a fresh world. On one phone a run comes out the same every
+time; across phones it may differ by a hair (the owner accepted that).
 
-A phone never runs the physics: every run a lesson can ask for is baked by
-`npm run scenes:bake` (`app/lib/lesson/world/bake-list.ts`, one file a
-scene in `public/assets/lesson/runs/`), and `runs.test.ts` fails when a
-file is stale. The same inputs give the same run, byte for byte.
-
-A scene's runs come from a pure, tested module beside its rules (the
-junction's is `app/lib/lesson/junction-physics.ts`): one cached run per
-outcome, with what happened. "Crash" is a contact; "Near miss" is someone
+A scene's run comes from a plan, a pure, tested module beside its rules
+(the junction's is `app/lib/lesson/junction-physics.ts`): who drives how,
+and a judge that reads the run as it plays (`app/lib/lesson/sim/judge.ts`).
+"Crash" is a contact, said the moment it happens; "Near miss" is someone
 coming within a metre of you or having to brake harder than 4.5 m/s²
-because of you. What a task is judged on stays in the task's own numbers:
-the physics decides how it looks when it happens.
+because of you, said once it is over. A verdict under a scene waits for
+the run to show its moment (`SceneMomentContext`), never the other way
+round. What a task is judged on stays in the task's own numbers: the
+physics decides how it looks when it happens.
+
+The tests play the same plans on a headless Rapier world
+(`app/lib/lesson/sim/headless.ts`, `test/support/run-plan.ts`) and check
+outcomes with tolerances: crash or none, gaps, stopping distances
+(`drive.test.ts`, `street.test.ts`, the judges' tests,
+`world/collisions.test.ts`). `sim-world.r3f.test.tsx` plays a junction
+inside `<SteppedPhysics>` frame by frame.
 
 **Nothing drawn through anything** (owner, 2026-12-04). The physics keeps
 its own vehicles apart, but a scene also draws things the physics never
@@ -498,8 +517,9 @@ another or into something fixed (marked with `markStill`, `markBox` or
 `/tools/world`; `npm run scenes:collide:lessons` opens every other scene
 block in its lesson's preview. Both must end with no faults. Traffic that
 loops must still give way: the junction's strip drives as people do once
-Go is pressed (`convoyAfter` in `app/lib/lesson/junction-gap.ts`,
-following and easing off for your car), tested in `junction-gap.test.ts`.
+Go is pressed (`convoyStepper` in `app/lib/lesson/junction-gap.ts`,
+following and easing off for your car as its live track is written),
+tested in `junction-gap.test.ts`.
 Props the physics does not know (a building) stand clear of where a crash
 can push a car.
 
@@ -580,7 +600,7 @@ the marker over the one to watch once answered.
   plays after the verdict as what happened.
 - `hidden` lists actors the driver cannot see yet (the child behind the
   matatu): each is drawn only once a straight line from your car reaches
-  it past every vehicle (`firstSeen`), in the drawing and in 3D. The
+  it past every vehicle (`sightViews`, worked out as the run plays). The
   answer's replay shows everyone.
 - `light: "dusk"` dims the picture, for a scene whose words say dusk.
 - The story itself (no outcome) must not crash, led in or not.
@@ -589,9 +609,9 @@ the marker over the one to watch once answered.
 Tune a new scene with `npm run scenes:explain <name>`: which lessons play
 it, and where everyone is and how fast each second, for the story and
 every outcome. Then look at it with `/tools/world?scene=<name>`, and on a
-phone that cannot draw 3D with `?scene=still`. Its baked run, models and
-stills are saved for offline with the rest of the course
-(`lessonPictures()` in `vite.config.ts`).
+phone that cannot draw 3D with `?scene=still`. Its models and stills are
+saved for offline with the rest of the course (`lessonPictures()` in
+`vite.config.ts`); the physics is code, saved with the 3D.
 
 ### How a scene teaches
 
