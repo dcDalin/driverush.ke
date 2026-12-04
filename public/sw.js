@@ -51,8 +51,9 @@ const SCHOOL_LIST = "/api/board-schools";
 /**
  * The pages saved on install. The first is where the app opens. Behind the
  * sign-in wall (owner, 2026-12-04): saved only for someone signed in (a
- * page that ended at sign-in is never kept), and forgotten when they sign
- * out (the "clear-private" message).
+ * page that ended at sign-in is never kept), saved again when they sign in
+ * (the "save-private" message), and forgotten when they sign out
+ * ("clear-private").
  */
 const PAGES_TO_SAVE = ["/home", "/model-town-board/play"];
 /** Where the wall sends someone: a page that ends here is never kept. */
@@ -306,6 +307,15 @@ self.addEventListener("message", (event) => {
   // Signed out: the saved pages were the account's own.
   if (event.data === "clear-private") {
     event.waitUntil(caches.delete(PAGES).catch(() => false));
+    return;
+  }
+  // Signed in: the pages behind the wall, for this account. Installed on a
+  // visitor's first page, before they signed in, the worker kept none of
+  // them (`put` never keeps a page that ended at sign-in).
+  if (event.data === "save-private") {
+    event.waitUntil(
+      Promise.allSettled(PAGES_TO_SAVE.map((url) => save(PAGES, url))),
+    );
     return;
   }
   if (event.data === "refresh") {

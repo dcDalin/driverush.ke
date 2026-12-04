@@ -54,6 +54,12 @@ signed in and send it back, round and round (`ERR_TOO_MANY_REDIRECTS`).
 Cookies on `localhost` are shared by every port, so after a local reseed
 one page behind the wall on a server with this fix clears it for all.
 
+Offline, the pages behind the wall are the account's own: the service worker
+(`public/sw.js`) installs on a visitor's first page, before they sign in, and
+keeps no page that ended at sign-in. Once someone is signed in the app asks it
+to save them (`savePrivatePages`, the "save-private" message: the game's page
+and `/home`), and signing out forgets them ("clear-private").
+
 ## The account pages
 
 Server actions on their own pages (`app/routes/auth/`), not a sheet, each a

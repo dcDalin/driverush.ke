@@ -11,7 +11,7 @@
  */
 import { type Page } from "@playwright/test";
 
-import { signInWithPassword } from "../support/flows";
+import { newLearner, signInWithPassword } from "../support/flows";
 import { expect, say, test } from "../support/teach";
 
 const BUILT = Boolean(process.env.CI || process.env.E2E_BUILT);
@@ -23,6 +23,20 @@ async function workerReady(page: Page) {
   });
 }
 
+/**
+ * The worker has saved this page (behind the wall: saved once someone is
+ * signed in, the "save-private" message in `public/sw.js`).
+ */
+async function pageSaved(page: Page, path: string) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async (url) => Boolean(await caches.match(url)), path),
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+}
+
 test.describe("the board offline", () => {
   test.skip(!BUILT, "needs the built app: the service worker is off in dev");
 
@@ -30,6 +44,9 @@ test.describe("the board offline", () => {
     page,
     context,
   }) => {
+    // Accounts are required (owner, 2026-12-04): the game is behind the wall.
+    await page.goto("/");
+    await newLearner(page, "offline");
     await page.goto("/model-town-board");
     await say(
       page,
@@ -37,6 +54,7 @@ test.describe("the board offline", () => {
       "Opens the board once: the app saves itself for offline",
     );
     await workerReady(page);
+    await pageSaved(page, "/model-town-board/play");
     await page.goto("/model-town-board/levels");
     await expect(
       page

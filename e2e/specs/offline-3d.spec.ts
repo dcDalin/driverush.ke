@@ -10,6 +10,7 @@
  */
 import { type Page } from "@playwright/test";
 
+import { newLearner } from "../support/flows";
 import { expect, say, test } from "../support/teach";
 
 const BUILT = Boolean(process.env.CI || process.env.E2E_BUILT);
@@ -61,6 +62,10 @@ test.describe("the 3D offline", () => {
     page,
     context,
   }) => {
+    // Accounts are required (owner, 2026-12-04): the game and the lessons
+    // are behind the wall.
+    await page.goto("/");
+    await newLearner(page, "offline-3d");
     await page.goto("/model-town-board");
     await say(page, "Learner", "Opens the board: the app saves the 3D");
     await boardSaved(page);

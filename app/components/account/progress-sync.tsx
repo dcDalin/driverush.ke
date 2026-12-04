@@ -1,7 +1,8 @@
 /**
  * Runs progress saving for the whole app (mounted once in the shell):
  *
- *   - signed in: keeps progress on the account (`~/lib/progress/sync`);
+ *   - signed in: keeps progress on the account (`~/lib/progress/sync`), and
+ *     has the service worker save the account's pages for offline;
  *   - signed out with an account's progress still on the phone (after
  *     `/sign-out`, or a session that ended): clears it and the service
  *     worker's saved pages, so the next person starts clean. Only when
@@ -13,7 +14,10 @@ import { toast } from "sonner";
 
 import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
-import { forgetSavedPages } from "~/lib/offline/forget-saved-pages";
+import {
+  forgetSavedPages,
+  savePrivatePages,
+} from "~/lib/offline/forget-saved-pages";
 import { SYNCED_USER_KEY } from "~/lib/progress/keys";
 
 export function ProgressSync() {
@@ -49,6 +53,12 @@ export function ProgressSync() {
       stop?.();
     };
   }, [userId, own, chosen, writable]);
+
+  // Signed in: the worker saves the pages behind the wall for offline (the
+  // game's page, home), once an account is known on this page.
+  React.useEffect(() => {
+    if (userId && navigator.onLine) savePrivatePages();
+  }, [userId]);
 
   // Signed in: send practice events. Started as soon as the learner is known
   // (not waiting for their passes), so its code is loaded before a signal
