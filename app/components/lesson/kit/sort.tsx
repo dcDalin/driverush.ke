@@ -25,6 +25,7 @@ import { useRevealRef } from "../glide";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers, whyWith } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
+import { Rich } from "./rich";
 import { cue } from "./use-question";
 
 type ItemProps = {
@@ -224,7 +225,7 @@ export function Sort({
                 : "dr-pop",
             )}
           >
-            {items[current]?.props.children}
+            <Rich>{items[current]?.props.children}</Rich>
           </div>
           <div
             ref={binsRow}
@@ -319,7 +320,7 @@ export function Sort({
                     {/* A picture keeps its size; the words wrap under it in
                         a narrow bin. */}
                     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 [&>svg]:shrink-0">
-                      {items[i]?.props.children}
+                      <Rich>{items[i]?.props.children}</Rich>
                       {wrong ? (
                         <span className="font-semibold">
                           (goes in {belongs})

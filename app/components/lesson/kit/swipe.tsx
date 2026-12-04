@@ -43,6 +43,7 @@ import { useRevealRef } from "../glide";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers, whyWith } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
+import { Rich } from "./rich";
 import { Item } from "./sort";
 import { cue } from "./use-question";
 
@@ -207,7 +208,11 @@ export function Swipe({
         <div className="flex flex-col gap-3">
           <Stack
             key={current}
-            cards={waiting.slice(0, 3).map((i) => items[i]?.props.children)}
+            cards={waiting.slice(0, 3).map((i) => (
+              <Rich key={i}>
+                <Rich>{items[i]?.props.children}</Rich>
+              </Rich>
+            ))}
             missKey={state.lastMiss === current ? state.mistakes : 0}
             left={left}
             right={right}
@@ -473,7 +478,7 @@ function Piles({
                     className="mt-0.5 shrink-0"
                   />
                   <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 [&_img]:w-12 [&>svg]:w-12 [&>svg]:shrink-0">
-                    {items[i]?.props.children}
+                    <Rich>{items[i]?.props.children}</Rich>
                   </span>
                 </span>
               );

@@ -15,6 +15,7 @@ import {
   wearWrap,
 } from "~/components/board/board-sponsor";
 import { wearTopBoard } from "~/components/board/top-board";
+import type { BoardCarId } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
 import type { Sponsor } from "~/lib/board/school-catalog";
 import { sponsorShown, visitSponsor } from "~/lib/board/sponsor-visit";
@@ -81,15 +82,18 @@ export function YouLivery({
   holder,
   base,
   tier,
+  carId = "saloon",
 }: {
   holder: THREE.Object3D;
+  /** The model the car is: its own wrap of the livery. */
+  carId?: BoardCarId;
   /** The car's own colour, without a livery. */
   base: string;
   tier: BoardTier;
 }) {
   const sponsor = React.use(liveryDecided());
   const small = tier === "low";
-  const paint = sponsor?.livery?.cars.saloon;
+  const paint = sponsor?.livery?.cars[carId] ?? sponsor?.livery?.cars.saloon;
   const wrap = paint
     ? React.use(picture(small ? paint.lo : paint.hi, "wrap", small ? 4 : 16))
     : null;

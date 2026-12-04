@@ -19,6 +19,8 @@ import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
+import { Rich } from "./rich";
+import { InAnswer } from "./term";
 import { useQuestion } from "./use-question";
 
 type ChipProps = {
@@ -152,7 +154,9 @@ export function FillBlank({
                 "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
             )}
           >
-            {chips[i]?.props.children}
+            <InAnswer>
+              <Rich>{chips[i]?.props.children}</Rich>
+            </InAnswer>
           </Button>
         ))}
       </div>

@@ -236,7 +236,8 @@ const STANDING: readonly StandingThing[] = [
 /** Boda bodas waiting for fares at the far-left corner, as at any junction. */
 const WAITING_BODAS: readonly CastMember[] = [
   [30, TOP - 22, 30],
-  [48, TOP - 24, 50],
+  // Clear of the block of flats' wall (it stood 0.4 m into it).
+  [45, TOP - 22, 35],
 ].map(([x, y, r], i) => ({
   id: `stage-${i}`,
   look: { boda: true },

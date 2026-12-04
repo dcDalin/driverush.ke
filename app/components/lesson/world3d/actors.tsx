@@ -22,6 +22,7 @@ import type { CarModel } from "~/components/board/car-model";
 import { seatRider } from "~/components/lesson/world3d/rider-pose";
 import { BOARD_CARS } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
+import { carModel } from "~/lib/lesson/car-mix";
 import {
   type ActorKind,
   KIND,
@@ -31,7 +32,13 @@ import {
 import type { Track } from "~/lib/lesson/sim/track";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
-import { PEOPLE, type PersonName, type VehicleName, VEHICLES } from "./catalog";
+import {
+  MIXABLE,
+  PEOPLE,
+  type PersonName,
+  type VehicleName,
+  VEHICLES,
+} from "./catalog";
 import { YouLivery } from "./livery";
 import { useBodaBike } from "./models";
 import { watchBody, WATCHING } from "./overlap-watch";
@@ -41,6 +48,12 @@ export type Clock = { now: () => number };
 
 /** Scene units in a metre for the scene being drawn (street scenes: 9.9). */
 export const SceneMetre = React.createContext(METRE);
+
+/**
+ * Which scene this is (its page and block), for the cars it picks
+ * (`lib/lesson/car-mix.ts`): the same scene, the same cars, every time.
+ */
+export const SceneSeed = React.createContext("");
 
 /** The front wheels turn less than a real lock, so they stay in the arches. */
 const MAX_STEER = 0.45;
@@ -145,6 +158,7 @@ export function Vehicle({
   tier,
   ground = () => 0,
   signals,
+  who,
 }: {
   name: VehicleName;
   kind: ActorKind;
@@ -154,9 +168,21 @@ export function Vehicle({
   tier: BoardTier;
   ground?: (x: number, z: number) => number;
   signals?: readonly Indicator[];
+  /** Which of the scene's cast it is (its id), for the model it gets. */
+  who?: string;
 }) {
   const spec = VEHICLES[name];
-  const car = BOARD_CARS.find((c) => c.id === spec.car) ?? BOARD_CARS[0];
+  // A different car scene to scene (owner, 2026-12-04), its paint kept;
+  // light phones keep the usual model (`car-mix.ts`).
+  const seed = React.useContext(SceneSeed);
+  const carId = carModel({
+    usual: spec.car,
+    mixable: MIXABLE.has(name),
+    mixed: tier !== "low",
+    seed,
+    who: who ?? name,
+  });
+  const car = BOARD_CARS.find((c) => c.id === carId) ?? BOARD_CARS[0];
   const gltf = useGltf(car.src);
   const made = React.useMemo(() => {
     const model = carFromGltf(gltf.scene, {
@@ -261,7 +287,12 @@ export function Vehicle({
       <primitive object={made.group} />
       {/* The learner's car wears the visit's livery. */}
       {name === "you" ? (
-        <YouLivery holder={made.group} base={spec.paint} tier={tier} />
+        <YouLivery
+          holder={made.group}
+          base={spec.paint}
+          tier={tier}
+          carId={car.id}
+        />
       ) : null}
     </>
   );

@@ -112,6 +112,39 @@ opacity only.
   (bins, swipe sides, steps, spots, pairs, words). Only the active block,
   only what is on screen; the ring alone with reduced motion.
 
+### Type and emphasis
+
+Owner, 2026-12-04: "highlight keywords … not only in questions but also
+answers … MDX is also a moat". The lesson scale (`lesson-type.css`, the
+`lt-*` sizes) reaches every paragraph: lesson Markdown has its own `p`,
+lists and bold (`lesson-components.tsx`), never the blog's.
+
+- **A question** sets its situation in reading type and its ask (the run of
+  questions and "Tap…", "Pick…" at its end) in the question's type
+  (`askLayout`, `app/components/lesson/kit/rich.tsx`).
+- **Emphasis is set when a question, an answer or its feedback is drawn**
+  (`app/lib/lesson/rich-text.ts`, tested), never written into the lessons
+  (a block's revision is the hash of its source):
+
+  | Words                  | Example                                     | Look                         |
+  | ---------------------- | ------------------------------------------- | ---------------------------- |
+  | What you must not do   | must not, may not, don't, never, not        | ink capitals over a red line |
+  | Words that limit       | only, every, both, at least, "first?"       | ink capitals                 |
+  | A number and its unit  | 30 km/h, 4 seconds, KES 1,200               | on a plate, never split      |
+  | An author's `**bold**` | in any block, and in `because`/`why`/`hint` | a highlighter stroke         |
+
+  At most three capitals in one piece of text; a name on a sign ("Do Not
+  Enter", "No Entry") stays as written; quotes are curly. Capitals are the
+  look only, so a screen reader and the tests read the words as written.
+
+- **Tags for an author**: `<No>`, `<Stress>`, `<Num>`, `<Plain>` (leave as
+  written), `<Btn>Overtake</Btn>` (a button named in the words).
+- **`**bold**` is for a word or two**: never a whole answer, at most three
+  in a question (`lessons:check`).
+- **Answers** wear their letter (A, B, C…); on a computer 1 to 9 or A to Z
+  picks one (`answer-keys.tsx`), Enter presses the main button. A `<Term>`
+  inside an answer is marked, not tappable (no button in a button).
+
 ### Tap for more: `<Term>` and `<Peek>`
 
 `<Term id="give-way">give way</Term>` (dotted underline) opens what a course
@@ -492,6 +525,16 @@ shakes it. Never while the learner decides (it would tell them), with
 reduced motion, or for the stills. A camera that rides along sets its
 whole pose each frame (`FollowCamera`, `RideAlong`), so nothing of a move
 stays behind.
+
+**A different car scene to scene** (owner, 2026-12-04: "mix up the cars
+… such that we don't always have the same one";
+`app/lib/lesson/car-mix.ts`). Your car and the traffic's cars are any of
+the board's cars (saloon, hatchback, wagon, crossover, SUV), picked by the
+scene's page and block and each car's id: the same scene is the same every
+time (its still too), the next one likely another. The school's livery is
+fitted to the model it is, as on the board. Matatus, lorries and pickups
+stay what they are; a low-tier phone keeps the usual models (light
+assets).
 
 **Every scene opens on the school's car** (owner, 2026-12-04: "locking
 into the car before showing it all … it is paramount that we sell the

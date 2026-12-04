@@ -28,6 +28,7 @@ import { feel } from "../feel";
 import { useRevealRef } from "../glide";
 import { Step } from "../kit/order";
 import { partsOf, Prompt, promptOf } from "../kit/parts";
+import { Rich } from "../kit/rich";
 import { useBlock } from "../lesson-runtime";
 import { StreetStage } from "./street-scene";
 
@@ -148,7 +149,9 @@ export function WorkedExample({
             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-[13px] font-bold text-paper">
               {i + 1}
             </span>
-            <span className="text-ink">{s.props.children}</span>
+            <span className="text-ink">
+              <Rich>{s.props.children}</Rich>
+            </span>
           </li>
         ))}
       </ol>

@@ -19,6 +19,7 @@ import { CheckIcon } from "~/components/brand/icons";
 
 import { useBlock } from "../lesson-runtime";
 import { partsOf, promptOf } from "./parts";
+import { Rich } from "./rich";
 
 /** A point to keep, listed under the teaching (read by `<Teach>`). */
 export function Key(_: { children?: React.ReactNode }) {
@@ -66,7 +67,9 @@ export function Teach({
                 size={18}
                 className="mt-0.5 shrink-0 text-state-done"
               />
-              <span className="font-semibold text-ink">{k.props.children}</span>
+              <span className="font-semibold text-ink">
+                <Rich>{k.props.children}</Rich>
+              </span>
             </li>
           ))}
         </ul>

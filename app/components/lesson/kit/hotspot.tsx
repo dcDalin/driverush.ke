@@ -42,6 +42,7 @@ import { RoadPaint } from "../world3d/road-paint";
 import { SceneStage } from "../world3d/scene-stage";
 import { canDraw3d } from "../world3d/world-canvas";
 import { partsOf, Prompt, promptOf, useKeepRightPicks } from "./parts";
+import { textOf } from "./rich";
 import { Spot } from "./spot";
 import { useQuestion } from "./use-question";
 
@@ -159,8 +160,8 @@ export function Hotspot({
         size="icon-sm"
         aria-pressed={state !== "idle" && state !== "missed"}
         aria-label={
-          typeof spot.props.children === "string"
-            ? spot.props.children
+          textOf(spot.props.children)
+            ? textOf(spot.props.children)
             : spot.props.at
         }
         disabled={disabled}

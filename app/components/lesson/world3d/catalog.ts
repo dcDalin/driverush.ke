@@ -22,6 +22,16 @@ export const VEHICLES = {
 } as const;
 export type VehicleName = keyof typeof VEHICLES;
 
+/** The looks that are cars, so may be any car model (`car-mix.ts`). */
+export const MIXABLE: ReadonlySet<VehicleName> = new Set([
+  "you",
+  "car-silver",
+  "car-white",
+  "car-blue",
+  "car-grey",
+  "car-red",
+]);
+
 /** Rocketbox's people (MIT): African Kenyans, with walk, idle (and run) clips. */
 const person = (name: keyof typeof PEOPLE_FILES) => ({
   src: PEOPLE_FILES[name].src,

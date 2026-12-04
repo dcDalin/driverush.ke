@@ -18,6 +18,7 @@ import { feel } from "../feel";
 import { useRevealRef } from "../glide";
 import { useBlock } from "../lesson-runtime";
 import { partsOf, Prompt, promptOf } from "./parts";
+import { Rich } from "./rich";
 
 type CardProps = {
   title: string;
@@ -100,7 +101,7 @@ export function Reveal({
                   ref={turned.at(-1) === i ? reveal : undefined}
                   className="dr-rise lt-text leading-snug font-normal text-ink"
                 >
-                  {c.props.children}
+                  <Rich>{c.props.children}</Rich>
                 </span>
               ) : (
                 <span className="mt-auto flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">

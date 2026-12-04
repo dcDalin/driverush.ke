@@ -87,6 +87,7 @@ export function CastView({
         clock={clock}
         tier={tier}
         signals={member.signals}
+        who={member.id}
       />
     );
   }

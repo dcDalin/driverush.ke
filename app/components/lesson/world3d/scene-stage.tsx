@@ -22,7 +22,7 @@ import { BLOCK_STILLS } from "~/lib/lesson/world/block-stills.gen";
 import { cn } from "~/lib/utils";
 
 import { SceneShownContext } from "../kit/answer-gate";
-import { type Clock, SceneMetre } from "./actors";
+import { type Clock, SceneMetre, SceneSeed } from "./actors";
 import { SceneCamera, type Shot } from "./camera";
 import {
   type CastMember,
@@ -427,70 +427,72 @@ export function SceneStage({
       >
         {(tier) => (
           <SceneMetre.Provider value={metre}>
-            <SceneCamera shot={shot} />
-            {"draw" in ground ? ground.draw : <FlatGround spec={ground} />}
-            {standing.map((t, i) => (
-              <StandingView
-                key={`${t.name}-${i}`}
-                thing={t}
-                tier={tier}
-                clock={clock}
-                ground={groundAt}
-              />
-            ))}
-            {cast.map((member) =>
-              member.track.length ? (
-                <React.Fragment key={member.id}>
-                  <CastView
-                    member={member}
-                    clock={clock}
-                    tier={tier}
-                    ground={groundAt}
-                  />
-                  {marked?.includes(member.id) ? (
-                    <Marker
-                      track={member.track}
+            <SceneSeed.Provider value={stillKey ?? label}>
+              <SceneCamera shot={shot} />
+              {"draw" in ground ? ground.draw : <FlatGround spec={ground} />}
+              {standing.map((t, i) => (
+                <StandingView
+                  key={`${t.name}-${i}`}
+                  thing={t}
+                  tier={tier}
+                  clock={clock}
+                  ground={groundAt}
+                />
+              ))}
+              {cast.map((member) =>
+                member.track.length ? (
+                  <React.Fragment key={member.id}>
+                    <CastView
+                      member={member}
                       clock={clock}
-                      kind={member.kind}
+                      tier={tier}
+                      ground={groundAt}
                     />
-                  ) : null}
-                </React.Fragment>
-              ) : null,
-            )}
-            {moments.map((m, i) => {
-              const track = m.actor ? byId.get(m.actor) : undefined;
-              return track ? (
-                <CoachMark
-                  key={`${m.at}-${m.actor}`}
-                  moment={m}
-                  window={captions[i]!}
-                  track={track}
+                    {marked?.includes(member.id) ? (
+                      <Marker
+                        track={member.track}
+                        clock={clock}
+                        kind={member.kind}
+                      />
+                    ) : null}
+                  </React.Fragment>
+                ) : null,
+              )}
+              {moments.map((m, i) => {
+                const track = m.actor ? byId.get(m.actor) : undefined;
+                return track ? (
+                  <CoachMark
+                    key={`${m.at}-${m.actor}`}
+                    moment={m}
+                    window={captions[i]!}
+                    track={track}
+                    clock={clock}
+                    active={teaching}
+                  />
+                ) : null;
+              })}
+              {guides.length ? (
+                <TeachGuides
+                  guides={guides}
+                  tracks={byId}
                   clock={clock}
                   active={teaching}
+                  captions={captions}
                 />
-              ) : null;
-            })}
-            {guides.length ? (
-              <TeachGuides
-                guides={guides}
-                tracks={byId}
+              ) : null}
+              {extras?.(clock, tier)}
+              <Director
                 clock={clock}
-                active={teaching}
-                captions={captions}
+                tracks={byId}
+                metre={metre}
+                you={youId}
+                beats={beats}
+                opening={intro.playing}
+                cut={cutReplays}
+                off={holdStart || beingShot || failed}
               />
-            ) : null}
-            {extras?.(clock, tier)}
-            <Director
-              clock={clock}
-              tracks={byId}
-              metre={metre}
-              you={youId}
-              beats={beats}
-              opening={intro.playing}
-              cut={cutReplays}
-              off={holdStart || beingShot || failed}
-            />
-            <SeamDip clock={clock} dip={!cutReplays} />
+              <SeamDip clock={clock} dip={!cutReplays} />
+            </SceneSeed.Provider>
           </SceneMetre.Provider>
         )}
       </WorldCanvas>

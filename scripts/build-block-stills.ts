@@ -100,6 +100,18 @@ try {
     );
     // One scene at a time: brought into view, waited for, photographed.
     await page.waitForSelector("[data-still-key]", { timeout: 120_000 });
+    // Every block mounts as the page settles (some load later): go down
+    // the page once, then read the list, so none is missed.
+    for (let y = 0; y < 30; y += 1) {
+      const more = await page.evaluate(() => {
+        window.scrollBy(0, window.innerHeight);
+        return window.scrollY + window.innerHeight < document.body.scrollHeight;
+      });
+      await page.waitForTimeout(250);
+      if (!more) break;
+    }
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => window.scrollTo(0, 0));
     const keys = await page.$$eval("[data-still-key]", (els) =>
       els.map((el) => el.getAttribute("data-still-key") ?? ""),
     );

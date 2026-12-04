@@ -28,7 +28,12 @@ import { isGlossaryId } from "~/content/theory/glossary";
 import { skillById, THEORY_SKILLS } from "~/content/theory/skills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
-import { isSelfRated, KNOWN_TAGS } from "./block-types";
+import {
+  BLOCK_TYPES,
+  isBlockName,
+  isSelfRated,
+  KNOWN_TAGS,
+} from "./block-types";
 import { hotspotScene } from "./hotspot-scenes";
 import { attrValue, shapeLesson, textOf } from "./lesson-blocks";
 import { lessonFrontmatterSchema } from "./lesson-frontmatter";
@@ -73,6 +78,43 @@ const MIRROR_SPOTS = new Set([
   "right-blind",
   "left-blind",
 ]);
+
+/** Parts whose words are an answer (and so may be marked, a little). */
+const MARKED_PARTS = new Set(["Option", "Chip", "Spot", "Item", "Step"]);
+
+type Md = { type?: string; value?: string; children?: Md[] };
+
+/** The phrasing inside a node, paragraphs opened. */
+function phrasing(node: Md): Md[] {
+  return (node.children ?? []).flatMap((c) =>
+    c.type === "paragraph" ? phrasing(c) : [c],
+  );
+}
+
+/** Whether an answer's words are all one `**bold**`. */
+function wholeInBold(node: Jsx): boolean {
+  const kids = phrasing(node as Md).filter(
+    (c) => !(c.type === "text" && !(c.value ?? "").trim()),
+  );
+  return kids.length === 1 && kids[0]!.type === "strong";
+}
+
+/** How many `**bold**` marks a block's own words have (not its parts'). */
+function boldInPrompt(node: Jsx): number {
+  let n = 0;
+  const count = (m: Md) => {
+    if (m.type === "strong") n += 1;
+    if (
+      (m.type === "mdxJsxFlowElement" || m.type === "mdxJsxTextElement") &&
+      MARKED_PARTS.has((m as { name?: string }).name ?? "")
+    ) {
+      return;
+    }
+    for (const c of m.children ?? []) count(c);
+  };
+  for (const c of (node as Md).children ?? []) count(c);
+  return n;
+}
 
 /** Parts that are answers: a wrong one must say why it is wrong. */
 const ANSWER_PARTS = new Set(["Option", "Chip", "Spot"]);
@@ -270,6 +312,23 @@ export function checkLessonSource(
   const termsSeen = new Set<string>();
   walk(tree, (node) => {
     const name = node.name ?? "";
+    // Emphasis is for a word or two (`docs/lessons.md`, "Type and
+    // emphasis"): never a whole answer, at most three marks in a
+    // question (a scored block; teaching may mark more).
+    if (MARKED_PARTS.has(name) && wholeInBold(node)) {
+      say(
+        `<${name}> "${textOf(node).trim().slice(0, 40)}" is all in **bold**; mark a word or two, or none`,
+      );
+    }
+    if (
+      isBlockName(name) &&
+      BLOCK_TYPES[name].scored &&
+      boldInPrompt(node) > 3
+    ) {
+      say(
+        `<${name} id="${String(attrValue(node, "id"))}"> marks ${boldInPrompt(node)} things in **bold**; three at most`,
+      );
+    }
     if (!KNOWN_TAGS.has(name)) say(`<${name}> is not a tag lessons know`);
     if (name === "LineArt") {
       const kind = attrValue(node, "kind");

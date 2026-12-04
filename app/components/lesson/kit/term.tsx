@@ -27,7 +27,36 @@ const TermPanel = React.lazy(() => import("./term-panel"));
 
 export type PeekWhat = GlossaryArt | { scene: string; at?: string };
 
-function Tappable({
+/**
+ * Inside an answer (itself a button) a word of the course is marked, not
+ * tappable: a button cannot hold a button. Its meaning is a tap away
+ * everywhere else in the lesson.
+ */
+const InAnswerContext = React.createContext(false);
+
+export function InAnswer({ children }: { children?: React.ReactNode }) {
+  return (
+    <InAnswerContext.Provider value={true}>{children}</InAnswerContext.Provider>
+  );
+}
+
+function Tappable(props: {
+  label: string;
+  what: { term: string } | { peek: PeekWhat; title: string };
+  children?: React.ReactNode;
+}) {
+  const inAnswer = React.useContext(InAnswerContext);
+  if (inAnswer) {
+    return (
+      <span className="underline decoration-ink/35 decoration-dotted decoration-2 underline-offset-[5px]">
+        {props.children}
+      </span>
+    );
+  }
+  return <TappableButton {...props} />;
+}
+
+function TappableButton({
   label,
   what,
   children,
