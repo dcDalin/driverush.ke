@@ -38,7 +38,13 @@ function theoryLessons(root: string): SeedLesson[] {
   const catalog = JSON.parse(
     readFileSync(join(root, "supabase/catalog/catalog.json"), "utf8"),
   ) as {
-    levels: { id: string; kind: string; position: number; retired?: string }[];
+    levels: {
+      id: string;
+      course: string;
+      kind: string;
+      position: number;
+      retired?: string;
+    }[];
     blocks?: {
       level: string;
       id: string;
@@ -49,9 +55,14 @@ function theoryLessons(root: string): SeedLesson[] {
       retired?: string;
     }[];
   };
+  // The theory course's own: board lessons are kind "lesson" too, and are
+  // board practice (on the board's track, in its saved board).
   const theory = catalog.levels
     .filter(
-      (l) => (l.kind === "lesson" || l.kind === "road_test") && !l.retired,
+      (l) =>
+        l.course === "theory" &&
+        (l.kind === "lesson" || l.kind === "road_test") &&
+        !l.retired,
     )
     .sort((a, b) => a.position - b.position);
   return theory

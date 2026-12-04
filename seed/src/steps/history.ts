@@ -75,8 +75,10 @@ function catalog(root: string) {
   const live = c.levels
     .filter((l) => !l.retired)
     .sort((a, b) => a.position - b.position);
+  // The theory course's own: board lessons are kind "lesson" too.
   const theory = live.filter(
-    (l) => l.kind === "lesson" || l.kind === "road_test",
+    (l) =>
+      l.course === "theory" && (l.kind === "lesson" || l.kind === "road_test"),
   );
   return {
     board: live.filter(
