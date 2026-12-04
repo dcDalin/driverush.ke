@@ -19,13 +19,13 @@ sources:
 ---
 
 <PredictScene id="rt-worn-tyres" scene="car-worn-tyres" skills="exterior-checks braking-distance" why="Worn tyres increase braking distance, and wet roads add to it (handbook, p. 44). Tyres in good condition let you brake properly (handbook, p. 28). Until you can replace them, leave far more room.">
-  Light rain. You follow a matatu at 50 km/h, at your usual gap. Your front tyres are worn smooth. Ahead, a woman at the roadside waves the matatu down. What do you do?
+  Light rain. You follow a <Term id="matatu">matatu</Term> at 40 km/h, at your usual gap. Your front tyres are worn smooth. Ahead, a woman at the roadside waves the matatu down. What do you do?
   <Option outcome="back" correct because="You eased off and dropped back. When the matatu stopped hard, the worn tyres had enough road to stop you.">Ease off now and drop well back</Option>
   <Option outcome="same" because="The matatu stopped hard, and worn tyres on a wet road needed far more road than your usual gap. You hit it.">Keep your usual gap: you'll brake when it does</Option>
 </PredictScene>
 
 <PredictScene id="rt-dead-indicator" scene="car-dead-indicator" skills="interior-checks vehicle-lights" why="Inspect all indicators to make sure they are operational (handbook, p. 30). Indicators tell other road users what you intend (handbook, p. 35); motorcyclists often push forward past slowing vehicles (handbook, p. 31).">
-  You slow to turn right into a side road. Your right indicator bulb has blown, and you didn't check it. A boda boda follows you. What happens next?
+  You slow to turn right into a side road. Your right indicator bulb has blown, and you didn't check it. A <Term id="boda">boda boda</Term> follows you. What happens next?
   <Option correct because="He saw a car slowing with no signal, pulled out to pass on your right, and had to brake hard as you turned across him.">The boda pulls out to pass you on the right as you turn</Option>
   <Option because="With no signal, he had no reason to wait. He pulled out to pass on your right, into your turn.">The boda waits behind you until you have turned</Option>
   <Option because="He could not see what you meant to do. He tried to pass you on the right, just as you turned.">The boda passes on your left, away from your turn</Option>
@@ -38,15 +38,15 @@ sources:
   <Option because="Waiting for a service leaves months unchecked. Inspect before every trip.">Only when the car goes for a service</Option>
 </Choice>
 
-<Sort id="rt-out-in" skills="exterior-checks interior-checks" bins={["Outside check", "Inside check"]} why="Outside: tyres, lights, mirrors, wipers, windows, body, cleanliness, belts, emergency equipment, paperwork. Inside: brakes, steering, indicators, gears, oil, coolant, battery, leaks (handbook, pp. 28, 30).">
-  Outside check or inside check? Sort each one.
-  <Item bin="Outside check" because="You open and shut them on the walk-around.">Windows</Item>
-  <Item bin="Outside check" because="You look for dents and scratches walking round the car.">The body</Item>
-  <Item bin="Outside check" because="Belts are checked on the walk-around: the clasps work and the belts hold.">Safety belts</Item>
-  <Item bin="Inside check" because="Coolant is under the bonnet: part of the mechanical check.">Coolant</Item>
-  <Item bin="Inside check" because="You switch them on from the seat.">Indicators</Item>
-  <Item bin="Inside check" because="You try every gear from the seat.">Gears</Item>
-</Sort>
+<Swipe id="rt-out-in" skills="exterior-checks interior-checks" left="Outside check" right="Inside check" why="Outside: tyres, lights, mirrors, wipers, windows, body, cleanliness, belts, emergency equipment, paperwork. Inside: brakes, steering, indicators, gears, oil, coolant, battery, leaks (handbook, pp. 28, 30).">
+  Outside check or inside check? Swipe each one.
+  <Item side="left" because="You open and shut them on the walk-around.">Windows</Item>
+  <Item side="left" because="You look for dents and scratches walking round the car.">The body</Item>
+  <Item side="left" because="Belts are checked on the walk-around: the clasps work and the belts hold.">Safety belts</Item>
+  <Item side="right" because="Coolant is under the bonnet: part of the mechanical check.">Coolant</Item>
+  <Item side="right" because="You switch them on from the seat.">Indicators</Item>
+  <Item side="right" because="You try every gear from the seat.">Gears</Item>
+</Swipe>
 
 <TrueFalse id="rt-spare" skills="exterior-checks" answer="true" because="A spare in good condition is what gets you going after a puncture far from a garage." why="Emergency equipment includes the reflector triangle, a fire extinguisher, first aid kit, tools, spare tyre and survival gear (handbook, p. 29).">
   The spare tyre is part of the emergency equipment you check before a trip.
@@ -123,13 +123,9 @@ sources:
   <Option because="Class B licences are not all the same: B1 is automatic only.">Any Class B licence</Option>
 </Choice>
 
-<FillBlank id="rt-trailer" skills="class-b-limits towing" why="Category B: one light trailer not exceeding 750 kg (handbook, p. 18).">
-  A Class B licence lets you tow one light trailer of up to <Blank />.
-  <Chip correct>750 kg</Chip>
-  <Chip because="3,500 kg is the limit for the vehicle itself, not the trailer.">3,500 kg</Chip>
-  <Chip because="The trailer limit is lower: 750 kg.">1,500 kg</Chip>
-  <Chip because="There is a limit: 750 kg.">any weight</Chip>
-</FillBlank>
+<TypeIn id="rt-trailer" skills="class-b-limits towing" answer="750" also="750kg,750 kg" unit="kg" why="Category B: one light trailer not exceeding 750 kg (handbook, p. 18).">
+  With a Class B licence, what is the heaviest light trailer you may tow?
+</TypeIn>
 
 <Choice id="rt-load" skills="loading" why="When loading the vehicle, items should be as low as possible and as close to the centre as possible (handbook, p. 18).">
   Heavy items in a car should be loaded:

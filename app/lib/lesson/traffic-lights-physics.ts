@@ -15,7 +15,7 @@
  * at y 45 to 105 (your lane's middle y 60), the cross road x 276 to 336
  * (the matatu's lane, heading down, x 321), your stop line at x 268.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import {
   AMBER_AT,
@@ -32,10 +32,14 @@ import { REACTION_SECONDS } from "./stopping";
 export const U = 3.7;
 export const LINE = 268;
 export const WAITING = LINE - 4;
-/** Your car as drawn: 39.1 units nose to tail. */
-const CAR_LENGTH = 39.1;
-/** The cars are drawn this much bigger than life (a 3.94 m saloon). */
-const SIZE = CAR_LENGTH / U / 3.94;
+/** Your car nose to tail (a 3.94 m saloon), in the scene's units. */
+const CAR_LENGTH = 3.94 * U;
+/**
+ * The runs drive the cars at their real size, as the 3D draws them, so a
+ * collision happens where the bodies meet (they were once drawn, and
+ * driven, 2.7 times life size).
+ */
+const SIZE = 1;
 
 /** How long amber shows before red, and red on both roads before the cross road's green. */
 export const AMBER_SECONDS = 3;
@@ -91,7 +95,15 @@ export type LightsRun = {
   flag: { text: "Crash" | "Near miss"; at: number } | null;
   /** Your car's front, where the run starts (for the distance shown). */
   front: number;
+  /**
+   * The physics' 3D pose for each track's keys (`SimResult.poses`), where
+   * it drove, at the cars' real size.
+   */
+  poses?: { you?: readonly number[]; matatu?: readonly number[] };
 };
+
+/** How much bigger than life the runs drive the cars: not at all (kept for the scene). */
+export const DRAWN_SIZE = SIZE;
 
 const runs = new Map<string, LightsRun>();
 const remember = (key: string, make: () => LightsRun) => {
@@ -153,6 +165,7 @@ export function arriveRun(distance: AmberDistance): LightsRun {
       then: { signal: "amber", at: seconds },
       flag: null,
       front: to,
+      poses: { you: sim.poses.you },
     };
   });
 }
@@ -216,6 +229,7 @@ export function amberRun(distance: AmberDistance, call: AmberCall): LightsRun {
           ? { text: "Near miss", at: close?.t ?? hardest!.t + 0.3 }
           : null,
       front,
+      poses: { you: sim.poses.you, matatu: sim.poses.matatu },
     };
   });
 }
@@ -246,6 +260,7 @@ export function watchRun(signal: "green" | "amber"): LightsRun {
         signal,
         flag: null,
         front: WAITING,
+        poses: { you: sim.poses.you },
       };
     }
     const start = 40;
@@ -270,6 +285,7 @@ export function watchRun(signal: "green" | "amber"): LightsRun {
       signal,
       flag: null,
       front: start,
+      poses: { you: sim.poses.you },
     };
   });
 }

@@ -5,6 +5,7 @@ import {
   SignUpSchema,
   VerifyEmailCodeSchema,
 } from "./auth";
+import { DealActionSchema, SetDealSchema } from "./billing";
 import { CreateSchoolSchema } from "./console";
 import { AddAdminSchema, StudentActionSchema } from "./school";
 
@@ -81,6 +82,61 @@ describe("form schemas", () => {
     expect(CreateSchoolSchema.parse({ ...base, slug: "Rafiki" }).slug).toBe(
       "rafiki",
     );
+  });
+
+  it("take a new school's deal, KES 300 for 6 months unless given", () => {
+    const base = {
+      intent: "create-school",
+      name: "Rafiki School",
+      slug: "rafiki",
+      ownerEmail: "",
+    } as const;
+    expect(CreateSchoolSchema.parse(base)).toMatchObject({
+      shareKes: 300,
+      months: 6,
+    });
+    expect(
+      CreateSchoolSchema.parse({ ...base, shareKes: "450" }).shareKes,
+    ).toBe(450);
+    expect(
+      CreateSchoolSchema.safeParse({ ...base, shareKes: 49 }).success,
+    ).toBe(false);
+    expect(
+      CreateSchoolSchema.safeParse({ ...base, shareKes: 801 }).success,
+    ).toBe(false);
+  });
+
+  it("hold a deal's share to KES 50 to 800 and its term to 1 to 24 months", () => {
+    const deal = {
+      intent: "set-deal",
+      schoolId: ID,
+      shareKes: 300,
+      months: 6,
+      startsOn: "",
+    } as const;
+    expect(SetDealSchema.parse(deal)).toMatchObject({ startsOn: "", note: "" });
+    expect(SetDealSchema.safeParse({ ...deal, shareKes: 50 }).success).toBe(
+      true,
+    );
+    expect(SetDealSchema.safeParse({ ...deal, shareKes: 800 }).success).toBe(
+      true,
+    );
+    const low = SetDealSchema.safeParse({ ...deal, shareKes: 20 });
+    expect(low.error?.issues[0]?.message).toBe("At least KES 50.");
+    expect(SetDealSchema.safeParse({ ...deal, shareKes: 900 }).success).toBe(
+      false,
+    );
+    expect(SetDealSchema.safeParse({ ...deal, months: 0 }).success).toBe(false);
+    expect(SetDealSchema.safeParse({ ...deal, months: 25 }).success).toBe(
+      false,
+    );
+    expect(SetDealSchema.safeParse({ ...deal, startsOn: "soon" }).success).toBe(
+      false,
+    );
+    expect(
+      DealActionSchema.safeParse({ intent: "acknowledge-deal", dealId: ID })
+        .success,
+    ).toBe(true);
   });
 
   it("never explain with an em dash", () => {

@@ -12,16 +12,21 @@ sources:
 ---
 
 <PredictScene id="hook" scene="bad-wet-matatu" predict>
-  Rain started five minutes ago. You follow a matatu at 50 km/h, at the gap you keep on a dry day. It stops hard for a man waving. You brake the moment you see its brake lights. What happens?
-  <Option because="On a dry road you would have. On this wet one the tyres slid a little under the brakes, and you stopped 75 cm from its back.">You stop with room to spare, as on a dry day</Option>
-  <Option because="Right. The tyres grip the wet road less, so the same brakes needed more road. You stopped 75 cm from its back.">You stop, but only just</Option>
-  <Option because="Close: you stopped 75 cm short. A little faster, or a moment later on the brake, and you would have hit it.">You run into the back of the matatu</Option>
+  Rain started five minutes ago. You follow a <Term id="matatu">matatu</Term> at 50 km/h, at the gap you keep on a dry day. It stops hard for a man waving. You brake the moment you see its brake lights. What happens?
+  <Option because="On a dry road you would have. On this wet one the tyres slid a little under the brakes, and you stopped less than a metre from its back.">You stop with room to spare, as on a dry day</Option>
+  <Option because="Right. The tyres grip the wet road less, so the same brakes needed more road. You stopped less than a metre from its back.">You stop, but only just</Option>
+  <Option because="Close: you stopped less than a metre short. A little faster, or a moment later on the brake, and you would have hit it.">You run into the back of the matatu</Option>
 </PredictScene>
 
 <Teach id="water-and-grip" title="Water steals grip">
   <SignArt slug="slippery-road" size="stimulus" />
-  A tyre grips through its tread pressing on the road. On a wet road there is water between the two, so the tyre grips less, and every stop needs more road. The first 10 minutes of rain are the worst: oil and dust from the dry days float up before the rain washes them away. Sudden moves break what grip is left.
-  <Key>In rain, slow down and leave at least four seconds behind the car in front.</Key>
+  A tyre grips through its <Term id="tread">tread</Term> pressing on the road. On a wet road there is water between the two, so the tyre grips less, and every stop needs more road. Sudden moves break what grip is left.
+
+  <Careful>
+    The first 10 minutes of rain are the worst: oil and dust from the dry days float up before the rain washes them away.
+  </Careful>
+
+  <Key>In rain, slow down and leave at least <Term id="four-second-rule">four seconds</Term> behind the car in front.</Key>
   <Key>Steer, brake and accelerate smoothly.</Key>
 </Teach>
 
@@ -30,7 +35,7 @@ sources:
 </FollowingGapLab>
 
 <Teach id="aquaplaning-card" title="When the tyres float">
-  Go fast through standing water, and the tread can't push the water aside quickly enough. The tyres ride up on it, like a boat: that is **aquaplaning**. The steering goes light, and the steering and brakes do nothing until the tyres touch the road again. A lower speed, the right tyre pressure and good tread all help to stop it.
+  Go fast through standing water, and the tread can't push the water aside quickly enough. The tyres ride up on it, like a boat: that is <Term id="aquaplaning">**aquaplaning**</Term>. The steering goes light, and the steering and brakes do nothing until the tyres touch the road again. A lower speed, the right tyre pressure and good tread all help to stop it.
   <Key>Aquaplaning? Ease off the accelerator and brakes until the tyres grip.</Key>
 </Teach>
 
@@ -64,17 +69,17 @@ sources:
   <Option because="Speed throws up more water, not less: the spray can reach the engine and soak people walking by.">Going through fast keeps the water out of the engine</Option>
 </Choice>
 
-<Sort id="prevent" skills="aquaplaning rain" bins={["Helps prevent it", "Doesn't help"]} why="Aquaplaning can be avoided by reducing speed in wet conditions; the correct tyre pressure and tread depth help the tyres keep their grip. Leave more space in the rain (handbook, pp. 50, 53).">
-  Does it help prevent aquaplaning? Sort each one.
-  <Item bin="Helps prevent it" because="Too much speed on a wet road is the cause. Slow down.">Slowing down when the road is wet</Item>
-  <Item bin="Helps prevent it" because="The right pressure keeps the tread's shape, so it can clear the water.">The correct tyre pressure</Item>
-  <Item bin="Helps prevent it" because="Deep tread channels the water away.">Good tread on the tyres</Item>
-  <Item bin="Doesn't help" because="Close behind, you have no room to stop on a wet road. The gap should grow in the rain, not shrink.">Keeping close behind the car in front to drive in its tracks</Item>
-  <Item bin="Doesn't help" because="Lights help you see and be seen. They do nothing for grip.">Driving with full beam on</Item>
-</Sort>
+<Swipe id="prevent-swipe" skills="aquaplaning rain" left="Helps prevent it" right="Doesn't help" why="Aquaplaning can be avoided by reducing speed in wet conditions; the correct tyre pressure and tread depth help the tyres keep their grip. Leave more space in the rain (handbook, pp. 50, 53).">
+  Does it help prevent aquaplaning? Swipe each one.
+  <Item side="left" because="Too much speed on a wet road is the cause. Slow down.">Slowing down when the road is wet</Item>
+  <Item side="right" because="Close behind, you have no room to stop on a wet road. The gap should grow in the rain, not shrink.">Keeping close behind the car in front to drive in its tracks</Item>
+  <Item side="left" because="The right pressure keeps the tread's shape, so it can clear the water.">The correct tyre pressure</Item>
+  <Item side="right" because="Lights help you see and be seen. They do nothing for grip.">Driving with full beam on</Item>
+  <Item side="left" because="Deep tread channels the water away.">Good tread on the tyres</Item>
+</Swipe>
 
 <TrueFalse id="smooth" skills="rain" answer="true" because="Smooth steering, braking and accelerating keep the tyres gripping. Sudden moves break the grip." why="Smooth steering, braking and accelerating reduce your chances of skidding (handbook, p. 53).">
   In the rain, sudden steering, braking or accelerating makes a skid more likely.
 </TrueFalse>
 
-The matatu stopped 75 cm away because the wet road needed more room to stop, not because you were slow to brake. In rain, water steals grip: slow down, leave four seconds, and do everything gently. Next: fog and dust, and lights that lose 90% of their light.
+You stopped less than a metre from the matatu because the wet road needed more room to stop, not because you were slow to brake. In rain, water steals grip: slow down, leave four seconds, and do everything gently. Next: fog and dust, and lights that lose 90% of their light.

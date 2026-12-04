@@ -21,7 +21,9 @@ sources:
 </Choice>
 
 <Teach id="why-a-learner-has-help" title="Someone licensed beside you">
-  A learner sees hazards late and still thinks about every pedal. So the law puts a second pair of eyes beside you. On a **provisional driving licence (PDL)**, someone must sit **next to you** who holds a licence **for that class** of vehicle. Next to you, they can see the road and reach you. Another learner, or a licence for a different class, does not count.
+  A learner sees hazards late and still thinks about every pedal. So the law puts a second pair of eyes beside you.
+  <Rule source="Traffic Rules, r. 12(1)(a)">On a <Term id="pdl">**provisional driving licence (PDL)**</Term>, someone must sit next to you who holds a valid licence for that class of vehicle.</Rule>
+  Next to you, they can see the road and reach you. Another learner, or a licence for a different class, does not count.
   <Key>Licensed for this class, and sitting next to you.</Key>
 </Teach>
 
@@ -34,7 +36,7 @@ sources:
 </Choice>
 
 <Teach id="l-plates-card" title="L plates, front and rear">
-  **L plates front and rear** tell drivers ahead and behind to expect a late brake or a stall, and to give you room. Only a learner may drive showing them, so take them off when someone licensed drives the car alone. A learner driving without them gets a KSh 1,000 instant fine.
+  <Term id="l-plates">**L plates front and rear**</Term> tell drivers ahead and behind to expect a late brake or a stall, and to give you room. Only a learner may drive showing them, so take them off when someone licensed drives the car alone. A learner driving without them gets a KSh 1,000 <Term id="instant-fine">instant fine</Term>.
   <Key>L plates front and rear, and off when someone licensed drives.</Key>
 </Teach>
 
@@ -46,15 +48,13 @@ sources:
   <Option because="Any car a learner drives needs them, not only a school's.">Only on a driving school's car</Option>
 </Choice>
 
-<Choice id="no-plates-fine" skills="l-plates" why="A learner without L plates front and rear: an instant fine of KSh 1,000 (Minor Offences Rules).">
-  Police stop you on a learner drive. There is no L plate on the front. What is the instant fine?
-  <Option correct because="No L plates front and rear: KSh 1,000.">KSh 1,000</Option>
-  <Option because="KSh 10,000 is for offences like a missing number plate, not L plates.">KSh 10,000</Option>
-  <Option because="It is an offence with a fine, not just a warning, even with the back plate on.">A warning, since the back plate was on</Option>
-</Choice>
+<TypeIn id="no-plates-fine" skills="l-plates" answer="1000" also="1,000,ksh 1000,ksh 1,000" why="A learner without L plates front and rear: an instant fine of KSh 1,000 (Minor Offences Rules).">
+  Police stop you on a learner drive, and there is no L plate on the front. What is the instant fine, in KSh?
+</TypeIn>
 
 <Teach id="nobody-pays" title="Nobody pays, and renew in time">
-  **No passengers for hire or reward**: someone who pays expects a qualified driver. Money towards fuel counts as pay. A friend who rides free has chosen to ride with a learner. Your PDL lasts **3 months**, and can be renewed 3 months at a time. An expired PDL is no licence at all.
+  <Term id="hire-or-reward">**No passengers for hire or reward**</Term>: someone who pays expects a qualified driver. Money towards fuel counts as pay. A friend who rides free has chosen to ride with a learner. Your PDL lasts **3 months**, and can be renewed 3 months at a time.
+  <Careful>An expired PDL is no licence at all.</Careful>
   <Key>Nobody pays to ride, not even for fuel.</Key>
   <Key>Renew the PDL before its 3 months run out.</Key>
 </Teach>
@@ -77,13 +77,13 @@ sources:
   <Step>A neighbour wants a lift and offers KSh 200 for fuel. She may ride free, but I turn down the money: a learner carries nobody for pay.</Step>
 </WorkedExample>
 
-<Sort id="allowed" skills="pdl l-plates" bins={["Allowed", "Not allowed"]} why="A learner must have a licensed driver of that class sitting next to them, L plates on the front and rear, and no passengers for hire or reward. Nobody without a provisional licence may drive showing L plates (Traffic Rules, r. 12).">
-  You have a PDL. Allowed or not? Sort each one.
-  <Item bin="Allowed" because="Licensed driver beside you, L plates on: all three conditions met.">Driving to the shops with your licensed mother beside you, L plates on</Item>
-  <Item bin="Not allowed" because="An empty road changes nothing. A licensed driver must sit next to you.">Driving alone at 6 am, when the roads are empty</Item>
-  <Item bin="Not allowed" because="The plates go on the front and the rear.">L plates on the back only</Item>
-  <Item bin="Not allowed" because="Money towards fuel is still reward. No passengers for hire or reward.">Giving a neighbour a lift for KSh 200 towards fuel</Item>
-  <Item bin="Not allowed" because="Only a learner may drive showing L plates. Take them off when she drives.">Your mother driving the car alone later, your L plates still on</Item>
-</Sort>
+<Swipe id="allowed" skills="pdl l-plates" left="Allowed" right="Not allowed" why="A learner must have a licensed driver of that class sitting next to them, L plates on the front and rear, and no passengers for hire or reward. Nobody without a provisional licence may drive showing L plates (Traffic Rules, r. 12).">
+  You have a PDL. Allowed or not? Swipe each one.
+  <Item side="left" because="Licensed driver beside you, L plates on: all three conditions met.">Driving to the shops with your licensed mother beside you, L plates on</Item>
+  <Item side="right" because="An empty road changes nothing. A licensed driver must sit next to you.">Driving alone at 6 am, when the roads are empty</Item>
+  <Item side="right" because="The plates go on the front and the rear.">L plates on the back only</Item>
+  <Item side="right" because="Money towards fuel is still reward. No passengers for hire or reward.">Giving a neighbour a lift for KSh 200 towards fuel</Item>
+  <Item side="right" because="Only a learner may drive showing L plates. Take them off when she drives.">Your mother driving the car alone later, your L plates still on</Item>
+</Swipe>
 
 Help beside you, a warning on the car, nobody paying. At the start, your cousin beside you was right: he is licensed for cars. The missing L plates were not, and cost a KSh 1,000 instant fine. Next: which cars your licence will let you drive.

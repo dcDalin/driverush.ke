@@ -64,9 +64,9 @@ export function LessonBlock({
     why?: unknown;
     hint?: unknown;
   };
-  const answered = Boolean(
-    lesson.saved?.blocks[key] ?? actions?.feedbacks[key],
-  );
+  const answered =
+    Boolean(lesson.revise) ||
+    Boolean(lesson.saved?.blocks[key] ?? actions?.feedbacks[key]);
   const explain =
     !lesson.test &&
     answered &&
@@ -121,7 +121,9 @@ export function LessonBlock({
           {/* A scene whose code is not here yet (it is fetched before the
               lesson opens, so this is the rare miss) holds this block only. */}
           <React.Suspense fallback={<div className="min-h-48" aria-busy />}>
-            <div inert={status === "done"}>{children}</div>
+            {/* Done is looked at, not answered again; revising, its scene
+                still plays and its words can still be tapped. */}
+            <div inert={status === "done" && !lesson.revise}>{children}</div>
           </React.Suspense>
           {hint ? <Hint text={hint} /> : null}
           {/* One step on screen: its buttons are the bar at the foot of

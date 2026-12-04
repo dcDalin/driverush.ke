@@ -8,6 +8,7 @@ import {
   NOT_FOUND_GROUP,
   pageMeta,
 } from "./page-meta";
+import type { OfferSurface } from "./pass/offer";
 import { getPostHog, startPostHog, withPostHog } from "./posthog";
 
 /**
@@ -428,9 +429,28 @@ export const analytics = {
    * page's price section. `signed_in` whether the learner already was.
    */
   passOfferClicked: (args: {
-    surface: "level_done" | "wall" | "home";
+    surface: "level_done" | "wall" | "lesson_wall" | "home";
     signed_in: boolean;
   }) => emit("pass_offer_clicked", args),
+
+  /**
+   * A pass offer was shown (owner, 2026-12-03; PostHog only): `surface` is
+   * where (`board_wall`, `lesson_wall`, `signs_limit`: a wall met;
+   * `level_done`, `chapter_done`, `streak`: an offer card after value, at
+   * most one a session). `school` when the offer was a school's invite.
+   */
+  offerShown: (args: {
+    surface: OfferSurface;
+    signed_in: boolean;
+    school?: boolean;
+  }) => emit("offer_shown", args, false),
+
+  /** The same offer's button was pressed (PostHog only). */
+  offerClicked: (args: {
+    surface: OfferSurface;
+    signed_in: boolean;
+    school?: boolean;
+  }) => emit("offer_clicked", args, false),
 
   /**
    * A theory lesson was begun: a new attempt, not a return to one. `from`
@@ -438,8 +458,20 @@ export const analytics = {
    */
   theoryLessonStarted: (args: {
     lesson: string;
-    from: "lesson" | "home" | "again";
+    from: "lesson" | "home" | "again" | "redo";
   }) => emit("theory_lesson_started", args),
+
+  /** A finished lesson opened to revise (step through, answers shown). */
+  theoryLessonRevised: (args: { lesson: string }) =>
+    emit("theory_lesson_revised", args),
+
+  /**
+   * A promotion was shown (owner, 2026-12-03): once per place per view, for
+   * the advertiser's numbers. `place` is the slot (`billboard`,
+   * `lesson_card`, ...) or `car` for an exclusive livery.
+   */
+  promoShown: (args: { promo: string; place: string; lesson?: string }) =>
+    emit("promo_shown", args),
 
   /** A theory lesson was finished. `stars` is 1 to 3, `score` 0 to 100. */
   theoryLessonCompleted: (args: {
@@ -592,6 +624,43 @@ export const analytics = {
     }
     emit("share_landing_viewed", args);
   },
+
+  // ----- learner invites (owner, 2026-12-03; docs/invites.md) -----
+  // shared → opened → claimed → a friend's pass is the invite funnel; the
+  // reward itself is in the database (referral_rewards).
+
+  /**
+   * The learner sent their invite link: `channel` is `copy`, `whatsapp` or
+   * `native` (the phone's share sheet); `surface` where they did it.
+   */
+  inviteShared: (args: {
+    channel: "copy" | "whatsapp" | "native";
+    surface: string;
+  }) =>
+    emit("invite_shared", args, {
+      name: "share",
+      params: { method: args.channel, content_type: "invite" },
+    }),
+
+  /**
+   * Someone arrived through a friend's invite link (`/i/:code`). Also marks
+   * this browser, once and for good (`arrived_via_invite`, a super
+   * property), so what they do next can be tied back to the invite.
+   */
+  inviteOpened: () => {
+    withPostHog((posthog) =>
+      posthog.register_once({ arrived_via_invite: true }),
+    );
+    emit("invite_opened", {});
+  },
+
+  /**
+   * A new account asked to be recorded as invited (PostHog only):
+   * `claimed`, or `refused` with the database's `reason` (an old account,
+   * their own link, already invited, a wrong code).
+   */
+  referralClaimed: (args: { status: "claimed" | "refused"; reason?: string }) =>
+    emit("referral_claimed", args, false),
 
   // ----- the NTSA test itself -----
   // The card on the course page asks when the test is and, once that day has

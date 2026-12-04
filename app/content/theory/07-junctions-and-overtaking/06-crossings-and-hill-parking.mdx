@@ -30,7 +30,9 @@ confirm:
 
 <Teach id="nothing-moves" title="Trains always go first">
   <SignArt slug="rail-crossing-without-barrier" size="stimulus" />
-  A train cannot swerve, and it needs far more road to stop than you do. So at a railway crossing, **every vehicle gives way to any train on or near it**. At a crossing with no barrier and no lights, nothing stops you but your own eyes. Slow down well before it.
+  A train cannot swerve, and it needs far more road to stop than you do.
+  <Rule source="Traffic Signs Rules, Sch. W34, W35">At a railway crossing, every vehicle gives way to any train on or near it.</Rule>
+  At a <Term id="level-crossing">level crossing</Term> with no barrier and no lights, nothing stops you but your own eyes. Slow down well before it.
   <Key>Trains always go first.</Key>
 </Teach>
 
@@ -49,24 +51,24 @@ confirm:
 </Choice>
 
 <Teach id="lights-and-barrier" title="Lights and barriers">
-  Some crossings tell you when to stop. Red lights flashing: stop before the crossing, and wait until they stop flashing. Another train may be coming. A barrier down: stop before it, and wait until it is raised, even after the train has gone.
+  Some crossings tell you when to stop. Red lights flashing: stop before the crossing, and wait until they stop flashing. Another train may be coming. <Peek sign="rail-crossing-with-barrier">A barrier</Peek> down: stop before it, and wait until it is raised, even after the train has gone.
   <Key>Flashing red or a barrier down: stop and wait.</Key>
 </Teach>
 
-<Sort id="wait-or-cross" hint="Ask whether a train, a light or a barrier is telling you to wait." skills="level-crossings" bins={["Stop and wait", "You may cross"]} why="All vehicles give way to any train on or near the crossing. When the red lights flash, stop and do not cross until they stop flashing. If a barrier is in position, stop and do not go on until it is raised (Traffic Signs Rules, Sch., W34, W35).">
-  At the crossing. Stop and wait, or may you cross?
-  <Item bin="Stop and wait" because="Flashing red means stop, train or no train in sight.">Red lights flashing, no train in sight yet</Item>
-  <Item bin="Stop and wait" because="You wait until the barrier is raised, even once the train has gone.">Barrier still down, the train has just passed</Item>
-  <Item bin="Stop and wait" because="A train near the crossing has the right of way, however slow it is.">No lights or barrier, and a train is coming slowly</Item>
-  <Item bin="You may cross" because="Nothing on or near the crossing, and nothing telling you to stop.">Barrier up, lights off, no train on or near it</Item>
-</Sort>
+<Swipe id="wait-or-cross" hint="Ask whether a train, a light or a barrier is telling you to wait." skills="level-crossings" left="Stop and wait" right="You may cross" why="All vehicles give way to any train on or near the crossing. When the red lights flash, stop and do not cross until they stop flashing. If a barrier is in position, stop and do not go on until it is raised (Traffic Signs Rules, Sch., W34, W35).">
+  At the crossing. Stop and wait, or may you cross? Swipe each one.
+  <Item side="left" because="Flashing red means stop, train or no train in sight.">Red lights flashing, no train in sight yet</Item>
+  <Item side="left" because="You wait until the barrier is raised, even once the train has gone.">Barrier still down, the train has just passed</Item>
+  <Item side="left" because="A train near the crossing has the right of way, however slow it is.">No lights or barrier, and a train is coming slowly</Item>
+  <Item side="right" because="Nothing on or near the crossing, and nothing telling you to stop.">Barrier up, lights off, no train on or near it</Item>
+</Swipe>
 
 <TrueFalse id="still-flashing" skills="level-crossings" answer="false" because="You wait until the red lights stop flashing. Another train may be coming." why="When the red lights are flashing, all vehicles stop before the crossing and do not cross until the lights have stopped flashing (Traffic Signs Rules, Sch., W34, W35).">
   The train has gone but the red lights are still flashing. You may cross now.
 </TrueFalse>
 
 <Teach id="cannot-roll" title="A car that cannot roll">
-  A car you leave must not move either. On a slope, the handbrake holds two wheels. Leaving the car in first gear adds a second hold. Then switch the engine off: never walk away with it running.
+  A car you leave must not move either. On a slope, the <Term id="handbrake">handbrake</Term> holds two wheels. Leaving the car in first gear adds a second hold. Then switch the engine off: never walk away with it running.
   <Key>Leaving the car: handbrake on, first gear, engine off.</Key>
 </Teach>
 

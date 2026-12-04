@@ -10,7 +10,7 @@ export const scenes = {
    * 9.1: a long straight road out of town. You are tired and your eyes
    * close for a moment (a micro-sleep): the car drifts over the centre
    * line as a lorry comes the other way. You jolt awake as it passes,
-   * a hand's width away, and pull back into your lane.
+   * less than half a metre away, and pull back into your lane.
    */
   "you-drift-off": {
     label:
@@ -56,6 +56,14 @@ export const scenes = {
     ],
     seconds: 4,
     freeze: 1,
+    teach: {
+      watch: "Watch your car and the lorry coming the other way",
+      moments: [
+        { at: 0.6, actor: "you", text: "Eyes shut: nobody is steering" },
+        { at: 1.9, actor: "lorry", text: "Into its lane at full speed" },
+        { at: 3.2, actor: "you", text: "Awake again by luck alone" },
+      ],
+    },
   },
 
   /**
@@ -110,6 +118,14 @@ export const scenes = {
       brake: { change: {} },
       late: { change: { you: { brakeAt: { t: 2.3, decel: 6.5 } } } },
     },
+    teach: {
+      watch: "Watch the road ahead of the pickup",
+      moments: [
+        { at: 1.2, actor: "man", text: "Why the pickup is about to stop" },
+        { at: 2.5, actor: "pickup", text: "Only eyes up see it stop" },
+        { at: 3.8, actor: "pickup", text: "How much room was left?" },
+      ],
+    },
   },
 
   /**
@@ -162,6 +178,17 @@ export const scenes = {
       back: { text: "4 m to spare", at: 4.8 },
       close: { text: "1 m to spare", at: 4.4 },
     },
+    teach: {
+      watch: "Watch the matatu and the stage ahead",
+      moments: [
+        { at: 0.6, actor: "matatu", text: "It cut in and took your gap" },
+        { at: 2, actor: "matatu", text: "A stage ahead: it will stop" },
+        { at: 3.3, actor: "you", text: "The gap behind it is your choice" },
+      ],
+      guides: [
+        { kind: "gap", behind: "you", ahead: "matatu", from: 1.2, to: 4.2 },
+      ],
+    },
   },
 
   /**
@@ -211,6 +238,17 @@ export const scenes = {
     flags: {
       back: { text: "4 m to spare", at: 3.4 },
       close: { text: "1 m to spare", at: 3.9 },
+    },
+    teach: {
+      watch: "Watch the white car once it is in front",
+      moments: [
+        { at: 0.6, actor: "car", text: "He took your space" },
+        { at: 1.9, actor: "you", text: "Your gap is yours to choose" },
+        { at: 3.1, actor: "car", text: "Stopped dead: only room saves you" },
+      ],
+      guides: [
+        { kind: "gap", behind: "you", ahead: "car", from: 1.2, to: 4.2 },
+      ],
     },
   },
 } satisfies Record<string, StreetScene>;

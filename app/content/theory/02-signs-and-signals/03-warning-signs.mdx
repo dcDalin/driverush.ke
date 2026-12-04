@@ -28,7 +28,7 @@ confirm:
 
 <Teach id="time-to-act" title="A triangle comes first">
   <SignArt slug="cattle-crossing-ahead" label="Cattle crossing ahead" size="stimulus" />
-  A **warning sign** is a triangle with a red rim, point up. It stands well before the danger, on purpose. A driver needs road to see a problem, decide, and then brake. By the time you can see the child or the cow, much of that road is gone. So the sign itself is your signal to slow down.
+  A <Term id="warning-sign">**warning sign**</Term> is a triangle with a red rim, point up. It stands well before the danger, on purpose. A driver needs <Term id="stopping-distance">road to see a problem, decide, and then brake</Term>. By the time you can see the child or the cow, much of that road is gone. So the sign itself is your signal to slow down.
   <Key>Slow down when you pass the sign, not when you see the danger.</Key>
   <Key>The faster you go, the earlier you act.</Key>
 </Teach>
@@ -37,13 +37,14 @@ confirm:
   If you can't see the danger yet, you can wait until you do before you slow down.
 </TrueFalse>
 
-<Choice id="bump" skills="warning-signs act-early" why="A warning sign tells you of a danger ahead, here a severe bump (Traffic Signs Rules, Sch., W12; handbook, p. 8). Slow down before you reach it.">
-  <SignArt slug="severe-bump-ahead" label="A triangle with a hump in it" size="stimulus" />
-  What does this sign warn you of, and when do you slow down?
-  <Option correct>A severe bump: slow down before it</Option>
-  <Option because="A hill has its own signs, with a slope and a car on it. This is a hump across the road.">A steep hill: change down at the top</Option>
-  <Option because="By the time you see the bump it is too late to slow down for it. That is why the sign comes first.">A bump: slow down once you see it</Option>
-</Choice>
+<Match id="what-it-warns" skills="warning-signs" why="A warning sign tells you of a danger ahead: here a severe bump, a slippery road, a road that narrows, two-way traffic and wild animals (Traffic Signs Rules, Sch., W7, W12, W14, W21 and W25; handbook, p. 8).">
+  Match each warning sign to what is ahead.
+  <Pair leftSign="severe-bump-ahead" left="A hump in a triangle" right="A severe bump across the road" />
+  <Pair leftSign="slippery-road" left="A car skidding" right="A road where your tyres may slide" />
+  <Pair leftSign="road-narrows-ahead" left="Two lines closing in" right="The road gets narrower" />
+  <Pair leftSign="two-way-traffic-ahead" left="Two arrows, up and down" right="Traffic coming towards you ahead" />
+  <Pair leftSign="wild-animals" left="A wild animal" right="Wild animals may cross" />
+</Match>
 
 <WorkedExample id="watch-children" title="Past a children sign, done right" scene="signs-children-ahead" outcome="slow">
   <Step at={0.5}>I have just passed a sign: children crossing. I can't see a child in the road yet.</Step>
@@ -58,7 +59,8 @@ confirm:
 </HazardTap>
 
 <Teach id="look-for-it" title="Look for what it shows">
-  As you pass a warning sign, ease off and look for what its picture shows. It may be people, animals, or a change in the road itself. Cover the brake. If nothing comes, you have lost a few seconds. If something does, you have the room to stop.
+  As you pass a warning sign, ease off and look for what its picture shows. It may be people, animals, or a change in the road itself. <Term id="cover-the-brake">Cover the brake</Term>. If nothing comes, you have lost a few seconds. If something does, you have the room to stop.
+  <Careful>Waiting until you can see the danger throws away the time the sign gave you.</Careful>
   <Key>Look for what the picture shows: people, animals, or the road itself.</Key>
 </Teach>
 
@@ -66,7 +68,7 @@ confirm:
   What will you be looking for? Sort each sign.
   <Item bin="People" because="Children crossing: look along the pavements and between parked cars."><SignArt slug="children-crossing-ahead" label="Children crossing ahead" size="sm" /></Item>
   <Item bin="Animals" because="Cattle crossing: they may be on the road, or step onto it."><SignArt slug="cattle-crossing-ahead" label="Cattle crossing ahead" size="sm" /></Item>
-  <Item bin="The road itself" because="A bend to the left: the road turns, and you can't see round it."><SignArt slug="bend-left" label="Bend to the left" size="sm" /></Item>
+  <Item bin="The road itself" because="A bend to the left: the road turns, and you can't see round it. Ease off, and keep left all the way round."><SignArt slug="bend-left" label="Bend to the left" size="sm" /></Item>
   <Item bin="People" because="A pedestrian crossing ahead: people may be on it or about to step onto it."><SignArt slug="pedestrian-crossing" label="Pedestrian crossing ahead" size="sm" /></Item>
   <Item bin="The road itself" because="A slippery road: your tyres will grip less."><SignArt slug="slippery-road" label="Slippery road" size="sm" /></Item>
   <Item bin="Animals" because="Wild animals: they may cross without warning."><SignArt slug="wild-animals" label="Wild animals" size="sm" /></Item>

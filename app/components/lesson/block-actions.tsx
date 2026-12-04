@@ -17,8 +17,8 @@ import { Button } from "~/components/ui/button";
 import type { BlockResult } from "~/lib/lesson/theory-store";
 import { cn } from "~/lib/utils";
 
-import { glideTo } from "./block-runner";
 import { type Feel, useFeel } from "./feel";
+import { glideTo } from "./glide";
 import { ActionsContext, type Footer } from "./lesson-runtime";
 import { keepUnits, whyWith } from "./why";
 
@@ -270,6 +270,10 @@ export function BlockActions({
                 }
                 disabled={primary.disabled}
                 data-primary=""
+                // Ready to press (an answer picked, a verdict in): a pulse
+                // says this is the next thing to do. A new key starts it again.
+                key={`${primary.label}-${primary.disabled ? "off" : "on"}`}
+                data-nudge={primary.disabled ? undefined : ""}
                 onClick={() => press(primary)}
                 className="min-w-0 flex-1"
               >

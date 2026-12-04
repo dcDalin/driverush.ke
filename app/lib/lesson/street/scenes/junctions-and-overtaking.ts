@@ -83,6 +83,14 @@ export const scenes = {
       square: { change: {} },
       cut: { change: { you: { path: CUT_TURN } } },
     },
+    teach: {
+      watch: "Watch the boda waiting at the side road",
+      moments: [
+        { at: 0.5, actor: "boda", text: "In the half for coming out" },
+        { at: 2.6, actor: "you", text: "Where you turn decides your half" },
+        { at: 4, actor: "boda", text: "Its half, not yours" },
+      ],
+    },
   },
 
   /**
@@ -127,6 +135,14 @@ export const scenes = {
     outcomes: {
       square: { change: {} },
       cut: { change: { you: { path: CUT_TURN } } },
+    },
+    teach: {
+      watch: "Watch the blue car waiting to come out",
+      moments: [
+        { at: 0.5, actor: "car", text: "It is in the half for coming out" },
+        { at: 2.6, actor: "you", text: "The middle is still ahead" },
+        { at: 4, actor: "you", text: "Your half is the left one" },
+      ],
     },
   },
 
@@ -175,6 +191,13 @@ export const scenes = {
       turn: { change: { you: { stops: [], looks: false } } },
     },
     hazard: { actor: "woman", from: 0, to: 2.2 },
+    teach: {
+      moments: [
+        { at: 1, actor: "woman", text: "Crossing the road you turn into" },
+        { at: 4.2, actor: "you", text: "Waiting until she is across" },
+        { at: 6, actor: "you", text: "She is clear: now turn" },
+      ],
+    },
   },
 
   /**
@@ -233,6 +256,18 @@ export const scenes = {
         // A `then` acts a reaction time (0.75 s) late: the foot goes down at the freeze.
         change: { you: { then: { t: 0.15, cruise: kmh(80) }, looks: false } },
       },
+    },
+    teach: {
+      watch: "Watch the matatu and the car coming the other way",
+      moments: [
+        {
+          at: 0.9,
+          actor: "oncoming",
+          text: "Oncoming: the matatu must get in",
+        },
+        { at: 2.3, actor: "matatu", text: "Its only way back is your lane" },
+        { at: 3.6, actor: "you", text: "Your speed opened or shut its gap" },
+      ],
     },
   },
 } satisfies Record<string, StreetScene>;

@@ -5,8 +5,10 @@
  */
 import {
   BookIcon,
+  FlameIcon,
   GridIcon,
   type IconDef,
+  ImageIcon,
   LearnerIcon,
   PeopleIcon,
   SchoolIcon,
@@ -59,6 +61,26 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
     ],
   },
   {
+    label: "Promotions",
+    pages: [
+      {
+        id: "promos",
+        label: "Promotions",
+        to: "/console/promos",
+        icon: ImageIcon,
+        description:
+          "Exclusive liveries (5 live at most) and paid ads: make, switch on and off, archive.",
+      },
+      {
+        id: "advertisers",
+        label: "Advertisers",
+        to: "/console/promos/advertisers",
+        icon: PeopleIcon,
+        description: "Who pays for a promotion: schools and companies.",
+      },
+    ],
+  },
+  {
     label: "Learners",
     pages: [
       {
@@ -76,6 +98,14 @@ export const CONSOLE_NAV: ConsoleGroup[] = [
         icon: StarIcon,
         description:
           "Active learners, growth, the course funnel, outcomes, retention, schools.",
+      },
+      {
+        id: "growth",
+        label: "Growth",
+        to: "/console/growth",
+        icon: FlameIcon,
+        description:
+          "How learners become paying ones: the funnel, offers, channels, money by month, schools.",
       },
     ],
   },

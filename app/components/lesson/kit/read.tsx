@@ -14,9 +14,5 @@ export function Read({ children }: { id: string; children?: React.ReactNode }) {
       complete({ score: 100, tries: 0, revealed: false });
     }
   }, [active, result, complete]);
-  return (
-    <div className="lesson-prose text-[18px] leading-relaxed text-ink">
-      {children}
-    </div>
-  );
+  return <div className="lesson-prose lt-body text-ink">{children}</div>;
 }

@@ -23,25 +23,31 @@ and the house rules for code.
 | Who did what in a school                | [audit.md](audit.md)                                                                                                                          |
 | The bell, notification emails, settings | [notifications.md](notifications.md)                                                                                                          |
 | Adding a school's art, a car or a sound | [asset-rights.md](asset-rights.md), then [schools/media.md](schools/media.md)                                                                 |
+| Exclusive liveries and paid ads         | [schools/promotions.md](schools/promotions.md)                                                                                                |
+| Points and the leaderboards             | [leaderboards.md](leaderboards.md)                                                                                                            |
+| Learner invites and their free days     | [invites.md](invites.md)                                                                                                                      |
 
 ## What is documented
 
-| Doc                                      | Kind      | What it covers                                                                       |
-| ---------------------------------------- | --------- | ------------------------------------------------------------------------------------ |
-| [schools/](schools/README.md)            | Folder    | The schools platform: accounts, schools, students, dashboards, payments, media       |
-| [database-access.md](database-access.md) | Patterns  | How the app reads and writes Supabase: clients, the typed data layer, results        |
-| [forms-and-data.md](forms-and-data.md)   | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts     |
-| [ui.md](ui.md)                           | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens    |
-| [business-model.md](business-model.md)   | Guide     | Who pays, the split, passes and tracks, the journeys, every edge case, decisions     |
-| [deploying.md](deploying.md)             | Setup     | Staging and production from GitHub: every account, key and setting, and where        |
-| [analytics.md](analytics.md)             | Reference | PostHog and Google Analytics: events, properties, dashboards                         |
-| [progress.md](progress.md)               | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read |
-| [lessons.md](lessons.md)                 | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block    |
-| [home.md](home.md)                       | Guide     | The home page: a first visit's one question and button, a learner's Continue, why    |
-| [audit.md](audit.md)                     | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action         |
-| [notifications.md](notifications.md)     | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link  |
-| [testing.md](testing.md)                 | Guide     | Who is tested end to end, the matrix, and watching a test live (teaching mode)       |
-| [asset-rights.md](asset-rights.md)       | Record    | Where every picture, model, sound and school's art comes from, and on what terms     |
+| Doc                                            | Kind      | What it covers                                                                              |
+| ---------------------------------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| [schools/](schools/README.md)                  | Folder    | The schools platform: accounts, schools, students, dashboards, payments, media              |
+| [database-access.md](database-access.md)       | Patterns  | How the app reads and writes Supabase: clients, the typed data layer, results               |
+| [forms-and-data.md](forms-and-data.md)         | Patterns  | Loaders, actions, fetchers, zod forms on remix-hook-form, inline actions, toasts            |
+| [ui.md](ui.md)                                 | Patterns  | shadcn components in the house look, the few kept custom, icons and colour tokens           |
+| [business-model.md](business-model.md)         | Guide     | Who pays, the split, passes and tracks, the journeys, every edge case, decisions            |
+| [deploying.md](deploying.md)                   | Setup     | Staging and production from GitHub: every account, key and setting, and where               |
+| [analytics.md](analytics.md)                   | Reference | PostHog and Google Analytics: events, properties, dashboards                                |
+| [progress.md](progress.md)                     | Guide     | Practice events, the outbox and offline, merging phones, what schools and staff read        |
+| [leaderboards.md](leaderboards.md)             | Guide     | Points, the weekly and all-time boards, who is listed, names, privacy, the tests            |
+| [invites.md](invites.md)                       | Guide     | Learner invite links, who counts as invited, the 7 free days, refunds, nudges, the tests    |
+| [lessons.md](lessons.md)                       | Guide     | Theory lessons: the MDX files, the blocks, the rules, the preview, adding a block           |
+| [home.md](home.md)                             | Guide     | The home page: a first visit's one question and button, a learner's Continue, why           |
+| [audit.md](audit.md)                           | Guide     | A school's audit trail: what is recorded, who reads it, how to add an action                |
+| [notifications.md](notifications.md)           | Guide     | Kinds, routing, preferences and scopes, the bell, the email pipeline, the stop link         |
+| [testing.md](testing.md)                       | Guide     | Who is tested end to end, the matrix, and watching a test live (teaching mode)              |
+| [schools/promotions.md](schools/promotions.md) | Guide     | Exclusive liveries (5 live at most) and paid ads: tables, rules, `active_promos()`, console |
+| [asset-rights.md](asset-rights.md)             | Record    | Where every picture, model, sound and school's art comes from, and on what terms            |
 
 The database's own rules (how a schema file is laid out, grants, tests) are in
 `supabase/schemas/README.md`; the demo seed is described in `seed/README.md`.

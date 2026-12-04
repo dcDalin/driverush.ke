@@ -20,6 +20,10 @@ import { HoneypotProvider } from "remix-utils/honeypot/react";
 import { AccountShell } from "~/components/account/account-shell";
 import { EntitlementLivery } from "~/components/account/entitlement-livery";
 import { ProgressSync } from "~/components/account/progress-sync";
+import {
+  InviteWelcome,
+  ReferralClaim,
+} from "~/components/account/referral-claim";
 import { NavigationProgressBar } from "~/components/brand/navigation-progress-bar";
 import { RouteError } from "~/components/brand/route-error";
 import { SiteFrame } from "~/components/brand/site-frame";
@@ -37,6 +41,9 @@ import { useFreshBuild } from "~/lib/fresh-build";
 import { GA_MEASUREMENT_ID, gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
 import { guestVisitScript } from "~/lib/progress/guest-visit";
+import { loadActivePromos } from "~/lib/promos/catalog.server";
+import { primePromos, usePromosRefresh } from "~/lib/promos/store";
+import type { Promo } from "~/lib/promos/types";
 import { privateAnswers } from "~/lib/server/private-answers.server";
 import { sameOriginPosts } from "~/lib/server/same-origin.server";
 import { securityHeaders } from "~/lib/server/security-headers.server";
@@ -70,10 +77,16 @@ const BOARD_INIT_SCRIPT = `try{var s=JSON.parse(localStorage.getItem("driverush:
  */
 export async function loader() {
   // Primed here too so `meta` functions drawn on the server see the schools.
-  const schools = await loadBoardSchools();
+  const [schools, promos] = await Promise.all([
+    loadBoardSchools(),
+    loadActivePromos(),
+  ]);
   primeCatalog(schools);
+  primePromos(promos);
   return {
     schools,
+    // The promotions shown now (exclusive liveries, ads): `~/lib/promos/store`.
+    promos,
     schoolsAt: Date.now(),
     honeypotInputProps: await honeypot.getInputProps(),
   };
@@ -266,6 +279,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 const NO_SCHOOLS: readonly Sponsor[] = [];
+const NO_PROMOS: readonly Promo[] = [];
 
 /**
  * The worker's address tells it where school media lives (Supabase Storage),
@@ -319,6 +333,9 @@ export default function App() {
   // alike), then kept fresh in a page the installed app has kept for long.
   primeCatalog((loaderData?.schools ?? NO_SCHOOLS) as readonly Sponsor[]);
   useCatalogRefresh(loaderData?.schoolsAt ?? null);
+  // The promotions shown now, primed the same way (`usePromos()` reads them).
+  primePromos((loaderData?.promos ?? NO_PROMOS) as readonly Promo[]);
+  usePromosRefresh(loaderData?.schoolsAt ?? null);
   // Show the message an action left (remix-toast) with the house toaster.
   useFlashToasts();
   const frame = frameKey(useMatches());
@@ -345,6 +362,9 @@ export default function App() {
       <AccountShell />
       {/* Saves a signed-in learner's progress; nudges a guest to sign in. */}
       <ProgressSync />
+      {/* A friend's invite link: the welcome, then the claim once signed in. */}
+      <InviteWelcome />
+      <ReferralClaim />
       {/* The board's livery for the learner's school, plan or neither. */}
       <EntitlementLivery />
     </>

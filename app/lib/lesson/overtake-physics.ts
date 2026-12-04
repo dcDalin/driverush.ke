@@ -16,7 +16,7 @@
  * car can do from behind a lorry (a real pass takes three or four), so its
  * pass stays drawn to the judge's clock.
  */
-import type { Key, Track } from "~/components/lesson/custom/use-tracks";
+import type { Key, Track } from "~/lib/lesson/sim/track";
 
 import { CAR, LORRY, ROAD_SPEED } from "./overtake";
 import { type Actor, METRE, simulate } from "./sim/drive";
@@ -128,6 +128,12 @@ export type OvertakeRun = {
   seconds: number;
   tracks: { you: Track; lorry: Track; matatu: Track };
   flag: { text: string; at: number } | null;
+  /** The physics' 3D pose for each track's keys (`SimResult.poses`), where it drove. */
+  poses: {
+    you?: readonly number[];
+    lorry?: readonly number[];
+    matatu?: readonly number[];
+  };
 };
 
 const still = (x: number, y: number, r: number): Track => [
@@ -161,6 +167,7 @@ export function overtakeRun(
         matatu: AWAY,
       },
       flag: null,
+      poses: {},
     };
     runs.set(key, run);
     return run;
@@ -174,7 +181,7 @@ export function overtakeRun(
     // Out, a matatu right there: brakes, drops back in behind the lorry.
     actors.push({
       ...tucked,
-      path: round(CAR_X + 15, CAR_X + 90),
+      path: round(CAR_X + 15, CAR_X + 130),
       cruise: LORRY_SPEED + 6,
       then: { t: 0.6, cruise: LORRY_SPEED },
     });
@@ -210,6 +217,11 @@ export function overtakeRun(
       matatu: traffic ? inPicture(sim.tracks.matatu!) : AWAY,
     },
     flag,
+    poses: {
+      you: sim.poses.you,
+      lorry: sim.poses.lorry,
+      matatu: traffic ? sim.poses.matatu : undefined,
+    },
   };
   runs.set(key, run);
   return run;

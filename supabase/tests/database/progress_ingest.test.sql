@@ -36,11 +36,23 @@ create temp table ch as select id from public.catalog_challenges order by id lim
 create function pg_temp.ch() returns text language sql as $$ select id from ch $$;
 create function pg_temp.own(p_user text) returns uuid language sql as $$ select private.ensure_own_track(p_user::uuid) $$;
 
+-- When the first batch happened: an hour ago, or yesterday's midday in
+-- Nairobi when an hour ago was yesterday (a run between 00:00 and 02:00).
+-- Its three events then fall on one Kenyan day whenever the suite runs, so
+-- the day's activity is one row.
+create function pg_temp.t0() returns timestamptz language sql as $$
+  select case
+    when (now() at time zone 'Africa/Nairobi')::time < time '02:00'
+      then ((now() at time zone 'Africa/Nairobi')::date - 1 + time '12:00') at time zone 'Africa/Nairobi'
+    else now() - interval '1 hour'
+  end
+$$;
+
 -- ── Idempotent: the same batch twice ───────────────────────────────────
 create temp table batch as select jsonb_build_array(
-  pg_temp.ev('level_completed', now() - interval '1 hour', '{"level": "roads"}'),
-  pg_temp.ev('task_attempt', now() - interval '50 minutes', pg_temp.attempt(pg_temp.ch())),
-  pg_temp.ev('practice_time', now() - interval '40 minutes', '{"payload": {"surface": "board", "seconds": 300}}')
+  pg_temp.ev('level_completed', pg_temp.t0(), '{"level": "roads"}'),
+  pg_temp.ev('task_attempt', pg_temp.t0() + interval '10 minutes', pg_temp.attempt(pg_temp.ch())),
+  pg_temp.ev('practice_time', pg_temp.t0() + interval '20 minutes', '{"payload": {"surface": "board", "seconds": 300}}')
 ) as b;
 select is(jsonb_array_length(pg_temp.send(pg_temp.w('learner_free'), (select b from batch)) -> 'accepted'), 3,
   'a batch of three good events is accepted');

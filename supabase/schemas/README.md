@@ -32,7 +32,7 @@ database exists, never rebuild it: every change is a new migration.
 ## Layout
 
 - One folder per domain (`profiles/`, `schools/`, `students/`, `billing/`,
-  `progress/`, `ledger/`, `audit/`, `notifications/`, `realtime/`), each
+  `progress/`, `ledger/`, `audit/`, `notifications/`, `promos/`, `realtime/`), each
   with `enums/ tables/ functions/ triggers/ rls/` as needed.
 - `_private/` creates schema `private` and the helpers everything else uses.
   Listed first.
@@ -127,8 +127,10 @@ Each table's `rls/` file opens with an access block:
    `tests.policy_access`; grant in `_grants/table_privileges.sql`.
 4. Clients write directly only a learner's own profile name and avatar,
    their own `learner_progress`, and (DriveRush staff only) the content of
-   `school_liveries` and the `school-media` bucket. Everything else goes
-   through a function.
+   `school_liveries`, the promotions (`advertisers`, `promos`,
+   `promo_placements`, whose rules and audit are triggers) and the
+   `school-media` and `promo-media` buckets. Everything else goes through a
+   function.
 5. A CHECK runs its function as the writer: a table a client writes needs
    its CHECK helpers granted to that role (`_grants/`, section 3c).
 6. Public data is public by row and by column: a policy for `anon` picks the

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { GAPS, stopsInGap } from "./following";
 import {
   agrees,
+  CRATE,
   crateAt,
   frontAtEnd,
   gapRun,
@@ -37,8 +38,9 @@ describe("the following-gap challenge's physics", () => {
     const run = gapRun(1, "wet");
     expect(run.hitAt).not.toBeNull();
     const crate = run.tracks.crate;
-    expect(crate.at(-1)!.x).toBeGreaterThan(crate[0]!.x + 5);
-    expect(crate[0]!.x).toBeCloseTo(crateAt(1) + 6, 0);
+    // Shoved on at least two metres (the crate is real size now: 0.8 m).
+    expect(crate.at(-1)!.x).toBeGreaterThan(crate[0]!.x + 2 * PER_METRE);
+    expect(crate[0]!.x).toBeCloseTo(crateAt(1) + CRATE / 2, 0);
   });
 
   it("lets the lorry drive on at its speed, untouched", () => {

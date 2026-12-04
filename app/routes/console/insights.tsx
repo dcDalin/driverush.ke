@@ -24,6 +24,10 @@ import {
   getLearningMetrics,
   type LearningMetrics,
 } from "~/database/console/learners";
+import {
+  getReferralStats,
+  type ReferralStats,
+} from "~/database/referrals/referrals";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { InsightsPeriodSchema } from "~/schemas/console";
@@ -63,7 +67,12 @@ export async function loader({
   );
   // Not awaited: the page draws, the numbers stream in.
   return data(
-    { period, metrics: getLearningMetrics(supabase, Number(period)) },
+    {
+      period,
+      metrics: getLearningMetrics(supabase, Number(period)),
+      // Learner invites (owner, 2026-12-03): how friends bring friends.
+      referrals: getReferralStats(supabase, Number(period)),
+    },
     { headers },
   );
 }
@@ -287,6 +296,35 @@ function Body({ m }: { m: LearningMetrics }) {
   );
 }
 
+/** Learner invites over the period (`admin_referral_stats`). */
+function Referrals({ r, days }: { r: ReferralStats; days: number }) {
+  return (
+    <Section
+      title="Friends invited"
+      description={`Learners' invite links over the last ${days} days: accounts made through one, and friends who then bought a pass (each earns their inviter free days).`}
+    >
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatTile
+          label="Joined through a friend"
+          value={r.joined}
+          note={`invited by ${r.inviters} ${r.inviters === 1 ? "learner" : "learners"}`}
+        />
+        <StatTile
+          label="Then bought a pass"
+          value={pct(r.paid, r.joined)}
+          note={`${r.paid} friends`}
+        />
+        <StatTile label="Free days given" value={r.daysGranted} />
+        <StatTile
+          label="Taken back"
+          value={r.reversed}
+          note="a friend's pass refunded"
+        />
+      </div>
+    </Section>
+  );
+}
+
 export default function ConsoleInsights({ loaderData }: Route.ComponentProps) {
   if ("gated" in loaderData) return null;
   return (
@@ -314,6 +352,15 @@ export default function ConsoleInsights({ loaderData }: Route.ComponentProps) {
           }
         >
           {(m) => <Body m={m} />}
+        </Await>
+      </React.Suspense>
+      <React.Suspense fallback={null}>
+        <Await resolve={loaderData.referrals} errorElement={null}>
+          {(r) => (
+            <div className="mt-10 sm:mt-12">
+              <Referrals r={r} days={Number(loaderData.period)} />
+            </div>
+          )}
         </Await>
       </React.Suspense>
     </>

@@ -1,7 +1,7 @@
 ---
-objective: Number the roundabout's lanes from the outside in, go round clockwise, and turn an examiner's "lane and angle" into a way out.
-idea: Lanes count from the outside in, you go round clockwise, and the angle says how far round you go before you leave.
-minutes: 5
+objective: Number the roundabout's lanes from the outside in, go round clockwise keeping left, and turn an examiner's "lane and angle" into a way out.
+idea: Lanes count from the outside in, you go round clockwise and keep left in and out, and the angle says how far round you go before you leave.
+minutes: 6
 sources:
   - handbook: 3
     pages: "10-13"
@@ -9,14 +9,14 @@ confirm:
   - "That an examiner asks for a route as a lane and an angle ('Lane 4, 270') is how schools drill the board (Perez's tutorial, the board trainer's table), not the handbook's words. The angles themselves are the handbook's (p. 13)."
 ---
 
-<BoardLanes id="hook" lanes={4} lane={4} predict why="Lane 4 has four options: right (90°), back (180°), once round then left (270°), or once round then straight (360°) (handbook, p. 13).">
-  The examiner says: "Lane 4, 270." Here is lane 4 of a four-lane road. Tap every way out you think it may take, then look for the one he asked for.
-</BoardLanes>
+<LaneRoutes id="hook" lanes={4} lane={4} predict why="Lane 4 has four options: right (90°), back (180°), once round then left (270°), or once round then straight (360°) (handbook, p. 13).">
+  The examiner says: "Lane 4, 270." Lane 4 is lit on the road in. Tap a way out and watch a car drive it, its angle counting round the island. Try a few, then Check to see all of lane 4's.
+</LaneRoutes>
 
-<Teach id="lane-and-angle" title="Clockwise, lanes from the outside in">
+<Teach id="lane-and-angle" title="Keep left: in, round and out">
   <SignArt slug="roundabout-ahead" size="stimulus" />
-  Kenya keeps left, so on a roundabout you go round **clockwise**, with the island on your right. Lanes count **from the outside in**. Lane 1 is the outermost lane. On a four-lane road, lane 4 is beside the island.
-  <Key>Clockwise, with the island on your right.</Key>
+  Kenya <Term id="keep-left">keeps left</Term>, on a <Term id="roundabout">roundabout</Term> too. You come in on the left of your road, go round **clockwise** with the <Term id="roundabout-island">island</Term> on your right, and leave into the left of the road out. Lanes count **from the outside in**: <Term id="lane-numbers">lane 1</Term> is by the kerb, and on a four-lane road lane 4 runs beside the island.
+  <Key>Keep left in, go round clockwise, keep left out.</Key>
   <Key>Lane 1 is the outside lane; lane 4 is beside the island.</Key>
 </Teach>
 
@@ -27,46 +27,50 @@ confirm:
   <Option because="Lane 2 is the second from the outside.">Lane 2</Option>
 </Choice>
 
-<Choice id="which-way-round" skills="roundabout-lanes" why="Keep left and move in a clockwise direction on the roundabout (handbook, p. 11).">
-  Which way do you go round the roundabout on the board?
-  <Option correct>Clockwise, keeping left</Option>
-  <Option because="Anticlockwise is the wrong way round here. You keep left, which takes you round clockwise.">Anticlockwise, keeping right</Option>
-  <Option because="There is one way round for everyone: clockwise.">Whichever way is shorter to your exit</Option>
-</Choice>
+<Swipe id="keep-left-round" skills="roundabout-lanes keep-left" left="Keeps left" right="Does not" why="Keep left and move in a clockwise direction on the roundabout (handbook, p. 11). Every way out on the board comes in on the left of its road, goes round clockwise and leaves into the left side of the road out.">
+  On the board's roundabout. Does the driver keep left? Swipe each one.
+  <Item side="left" because="Coming in on the left of your road is keeping left.">Coming up on the left side of the road in</Item>
+  <Item side="left" because="Clockwise keeps the island on your right, which is how keeping left works on a roundabout.">Going round clockwise, the island on the right</Item>
+  <Item side="right" because="Anticlockwise is the wrong way round, against every car on it, however near your exit looks.">Going round anticlockwise, because the exit is nearer that way</Item>
+  <Item side="left" because="You leave into the left side of the road out, where the traffic goes your way.">Leaving into the left side of the road out</Item>
+  <Item side="right" because="That side belongs to traffic coming the other way. Keep left, even when it looks empty.">Leaving into the right side of the road out, because it is empty</Item>
+</Swipe>
 
 <Teach id="angles-card" title="The angle says where you leave">
-  The angle is how far your way out turns from the road you came in on. Straight on is **0°**. Left or right is a quarter turn, **90°**. Back the way you came is **180°**. The two longest ways go once round the island first: then left is **270°**, and straight is **360°**. So "Lane 4, 270" tells you which lane, and where to leave.
-  <Key>Straight 0°, left or right 90°, back 180°, once round then left 270°, once round then straight 360°.</Key>
+  The <Term id="exit-angle">angle</Term> is how far your way out turns from the road you came in on. Straight on is **0°**. Left or right is a quarter turn, **90°**: lane 1 turns left, the inside lanes turn right. Back the way you came is **180°**. The longest ways go once round the island first: then left is **270°**, and straight is **360°**.
+  <Key>Straight 0°, left or right 90°, back 180°.</Key>
+  <Key>Once round, then left 270°; once round, then straight 360°.</Key>
 </Teach>
 
-<Sort id="angles" skills="exit-angles" bins={["0°", "90°", "180°", "270°", "360°"]} why="Straight 0°, left 90°, right 90°, come back 180°, once round then left 270°, once round then straight 360° (handbook, p. 13).">
-  What angle is each way out? Sort them.
-  <Item bin="0°" because="Straight on, the first time you reach your exit, is 0°.">Straight on</Item>
-  <Item bin="90°" because="A left turn is 90°.">Left</Item>
-  <Item bin="90°" because="A right turn is 90° too. The lane tells you which.">Right</Item>
-  <Item bin="180°" because="Coming back the way you came is 180°.">Back the way you came</Item>
-  <Item bin="270°" because="Once round the island, then left, is 270°.">Once round, then left</Item>
-  <Item bin="360°" because="Once round the island, then straight on, is 360°: a full circle.">Once round, then straight</Item>
-</Sort>
+<LaneRoutes id="watch-angles" lanes={4} lane={4} predict why="Right is 90°, back the way you came is 180°, once round then left is 270°, and once round then straight is 360° (handbook, p. 13).">
+  Now watch the angles grow. Tap **180°**, then **270°**, then **360°**, and watch the number count up as the car goes round. Then Check.
+</LaneRoutes>
 
-<FillBlank id="full-circle" skills="exit-angles" why="Lane 4 may go straight 360° after going round the roundabout clockwise (handbook, p. 13).">
-  Once right round the island, then straight on, is <Blank />.
-  <Chip correct>360°</Chip>
-  <Chip because="270° is once round, then left.">270°</Chip>
-  <Chip because="180° is back the way you came.">180°</Chip>
-  <Chip because="0° is straight on the first time you reach the exit, with no circle.">0°</Chip>
-</FillBlank>
+<Match id="lane-angle-way" skills="exit-angles roundabout-lanes" why="Straight 0°, left 90°, right 90°, come back 180°, once round then left 270°, once round then straight 360°. On a four-lane road lane 1 turns left, lanes 3 and 4 turn right, and only lane 4 goes back or round the island (handbook, p. 13).">
+  The examiner names a lane and an angle. Match each one to its way out.
+  <Pair left="Lane 2, 0°" right="Straight on" />
+  <Pair left="Lane 1, 90°" right="Left, at the first road" />
+  <Pair left="Lane 3, 90°" right="Right" />
+  <Pair left="Lane 4, 180°" right="Back the way you came" />
+  <Pair left="Lane 4, 270°" right="Once round, then left" />
+  <Pair left="Lane 4, 360°" right="Once round, then straight on" />
+</Match>
+
+<TypeIn id="full-circle" skills="exit-angles" answer="360" also="360°" unit="°" why="Lane 4 may go straight 360° after going round the roundabout clockwise (handbook, p. 13).">
+  Once right round the island, then straight on. How many degrees does the examiner call that?
+</TypeIn>
 
 <WorkedExample id="lane-4-270" title="Lane 4, 270, thought through">
   The examiner says: "Lane 4, 270." Watch a learner turn that into a route.
-  <Step>Lane 4: counting from the outside in, that is the lane beside the island. I come up to the roundabout in it.</Step>
+  <Step>Lane 4: counting from the outside in, that is the lane beside the island. I come up to the roundabout in it, on the left side of my road.</Step>
   <Step>270 is not a plain left, which is 90. It means once round the island first, then left.</Step>
   <Step>So I go round clockwise in lane 4, keeping my lane. I pass my left road once and keep going.</Step>
-  <Step>The second time I reach it, I leave left. Once round plus a left: 270°.</Step>
+  <Step>The second time I reach it, I leave left, into the left of the road out. Once round plus a left: 270°.</Step>
 </WorkedExample>
 
 <Teach id="full-circle-lane" title="Only the inside lane goes all the way round">
   A full circle, 360°, crosses every way out of the roundabout. So only the lane beside the island may make it: lane 4 of a four-lane road. Lanes 1, 2 and 3 may not.
+  <Careful>270° is not a plain left. A plain left is 90°, from lane 1; 270° goes once round the island first.</Careful>
   <Key>Only lane 4 of a four-lane road may make the full circle, 360°.</Key>
 </Teach>
 
@@ -82,4 +86,4 @@ confirm:
   <Option because="Lane 2 is the middle lane.">Lane 2</Option>
 </Choice>
 
-"Lane 4, 270" was the lane beside the island, once round, then left. Lane, then angle, and you know the way out. Next: why each lane has the ways out it has, and where "2.1.2.4" comes from.
+"Lane 4, 270" was the lane beside the island, once round, then left, keeping left all the way in and out. Lane, then angle, and you know the way out. Next: why each lane has the ways out it has, and where "2.1.2.4" comes from.

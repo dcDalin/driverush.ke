@@ -25,18 +25,21 @@ confirm:
 </Hotspot>
 
 <Teach id="kept-clear" title="A yellow kerb: keep it clear">
-  A **yellow kerb line** keeps the road beside it open for moving traffic, and the grass behind it free of cars. So there is no parking and no waiting there. You may stop only while the traffic holds you, to let someone in or out, or to load. Then you go.
+  A <Term id="yellow-kerb">**yellow kerb line**</Term> keeps the road beside it open for moving traffic, and the <Term id="verge">grass behind it</Term> free of cars.
+  <Rule source="Traffic Signs Rules, r. 19">No parking and no waiting. Stop beside it only while traffic holds you, to let someone get in or out, or to load or unload.</Rule>
   <Key>Yellow kerb: no parking, no waiting.</Key>
   <Key>Stop by it only to let someone in or out, to load, or while traffic holds you.</Key>
 </Teach>
 
-<Sort id="at-the-kerb" skills="yellow-kerb" hint="Ask whether the car is moving traffic along, or holding a piece of road for itself." bins={["Not allowed", "Allowed"]} why="A yellow kerb line means no stopping, except as long as traffic holds you, or to let someone get in or out, or to load or unload (Traffic Signs Rules, r. 19). Test tip: on the model town board the answer is the handbook's four words: no overlapping, no parking, no waiting, no stopping (p. 10).">
-  You are beside a yellow kerb. Allowed, or not?
-  <Item bin="Allowed" because="The law allows a stop just long enough for someone to get out. Not a second longer.">Stop for ten seconds to let a friend out</Item>
-  <Item bin="Not allowed" because="Sitting with the engine on is waiting, and a yellow kerb means no waiting.">Wait with the engine running while someone runs into the shop</Item>
-  <Item bin="Not allowed" because="A yellow kerb means no parking, for any length of time.">Park there for the afternoon</Item>
-  <Item bin="Allowed" because="The kerb marks the edge of the road. Driving past it in your lane is just driving.">Drive past it in your lane</Item>
-</Sort>
+<Swipe id="at-the-kerb-swipe" skills="yellow-kerb" hint="Ask whether the car is moving traffic along, or holding a piece of road for itself." left="Allowed" right="Not allowed" why="A yellow kerb line means no stopping, except as long as traffic holds you, or to let someone get in or out, or to load or unload (Traffic Signs Rules, r. 19). Test tip: on the model town board the answer is the handbook's four words: no overlapping, no parking, no waiting, no stopping (p. 10).">
+  You are beside a yellow kerb. Allowed, or not? Swipe each one.
+  <Item side="left" because="The law allows a stop just long enough for someone to get out. Not a second longer.">Stop for ten seconds to let a friend out</Item>
+  <Item side="right" because="Sitting with the engine on is waiting, and a yellow kerb means no waiting.">Wait with the engine running while someone runs into the shop</Item>
+  <Item side="right" because="A yellow kerb means no parking, for any length of time.">Park there for the afternoon</Item>
+  <Item side="left" because="The kerb marks the edge of the road. Driving past it in your lane is just driving.">Drive past it in your lane</Item>
+  <Item side="left" because="Stopping while the traffic ahead holds you is allowed. Move on with the queue.">Stop in a jam, because the traffic ahead has stopped</Item>
+  <Item side="right" because="The kerb keeps the grass behind it free of cars too. Keep off it.">Pull up onto the grass behind it</Item>
+</Swipe>
 
 <Choice id="test-kerb" skills="yellow-kerb" why="A yellow kerb line means no stopping, except to obey traffic, to let someone get in or out, or to load or unload (Traffic Signs Rules, r. 19). Test tip: on the model town board the answer is the handbook's: no overlapping, no parking, no waiting, no stopping (p. 10).">
   A continuous yellow line along the kerb means:
@@ -48,7 +51,8 @@ confirm:
 
 <Teach id="crossing" title="A crossing is for people on foot">
   <SignArt slug="pedestrian-crossing" label="Pedestrian crossing" size="stimulus" />
-  A **pedestrian crossing** is road kept for people on foot. A car stopped on the stripes sends them round it, out among the moving traffic. So **slow down** as you come up to one. If anyone is crossing, or about to, **stop before the stripes**. Let them reach the other side before you move off.
+  A <Term id="zebra">**pedestrian crossing**</Term> is road kept for people on foot. So **slow down** as you come up to one. If anyone is crossing, or about to, **stop before the stripes**. Let them reach the other side before you move off.
+  <Careful>A car stopped on the stripes sends people round it, out among the moving traffic.</Careful>
   <Key>Crossing: slow down, and stop before the stripes for anyone crossing or about to.</Key>
 </Teach>
 

@@ -26,6 +26,14 @@ sources:
   <Option because="Lane 2 goes straight only.">Lane 2</Option>
 </Choice>
 
+<Choice id="rt-system-215" skills="three-lane-options" why="Directions on a three-lane road when approaching the roundabout: the system is (2, 1, 5) (handbook, p. 13).">
+  On a three-lane road approaching the roundabout, the system is:
+  <Option correct>2, 1, 5</Option>
+  <Option because="2, 1, 2, 4 is the four-lane road.">2, 1, 2, 4</Option>
+  <Option because="Lane 2 has one option, not two.">2, 2, 5</Option>
+  <Option because="Lane 1 has two options: straight and left.">1, 1, 5</Option>
+</Choice>
+
 <Choice id="rt-270-three" skills="three-lane-options" why="On a three-lane road, lane 3 has the 270° option, going round beside the island (handbook, pp. 11, 13).">
   On a three-lane road, which lane may go once round the island and then turn left (270°)?
   <Option correct>Lane 3</Option>
@@ -52,13 +60,13 @@ sources:
   <Option because="Straight or right is lane 3.">Two: straight or right</Option>
 </Choice>
 
-<Sort id="rt-road-kinds" skills="one-way-two-way" bins={["One-way road", "Two-way road"]} why="A one-way road has white continuous or broken lines between its lanes and a central reserve. A two-way road has a single yellow line, continuous or broken, down the centre (handbook, p. 10).">
-  Which road is it on the board? Sort each one.
-  <Item bin="Two-way road" because="A yellow line, continuous or broken, divides the two-way road.">A broken yellow line in the centre</Item>
-  <Item bin="One-way road" because="White broken lines divide the lanes of a one-way road.">Broken white lines between lanes going the same way</Item>
-  <Item bin="One-way road" because="A gap in the central reserve leads off the one-way main road.">An exit through a gap in the central reserve</Item>
-  <Item bin="Two-way road" because="Keep left unless overtaking: the rule on the two-way road.">You keep left, with traffic coming towards you</Item>
-</Sort>
+<Swipe id="rt-road-kinds" skills="one-way-two-way" left="One-way road" right="Two-way road" why="A one-way road has white continuous or broken lines between its lanes and a central reserve. A two-way road has a single yellow line, continuous or broken, down the centre (handbook, p. 10).">
+  Which road is it on the board? Swipe each one.
+  <Item side="right" because="A yellow line, continuous or broken, divides the two-way road.">A broken yellow line in the centre</Item>
+  <Item side="left" because="White broken lines divide the lanes of a one-way road.">Broken white lines between lanes going the same way</Item>
+  <Item side="left" because="A gap in the central reserve leads off the one-way main road.">An exit through a gap in the central reserve</Item>
+  <Item side="right" because="Keep left unless overtaking: the rule on the two-way road.">You keep left, with traffic coming towards you</Item>
+</Swipe>
 
 <Choice id="rt-leave-angle" skills="angle-parking" why="Angle parking: leave or exit by reverse (handbook, p. 12).">
   You have parked in the board's angle zone. Now the route goes on. How do you come out of the bay?

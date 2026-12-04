@@ -52,7 +52,27 @@ export type SavedLesson = {
   /** Block states saved before the block was finished (resume mid-block). */
   drafts?: Record<string, unknown>;
   startedAt: number;
+  /** This attempt's id, sent with its events (schools count attempts by it). */
+  id?: string;
 };
+
+/** A new attempt's id (a uuid; a plain random one where crypto has none). */
+export function newAttemptId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  const hex = (n: number) =>
+    Array.from({ length: n }, () =>
+      Math.floor(Math.random() * 16).toString(16),
+    ).join("");
+  return `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`;
+}
+
+const freshAttempt = (now: number): SavedLesson => ({
+  blocks: {},
+  startedAt: now,
+  id: newAttemptId(),
+});
 
 /** A lesson's record: only ever gets better. */
 export type LessonRecord = {
@@ -63,6 +83,11 @@ export type LessonRecord = {
   lastDoneAt?: number;
   /** Best stars, 1 to 3. */
   stars?: number;
+  /** Times finished, and the scores: best, the first time, the last time. */
+  finished?: number;
+  best?: number;
+  first?: number;
+  last?: number;
 };
 
 /** A skill's review box, as a sign's (`pelican-progress.ts`). */
@@ -159,7 +184,13 @@ type TheoryState = {
     lessonId: string,
     blocks: readonly BlockInfo[],
     now?: number,
-  ) => { stars: number; seconds: number; score: number };
+  ) => {
+    stars: number;
+    seconds: number;
+    score: number;
+    attempt?: string;
+    bestBefore?: number;
+  };
   /** Drops the attempt in progress, to play from the top. */
   restart: (lessonId: string, now?: number) => void;
   /** A road test taken: keeps the best, the first pass, the tries. */
@@ -247,12 +278,12 @@ export const useTheoryStore = create<TheoryState>()(
       start: (lessonId, now = Date.now()) => {
         if (activeAttempt(get(), lessonId)) return;
         set((s) => ({
-          play: { ...s.play, [lessonId]: { blocks: {}, startedAt: now } },
+          play: { ...s.play, [lessonId]: freshAttempt(now) },
         }));
       },
       saveBlock: (lessonId, block, saved, now = Date.now()) =>
         set((s) => {
-          const attempt = s.play[lessonId] ?? { blocks: {}, startedAt: now };
+          const attempt = s.play[lessonId] ?? freshAttempt(now);
           const { [block.id]: _done, ...drafts } = attempt.drafts ?? {};
           return {
             play: {
@@ -294,6 +325,8 @@ export const useTheoryStore = create<TheoryState>()(
         const attempt = get().play[lessonId];
         const answered = attempt?.blocks ?? {};
         const stars = lessonStars(blocks, answered);
+        const score = Math.round(lessonScore(blocks, answered));
+        const before = get().lessons[lessonId];
         const seconds = attempt
           ? Math.round((now - attempt.startedAt) / 1000)
           : 0;
@@ -309,15 +342,26 @@ export const useTheoryStore = create<TheoryState>()(
                 doneAt: record.doneAt ?? now,
                 lastDoneAt: now,
                 stars: Math.max(stars, record.stars ?? 0),
+                finished: (record.finished ?? 0) + 1,
+                best: Math.max(score, record.best ?? 0),
+                first: record.first ?? score,
+                last: score,
               },
             },
           };
         });
-        return { stars, seconds, score: lessonScore(blocks, answered) };
+        return {
+          stars,
+          seconds,
+          score,
+          attempt: attempt?.id,
+          /** The best before this run (none: the first finish). */
+          bestBefore: before?.best,
+        };
       },
       restart: (lessonId, now = Date.now()) =>
         set((s) => ({
-          play: { ...s.play, [lessonId]: { blocks: {}, startedAt: now } },
+          play: { ...s.play, [lessonId]: freshAttempt(now) },
         })),
       finishRoadTest: (chapterId, right, total, passed, now = Date.now()) => {
         const before = get().roadTests[chapterId];

@@ -456,6 +456,185 @@ grant execute on function private.invite_lifetime() to service_role;
 comment on function private.invite_lifetime() is
   'How long an invite (a student''s or a team member''s) stays open after it was last sent: 7 days.';
 
+-- ── supabase/schemas/_private/display_names.sql
+-- ===================================================
+-- FUNCTIONS: the name a learner shows on the leaderboards (owner, 2026-12-03)
+-- ===================================================
+-- A leaderboard shows a first name and the surname's initial ("Mark K."),
+-- never a full name or an email. A learner may write their own name instead
+-- (profiles.display_name), within the rule below. Both are mirrored in
+-- app/lib/leaderboard/display-name.ts (`shortName`, `validDisplayName`):
+-- change one, change both (the unit and pgTAP tests use the same examples).
+-- Listed with the private helpers because profiles' CHECK calls the rule.
+
+-- Whether a leaderboard name is allowed: 2 to 40 characters, already
+-- trimmed with single spaces, at least one letter, and nothing that reaches
+-- a person: no email, no link, no phone number (7 digits or more).
+--
+-- Access:  authenticated (the CHECK on profiles runs as the writer)
+-- Guard:   public (a pure check of its argument; reads no table)
+-- Callers: CHECK on profiles.display_name, private.set_my_leaderboard_settings,
+--          private.short_name
+create or replace function private.valid_display_name(p_name text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_name is not null
+     and char_length(p_name) between 2 and 40
+     and p_name = btrim(p_name)
+     and p_name !~ '\s\s'
+     and p_name !~ '[[:cntrl:]]'
+     and p_name ~ '[[:alpha:]]'
+     and p_name !~ '@'
+     and p_name !~* '(://|https?:|www\.)'
+     and p_name !~* '[[:alnum:]-]\.(com|net|org|ke|co|io|app|me|info|biz|xyz|link|site|online|tv|ly|gg|africa|dev|shop|store)\M'
+     and char_length(regexp_replace(p_name, '[^0-9]', '', 'g')) < 7;
+$$;
+
+-- A full name as the leaderboards show it: the first word and the last
+-- word's initial ("Mark Kamau" is "Mark K."), the first word alone when
+-- there is one, null when there is none or it would break the rule above.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: private.leaderboard_entries, private.my_leaderboard_settings
+create or replace function private.short_name(p_full_name text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  with words as (
+    select regexp_split_to_array(btrim(regexp_replace(coalesce(p_full_name, ''), '\s+', ' ', 'g')), ' ') as w
+  ),
+  shown as (
+    select case
+             when w[1] is null or w[1] = '' then null
+             when cardinality(w) = 1 then left(w[1], 30)
+             else left(w[1], 30) || ' ' || upper(left(w[cardinality(w)], 1)) || '.'
+           end as name
+      from words
+  )
+  select case when private.valid_display_name(name) then name end from shown;
+$$;
+
+revoke all on function private.valid_display_name(text) from public;
+revoke all on function private.short_name(text) from public;
+grant execute on function private.valid_display_name(text) to service_role;
+grant execute on function private.short_name(text) to service_role;
+
+comment on function private.valid_display_name(text) is
+  'Whether a leaderboard name is allowed: 2 to 40 characters, trimmed, a letter, no email, link or phone number.';
+comment on function private.short_name(text) is
+  'A full name as the leaderboards show it: first name and the surname''s initial ("Mark K.").';
+
+-- ── supabase/schemas/_private/invite_codes.sql
+-- ===================================================
+-- FUNCTIONS: learner invite codes and the referral rules (owner, 2026-12-03)
+-- ===================================================
+-- Every account has a short code for its invite link (driverush.ke/i/<code>):
+-- 8 characters from an alphabet with nothing that reads like something else
+-- (no 0/O, 1/I/L). Mirrored by INVITE_ALPHABET and the constants in
+-- app/lib/invites/code.ts (the unit and db tests check both). Listed with
+-- the private helpers because profiles' default calls the code maker.
+
+-- The alphabet of invite codes: digits 2 to 9 and the capitals without I,
+-- L and O (31 characters).
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.new_invite_code, the CHECK on profiles.invite_code (tests)
+create or replace function private.invite_code_alphabet()
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select '23456789ABCDEFGHJKMNPQRSTUVWXYZ'::text;
+$$;
+
+-- A new invite code no profile has: 8 characters drawn from the alphabet
+-- with pgcrypto's random bytes, drawn again on the rare clash.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: the default of profiles.invite_code (handle_new_user)
+create or replace function private.new_invite_code()
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_alphabet constant text := private.invite_code_alphabet();
+  v_bytes bytea;
+  v_code text;
+begin
+  loop
+    v_bytes := extensions.gen_random_bytes(8);
+    v_code := '';
+    for i in 0..7 loop
+      v_code := v_code || substr(v_alphabet, (get_byte(v_bytes, i) % 31) + 1, 1);
+    end loop;
+    exit when not exists (select 1 from public.profiles as p where p.invite_code = v_code);
+  end loop;
+  return v_code;
+end;
+$$;
+
+-- How long after an account is made a friend's invite may still be
+-- recorded on it (owner, 2026-12-03: only a new account counts as invited).
+-- Mirrored by CLAIM_HOURS in app/lib/invites/code.ts.
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.claim_referral
+create or replace function private.referral_claim_window()
+returns interval
+language sql
+immutable
+set search_path = ''
+as $$
+  select interval '24 hours';
+$$;
+
+-- The days an inviter earns when a friend they invited buys a pass (owner,
+-- 2026-12-03: "the inviter gets 7 free days"). Mirrored by REWARD_DAYS in
+-- app/lib/invites/code.ts.
+--
+-- Access:  service_role
+-- Guard:   none (a constant)
+-- Callers: private.reward_referral
+create or replace function private.referral_reward_days()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select 7;
+$$;
+
+revoke all on function private.invite_code_alphabet() from public;
+revoke all on function private.new_invite_code() from public;
+revoke all on function private.referral_claim_window() from public;
+revoke all on function private.referral_reward_days() from public;
+grant execute on function private.invite_code_alphabet() to service_role;
+grant execute on function private.new_invite_code() to service_role;
+grant execute on function private.referral_claim_window() to service_role;
+grant execute on function private.referral_reward_days() to service_role;
+
+comment on function private.invite_code_alphabet() is
+  'The invite codes'' alphabet: 2-9 and A-Z without I, L and O (31 characters).';
+comment on function private.new_invite_code() is
+  'A new 8-character invite code no profile has (profiles.invite_code''s default).';
+comment on function private.referral_claim_window() is
+  'How long after sign-up a friend''s invite may still be recorded on an account (24 hours).';
+comment on function private.referral_reward_days() is
+  'The free days an inviter earns when an invited friend buys a pass (7).';
+
 -- ── supabase/schemas/profiles/enums/app_role.sql
 -- ===================================================
 -- ENUM: public.app_role
@@ -482,14 +661,35 @@ create table public.profiles (
   avatar_url text check (
     avatar_url is null or (char_length(avatar_url) <= 2048 and avatar_url ~ '^https://[^\s]+$')
   ),
+  -- The name the leaderboards show (owner, 2026-12-03): null shows the
+  -- first name and the surname's initial ("Mark K.", private.short_name).
+  -- Set only through set_my_leaderboard_settings; the rule is
+  -- private.valid_display_name (2 to 40 characters, no email, link or phone).
+  display_name text check (display_name is null or private.valid_display_name(display_name)),
+  -- On the leaderboards unless the learner hides themselves.
+  leaderboard_visible boolean not null default true,
+  -- The code of the learner's invite link, driverush.ke/i/<code> (owner,
+  -- 2026-12-03): 8 characters, no look-alikes (private.new_invite_code).
+  invite_code text not null default private.new_invite_code() unique
+    check (invite_code ~ '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$'),
+  -- Who invited this account, recorded once by claim_referral within 24
+  -- hours of sign-up, never the account itself and never changed after
+  -- (trigger private.profiles_referral_guard). Null when their inviter's
+  -- account is removed.
+  referred_by uuid references auth.users (id) on delete set null,
+  referred_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (referred_by is null or referred_by <> id),
+  check ((referred_by is null) or (referred_at is not null))
 );
 
 create index profiles_email_idx on public.profiles (email);
+-- The inviter's friends (my_referrals), and the foreign key.
+create index profiles_referred_by_idx on public.profiles (referred_by);
 
 comment on table public.profiles is
-  'One row per account. email mirrors auth.users; learners edit full_name and avatar_url.';
+  'One row per account. email mirrors auth.users; learners edit full_name and avatar_url, and their leaderboard name and visibility through set_my_leaderboard_settings. invite_code and referred_by are the learner invites (claim_referral).';
 
 -- ── supabase/schemas/profiles/tables/user_roles.sql
 -- ===================================================
@@ -939,8 +1139,10 @@ comment on table public.learner_tracks is
 -- 2026-11-30): passes on different tracks run in parallel from purchase; a
 -- pass bought while another on the same track runs starts when it ends.
 --
--- Written by settle_payment (source payment, with its payment_id) or by
--- DriveRush staff (source grant) only.
+-- Written by settle_payment (source payment, with its payment_id), by
+-- DriveRush staff (source grant), or by private.reward_referral (source
+-- referral: the 7 free days an inviter earns when a friend they invited
+-- buys a pass, owner 2026-12-03; its row in referral_rewards) only.
 create table public.learner_subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -949,14 +1151,14 @@ create table public.learner_subscriptions (
   status public.subscription_status not null default 'active',
   starts_at timestamptz not null default now(),
   ends_at timestamptz not null,
-  source text not null default 'payment' check (source in ('payment', 'grant')),
+  source text not null default 'payment' check (source in ('payment', 'grant', 'referral')),
   payment_id uuid unique references public.payments (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   foreign key (track_id, user_id)
     references public.learner_tracks (id, user_id) on delete cascade,
   check (ends_at > starts_at),
-  check (source = 'grant' or payment_id is not null or status = 'cancelled')
+  check (source in ('grant', 'referral') or payment_id is not null or status = 'cancelled')
 );
 
 create index learner_subscriptions_user_idx on public.learner_subscriptions (user_id, ends_at);
@@ -968,7 +1170,7 @@ create index learner_subscriptions_ending_idx
   on public.learner_subscriptions (ends_at) where status = 'active';
 
 comment on table public.learner_subscriptions is
-  'A learner''s passes (60 days, or a 30-day extension), each on a track. Payment flow or staff grants only.';
+  'A learner''s passes (60 days, or a 30-day extension), each on a track. Payment flow, staff grants or referral rewards only.';
 
 -- ── supabase/schemas/billing/tables/school_subscriptions.sql
 -- ===================================================
@@ -1053,6 +1255,60 @@ create index school_payment_settings_pending_idx
 
 comment on table public.school_payment_settings is
   'A school''s pass code, price (no ceiling, at least school_min_price) and Paystack subaccount, with a bank change waiting for staff.';
+
+-- ── supabase/schemas/billing/tables/school_deals.sql
+-- ===================================================
+-- TABLE: public.school_deals
+-- ===================================================
+-- What DriveRush keeps of each pass a learner buys through a school (owner,
+-- 2026-12-03): a deal DriveRush staff set when they create the school's
+-- account, from KES 50 to KES 800 per student, for a term (6 months by
+-- default, the school_pass plan's deal_months), subject to change. Every
+-- change is a new row, told to the school the same way (an email with the
+-- agreement as a PDF, and the dashboard's Agreement page).
+--
+-- The deal in force is the latest one that has started (private.current_deal,
+-- by Kenyan date). One whose term has run out still holds until DriveRush
+-- sets a new one; the nightly job tells the owner and staff 30 days before
+-- (deal_ending). A school with no deal yet pays the plan's default_share_kes.
+--
+-- Append-only (private.school_deals_append_only): rows are never changed,
+-- except notified_at (the server sent the notice) and acknowledged_at /
+-- acknowledged_by (the owner read it), each set once by its function; never
+-- removed, unless with the school itself (the test suites' clean-up).
+create table public.school_deals (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools (id) on delete cascade,
+  driverush_share_kes smallint not null check (driverush_share_kes between 50 and 800),
+  starts_on date not null,
+  ends_on date not null,
+  note text check (note is null or char_length(note) between 1 and 500),
+  created_by uuid references auth.users (id) on delete set null,
+  -- The moment itself (clock_timestamp): two deals set in one transaction
+  -- keep their order.
+  created_at timestamptz not null default clock_timestamp(),
+  -- The notice (email and PDF) went to the owner.
+  notified_at timestamptz,
+  -- The owner pressed "I've read this".
+  acknowledged_at timestamptz,
+  acknowledged_by uuid references auth.users (id) on delete set null,
+  check (ends_on > starts_on),
+  check (acknowledged_by is null or acknowledged_at is not null)
+);
+
+-- The school's deals, newest first (the deal in force, the history).
+create index school_deals_school_idx
+  on public.school_deals (school_id, starts_on desc, created_at desc);
+-- The nightly job: deals ending in the next 30 days.
+create index school_deals_ends_idx on public.school_deals (ends_on);
+create index school_deals_created_by_idx on public.school_deals (created_by);
+create index school_deals_acknowledged_by_idx
+  on public.school_deals (acknowledged_by) where acknowledged_by is not null;
+
+comment on table public.school_deals is
+  'What DriveRush keeps of each school pass (KES 50 to 800), per school, for a term. Append-only; set by staff (admin_set_school_deal).';
+comment on column public.school_deals.driverush_share_kes is
+  'DriveRush''s flat share of each pass a learner buys through the school; the school keeps the rest and pays Paystack''s fee from it.';
 
 -- ── supabase/schemas/students/enums/student_enums.sql
 -- ===================================================
@@ -1200,7 +1456,7 @@ comment on table public.school_invite_declines is
 -- ENUMS: the school's audit trail
 -- ===================================================
 -- Who did what in a school (owner, 2026-11-30): every change to its
--- students, team, branches, profile, price and bank, and every learner who
+-- students, team, branches, profile, price, bank and deal, and every learner who
 -- joined, renewed or left. Values change only together with the functions
 -- that write them (in the same migration).
 
@@ -1233,6 +1489,9 @@ create type public.school_audit_action as enum (
   'price_changed',
   'bank_sent',
   'bank_reviewed',
+  -- DriveRush's share of each pass (owner, 2026-12-03)
+  'deal_set',
+  'deal_acknowledged',
   'livery_published',
   'school_status_changed'
 );
@@ -1422,15 +1681,16 @@ comment on type public.level_kind is
 -- What a learner did, as the phone records it (owner, 2026-11-30): opened or
 -- finished a level, tried a driving task (with its faults), finished a mock
 -- test, graded a sign, answered a block of a theory lesson, practised for a
--- while, saw the paywall, or reset a trainer.
+-- while, saw the paywall, was shown a pass offer (owner, 2026-12-03: where
+-- offers turn into passes, on the console's Growth page), or reset a trainer.
 create type public.learner_event_kind as enum (
   'level_started', 'level_completed', 'task_attempt', 'mock_finished',
   'sign_graded', 'practice_time', 'paywall_seen', 'progress_reset',
-  'block_answered'
+  'block_answered', 'offer_shown'
 );
 
 comment on type public.learner_event_kind is
-  'A learner event: level started or completed, task attempt, mock finished, sign graded, theory block answered, practice time, paywall seen, progress reset.';
+  'A learner event: level started or completed, task attempt, mock finished, sign graded, theory block answered, practice time, paywall seen, offer shown, progress reset.';
 
 -- ── supabase/schemas/progress/tables/learner_progress.sql
 -- ===================================================
@@ -1774,6 +2034,8 @@ create table public.learner_block_progress (
   level_id text not null,
   block_id text not null,
   answers integer not null default 0,
+  -- Every answer's score added up: the mean is score_sum / answers.
+  score_sum integer not null default 0,
   first_score smallint check (first_score between 0 and 100),
   best_score smallint not null default 0 check (best_score between 0 and 100),
   best_hash text check (best_hash is null or best_hash ~ '^[0-9a-f]{12}$'),
@@ -1925,6 +2187,32 @@ comment on table public.learner_track_summary is 'Progress: one row per track, r
 -- (`app/lib/lesson/course-progress.ts`, `lessonWeight`): change one rule,
 -- change both.
 
+-- One go at a theory lesson on one (own) track: the phone names each go
+-- (`attempt`, a uuid) on its level_started, block_answered and
+-- level_completed events (owner, 2026-12-03). Built from those events in
+-- any order, or twice (private.apply_learner_event): started_at is the
+-- earliest of its events, finished_at its first finish, which also gives
+-- the score and stars. Events without an attempt (older phones) make none.
+create table public.learner_lesson_attempts (
+  track_id uuid not null,
+  user_id uuid not null,
+  level_id text not null references public.catalog_levels (id),
+  attempt_id uuid not null,
+  started_at timestamptz not null,
+  finished_at timestamptz,
+  score smallint check (score is null or score between 0 and 100),
+  stars smallint check (stars is null or stars between 0 and 3),
+  blocks_answered integer not null default 0,
+  revealed integer not null default 0,
+  seconds integer not null default 0,
+  last_at timestamptz not null,
+  primary key (track_id, level_id, attempt_id),
+  foreign key (track_id, user_id) references public.learner_tracks (id, user_id) on delete cascade
+);
+create index learner_lesson_attempts_track_user_idx on public.learner_lesson_attempts (track_id, user_id);
+create index learner_lesson_attempts_user_idx on public.learner_lesson_attempts (user_id, started_at desc);
+create index learner_lesson_attempts_level_idx on public.learner_lesson_attempts (level_id);
+
 -- One theory lesson on one (own) track.
 create table public.learner_lesson_progress (
   track_id uuid not null,
@@ -1939,6 +2227,15 @@ create table public.learner_lesson_progress (
   progress_percentage smallint not null default 0 check (progress_percentage between 0 and 100),
   -- The weighted mean of the best scores of its scored blocks, as they are now.
   score smallint check (score is null or score between 0 and 100),
+  -- Its attempts (learner_lesson_attempts, from the phones that send one):
+  -- begun, finished, and the finished ones' scores: the first, the latest,
+  -- the best and their mean. Null until an attempt with a score is finished.
+  attempts integer not null default 0,
+  finished_attempts integer not null default 0,
+  first_score smallint check (first_score is null or first_score between 0 and 100),
+  last_score smallint check (last_score is null or last_score between 0 and 100),
+  best_score smallint check (best_score is null or best_score between 0 and 100),
+  average_score smallint check (average_score is null or average_score between 0 and 100),
   is_completed boolean not null default false,
   completed_at timestamptz,
   last_at timestamptz,
@@ -2003,6 +2300,7 @@ create index learner_course_progress_user_idx on public.learner_course_progress 
 create index learner_course_progress_course_idx on public.learner_course_progress (course_id);
 create index learner_course_progress_continue_idx on public.learner_course_progress (continue_level_id);
 
+comment on table public.learner_lesson_attempts is 'Progress: one go at a theory lesson on one track (started, finished, score, stars, blocks answered, time).';
 comment on table public.learner_lesson_progress is 'Progress: one theory lesson on one track, Gonasi''s way (block weight answered, of all; score; finished).';
 comment on table public.learner_chapter_progress is 'Progress: one theory chapter on one track (its lessons by weight, lessons finished, road test passed).';
 comment on table public.learner_course_progress is 'Progress: the theory course on one track (chapters, lessons, blocks, road tests; where to carry on).';
@@ -2217,6 +2515,412 @@ create index paystack_settlements_entry_idx on public.paystack_settlements (entr
 
 comment on table public.paystack_settlements is
   'Paystack payouts to DriveRush''s and each school''s bank, imported nightly and posted as payouts.';
+
+-- ── supabase/schemas/promos/enums/promo_enums.sql
+-- ===================================================
+-- ENUMS: promotions (exclusive liveries and paid ad slots)
+-- ===================================================
+-- Owner, 2026-12-03: DriveRush staff run up to 5 exclusive car liveries for
+-- learners with no running school pass, and ad slots companies pay for.
+-- Values change only together with the functions that write them.
+
+-- Who pays: a driving school (it may lend its own live livery) or any other
+-- company.
+create type public.advertiser_kind as enum ('school', 'company');
+
+-- An exclusive car livery (the learner's car and its roof board), or an ad
+-- shown in the places of promo_slot.
+create type public.promo_kind as enum ('livery', 'ad');
+
+-- Where an ad shows. Each slot draws one picture of the promo's media:
+--   billboard          media.billboard (1536 x 512)
+--   shop_board         media.shop_board
+--   roof_board         media.top_board (the board on a car's roof)
+--   board_room_banner  media.banner (the classroom's banner)
+--   lesson_card        media.logo (a card in a lesson, with the title)
+create type public.promo_slot as enum (
+  'billboard',
+  'shop_board',
+  'roof_board',
+  'board_room_banner',
+  'lesson_card'
+);
+
+-- What the promotions audit records (promo_audit_events).
+create type public.promo_audit_action as enum (
+  'advertiser_created',
+  'advertiser_edited',
+  'advertiser_archived',
+  'advertiser_restored',
+  'promo_created',
+  'promo_edited',
+  'promo_media_changed',
+  'promo_activated',
+  'promo_deactivated',
+  'promo_archived',
+  'promo_restored',
+  'promo_deleted',
+  'placement_on',
+  'placement_off'
+);
+
+-- ── supabase/schemas/promos/functions/promo_media_checks.sql
+-- ===================================================
+-- FUNCTIONS: CHECKs for promotion media
+-- ===================================================
+-- Files in the promo-media bucket are named by content, like school-media:
+--   <promo_id>/<wrap|top_board|billboard|shop_board|logo|banner>/<sha256, 16 hex>.<webp|png|jpg>
+-- so a path never changes meaning, is cached for a year, and only ever
+-- points into its own promotion's folder. promos.media holds them:
+--   { "wrap":       { "hi": path, "lo": path },            the saloon's wrap
+--     "top_board":  { path, width, height, metres: { width, height }, cut, edge },
+--     "billboard":  { path, width, height },  "shop_board": { ... },
+--     "logo":       { path, width, height },  "banner":     { ... } }
+-- Listed before the promos tables: their CHECKs call these.
+
+-- Access:  authenticated (a CHECK runs as the writer: staff write promos)
+-- Guard:   public (a pure check of its arguments; reads no table)
+-- Callers: CHECK on promos (through private.valid_promo_media)
+create or replace function private.valid_promo_path(p_path text, p_promo_id uuid, p_kind text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_path is not null
+     and p_path ~ '^[0-9a-f-]{36}/(wrap|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$'
+     and split_part(p_path, '/', 1) = p_promo_id::text
+     and split_part(p_path, '/', 2) = p_kind;
+$$;
+
+-- Access:  authenticated (a CHECK runs as the writer: staff write promos)
+-- Guard:   public (a pure check of its arguments; reads no table)
+-- Callers: CHECK on promos (through private.valid_promo_media)
+create or replace function private.valid_promo_ref(p_ref jsonb, p_promo_id uuid, p_kind text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_typeof(p_ref) = 'object'
+     and private.valid_promo_path(p_ref ->> 'path', p_promo_id, p_kind)
+     and jsonb_typeof(p_ref -> 'width') = 'number'
+     and jsonb_typeof(p_ref -> 'height') = 'number'
+     and (p_ref ->> 'width')::numeric between 1 and 8192
+     and (p_ref ->> 'height')::numeric between 1 and 8192;
+$$;
+
+-- Every key a known slot, every value pointing into this promotion's folder.
+--
+-- Access:  authenticated (a CHECK runs as the writer: staff write promos)
+-- Guard:   public (a pure check of its arguments; reads no table)
+-- Callers: CHECK on promos
+create or replace function private.valid_promo_media(p_media jsonb, p_promo_id uuid)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select jsonb_typeof(p_media) = 'object'
+     and not exists (
+       select 1 from jsonb_object_keys(p_media) as k
+        where k not in ('wrap', 'top_board', 'billboard', 'shop_board', 'logo', 'banner')
+     )
+     and (not p_media ? 'wrap' or (
+       jsonb_typeof(p_media -> 'wrap') = 'object'
+       and private.valid_promo_path(p_media #>> '{wrap,hi}', p_promo_id, 'wrap')
+       and private.valid_promo_path(p_media #>> '{wrap,lo}', p_promo_id, 'wrap')
+     ))
+     and (not p_media ? 'top_board' or (
+       private.valid_promo_ref(p_media -> 'top_board', p_promo_id, 'top_board')
+       and jsonb_typeof(p_media #> '{top_board,metres}') = 'object'
+       and coalesce((p_media #>> '{top_board,metres,width}')::numeric between 0.2 and 3, false)
+       and coalesce((p_media #>> '{top_board,metres,height}')::numeric between 0.1 and 1.5, false)
+       and coalesce((p_media #>> '{top_board,cut}')::numeric between 0 and 0.5, false)
+       and coalesce(private.valid_hex_colour(p_media #>> '{top_board,edge}'), false)
+     ))
+     and (not p_media ? 'billboard' or private.valid_promo_ref(p_media -> 'billboard', p_promo_id, 'billboard'))
+     and (not p_media ? 'shop_board' or private.valid_promo_ref(p_media -> 'shop_board', p_promo_id, 'shop_board'))
+     and (not p_media ? 'logo' or private.valid_promo_ref(p_media -> 'logo', p_promo_id, 'logo'))
+     and (not p_media ? 'banner' or private.valid_promo_ref(p_media -> 'banner', p_promo_id, 'banner'));
+$$;
+
+-- A file in some promotion's folder: what staff may write to promo-media.
+--
+-- Access:  authenticated (evaluated as the caller inside storage policies)
+-- Guard:   public (a pure check of its argument; reads no table)
+-- Callers: storage policies on promo-media (staff upload, replace, delete)
+create or replace function private.is_promo_path(p_name text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_name is not null
+     and p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(wrap|top_board|billboard|shop_board|logo|banner)/[0-9a-f]{16}\.(webp|png|jpg)$';
+$$;
+
+revoke all on function private.valid_promo_path(text, uuid, text) from public;
+revoke all on function private.valid_promo_ref(jsonb, uuid, text) from public;
+revoke all on function private.valid_promo_media(jsonb, uuid) from public;
+revoke all on function private.is_promo_path(text) from public;
+grant execute on function private.valid_promo_path(text, uuid, text) to service_role;
+grant execute on function private.valid_promo_ref(jsonb, uuid, text) to service_role;
+grant execute on function private.valid_promo_media(jsonb, uuid) to service_role;
+grant execute on function private.is_promo_path(text) to service_role;
+
+comment on function private.valid_promo_path(text, uuid, text) is
+  'CHECK: a promo-media path <promo_id>/<kind>/<16 hex>.<webp|png|jpg> in this promotion''s folder.';
+comment on function private.valid_promo_ref(jsonb, uuid, text) is
+  'CHECK: { path, width, height } pointing at this promotion''s media of one kind.';
+comment on function private.valid_promo_media(jsonb, uuid) is
+  'CHECK: a promotion''s media by slot (wrap, top_board, billboard, shop_board, logo, banner), all in its own folder.';
+comment on function private.is_promo_path(text) is
+  'Storage policy: a promotion file <promo_id>/<kind>/<16 hex>.<webp|png|jpg>.';
+
+-- ── supabase/schemas/promos/tables/advertisers.sql
+-- ===================================================
+-- TABLE: public.advertisers
+-- ===================================================
+-- Who pays DriveRush for a promotion (owner, 2026-12-03): a driving school
+-- (school_id names it, and its livery promotion may lend the school's own
+-- live livery art) or any other company. Staff only, from the console's
+-- Promotions pages; never shown to learners except as a school's name.
+-- Archived, never deleted: archiving one switches its promotions off.
+create table public.advertisers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 2 and 120),
+  kind public.advertiser_kind not null,
+  school_id uuid references public.schools (id) on delete restrict,
+  contact_name text check (contact_name is null or char_length(contact_name) <= 120),
+  contact_email extensions.citext check (contact_email is null or contact_email::text ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  notes text check (notes is null or char_length(notes) <= 2000),
+  archived_at timestamptz,
+  created_by uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((kind = 'school') = (school_id is not null))
+);
+
+-- One advertiser per school (a school pays as itself).
+create unique index advertisers_school_idx on public.advertisers (school_id) where school_id is not null;
+create index advertisers_name_idx on public.advertisers (lower(name));
+create index advertisers_created_by_idx on public.advertisers (created_by);
+
+comment on table public.advertisers is
+  'Who pays for a promotion: a driving school or a company, with the deal''s contacts. Staff only.';
+
+-- ── supabase/schemas/promos/tables/promos.sql
+-- ===================================================
+-- TABLE: public.promos
+-- ===================================================
+-- A promotion DriveRush staff run (owner, 2026-12-03): an exclusive car
+-- livery (`livery`: the learner's saloon wrap and roof board, worn by
+-- learners with no running school pass; at most 5 live at once) or an ad
+-- (`ad`: pictures in the places promo_placements switches on). Every
+-- picture is a promo-media path (`_private` checks in
+-- promos/functions/promo_media_checks.sql), or, for a school's livery
+-- promotion with use_school_livery, the school's own live livery.
+--
+-- Shown now = active, not archived, its advertiser not archived, and now
+-- inside [starts_at, ends_at). active_promos() hands those to the app,
+-- without the deal (paid_until, amount_kes) or anyone's contacts.
+create table public.promos (
+  id uuid primary key default gen_random_uuid(),
+  advertiser_id uuid not null references public.advertisers (id) on delete restrict,
+  slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) between 2 and 60),
+  title text not null check (char_length(btrim(title)) between 2 and 80),
+  kind public.promo_kind not null,
+  -- Brand colours: paint for big areas, ink for text on white.
+  paint text not null default '#1f2937' check (private.valid_hex_colour(paint)),
+  ink text not null default '#111827' check (private.valid_hex_colour(ink)),
+  media jsonb not null default '{}'::jsonb check (private.valid_promo_media(media, id)),
+  -- A school's livery promotion may wear the school's live livery (its
+  -- saloon wrap and roof board) instead of uploading them again.
+  use_school_livery boolean not null default false,
+  active boolean not null default false,
+  starts_at timestamptz not null default now(),
+  ends_at timestamptz,
+  -- How often it comes up against the others (1 to 10).
+  weight smallint not null default 5 check (weight between 1 and 10),
+  -- The deal, a record only (no payment flow): paid up to, and how much.
+  paid_until date,
+  amount_kes integer check (amount_kes is null or amount_kes between 0 and 100000000),
+  archived_at timestamptz,
+  -- The first time it was switched on: from then on it is archived, never deleted.
+  first_active_at timestamptz,
+  created_by uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (ends_at is null or ends_at > starts_at),
+  check (not use_school_livery or kind = 'livery'),
+  check (not (active and archived_at is not null))
+);
+
+create index promos_advertiser_idx on public.promos (advertiser_id);
+create index promos_live_idx on public.promos (kind, starts_at) where active and archived_at is null;
+create index promos_created_by_idx on public.promos (created_by);
+
+comment on table public.promos is
+  'An exclusive livery or an ad DriveRush runs: media as promo-media paths, dates, weight and the deal. Staff only; learners read active_promos().';
+comment on column public.promos.amount_kes is
+  'What the deal is worth, for the record. No payment flows through it.';
+
+-- ── supabase/schemas/promos/tables/promo_placements.sql
+-- ===================================================
+-- TABLE: public.promo_placements
+-- ===================================================
+-- Where an ad shows (promo_slot), each switched on or off by staff. A slot
+-- shows only while the promotion has the picture it draws
+-- (private.promo_slot_media).
+create table public.promo_placements (
+  promo_id uuid not null references public.promos (id) on delete cascade,
+  slot public.promo_slot not null,
+  active boolean not null default true,
+  primary key (promo_id, slot)
+);
+
+comment on table public.promo_placements is
+  'The places an ad shows (billboard, shop board, roof board, classroom banner, lesson card). Staff only.';
+
+-- ── supabase/schemas/promos/tables/promo_audit_events.sql
+-- ===================================================
+-- TABLE: public.promo_audit_events
+-- ===================================================
+-- Every change to an advertiser, a promotion or its placements: who, what,
+-- and the columns that changed (from and to). Append-only, written by
+-- triggers (private.audit_promo_change and friends) in the same
+-- transaction, never by a client. No foreign keys on purpose: a deleted
+-- promotion keeps its history.
+create table public.promo_audit_events (
+  id uuid primary key default gen_random_uuid(),
+  promo_id uuid,
+  advertiser_id uuid,
+  actor_id uuid references auth.users (id) on delete set null,
+  action public.promo_audit_action not null,
+  from_values jsonb not null default '{}'::jsonb check (jsonb_typeof(from_values) = 'object'),
+  to_values jsonb not null default '{}'::jsonb check (jsonb_typeof(to_values) = 'object'),
+  occurred_at timestamptz not null default clock_timestamp()
+);
+
+create index promo_audit_events_promo_idx
+  on public.promo_audit_events (promo_id, occurred_at desc) where promo_id is not null;
+create index promo_audit_events_advertiser_idx
+  on public.promo_audit_events (advertiser_id, occurred_at desc) where advertiser_id is not null;
+create index promo_audit_events_actor_idx on public.promo_audit_events (actor_id);
+create index promo_audit_events_time_idx on public.promo_audit_events (occurred_at desc);
+
+comment on table public.promo_audit_events is
+  'The promotions audit: who changed an advertiser, a promotion or a placement, with from/to values. Append-only; staff read.';
+
+-- ── supabase/schemas/leaderboards/tables/learner_points.sql
+-- ===================================================
+-- TABLES: points and leaderboards (owner, 2026-12-03)
+-- ===================================================
+-- Every 1% a learner scores is 10 points: a driving task's best score (0 to
+-- 1,000, shown as a percentage) rounded to the percent and times 10, and a
+-- theory lesson's best score (0 to 100) times 10. Points are a learner's,
+-- not a track's: a task counts its best on any of their tracks, and a best
+-- is never taken back (a reset or an ended pass leaves the points). This
+-- week's points are what the bests rose by since Monday 00:00 in Nairobi:
+-- a new best adds only the difference.
+--
+-- Written only by private.raise_points (from each event, by when it
+-- happened) and private.refresh_learner_points (after every progress
+-- refresh). No client reads them: the leaderboard functions show a name,
+-- a school and points, never an id. The guide: docs/leaderboards.md.
+
+-- One task or lesson for one learner: its best in points, ever, and what
+-- the best was before the week in week_start began (week_base). The week's
+-- gain is best - week_base while week_start is this week; an item untouched
+-- this week gained nothing.
+create table public.learner_point_items (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('board', 'theory')),
+  -- A catalog challenge (board) or lesson level (theory).
+  item_id text not null check (char_length(item_id) between 1 and 80),
+  best smallint not null default 0 check (best between 0 and 1000),
+  week_start date not null,
+  week_base smallint not null default 0 check (week_base between 0 and 1000),
+  best_at timestamptz,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, kind, item_id),
+  check (week_base <= best)
+);
+
+-- A learner's points, all time: what the all-time boards rank.
+create table public.learner_points (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  board_points integer not null default 0 check (board_points >= 0),
+  theory_points integer not null default 0 check (theory_points >= 0),
+  total_points integer generated always as (board_points + theory_points) stored,
+  -- When the points last changed: on a tie, who got there first is shown first.
+  changed_at timestamptz not null default now()
+);
+create index learner_points_board_idx on public.learner_points (board_points desc) where board_points > 0;
+create index learner_points_theory_idx on public.learner_points (theory_points desc) where theory_points > 0;
+create index learner_points_total_idx on public.learner_points (total_points desc) where total_points > 0;
+
+-- A learner's points gained in one week (Monday, Nairobi): what the weekly
+-- boards rank. A row per week a learner raised a best, kept as history.
+create table public.learner_points_week (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  week_start date not null check (extract(isodow from week_start) = 1),
+  board_gain integer not null default 0 check (board_gain >= 0),
+  theory_gain integer not null default 0 check (theory_gain >= 0),
+  total_gain integer generated always as (board_gain + theory_gain) stored,
+  changed_at timestamptz not null default now(),
+  primary key (user_id, week_start)
+);
+create index learner_points_week_board_idx on public.learner_points_week (week_start, board_gain desc);
+create index learner_points_week_theory_idx on public.learner_points_week (week_start, theory_gain desc);
+create index learner_points_week_total_idx on public.learner_points_week (week_start, total_gain desc);
+
+comment on table public.learner_point_items is
+  'Points: one task or lesson for one learner, its best in points ever and before this week.';
+comment on table public.learner_points is
+  'Points: a learner''s points, all time (board, theory, both), for the leaderboards.';
+comment on table public.learner_points_week is
+  'Points: a learner''s points gained in one Nairobi week (from Monday), for the weekly leaderboards.';
+
+-- ── supabase/schemas/referrals/tables/referral_rewards.sql
+-- ===================================================
+-- TABLE: public.referral_rewards
+-- ===================================================
+-- The free days a learner earned by inviting a friend (owner, 2026-12-03:
+-- "when an invited friend buys a pass, the inviter gets 7 free days"). One
+-- row per friend, ever, made in the same transaction as the friend's first
+-- settled payment (private.reward_referral, from settle_payment): paid only
+-- on a real purchase, so it cannot be gamed. The days are a pass on the
+-- inviter's own track (learner_subscriptions, source referral).
+--
+-- Append-only: a refund of the friend's payment only marks it reversed
+-- (reversed_at, reason) and takes back the days still to come
+-- (private.reverse_referral, from refund_payment). Rows go only with the
+-- inviter's account.
+create table public.referral_rewards (
+  id uuid primary key default gen_random_uuid(),
+  inviter_id uuid not null references auth.users (id) on delete cascade,
+  -- Null once the friend's account is removed (the days stay earned).
+  friend_id uuid unique references auth.users (id) on delete set null,
+  payment_id uuid references public.payments (id) on delete set null,
+  subscription_id uuid references public.learner_subscriptions (id) on delete set null,
+  days integer not null check (days between 1 and 60),
+  granted_at timestamptz not null default now(),
+  reversed_at timestamptz,
+  reason text check (reason is null or char_length(reason) between 2 and 200),
+  check (friend_id is null or friend_id <> inviter_id),
+  check ((reversed_at is null) = (reason is null))
+);
+
+create index referral_rewards_inviter_idx on public.referral_rewards (inviter_id, granted_at);
+create index referral_rewards_payment_idx on public.referral_rewards (payment_id);
+create index referral_rewards_subscription_idx on public.referral_rewards (subscription_id);
+-- The console's numbers over a period (admin_referral_stats).
+create index referral_rewards_granted_idx on public.referral_rewards (granted_at);
+
+comment on table public.referral_rewards is
+  'Free days earned by inviting a friend who bought a pass: one per friend, append-only, reversed on a refund.';
 
 -- ── supabase/schemas/profiles/functions/platform_roles.sql
 -- ===================================================
@@ -3875,13 +4579,20 @@ $$;
 -- hidden from learners, the board and the site while staff prepare its
 -- profile, branches and livery, until admin_hand_over_school.
 --
+-- Its first deal is made with it (owner, 2026-12-03): what DriveRush keeps
+-- of each pass (p_share_kes, KES 50 to 800; the plan's default_share_kes
+-- when null) for p_months months (the plan's deal_months when null), from
+-- today.
+--
 -- Access:  authenticated (DriveRush su or admin)
 -- Guard:   admin (private.is_staff)
 -- Callers: DriveRush console (session)
 create or replace function private.admin_create_school(
   p_name text,
   p_slug text,
-  p_owner_email text
+  p_owner_email text,
+  p_share_kes integer default null,
+  p_months integer default null
 )
 returns uuid
 language plpgsql
@@ -3904,6 +4615,12 @@ begin
          then 'setup'::public.school_status else 'active'::public.school_status end
   )
   returning id into v_school_id;
+
+  perform private.set_school_deal(
+    v_school_id,
+    coalesce(p_share_kes, (select (p.limits ->> 'default_share_kes')::integer
+                             from public.plans as p where p.code = 'school_pass'), 300),
+    null, p_months, null);
 
   if nullif(btrim(coalesce(p_owner_email, '')), '') is not null then
     perform private.set_school_owner(v_school_id, lower(btrim(p_owner_email))::extensions.citext, auth.uid());
@@ -4133,14 +4850,16 @@ $$;
 create or replace function public.admin_create_school(
   p_name text,
   p_slug text,
-  p_owner_email text
+  p_owner_email text,
+  p_share_kes integer default null,
+  p_months integer default null
 )
 returns uuid
 language sql
 security invoker
 set search_path = ''
 as $$
-  select private.admin_create_school(p_name, p_slug, p_owner_email);
+  select private.admin_create_school(p_name, p_slug, p_owner_email, p_share_kes, p_months);
 $$;
 
 -- Access:  authenticated (DriveRush su or admin)
@@ -4252,27 +4971,27 @@ comment on function public.admin_list_schools(text, text, text, text, integer, i
 
 revoke all on function private.step_down_owner(uuid, uuid, boolean) from public;
 revoke all on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) from public;
-revoke all on function private.admin_create_school(text, text, text) from public;
+revoke all on function private.admin_create_school(text, text, text, integer, integer) from public;
 revoke all on function private.admin_set_school_status(uuid, public.school_status) from public;
-revoke all on function public.admin_create_school(text, text, text) from public;
+revoke all on function public.admin_create_school(text, text, text, integer, integer) from public;
 revoke all on function public.admin_set_school_status(uuid, public.school_status) from public;
 grant execute on function private.step_down_owner(uuid, uuid, boolean) to service_role;
 grant execute on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) to service_role;
-grant execute on function private.admin_create_school(text, text, text) to service_role;
+grant execute on function private.admin_create_school(text, text, text, integer, integer) to service_role;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to service_role;
-grant execute on function public.admin_create_school(text, text, text) to service_role;
+grant execute on function public.admin_create_school(text, text, text, integer, integer) to service_role;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to service_role;
 
 comment on function private.step_down_owner(uuid, uuid, boolean) is
   'The school''s old owner steps down: kept as an admin of every open branch, or removed.';
 comment on function private.set_school_owner(uuid, extensions.citext, uuid, boolean) is
   'Makes an email the school owner now (confirmed account) or by invite; replaces the current owner.';
-comment on function private.admin_create_school(text, text, text) is
-  'DriveRush staff: creates a school and sets its owner by email.';
+comment on function private.admin_create_school(text, text, text, integer, integer) is
+  'DriveRush staff: creates a school with its first deal, and sets its owner by email.';
 comment on function private.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
-comment on function public.admin_create_school(text, text, text) is
-  'DriveRush staff: creates a school and sets its owner by email.';
+comment on function public.admin_create_school(text, text, text, integer, integer) is
+  'DriveRush staff: creates a school with its first deal, and sets its owner by email.';
 comment on function public.admin_set_school_status(uuid, public.school_status) is
   'DriveRush staff: sets a school active, suspended or archived.';
 
@@ -5556,6 +6275,16 @@ begin
                              case when (new.detail ->> 'approved')::boolean then 'bank_approved' else 'bank_refused' end,
                              new.school_id, v_params, v_base || '/passes', v_dedupe, new.actor_id, new.id)
          from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
+    when 'deal_set' then
+      -- DriveRush set what it keeps of each pass (owner, 2026-12-03): the
+      -- owner hears, and reads it on the Agreement page.
+      perform private.notify(p.user_id, 'deal_changed', new.school_id,
+                             jsonb_strip_nulls(jsonb_build_object(
+                               'school', v_school, 'actor', v_actor,
+                               'price', (new.detail ->> 'share_kes')::integer,
+                               'starts', new.detail ->> 'starts_on', 'ends', new.detail ->> 'ends_on')),
+                             v_base || '/agreement', v_dedupe, new.actor_id, new.id)
+         from private.notify_school_people(new.school_id, null, null, array['owner']::public.school_role[]) as p;
     when 'price_changed' then
       perform private.notify(p.user_id, 'price_changed', new.school_id, v_params,
                              v_base || '/passes', v_dedupe, new.actor_id, new.id)
@@ -6184,8 +6913,9 @@ end;
 $$;
 
 -- What time brings, once a day (06:00 Nairobi): a pass ending in a week and
--- in a day (the learner; the school a week ahead), a student with a running
--- pass quiet for a week, a student who became ready. Only rows in today's
+-- in a day (the learner; the school a week ahead), a school's deal ending
+-- within 30 days (its owner and staff), a student with a running pass quiet
+-- for a week, a student who became ready. Only rows in today's
 -- window are read (indexed ranges, never the whole history), and the
 -- dedupe key makes a second run a no-op. Returns how many were made.
 --
@@ -6238,6 +6968,33 @@ begin
                where l.school_id = v_row.school_id and l.user_id = v_row.user_id and l.status = 'active') as x
        where x.made is not null;
     end if;
+  end loop;
+
+  -- A school's deal ending within 30 days (owner, 2026-12-03): its owner
+  -- and DriveRush staff, once per deal, while it is the school's latest (a
+  -- newer deal already set says nothing). Only deals ending in the window.
+  for v_row in
+    select d.id, d.school_id, d.ends_on, sc.name as school_name
+      from public.school_deals as d
+      join public.schools as sc on sc.id = d.school_id and sc.status <> 'archived'
+     where d.ends_on > private.nairobi_day(p_now)
+       and d.ends_on <= private.nairobi_day(p_now) + 30
+       and not exists (select 1 from public.school_deals as later
+                        where later.school_id = d.school_id
+                          and later.created_at > d.created_at)
+  loop
+    select count(*)::integer + v_count into v_count
+      from private.notify_school_people(v_row.school_id, null, null, array['owner']::public.school_role[]) as p
+     where private.notify(p.user_id, 'deal_ending', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_on),
+             '/school/' || v_row.school_id::text || '/agreement',
+             'deal-ending:' || v_row.id::text) is not null;
+    select count(*)::integer + v_count into v_count
+      from private.staff_people() as st
+     where private.notify(st.user_id, 'deal_ending_staff', v_row.school_id,
+             jsonb_build_object('school', v_row.school_name, 'ends', v_row.ends_on),
+             '/console/schools/' || v_row.school_id::text || '/payments',
+             'deal-ending:' || v_row.id::text) is not null;
   end loop;
 
   -- Quiet for a week, with a running pass: told once, on the day it crosses.
@@ -7944,19 +8701,300 @@ comment on function private.my_entitlement() is
 comment on function public.my_entitlement() is
   'The signed-in learner''s chosen track now: tier (school, paid or free), its pass, whether it may be saved, and pending invites.';
 
+-- ── supabase/schemas/billing/functions/school_deals.sql
+-- ===================================================
+-- FUNCTIONS: a school's deal with DriveRush (owner, 2026-12-03)
+-- ===================================================
+-- DriveRush keeps a flat share of each pass a learner buys through a school.
+-- The share is a deal DriveRush staff set per school (KES 50 to 800), for a
+-- term (6 months by default), subject to change: every change is a new deal
+-- (public.school_deals, append-only), audited (`deal_set`) and told to the
+-- owner (the `deal_changed` notification, and the server's email with the
+-- agreement as a PDF). The owner reads it on the dashboard's Agreement page
+-- and says they have read it (school_acknowledge_deal).
+--
+-- The deal in force is the latest that has started, by Kenyan date
+-- (current_deal); a school without one pays the plan's default_share_kes.
+-- The checkout, the school's minimum price and what the dashboard shows all
+-- read it here (deal_share).
+
+-- The deal in force for a school today: the latest that has started (by
+-- Kenyan date), even past its end until a new one is set. A row of nulls
+-- when the school has none.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: deal_share
+create or replace function private.current_deal(p_school_id uuid)
+returns public.school_deals
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select d.* from public.school_deals as d
+   where d.school_id = p_school_id
+     and d.starts_on <= private.kenya_today()
+   order by d.starts_on desc, d.created_at desc
+   limit 1;
+$$;
+
+-- What DriveRush keeps of each pass through this school today: its deal's
+-- share, or the plan's default for a school with no deal.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: school_min_price, start_pass_checkout, school_pass_info, pass_school_by_code, my_pass_offers, set_school_deal
+create or replace function private.deal_share(p_school_id uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (private.current_deal(p_school_id)).driverush_share_kes::integer,
+    (select (p.limits ->> 'default_share_kes')::integer from public.plans as p where p.code = 'school_pass'),
+    300
+  );
+$$;
+
+-- Records a new deal and audits it (`deal_set`, which tells the owner).
+-- The share is KES 50 to 800; it starts today or later (never backdated),
+-- within a year, and runs p_months (1 to 24) months. Returns the deal.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; its callers check the caller)
+-- Callers: admin_set_school_deal, admin_create_school
+create or replace function private.set_school_deal(
+  p_school_id uuid,
+  p_share_kes integer,
+  p_starts_on date,
+  p_months integer,
+  p_note text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := private.kenya_today();
+  v_starts date := coalesce(p_starts_on, private.kenya_today());
+  v_months integer := coalesce(
+    p_months,
+    (select (p.limits ->> 'deal_months')::integer from public.plans as p where p.code = 'school_pass'),
+    6
+  );
+  v_from integer := private.deal_share(p_school_id);
+  v_id uuid;
+  v_ends date;
+begin
+  if p_share_kes is null or p_share_kes < 50 or p_share_kes > 800 then
+    raise exception 'share_out_of_range' using errcode = 'P0001';
+  end if;
+  if v_months < 1 or v_months > 24 then
+    raise exception 'bad_term' using errcode = 'P0001';
+  end if;
+  -- A deal is never backdated: payments already made keep their split.
+  if v_starts < v_today or v_starts > v_today + 365 then
+    raise exception 'deal_backdated' using errcode = 'P0001';
+  end if;
+  v_ends := (v_starts + make_interval(months => v_months))::date;
+  insert into public.school_deals (school_id, driverush_share_kes, starts_on, ends_on, note, created_by)
+  values (p_school_id, p_share_kes, v_starts, v_ends, nullif(btrim(coalesce(p_note, '')), ''), auth.uid())
+  returning id into v_id;
+  perform private.audit(p_school_id, 'deal_set', p_detail => jsonb_build_object(
+    'deal_id', v_id, 'share_kes', p_share_kes, 'from_share_kes', v_from,
+    'starts_on', v_starts, 'ends_on', v_ends));
+  return v_id;
+end;
+$$;
+
+-- DriveRush staff set a school's deal: what DriveRush keeps of each pass
+-- (KES 50 to 800), from p_starts_on (today when null, never earlier) for
+-- p_months months (the plan's deal_months when null). A new row every time;
+-- the owner is told (deal_changed) and the server emails the agreement.
+--
+-- Access:  authenticated (DriveRush su or admin)
+-- Guard:   admin (private.is_staff)
+-- Callers: DriveRush console (session); the seed
+create or replace function private.admin_set_school_deal(
+  p_school_id uuid,
+  p_share_kes integer,
+  p_starts_on date default null,
+  p_months integer default null,
+  p_note text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status public.school_status;
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select s.status into v_status from public.schools as s where s.id = p_school_id;
+  if v_status is null then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if v_status = 'archived' then
+    raise exception 'school_inactive' using errcode = 'P0001';
+  end if;
+  return private.set_school_deal(p_school_id, p_share_kes, p_starts_on, p_months, p_note);
+end;
+$$;
+
+-- The server sent a deal's notice (the email with the agreement): marks it
+-- once. Staff only, since staff make the changes that send it.
+--
+-- Access:  authenticated (DriveRush su or admin)
+-- Guard:   admin (private.is_staff)
+-- Callers: DriveRush console (session, after the email)
+create or replace function private.admin_mark_deal_notified(p_deal_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  update public.school_deals set notified_at = now()
+   where id = p_deal_id and notified_at is null;
+end;
+$$;
+
+-- The owner says they have read their school's deal: recorded once, with
+-- who and when. Only the school's owner (never an admin, never staff).
+--
+-- Access:  authenticated (the school's owner)
+-- Guard:   school (private.is_school_owner)
+-- Callers: school dashboard Agreement page (session)
+create or replace function private.school_acknowledge_deal(p_deal_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_deal public.school_deals;
+begin
+  select * into v_deal from public.school_deals as d where d.id = p_deal_id;
+  if v_deal.id is null or not private.is_school_owner(v_deal.school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_deal.acknowledged_at is not null then
+    return;
+  end if;
+  update public.school_deals
+     set acknowledged_at = now(), acknowledged_by = auth.uid()
+   where id = p_deal_id;
+  perform private.audit(v_deal.school_id, 'deal_acknowledged',
+                        p_detail => jsonb_build_object('deal_id', p_deal_id));
+end;
+$$;
+
+-- Access:  authenticated (DriveRush su or admin)
+-- Guard:   admin (the private body checks private.is_staff)
+-- Callers: DriveRush console (session); the seed
+create or replace function public.admin_set_school_deal(
+  p_school_id uuid,
+  p_share_kes integer,
+  p_starts_on date default null,
+  p_months integer default null,
+  p_note text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_set_school_deal(p_school_id, p_share_kes, p_starts_on, p_months, p_note);
+$$;
+
+-- Access:  authenticated (DriveRush su or admin)
+-- Guard:   admin (the private body checks private.is_staff)
+-- Callers: DriveRush console (session, after the email)
+create or replace function public.admin_mark_deal_notified(p_deal_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.admin_mark_deal_notified(p_deal_id);
+$$;
+
+-- Access:  authenticated (the school's owner)
+-- Guard:   school (the private body checks private.is_school_owner)
+-- Callers: school dashboard Agreement page (session)
+create or replace function public.school_acknowledge_deal(p_deal_id uuid)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.school_acknowledge_deal(p_deal_id);
+$$;
+
+revoke all on function private.current_deal(uuid) from public;
+revoke all on function private.deal_share(uuid) from public;
+revoke all on function private.set_school_deal(uuid, integer, date, integer, text) from public;
+revoke all on function private.admin_set_school_deal(uuid, integer, date, integer, text) from public;
+revoke all on function public.admin_set_school_deal(uuid, integer, date, integer, text) from public;
+revoke all on function private.admin_mark_deal_notified(uuid) from public;
+revoke all on function public.admin_mark_deal_notified(uuid) from public;
+revoke all on function private.school_acknowledge_deal(uuid) from public;
+revoke all on function public.school_acknowledge_deal(uuid) from public;
+grant execute on function private.current_deal(uuid) to service_role;
+grant execute on function private.deal_share(uuid) to service_role;
+grant execute on function private.set_school_deal(uuid, integer, date, integer, text) to service_role;
+grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to service_role;
+grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to service_role;
+grant execute on function private.admin_mark_deal_notified(uuid) to service_role;
+grant execute on function public.admin_mark_deal_notified(uuid) to service_role;
+grant execute on function private.school_acknowledge_deal(uuid) to service_role;
+grant execute on function public.school_acknowledge_deal(uuid) to service_role;
+
+comment on function private.current_deal(uuid) is
+  'The deal in force for a school today: the latest that has started (Kenyan date).';
+comment on function private.deal_share(uuid) is
+  'What DriveRush keeps of each pass through a school today: its deal''s share, else the plan default.';
+comment on function private.set_school_deal(uuid, integer, date, integer, text) is
+  'Records a new deal (KES 50 to 800, never backdated) and audits it (deal_set).';
+comment on function private.admin_set_school_deal(uuid, integer, date, integer, text) is
+  'Staff: a new deal for a school (DriveRush''s share of each pass, for a term). Returns the deal.';
+comment on function public.admin_set_school_deal(uuid, integer, date, integer, text) is
+  'Staff: a new deal for a school (DriveRush''s share of each pass, for a term). Returns the deal.';
+comment on function private.admin_mark_deal_notified(uuid) is
+  'Staff (the server, after the email): the deal''s notice went to the owner.';
+comment on function public.admin_mark_deal_notified(uuid) is
+  'Staff (the server, after the email): the deal''s notice went to the owner.';
+comment on function private.school_acknowledge_deal(uuid) is
+  'School owner only: they have read the deal (recorded once).';
+comment on function public.school_acknowledge_deal(uuid) is
+  'School owner only: they have read the deal (recorded once).';
+
 -- ── supabase/schemas/billing/functions/passes.sql
 -- ===================================================
 -- FUNCTIONS: a learner buys a pass (Paystack)
 -- ===================================================
 -- Owner, 2026-11-25. Three plans (reference rows in
 -- migrations/*_reference_plans.sql):
---   learner_pass       KES 1,000 for 60 days, all to DriveRush
+--   learner_pass       KES 1,200 for 60 days, all to DriveRush (owner,
+--                      2026-12-03)
 --   school_pass        the school's own price for 60 days, no ceiling (owner,
---                      2026-11-26); DriveRush keeps limits.driverush_share_kes
---                      (300), the rest settles to the school's bank (Paystack
---                      subaccount), which pays Paystack's fee. The price is at
---                      least the share plus limits.min_school_share_kes (50),
---                      private.school_min_price()
+--                      2026-11-26); DriveRush keeps the share of the school's
+--                      deal (owner, 2026-12-03: KES 50 to 800, set by staff,
+--                      private.deal_share), the rest settles to the school's
+--                      bank (Paystack subaccount), which pays Paystack's fee.
+--                      The price is at least the share plus
+--                      limits.min_school_share_kes (50),
+--                      private.school_min_price(school)
 --   learner_extension  KES 300 for 30 days, all to DriveRush, for a learner
 --                      whose own track has had a pass (the extension is for
 --                      the own track only; a school track renews at the
@@ -7987,6 +9025,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
+  driverush_share_kes integer,
   branches jsonb
 )
 language sql
@@ -7994,7 +9033,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select s.id, s.name, s.slug, ps.price_kes,
+  select s.id, s.name, s.slug, ps.price_kes, private.deal_share(s.id),
          coalesce((
            select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'town', b.town) order by b.name)
              from public.school_branches as b
@@ -8023,6 +9062,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
+  driverush_share_kes integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
@@ -8042,7 +9082,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select s.id, s.name, ps.code::text, ps.price_kes, b.id, b.name,
+    select s.id, s.name, ps.code::text, ps.price_kes, private.deal_share(s.id), b.id, b.name,
            l.status = 'active', l.id, t.id,
            case when t.id is not null then private.track_pass_ends_at(t.id) end
       from public.school_student_links as l
@@ -8185,10 +9225,12 @@ begin
     end if;
 
     v_amount := v_settings.price_kes;
-    v_share := (v_plan.limits ->> 'driverush_share_kes')::integer;
-    -- A school price set before the minimum went up is refused, not raised
+    -- DriveRush's share is the school's deal in force today (owner,
+    -- 2026-12-03), fixed on the payment now.
+    v_share := private.deal_share(v_school.id);
+    -- A school price set before its deal went up is refused, not raised
     -- behind the learner's back: the school sets a new price.
-    if v_share is null or v_share <= 0 or v_amount < private.school_min_price() then
+    if v_share is null or v_share <= 0 or v_amount < private.school_min_price(v_school.id) then
       raise exception 'price_below_share' using errcode = 'P0001';
     end if;
   else
@@ -8238,8 +9280,9 @@ $$;
 -- On the same track the pass starts when the running one ends; other
 -- tracks are not touched. A school pass enrols the learner with that school
 -- (their invite, or a new enrolment). The new pass's track becomes the
--- chosen one. Returns the pass. Settling twice returns the same pass and
--- changes nothing.
+-- chosen one. A learner a friend invited earns that friend 7 free days
+-- (private.reward_referral, once per friend). Returns the pass. Settling
+-- twice returns the same pass and changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -8362,6 +9405,10 @@ begin
     end if;
   end if;
 
+  -- A friend invited them (owner, 2026-12-03): their first pass earns the
+  -- inviter 7 free days, once per friend (referrals/functions/referrals.sql).
+  perform private.reward_referral(v_pay.id);
+
   return v_sub_id;
 end;
 $$;
@@ -8391,7 +9438,8 @@ $$;
 -- Money went back to the learner (refunded in the Paystack dashboard): the
 -- payment is refunded and its pass stops counting (its track turns
 -- read-only if no other pass runs on it). The enrolment stays, so the school
--- sees the pass ended. Refunding twice changes nothing.
+-- sees the pass ended. A referral reward the payment earned is reversed
+-- (private.reverse_referral). Refunding twice changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -8424,6 +9472,8 @@ begin
   update public.learner_subscriptions
      set status = 'cancelled'
    where payment_id = v_pay.id;
+  -- The free days it earned the friend who invited them come back off.
+  perform private.reverse_referral(v_pay.id, 'refunded');
 end;
 $$;
 
@@ -8436,6 +9486,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
+  driverush_share_kes integer,
   branches jsonb
 )
 language sql
@@ -8455,6 +9506,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
+  driverush_share_kes integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
@@ -8599,27 +9651,29 @@ comment on function private.refund_payment(text, jsonb) is
 -- earnings are a read of the payments.
 --
 -- Owner, 2026-11-26: a school sets any price at or above
--- private.school_min_price() (DriveRush's share plus a little for the school,
--- which pays Paystack's fee from its share). The owner asks for the bank; staff
--- approve it.
+-- private.school_min_price(school) (DriveRush's share plus a little for the
+-- school, which pays Paystack's fee from its share). The owner asks for the
+-- bank; staff approve it.
+--
+-- Owner, 2026-12-03: DriveRush's share is the school's own deal
+-- (school_deals.sql, private.deal_share), so each school has its own floor.
 
--- The lowest price a school may set: DriveRush's share plus the school's
--- minimum, both from the school_pass plan.
+-- The lowest price a school may set: its deal's share plus the school's
+-- minimum (min_school_share_kes of the school_pass plan).
 --
 -- Access:  service_role
--- Guard:   none (the grant is the gate; reads the public plans only)
--- Callers: school_pass_info, school_set_pass_price, school_request_bank, start_pass_checkout
-create or replace function private.school_min_price()
+-- Guard:   none (the grant is the gate; reads the school's deal and the public plans)
+-- Callers: school_pass_info, school_set_pass_price, school_request_bank, admin_set_school_payments, start_pass_checkout
+create or replace function private.school_min_price(p_school_id uuid)
 returns integer
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select coalesce((p.limits ->> 'driverush_share_kes')::integer, 0)
-       + coalesce((p.limits ->> 'min_school_share_kes')::integer, 0)
-    from public.plans as p
-   where p.code = 'school_pass';
+  select private.deal_share(p_school_id)
+       + coalesce((select (p.limits ->> 'min_school_share_kes')::integer
+                     from public.plans as p where p.code = 'school_pass'), 0);
 $$;
 
 -- A free pass code from a school's short name: HELTZ, then HELTZ2, HELTZ3.
@@ -8663,6 +9717,7 @@ returns table (
   price_kes integer,
   driverush_share_kes integer,
   min_price_kes integer,
+  price_below_min boolean,
   ready boolean,
   bank_label text,
   account_name text,
@@ -8679,16 +9734,21 @@ set search_path = ''
 as $$
 declare
   v_owner_view boolean;
+  v_min integer;
 begin
   if not (private.is_school_member(p_school_id) or private.is_staff()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   v_owner_view := private.is_school_owner(p_school_id) or private.is_staff();
+  v_min := private.school_min_price(p_school_id);
   return query
     select ps.code::text,
            ps.price_kes,
-           (select (p.limits ->> 'driverush_share_kes')::integer from public.plans as p where p.code = 'school_pass'),
-           private.school_min_price(),
+           private.deal_share(p_school_id),
+           v_min,
+           -- A deal that went up past the school's price: checkout refuses
+           -- (price_below_share) until the owner sets a new price.
+           ps.price_kes < v_min,
            ps.is_active and ps.paystack_subaccount_code is not null,
            case when v_owner_view then ps.bank_label end,
            case when v_owner_view then ps.account_name end,
@@ -8719,7 +9779,7 @@ begin
   if not private.owns_open_school(p_school_id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if p_price_kes is null or p_price_kes < private.school_min_price() or p_price_kes > 1000000 then
+  if p_price_kes is null or p_price_kes < private.school_min_price(p_school_id) or p_price_kes > 1000000 then
     raise exception 'price_out_of_range' using errcode = 'P0001';
   end if;
   update public.school_payment_settings
@@ -8825,7 +9885,7 @@ begin
     school_id, code, price_kes, pending_subaccount_code, pending_bank_label,
     pending_account_name, requested_by, requested_at, updated_by
   ) values (
-    p_school_id, private.new_pass_code(v_slug), greatest(700, private.school_min_price()),
+    p_school_id, private.new_pass_code(v_slug), greatest(700, private.school_min_price(p_school_id)),
     btrim(p_subaccount_code), btrim(p_bank_label), nullif(btrim(p_account_name), ''),
     p_actor, now(), p_actor
   )
@@ -8941,7 +10001,7 @@ begin
     school_id, code, price_kes, paystack_subaccount_code, bank_label, account_name,
     is_active, updated_by, reviewed_by, reviewed_at
   ) values (
-    p_school_id, upper(btrim(p_code)), greatest(700, private.school_min_price()), v_new,
+    p_school_id, upper(btrim(p_code)), greatest(700, private.school_min_price(p_school_id)), v_new,
     nullif(btrim(p_bank_label), ''), nullif(btrim(coalesce(p_account_name, '')), ''),
     coalesce(p_is_active, true), auth.uid(),
     case when v_new is not null then auth.uid() end,
@@ -9112,6 +10172,7 @@ returns table (
   price_kes integer,
   driverush_share_kes integer,
   min_price_kes integer,
+  price_below_min boolean,
   ready boolean,
   bank_label text,
   account_name text,
@@ -9293,7 +10354,7 @@ as $$
   select * from private.admin_payment_totals();
 $$;
 
-revoke all on function private.school_min_price() from public;
+revoke all on function private.school_min_price(uuid) from public;
 revoke all on function private.new_pass_code(text) from public;
 revoke all on function private.school_pass_info(uuid) from public;
 revoke all on function public.school_pass_info(uuid) from public;
@@ -9313,7 +10374,7 @@ revoke all on function private.admin_list_payments(text, text, integer, integer,
 revoke all on function public.admin_list_payments(text, text, integer, integer, uuid) from public;
 revoke all on function private.admin_payment_totals() from public;
 revoke all on function public.admin_payment_totals() from public;
-grant execute on function private.school_min_price() to service_role;
+grant execute on function private.school_min_price(uuid) to service_role;
 grant execute on function private.new_pass_code(text) to service_role;
 grant execute on function private.school_pass_info(uuid) to service_role;
 grant execute on function public.school_pass_info(uuid) to service_role;
@@ -9334,18 +10395,18 @@ grant execute on function public.admin_list_payments(text, text, integer, intege
 grant execute on function private.admin_payment_totals() to service_role;
 grant execute on function public.admin_payment_totals() to service_role;
 
-comment on function private.school_min_price() is
-  'The lowest school pass price: DriveRush''s share plus the school''s minimum (school_pass plan).';
+comment on function private.school_min_price(uuid) is
+  'The lowest pass price for a school: its deal''s share plus the school''s minimum (school_pass plan).';
 comment on function private.new_pass_code(text) is
   'A free pass code made from a school''s short name.';
 comment on function private.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, minimum and readiness; the bank (live and waiting) to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function public.school_pass_info(uuid) is
-  'School team: the school''s pass code, price, minimum and readiness; the bank (live and waiting) to owner and staff.';
+  'School team: the school''s pass code, price, its deal''s share and minimum (and whether the price is below it), readiness; the bank to owner and staff.';
 comment on function private.school_set_pass_price(uuid, integer) is
-  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function public.school_set_pass_price(uuid, integer) is
-  'School owner only (never DriveRush staff): sets the school pass price (at least school_min_price, no ceiling).';
+  'School owner only (never DriveRush staff): sets the school pass price (at least the school''s school_min_price, no ceiling).';
 comment on function private.school_earnings(uuid, uuid) is
   'School team: settled payments through the school, by branch for admins.';
 comment on function public.school_earnings(uuid, uuid) is
@@ -9658,16 +10719,36 @@ begin
       left join blocks on blocks.level_id = lessons.id
      group by lessons.id, lessons.unit_id
   ),
+  -- Its goes (attempts): begun, finished, and the finished ones' scores.
+  tries as (
+    select a.level_id,
+           count(*)::integer as attempts,
+           (count(*) filter (where a.finished_at is not null))::integer as finished_attempts,
+           (array_agg(a.score order by a.finished_at, a.started_at, a.attempt_id)
+              filter (where a.finished_at is not null and a.score is not null))[1] as first_score,
+           (array_agg(a.score order by a.finished_at desc, a.started_at desc, a.attempt_id desc)
+              filter (where a.finished_at is not null and a.score is not null))[1] as last_score,
+           max(a.score) filter (where a.finished_at is not null) as best_score,
+           round(avg(a.score) filter (where a.finished_at is not null))::smallint as average_score
+      from public.learner_lesson_attempts as a
+     where a.track_id = p_track_id
+     group by a.level_id
+  ),
   rows as (
     select per.*, coalesce(lp.status = 'completed', false) as finished,
-           coalesce(lp.first_completed_at, lp.last_completed_at, lp.last_at) as finished_at
+           coalesce(lp.first_completed_at, lp.last_completed_at, lp.last_at) as finished_at,
+           coalesce(tries.attempts, 0) as attempts,
+           coalesce(tries.finished_attempts, 0) as finished_attempts,
+           tries.first_score, tries.last_score, tries.best_score, tries.average_score
       from per
       left join public.learner_level_progress as lp
         on lp.track_id = p_track_id and lp.level_id = per.id
+      left join tries on tries.level_id = per.id
   )
   insert into public.learner_lesson_progress as x
     (track_id, user_id, level_id, unit_id, total_blocks, completed_blocks, total_weight,
-     completed_weight, progress_percentage, score, is_completed, completed_at, last_at, updated_at)
+     completed_weight, progress_percentage, score, attempts, finished_attempts, first_score,
+     last_score, best_score, average_score, is_completed, completed_at, last_at, updated_at)
   select p_track_id, v_track.user_id, rows.id, rows.unit_id, rows.total_blocks,
          case when rows.finished then rows.total_blocks else rows.completed_blocks end,
          rows.total_weight,
@@ -9675,7 +10756,8 @@ begin
          case when rows.finished then 100
               when rows.total_weight > 0 then least(99, floor(rows.done_weight * 100.0 / rows.total_weight))
               else 0 end,
-         rows.score, rows.finished,
+         rows.score, rows.attempts, rows.finished_attempts, rows.first_score, rows.last_score,
+         rows.best_score, rows.average_score, rows.finished,
          case when rows.finished then coalesce(rows.finished_at, p_now) end,
          rows.last_at, p_now
     from rows
@@ -9687,6 +10769,12 @@ begin
         completed_weight = excluded.completed_weight,
         progress_percentage = excluded.progress_percentage,
         score = excluded.score,
+        attempts = excluded.attempts,
+        finished_attempts = excluded.finished_attempts,
+        first_score = excluded.first_score,
+        last_score = excluded.last_score,
+        best_score = excluded.best_score,
+        average_score = excluded.average_score,
         is_completed = excluded.is_completed,
         completed_at = case when excluded.is_completed
                             then coalesce(x.completed_at, excluded.completed_at) end,
@@ -9811,7 +10899,8 @@ end;
 $$;
 
 -- The signed-in learner's own theory lessons, as the database counts them:
--- one row per lesson they have begun or finished. The phone keeps the same
+-- one row per lesson once theory is begun, with its goes (attempts) and
+-- their scores (first, latest, best, mean of the finished ones). The phone keeps the same
 -- numbers offline and takes the higher of the two (`useTheoryProgress`).
 --
 -- Access:  authenticated (the learner)
@@ -9825,6 +10914,12 @@ returns table (
   total_weight integer,
   progress_percentage smallint,
   score smallint,
+  attempts integer,
+  finished_attempts integer,
+  first_score smallint,
+  last_score smallint,
+  best_score smallint,
+  average_score smallint,
   is_completed boolean,
   completed_at timestamptz,
   last_at timestamptz
@@ -9835,7 +10930,8 @@ security definer
 set search_path = ''
 as $$
   select x.level_id, x.unit_id, x.completed_weight, x.total_weight, x.progress_percentage,
-         x.score, x.is_completed, x.completed_at, x.last_at
+         x.score, x.attempts, x.finished_attempts, x.first_score, x.last_score, x.best_score,
+         x.average_score, x.is_completed, x.completed_at, x.last_at
     from public.learner_lesson_progress as x
     join public.learner_tracks as t on t.id = x.track_id
    where t.user_id = (select auth.uid()) and t.school_id is null
@@ -9853,6 +10949,12 @@ returns table (
   total_weight integer,
   progress_percentage smallint,
   score smallint,
+  attempts integer,
+  finished_attempts integer,
+  first_score smallint,
+  last_score smallint,
+  best_score smallint,
+  average_score smallint,
   is_completed boolean,
   completed_at timestamptz,
   last_at timestamptz
@@ -9875,9 +10977,9 @@ grant execute on function public.my_theory_progress() to service_role;
 comment on function private.refresh_theory_progress(uuid, timestamptz) is
   'Recomputes one own track''s theory lesson, chapter and course rows from its blocks and levels (Gonasi''s rollups).';
 comment on function private.my_theory_progress() is
-  'The signed-in learner''s own theory lessons: weight answered, of all, percentage, score, finished.';
+  'The signed-in learner''s own theory lessons: weight answered, of all, percentage, score, goes and their scores, finished.';
 comment on function public.my_theory_progress() is
-  'The signed-in learner''s own theory lessons: weight answered, of all, percentage, score, finished.';
+  'The signed-in learner''s own theory lessons: weight answered, of all, percentage, score, goes and their scores, finished.';
 
 -- ── supabase/schemas/progress/functions/progress_derive.sql
 -- ===================================================
@@ -9992,6 +11094,55 @@ begin
 end;
 $$;
 
+-- Adds one event of a theory lesson's go (its attempt id) to that go's row:
+-- started_at the earliest of its events, finished_at its first finish
+-- (which gives the score and stars; a tie keeps the better), counts added.
+-- So the go's events in any order give the same row. Not a lesson: nothing.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.apply_learner_event
+create or replace function private.add_lesson_attempt(
+  p_track uuid, p_user uuid, p_level text, p_attempt uuid, p_at timestamptz,
+  p_finished boolean default false, p_score smallint default null, p_stars smallint default null,
+  p_blocks integer default 0, p_revealed integer default 0, p_seconds integer default 0
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_attempt is null or not exists (select 1 from public.catalog_levels
+                                       where id = p_level and kind = 'lesson') then
+    return;
+  end if;
+  insert into public.learner_lesson_attempts as a
+    (track_id, user_id, level_id, attempt_id, started_at, finished_at, score, stars,
+     blocks_answered, revealed, seconds, last_at)
+  values (p_track, p_user, p_level, p_attempt, p_at,
+          case when p_finished then p_at end,
+          case when p_finished then p_score end,
+          case when p_finished then p_stars end,
+          p_blocks, p_revealed, p_seconds, p_at)
+  on conflict (track_id, level_id, attempt_id) do update
+    set started_at = least(a.started_at, excluded.started_at),
+        finished_at = least(a.finished_at, excluded.finished_at),
+        score = case when excluded.finished_at is null then a.score
+                     when a.finished_at is null or excluded.finished_at < a.finished_at then excluded.score
+                     when excluded.finished_at = a.finished_at then greatest(a.score, excluded.score)
+                     else a.score end,
+        stars = case when excluded.finished_at is null then a.stars
+                     when a.finished_at is null or excluded.finished_at < a.finished_at then excluded.stars
+                     when excluded.finished_at = a.finished_at then greatest(a.stars, excluded.stars)
+                     else a.stars end,
+        blocks_answered = a.blocks_answered + excluded.blocks_answered,
+        revealed = a.revealed + excluded.revealed,
+        seconds = a.seconds + excluded.seconds,
+        last_at = greatest(a.last_at, excluded.last_at);
+end;
+$$;
+
 -- Applies one stored event to the progress tables. Its level, task or sign
 -- must be in the catalog (the caller checks; unknown ones wait, underived).
 --
@@ -10032,6 +11183,11 @@ begin
           first_started_at = least(lp.first_started_at, e.occurred_at),
           last_revision = greatest(lp.last_revision, e.level_revision),
           last_at = greatest(lp.last_at, e.occurred_at);
+    -- A theory lesson's go begun.
+    if p ? 'attempt' then
+      perform private.add_lesson_attempt(e.track_id, e.user_id, v_levels[1], (p ->> 'attempt')::uuid,
+                                         e.occurred_at);
+    end if;
 
   when 'level_completed' then
     v_levels := private.resolve_levels(e.level_id);
@@ -10059,6 +11215,21 @@ begin
         perform private.add_activity(e.track_id, e.user_id, e.occurred_at, p_levels => 1);
       end if;
     end loop;
+    -- A theory lesson's go finished, with its end screen's score and stars.
+    if p ? 'attempt' and cardinality(v_levels) > 0 then
+      perform private.add_lesson_attempt(
+        e.track_id, e.user_id, v_levels[1], (p ->> 'attempt')::uuid, e.occurred_at,
+        p_finished => true,
+        p_score => case when jsonb_typeof(p -> 'score') = 'number' then round((p ->> 'score')::numeric)::smallint end,
+        p_stars => case when jsonb_typeof(p -> 'stars') = 'number' then round((p ->> 'stars')::numeric)::smallint end);
+      -- Points: the lesson's score, when it was finished.
+      if jsonb_typeof(p -> 'score') = 'number'
+         and exists (select 1 from public.catalog_levels where id = v_levels[1] and kind = 'lesson') then
+        perform private.raise_points(e.user_id, 'theory', v_levels[1],
+                                     private.score_points('theory', (p ->> 'score')::numeric),
+                                     e.occurred_at, e.received_at);
+      end if;
+    end if;
 
   when 'task_attempt' then
     if not exists (select 1 from public.catalog_challenges where id = e.challenge_id) then return; end if;
@@ -10098,8 +11269,13 @@ begin
                             else greatest(t.best_stars, excluded.best_stars) end,
           best_score = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_score
                             else greatest(t.best_score, excluded.best_score) end,
+          -- The time of the best-scoring drive, the quicker on a tie (as
+          -- `beats` in app/lib/board/score.ts), not the quickest ever.
           best_ms = case when t.reset_at is not null and e.occurred_at < t.reset_at then t.best_ms
-                         else least(t.best_ms, excluded.best_ms) end,
+                         when not v_passed then t.best_ms
+                         when excluded.best_score > t.best_score then excluded.best_ms
+                         when excluded.best_score = t.best_score then least(t.best_ms, excluded.best_ms)
+                         else t.best_ms end,
           faults = t.faults + excluded.faults,
           serious_faults = t.serious_faults + excluded.serious_faults,
           hints = t.hints + excluded.hints,
@@ -10120,6 +11296,12 @@ begin
 
     perform private.add_activity(e.track_id, e.user_id, e.occurred_at,
                                  p_attempts => 1, p_passes => case when v_passed then 1 else 0 end);
+    -- Points (leaderboards/functions/points.sql): the drive's score, when it was driven.
+    if v_passed and jsonb_typeof(p -> 'score') = 'number' then
+      perform private.raise_points(e.user_id, 'board', e.challenge_id,
+                                   private.score_points('board', (p ->> 'score')::numeric),
+                                   e.occurred_at, e.received_at);
+    end if;
 
   when 'mock_finished' then
     insert into public.learner_mock_results (id, track_id, user_id, clean, total, passed, fault_count,
@@ -10176,9 +11358,9 @@ begin
     select content_hash into v_hash from public.catalog_blocks
      where level_id = e.level_id and id = p ->> 'block';
     insert into public.learner_block_progress as b
-      (track_id, user_id, level_id, block_id, answers, first_score, best_score, best_hash,
+      (track_id, user_id, level_id, block_id, answers, score_sum, first_score, best_score, best_hash,
        tries, revealed, seconds, first_at, last_at)
-    values (e.track_id, e.user_id, e.level_id, p ->> 'block', 1,
+    values (e.track_id, e.user_id, e.level_id, p ->> 'block', 1, (p ->> 'score')::numeric::smallint,
             (p ->> 'score')::numeric::smallint, (p ->> 'score')::numeric::smallint,
             case when coalesce(p ->> 'hash', '') ~ '^[0-9a-f]{12}$' then p ->> 'hash' end,
             (p ->> 'tries')::numeric::integer,
@@ -10186,6 +11368,7 @@ begin
             coalesce((p ->> 'seconds')::numeric::integer, 0), e.occurred_at, e.occurred_at)
     on conflict (track_id, level_id, block_id) do update
       set answers = b.answers + 1,
+          score_sum = b.score_sum + excluded.score_sum,
           first_score = case when e.occurred_at < b.first_at then excluded.first_score else b.first_score end,
           best_score = case
             when excluded.best_hash is not distinct from v_hash and b.best_hash is distinct from v_hash
@@ -10225,6 +11408,14 @@ begin
             first_at = least(k.first_at, e.occurred_at),
             last_at = greatest(k.last_at, e.occurred_at);
     end loop;
+    -- The go it was answered in.
+    if p ? 'attempt' then
+      perform private.add_lesson_attempt(
+        e.track_id, e.user_id, e.level_id, (p ->> 'attempt')::uuid, e.occurred_at,
+        p_blocks => 1,
+        p_revealed => case when (p ->> 'revealed')::boolean then 1 else 0 end,
+        p_seconds => coalesce((p ->> 'seconds')::numeric::integer, 0));
+    end if;
     perform private.add_activity(e.track_id, e.user_id, e.occurred_at);
 
   when 'practice_time' then
@@ -10269,7 +11460,7 @@ begin
     on conflict (track_id) do update set resets = ts.resets + 1;
 
   else
-    -- paywall_seen: kept raw, for the conversion numbers.
+    -- paywall_seen, offer_shown: kept raw, for the conversion numbers.
     null;
   end case;
 end;
@@ -10546,6 +11737,9 @@ begin
     ready_at = coalesce(ts.ready_at, excluded.ready_at),
     refreshed_at = excluded.refreshed_at;
 
+  -- The learner's points (leaderboards/functions/points.sql).
+  perform private.refresh_learner_points(v_track.user_id, p_now);
+
   -- Tell the school's dashboard (a data-free message on `school:<id>`) when
   -- something it shows changed: a level, readiness, a mock test, stuck. At
   -- most every 5 minutes for time alone. Never fails the write.
@@ -10571,6 +11765,7 @@ revoke all on function private.nairobi_day(timestamptz) from public;
 revoke all on function private.live_streak(integer, date, timestamptz) from public;
 revoke all on function private.resolve_levels(text) from public;
 revoke all on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) from public;
+revoke all on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) from public;
 revoke all on function private.apply_learner_event(public.learner_events) from public;
 revoke all on function private.track_course_state(uuid, text) from public;
 revoke all on function private.track_theory_state(uuid) from public;
@@ -10579,6 +11774,7 @@ grant execute on function private.nairobi_day(timestamptz) to service_role;
 grant execute on function private.live_streak(integer, date, timestamptz) to service_role;
 grant execute on function private.resolve_levels(text) to service_role;
 grant execute on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) to service_role;
+grant execute on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) to service_role;
 grant execute on function private.apply_learner_event(public.learner_events) to service_role;
 grant execute on function private.track_course_state(uuid, text) to service_role;
 grant execute on function private.track_theory_state(uuid) to service_role;
@@ -10588,6 +11784,7 @@ comment on function private.nairobi_day(timestamptz) is 'The Nairobi day a momen
 comment on function private.live_streak(integer, date, timestamptz) is 'A streak as it stands today: its days if its last day is today or yesterday, else 0.';
 comment on function private.resolve_levels(text) is 'The catalog levels an id names now (itself, or what it was renamed or split into).';
 comment on function private.add_activity(uuid, uuid, timestamptz, integer, integer, integer, integer, integer, integer, integer, integer) is 'Adds to one track''s Nairobi day of practice, under the daily cap.';
+comment on function private.add_lesson_attempt(uuid, uuid, text, uuid, timestamptz, boolean, smallint, smallint, integer, integer, integer) is 'Adds one event of a theory lesson''s go to its attempt row (earliest start, first finish, counts).';
 comment on function private.apply_learner_event(public.learner_events) is 'Applies one event to the progress tables: raises bests, adds counts, keeps firsts.';
 comment on function private.track_course_state(uuid, text) is 'Levels done, total, readiness and next level of a track, as the app counts them.';
 comment on function private.track_theory_state(uuid) is 'Theory lessons finished, of how many, the weighted best score in them, skills strong and road tests passed, of how many.';
@@ -10649,9 +11846,23 @@ begin
   if jsonb_typeof(p) is distinct from 'object' or pg_column_size(p) > 2048 then
     return false;
   end if;
+  -- A theory lesson's go (owner, 2026-12-03): optional everywhere (older
+  -- phones send none), a uuid when present.
+  if p_kind in ('level_started', 'level_completed', 'block_answered') and p ? 'attempt'
+     and (jsonb_typeof(p -> 'attempt') is distinct from 'string'
+          or p ->> 'attempt' !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') then
+    return false;
+  end if;
   case p_kind
   when 'level_started', 'paywall_seen' then
     return true;
+  when 'offer_shown' then
+    -- A pass offer shown (owner, 2026-12-03): where, from the list in
+    -- `OfferSurface` (app/lib/pass/offer.ts); `school` when a school's
+    -- invite was offered first.
+    return coalesce(p ->> 'surface', '') in ('board_wall', 'lesson_wall', 'signs_limit', 'level_done',
+                                             'chapter_done', 'streak', 'invite')
+       and (not p ? 'school' or jsonb_typeof(p -> 'school') = 'boolean');
   when 'level_completed' then
     if p ? 'right' and not private.json_num_in(p, 'right', 0, 100) then
       return false;
@@ -10659,10 +11870,15 @@ begin
     if p ? 'total' and not private.json_num_in(p, 'total', 1, 100) then
       return false;
     end if;
+    -- A lesson's end screen: its score and stars.
+    if (p ? 'score' and not private.json_num_in(p, 'score', 0, 100))
+       or (p ? 'stars' and not private.json_num_in(p, 'stars', 0, 3)) then
+      return false;
+    end if;
     return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson', 'road_test'), true);
   when 'block_answered' then
     -- A block of a theory lesson: {block, hash, score, tries, revealed,
-    -- seconds, skills: [{id, box}]} (`app/lib/lesson/theory-events.ts`).
+    -- seconds, skills: [{id, box}], attempt?} (`app/lib/lesson/theory-events.ts`).
     if coalesce(p ->> 'block', '') !~ '^[a-z0-9][a-z0-9-]{0,59}$'
        or not private.json_num_in(p, 'score', 0, 100)
        or not private.json_num_in(p, 'tries', 0, 50)
@@ -10874,12 +12090,12 @@ begin
     end if;
     if v_created is not null and v_at < v_created - interval '2 days' then v_at := v_created; end if;
 
-    -- Which track. Signs, theory, the paywall, sign and theory practice and
+    -- Which track. Signs, theory, the paywall and offers, sign and theory practice and
     -- a guest's practice are the learner's own; board practice goes where
     -- the phone says, if the track is theirs and its pass ran when it
     -- happened.
     v_track := null;
-    if v_kind in ('sign_graded', 'paywall_seen', 'block_answered')
+    if v_kind in ('sign_graded', 'paywall_seen', 'offer_shown', 'block_answered')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
                         where id = v_event ->> 'level' and kind in ('lesson', 'road_test')))
@@ -11122,7 +12338,10 @@ begin
               case when jsonb_typeof(v_value -> 'ms') = 'number' then (v_value ->> 'ms')::numeric::integer end)
       on conflict (track_id, challenge_id) do update
         set best_score = greatest(t.best_score, excluded.best_score),
-            best_ms = least(t.best_ms, excluded.best_ms)
+            -- The best drive's time, the quicker on a tie (`beats`).
+            best_ms = case when excluded.best_score > t.best_score then excluded.best_ms
+                           when excluded.best_score = t.best_score then least(t.best_ms, excluded.best_ms)
+                           else t.best_ms end
       where t.reset_at is null or (v_reset is not null and v_reset >= t.reset_at);
       v_changed := true;
     end loop;
@@ -11371,7 +12590,8 @@ comment on function private.backfill_progress_tables() is
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
--- Callers: private.school_student_progress, private.school_roster, private.school_class_overview, private.school_student_detail
+-- Callers: private.school_student_progress, private.school_roster, private.school_class_overview, private.school_student_detail,
+--          private.school_theory_overview, private.school_theory_lesson
 create or replace function private.school_progress_rows(
   p_school_id uuid,
   p_branch_id uuid default null,
@@ -11488,7 +12708,8 @@ as $$
 $$;
 
 -- A learner's theory in full (their own track): each chapter's lessons
--- (finished or not, the lesson's score, when), and their weakest skills.
+-- (finished or not, the lesson's score, when, its goes and their scores),
+-- and their weakest skills.
 -- Used inside the student and learner pages.
 --
 -- Access:  service_role
@@ -11516,10 +12737,18 @@ as $$
                          from public.catalog_blocks as b
                          left join public.learner_block_progress as bp
                            on bp.track_id = p_own_track_id and bp.level_id = b.level_id and bp.block_id = b.id
-                        where b.level_id = l.id and b.scored and b.retired_at is null)
+                        where b.level_id = l.id and b.scored and b.retired_at is null),
+             -- Its goes (owner, 2026-12-03): begun, finished, and the
+             -- finished ones' best, mean and first scores.
+             'attempts', coalesce(x.attempts, 0),
+             'finished_attempts', coalesce(x.finished_attempts, 0),
+             'best_score', x.best_score,
+             'average_score', x.average_score,
+             'first_score', x.first_score
            ) as lesson
       from public.catalog_levels as l
       left join public.learner_level_progress as lp on lp.track_id = p_own_track_id and lp.level_id = l.id
+      left join public.learner_lesson_progress as x on x.track_id = p_own_track_id and x.level_id = l.id
      where l.kind = 'lesson' and l.retired_at is null
   )
   select jsonb_build_object(
@@ -11953,6 +13182,152 @@ begin
 end;
 $$;
 
+-- Theory across the class (owner, 2026-12-03): for each lesson of the
+-- course, in course order, how many current students began and finished
+-- it, their mean best score (the lesson's goes; for a lesson finished
+-- before phones sent goes, its block-best score), how many goes finishing
+-- took, their mean first score, and the lesson's hardest blocks (up to 3
+-- scored blocks with the lowest mean first score, answered by 2 or more).
+-- Theory is the learner's own track, as on the student's page.
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (private.is_school_member or is_staff; every branch of the school)
+-- Callers: the school's theory page, the console's school page (session)
+create or replace function private.school_theory_overview(p_school_id uuid, p_branch_id uuid default null)
+returns table (
+  level_id text,
+  title text,
+  unit_id text,
+  unit_title text,
+  learners_started integer,
+  learners_finished integer,
+  avg_best_score integer,
+  avg_attempts numeric,
+  avg_first_score integer,
+  hardest jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_staff() and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  return query
+  with students as (
+    select distinct r.own_track_id as track_id
+      from private.school_progress_rows(p_school_id, p_branch_id, now(), 'current') as r
+     where r.own_track_id is not null
+  ),
+  lessons as (
+    select l.id, l.title, l.unit_id, u.title as unit_title, u.position as unit_position, l.position
+      from public.catalog_levels as l
+      join public.catalog_units as u on u.id = l.unit_id
+     where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
+  ),
+  -- A lesson is begun once opened, a block answered or a go sent.
+  begun as (
+    select lp.track_id, lp.level_id
+      from public.learner_level_progress as lp
+     where lp.track_id in (select s.track_id from students as s)
+       and lp.level_id in (select x.id from lessons as x)
+    union
+    select bp.track_id, bp.level_id
+      from public.learner_block_progress as bp
+     where bp.track_id in (select s.track_id from students as s)
+    union
+    select a.track_id, a.level_id
+      from public.learner_lesson_attempts as a
+     where a.track_id in (select s.track_id from students as s)
+  ),
+  per as (
+    select x.level_id,
+           (count(*) filter (where x.is_completed))::integer as finished,
+           round(avg(coalesce(x.best_score, x.score)) filter (where x.is_completed))::integer as best,
+           round(avg(x.attempts) filter (where x.is_completed and x.attempts > 0), 1) as tries,
+           round(avg(x.first_score) filter (where x.first_score is not null))::integer as first
+      from public.learner_lesson_progress as x
+     where x.track_id in (select s.track_id from students as s)
+     group by x.level_id
+  ),
+  blocks as (
+    select b.level_id, b.id, round(avg(bp.first_score))::integer as first, count(*)::integer as answers,
+           row_number() over (partition by b.level_id order by avg(bp.first_score), b.position) as n
+      from public.catalog_blocks as b
+      join public.learner_block_progress as bp on bp.level_id = b.level_id and bp.block_id = b.id
+     where b.scored and b.retired_at is null and bp.first_score is not null
+       and bp.track_id in (select s.track_id from students as s)
+     group by b.level_id, b.id, b.position
+    having count(*) >= 2
+  )
+  select x.id, x.title, x.unit_id, x.unit_title,
+         (select count(*)::integer from begun where begun.level_id = x.id),
+         coalesce(per.finished, 0),
+         per.best, per.tries, per.first,
+         coalesce((select jsonb_agg(jsonb_build_object('block_id', b.id, 'avg_first_score', b.first,
+                                                       'answers', b.answers) order by b.n)
+                     from blocks as b where b.level_id = x.id and b.n <= 3), '[]'::jsonb)
+    from lessons as x
+    left join per on per.level_id = x.id
+   order by x.unit_position, x.position;
+end;
+$$;
+
+-- One theory lesson across the class: each of its scored blocks, in order,
+-- with how many current students answered it, their mean first and best
+-- scores, their mean tries an answer, and how many were shown the answer
+-- at least once. A level that is not a theory lesson has no rows.
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (private.is_school_member or is_staff; every branch of the school)
+-- Callers: the school's theory page, the console's school page (session)
+create or replace function private.school_theory_lesson(p_school_id uuid, p_level_id text, p_branch_id uuid default null)
+returns table (
+  block_id text,
+  "position" integer,
+  learners_answered integer,
+  avg_first_score integer,
+  avg_best_score integer,
+  avg_tries numeric,
+  revealed_count integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_staff() and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  return query
+  with students as (
+    select distinct r.own_track_id as track_id
+      from private.school_progress_rows(p_school_id, p_branch_id, now(), 'current') as r
+     where r.own_track_id is not null
+  )
+  select b.id, b.position::integer,
+         count(bp.track_id)::integer,
+         round(avg(bp.first_score))::integer,
+         round(avg(bp.best_score))::integer,
+         round(avg(bp.tries::numeric / bp.answers), 1),
+         (count(*) filter (where bp.revealed > 0))::integer
+    from public.catalog_blocks as b
+    join public.catalog_levels as l on l.id = b.level_id
+    left join public.learner_block_progress as bp
+      on bp.level_id = b.level_id and bp.block_id = b.id and bp.answers > 0
+     and bp.track_id in (select s.track_id from students as s)
+   where b.level_id = p_level_id and b.scored and b.retired_at is null
+     and l.course_id = 'theory' and l.kind = 'lesson'
+   group by b.id, b.position
+   order by b.position;
+end;
+$$;
+
 -- Access:  authenticated (school owner, school admin or DriveRush staff)
 -- Guard:   admin (the private body checks membership and filters by branch)
 -- Callers: school dashboard (session)
@@ -12061,6 +13436,51 @@ as $$
   select private.school_class_overview(p_school_id, p_branch_id);
 $$;
 
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (the private body checks membership and filters by branch)
+-- Callers: the school's theory page, the console's school page (session)
+create or replace function public.school_theory_overview(p_school_id uuid, p_branch_id uuid default null)
+returns table (
+  level_id text,
+  title text,
+  unit_id text,
+  unit_title text,
+  learners_started integer,
+  learners_finished integer,
+  avg_best_score integer,
+  avg_attempts numeric,
+  avg_first_score integer,
+  hardest jsonb
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_theory_overview(p_school_id, p_branch_id);
+$$;
+
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (the private body checks membership and filters by branch)
+-- Callers: the school's theory page, the console's school page (session)
+create or replace function public.school_theory_lesson(p_school_id uuid, p_level_id text, p_branch_id uuid default null)
+returns table (
+  block_id text,
+  "position" integer,
+  learners_answered integer,
+  avg_first_score integer,
+  avg_best_score integer,
+  avg_tries numeric,
+  revealed_count integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_theory_lesson(p_school_id, p_level_id, p_branch_id);
+$$;
+
 revoke all on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) from public;
 revoke all on function private.track_detail(uuid, uuid, timestamptz, timestamptz) from public;
 revoke all on function private.theory_detail(uuid) from public;
@@ -12072,9 +13492,17 @@ revoke all on function public.school_student_progress(uuid, uuid, text) from pub
 revoke all on function public.school_roster(uuid, uuid, text, text, text, integer, integer, text) from public;
 revoke all on function public.school_student_detail(uuid, uuid) from public;
 revoke all on function public.school_class_overview(uuid, uuid) from public;
+revoke all on function private.school_theory_overview(uuid, uuid) from public;
+revoke all on function private.school_theory_lesson(uuid, text, uuid) from public;
+revoke all on function public.school_theory_overview(uuid, uuid) from public;
+revoke all on function public.school_theory_lesson(uuid, text, uuid) from public;
 grant execute on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) to service_role;
 grant execute on function private.track_detail(uuid, uuid, timestamptz, timestamptz) to service_role;
 grant execute on function private.theory_detail(uuid) to service_role;
+grant execute on function private.school_theory_overview(uuid, uuid) to service_role;
+grant execute on function private.school_theory_lesson(uuid, text, uuid) to service_role;
+grant execute on function public.school_theory_overview(uuid, uuid) to service_role;
+grant execute on function public.school_theory_lesson(uuid, text, uuid) to service_role;
 
 comment on function private.school_progress_rows(uuid, uuid, timestamptz, text, uuid) is
   'Every enrolled student of a school with their figures (no guard; callers check).';
@@ -12098,6 +13526,14 @@ comment on function public.school_student_detail(uuid, uuid) is
   'One student''s progress on the school''s track, in full; not_found outside the caller''s branches.';
 comment on function public.school_class_overview(uuid, uuid) is
   'The class at a glance: this week against last, branches, stuck levels, mistakes, weekly minutes, alerts.';
+comment on function private.school_theory_overview(uuid, uuid) is
+  'Theory across the class, lesson by lesson: begun, finished, mean best and first scores, goes to finish, hardest blocks (guarded; rows by branch).';
+comment on function private.school_theory_lesson(uuid, text, uuid) is
+  'One theory lesson across the class, block by block: answered, mean first and best scores, tries, answers shown (guarded; rows by branch).';
+comment on function public.school_theory_overview(uuid, uuid) is
+  'Theory across the class, lesson by lesson: begun, finished, mean best and first scores, goes to finish, hardest blocks.';
+comment on function public.school_theory_lesson(uuid, text, uuid) is
+  'One theory lesson across the class, block by block: answered, mean first and best scores, tries, answers shown.';
 
 -- ── supabase/schemas/progress/functions/admin_progress.sql
 -- ===================================================
@@ -12665,6 +14101,715 @@ comment on function public.admin_learning_metrics(integer) is
   'Staff: the learning numbers for a period, with the period before.';
 comment on function public.progress_nightly() is
   'Nightly job (service role): the progress part.';
+
+-- ── supabase/schemas/progress/functions/value_reports.sql
+-- ===================================================
+-- FUNCTIONS: the value a school and DriveRush see (owner, 2026-12-03)
+-- ===================================================
+-- "All stakeholders need to see the value in our software": a school's
+-- owner and admins see students joining week by week, branch by branch and
+-- a month's report they can print; the owner (and staff) also see the money
+-- (admins see learning, never money). DriveRush staff see how learners turn
+-- into paying ones: the funnel, where offers work, how buyers came, money
+-- by month and school by school.
+--
+-- Dates are Nairobi's: a week starts on Monday, a month on the 1st.
+-- Money is from public.payments (what was paid, the school's share less
+-- Paystack's fee): the same figures as the Passes page and the books.
+
+-- New students a week, and students whose pass ended (or who left) that
+-- week, for the last p_weeks weeks (this week last, partly done). A student
+-- joins when they pay (owner, 2026-11-30: pay to join).
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (private.is_school_member or is_staff; every branch of the school)
+-- Callers: the school's overview (session)
+create or replace function private.school_enrolment_weeks(
+  p_school_id uuid,
+  p_branch_id uuid default null,
+  p_weeks integer default 12
+)
+returns table (week date, joined integer, ended integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_weeks integer := least(greatest(coalesce(p_weeks, 12), 1), 52);
+  v_now timestamptz := now();
+  v_first date;
+  v_from timestamptz;
+begin
+  if not private.is_staff() and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_first := date_trunc('week', private.nairobi_day(v_now))::date - 7 * (v_weeks - 1);
+  v_from := v_first::timestamp at time zone 'Africa/Nairobi';
+
+  return query
+  with links as (
+    select private.nairobi_day(l.starts_at) as joined_day,
+           case when l.status = 'ended'
+                  then private.nairobi_day(least(l.ended_at, coalesce(l.pass_ends_at, l.ended_at)))
+                when l.pass_ends_at <= v_now
+                  then private.nairobi_day(l.pass_ends_at) end as ended_day
+      from public.school_student_links as l
+     where l.school_id = p_school_id
+       and l.status in ('active', 'ended')
+       and (p_branch_id is null or l.branch_id = p_branch_id)
+       and (l.starts_at >= v_from or l.pass_ends_at >= v_from or l.ended_at >= v_from)
+  )
+  select w.week,
+         (select count(*)::integer from links as x where x.joined_day >= w.week and x.joined_day < w.week + 7),
+         (select count(*)::integer from links as x where x.ended_day >= w.week and x.ended_day < w.week + 7)
+    from (select v_first + 7 * g as week from generate_series(0, v_weeks - 1) as g) as w
+   order by w.week;
+end;
+$$;
+
+-- Passes sold through the school a month, what learners paid and what the
+-- school earned (its share less Paystack's fee), for the last p_months
+-- months (this month last). Money is the owner's (owner, 2026-11-30):
+-- admins are refused.
+--
+-- Access:  authenticated (school owner or DriveRush staff)
+-- Guard:   school (private.is_school_owner or is_staff; admins refused)
+-- Callers: the school's overview, its report (session)
+create or replace function private.school_revenue_months(p_school_id uuid, p_months integer default 6)
+returns table (month date, passes integer, paid_kes integer, fees_kes numeric, earned_kes numeric)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_months integer := least(greatest(coalesce(p_months, 6), 1), 24);
+  v_first date;
+begin
+  if not private.is_staff() and not private.is_school_owner(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_first := (date_trunc('month', private.nairobi_day(now())) - make_interval(months => v_months - 1))::date;
+
+  return query
+  with sold as (
+    select date_trunc('month', private.nairobi_day(p.settled_at))::date as m,
+           p.amount_kes, coalesce(p.fee_kes, 0) as fee, p.school_share_kes - coalesce(p.fee_kes, 0) as net
+      from public.payments as p
+     where p.school_id = p_school_id
+       and p.status = 'succeeded'
+       and p.settled_at >= v_first::timestamp at time zone 'Africa/Nairobi'
+  )
+  select g.m,
+         (select count(*)::integer from sold where sold.m = g.m),
+         (select coalesce(sum(sold.amount_kes), 0)::integer from sold where sold.m = g.m),
+         (select coalesce(sum(sold.fee), 0)::numeric from sold where sold.m = g.m),
+         (select coalesce(sum(sold.net), 0)::numeric from sold where sold.m = g.m)
+    from (select (v_first + make_interval(months => i))::date as m from generate_series(0, v_months - 1) as i) as g
+   order by g.m;
+end;
+$$;
+
+-- Branch by branch, side by side: current (or past, or all) students,
+-- practised this week, average readiness, the average theory score, ready
+-- for the test, and passes sold in the last 30 days. What learners paid and
+-- what the school earned only for the owner and staff (null for an admin,
+-- who sees every branch: owner, 2026-11-30). Open branches, and closed ones
+-- that still have students or sales.
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (private.is_school_member or is_staff; money: is_school_owner or is_staff)
+-- Callers: the school's Branches page, the console's school Branches tab (session)
+create or replace function private.school_branch_compare(p_school_id uuid, p_when text default 'current')
+returns table (
+  branch_id uuid,
+  name text,
+  is_active boolean,
+  students integer,
+  active_week integer,
+  avg_readiness integer,
+  theory_score integer,
+  ready integer,
+  passes integer,
+  sold_kes integer,
+  earned_kes numeric
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_now timestamptz := now();
+  v_money boolean;
+begin
+  if not private.is_staff() and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if coalesce(p_when, 'current') not in ('current', 'past', 'all') then
+    raise exception 'bad_filter' using errcode = '22023';
+  end if;
+  v_money := private.is_staff() or private.is_school_owner(p_school_id);
+
+  return query
+  with rows as (
+    select * from private.school_progress_rows(p_school_id, null, v_now, coalesce(p_when, 'current'))
+  ),
+  per as (
+    select r.branch_id,
+           count(*)::integer as students,
+           (count(*) filter (where r.last_active_at >= v_now - interval '7 days'))::integer as active_week,
+           round(avg(r.readiness))::integer as avg_readiness,
+           round(avg(r.theory_score) filter (where r.theory_score is not null))::integer as theory_score,
+           (count(*) filter (where r.ready))::integer as ready
+      from rows as r
+     group by r.branch_id
+  ),
+  sold as (
+    select p.branch_id, count(*)::integer as passes, sum(p.amount_kes)::integer as paid,
+           sum(p.school_share_kes - coalesce(p.fee_kes, 0))::numeric as net
+      from public.payments as p
+     where p.school_id = p_school_id and p.status = 'succeeded'
+       and p.settled_at >= v_now - interval '30 days'
+     group by p.branch_id
+  )
+  select b.id, b.name, b.is_active,
+         coalesce(per.students, 0), coalesce(per.active_week, 0), coalesce(per.avg_readiness, 0),
+         per.theory_score, coalesce(per.ready, 0), coalesce(sold.passes, 0),
+         case when v_money then coalesce(sold.paid, 0) end,
+         case when v_money then coalesce(sold.net, 0) end
+    from public.school_branches as b
+    left join per on per.branch_id = b.id
+    left join sold on sold.branch_id = b.id
+   where b.school_id = p_school_id
+     and (b.is_active or per.students > 0 or sold.passes > 0)
+   order by b.name, b.id;
+end;
+$$;
+
+-- One month of the school, as a report to keep (most schools keep no
+-- records: owner, 2026-12-03): students enrolled in the month (a pass ran
+-- at some time in it), who joined, who practised and for how long, who was
+-- ready for the test by its end, theory lessons and road tests finished,
+-- passes sold (and, for the owner and staff, the money), the five who
+-- gained most points (then readiness), five who need help (stuck on a level,
+-- or under an hour of practice in the month, their pass still running; never
+-- one of the top five), and branch by branch (branches with students or
+-- sales in the month). A month that has not begun is refused.
+--
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (private.is_school_member or is_staff; money: is_school_owner or is_staff)
+-- Callers: the school's Reports page and its CSV, the console's school Reports tab (session)
+create or replace function private.school_report(p_school_id uuid, p_month date)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_now timestamptz := now();
+  v_money boolean;
+  v_month date := date_trunc('month', coalesce(p_month, private.nairobi_day(now())))::date;
+  v_next date;
+  v_start timestamptz;
+  v_end timestamptz;
+  v_upto timestamptz;
+  v_ready integer := (select ready_readiness from private.progress_limits());
+  v_result jsonb;
+begin
+  if not private.is_staff() and not private.is_school_member(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if v_month > private.nairobi_day(v_now) then
+    raise exception 'bad_month' using errcode = '22023';
+  end if;
+  v_money := private.is_staff() or private.is_school_owner(p_school_id);
+  v_next := (v_month + interval '1 month')::date;
+  v_start := v_month::timestamp at time zone 'Africa/Nairobi';
+  v_end := v_next::timestamp at time zone 'Africa/Nairobi';
+  -- The month's end, or now for this month: "still running", "stuck".
+  v_upto := least(v_end, v_now);
+
+  with enrolled as (
+    -- One row a learner (a learner enrolled twice keeps the latest).
+    select distinct on (l.user_id)
+           l.id as link_id, l.branch_id, l.user_id,
+           coalesce(nullif(btrim(p.full_name), ''), l.email::text) as name,
+           l.starts_at >= v_start as joined,
+           l.status = 'active' and l.pass_ends_at > v_upto as running,
+           t.id as track_id, own.id as own_track_id
+      from public.school_student_links as l
+      left join public.learner_tracks as t on t.user_id = l.user_id and t.school_id = l.school_id
+      left join public.learner_tracks as own on own.user_id = l.user_id and own.school_id is null
+      left join public.profiles as p on p.id = l.user_id
+     where l.school_id = p_school_id
+       and l.status in ('active', 'ended')
+       and l.starts_at < v_end
+       and coalesce(case when l.status = 'ended' then least(l.ended_at, coalesce(l.pass_ends_at, l.ended_at)) end,
+                    l.pass_ends_at) > v_start
+     order by l.user_id, l.starts_at desc
+  ),
+  practice as (
+    select e.user_id, sum(d.board_seconds + d.sign_seconds + d.theory_seconds) as seconds
+      from enrolled as e
+      join public.learner_daily_activity as d on d.track_id in (e.track_id, e.own_track_id)
+     where d.day >= v_month and d.day < v_next
+     group by e.user_id
+  ),
+  finished as (
+    select e.user_id,
+           count(*) filter (where c.kind = 'lesson') as lessons,
+           count(*) filter (where c.kind = 'road_test') as road_tests
+      from enrolled as e
+      join public.learner_level_progress as lp on lp.track_id = e.own_track_id
+      join public.catalog_levels as c on c.id = lp.level_id
+     where lp.status = 'completed' and c.kind in ('lesson', 'road_test')
+       and lp.first_completed_at >= v_start and lp.first_completed_at < v_end
+     group by e.user_id
+  ),
+  gains as (
+    select w.user_id, sum(w.total_gain) as gained
+      from public.learner_points_week as w
+     where w.user_id in (select user_id from enrolled)
+       and w.week_start >= v_month and w.week_start < v_next
+     group by w.user_id
+  ),
+  facts as (
+    select e.*,
+           coalesce(pr.seconds, 0) as seconds,
+           coalesce(f.lessons, 0) as lessons,
+           coalesce(f.road_tests, 0) as road_tests,
+           coalesce(pt.gained, 0) as points,
+           coalesce(s.readiness, 0)::integer as readiness,
+           (s.ready_at is not null and s.ready_at < v_end)
+             or (v_end > v_now and coalesce(s.readiness, 0) >= v_ready) as ready,
+           case when e.running and v_end > v_now then sl.title end as stuck_on
+      from enrolled as e
+      left join practice as pr on pr.user_id = e.user_id
+      left join finished as f on f.user_id = e.user_id
+      left join gains as pt on pt.user_id = e.user_id
+      left join public.learner_track_summary as s on s.track_id = e.track_id
+      left join public.catalog_levels as sl on sl.id = s.stuck_level_id
+  ),
+  sold as (
+    select p.branch_id, count(*) as passes, sum(p.amount_kes) as paid,
+           sum(p.school_share_kes - coalesce(p.fee_kes, 0)) as earned,
+           sum(coalesce(p.fee_kes, 0)) as fees
+      from public.payments as p
+     where p.school_id = p_school_id and p.status = 'succeeded'
+       and p.settled_at >= v_start and p.settled_at < v_end
+     group by p.branch_id
+  )
+  select jsonb_build_object(
+    'month', v_month,
+    'school_name', (select sc.name from public.schools as sc where sc.id = p_school_id),
+    'this_month', v_end > v_now,
+    'money_shown', v_money,
+    'enrolled', (select count(*) from facts),
+    'joined', (select count(*) from facts where joined),
+    'active', (select count(*) from facts where seconds > 0),
+    'minutes', (select coalesce(round(sum(seconds) / 60.0), 0) from facts),
+    'ready', (select count(*) from facts where ready),
+    'lessons', (select coalesce(sum(lessons), 0) from facts),
+    'road_tests', (select coalesce(sum(road_tests), 0) from facts),
+    'passes', (select coalesce(sum(passes), 0) from sold),
+    'money', case when v_money then jsonb_build_object(
+               'paid_kes', (select coalesce(sum(paid), 0) from sold),
+               'fees_kes', (select coalesce(sum(fees), 0) from sold),
+               'earned_kes', (select coalesce(sum(earned), 0) from sold)) end,
+    'top', coalesce((
+      select jsonb_agg(jsonb_build_object('link_id', x.link_id, 'name', x.name, 'branch_id', x.branch_id,
+               'points', x.points, 'readiness', x.readiness, 'minutes', round(x.seconds / 60.0)) order by x.n)
+        from (select facts.*, row_number() over (order by points desc, readiness desc, seconds desc, name) as n
+                from facts where points > 0 or seconds > 0) as x
+       where x.n <= 5), '[]'::jsonb),
+    'help', coalesce((
+      select jsonb_agg(jsonb_build_object('link_id', x.link_id, 'name', x.name, 'branch_id', x.branch_id,
+               'reason', case when x.stuck_on is not null then 'stuck'
+                              when x.seconds = 0 then 'inactive' else 'little' end,
+               'stuck_on', x.stuck_on, 'minutes', round(x.seconds / 60.0)) order by x.n)
+        from (select facts.*, row_number() over (order by stuck_on is null, seconds, name) as n
+                from facts
+               where running and not ready and (stuck_on is not null or seconds < 3600)
+                 -- Never on both lists: the top five are doing well.
+                 and link_id not in (select t.link_id from facts as t
+                                      where t.points > 0 or t.seconds > 0
+                                      order by t.points desc, t.readiness desc, t.seconds desc, t.name
+                                      limit 5)) as x
+       where x.n <= 5), '[]'::jsonb),
+    'branches', coalesce((
+      select jsonb_agg(jsonb_build_object('branch_id', b.id, 'name', b.name,
+               'enrolled', coalesce(y.enrolled, 0), 'joined', coalesce(y.joined, 0),
+               'active', coalesce(y.active, 0), 'minutes', coalesce(y.minutes, 0),
+               'ready', coalesce(y.ready, 0), 'lessons', coalesce(y.lessons, 0),
+               'passes', coalesce(z.passes, 0),
+               'paid_kes', case when v_money then coalesce(z.paid, 0) end,
+               'earned_kes', case when v_money then coalesce(z.earned, 0) end)
+             order by b.name)
+        from public.school_branches as b
+        left join (select branch_id, count(*) as enrolled, count(*) filter (where joined) as joined,
+                          count(*) filter (where seconds > 0) as active,
+                          round(sum(seconds) / 60.0) as minutes,
+                          count(*) filter (where ready) as ready, sum(lessons) as lessons
+                     from facts group by branch_id) as y on y.branch_id = b.id
+        left join sold as z on z.branch_id = b.id
+       where b.school_id = p_school_id
+         and (y.enrolled > 0 or z.passes > 0)), '[]'::jsonb)
+  ) into v_result;
+  return v_result;
+end;
+$$;
+
+-- How learners become paying ones, for staff, over the last p_days days:
+--   funnel    this period's new learners, and how far each got: started a
+--             level or lesson, saw an offer (a wall or an offer card:
+--             paywall_seen, offer_shown), started a checkout (a payment
+--             row), paid. Each step counts who got at least that far (a
+--             school's learner may pay without an offer), and the median
+--             days from sign-up to their first payment.
+--   surfaces  per offer surface: learners shown it in the period, and of
+--             them who paid within 7 days of first seeing it
+--   channels  passes paid in the period by how the buyer came: a school
+--             (invite, a class, its code), a friend's invite (referred_by),
+--             or direct
+--   checkouts payments started in the period, by how they ended
+--   schools   per school (not in set-up): current students, passes and
+--             money in the period, DriveRush's cut, the deal in force and
+--             when a student last practised; best sellers first
+--
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   admin (private.is_staff)
+-- Callers: the console's Growth page and overview (session)
+create or replace function private.admin_conversion(p_days integer default 30)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_days integer := least(greatest(coalesce(p_days, 30), 1), 365);
+  v_now timestamptz := now();
+  v_from timestamptz;
+  v_result jsonb;
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_from := v_now - make_interval(days => v_days);
+
+  with learners as (
+    -- The same learners as Insights' sign-ups: an account with an own track.
+    select u.id, u.created_at from auth.users as u
+     where u.created_at >= v_from
+       and exists (select 1 from public.learner_tracks as t where t.user_id = u.id and t.school_id is null)
+  ),
+  steps as (
+    select l.id, l.created_at,
+           exists (select 1 from public.learner_level_progress as lp where lp.user_id = l.id)
+             or exists (select 1 from public.learner_daily_activity as d where d.user_id = l.id) as started,
+           exists (select 1 from public.learner_events as e
+                    where e.user_id = l.id and e.kind in ('paywall_seen', 'offer_shown')) as offered,
+           exists (select 1 from public.payments as py where py.payer_user_id = l.id) as checkout,
+           (select min(py.settled_at) from public.payments as py
+             where py.payer_user_id = l.id and py.status in ('succeeded', 'refunded')) as paid_at
+      from learners as l
+  ),
+  reach as (
+    select s.*,
+           s.paid_at is not null as paid,
+           s.checkout or s.paid_at is not null as checkout_r,
+           s.offered or s.checkout or s.paid_at is not null as offered_r,
+           s.started or s.offered or s.checkout or s.paid_at is not null as started_r
+      from steps as s
+  ),
+  shown as (
+    select e.payload ->> 'surface' as surface, e.user_id, min(e.occurred_at) as first_at
+      from public.learner_events as e
+     where e.kind = 'offer_shown' and e.occurred_at >= v_from
+     group by 1, 2
+  ),
+  sales as (
+    select py.id, py.payer_user_id, py.amount_kes, py.driverush_share_kes,
+           case
+             when py.school_id is not null then
+               coalesce((select case l.source when 'invite' then 'school_invite'
+                                              when 'bulk' then 'school_bulk'
+                                              else 'school_code' end
+                           from public.school_student_links as l
+                          where l.school_id = py.school_id and l.user_id = py.payer_user_id
+                            and l.status in ('active', 'ended')
+                          order by l.starts_at desc nulls last limit 1), 'school_invite')
+             when pr.referred_by is not null then 'friend'
+             else 'direct'
+           end as channel
+      from public.payments as py
+      left join public.profiles as pr on pr.id = py.payer_user_id
+     where py.status = 'succeeded' and py.settled_at >= v_from
+  )
+  select jsonb_build_object(
+    'days', v_days,
+    'funnel', jsonb_build_object(
+      'signups', (select count(*) from reach),
+      'started', (select count(*) from reach where started_r),
+      'offered', (select count(*) from reach where offered_r),
+      'checkout', (select count(*) from reach where checkout_r),
+      'paid', (select count(*) from reach where paid),
+      'median_days_to_pay', (select round((percentile_cont(0.5) within group (
+                                order by extract(epoch from paid_at - created_at) / 86400))::numeric, 1)
+                               from reach where paid)
+    ),
+    'surfaces', (
+      select jsonb_agg(jsonb_build_object('surface', k.surface,
+               'shown', (select count(*) from shown where shown.surface = k.surface),
+               'bought_7d', (select count(*) from shown
+                              where shown.surface = k.surface
+                                and exists (select 1 from public.payments as py
+                                             where py.payer_user_id = shown.user_id
+                                               and py.status in ('succeeded', 'refunded')
+                                               and py.settled_at >= shown.first_at
+                                               and py.settled_at <= shown.first_at + interval '7 days')))
+             order by k.ord)
+        from unnest(array['board_wall', 'lesson_wall', 'signs_limit', 'level_done', 'chapter_done', 'streak', 'invite'])
+             with ordinality as k(surface, ord)),
+    'channels', (
+      select jsonb_agg(jsonb_build_object('channel', k.channel,
+               'buyers', (select count(distinct payer_user_id) from sales where sales.channel = k.channel),
+               'passes', (select count(*) from sales where sales.channel = k.channel),
+               'revenue_kes', (select coalesce(sum(amount_kes), 0) from sales where sales.channel = k.channel))
+             order by k.ord)
+        from unnest(array['school_invite', 'school_bulk', 'school_code', 'friend', 'direct'])
+             with ordinality as k(channel, ord)),
+    'checkouts', (
+      select jsonb_build_object(
+               'started', count(*),
+               'paid', count(*) filter (where py.status in ('succeeded', 'refunded')),
+               'waiting', count(*) filter (where py.status = 'pending'),
+               'failed', count(*) filter (where py.status = 'failed'))
+        from public.payments as py where py.created_at >= v_from),
+    'schools', coalesce((
+      select jsonb_agg(x order by (x ->> 'revenue_kes')::integer desc, (x ->> 'students')::integer desc, x ->> 'name')
+        from (
+          select jsonb_build_object('school_id', sc.id, 'name', sc.name, 'slug', sc.slug, 'status', sc.status,
+                   'students', (select count(*) from public.school_student_links as l
+                                 where l.school_id = sc.id and l.status = 'active'
+                                   and l.pass_ends_at > v_now - private.past_after()),
+                   'passes', coalesce(m.passes, 0),
+                   'revenue_kes', coalesce(m.revenue, 0),
+                   'driverush_kes', coalesce(m.cut, 0),
+                   'deal_kes', private.deal_share(sc.id),
+                   'last_active_at', (select max(s.last_active_at) from public.learner_track_summary as s
+                                       where s.school_id = sc.id)) as x
+            from public.schools as sc
+            left join (select py.school_id, count(*) as passes, sum(py.amount_kes) as revenue,
+                              sum(py.driverush_share_kes) as cut
+                         from public.payments as py
+                        where py.status = 'succeeded' and py.settled_at >= v_from and py.school_id is not null
+                        group by py.school_id) as m on m.school_id = sc.id
+           where sc.status <> 'setup'
+        ) as s), '[]'::jsonb)
+  ) into v_result;
+  return v_result;
+end;
+$$;
+
+-- Money by month for staff, the last p_months months (this month last):
+-- passes sold on DriveRush's own (a pass or 30 more days) and through
+-- schools, what learners paid, what DriveRush earned (its own passes less
+-- Paystack's fee on them, plus its cut of each school pass), what schools
+-- earned (their share less the fee they pay), and the average cut a school
+-- pass gave DriveRush (each school's deal at the time).
+--
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   admin (private.is_staff)
+-- Callers: the console's Growth page (session)
+create or replace function private.admin_revenue_months(p_months integer default 6)
+returns table (
+  month date,
+  own_passes integer,
+  school_passes integer,
+  revenue_kes integer,
+  driverush_kes numeric,
+  schools_kes numeric,
+  avg_school_cut integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_months integer := least(greatest(coalesce(p_months, 6), 1), 24);
+  v_first date;
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  v_first := (date_trunc('month', private.nairobi_day(now())) - make_interval(months => v_months - 1))::date;
+
+  return query
+  with sold as (
+    select date_trunc('month', private.nairobi_day(p.settled_at))::date as m,
+           p.school_id is not null as school, p.amount_kes, p.driverush_share_kes,
+           p.school_share_kes, coalesce(p.fee_kes, 0) as fee
+      from public.payments as p
+     where p.status = 'succeeded'
+       and p.settled_at >= v_first::timestamp at time zone 'Africa/Nairobi'
+  )
+  select g.m,
+         (select count(*)::integer from sold where sold.m = g.m and not sold.school),
+         (select count(*)::integer from sold where sold.m = g.m and sold.school),
+         (select coalesce(sum(sold.amount_kes), 0)::integer from sold where sold.m = g.m),
+         (select coalesce(sum(sold.driverush_share_kes - case when sold.school then 0 else sold.fee end), 0)::numeric
+            from sold where sold.m = g.m),
+         (select coalesce(sum(sold.school_share_kes - sold.fee), 0)::numeric from sold where sold.m = g.m and sold.school),
+         (select round(avg(sold.driverush_share_kes))::integer from sold where sold.m = g.m and sold.school)
+    from (select (v_first + make_interval(months => i))::date as m from generate_series(0, v_months - 1) as i) as g
+   order by g.m;
+end;
+$$;
+
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (the private body checks membership)
+-- Callers: the school's overview (session)
+create or replace function public.school_enrolment_weeks(
+  p_school_id uuid,
+  p_branch_id uuid default null,
+  p_weeks integer default 12
+)
+returns table (week date, joined integer, ended integer)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_enrolment_weeks(p_school_id, p_branch_id, p_weeks);
+$$;
+
+-- Access:  authenticated (school owner or DriveRush staff)
+-- Guard:   school (the private body checks the owner; admins refused)
+-- Callers: the school's overview, its report (session)
+create or replace function public.school_revenue_months(p_school_id uuid, p_months integer default 6)
+returns table (month date, passes integer, paid_kes integer, fees_kes numeric, earned_kes numeric)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_revenue_months(p_school_id, p_months);
+$$;
+
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (the private body checks membership; money for the owner and staff)
+-- Callers: the school's Branches page, the console (session)
+create or replace function public.school_branch_compare(p_school_id uuid, p_when text default 'current')
+returns table (
+  branch_id uuid,
+  name text,
+  is_active boolean,
+  students integer,
+  active_week integer,
+  avg_readiness integer,
+  theory_score integer,
+  ready integer,
+  passes integer,
+  sold_kes integer,
+  earned_kes numeric
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.school_branch_compare(p_school_id, p_when);
+$$;
+
+-- Access:  authenticated (school owner, school admin or DriveRush staff)
+-- Guard:   school (the private body checks membership; money for the owner and staff)
+-- Callers: the school's Reports page and CSV, the console (session)
+create or replace function public.school_report(p_school_id uuid, p_month date)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.school_report(p_school_id, p_month);
+$$;
+
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   admin (the private body checks)
+-- Callers: the console's Growth page and overview (session)
+create or replace function public.admin_conversion(p_days integer default 30)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.admin_conversion(p_days);
+$$;
+
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   admin (the private body checks)
+-- Callers: the console's Growth page (session)
+create or replace function public.admin_revenue_months(p_months integer default 6)
+returns table (
+  month date,
+  own_passes integer,
+  school_passes integer,
+  revenue_kes integer,
+  driverush_kes numeric,
+  schools_kes numeric,
+  avg_school_cut integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.admin_revenue_months(p_months);
+$$;
+
+revoke all on function private.school_enrolment_weeks(uuid, uuid, integer) from public;
+revoke all on function private.school_revenue_months(uuid, integer) from public;
+revoke all on function private.school_branch_compare(uuid, text) from public;
+revoke all on function private.school_report(uuid, date) from public;
+revoke all on function private.admin_conversion(integer) from public;
+revoke all on function private.admin_revenue_months(integer) from public;
+revoke all on function public.school_enrolment_weeks(uuid, uuid, integer) from public;
+revoke all on function public.school_revenue_months(uuid, integer) from public;
+revoke all on function public.school_branch_compare(uuid, text) from public;
+revoke all on function public.school_report(uuid, date) from public;
+revoke all on function public.admin_conversion(integer) from public;
+revoke all on function public.admin_revenue_months(integer) from public;
+
+comment on function private.school_enrolment_weeks(uuid, uuid, integer) is
+  'New students a week and students whose pass ended or who left, Monday weeks (guarded; school members and staff).';
+comment on function private.school_revenue_months(uuid, integer) is
+  'Passes sold through the school a month, paid and earned after fees (guarded; the owner and staff only).';
+comment on function private.school_branch_compare(uuid, text) is
+  'Branch by branch: students, practised this week, readiness, theory, ready, passes; money for the owner and staff (guarded).';
+comment on function private.school_report(uuid, date) is
+  'One month of a school: enrolled, joined, practice, ready, theory, passes (money for the owner and staff), top 5, 5 to help, branches (guarded).';
+comment on function private.admin_conversion(integer) is
+  'Staff: the sign-up to paid funnel, offers by surface, buyers by channel, checkouts, schools for a period (guarded).';
+comment on function private.admin_revenue_months(integer) is
+  'Staff: passes, revenue, DriveRush''s and schools'' earnings and the average school cut, by month (guarded).';
+comment on function public.school_enrolment_weeks(uuid, uuid, integer) is
+  'New students a week, and those whose pass ended or who left, for the last weeks.';
+comment on function public.school_revenue_months(uuid, integer) is
+  'The owner''s money by month: passes sold, what learners paid, what the school earned after fees.';
+comment on function public.school_branch_compare(uuid, text) is
+  'The school''s branches side by side; money only for the owner.';
+comment on function public.school_report(uuid, date) is
+  'One month of the school, in plain figures; money only for the owner.';
+comment on function public.admin_conversion(integer) is
+  'Staff: how learners turn into paying ones over a period.';
+comment on function public.admin_revenue_months(integer) is
+  'Staff: money by month, own passes and school passes.';
 
 -- ── supabase/schemas/ledger/functions/ledger_core.sql
 -- ===================================================
@@ -13686,6 +15831,1487 @@ comment on function public.ledger_trial_balance(uuid, date) is
 comment on function public.ledger_monthly(uuid, date, date) is
   'A book''s debits and credits per account per month (row level security picks the book).';
 
+-- ── supabase/schemas/promos/functions/promos.sql
+-- ===================================================
+-- FUNCTIONS: promotions (exclusive liveries and ads)
+-- ===================================================
+-- Staff write advertisers, promos and placements directly (row level
+-- security: private.is_staff), like school liveries. The rules a row alone
+-- cannot hold live in triggers here: at most 5 exclusive liveries live at
+-- once (`livery_cap`), a promotion switched on only when it has its
+-- pictures (`promo_incomplete`), never deleted once it has been on
+-- (`promo_was_live`), and every change written to promo_audit_events.
+--
+-- active_promos() is the one thing the app reads: the promotions shown now,
+-- public fields and bucket-qualified media paths only.
+
+-- How many exclusive liveries may be live at the same moment (owner,
+-- 2026-12-03). Mirrored by LIVERY_CAP in app/lib/promos/types.ts.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.promos_before_write
+create or replace function private.promo_livery_cap()
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select 5;
+$$;
+
+-- The media key a slot draws.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.promo_ready, private.active_promos
+create or replace function private.promo_slot_media(p_slot public.promo_slot)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_slot
+    when 'billboard' then 'billboard'
+    when 'shop_board' then 'shop_board'
+    when 'roof_board' then 'top_board'
+    when 'board_room_banner' then 'banner'
+    when 'lesson_card' then 'logo'
+  end;
+$$;
+
+-- A { path, ... } reference with its path prefixed by its bucket, or null.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.promo_media_out
+create or replace function private.promo_ref_out(p_ref jsonb, p_bucket text)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when jsonb_typeof(p_ref) = 'object' and p_ref ? 'path'
+    then p_ref || jsonb_build_object('path', p_bucket || '/' || (p_ref ->> 'path'))
+  end;
+$$;
+
+-- A promotion's pictures as the app draws them: every path prefixed by its
+-- bucket (`promo-media/...` or, for use_school_livery, the school's
+-- `school-media/...` wrap and roof board).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.active_promos, private.promo_ready
+create or replace function private.promo_media_out(p_promo public.promos)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  with school_livery as (
+    select l.paint -> 'saloon' as wrap, l.top_board
+      from public.advertisers as a
+      join public.school_liveries as l on l.school_id = a.school_id and l.status = 'live'
+     where p_promo.use_school_livery and a.id = p_promo.advertiser_id
+  )
+  select jsonb_strip_nulls(jsonb_build_object(
+    'wrap', case
+      when p_promo.use_school_livery then (
+        select jsonb_build_object('hi', 'school-media/' || (sl.wrap ->> 'hi'), 'lo', 'school-media/' || (sl.wrap ->> 'lo'))
+          from school_livery as sl where sl.wrap ? 'hi' and sl.wrap ? 'lo')
+      when p_promo.media ? 'wrap' then jsonb_build_object(
+        'hi', 'promo-media/' || (p_promo.media #>> '{wrap,hi}'),
+        'lo', 'promo-media/' || (p_promo.media #>> '{wrap,lo}'))
+    end,
+    'top_board', case
+      when p_promo.use_school_livery then (
+        select private.promo_ref_out(sl.top_board, 'school-media') from school_livery as sl)
+      else private.promo_ref_out(p_promo.media -> 'top_board', 'promo-media')
+    end,
+    'billboard', private.promo_ref_out(p_promo.media -> 'billboard', 'promo-media'),
+    'shop_board', private.promo_ref_out(p_promo.media -> 'shop_board', 'promo-media'),
+    'logo', private.promo_ref_out(p_promo.media -> 'logo', 'promo-media'),
+    'banner', private.promo_ref_out(p_promo.media -> 'banner', 'promo-media')
+  ));
+$$;
+
+-- Ready to be switched on: a livery has a saloon wrap (its own, or the
+-- school's live one); an ad has a placement switched on with its picture.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.promos_before_write
+create or replace function private.promo_ready(p_promo public.promos)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select case p_promo.kind
+    when 'livery' then private.promo_media_out(p_promo) ? 'wrap'
+    else exists (
+      select 1 from public.promo_placements as pl
+       where pl.promo_id = p_promo.id and pl.active
+         and p_promo.media ? private.promo_slot_media(pl.slot)
+    )
+  end;
+$$;
+
+-- Access:  anon (anyone, guests included)
+-- Guard:   public (only promotions shown now; never the deal or contacts)
+-- Callers: web root loader and /api/promos (server, cached)
+create or replace function private.active_promos()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(x.j order by x.weight desc, x.title), '[]'::jsonb)
+    from (
+      select p.weight, p.title, jsonb_build_object(
+          'id', p.id,
+          'slug', p.slug,
+          'kind', p.kind,
+          'title', p.title,
+          'colours', jsonb_build_object('paint', p.paint, 'ink', p.ink),
+          'weight', p.weight,
+          'media', m.media,
+          'placements', pl.slots,
+          'school', s.school
+        ) as j
+        from public.promos as p
+        join public.advertisers as a on a.id = p.advertiser_id
+        cross join lateral (select private.promo_media_out(p) as media) as m
+        cross join lateral (
+          select coalesce(jsonb_agg(x.slot order by x.slot), '[]'::jsonb) as slots
+            from public.promo_placements as x
+           where x.promo_id = p.id and x.active
+             and m.media ? private.promo_slot_media(x.slot)
+        ) as pl
+        cross join lateral (
+          select case when a.kind = 'school' then (
+            select jsonb_build_object('slug', sc.slug, 'name', sc.name)
+              from public.schools as sc where sc.id = a.school_id
+          ) end as school
+        ) as s
+       where p.active
+         and p.archived_at is null
+         and a.archived_at is null
+         and p.starts_at <= now()
+         and (p.ends_at is null or p.ends_at > now())
+         and case p.kind
+               when 'livery' then m.media ? 'wrap'
+               else jsonb_array_length(pl.slots) > 0
+             end
+    ) as x;
+$$;
+
+-- Access:  anon (anyone, guests included)
+-- Guard:   public (the private body returns only public data)
+-- Callers: web root loader and /api/promos (server, cached)
+create or replace function public.active_promos()
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.active_promos();
+$$;
+
+-- ── Triggers ───────────────────────────────────────────────────────────
+
+-- Before a promotion is written: archiving switches it off; a school's
+-- livery may be lent only to that school's own promotion; switching on
+-- needs its pictures and a live advertiser, and stamps first_active_at;
+-- and no moment may have more than 5 exclusive liveries live
+-- (`livery_cap`), counting every livery switched on, not archived and not
+-- yet over whose dates meet this one's.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on promos
+create or replace function private.promos_before_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_adv public.advertisers;
+  v_from timestamptz;
+  v_at timestamptz;
+  v_live integer;
+begin
+  if new.archived_at is not null then
+    new.active := false;
+  end if;
+  if tg_op = 'UPDATE' and (new.kind <> old.kind or new.advertiser_id <> old.advertiser_id) then
+    raise exception 'promo_fixed' using errcode = 'P0001',
+      detail = 'A promotion keeps its kind and advertiser.';
+  end if;
+  select * into v_adv from public.advertisers where id = new.advertiser_id;
+  if new.use_school_livery and v_adv.kind is distinct from 'school' then
+    raise exception 'not_school_advertiser' using errcode = 'P0001',
+      detail = 'Only a school''s own promotion can wear its livery.';
+  end if;
+
+  if new.active and (tg_op = 'INSERT' or not old.active) then
+    if v_adv.archived_at is not null then
+      raise exception 'advertiser_archived' using errcode = 'P0001';
+    end if;
+    if not private.promo_ready(new) then
+      raise exception 'promo_incomplete' using errcode = 'P0001',
+        detail = 'A livery needs its car wrap; an ad needs a place switched on with its picture.';
+    end if;
+    new.first_active_at := coalesce(new.first_active_at, now());
+  end if;
+
+  if new.kind = 'livery' and new.active and (new.ends_at is null or new.ends_at > now()) then
+    -- One writer at a time decides, so two can't both take the last place.
+    perform pg_advisory_xact_lock(hashtext('public.promos: livery cap'));
+    v_from := greatest(new.starts_at, now());
+    -- The most liveries live at once happens at the start of one of them.
+    for v_at in
+      select v_from
+      union
+      select p.starts_at
+        from public.promos as p
+       where p.id <> new.id and p.kind = 'livery' and p.active and p.archived_at is null
+         and p.starts_at > v_from and (new.ends_at is null or p.starts_at < new.ends_at)
+    loop
+      select count(*) into v_live
+        from public.promos as p
+       where p.id <> new.id and p.kind = 'livery' and p.active and p.archived_at is null
+         and p.starts_at <= v_at and (p.ends_at is null or p.ends_at > v_at);
+      if v_live >= private.promo_livery_cap() then
+        raise exception 'livery_cap' using errcode = 'P0001',
+          detail = format('%s exclusive liveries are live on %s.', v_live, v_at::date),
+          hint = 'Switch one off or archive it first.';
+      end if;
+    end loop;
+  end if;
+  return new;
+end;
+$$;
+
+-- A promotion that has been switched on is archived, never deleted.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on promos
+create or replace function private.promos_before_delete()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.first_active_at is not null then
+    raise exception 'promo_was_live' using errcode = 'P0001',
+      detail = 'It has been on: archive it instead.';
+  end if;
+  return old;
+end;
+$$;
+
+-- The columns that changed, as { from, to } objects (updated_at left out).
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.audit_promo_change, private.audit_advertiser_change
+create or replace function private.promo_row_changes(p_old jsonb, p_new jsonb)
+returns table (from_values jsonb, to_values jsonb)
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(n.key, o.value), '{}'::jsonb),
+         coalesce(jsonb_object_agg(n.key, n.value), '{}'::jsonb)
+    from jsonb_each(coalesce(p_new, '{}'::jsonb)) as n
+    full join jsonb_each(coalesce(p_old, '{}'::jsonb)) as o on o.key = n.key
+   where n.key is not null
+     and n.key not in ('updated_at', 'created_at', 'created_by')
+     and n.value is distinct from o.value;
+$$;
+
+-- Writes an advertiser's change to the promotions audit.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on advertisers
+create or replace function private.audit_advertiser_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_from jsonb;
+  v_to jsonb;
+  v_action public.promo_audit_action;
+begin
+  select c.from_values, c.to_values into v_from, v_to
+    from private.promo_row_changes(
+      case when tg_op = 'UPDATE' then to_jsonb(old) end, to_jsonb(new)) as c;
+  if tg_op = 'INSERT' then
+    v_action := 'advertiser_created';
+  elsif v_to = '{}'::jsonb then
+    return null;
+  elsif new.archived_at is distinct from old.archived_at then
+    v_action := case when new.archived_at is null then 'advertiser_restored' else 'advertiser_archived' end;
+  else
+    v_action := 'advertiser_edited';
+  end if;
+  insert into public.promo_audit_events (advertiser_id, actor_id, action, from_values, to_values)
+  values (new.id, auth.uid(), v_action, v_from, v_to);
+  -- Archiving an advertiser switches its promotions off (and so audits each).
+  if tg_op = 'UPDATE' and v_action = 'advertiser_archived' then
+    update public.promos set active = false where advertiser_id = new.id and active;
+  end if;
+  return null;
+end;
+$$;
+
+-- Writes a promotion's change to the promotions audit: one row per write,
+-- named by what matters most (archived or restored, switched on or off,
+-- media, any other edit), with every changed column from and to.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on promos
+create or replace function private.audit_promo_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_from jsonb;
+  v_to jsonb;
+  v_action public.promo_audit_action;
+begin
+  if tg_op = 'DELETE' then
+    insert into public.promo_audit_events (promo_id, advertiser_id, actor_id, action, from_values)
+    values (old.id, old.advertiser_id, auth.uid(), 'promo_deleted',
+            jsonb_build_object('slug', old.slug, 'title', old.title, 'kind', old.kind));
+    return null;
+  end if;
+  select c.from_values, c.to_values into v_from, v_to
+    from private.promo_row_changes(
+      case when tg_op = 'UPDATE' then to_jsonb(old) end, to_jsonb(new)) as c;
+  if tg_op = 'INSERT' then
+    v_action := 'promo_created';
+  elsif v_to = '{}'::jsonb then
+    return null;
+  elsif new.archived_at is distinct from old.archived_at then
+    v_action := case when new.archived_at is null then 'promo_restored' else 'promo_archived' end;
+  elsif new.active <> old.active then
+    v_action := case when new.active then 'promo_activated' else 'promo_deactivated' end;
+  elsif new.media is distinct from old.media then
+    v_action := 'promo_media_changed';
+  else
+    v_action := 'promo_edited';
+  end if;
+  insert into public.promo_audit_events (promo_id, advertiser_id, actor_id, action, from_values, to_values)
+  values (new.id, new.advertiser_id, auth.uid(), v_action, v_from, v_to);
+  return null;
+end;
+$$;
+
+-- Writes a placement switched on or off to the promotions audit. A
+-- placement leaving with its promotion (deleted) is not written again.
+--
+-- Access:  trigger
+-- Guard:   none (runs inside the write; row level security let it in)
+-- Callers: trigger on promo_placements
+create or replace function private.audit_promo_placement()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_promo_id uuid := case when tg_op = 'DELETE' then old.promo_id else new.promo_id end;
+  v_slot public.promo_slot := case when tg_op = 'DELETE' then old.slot else new.slot end;
+  v_was boolean := case when tg_op = 'INSERT' then false else old.active end;
+  v_now boolean := case when tg_op = 'DELETE' then false else new.active end;
+  v_advertiser_id uuid;
+begin
+  if v_was = v_now then
+    return null;
+  end if;
+  select advertiser_id into v_advertiser_id from public.promos where id = v_promo_id;
+  if v_advertiser_id is null then
+    return null;
+  end if;
+  insert into public.promo_audit_events (promo_id, advertiser_id, actor_id, action, from_values, to_values)
+  values (v_promo_id, v_advertiser_id, auth.uid(),
+          case when v_now then 'placement_on' else 'placement_off' end::public.promo_audit_action,
+          jsonb_build_object('slot', v_slot, 'active', v_was),
+          jsonb_build_object('slot', v_slot, 'active', v_now));
+  return null;
+end;
+$$;
+
+revoke all on function private.promo_livery_cap() from public;
+revoke all on function private.promo_slot_media(public.promo_slot) from public;
+revoke all on function private.promo_ref_out(jsonb, text) from public;
+revoke all on function private.promo_media_out(public.promos) from public;
+revoke all on function private.promo_ready(public.promos) from public;
+revoke all on function private.active_promos() from public;
+revoke all on function public.active_promos() from public;
+revoke all on function private.promos_before_write() from public;
+revoke all on function private.promos_before_delete() from public;
+revoke all on function private.promo_row_changes(jsonb, jsonb) from public;
+revoke all on function private.audit_advertiser_change() from public;
+revoke all on function private.audit_promo_change() from public;
+revoke all on function private.audit_promo_placement() from public;
+grant execute on function private.promo_livery_cap() to service_role;
+grant execute on function private.promo_slot_media(public.promo_slot) to service_role;
+grant execute on function private.promo_ref_out(jsonb, text) to service_role;
+grant execute on function private.promo_media_out(public.promos) to service_role;
+grant execute on function private.promo_ready(public.promos) to service_role;
+grant execute on function private.active_promos() to service_role;
+grant execute on function public.active_promos() to service_role;
+grant execute on function private.promos_before_write() to service_role;
+grant execute on function private.promos_before_delete() to service_role;
+grant execute on function private.promo_row_changes(jsonb, jsonb) to service_role;
+grant execute on function private.audit_advertiser_change() to service_role;
+grant execute on function private.audit_promo_change() to service_role;
+grant execute on function private.audit_promo_placement() to service_role;
+
+comment on function private.promo_livery_cap() is
+  'How many exclusive liveries may be live at the same moment: 5 (owner, 2026-12-03).';
+comment on function private.promo_slot_media(public.promo_slot) is
+  'The media key an ad slot draws (billboard, shop_board, top_board, banner, logo).';
+comment on function private.promo_ref_out(jsonb, text) is
+  'A { path, ... } media reference with its path prefixed by its bucket.';
+comment on function private.promo_media_out(public.promos) is
+  'A promotion''s pictures with bucket-qualified paths; a school''s livery promotion may wear the school''s live wrap and roof board.';
+comment on function private.promo_ready(public.promos) is
+  'A promotion can be switched on: a livery has its wrap, an ad a placement on with its picture.';
+comment on function private.active_promos() is
+  'The promotions shown now (active, inside their dates, nothing archived): public fields and media only, never the deal.';
+comment on function public.active_promos() is
+  'The promotions shown now (active, inside their dates, nothing archived): public fields and media only, never the deal.';
+comment on function private.promos_before_write() is
+  'Trigger: archiving switches off; switching on needs pictures; at most 5 exclusive liveries live at once (livery_cap).';
+comment on function private.promos_before_delete() is
+  'Trigger: a promotion that has been on is archived, never deleted (promo_was_live).';
+comment on function private.promo_row_changes(jsonb, jsonb) is
+  'The columns that changed between two rows, as from and to objects (timestamps left out).';
+comment on function private.audit_advertiser_change() is
+  'Trigger: writes an advertiser''s change to promo_audit_events; archiving one switches its promotions off.';
+comment on function private.audit_promo_change() is
+  'Trigger: writes a promotion''s change to promo_audit_events.';
+comment on function private.audit_promo_placement() is
+  'Trigger: writes a placement switched on or off to promo_audit_events.';
+
+-- ── supabase/schemas/leaderboards/functions/points.sql
+-- ===================================================
+-- FUNCTIONS: keeping points (owner, 2026-12-03)
+-- ===================================================
+-- A best only rises, from two places:
+--   - each event, when it is derived (private.apply_learner_event): a
+--     driving task passed, a theory lesson finished with its score. It
+--     knows when it happened, so a drive from last week synced today counts
+--     for last week, not this one;
+--   - the progress tables, after every refresh (private.refresh_track_summary
+--     calls private.refresh_learner_points): the saved stores' floors and
+--     lessons from phones that send no attempt. They count as learned now.
+-- The same events in any order give the same bests and the same week.
+-- The rule in words, and the app's copy of it: docs/leaderboards.md,
+-- app/lib/leaderboard/points.ts.
+
+-- The Monday (Nairobi) of the week a moment falls in.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: points and leaderboard functions
+create or replace function private.points_week(p_at timestamptz)
+returns date
+language sql
+immutable
+set search_path = ''
+as $$
+  select date_trunc('week', p_at at time zone 'Africa/Nairobi')::date;
+$$;
+
+-- When a points week begins: its Monday at 00:00 in Nairobi.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: private.raise_points
+create or replace function private.points_week_start(p_week date)
+returns timestamptz
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_week::timestamp at time zone 'Africa/Nairobi';
+$$;
+
+-- A score as points: a task's 0 to 1,000 to the whole percent, times 10
+-- (scorePercent in app/lib/board/score.ts); a lesson's 0 to 100 times 10.
+--
+-- Access:  service_role
+-- Guard:   none (pure)
+-- Callers: private.apply_learner_event, private.refresh_learner_points
+create or replace function private.score_points(p_kind text, p_score numeric)
+returns integer
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+           when p_score is null or p_score <= 0 then 0
+           when p_kind = 'board' then (round(least(p_score, 1000) / 10) * 10)::integer
+           else (round(least(p_score, 100)) * 10)::integer
+         end;
+$$;
+
+-- Raises one task's or lesson's best for a learner to p_points, earned at
+-- p_at and learned at p_now. The week is p_now's (never earlier than the
+-- row's): a row from an earlier week first rolls (what it had becomes its
+-- base). Points earned before the week began raise the base too, so they
+-- never count for this week. Nothing is written when nothing changes.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.apply_learner_event, private.refresh_learner_points, tests
+create or replace function private.raise_points(
+  p_user uuid, p_kind text, p_item text, p_points integer, p_at timestamptz, p_now timestamptz
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_week date := private.points_week(p_now);
+  v_points smallint := least(1000, greatest(0, coalesce(p_points, 0)));
+begin
+  if p_user is null or p_item is null or v_points = 0 or p_kind not in ('board', 'theory') then
+    return;
+  end if;
+  insert into public.learner_point_items as i
+    (user_id, kind, item_id, best, week_start, week_base, best_at, updated_at)
+  values (p_user, p_kind, p_item, v_points, v_week,
+          case when p_at < private.points_week_start(v_week) then v_points else 0 end,
+          p_at, p_now)
+  on conflict (user_id, kind, item_id) do update
+    set best = greatest(i.best, v_points),
+        best_at = case when v_points > i.best then p_at else i.best_at end,
+        week_start = greatest(i.week_start, v_week),
+        week_base = greatest(
+          case when i.week_start < v_week then i.best else i.week_base end,
+          case when p_at < private.points_week_start(greatest(i.week_start, v_week)) then v_points else 0 end),
+        updated_at = p_now
+  where v_points > i.best
+     or (p_at < private.points_week_start(greatest(i.week_start, v_week))
+         and v_points > case when i.week_start < v_week then i.best else i.week_base end);
+end;
+$$;
+
+-- Brings a learner's points up to date: raises the bests from the progress
+-- tables (a task's best score on any of their tracks; a lesson's best go,
+-- or its score once finished on a phone that sends no goes), then sums
+-- them, all time and this week, over the tasks and lessons in the course
+-- now. A learner with no points gets no row.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.refresh_track_summary, tests
+create or replace function private.refresh_learner_points(p_user uuid, p_now timestamptz default now())
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_week date := private.points_week(p_now);
+  v_row record;
+begin
+  if p_user is null then return; end if;
+
+  for v_row in
+    select 'board' as kind, t.challenge_id as item, private.score_points('board', max(t.best_score)) as points
+      from public.learner_task_progress as t
+     where t.user_id = p_user and t.best_score > 0
+     group by t.challenge_id
+    union all
+    select 'theory', x.level_id,
+           private.score_points('theory', max(coalesce(x.best_score, case when x.is_completed then x.score end)))
+      from public.learner_lesson_progress as x
+     where x.user_id = p_user
+     group by x.level_id
+  loop
+    if v_row.points > 0 then
+      perform private.raise_points(p_user, v_row.kind, v_row.item, v_row.points, p_now, p_now);
+    end if;
+  end loop;
+
+  with items as (
+    select i.kind, i.best, case when i.week_start = v_week then i.best - i.week_base else 0 end as gain
+      from public.learner_point_items as i
+     where i.user_id = p_user
+       and case i.kind
+             when 'board' then exists (select 1 from public.catalog_challenges as c
+                                        where c.id = i.item_id and c.retired_at is null)
+             else exists (select 1 from public.catalog_levels as l
+                           where l.id = i.item_id and l.kind = 'lesson' and l.retired_at is null)
+           end
+  )
+  select coalesce(sum(best) filter (where kind = 'board'), 0)::integer as board,
+         coalesce(sum(best) filter (where kind = 'theory'), 0)::integer as theory,
+         coalesce(sum(gain) filter (where kind = 'board'), 0)::integer as board_gain,
+         coalesce(sum(gain) filter (where kind = 'theory'), 0)::integer as theory_gain
+    into v_row
+    from items;
+
+  if v_row.board + v_row.theory > 0
+     or exists (select 1 from public.learner_points where user_id = p_user) then
+    insert into public.learner_points as p (user_id, board_points, theory_points, changed_at)
+    values (p_user, v_row.board, v_row.theory, p_now)
+    on conflict (user_id) do update
+      set board_points = excluded.board_points,
+          theory_points = excluded.theory_points,
+          changed_at = excluded.changed_at
+    where (p.board_points, p.theory_points) is distinct from (excluded.board_points, excluded.theory_points);
+  end if;
+
+  if v_row.board_gain + v_row.theory_gain > 0
+     or exists (select 1 from public.learner_points_week where user_id = p_user and week_start = v_week) then
+    insert into public.learner_points_week as w (user_id, week_start, board_gain, theory_gain, changed_at)
+    values (p_user, v_week, v_row.board_gain, v_row.theory_gain, p_now)
+    on conflict (user_id, week_start) do update
+      set board_gain = excluded.board_gain,
+          theory_gain = excluded.theory_gain,
+          changed_at = excluded.changed_at
+    where (w.board_gain, w.theory_gain) is distinct from (excluded.board_gain, excluded.theory_gain);
+  end if;
+end;
+$$;
+
+revoke all on function private.points_week(timestamptz) from public;
+revoke all on function private.points_week_start(date) from public;
+revoke all on function private.score_points(text, numeric) from public;
+revoke all on function private.raise_points(uuid, text, text, integer, timestamptz, timestamptz) from public;
+revoke all on function private.refresh_learner_points(uuid, timestamptz) from public;
+grant execute on function private.points_week(timestamptz) to service_role;
+grant execute on function private.points_week_start(date) to service_role;
+grant execute on function private.score_points(text, numeric) to service_role;
+grant execute on function private.raise_points(uuid, text, text, integer, timestamptz, timestamptz) to service_role;
+grant execute on function private.refresh_learner_points(uuid, timestamptz) to service_role;
+
+comment on function private.points_week(timestamptz) is
+  'The Monday (Nairobi) of the points week a moment falls in.';
+comment on function private.points_week_start(date) is
+  'When a points week begins: its Monday at 00:00 in Nairobi.';
+comment on function private.score_points(text, numeric) is
+  'A score as points: every 1% is 10 (a task''s 0 to 1,000 to the percent, a lesson''s 0 to 100).';
+comment on function private.raise_points(uuid, text, text, integer, timestamptz, timestamptz) is
+  'Raises one task''s or lesson''s best in points for a learner, keeping what it was before the week.';
+comment on function private.refresh_learner_points(uuid, timestamptz) is
+  'Raises a learner''s bests from the progress tables and sums their points, all time and this week.';
+
+-- ── supabase/schemas/leaderboards/functions/leaderboards.sql
+-- ===================================================
+-- FUNCTIONS: the leaderboards (owner, 2026-12-03)
+-- ===================================================
+-- Three boards: everyone, one driving school's current students, and
+-- theory; each this week (from Monday, Nairobi) or all time. A row is a
+-- rank, a name as the leaderboards show it ("Mark K."), the learner's
+-- school and their points: never an id, an email or a full name.
+-- Listed: learners with an account, points above zero, and their switch on
+-- (profiles.leaderboard_visible). Never DriveRush staff, never a guest.
+-- Anyone may look at the everyone and theory boards, guests included; a
+-- school's board is for its owner and admins, its current students and
+-- DriveRush staff. Schools are never ranked against each other.
+-- The guide: docs/leaderboards.md.
+
+-- Whether the caller may look at a school's board: DriveRush staff, the
+-- school's owner or an admin, or one of its current students.
+--
+-- Access:  service_role
+-- Guard:   none (answers for the caller; called by owner-rights functions)
+-- Callers: private.leaderboard, private.my_leaderboard_rank
+create or replace function private.can_read_school_board(p_school_id uuid, p_now timestamptz default now())
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select auth.uid() is not null and (
+    private.is_staff()
+    or private.is_school_member(p_school_id)
+    or exists (select 1 from public.school_student_links as l
+                where l.school_id = p_school_id and l.user_id = auth.uid() and l.status = 'active'
+                  and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now))
+  );
+$$;
+
+-- Everyone on one board, ranked (ties share a rank, the next skips:
+-- 1, 2, 2, 4). p_board is 'board', 'theory' or 'all' (both); p_period
+-- 'week' (gained this week) or 'all'. With a school, only its current
+-- students. The rule of who is listed is above. Ids stay inside the
+-- owner-rights functions that call it.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate; returns user ids)
+-- Callers: private.leaderboard, private.my_leaderboard_rank, tests
+create or replace function private.leaderboard_entries(
+  p_board text, p_period text, p_school_id uuid default null, p_now timestamptz default now()
+)
+returns table (user_id uuid, rank integer, points integer, display_name text, changed_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with scores as (
+    select p.user_id,
+           case p_board when 'board' then p.board_points when 'theory' then p.theory_points
+                        else p.total_points end as points,
+           p.changed_at
+      from public.learner_points as p
+     where p_period = 'all'
+    union all
+    select w.user_id,
+           case p_board when 'board' then w.board_gain when 'theory' then w.theory_gain
+                        else w.total_gain end,
+           w.changed_at
+      from public.learner_points_week as w
+     where p_period = 'week' and w.week_start = private.points_week(p_now)
+  ),
+  listed as (
+    select s.user_id, s.points, s.changed_at, pr.display_name, pr.full_name
+      from scores as s
+      join public.profiles as pr on pr.id = s.user_id and pr.leaderboard_visible
+     where s.points > 0
+       and not exists (select 1 from public.user_roles as r
+                        where r.user_id = s.user_id
+                          and r.role in ('driverush_su', 'driverush_admin'))
+       and (p_school_id is null
+            or exists (select 1 from public.school_student_links as l
+                        where l.user_id = s.user_id and l.school_id = p_school_id and l.status = 'active'
+                          and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now)))
+  )
+  select l.user_id,
+         (rank() over (order by l.points desc))::integer,
+         l.points,
+         coalesce(l.display_name, private.short_name(l.full_name), 'Learner'),
+         l.changed_at
+    from listed as l;
+$$;
+
+-- The learner's school as the leaderboards show it: the school of their
+-- latest current enrolment (an active link, its pass running or ended less
+-- than 30 days ago), or the one asked about. Null when none.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.leaderboard, private.my_leaderboard_schools
+create or replace function private.leaderboard_school(
+  p_user uuid, p_school_id uuid default null, p_now timestamptz default now()
+)
+returns table (school_id uuid, school_name text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select s.id, s.name
+    from public.school_student_links as l
+    join public.schools as s on s.id = l.school_id and s.status = 'active'
+   where l.user_id = p_user and l.status = 'active'
+     and (p_school_id is null or l.school_id = p_school_id)
+     and private.link_is_current(l.status, l.expires_at, l.pass_ends_at, p_now)
+   order by l.starts_at desc, s.id
+   limit 1;
+$$;
+
+-- One board's top: rank, name, school, points, and whether the row is the
+-- caller's. Guests may look at the everyone and theory boards.
+--
+-- Access:  anon (anyone; a school's board only its people)
+-- Guard:   public (no ids; a school's board private.can_read_school_board)
+-- Callers: /leaderboard, the school overview's top of the class, /api/leaderboard
+create or replace function private.leaderboard(
+  p_board text, p_period text, p_school_id uuid default null, p_limit integer default 50
+)
+returns table (rank integer, display_name text, school_name text, points integer, is_me boolean)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if p_board is null or p_board not in ('board', 'theory', 'all')
+     or p_period is null or p_period not in ('week', 'all') then
+    raise exception 'bad_board' using errcode = 'P0001';
+  end if;
+  if p_school_id is not null and not private.can_read_school_board(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    with top as (
+      select e.user_id, e.rank, e.display_name, e.points, e.changed_at
+        from private.leaderboard_entries(p_board, p_period, p_school_id) as e
+       order by e.rank, e.changed_at, e.display_name, e.user_id
+       limit least(greatest(coalesce(p_limit, 50), 1), 100)
+    )
+    select t.rank, t.display_name,
+           (select x.school_name from private.leaderboard_school(t.user_id, p_school_id) as x),
+           t.points, coalesce(t.user_id = auth.uid(), false)
+      from top as t
+     order by t.rank, t.changed_at, t.display_name, t.user_id;
+end;
+$$;
+
+-- Access:  anon (anyone; a school's board only its people)
+-- Guard:   public (the private body checks a school's board)
+-- Callers: /leaderboard, the school overview, /api/leaderboard
+create or replace function public.leaderboard(
+  p_board text, p_period text, p_school_id uuid default null, p_limit integer default 50
+)
+returns table (rank integer, display_name text, school_name text, points integer, is_me boolean)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.leaderboard(p_board, p_period, p_school_id, p_limit);
+$$;
+
+-- Where the signed-in learner stands on one board: their rank (null when
+-- not listed: hidden, no points yet, or staff), their points, how many
+-- points behind the next rank up they are and that rank, and how many are
+-- listed. Always one row.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid(); a school's board private.can_read_school_board)
+-- Callers: /leaderboard, /api/me/leaderboard-rank (the end card)
+create or replace function private.my_leaderboard_rank(
+  p_board text, p_period text, p_school_id uuid default null
+)
+returns table (rank integer, points integer, points_to_next integer, next_rank integer,
+               listed boolean, entrants integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_rank integer;
+  v_points integer;
+  v_next_points integer;
+  v_next_rank integer;
+  v_entrants integer;
+begin
+  if v_user is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_board is null or p_board not in ('board', 'theory', 'all')
+     or p_period is null or p_period not in ('week', 'all') then
+    raise exception 'bad_board' using errcode = 'P0001';
+  end if;
+  if p_school_id is not null and not private.can_read_school_board(p_school_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  with e as materialized (
+    select x.user_id, x.rank, x.points
+      from private.leaderboard_entries(p_board, p_period, p_school_id) as x
+  ),
+  me as (select e.rank, e.points from e where e.user_id = v_user),
+  nxt as (
+    select min(e.points) as points from e where e.points > (select me.points from me)
+  )
+  select (select count(*)::integer from e), (select me.rank from me), (select me.points from me),
+         (select nxt.points from nxt),
+         (select min(e.rank) from e where e.points = (select nxt.points from nxt))
+    into v_entrants, v_rank, v_points, v_next_points, v_next_rank;
+
+  if v_rank is null then
+    -- Not listed: their own points all the same.
+    if p_period = 'all' then
+      select case p_board when 'board' then p.board_points when 'theory' then p.theory_points
+                          else p.total_points end
+        into v_points from public.learner_points as p where p.user_id = v_user;
+    else
+      select case p_board when 'board' then w.board_gain when 'theory' then w.theory_gain
+                          else w.total_gain end
+        into v_points from public.learner_points_week as w
+       where w.user_id = v_user and w.week_start = private.points_week(now());
+    end if;
+    return query select null::integer, coalesce(v_points, 0), null::integer, null::integer, false, v_entrants;
+    return;
+  end if;
+
+  return query select v_rank, v_points, v_next_points - v_points, v_next_rank, true, v_entrants;
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid())
+-- Callers: /leaderboard, /api/me/leaderboard-rank
+create or replace function public.my_leaderboard_rank(
+  p_board text, p_period text, p_school_id uuid default null
+)
+returns table (rank integer, points integer, points_to_next integer, next_rank integer,
+               listed boolean, entrants integer)
+language sql
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_leaderboard_rank(p_board, p_period, p_school_id);
+$$;
+
+-- The school whose board the signed-in learner is on ("My school"): their
+-- latest current enrolment. None when they have none.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid())
+-- Callers: /leaderboard
+create or replace function private.my_leaderboard_school()
+returns table (school_id uuid, school_name text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query select * from private.leaderboard_school(auth.uid());
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid())
+-- Callers: /leaderboard
+create or replace function public.my_leaderboard_school()
+returns table (school_id uuid, school_name text)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_leaderboard_school();
+$$;
+
+-- The signed-in learner's leaderboard settings: the name they wrote (null
+-- when they use the default), the name shown, and their switch.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid())
+-- Callers: /account/settings
+create or replace function private.my_leaderboard_settings()
+returns table (display_name text, default_name text, shown_name text, leaderboard_visible boolean)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    select p.display_name, private.short_name(p.full_name),
+           coalesce(p.display_name, private.short_name(p.full_name), 'Learner'),
+           p.leaderboard_visible
+      from public.profiles as p
+     where p.id = auth.uid();
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid())
+-- Callers: /account/settings
+create or replace function public.my_leaderboard_settings()
+returns table (display_name text, default_name text, shown_name text, leaderboard_visible boolean)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_leaderboard_settings();
+$$;
+
+-- Changes the signed-in learner's leaderboard name and switch. A null
+-- argument leaves that one as it is; an empty name goes back to the
+-- default ("Mark K."). A name is trimmed, its spaces made single, then
+-- must pass private.valid_display_name (`invalid_display_name`).
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (changes auth.uid()'s own profile only)
+-- Callers: /account/settings
+create or replace function private.set_my_leaderboard_settings(
+  p_display_name text default null, p_visible boolean default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text := btrim(regexp_replace(p_display_name, '\s+', ' ', 'g'));
+begin
+  if auth.uid() is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_display_name is not null and v_name <> '' and not private.valid_display_name(v_name) then
+    raise exception 'invalid_display_name' using errcode = 'P0001';
+  end if;
+  update public.profiles
+     set display_name = case when p_display_name is null then display_name else nullif(v_name, '') end,
+         leaderboard_visible = coalesce(p_visible, leaderboard_visible)
+   where id = auth.uid();
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body changes auth.uid()'s own profile only)
+-- Callers: /account/settings
+create or replace function public.set_my_leaderboard_settings(
+  p_display_name text default null, p_visible boolean default null
+)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.set_my_leaderboard_settings(p_display_name, p_visible);
+$$;
+
+revoke all on function private.can_read_school_board(uuid, timestamptz) from public;
+revoke all on function private.leaderboard_entries(text, text, uuid, timestamptz) from public;
+revoke all on function private.leaderboard_school(uuid, uuid, timestamptz) from public;
+revoke all on function private.leaderboard(text, text, uuid, integer) from public;
+revoke all on function public.leaderboard(text, text, uuid, integer) from public;
+revoke all on function private.my_leaderboard_rank(text, text, uuid) from public;
+revoke all on function public.my_leaderboard_rank(text, text, uuid) from public;
+revoke all on function private.my_leaderboard_school() from public;
+revoke all on function public.my_leaderboard_school() from public;
+revoke all on function private.my_leaderboard_settings() from public;
+revoke all on function public.my_leaderboard_settings() from public;
+revoke all on function private.set_my_leaderboard_settings(text, boolean) from public;
+revoke all on function public.set_my_leaderboard_settings(text, boolean) from public;
+grant execute on function private.can_read_school_board(uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard_entries(text, text, uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard_school(uuid, uuid, timestamptz) to service_role;
+grant execute on function private.leaderboard(text, text, uuid, integer) to service_role;
+grant execute on function public.leaderboard(text, text, uuid, integer) to service_role;
+grant execute on function private.my_leaderboard_rank(text, text, uuid) to service_role;
+grant execute on function public.my_leaderboard_rank(text, text, uuid) to service_role;
+grant execute on function private.my_leaderboard_school() to service_role;
+grant execute on function public.my_leaderboard_school() to service_role;
+grant execute on function private.my_leaderboard_settings() to service_role;
+grant execute on function public.my_leaderboard_settings() to service_role;
+grant execute on function private.set_my_leaderboard_settings(text, boolean) to service_role;
+grant execute on function public.set_my_leaderboard_settings(text, boolean) to service_role;
+
+comment on function private.can_read_school_board(uuid, timestamptz) is
+  'Whether the caller may look at a school''s leaderboard: staff, its owner or admins, its current students.';
+comment on function private.leaderboard_entries(text, text, uuid, timestamptz) is
+  'Everyone listed on one leaderboard, ranked (user ids: owner-rights callers only).';
+comment on function private.leaderboard_school(uuid, uuid, timestamptz) is
+  'A learner''s school as the leaderboards show it: their latest current enrolment.';
+comment on function private.leaderboard(text, text, uuid, integer) is
+  'One leaderboard''s top: rank, name, school, points, and whether it is the caller (no ids).';
+comment on function public.leaderboard(text, text, uuid, integer) is
+  'One leaderboard''s top: rank, name, school, points, and whether it is the caller (no ids).';
+comment on function private.my_leaderboard_rank(text, text, uuid) is
+  'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
+comment on function public.my_leaderboard_rank(text, text, uuid) is
+  'Where the signed-in learner stands on one leaderboard: rank, points, points behind the next rank.';
+comment on function private.my_leaderboard_school() is
+  'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
+comment on function public.my_leaderboard_school() is
+  'The school whose leaderboard the signed-in learner is on: their latest current enrolment.';
+comment on function private.my_leaderboard_settings() is
+  'The signed-in learner''s leaderboard name (written and shown) and switch.';
+comment on function public.my_leaderboard_settings() is
+  'The signed-in learner''s leaderboard name (written and shown) and switch.';
+comment on function private.set_my_leaderboard_settings(text, boolean) is
+  'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';
+comment on function public.set_my_leaderboard_settings(text, boolean) is
+  'Changes the signed-in learner''s leaderboard name and switch (an empty name goes back to the default).';
+
+-- ── supabase/schemas/referrals/functions/referrals.sql
+-- ===================================================
+-- FUNCTIONS: learner invites (referrals; owner, 2026-12-03)
+-- ===================================================
+-- Every learner has an invite link, driverush.ke/i/<invite_code>. A friend
+-- who opens it and makes an account within a day is recorded as invited
+-- (claim_referral, once). When that friend buys a pass (any pass: their own,
+-- 30 more days, or a school's), the inviter earns 7 free days of the full
+-- course on their own track (reward_referral, from settle_payment, once per
+-- friend). A refund takes the days back (reverse_referral, from
+-- refund_payment). Learners see their link, friends and days through
+-- my_referrals; staff the numbers through admin_referral_stats. Never an
+-- email: a friend is "Mark K." (their leaderboard name if they wrote one).
+-- The guide is docs/invites.md.
+
+-- Records who invited the signed-in learner, from the code of the link they
+-- opened (the dr_ref cookie). Once only, and only on an account made in the
+-- last 24 hours (private.referral_claim_window): an older account was not
+-- brought by the link. Never the learner themselves, nor someone they
+-- invited. The same code again answers again (idempotent); another code
+-- after one was recorded is refused. Returns the inviter's name as the
+-- leaderboards show it.
+--
+-- Access:  authenticated (the learner who opened the link)
+-- Guard:   self (changes auth.uid()'s own profile only)
+-- Callers: /api/me/referral (session, once after sign-in when the cookie is there)
+create or replace function private.claim_referral(p_code text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_me public.profiles;
+  v_inviter public.profiles;
+  v_created timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  select * into v_inviter from public.profiles as p
+   where p.invite_code = upper(btrim(coalesce(p_code, '')));
+  if v_inviter.id is null then
+    raise exception 'invite_unknown' using errcode = 'P0001';
+  end if;
+  select * into v_me from public.profiles as p where p.id = v_uid for update;
+  if v_me.id is null then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+  if v_inviter.id = v_uid or v_inviter.referred_by = v_uid then
+    raise exception 'invite_self' using errcode = 'P0001';
+  end if;
+  if v_me.referred_by is not null then
+    if v_me.referred_by = v_inviter.id then
+      return coalesce(v_inviter.display_name, private.short_name(v_inviter.full_name), 'your friend');
+    end if;
+    raise exception 'invite_already' using errcode = 'P0001';
+  end if;
+  select coalesce(u.created_at, v_me.created_at) into v_created from auth.users as u where u.id = v_uid;
+  if v_created is null or v_created < now() - private.referral_claim_window() then
+    raise exception 'invite_too_late' using errcode = 'P0001';
+  end if;
+
+  update public.profiles
+     set referred_by = v_inviter.id, referred_at = now()
+   where id = v_uid;
+  return coalesce(v_inviter.display_name, private.short_name(v_inviter.full_name), 'your friend');
+end;
+$$;
+
+-- Access:  authenticated (the learner who opened the link)
+-- Guard:   self (the private body changes auth.uid()'s own profile only)
+-- Callers: /api/me/referral (session)
+create or replace function public.claim_referral(p_code text)
+returns text
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.claim_referral(p_code);
+$$;
+
+-- A friend's payment settled: if someone invited them and they have earned
+-- no one a reward yet, the inviter gets their free days (referral_reward_days,
+-- 7) as a pass on their own track. It starts when the passes running on that
+-- track end (a running pass is extended by 7 days), or now. If the track the
+-- inviter chose has no pass running, their own track becomes the chosen one,
+-- as a new pass does. The inviter is told (referral_rewarded). Returns the
+-- reward, or null when there is none to give. Calling it again for the same
+-- friend gives nothing more.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.settle_payment (the same transaction)
+create or replace function private.reward_referral(p_payment_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pay public.payments;
+  v_friend public.profiles;
+  v_days integer := private.referral_reward_days();
+  v_track uuid;
+  v_chosen uuid;
+  v_start timestamptz;
+  v_end timestamptz;
+  v_sub uuid;
+  v_id uuid;
+begin
+  select * into v_pay from public.payments as p where p.id = p_payment_id;
+  if v_pay.id is null or v_pay.status <> 'succeeded' or v_pay.payer_user_id is null then
+    return null;
+  end if;
+  -- The friend's row, locked: two payments settling at once reward once.
+  select * into v_friend from public.profiles as p where p.id = v_pay.payer_user_id for update;
+  if v_friend.referred_by is null or v_friend.referred_by = v_friend.id then
+    return null;
+  end if;
+  if exists (select 1 from public.referral_rewards as r where r.friend_id = v_friend.id) then
+    return null;
+  end if;
+
+  v_track := private.ensure_own_track(v_friend.referred_by);
+  select greatest(now(), coalesce(max(s.ends_at), now())) into v_start
+    from public.learner_subscriptions as s
+   where s.track_id = v_track and s.status = 'active' and s.ends_at > now();
+  v_end := v_start + make_interval(days => v_days);
+
+  insert into public.learner_subscriptions (user_id, track_id, plan_id, starts_at, ends_at, source)
+  select v_friend.referred_by, v_track, p.id, v_start, v_end, 'referral'
+    from public.plans as p where p.code = 'referral_days'
+  returning id into v_sub;
+  if v_sub is null then
+    raise exception 'unknown_plan' using errcode = 'P0001';
+  end if;
+
+  insert into public.referral_rewards (inviter_id, friend_id, payment_id, subscription_id, days)
+  values (v_friend.referred_by, v_friend.id, v_pay.id, v_sub, v_days)
+  returning id into v_id;
+
+  -- Free days are no use on a track that is not loaded: if the inviter's
+  -- chosen track has no pass running, their own one is chosen.
+  v_chosen := private.chosen_track_id(v_friend.referred_by);
+  if v_chosen is distinct from v_track and not private.track_running(v_chosen) then
+    update public.learner_tracks set chosen_at = clock_timestamp() where id = v_track;
+  end if;
+
+  perform private.notify(v_friend.referred_by, 'referral_rewarded', null,
+    jsonb_strip_nulls(jsonb_build_object(
+      'friend', coalesce(v_friend.display_name, private.short_name(v_friend.full_name)),
+      'days', v_days, 'ends', private.track_pass_ends_at(v_track))),
+    '/account/invites', 'referral:' || v_id::text, v_friend.id);
+  return v_id;
+end;
+$$;
+
+-- A friend's payment was refunded: its reward is marked reversed (with the
+-- reason) and the days not yet used are taken back. A reward not started is
+-- cancelled; one running ends now; one already over stays as it was. Returns
+-- how many rewards were reversed. Reversing twice changes nothing.
+--
+-- Access:  service_role
+-- Guard:   none (the grant is the gate)
+-- Callers: private.refund_payment (the same transaction)
+create or replace function private.reverse_referral(p_payment_id uuid, p_reason text)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_reward public.referral_rewards;
+  v_sub public.learner_subscriptions;
+  v_count integer := 0;
+begin
+  for v_reward in
+    select * from public.referral_rewards as r
+     where r.payment_id = p_payment_id and r.reversed_at is null
+     for update
+  loop
+    update public.referral_rewards
+       set reversed_at = now(), reason = left(coalesce(nullif(btrim(p_reason), ''), 'refunded'), 200)
+     where id = v_reward.id;
+    select * into v_sub from public.learner_subscriptions as s
+     where s.id = v_reward.subscription_id
+     for update;
+    if v_sub.id is not null and v_sub.status = 'active' and v_sub.ends_at > now() then
+      if v_sub.starts_at >= now() then
+        update public.learner_subscriptions set status = 'cancelled' where id = v_sub.id;
+      else
+        update public.learner_subscriptions set ends_at = now() where id = v_sub.id;
+      end if;
+    end if;
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+
+-- The signed-in learner's invites: their code, how many friends made an
+-- account through it and how many bought a pass, the days earned (not taken
+-- back), and each friend as the leaderboards name them ("Mark K.") with
+-- when they joined and, once they paid, when the days were earned
+-- (newest first). Never an email or an id.
+--
+-- Access:  authenticated (the learner)
+-- Guard:   self (answers for auth.uid() only)
+-- Callers: /account/invites, the invite nudges (session)
+create or replace function private.my_referrals()
+returns table (
+  invite_code text,
+  friends_joined integer,
+  friends_paid integer,
+  days_earned integer,
+  friends jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    with f as (
+      select coalesce(p.display_name, private.short_name(p.full_name), 'A friend') as name,
+             p.referred_at,
+             case when r.reversed_at is null then r.granted_at end as paid_at,
+             r.days
+        from public.profiles as p
+        left join public.referral_rewards as r on r.friend_id = p.id and r.inviter_id = v_uid
+       where p.referred_by = v_uid
+    )
+    select me.invite_code,
+           (select count(*) from f)::integer,
+           (select count(*) from f where f.paid_at is not null)::integer,
+           (select coalesce(sum(r.days), 0) from public.referral_rewards as r
+             where r.inviter_id = v_uid and r.reversed_at is null)::integer,
+           coalesce((select jsonb_agg(jsonb_build_object(
+                               'name', f.name, 'joined_at', f.referred_at, 'paid_at', f.paid_at)
+                             order by f.referred_at desc)
+                       from (select * from f order by f.referred_at desc limit 200) as f), '[]'::jsonb)
+      from public.profiles as me
+     where me.id = v_uid;
+end;
+$$;
+
+-- Access:  authenticated (the learner)
+-- Guard:   self (the private body answers for auth.uid() only)
+-- Callers: /account/invites, the invite nudges (session)
+create or replace function public.my_referrals()
+returns table (
+  invite_code text,
+  friends_joined integer,
+  friends_paid integer,
+  days_earned integer,
+  friends jsonb
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.my_referrals();
+$$;
+
+-- How learner invites are doing over the last p_days days (1 to 366): the
+-- accounts made through a friend's link, the friends who bought a pass and
+-- the days that earned, rewards taken back by a refund, and how many
+-- learners brought someone. Counts only.
+--
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   admin (private.is_staff)
+-- Callers: DriveRush console, Insights (session)
+create or replace function private.admin_referral_stats(p_days integer default 30)
+returns table (
+  joined integer,
+  paid integer,
+  days_granted integer,
+  reversed integer,
+  inviters integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_since timestamptz := now() - make_interval(days => least(greatest(coalesce(p_days, 30), 1), 366));
+begin
+  if not private.is_staff() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  return query
+    select (select count(*) from public.profiles as p
+             where p.referred_by is not null and p.referred_at >= v_since)::integer,
+           (select count(*) from public.referral_rewards as r
+             where r.granted_at >= v_since and r.reversed_at is null)::integer,
+           (select coalesce(sum(r.days), 0) from public.referral_rewards as r
+             where r.granted_at >= v_since and r.reversed_at is null)::integer,
+           (select count(*) from public.referral_rewards as r
+             where r.reversed_at >= v_since)::integer,
+           (select count(distinct p.referred_by) from public.profiles as p
+             where p.referred_by is not null and p.referred_at >= v_since)::integer;
+end;
+$$;
+
+-- Access:  authenticated (DriveRush staff)
+-- Guard:   admin (the private body checks private.is_staff)
+-- Callers: DriveRush console, Insights (session)
+create or replace function public.admin_referral_stats(p_days integer default 30)
+returns table (
+  joined integer,
+  paid integer,
+  days_granted integer,
+  reversed integer,
+  inviters integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select * from private.admin_referral_stats(p_days);
+$$;
+
+revoke all on function private.claim_referral(text) from public;
+revoke all on function public.claim_referral(text) from public;
+revoke all on function private.reward_referral(uuid) from public;
+revoke all on function private.reverse_referral(uuid, text) from public;
+revoke all on function private.my_referrals() from public;
+revoke all on function public.my_referrals() from public;
+revoke all on function private.admin_referral_stats(integer) from public;
+revoke all on function public.admin_referral_stats(integer) from public;
+grant execute on function private.claim_referral(text) to service_role;
+grant execute on function public.claim_referral(text) to service_role;
+grant execute on function private.reward_referral(uuid) to service_role;
+grant execute on function private.reverse_referral(uuid, text) to service_role;
+grant execute on function private.my_referrals() to service_role;
+grant execute on function public.my_referrals() to service_role;
+grant execute on function private.admin_referral_stats(integer) to service_role;
+grant execute on function public.admin_referral_stats(integer) to service_role;
+
+comment on function private.claim_referral(text) is
+  'Learner: records who invited them (the code of the link they opened), once, within 24 hours of sign-up; returns the inviter''s name.';
+comment on function public.claim_referral(text) is
+  'Learner: records who invited them (the code of the link they opened), once, within 24 hours of sign-up; returns the inviter''s name.';
+comment on function private.reward_referral(uuid) is
+  'Payment flow: a settled payment by an invited friend gives the inviter 7 free days on their own track, once per friend.';
+comment on function private.reverse_referral(uuid, text) is
+  'Payment flow: a refunded payment''s referral reward is reversed and its unused days taken back.';
+comment on function private.my_referrals() is
+  'Learner: their invite code, friends joined and paid, days earned, and each friend as "Mark K." (no emails).';
+comment on function public.my_referrals() is
+  'Learner: their invite code, friends joined and paid, days earned, and each friend as "Mark K." (no emails).';
+comment on function private.admin_referral_stats(integer) is
+  'Staff: learner invites over the last days: accounts made through a link, friends who paid, days granted, reversed, inviters.';
+comment on function public.admin_referral_stats(integer) is
+  'Staff: learner invites over the last days: accounts made through a link, friends who paid, days granted, reversed, inviters.';
+
 -- ── supabase/schemas/profiles/triggers/auth_users_triggers.sql
 -- ===================================================
 -- TRIGGERS: auth.users and profiles
@@ -13752,6 +17378,54 @@ create or replace trigger learner_subscriptions_link_pass_end
 create or replace trigger school_student_links_pass_end
   before insert or update of status on public.school_student_links
   for each row execute function private.on_link_active_pass_end();
+
+-- A school's deals are append-only (owner, 2026-12-03): a change is a new
+-- deal. Only notified_at and acknowledged_at / acknowledged_by are ever
+-- filled in, once each (admin_mark_deal_notified, school_acknowledge_deal);
+-- created_by and acknowledged_by go to null with a removed account.
+-- Rows go only with their school (the test suites' clean-up; the app
+-- archives schools and never deletes one).
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on school_deals
+create or replace function private.school_deals_append_only()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    if not exists (select 1 from public.schools where id = old.school_id) then
+      return old;
+    end if;
+    raise exception 'deal_immutable' using errcode = 'P0001';
+  end if;
+  -- Who made or read it goes to null when that account is removed (the
+  -- foreign keys' set null); nothing else moves.
+  if (to_jsonb(new) - array['notified_at', 'acknowledged_at', 'acknowledged_by', 'created_by'])
+       is distinct from (to_jsonb(old) - array['notified_at', 'acknowledged_at', 'acknowledged_by', 'created_by'])
+     or (new.created_by is distinct from old.created_by and new.created_by is not null)
+     or (old.notified_at is not null and new.notified_at is distinct from old.notified_at)
+     or (old.acknowledged_at is not null and new.acknowledged_at is distinct from old.acknowledged_at)
+     or (old.acknowledged_by is not null and new.acknowledged_by is distinct from old.acknowledged_by
+         and new.acknowledged_by is not null) then
+    raise exception 'deal_immutable' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.school_deals_append_only() from public;
+grant execute on function private.school_deals_append_only() to service_role;
+
+comment on function private.school_deals_append_only() is
+  'Trigger: a school''s deals are never changed or removed (only notified and acknowledged, once).';
+
+create or replace trigger school_deals_append_only
+  before update or delete on public.school_deals
+  for each row execute function private.school_deals_append_only();
 
 -- ── supabase/schemas/progress/triggers/progress_triggers.sql
 -- ===================================================
@@ -13931,6 +17605,135 @@ comment on function private.ledger_on_payment() is
   'Trigger: posts a payment''s sale when it settles and its refund or chargeback when refunded.';
 comment on function private.ledger_on_subscription() is
   'Trigger: a pass bought with a payment starts earning its DriveRush share.';
+
+-- ── supabase/schemas/promos/triggers/promo_triggers.sql
+-- ===================================================
+-- TRIGGERS: promotions
+-- ===================================================
+create or replace trigger advertisers_set_updated_at
+  before update on public.advertisers
+  for each row execute function private.set_updated_at();
+
+create or replace trigger advertisers_audit
+  after insert or update on public.advertisers
+  for each row execute function private.audit_advertiser_change();
+
+create or replace trigger promos_set_updated_at
+  before update on public.promos
+  for each row execute function private.set_updated_at();
+
+-- Archiving switches off; switching on needs pictures; at most 5 exclusive
+-- liveries live at once.
+create or replace trigger promos_before_write
+  before insert or update on public.promos
+  for each row execute function private.promos_before_write();
+
+-- A promotion that has been on is archived, never deleted.
+create or replace trigger promos_before_delete
+  before delete on public.promos
+  for each row execute function private.promos_before_delete();
+
+create or replace trigger promos_audit
+  after insert or update or delete on public.promos
+  for each row execute function private.audit_promo_change();
+
+create or replace trigger promo_placements_audit
+  after insert or update or delete on public.promo_placements
+  for each row execute function private.audit_promo_placement();
+
+-- ── supabase/schemas/referrals/triggers/referral_triggers.sql
+-- ===================================================
+-- TRIGGERS: learner invites (owner, 2026-12-03)
+-- ===================================================
+
+-- Who invited an account is set once and never changed: from null to an
+-- inviter (claim_referral; the seed), never to the account itself, and back
+-- to null only when the inviter's account is removed (the foreign key's
+-- set null). An invite code is never changed either.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on profiles
+create or replace function private.profiles_referral_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.invite_code is distinct from old.invite_code then
+    raise exception 'invite_code_immutable' using errcode = 'P0001';
+  end if;
+  if new.referred_by is distinct from old.referred_by then
+    if old.referred_by is not null
+       and not (new.referred_by is null
+                and not exists (select 1 from auth.users as u where u.id = old.referred_by)) then
+      raise exception 'invite_already' using errcode = 'P0001';
+    end if;
+    if new.referred_by = new.id then
+      raise exception 'invite_self' using errcode = 'P0001';
+    end if;
+  end if;
+  if new.referred_at is distinct from old.referred_at and old.referred_at is not null then
+    raise exception 'invite_already' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.profiles_referral_guard() from public;
+grant execute on function private.profiles_referral_guard() to service_role;
+
+comment on function private.profiles_referral_guard() is
+  'Trigger: who invited an account is set once (never the account itself) and its invite code never changes.';
+
+create or replace trigger profiles_referral_guard
+  before update of invite_code, referred_by, referred_at on public.profiles
+  for each row execute function private.profiles_referral_guard();
+
+-- A referral reward is append-only: only reversed_at and its reason are
+-- ever filled in, once (reverse_referral); the friend, payment and pass go
+-- to null only with what they point at (the foreign keys' set null). Rows
+-- go only with the inviter's account.
+--
+-- Access:  trigger
+-- Guard:   none (the grant is the gate)
+-- Callers: trigger on referral_rewards
+create or replace function private.referral_rewards_append_only()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    if not exists (select 1 from auth.users as u where u.id = old.inviter_id) then
+      return old;
+    end if;
+    raise exception 'reward_immutable' using errcode = 'P0001';
+  end if;
+  if (to_jsonb(new) - array['reversed_at', 'reason', 'friend_id', 'payment_id', 'subscription_id'])
+       is distinct from (to_jsonb(old) - array['reversed_at', 'reason', 'friend_id', 'payment_id', 'subscription_id'])
+     or (new.friend_id is distinct from old.friend_id and new.friend_id is not null)
+     or (new.payment_id is distinct from old.payment_id and new.payment_id is not null)
+     or (new.subscription_id is distinct from old.subscription_id and new.subscription_id is not null)
+     or (old.reversed_at is not null
+         and (new.reversed_at is distinct from old.reversed_at or new.reason is distinct from old.reason)) then
+    raise exception 'reward_immutable' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.referral_rewards_append_only() from public;
+grant execute on function private.referral_rewards_append_only() to service_role;
+
+comment on function private.referral_rewards_append_only() is
+  'Trigger: a referral reward is never changed or removed (only reversed, once).';
+
+create or replace trigger referral_rewards_append_only
+  before update or delete on public.referral_rewards
+  for each row execute function private.referral_rewards_append_only();
 
 -- ── supabase/schemas/profiles/rls/profiles_rls.sql
 -- ===================================================
@@ -14209,6 +18012,20 @@ create policy "school_payment_settings: owner or staff read"
   on public.school_payment_settings for select to authenticated
   using ((select private.is_staff()) or private.is_school_owner(school_id));
 
+-- ===================================================
+-- ACCESS: public.school_deals
+-- ===================================================
+-- Reads:  The school's owner and admins (its Agreement page); DriveRush staff.
+-- Writes: No client: admin_set_school_deal, admin_create_school (staff),
+--         admin_mark_deal_notified (staff), school_acknowledge_deal (owner).
+--         Append-only (private.school_deals_append_only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.school_deals enable row level security;
+
+create policy "school_deals: school team or staff read"
+  on public.school_deals for select to authenticated
+  using ((select private.is_staff()) or school_id in (select private.my_school_ids()));
+
 -- ── supabase/schemas/students/rls/school_student_links_rls.sql
 -- ===================================================
 -- ACCESS: public.school_student_links
@@ -14392,7 +18209,8 @@ create policy "catalog_meta: staff read"
 -- ===================================================
 -- ACCESS: learner events and the progress tables
 -- ===================================================
--- Reads:  DriveRush staff. Learners keep their own progress on the phone;
+-- Reads:  DriveRush staff. Learners keep their own progress on the phone
+--         (and read their own lesson attempts);
 --         schools read their own track of their students, and staff
 --         everyone, through the progress read functions (owner-rights, with
 --         their own guards), never these tables directly.
@@ -14470,6 +18288,13 @@ create policy "learner_course_progress: staff read"
   on public.learner_course_progress for select to authenticated
   using ((select private.is_staff()));
 
+-- A learner reads their own goes at lessons; schools only through
+-- school_theory_overview and school_theory_lesson.
+alter table public.learner_lesson_attempts enable row level security;
+create policy "learner_lesson_attempts: own or staff read"
+  on public.learner_lesson_attempts for select to authenticated
+  using (user_id = (select auth.uid()) or (select private.is_staff()));
+
 -- ── supabase/schemas/ledger/rls/ledger_rls.sql
 -- ===================================================
 -- ACCESS: the ledger tables
@@ -14519,6 +18344,139 @@ create policy "paystack_settlements: staff or the school's owner read"
   on public.paystack_settlements for select to authenticated
   using ((select private.is_staff()) or (school_id is not null and private.is_school_owner(school_id)));
 
+-- ── supabase/schemas/promos/rls/promos_rls.sql
+-- ===================================================
+-- ACCESS: public.advertisers
+-- ===================================================
+-- Reads:  DriveRush staff only (the console's Promotions pages).
+-- Writes: DriveRush staff insert and update (archive, never delete);
+--         every change lands in promo_audit_events (trigger).
+-- Grants: anon: none; authenticated: SELECT, INSERT and UPDATE of the
+--         content columns (not created_by)
+alter table public.advertisers enable row level security;
+
+create policy "advertisers: staff read"
+  on public.advertisers for select to authenticated
+  using ((select private.is_staff()));
+
+create policy "advertisers: staff insert"
+  on public.advertisers for insert to authenticated
+  with check ((select private.is_staff()));
+
+create policy "advertisers: staff update"
+  on public.advertisers for update to authenticated
+  using ((select private.is_staff()))
+  with check ((select private.is_staff()));
+
+-- ===================================================
+-- ACCESS: public.promos
+-- ===================================================
+-- Reads:  DriveRush staff only. Learners and guests read the promotions
+--         shown now through active_promos(), without the deal.
+-- Writes: DriveRush staff insert, edit, switch on and off, archive, and
+--         delete one that was never on (promos_before_delete). The 5-livery
+--         cap and the pictures needed to switch on are triggers
+--         (private.promos_before_write); every change is audited.
+--         first_active_at and created_by are not granted.
+-- Grants: anon: none; authenticated: SELECT, INSERT and UPDATE of the
+--         content columns, DELETE
+alter table public.promos enable row level security;
+
+create policy "promos: staff read"
+  on public.promos for select to authenticated
+  using ((select private.is_staff()));
+
+create policy "promos: staff insert"
+  on public.promos for insert to authenticated
+  with check ((select private.is_staff()));
+
+create policy "promos: staff update"
+  on public.promos for update to authenticated
+  using ((select private.is_staff()))
+  with check ((select private.is_staff()));
+
+create policy "promos: staff delete"
+  on public.promos for delete to authenticated
+  using ((select private.is_staff()));
+
+-- ===================================================
+-- ACCESS: public.promo_placements
+-- ===================================================
+-- Reads:  DriveRush staff only (active_promos() lists a promotion's places).
+-- Writes: DriveRush staff switch places on and off; audited.
+-- Grants: anon: none; authenticated: SELECT, INSERT, UPDATE (an upsert), DELETE
+alter table public.promo_placements enable row level security;
+
+create policy "promo_placements: staff read"
+  on public.promo_placements for select to authenticated
+  using ((select private.is_staff()));
+
+create policy "promo_placements: staff insert"
+  on public.promo_placements for insert to authenticated
+  with check ((select private.is_staff()));
+
+create policy "promo_placements: staff update"
+  on public.promo_placements for update to authenticated
+  using ((select private.is_staff()))
+  with check ((select private.is_staff()));
+
+create policy "promo_placements: staff delete"
+  on public.promo_placements for delete to authenticated
+  using ((select private.is_staff()));
+
+-- ===================================================
+-- ACCESS: public.promo_audit_events
+-- ===================================================
+-- Reads:  DriveRush staff.
+-- Writes: No client, ever: the triggers on advertisers, promos and
+--         promo_placements. No update or delete for anyone (append-only).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.promo_audit_events enable row level security;
+
+create policy "promo_audit_events: staff read"
+  on public.promo_audit_events for select to authenticated
+  using ((select private.is_staff()));
+
+-- ── supabase/schemas/leaderboards/rls/points_rls.sql
+-- ===================================================
+-- ACCESS: public.learner_point_items, public.learner_points, public.learner_points_week
+-- ===================================================
+-- Reads:  No client, the learner included: the leaderboards are read through
+--         leaderboard, my_leaderboard_rank (names, schools and points only,
+--         never an id), and staff through the same functions.
+-- Writes: No client: private.raise_points, private.refresh_learner_points.
+-- Grants: anon: none; authenticated: none
+alter table public.learner_point_items enable row level security;
+alter table public.learner_points enable row level security;
+alter table public.learner_points_week enable row level security;
+
+create policy "learner_point_items: clients no access"
+  on public.learner_point_items for all to anon, authenticated
+  using (false) with check (false);
+
+create policy "learner_points: clients no access"
+  on public.learner_points for all to anon, authenticated
+  using (false) with check (false);
+
+create policy "learner_points_week: clients no access"
+  on public.learner_points_week for all to anon, authenticated
+  using (false) with check (false);
+
+-- ── supabase/schemas/referrals/rls/referral_rewards_rls.sql
+-- ===================================================
+-- ACCESS: public.referral_rewards
+-- ===================================================
+-- Reads:  The inviter reads their own rewards; DriveRush staff read all.
+--         The learner's page reads my_referrals (names, never ids or emails).
+-- Writes: No client: reward_referral (settle_payment) and reverse_referral
+--         (refund_payment), service role; append-only (a trigger).
+-- Grants: anon: none; authenticated: SELECT
+alter table public.referral_rewards enable row level security;
+
+create policy "referral_rewards: inviter or staff read"
+  on public.referral_rewards for select to authenticated
+  using (inviter_id = (select auth.uid()) or (select private.is_staff()));
+
 -- ── supabase/schemas/realtime/school_broadcasts.sql
 -- ===================================================
 -- REALTIME: dashboards that update themselves (owner, 2026-11-26)
@@ -14529,7 +18487,7 @@ create policy "paystack_settlements: staff or the school's owner read"
 --
 --   school:<school_id>  a payment through the school settled or was refunded,
 --                       a student was added, joined, moved or left, an admin
---                       or invite changed, its bank or price changed
+--                       or invite changed, its bank, price or deal changed
 --   console             any payment, any bank waiting for a check
 --
 -- The message says only which table changed and how: never a name, an email
@@ -14543,7 +18501,7 @@ create policy "paystack_settlements: staff or the school's owner read"
 -- Access:  trigger (never called directly; service_role only)
 -- Guard:   none (the grant is the gate)
 -- Callers: triggers on payments, school_student_links, school_members,
---          school_member_invites, school_payment_settings
+--          school_member_invites, school_payment_settings, school_deals
 create or replace function private.broadcast_school_change()
 returns trigger
 language plpgsql
@@ -14603,6 +18561,11 @@ create or replace trigger school_member_invites_broadcast
 
 create or replace trigger school_payment_settings_broadcast
   after insert or update on public.school_payment_settings
+  for each row execute function private.broadcast_school_change();
+
+-- A new deal, or the owner reading one (owner, 2026-12-03).
+create or replace trigger school_deals_broadcast
+  after insert or update on public.school_deals
   for each row execute function private.broadcast_school_change();
 
 -- ===================================================
@@ -14683,6 +18646,13 @@ grant execute on function public.board_schools() to anon, authenticated;
 grant execute on function private.board_schools() to anon, authenticated;
 -- Row level security helper for the public profile and livery policies.
 grant execute on function private.is_active_school(uuid) to anon, authenticated;
+-- The promotions shown now (exclusive liveries and ads; never the deal).
+grant execute on function public.active_promos() to anon, authenticated;
+grant execute on function private.active_promos() to anon, authenticated;
+-- The leaderboards (owner, 2026-12-03): anyone looks; no ids, a school's
+-- board only its people (the private body checks).
+grant execute on function public.leaderboard(text, text, uuid, integer) to anon, authenticated;
+grant execute on function private.leaderboard(text, text, uuid, integer) to anon, authenticated;
 
 -- ── 3c. CHECKs on tables staff write directly (school_liveries) ─────────
 -- A CHECK runs its function as the writer. These only test their own
@@ -14694,6 +18664,13 @@ grant execute on function private.is_livery_path(text) to authenticated;
 grant execute on function private.valid_media_paths(jsonb, uuid) to authenticated;
 grant execute on function private.valid_media_ref(jsonb, uuid) to authenticated;
 grant execute on function private.valid_paint(jsonb, uuid) to authenticated;
+-- The same for promos (staff write them directly) and the promo-media policies.
+grant execute on function private.valid_promo_path(text, uuid, text) to authenticated;
+grant execute on function private.valid_promo_ref(jsonb, uuid, text) to authenticated;
+grant execute on function private.valid_promo_media(jsonb, uuid) to authenticated;
+grant execute on function private.is_promo_path(text) to authenticated;
+-- The leaderboard name's rule (the CHECK on profiles; learners update their row).
+grant execute on function private.valid_display_name(text) to authenticated;
 
 -- ── 4. Learners, with their own session ─────────────────────────────────
 grant execute on function public.my_entitlement() to authenticated;
@@ -14720,6 +18697,22 @@ grant execute on function public.choose_track(uuid) to authenticated;
 grant execute on function private.choose_track(uuid) to authenticated;
 grant execute on function private.my_pass_offers() to authenticated;
 grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to authenticated;
+-- Points and leaderboards (owner, 2026-12-03): the learner's own rank,
+-- school, name and switch.
+grant execute on function public.my_leaderboard_rank(text, text, uuid) to authenticated;
+grant execute on function private.my_leaderboard_rank(text, text, uuid) to authenticated;
+grant execute on function public.my_leaderboard_school() to authenticated;
+grant execute on function private.my_leaderboard_school() to authenticated;
+grant execute on function public.my_leaderboard_settings() to authenticated;
+grant execute on function private.my_leaderboard_settings() to authenticated;
+grant execute on function public.set_my_leaderboard_settings(text, boolean) to authenticated;
+grant execute on function private.set_my_leaderboard_settings(text, boolean) to authenticated;
+-- Learner invites (owner, 2026-12-03): recording who invited them, once,
+-- and their own link, friends and days.
+grant execute on function public.claim_referral(text) to authenticated;
+grant execute on function private.claim_referral(text) to authenticated;
+grant execute on function public.my_referrals() to authenticated;
+grant execute on function private.my_referrals() to authenticated;
 
 -- ── 5. School owners and admins (each checks the caller's school role) ──
 grant execute on function public.school_create_branch(uuid, text, text) to authenticated;
@@ -14764,10 +18757,24 @@ grant execute on function public.school_student_detail(uuid, uuid) to authentica
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;
 grant execute on function private.school_class_overview(uuid, uuid) to authenticated;
+grant execute on function public.school_theory_overview(uuid, uuid) to authenticated;
+grant execute on function private.school_theory_overview(uuid, uuid) to authenticated;
+grant execute on function public.school_theory_lesson(uuid, text, uuid) to authenticated;
+grant execute on function private.school_theory_lesson(uuid, text, uuid) to authenticated;
+grant execute on function public.school_enrolment_weeks(uuid, uuid, integer) to authenticated;
+grant execute on function private.school_enrolment_weeks(uuid, uuid, integer) to authenticated;
+grant execute on function public.school_revenue_months(uuid, integer) to authenticated;
+grant execute on function private.school_revenue_months(uuid, integer) to authenticated;
+grant execute on function public.school_branch_compare(uuid, text) to authenticated;
+grant execute on function private.school_branch_compare(uuid, text) to authenticated;
+grant execute on function public.school_report(uuid, date) to authenticated;
+grant execute on function private.school_report(uuid, date) to authenticated;
 grant execute on function public.school_pass_info(uuid) to authenticated;
 grant execute on function private.school_pass_info(uuid) to authenticated;
 grant execute on function public.school_set_pass_price(uuid, integer) to authenticated;
 grant execute on function private.school_set_pass_price(uuid, integer) to authenticated;
+grant execute on function public.school_acknowledge_deal(uuid) to authenticated;
+grant execute on function private.school_acknowledge_deal(uuid) to authenticated;
 grant execute on function public.school_earnings(uuid, uuid) to authenticated;
 grant execute on function public.school_resend_student_invite(uuid) to authenticated;
 grant execute on function private.school_resend_student_invite(uuid) to authenticated;
@@ -14803,8 +18810,8 @@ grant execute on function public.school_activity(uuid, uuid, text, uuid, integer
 grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
 
 -- ── 6. DriveRush console (each checks is_staff or is_su) ────────────────
-grant execute on function public.admin_create_school(text, text, text) to authenticated;
-grant execute on function private.admin_create_school(text, text, text) to authenticated;
+grant execute on function public.admin_create_school(text, text, text, integer, integer) to authenticated;
+grant execute on function private.admin_create_school(text, text, text, integer, integer) to authenticated;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function public.admin_hand_over_school(uuid, text, boolean) to authenticated;
@@ -14827,6 +18834,10 @@ grant execute on function public.admin_set_school_payments(uuid, text, text, tex
 grant execute on function private.admin_set_school_payments(uuid, text, text, text, text, boolean) to authenticated;
 grant execute on function public.admin_review_bank(uuid, boolean, text) to authenticated;
 grant execute on function private.admin_review_bank(uuid, boolean, text) to authenticated;
+grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
+grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
+grant execute on function public.admin_mark_deal_notified(uuid) to authenticated;
+grant execute on function private.admin_mark_deal_notified(uuid) to authenticated;
 grant execute on function public.admin_list_bank_requests() to authenticated;
 grant execute on function private.admin_list_bank_requests() to authenticated;
 grant execute on function public.admin_list_payments(text, text, integer, integer, uuid) to authenticated;
@@ -14861,6 +18872,12 @@ grant execute on function public.admin_learner_detail(uuid) to authenticated;
 grant execute on function private.admin_learner_detail(uuid) to authenticated;
 grant execute on function public.admin_learning_metrics(integer) to authenticated;
 grant execute on function private.admin_learning_metrics(integer) to authenticated;
+grant execute on function public.admin_conversion(integer) to authenticated;
+grant execute on function private.admin_conversion(integer) to authenticated;
+grant execute on function public.admin_revenue_months(integer) to authenticated;
+grant execute on function private.admin_revenue_months(integer) to authenticated;
+grant execute on function public.admin_referral_stats(integer) to authenticated;
+grant execute on function private.admin_referral_stats(integer) to authenticated;
 
 -- ── supabase/schemas/_grants/table_privileges.sql
 -- ===================================================
@@ -14911,6 +18928,28 @@ grant update (label, base_color, rail, paint, top_board, banner, posters, marks,
   on public.school_liveries to authenticated;
 grant delete on public.school_liveries to authenticated;
 
+-- DriveRush staff run promotions (owner, 2026-12-03; the policies check
+-- private.is_staff). Who made a row (created_by) and when a promotion was
+-- first on (first_active_at, set by its trigger) are not granted; a
+-- promotion keeps its kind and advertiser. The audit is read only.
+grant select on public.advertisers to authenticated;
+grant insert (name, kind, school_id, contact_name, contact_email, notes)
+  on public.advertisers to authenticated;
+grant update (name, contact_name, contact_email, notes, archived_at)
+  on public.advertisers to authenticated;
+grant select on public.promos to authenticated;
+grant insert (advertiser_id, slug, title, kind, paint, ink, media, use_school_livery, active,
+              starts_at, ends_at, weight, paid_until, amount_kes)
+  on public.promos to authenticated;
+grant update (slug, title, paint, ink, media, use_school_livery, active, starts_at, ends_at,
+              weight, paid_until, amount_kes, archived_at)
+  on public.promos to authenticated;
+grant delete on public.promos to authenticated;
+-- An upsert's DO UPDATE sets every column it sends (promo_id and slot too).
+grant select, insert (promo_id, slot, active), update (promo_id, slot, active), delete
+  on public.promo_placements to authenticated;
+grant select on public.promo_audit_events to authenticated;
+
 -- ── 4. authenticated: reads (row level security picks the rows) ─────────
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
@@ -14922,7 +18961,7 @@ grant select on public.learner_events, public.learner_level_progress, public.lea
   public.learner_rule_faults, public.learner_sign_progress, public.learner_mock_results,
   public.learner_daily_activity, public.learner_track_summary, public.learner_block_progress,
   public.learner_skill_progress, public.learner_lesson_progress, public.learner_chapter_progress,
-  public.learner_course_progress to authenticated;
+  public.learner_course_progress, public.learner_lesson_attempts to authenticated;
 grant select on public.platform_daily_stats to authenticated;
 -- Payments: every column but the raw Paystack bodies, the checkout page and
 -- the payer's account id (an owner reads the school's payments; the payer's
@@ -14933,11 +18972,14 @@ grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes
   on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;
+-- Learner invites: the inviter's own rewards, staff all (no client writes).
+grant select on public.referral_rewards to authenticated;
 grant select on public.school_branches to authenticated;
 grant select on public.school_member_branches to authenticated;
 grant select on public.school_member_invites to authenticated;
 grant select on public.school_members to authenticated;
 grant select on public.school_payment_settings to authenticated;
+grant select on public.school_deals to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
 grant select on public.school_audit_events to authenticated;
@@ -15023,3 +19065,57 @@ drop policy if exists "school-media: staff delete" on storage.objects;
 create policy "school-media: staff delete"
   on storage.objects for delete to authenticated
   using (bucket_id = 'school-media' and (select private.is_staff()) and private.is_livery_path(name));
+
+-- ── supabase/schemas/storage/promo_media_bucket.sql
+-- ===================================================
+-- STORAGE: the promo-media bucket
+-- ===================================================
+-- Promotions' pictures (exclusive liveries' wraps and roof boards, ads'
+-- billboards, shop boards, banners and logos). Public like school-media:
+-- phones load them by plain URL, cached for a year, because every path is
+-- named by its content (<promo_id>/<kind>/<sha256, 16 hex>.<ext>). Raster
+-- images only (SVG can carry script), at most 5 MB.
+--
+-- Reading: by public URL; no SELECT policy for anyone but staff (a public
+-- one would let anyone list the bucket, Supabase lint 0025).
+--
+-- Writing: DriveRush staff only (password or Google session,
+-- private.is_staff), inside a promotion's folder (private.is_promo_path):
+-- the console's upload (the server resizes, then writes with the staff
+-- member's session) and `npm run promo:publish`.
+--
+-- `supabase db diff` does not read the storage schema, so this row is an
+-- idempotent insert here (it lands in the baseline) and config.toml declares
+-- the same bucket for local stacks.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('promo-media', 'promo-media', true, 5242880, array['image/webp', 'image/png', 'image/jpeg'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- ===================================================
+-- ACCESS: storage.objects in promo-media
+-- ===================================================
+-- Reads:  anyone, by public URL (no policy needed); listing: staff only.
+-- Writes: DriveRush staff, inside a promotion's folder.
+drop policy if exists "promo-media: staff list" on storage.objects;
+create policy "promo-media: staff list"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'promo-media' and (select private.is_staff()));
+
+drop policy if exists "promo-media: staff upload" on storage.objects;
+create policy "promo-media: staff upload"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'promo-media' and (select private.is_staff()) and private.is_promo_path(name));
+
+drop policy if exists "promo-media: staff replace" on storage.objects;
+create policy "promo-media: staff replace"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'promo-media' and (select private.is_staff()) and private.is_promo_path(name))
+  with check (bucket_id = 'promo-media' and (select private.is_staff()) and private.is_promo_path(name));
+
+drop policy if exists "promo-media: staff delete" on storage.objects;
+create policy "promo-media: staff delete"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'promo-media' and (select private.is_staff()) and private.is_promo_path(name));

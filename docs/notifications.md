@@ -32,15 +32,18 @@ the bell and the email say the same words.
 | Audience  | Kinds                                                                                                                                                                                           | Who in the school                      |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | `school`  | `student_invited`, `learner_joined`, `learner_self_joined`, `pass_renewed`, `student_moved`, `student_released`, `learner_left`, `pass_ending_soon_school`, `student_ready`, `student_inactive` | owner and admins                       |
-| `school`  | `admin_joined`, `admin_declined`, `admin_left`, `bank_approved`, `bank_refused`                                                                                                                 | the owner                              |
+| `school`  | `admin_joined`, `admin_declined`, `admin_left`, `bank_approved`, `bank_refused`, `deal_changed`, `deal_ending`                                                                                  | the owner                              |
 | `school`  | `price_changed`, `branch_changed`                                                                                                                                                               | the admins (the owner made the change) |
-| `learner` | `school_invited_you`, `pass_started`, `pass_ending_soon`, `released_by_school`, `moved_branch`                                                                                                  |                                        |
+| `learner` | `school_invited_you`, `pass_started`, `pass_ending_soon`, `released_by_school`, `moved_branch`, `referral_rewarded` ([invites](invites.md))                                                     |                                        |
 | `account` | `team_invite` (a school invites you onto its team)                                                                                                                                              |                                        |
-| `staff`   | `bank_to_check`, `school_handed_over`                                                                                                                                                           | DriveRush su and admins                |
+| `staff`   | `bank_to_check`, `school_handed_over`, `deal_ending_staff`                                                                                                                                      | DriveRush su and admins                |
 
 Every kind is on in the app by default. Email is on by default only for
 `learner_joined`, `learner_self_joined`, `admin_joined`, `admin_declined`,
-`admin_left`, `pass_ending_soon` and `bank_to_check`. The bank decision
+`admin_left`, `pass_ending_soon`, `referral_rewarded`, `bank_to_check`,
+`deal_ending` and `deal_ending_staff`. A new deal (`deal_changed`) has its email off: the owner
+gets the DealNotice with the agreement attached instead
+(`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`). The bank decision
 (`bank_approved`, `bank_refused`) has its email off because the owner
 already gets a fuller direct email (`tellBankDecision`,
 `app/lib/email/notify.server.ts`). The values live in `KINDS`; the list
@@ -81,6 +84,7 @@ change. Each action becomes zero or more notifications:
 | `admin_joined`, `admin_declined`, `admin_left` | the same names                                                                                 | the owner                                                               |
 | `bank_sent`                                    | `bank_to_check`                                                                                | every staff member                                                      |
 | `bank_reviewed`                                | `bank_approved` or `bank_refused`                                                              | the owner                                                               |
+| `deal_set`                                     | `deal_changed`                                                                                 | the owner                                                               |
 | `price_changed`                                | `price_changed`                                                                                | the admins                                                              |
 | `branch_created`, `branch_updated`             | `branch_changed`                                                                               | the admins                                                              |
 | `owner_changed`                                | `school_handed_over`                                                                           | every staff member                                                      |
@@ -106,8 +110,9 @@ Every other action is recorded but tells no one. Four rules hold for all:
 the learner 7 days and 1 day before a pass ends (unless another pass carries
 on after it), `pass_ending_soon_school` to the school 7 days before,
 `student_inactive` on the day a student with a running pass has been quiet
-a week, and `student_ready` the day after a student becomes ready for the
-test.
+a week, `student_ready` the day after a student becomes ready for the test,
+and `deal_ending` (the owner) and `deal_ending_staff` (every staff member),
+once, within 30 days of the end of a school's latest deal.
 
 ## Preferences and scopes
 
@@ -239,11 +244,11 @@ name, so running it again changes nothing. Queues, jobs and Vault secrets
 are data, not schema: the local seed and the deploy make them, and
 `db diff` never sees them.
 
-| Job                   | When (UTC)               | Does                                                                                             |
-| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `notification-emails` | every minute             | `private.kick_notification_emails`: wakes the Edge Function when emails wait                     |
-| `notify-daily`        | 03:00 (06:00 in Nairobi) | `private.notify_daily`: passes ending in 7 and 1 days, students quiet a week, students now ready |
-| `prune-notifications` | 00:30                    | `private.prune_notifications`: read notifications after 90 days, unread after 180, in batches    |
+| Job                   | When (UTC)               | Does                                                                                                                          |
+| --------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `notification-emails` | every minute             | `private.kick_notification_emails`: wakes the Edge Function when emails wait                                                  |
+| `notify-daily`        | 03:00 (06:00 in Nairobi) | `private.notify_daily`: passes ending in 7 and 1 days, students quiet a week, students now ready, deals ending within 30 days |
+| `prune-notifications` | 00:30                    | `private.prune_notifications`: read notifications after 90 days, unread after 180, in batches                                 |
 
 The daily job reads only today's window through range indexes
 (`learner_subscriptions_ending_idx`, `learner_track_summary_school_quiet_idx`,

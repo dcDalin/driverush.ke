@@ -11,7 +11,7 @@
  * Under it, in this order and nothing else: how the board course works,
  * the road signs (both trainers, each a tap from a first sign), theory
  * with its first question playable (theory on), what is free and what the
- * pass opens (passes on), and the button again. The schools on the board
+ * pass opens (`PassCompare`, wherever accounts are on), and the button again. The schools on the board
  * follow (`home.tsx`).
  *
  * The pattern is Duolingo's and Brilliant's (one action, the product
@@ -34,19 +34,18 @@ import { CourseStart } from "~/components/course/course-start";
 import { JunctionRoad } from "~/components/lesson/custom/junction-road";
 import { PageHero } from "~/components/page/page-hero";
 import { PageSection } from "~/components/page/page-section";
+import { PassCompare } from "~/components/pass/compare";
 import { Button } from "~/components/ui/button";
 import { lessonPath, theoryLessons } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import { COURSE_LEVELS } from "~/lib/board/curriculum";
 import { freeLabel } from "~/lib/board/free-copy";
-import { FREE_LEVELS } from "~/lib/board/paywall";
 import { posterSchool } from "~/lib/board/poster";
-import { passesOn } from "~/lib/board/use-paywall";
+import { paywallOn } from "~/lib/board/use-paywall";
 import { HOME_DEMO, seedHomeDemo } from "~/lib/lesson/home-demo";
 import { loadLesson } from "~/lib/lesson/lesson-modules";
 import { theoryOn } from "~/lib/lesson/theory-flag";
-import { FREE_CHAPTERS } from "~/lib/lesson/theory-paywall";
 import { SIGN_COUNT } from "~/lib/road-signs";
 import { BUZZ, buzz } from "~/lib/sounds";
 import { ROUND_SIZE } from "~/lib/trainer-rounds";
@@ -68,7 +67,7 @@ export function HomeLanding() {
       <HowItWorks />
       <Signs />
       {theoryOn() ? <Theory /> : null}
-      {passesOn() ? <Price /> : null}
+      {paywallOn() ? <Price /> : null}
       <Closing href={board.href} onStart={() => start("closing")} />
       <StickyStart href={board.href} onStart={() => start("sticky")} />
     </>
@@ -428,17 +427,6 @@ function Theory() {
 // ---- what is free, and what the pass opens --------------------------------------------
 
 function Price() {
-  const free = [
-    `Levels 1 to ${FREE_LEVELS} of the board`,
-    "One mock test",
-    `All ${SIGN_COUNT} road signs, in 3D and on the chart`,
-    ...(theoryOn() ? [`Theory chapters 1 to ${FREE_CHAPTERS}`] : []),
-  ];
-  const full = [
-    `All ${COURSE_LEVELS.length} levels of the board`,
-    "Every mock test",
-    ...(theoryOn() ? ["Every theory lesson"] : []),
-  ];
   return (
     <PageSection
       id="home-price"
@@ -447,17 +435,9 @@ function Price() {
           Free to start. <em>Pay when you&apos;re ready.</em>
         </>
       }
-      lede="Drive the first levels before anyone asks you for anything. One pass opens the rest of the course for 60 days, paid once by M-Pesa or card."
+      lede="Drive the first units before anyone asks you for anything. One pass opens the rest of the course, paid once by M-Pesa or card."
     >
-      <div className="mx-auto grid max-w-3xl gap-4 text-left md:grid-cols-2 md:gap-5">
-        <PriceCard title="Free" line="No account needed" items={free} />
-        <PriceCard
-          title="The full course"
-          line="A 60-day pass, on your own or through your driving school"
-          items={full}
-          strong
-        />
-      </div>
+      <PassCompare className="mx-auto max-w-3xl" />
       <div className="mt-6 flex justify-center">
         <Button asChild variant="quiet">
           <Link
@@ -472,49 +452,6 @@ function Price() {
         </Button>
       </div>
     </PageSection>
-  );
-}
-
-function PriceCard({
-  title,
-  line,
-  items,
-  strong,
-}: {
-  title: string;
-  line: string;
-  items: readonly string[];
-  strong?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "grid content-start gap-4 rounded-3xl border bg-surface p-6 shadow-[0_3px_0_0_var(--color-paper-lip)]",
-        strong ? "border-rush/60" : "border-line",
-      )}
-    >
-      <div className="grid gap-1">
-        <strong className="font-display text-[22px] leading-tight font-bold text-ink">
-          {title}
-        </strong>
-        <span className="text-[14.5px] text-ink-3">{line}</span>
-      </div>
-      <ul className="m-0 grid list-none gap-2.5 p-0">
-        {items.map((item) => (
-          <li
-            key={item}
-            className="flex items-start gap-2.5 text-[15.5px] leading-snug text-ink"
-          >
-            <Icon
-              icon={CheckIcon}
-              size={16}
-              className="mt-0.5 shrink-0 text-success-strong"
-            />
-            {item}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

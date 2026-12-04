@@ -24,8 +24,8 @@ confirm:
 </Choice>
 
 <Teach id="feeling-fine" title="Feeling fine is the trap">
-  Alcohol slows your brain. You see, decide and react later, so the car covers more road before the brakes start: the **thinking** part of your stop grows. You also judge speed and distance worse. And alcohol makes you feel you drive better than ever, so you take bigger risks. So "I feel fine" proves nothing.
-  <Key>Decide how you get home before the first drink: a sober driver, a taxi or a matatu.</Key>
+  Alcohol slows your brain. You see, decide and react later, so the car covers more road before the brakes start: the <Term id="thinking-distance">**thinking**</Term> part of your stop grows. You also judge speed and distance worse. And alcohol makes you feel you drive better than ever, so you take bigger risks. So "I feel fine" proves nothing.
+  <Key>Decide how you get home before the first drink: a sober driver, a taxi or a <Term id="matatu">matatu</Term>.</Key>
 </Teach>
 
 <StoppingDistanceLab id="drinks-lab" mode="driver" hazardAt={30}>
@@ -40,7 +40,7 @@ confirm:
 </Choice>
 
 <Choice id="mix-boda" skills="alcohol motorcyclists" why="Alcohol makes you judge speed and distance worse, and react more slowly (handbook, p. 16). Watch for motorcyclists in particular (p. 14).">
-  After one drink you feel sharp. A boda boda waits to pull out of a side road ahead. What has the drink changed?
+  After one drink you feel sharp. A <Term id="boda">boda boda</Term> waits to pull out of a side road ahead. What has the drink changed?
   <Option correct because="You misjudge how fast and how far things are, and react late. Feeling sharp is the false confidence.">You judge its speed and distance worse, and react late</Option>
   <Option because="Feeling sharp is what alcohol makes you feel. Your judgement is worse, not better.">Nothing: you feel sharper than ever</Option>
   <Option because="Your eyes see it, but your brain judges and reacts worse.">Only your eyesight, not your judgement</Option>
@@ -54,17 +54,19 @@ confirm:
 </WorkedExample>
 
 <Teach id="the-limits" title="The limits, and the test">
-  For most drivers the limit is 35 µg of alcohol in 100 ml of breath. Matatu, bus, commercial and school-transport drivers may have **none**. Over the limit: a fine of up to KSh 100,000 or 2 years in jail, and a 12-month ban. If an officer asks you to take a breath test, take it.
+  For most drivers <Term id="alcohol-limit">the limit</Term> is 35 µg of alcohol in 100 ml of breath. Matatu, bus, commercial and school-transport drivers may have **none**. Over the limit: a fine of up to KSh 100,000 or 2 years in jail, and a 12-month ban.
+
+  <Rule source="Drink-Driving Rules, r. 7">
+    Refusing an officer's direction to take an alcohol test is an offence.
+  </Rule>
+
+  So if an officer asks you to take a <Term id="breathalyser">breath test</Term>, take it.
   <Key>Refusing a breath test is an offence, sober or not.</Key>
 </Teach>
 
-<Choice id="limit" skills="alcohol" why="The breath limit for most drivers is 35 µg of alcohol in 100 ml of breath; in blood it is 80 mg in 100 ml (Drink-Driving Rules 2026).">
-  What is the breath alcohol limit for someone driving their own car in Kenya?
-  <Option correct because="35 µg in 100 ml of breath is the limit for most drivers.">35 µg in 100 ml of breath</Option>
-  <Option because="Zero is for PSV, commercial and school-transport drivers. For a private car it is 35 µg.">Zero</Option>
-  <Option because="80 is the blood figure, in mg per 100 ml of blood. The breath limit is 35 µg.">80 µg in 100 ml of breath</Option>
-  <Option because="Since 2022 the Act sets limits, and the Drink-Driving Rules 2026 give the figures.">No number, only "unfit to drive"</Option>
-</Choice>
+<TypeIn id="limit-typed" answer="35" also="thirty-five,thirty five" unit="µg" skills="alcohol" why="The breath limit for most drivers is 35 µg of alcohol in 100 ml of breath; in blood it is 80 mg in 100 ml. Zero is for PSV, commercial and school-transport drivers (Drink-Driving Rules 2026).">
+  You drive your own car. The breath alcohol limit is how many micrograms (µg) of alcohol in 100 ml of breath?
+</TypeIn>
 
 <Sort id="who-zero" skills="alcohol" bins={["35 µg limit", "Zero"]} why="Most drivers may have up to 35 µg in 100 ml of breath; PSV, commercial and school-transport drivers may have none (Drink-Driving Rules 2026).">
   Which limit applies to each driver? Sort them.
@@ -84,7 +86,7 @@ confirm:
 </Choice>
 
 <Teach id="medicine" title="Drugs and drowsy medicine">
-  Drugs slow you in the same way as alcohol. So does medicine whose packet warns that it may cause drowsiness. Do not take it if you mean to drive. Feeling unwell is another reason not to drive.
+  Drugs slow you in the same way as alcohol. So does <Term id="drowsy-medicine">medicine whose packet warns</Term> that it may cause drowsiness. Do not take it if you mean to drive. Feeling unwell is another reason not to drive.
   <Key>Drowsy medicine, or feeling unwell: don't drive.</Key>
 </Teach>
 

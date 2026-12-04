@@ -9,25 +9,76 @@ worked examples of the split, every edge case) is in
 ## The money (owner, 2026-11-25 and 2026-11-26)
 
 - **Learners pay; schools pay nothing.** A pass is 60 days of the full course.
-- **On their own:** KES 1,000, all to DriveRush.
+- **On their own:** KES 1,200, all to DriveRush (owner, 2026-12-03; it was
+  1,000). The price is the `learner_pass` plan's.
 - **Through a school** (its code, `driverush.ke/pass?code=HELTZ`): the school's
   own price. There is no ceiling. The floor is DriveRush's share plus a little
-  for the school: `private.school_min_price()`, from the `school_pass` plan
-  (`driverush_share_kes` 300 + `min_school_share_kes` 50 = KES 350). Change
-  either in `supabase/migrations/*_reference_plans.sql`.
+  for the school: `private.school_min_price(school)`, the school's deal plus
+  the `school_pass` plan's `min_school_share_kes` (50): KES 350 on the usual
+  KES 300 deal.
+- **DriveRush's share is the school's deal** (owner, 2026-12-03): KES 50 to
+  800 a pass, set by staff per school, for a term. See
+  [the deal](#the-deal-owner-2026-12-03) below.
 - **The split happens at Paystack.** Each school pass carries the school's
-  subaccount and DriveRush's flat KES 300 (`transaction_charge`), with
-  `bearer: "subaccount"`. Paystack's fee comes out of the school's share, so
-  DriveRush always receives its whole KES 300. A school's earnings are shown
+  subaccount and DriveRush's flat share from the deal (`transaction_charge`),
+  with `bearer: "subaccount"`. Paystack's fee comes out of the school's share,
+  so DriveRush always receives its whole share. A school's earnings are shown
   after that fee: what reaches its bank. Paystack settles the school's
   share to its bank itself; DriveRush never holds a school's money.
 - **30 more days:** KES 300, all to DriveRush, on the learner's own pass
   only, once it has had one. A school's pass renews at the school's price.
+- **7 free days for an invite** (owner, 2026-12-03): when a friend a
+  learner invited buys any pass, `settle_payment` gives the inviter 7 days
+  on their own track (no money, no journal entry); a refund takes them
+  back. See [invites](../invites.md).
 
 The amounts are fixed in the database when a checkout starts
-(`start_pass_checkout`), never by the browser, and a later price change never
-alters a payment. A price set before the floor went up is refused at checkout
-until the school sets a new one.
+(`start_pass_checkout`, which reads the deal in force that day), never by the
+browser, and a later price or deal change never alters a payment. A price set
+before the floor went up (a new deal) is refused at checkout until the school
+sets a new one; `school_pass_info.price_below_min` says so to the owner and
+the console.
+
+## The deal (owner, 2026-12-03)
+
+What DriveRush keeps of each pass a learner buys through a school is a deal,
+set by DriveRush staff for that school (`supabase/schemas/billing/`:
+`tables/school_deals.sql`, `functions/school_deals.sql`).
+
+- **Made with the school.** "New school" in the console asks for DriveRush's
+  share (KES 50 to 800, 300 unless agreed otherwise) and the term in months
+  (6). `admin_create_school` makes the first deal from today.
+- **Changed with a new deal, never edited.** The school's Payments tab in the
+  console, "Change deal" (`admin_set_school_deal`): a share, a start (today
+  or later, never backdated, within a year) and a term, with a note the
+  school reads. The table is append-only (a trigger refuses any change but
+  the notice and the owner's read, and any removal but the school's own).
+  The console warns when the new share puts the school's price below its
+  floor.
+- **The deal in force** is the latest that has started, by Kenyan date
+  (`private.current_deal`, mirrored by `currentDeal` in
+  `app/lib/payments/deal.ts`). One set to start later waits; one past its end
+  carries on until a new one is set. A school with no deal pays the plan's
+  `default_share_kes`.
+- **Told to the owner.** The audit row (`deal_set`) tells the owner on the
+  bell (`deal_changed`). The console emails the owner the DealNotice with
+  the agreement as a PDF (`sendDealNotice`, `app/lib/payments/deal-notice.server.ts`)
+  when a school is created with its owner's email, at every hand-over, and
+  on every change (a school in set-up gets its newest deal at the hand-over),
+  then marks it sent (`admin_mark_deal_notified`).
+- **Read on the dashboard.** `/school/:schoolId/agreement` (owner and admins;
+  in the owner's menu, linked from Passes): the deal in force in plain
+  words, one set to start later, every deal before it, "I've read this" for
+  the owner (`school_acknowledge_deal`, recorded once, audited), a print
+  stylesheet, and the PDF at `/school/:schoolId/agreement.pdf`. The words are
+  one source for the email, the page and the PDF:
+  `supabase/functions/_shared/emails/deal-words.ts`.
+- **Before it ends.** The daily job (`private.notify_daily`) tells the owner
+  (`deal_ending`) and every staff member (`deal_ending_staff`) once, within
+  30 days of the end of the school's latest deal.
+- **The PDF** is made on the server with no library
+  (`app/lib/pdf/simple-pdf.ts`: A4, the PDF's own Helvetica, wrapped text):
+  one page of text needs nothing heavier.
 
 ## Joining is paying, and passes run side by side (owner, 2026-11-30)
 
@@ -107,14 +158,14 @@ There are two kinds of book:
 DriveRush books only its own share of a school pass, as an agent for the
 rest: the school's share never passes through DriveRush.
 
-| Event                                                              | DriveRush's book                                                              | The school's book                                    |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Own pass, KES 1,000, fee 15                                        | Dr 1020 985, Dr 5010 15 / Cr 2010 1,000                                       |                                                      |
-| School pass, KES 1,000 (DriveRush 300, the school pays the 15 fee) | Dr 1020 300 / Cr 2010 300                                                     | Dr 1020 685, Dr 5010 300, Dr 5020 15 / Cr 4010 1,000 |
-| Each night                                                         | Dr 2010 / Cr 4010 or 4020, for the days used                                  |                                                      |
-| Paystack payout                                                    | Dr 1010 / Cr 1020                                                             | Dr 1010 / Cr 1020                                    |
-| Refund of an own pass (su, console Payments)                       | Dr 2010 (unearned part), Dr 4090 (earned part) / Cr 1020 1,000; the pass ends |                                                      |
-| A school pass reversed anyway (dispute)                            | Dr 2010 / Dr 5020 / Cr 1020 300, flagged                                      | Dr 4090 685 / Cr 1020 685                            |
+| Event                                                               | DriveRush's book                                                              | The school's book                                    |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Own pass, KES 1,200, fee 15                                         | Dr 1020 1,185, Dr 5010 15 / Cr 2010 1,200                                     |                                                      |
+| School pass, KES 1,000 (a KES 300 deal, the school pays the 15 fee) | Dr 1020 300 / Cr 2010 300                                                     | Dr 1020 685, Dr 5010 300, Dr 5020 15 / Cr 4010 1,000 |
+| Each night                                                          | Dr 2010 / Cr 4010 or 4020, for the days used                                  |                                                      |
+| Paystack payout                                                     | Dr 1010 / Cr 1020                                                             | Dr 1010 / Cr 1020                                    |
+| Refund of an own pass (su, console Payments)                        | Dr 2010 (unearned part), Dr 4090 (earned part) / Cr 1020 1,200; the pass ends |                                                      |
+| A school pass reversed anyway (dispute)                             | Dr 2010 / Dr 5020 / Cr 1020 300, flagged                                      | Dr 4090 685 / Cr 1020 685                            |
 
 School passes are never refunded by DriveRush (owner, 2026-11-28). A refund
 webhook is believed only after Paystack's own refund list confirms it.
@@ -175,12 +226,15 @@ checklist in the console says so.
 | an admin    | invited to a school's team: to accept                              |
 | a student   | invited by a school, with Join to its checkout (and "Email again") |
 | the owner   | their bank approved or turned down                                 |
+| the owner   | their school's deal (the first, and every change), PDF attached    |
 
 Everything else that touches money reaches people as a notification, in the
 app and by email when their switch is on: staff hear of a bank to check
 (`bank_to_check`), owners and admins of a learner who paid
 (`learner_joined`, `learner_self_joined`, `pass_renewed`), a learner of a
-pass ending (`pass_ending_soon`). The bank decision's own kinds
+pass ending (`pass_ending_soon`), an owner of a new deal (`deal_changed`,
+email off: the DealNotice says more) and an owner and staff of a deal
+ending (`deal_ending`, `deal_ending_staff`). The bank decision's own kinds
 (`bank_approved`, `bank_refused`) have their email off by default, since
 the email above says more. See [notifications](../notifications.md).
 
@@ -231,8 +285,8 @@ The school dashboard and the console update themselves
      Host. Previews fall back to Vercel's own deployment name.
    - `CRON_SECRET` (16+ characters) in Vercel: Vercel Cron sends it to
      `/api/cron/nightly` (`vercel.json`, 03:00 UTC = 06:00 in Nairobi).
-4. **Launch switch.** `VITE_PASSES=on` locks past level 16 and sends learners
-   to `/pass`.
+4. **No launch switch** (owner, 2026-12-03). The paywall is on wherever
+   accounts are; locked levels and lessons send learners to `/pass`.
    - Until then, `/pass` says passes are not on sale, and school dashboards
      say the code starts working on launch day (no share buttons).
 5. **A test-mode rehearsal before going live.** Paystack has never been

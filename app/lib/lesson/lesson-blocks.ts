@@ -78,9 +78,14 @@ function hashOf(source: string, nodes: readonly RootContent[]): string {
     .slice(0, 12);
 }
 
+/** Callouts (`kit/callouts.tsx`): boxes, so never inside a paragraph. */
+const CALLOUTS: ReadonlySet<string> = new Set(["Rule", "Tip", "Careful"]);
+
 /**
  * Lifts a block's parts out of paragraphs: `Pick one <Option>a</Option>`
- * becomes a paragraph "Pick one" and a flow `<Option>`.
+ * becomes a paragraph "Pick one" and a flow `<Option>`. Callouts too, in
+ * any block or reading: a box written on the line under some words would
+ * otherwise sit inside their paragraph (a box in a <p>).
  */
 function liftParts(block: MdxJsxFlowElement) {
   const out: MdxJsxFlowElement["children"] = [];
@@ -99,7 +104,7 @@ function liftParts(block: MdxJsxFlowElement) {
     for (const node of child.children) {
       if (
         node.type === "mdxJsxTextElement" &&
-        BLOCK_PARTS.has(node.name ?? "")
+        (BLOCK_PARTS.has(node.name ?? "") || CALLOUTS.has(node.name ?? ""))
       ) {
         flush();
         out.push({
@@ -246,6 +251,7 @@ export function shapeLesson(tree: Root, source: string): ShapedLesson {
       attributes: [{ type: "mdxJsxAttribute", name: "id", value: id }],
       children: reading as MdxJsxFlowElement["children"],
     };
+    liftParts(element);
     addBlock(element, id, reading);
     reading = [];
   };

@@ -44,7 +44,6 @@ let net: ReturnType<typeof stubNetwork>;
 
 beforeAll(() => {
   net = stubNetwork();
-  process.env.VITE_PASSES = "on";
 });
 
 afterAll(() => {
@@ -114,7 +113,7 @@ async function startCheckout(label: string) {
 describe("Paystack's webhook and the return page", () => {
   it("refuses a forged or stale signature", async () => {
     const { reference } = await startCheckout("sec-forged");
-    net.verdicts.set(reference, { status: "success", amount: 100_000 });
+    net.verdicts.set(reference, { status: "success", amount: 120_000 });
     const body = JSON.stringify({
       event: "charge.success",
       data: { reference },
@@ -137,7 +136,7 @@ describe("Paystack's webhook and the return page", () => {
     const { reference } = await startCheckout("sec-otherref");
     const verdict: PaystackVerdict = {
       status: "success",
-      amount: 100_000,
+      amount: 120_000,
       reference: "dr_someone_elses_payment",
     };
     net.verdicts.set(reference, verdict);
@@ -149,7 +148,7 @@ describe("Paystack's webhook and the return page", () => {
 
   it("does not take a pass away for a refund Paystack never made", async () => {
     const { reference } = await startCheckout("sec-fakerefund");
-    net.verdicts.set(reference, { status: "success", amount: 100_000 });
+    net.verdicts.set(reference, { status: "success", amount: 120_000 });
     await hook(
       signed(JSON.stringify({ event: "charge.success", data: { reference } })),
     );

@@ -58,12 +58,9 @@ sources:
   <Option because="The horn warns of danger; it is not a way to change lanes.">Hoot, then move over</Option>
 </Choice>
 
-<FillBlank id="rt-follow-dip" skills="dipping" why="Use your low beam headlights when following a vehicle within 60 metres (handbook, p. 52).">
-  At night, you dip your headlights when you are following a vehicle within <Blank />.
-  <Chip correct>60 m</Chip>
-  <Chip because="150 m is for a vehicle coming towards you.">150 m</Chip>
-  <Chip because="At 6 m you are far too close, and long past dipping.">6 m</Chip>
-</FillBlank>
+<TypeIn id="rt-follow-metres" skills="dipping" answer="60" also="sixty" unit="m" why="Use your low beam headlights when following a vehicle within 60 metres (handbook, p. 52).">
+  At night you come up behind another vehicle. Within how many metres of it do you dip your headlights?
+</TypeIn>
 
 <Choice id="rt-school-horn" skills="horn" why="Do not use your horn at places where hooting is always prohibited, such as hospitals and schools, nor aggressively (handbook, p. 7).">
   Outside a school, a car in front of you is moving very slowly. What do you do?
@@ -76,7 +73,7 @@ sources:
   While parked at the roadside, you may hoot to call someone out of a shop.
 </TrueFalse>
 
-<Choice id="rt-junction-siren" skills="emergency-vehicles" why="On hearing the siren of a police vehicle, ambulance or fire engine, give it right of way at once, and if necessary pull to the nearside and stop until it has passed (Traffic Rules, r. 83).">
+<Choice id="rt-junction-siren" skills="emergency-vehicles keep-left" why="On hearing the siren of a police vehicle, ambulance or fire engine, give it right of way at once, and if necessary pull to the nearside and stop until it has passed (Traffic Rules, r. 83).">
   A fire engine with its siren on is coming towards you on a two-way road. What do you do?
   <Option correct because="Give it way at once, wherever it is coming from: keep left, and stop if need be.">Keep well left, and stop if need be</Option>
   <Option because="It is coming your way. Give it room now, not later.">Carry on as you were: it is on the other side of the road</Option>

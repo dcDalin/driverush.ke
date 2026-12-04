@@ -1,0 +1,61 @@
+/**
+ * Playing a theory lesson through its own screens, as a learner does: the
+ * bar's main button (Continue, Next step, Check, Lock it in), an answer
+ * when a question waits for one (the first choice; a wrong one is followed
+ * by Try again, then Show me, as the lesson offers), Watch when a scene
+ * must be watched first. Not a fast way through: every step is the
+ * learner's, so the lesson saves and scores it as it would theirs.
+ */
+import { expect, type Page } from "@playwright/test";
+
+/** Buttons inside a step that are not answers: words to look up, replays. */
+const NOT_ANSWERS = /see what|Watch again|Slow motion|means/i;
+
+async function enabled(page: Page, name: RegExp) {
+  const button = page.getByRole("button", { name }).last();
+  if ((await button.count()) === 0) return null;
+  if (!(await button.isVisible()) || !(await button.isEnabled())) return null;
+  return button;
+}
+
+/**
+ * Plays the open lesson (or a revise) to its end: "Lesson done", or back
+ * on the cover after a revise. Gives up after `steps` presses.
+ */
+export async function playLesson(
+  page: Page,
+  { until, steps = 160 }: { until: RegExp; steps?: number },
+) {
+  const done = page.getByText(until).first();
+  for (let i = 0; i < steps; i += 1) {
+    if (await done.isVisible()) return;
+    const main =
+      (await enabled(
+        page,
+        /^(Finish|Continue|Next step|Next card|Next|Done revising)$/,
+      )) ??
+      (await enabled(page, /^Show me$/)) ??
+      (await enabled(page, /^Try again$/)) ??
+      (await enabled(page, /^(Check|Lock it in)$/)) ??
+      (await enabled(page, /^Watch$/));
+    if (main) {
+      await main.click();
+      await page.waitForTimeout(150);
+      continue;
+    }
+    // A question waiting for an answer: the first one it offers.
+    const step = page.locator('[data-block][aria-current="step"]');
+    const answer = step
+      .getByRole("button", { disabled: false, pressed: false })
+      .filter({ hasNotText: NOT_ANSWERS })
+      .first();
+    if ((await answer.count()) > 0 && (await answer.isVisible())) {
+      await answer.click();
+      await page.waitForTimeout(150);
+      continue;
+    }
+    // A scene still setting up, or an answer still rising into view.
+    await page.waitForTimeout(400);
+  }
+  await expect(done).toBeVisible();
+}

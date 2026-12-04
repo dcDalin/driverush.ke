@@ -22,18 +22,18 @@ confirm:
 </Choice>
 
 <Teach id="low-and-high" title="Low gears pull, high gears run">
-  A **low gear** turns the wheels slowly but with more force. It pulls the car away from a stop and up a hill. Going downhill, it lets the engine hold the car back, so the brakes do less of the work. A **high gear** turns the wheels fast with the engine calm: right for speed on the open road, too weak for a steep climb.
+  A **low gear** turns the wheels slowly but with more force. It pulls the car away from a stop and up a hill. Going downhill, it lets the engine hold the car back, so the brakes do less of the work: <Term id="engine-braking">engine braking</Term>. A **high gear** turns the wheels fast with the engine calm: right for speed on the open road, too weak for a steep climb.
   <Key>Low gears pull and hold back. High gears are for speed.</Key>
 </Teach>
 
-<Sort id="low-or-high" skills="gears gear-hills" hint="Ask whether the moment needs pulling power and holding back, or speed." bins={["A lower gear", "A higher gear"]} why="1st to move off, 2nd in slow traffic, lower gears up and down hills and before bends; 5th on highways (handbook, pp. 34, 37).">
-  Lower gear or higher gear? Sort each one.
-  <Item bin="A lower gear" because="First gear is for moving off.">Moving off from a stop</Item>
-  <Item bin="A lower gear" because="Uphill, a lower gear keeps your speed up.">Climbing a steep hill</Item>
-  <Item bin="A lower gear" because="Downhill, a lower gear lets the engine help you brake.">Going down a steep hill</Item>
-  <Item bin="A lower gear" because="Slow down and change down before a bend.">Coming up to a sharp bend</Item>
-  <Item bin="A higher gear" because="Fifth is for highways, where speeds are higher.">Cruising on the highway to Nakuru</Item>
-</Sort>
+<Swipe id="lower-or-higher" skills="gears gear-hills" hint="Ask whether the moment needs pulling power and holding back, or speed." left="A lower gear" right="A higher gear" why="1st to move off, 2nd in slow traffic, lower gears up and down hills and before bends; 5th on highways (handbook, pp. 34, 37).">
+  Lower gear or higher gear? Swipe each one.
+  <Item side="left" because="First gear is for moving off.">Moving off from a stop</Item>
+  <Item side="left" because="Uphill, a lower gear keeps your speed up.">Climbing a steep hill</Item>
+  <Item side="right" because="Fifth is for highways, where speeds are higher.">Cruising on the highway to Nakuru</Item>
+  <Item side="left" because="Downhill, a lower gear lets the engine help you brake.">Going down a steep hill</Item>
+  <Item side="left" because="Slow down and change down before a bend.">Coming up to a sharp bend</Item>
+</Swipe>
 
 <Choice id="steep-descent" skills="gear-hills warning-signs" why="This sign warns of a steep hill down (handbook, p. 8). Going downhill, switch to a lower gear so the engine does some of the braking. This saves your brakes from wear (handbook, p. 37).">
   <SignArt slug="steep-descent-ahead" size="stimulus" label="Steep descent ahead" />
@@ -64,7 +64,9 @@ confirm:
 </Choice>
 
 <Teach id="before-hill-and-bend" title="Change down before, not during">
-  Change down before the climb, before the slope down, and before the bend. Slow down on the straight before a bend, then steer round it without braking. Downhill, the car takes longer to stop, so leave more room.
+  Change down before the climb, before the slope down, and before the bend. Slow down on the straight before a bend, then steer round it without braking. Downhill, the car takes longer to stop: your <Term id="stopping-distance">stopping distance</Term> grows, so leave more room.
+
+  <Careful>Never <Term id="coasting">coast</Term> downhill in neutral: the engine cannot hold the car back, so the brakes do it all.</Careful>
   <Key>Change down before the climb, before the slope down, and before the bend.</Key>
   <Key>Slow down on the straight before a bend, then steer round it without braking.</Key>
 </Teach>

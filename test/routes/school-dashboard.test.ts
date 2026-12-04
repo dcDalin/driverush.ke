@@ -72,9 +72,15 @@ describe("school dashboard loader", () => {
     expect(data.state).toBe("ok");
     expect(data.role).toBe("owner");
     expect(data.canManage).toBe(true);
-    expect(
-      new Set(data.students.map((s: { branchId: string }) => s.branchId)),
-    ).toEqual(new Set([cbd, westlands]));
+    // Every branch's: the base seed's two, and on the full demo (whose
+    // history spreads students over all six) the rest, all the school's.
+    const seen = new Set(
+      data.students.map((s: { branchId: string }) => s.branchId),
+    );
+    expect(seen.has(cbd)).toBe(true);
+    expect(seen.has(westlands)).toBe(true);
+    const own = new Set(data.branches.map((b: { id: string }) => b.id));
+    for (const id of seen) expect(own.has(id)).toBe(true);
   });
 
   it("shows a branch admin every branch, their own as the default, the team to read", async () => {

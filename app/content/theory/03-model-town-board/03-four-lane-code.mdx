@@ -8,11 +8,11 @@ sources:
 ---
 
 <BoardLanes id="hook" lanes={4} lane={1} predict why="Lane 1, the outside lane, goes straight (0°) or turns left (90°) (handbook, p. 13).">
-  You are in lane 1, the left lane, coming up to the roundabout. Tap every way out you think lane 1 may take.
+  You are in lane 1, the left lane, coming up to the roundabout. Tap every way out you think lane 1 may take, and watch a car drive each one.
 </BoardLanes>
 
 <Teach id="why-2124" title="The outside lanes: 1 and 2">
-  A roundabout lets cars go many ways **without crossing each other's path**. That only works if the lanes share out the exits. Going clockwise, the left road comes first, at the outside. So **lane 1**, outside, may go straight or take the first exit, left: 2 ways. **Lane 2** has a lane on each side, and any turn would cut across one. So it goes straight only: 1 way.
+  A <Term id="roundabout">roundabout</Term> lets cars go many ways **without crossing each other's path**. That only works if the lanes share out the exits. Going clockwise, the left road comes first, at the outside. So <Term id="lane-numbers">**lane 1**</Term>, outside, may go straight or take the first exit, left: 2 ways. **Lane 2** has a lane on each side, and any turn would cut across one. So it goes straight only: 1 way.
   <Key>Lane 1: straight or left. Lane 2: straight only.</Key>
 </Teach>
 
@@ -21,7 +21,7 @@ sources:
 </BoardLanes>
 
 <Teach id="inside-lanes" title="The inside lanes: 3 and 4">
-  The right road and the way back come later, nearer the island. **Lane 3** may go straight, or turn right: 2 ways. **Lane 4**, beside the island, has nobody inside it. So it gets the long ways: right, back at 180°, and once round to 270° or 360°: 4 ways.
+  The right road and the way back come later, nearer the <Term id="roundabout-island">island</Term>. **Lane 3** may go straight, or turn right: 2 ways. **Lane 4**, beside the island, has nobody inside it. So it gets the long ways: right, back at <Term id="exit-angle">180°</Term>, and once round to 270° or 360°: 4 ways.
   <Key>Lane 3: straight or right. Lane 4: right, back, 270°, 360°.</Key>
 </Teach>
 
@@ -38,21 +38,18 @@ sources:
   <Step>Right is 90°, but it is three quarters of the way round, past the left road and the road straight ahead. That is inside work.</Step>
   <Step>The lanes that may turn right are lane 3 and lane 4. Lane 1 and lane 2 would cut across the lanes inside them.</Step>
   <Step>I come up in lane 3. On the roundabout I go round clockwise and keep my lane: no changing lanes.</Step>
-  <Step>I pass the left road, then the road ahead, and leave at the right road, still in my lane. Nobody's path was crossed.</Step>
+  <Step>I pass the left road, then the road ahead, and leave at the right road, still in my lane and <Term id="keep-left">keeping left</Term> on the road out. Nobody's path was crossed.</Step>
 </WorkedExample>
 
 <Teach id="count-2124" title="Count them: 2.1.2.4">
-  Count each lane's ways out, from lane 1 to lane 4: 2, 1, 2, 4. That count is the code examiners ask for. The outside lane takes the near exit and the inside lane the long ways round, so nobody's path is crossed.
+  Count each lane's ways out, from lane 1 to lane 4: 2, 1, 2, 4. That count is <Term id="lane-code">the code</Term> examiners ask for. The outside lane takes the near exit and the inside lane the long ways round, so nobody's path is crossed.
+  <Tip>Forgot a lane's ways? Rebuild them: near exits from the outside, long ways round from the inside.</Tip>
   <Key>Four lanes: 2.1.2.4.</Key>
 </Teach>
 
-<FillBlank id="code" skills="four-lane-options" why="Count each lane's options: lane 1 has 2, lane 2 has 1, lane 3 has 2, lane 4 has 4. That is 2.1.2.4 (handbook, p. 13).">
-  Count the options of lanes 1, 2, 3 and 4, in order. The code is <Blank />.
-  <Chip correct>2.1.2.4</Chip>
-  <Chip because="That is the three-lane road: lane 3 has five options there.">2.1.5</Chip>
-  <Chip because="Lane 2 has only one option: straight.">2.2.2.4</Chip>
-  <Chip because="Lane 4 has four options, not two.">2.1.2.2</Chip>
-</FillBlank>
+<TypeIn id="code" skills="four-lane-options" answer="2.1.2.4" also="2124,2 1 2 4,2-1-2-4" why="Count each lane's options: lane 1 has 2, lane 2 has 1, lane 3 has 2, lane 4 has 4. That is 2.1.2.4 (handbook, p. 13).">
+  Count the ways out of lanes 1, 2, 3 and 4 of a four-lane road, in order, with a dot between. Type the code.
+</TypeIn>
 
 <Sort id="which-lane" skills="four-lane-options" bins={["Lane 1", "Lane 2", "Lane 3", "Lane 4"]} why="2.1.2.4: lane 1 straight or left, lane 2 straight, lane 3 straight or right, lane 4 right, back, 270° or 360° (handbook, p. 13).">
   The examiner names a way out. Which is the only lane that can take it?

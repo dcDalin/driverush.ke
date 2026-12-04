@@ -96,12 +96,14 @@ theory section further down has lesson 1's first question, playable. These
 events are its funnel, with `$pageview` on `/` before them and
 `board_level_started` (or `theory_lesson_started`) after.
 
-| Event                 | Fires when                                                        | Key properties                                                                                                                |
-| --------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `home_cta_clicked`    | One of the landing page's buttons is pressed                      | `cta` (`start_board`, `start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`, `theory`), `answered` |
-| `home_demo_answered`  | The landing page's theory question is answered                    | `choice` (`roll`, `stop`), `ms` since the question was drawn                                                                  |
-| `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)                                      |
-| `pass_offer_clicked`  | A way to `/pass` is taken                                         | `surface` (`level_done`: the end of the last free level, `wall`: a locked level, `home`: the price section), `signed_in`      |
+| Event                 | Fires when                                                        | Key properties                                                                                                                                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `home_cta_clicked`    | One of the landing page's buttons is pressed                      | `cta` (`start_board`, `start_lesson`, `keep_going`, `sign_in`), `surface` (`hero`, `closing`, `sticky`, `theory`), `answered`                                                                                                                     |
+| `home_demo_answered`  | The landing page's theory question is answered                    | `choice` (`roll`, `stop`), `ms` since the question was drawn                                                                                                                                                                                      |
+| `home_course_clicked` | A course's tile is opened, on the landing page or a learner's own | `course` (`theory`, `board`, `signs`), `started`, `surface` (`first_visit`, `returning`)                                                                                                                                                          |
+| `pass_offer_clicked`  | A way to `/pass` is taken                                         | `surface` (`level_done`: the end of a free level whose Next is locked, `wall`: a locked level, `lesson_wall`: a locked lesson, `home`: the price section), `signed_in`                                                                            |
+| `offer_shown`         | A pass offer is shown (also a learner event, below)               | `surface` (`board_wall`, `lesson_wall`, `signs_limit`: a wall met; `level_done`, `chapter_done`, `streak`: an offer after value, one a session; `invite`: the invite nudge in its place), `signed_in`, `school` (a school's invite offered first) |
+| `offer_clicked`       | That offer's button is pressed (PostHog only)                     | the same                                                                                                                                                                                                                                          |
 
 The sign check is on the Signs page (`/road-signs`), not on home:
 
@@ -244,6 +246,9 @@ level where the course loses people.
 | `share_completed`         | A share is sent                                                 | `kind`, `channel`                                    |
 | `share_landing_viewed`    | Someone opens a shared link                                     | `kind`, `valid`                                      |
 | `proud_share_shown`       | A proud moment is offered for sharing, once ever (PostHog only) | `moment` (`unit`, `course`, `streak`, `passed`), `n` |
+| `invite_shared`           | A learner sends their invite link                               | `channel` (`copy`, `whatsapp`, `native`), `surface`  |
+| `invite_opened`           | Someone lands through a friend's invite link (`/i/<code>`)      | registers `arrived_via_invite`                       |
+| `referral_claimed`        | A new account asks to be recorded as invited (PostHog only)     | `status` (`claimed`, `refused`), `reason`            |
 | `install_prompt_shown`    | The add-to-home-screen card appears                             | `platform`, `surface`                                |
 | `install_prompt_answered` | It is answered                                                  | `platform`, `surface`, `outcome`                     |
 | `app_installed`           | The browser reports an install                                  |                                                      |
@@ -256,6 +261,22 @@ the place of the date question and the install nudge. Its share is kind
 `milestone` (`/s?k=milestone&m=<0 unit, 1 course, 2 streak, 3 passed>&n=<unit
 number, levels or days>`), surface `proud_<moment>`, so `share_opened` and
 `share_completed` by surface show which moments get sent.
+
+**Learner invites** (since 3 Dec 2026, [invites.md](invites.md)): shared,
+opened, claimed, then a friend's pass (the database's `referral_rewards`,
+console Insights). The invite nudge card is `offer_shown` / `offer_clicked`
+with surface `invite`.
+
+**`offer_shown` is also a learner event** (owner, 2026-12-03): the same
+moment is recorded in the database (`noteOfferShown`,
+`app/lib/pass/offer-shown.ts`, through `emitEvent`), with `payload.surface`
+(one of the surfaces above) and `payload.school`. It is kept on the
+learner's own track and checked like every event
+(`supabase/schemas/progress/functions/record_learner_events.sql`). The
+console's Growth page counts offers by surface from it, and who bought a
+pass within 7 days of first seeing one (`admin_conversion`): PostHog's copy
+keeps guests and the clicks, the database's ties an offer to a payment.
+`paywall_seen` (a wall met, once a day) stays for Insights.
 
 ### Monetisation and contact
 
@@ -510,6 +531,7 @@ links report.
 | `board_level_completed`                                  | `level_end`     | the same, plus `success: true`                             |
 | `board_challenge_passed`                                 | `post_score`    | `score`, `level_name` (the task id), `stars`, `seconds`, … |
 | `share_completed`                                        | `share`         | `method` (channel), `content_type` (kind)                  |
+| `invite_shared`                                          | `share`         | `method` (channel), `content_type: invite`                 |
 | `contact_clicked`                                        | `generate_lead` | `method` (channel), `location`                             |
 | `sign_graded`, `board_faulted`, `sign_challenge_started` | not sent        | too many to be useful in GA; PostHog has them              |
 | everything else                                          | same name       | same parameters                                            |

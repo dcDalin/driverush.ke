@@ -20,49 +20,60 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Piece = React.ComponentType<any>;
 
-/** A scene's code, and the pictures it draws with (its `PICTURES`). */
-const withCars = <T,>(scene: Promise<T>): Promise<T> =>
-  Promise.all([scene, import("./custom/iso-stage")]).then(([loaded, iso]) =>
-    iso
-      .preloadPictures(
-        (loaded as { PICTURES?: readonly string[] }).PICTURES ?? [],
-      )
-      .then(() => loaded),
-  );
+/** A scene that plays baked runs: its bucket's runs first, then its code. */
+const withRuns = <T,>(bucket: string, scene: () => Promise<T>): Promise<T> =>
+  import("~/lib/lesson/world/load-runs")
+    .then((m) => m.loadRuns(bucket))
+    .then(scene);
 
 const LOADERS = {
   JunctionScene: () =>
-    withCars(import("./custom/junction-scene")).then((m) => m.JunctionScene),
-  StoppingDistanceLab: () =>
-    withCars(import("./custom/stopping-distance-lab")).then(
-      (m) => m.StoppingDistanceLab,
+    withRuns("junction", () => import("./custom/junction-scene")).then(
+      (m) => m.JunctionScene,
     ),
+  StoppingDistanceLab: () =>
+    import("./custom/stopping-distance-lab").then((m) => m.StoppingDistanceLab),
   TrafficLights: () =>
-    withCars(import("./custom/traffic-lights")).then((m) => m.TrafficLights),
+    withRuns("traffic-lights", () => import("./custom/traffic-lights")).then(
+      (m) => m.TrafficLights,
+    ),
   LightArt: () => import("./custom/traffic-lights").then((m) => m.LightArt),
   SetLights: () => import("./kit/set-lights").then((m) => m.SetLights),
   FollowingGapLab: () =>
-    withCars(import("./custom/following-gap-lab")).then(
+    withRuns("following", () => import("./custom/following-gap-lab")).then(
       (m) => m.FollowingGapLab,
     ),
   DeadLights: () =>
-    withCars(import("./custom/dead-lights")).then((m) => m.DeadLights),
+    withRuns("dead-lights", () => import("./custom/dead-lights")).then(
+      (m) => m.DeadLights,
+    ),
   OvertakeScene: () =>
-    withCars(import("./custom/overtake-scene")).then((m) => m.OvertakeScene),
+    withRuns("overtake", () => import("./custom/overtake-scene")).then(
+      (m) => m.OvertakeScene,
+    ),
   CrossingScene: () =>
-    withCars(import("./custom/crossing-scene")).then((m) => m.CrossingScene),
+    withRuns("crossing", () => import("./custom/crossing-scene")).then(
+      (m) => m.CrossingScene,
+    ),
   PredictScene: () =>
-    withCars(import("./custom/street-scene")).then((m) => m.PredictScene),
-  HazardTap: () =>
-    withCars(import("./custom/street-scene")).then((m) => m.HazardTap),
-  Hotspot: () => withCars(import("./kit/hotspot")).then((m) => m.Hotspot),
+    import("./custom/street-scene").then((m) => m.PredictScene),
+  HazardTap: () => import("./custom/street-scene").then((m) => m.HazardTap),
+  Hotspot: () => import("./kit/hotspot").then((m) => m.Hotspot),
   WorkedExample: () =>
-    withCars(import("./custom/worked-example")).then((m) => m.WorkedExample),
+    import("./custom/worked-example").then((m) => m.WorkedExample),
   TriangleLab: () => import("./custom/triangle-lab").then((m) => m.TriangleLab),
   CprRhythm: () => import("./custom/cpr-rhythm").then((m) => m.CprRhythm),
   MirrorView: () => import("./custom/mirror-view").then((m) => m.MirrorView),
   HeadlightReach: () =>
     import("./custom/headlight-reach").then((m) => m.HeadlightReach),
+  // The board's roundabout, drawn from its own paint and lane maths.
+  LaneRoutes: () => import("./kit/lane-routes").then((m) => m.LaneRoutes),
+  BoardLanes: () => import("./kit/lane-routes").then((m) => m.LaneRoutes),
+  // A card stack dragged with framer-motion.
+  Swipe: () => import("./kit/swipe").then((m) => m.Swipe),
+  // Its left cards may be signs, which bring the sign chart.
+  Match: () => import("./kit/match").then((m) => m.Match),
+  FocusQuiz: () => import("./kit/focus-quiz").then((m) => m.FocusQuiz),
   LineArt: () => import("./kit/line-art").then((m) => m.LineArt),
   SignArt: () => import("./kit/sign-art").then((m) => m.SignArt),
 } satisfies Record<string, () => Promise<Piece>>;

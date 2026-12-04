@@ -20,6 +20,7 @@ import { BoardFreeSummary } from "~/components/board/board-free-summary";
 import { BoardLearn } from "~/components/board/board-learn";
 import { BoardLevel } from "~/components/board/board-level";
 import { BoardPlayback, routeLines } from "~/components/board/board-playback";
+import { DriveCover, DriveResult } from "~/components/board/board-result";
 import { BoardSettingsSheet } from "~/components/board/board-settings-sheet";
 import { BoardSheet } from "~/components/board/board-sheet";
 import { BoardSignCue } from "~/components/board/board-sign-cue";
@@ -53,6 +54,7 @@ import {
   StarIcon,
 } from "~/components/brand/icons";
 import { ShareButton } from "~/components/brand/share-button";
+import { LottieMoment, warmMoment } from "~/components/lesson/lottie-moment";
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -106,7 +108,7 @@ import {
   setVehicle,
   subscribeShowing,
 } from "~/lib/board/runtime";
-import { SCORE_MAX } from "~/lib/board/score";
+import { liveStars, scorePercent } from "~/lib/board/score";
 import { startRound, useVisitSponsor } from "~/lib/board/sponsor-visit";
 import { peekAt, useStage } from "~/lib/board/stage";
 import { levelHref } from "~/lib/board-guides";
@@ -171,12 +173,6 @@ function Stars({ count, className }: { count: number; className?: string }) {
       ))}
     </span>
   );
-}
-
-/** Seconds as the clock shows them: minutes, then seconds. */
-function clockTime(seconds: number): string {
-  const whole = Math.max(0, Math.round(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 /**
@@ -259,7 +255,7 @@ function Minimap({
       {/* The finish, ringed so it shows at this size. */}
       {end && (
         <span
-          className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#5fe08a]/40"
+          className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-game-goal/40"
           style={{
             left: `${(end.left * 100).toFixed(1)}%`,
             top: `${(end.top * 100).toFixed(1)}%`,
@@ -392,7 +388,7 @@ function TaskHint({
         <div
           role="status"
           data-msg="tip"
-          className="dr-rise pointer-events-auto relative w-full rounded-md border-2 border-[#f6c416] bg-[#101114]/90 py-2.5 pr-11 pl-3.5 shadow-[0_4px_0_rgba(0,0,0,0.4)]"
+          className="dr-rise pointer-events-auto relative w-full rounded-md border-2 border-game-gold bg-game/90 py-2.5 pr-11 pl-3.5 shadow-[0_4px_0_rgba(0,0,0,0.4)]"
         >
           <p className="m-0 text-[14px] leading-snug font-bold">{tip.title}</p>
           <p
@@ -467,7 +463,7 @@ function TaskCard({
           byHand.current = !open;
           setOpen((v) => !v);
         }}
-        className="pointer-events-auto block min-h-11 w-full rounded-md border-2 border-white/15 bg-[#101114]/85 px-3.5 py-2.5 text-left shadow-[0_4px_0_rgba(0,0,0,0.4)] outline-none focus-visible:border-white"
+        className="pointer-events-auto block min-h-11 w-full rounded-md border-2 border-white/15 bg-game/85 px-3.5 py-2.5 text-left shadow-[0_4px_0_rgba(0,0,0,0.4)] outline-none focus-visible:border-white"
       >
         <span className="block font-mono text-[10px] font-bold tracking-widest text-kenya-gold uppercase">
           {place} · {title}
@@ -586,7 +582,7 @@ function StarLost({
       key={notice.n}
       role="status"
       data-msg="notice"
-      className="dr-flash w-full rounded-md border-2 border-[#17181b] bg-[#f6c416] px-3.5 py-2.5 text-[#17181b] shadow-[0_4px_0_rgba(0,0,0,0.45)]"
+      className="dr-flash w-full rounded-md border-2 border-game-gold-foreground bg-game-gold px-3.5 py-2.5 text-game-gold-foreground shadow-[0_4px_0_rgba(0,0,0,0.45)]"
       // Long enough to read a one-line rule.
       style={{ animationDuration: "3.6s" }}
     >
@@ -600,7 +596,7 @@ function StarLost({
               : notice.broken
                 ? `Rule broken · ${tip.title}`
                 : tip.title}
-        {!lesson && !notice.route && " · 1 star lost"}
+        {!lesson && !notice.route && " · 15% off"}
       </p>
       <p className="m-0 mt-1 text-[13.5px] leading-snug font-semibold">
         {notice.route
@@ -728,7 +724,11 @@ export function BoardGame() {
       lastSeconds: st.lastSeconds,
       lastPar: st.lastPar,
       lastBest: st.lastBest,
+      lastBestBefore: st.lastBestBefore,
       lastWay: st.lastWay,
+      cover: st.cover,
+      go: st.go,
+      watchAgain: st.watchAgain,
       attempt: st.attempt,
       lanes: st.lanes,
       freeLog: st.freeLog,
@@ -844,6 +844,16 @@ export function BoardGame() {
   };
   const askRef = React.useRef(askToLeave);
   askRef.current = askToLeave;
+
+  /** From a done level's cover: the right way played on the table. */
+  const watchAgain = () => {
+    const task = useBoardStore.getState().queue[0];
+    const route = task ? challengeRoute(task) : null;
+    if (!route) return;
+    setWrongStep(null);
+    s.watchAgain();
+    useStage.getState().watch(route);
+  };
 
   /** Pause the task and play the right way through it. */
   const showTheWay = (kind: "show_me" | "after_fault") => {
@@ -988,6 +998,15 @@ export function BoardGame() {
     return () => window.clearTimeout(timer);
   }, [free, s.attempt]);
   const last = s.pos >= s.queue.length - 1;
+  // A graded drive ends on the stars (as a lesson does): fetched while it
+  // is driven, so they land the moment the pass card shows.
+  const graded = !warmup && !free && pickedCar == null && s.mode === "drive";
+  const warmStars = graded && s.phase === "driving";
+  React.useEffect(() => {
+    if (!warmStars) return;
+    for (const n of [1, 2, 3] as const) warmMoment(`stars-${n}`);
+    warmMoment("chapter");
+  }, [warmStars]);
 
   // Today's drive (`daily-drive.ts`): the one task opened with `&daily=1` on
   // its own day. Its pass is the day's practice done: it is kept, counted,
@@ -1044,6 +1063,7 @@ export function BoardGame() {
           }
         }
         if (store.phase === "watch") store.resume();
+        if (store.phase === "ready" && store.cover) store.go();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -1104,7 +1124,7 @@ export function BoardGame() {
   };
 
   const overlay = (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#101114] text-white">
+    <div className="fixed inset-0 z-40 overflow-hidden bg-game text-white">
       {unsupported ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
           <p className="m-0 max-w-sm text-[15px] leading-snug">
@@ -1370,7 +1390,7 @@ export function BoardGame() {
                 <div
                   data-free-tally
                   role="status"
-                  className="flex items-center gap-2 rounded-md border-2 border-white/15 bg-[#101114]/85 px-2.5 py-1.5 font-mono text-[12px] font-bold"
+                  className="flex items-center gap-2 rounded-md border-2 border-white/15 bg-game/85 px-2.5 py-1.5 font-mono text-[12px] font-bold"
                 >
                   <Clock
                     running={s.phase === "driving" && !held}
@@ -1379,7 +1399,7 @@ export function BoardGame() {
                   {(() => {
                     const n = rulesBroken(s.freeLog).length;
                     return (
-                      <span className={n ? "text-[#f6c416]" : "text-white/80"}>
+                      <span className={n ? "text-game-gold" : "text-white/80"}>
                         <span className="sm:hidden">
                           {n === 0 ? "Clean" : `${n} broken`}
                         </span>
@@ -1405,7 +1425,7 @@ export function BoardGame() {
             {!pickedCar && !warmup && !free && (
               <div
                 className={cn(
-                  "flex items-center gap-2 rounded-md border-2 border-white/15 bg-[#101114]/85 px-2.5 py-1.5 font-mono text-[12px] font-bold",
+                  "flex items-center gap-2 rounded-md border-2 border-white/15 bg-game/85 px-2.5 py-1.5 font-mono text-[12px] font-bold",
                   sheetUp && "max-sm:hidden",
                   awayForTurn(showing),
                 )}
@@ -1419,12 +1439,12 @@ export function BoardGame() {
                   <span
                     role="status"
                     data-msg="off-route"
-                    className="rounded-sm bg-[#f6c416] px-1.5 py-0.5 text-[10px] tracking-widest text-[#17181b] uppercase"
+                    className="rounded-sm bg-game-gold px-1.5 py-0.5 text-[10px] tracking-widest text-game-gold-foreground uppercase"
                   >
                     Off route
                   </span>
                 ) : (
-                  <Stars count={Math.max(1, 3 - s.faults)} />
+                  <Stars count={liveStars(s.faults, s.hinted)} />
                 )}
               </div>
             )}
@@ -1478,7 +1498,7 @@ export function BoardGame() {
         !held && (
           <div
             role="status"
-            className="dr-rise absolute inset-x-0 bottom-[calc(13.5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(19rem,calc(100%-1.5rem))] rounded-md border-2 border-[#17181b] bg-[#f6c416] p-3 text-[#17181b] shadow-[0_6px_0_rgba(0,0,0,0.45)]"
+            className="dr-rise absolute inset-x-0 bottom-[calc(13.5rem+env(safe-area-inset-bottom))] z-30 mx-auto w-[min(19rem,calc(100%-1.5rem))] rounded-md border-2 border-game-gold-foreground bg-game-gold p-3 text-game-gold-foreground shadow-[0_6px_0_rgba(0,0,0,0.45)]"
           >
             <p className="m-0 text-[14px] leading-snug font-bold">
               {COACH_STEPS[coachStep]}
@@ -1645,15 +1665,14 @@ export function BoardGame() {
           <BoardFaultTip tip={faultTip(s.fault)} offRoute={s.missed} />
           {s.missed && s.lastScore != null && (
             <p className="m-0 text-[13.5px] leading-snug font-semibold text-ink">
-              Score {s.lastScore} of {SCORE_MAX.toLocaleString("en")}. Not
-              saved. You reached the box, but not by the way you were asked to
-              go.
+              Score {scorePercent(s.lastScore)}%. Not saved. You reached the
+              box, but not by the way you were asked to go.
             </p>
           )}
           <p className="m-0 flex items-center gap-2 text-[12.5px] leading-snug font-semibold text-ink-2">
             <span
               aria-hidden
-              className="inline-block h-1.5 w-7 shrink-0 rounded-full bg-[#ff6b5e]"
+              className="inline-block h-1.5 w-7 shrink-0 rounded-full bg-game-wrong"
             />
             The line on the table is the way you drove.
           </p>
@@ -1700,32 +1719,68 @@ export function BoardGame() {
         <WatchCard wrongStep={wrongStep} onDone={s.resume} />
       )}
 
+      {/* A done driving level, opened again: its cover, as a finished
+          lesson's. The car waits on its start line under it. */}
+      {s.phase === "ready" && s.cover && challenge && level && (
+        <DriveCover
+          level={level}
+          challenge={challenge}
+          onRedo={s.go}
+          onWatch={challengeRoute(challenge) ? watchAgain : undefined}
+          onLevels={openLevels}
+        />
+      )}
+
+      {/* Three stars get the confetti, as a lesson's do. */}
+      {s.phase === "passed" && graded && s.lastStars === 3 && (
+        <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center">
+          <LottieMoment
+            name="chapter"
+            className="aspect-square w-[min(100vw,30rem)]"
+          />
+        </div>
+      )}
+
       {s.phase === "passed" && challenge && (
         <BoardSheet
           tone="pass"
           role="status"
+          className={warmup ? undefined : "max-h-[80dvh]"}
           strip={
             warmup ? (
               "Done"
             ) : (
               <>
-                Passed
+                {level ? `Level ${level.n} passed` : "Passed"}
                 <Stars count={s.lastStars} />
               </>
             )
           }
         >
-          <h2 className="m-0 font-display text-[clamp(22px,5.5vw,28px)] leading-none font-extrabold tracking-tight uppercase">
-            {warmup
-              ? "You can drive it."
-              : s.taskFaults === 0
-                ? s.hinted
-                  ? "Passed, with a hint."
-                  : "Clean, first try."
-                : s.tries > 1
-                  ? `Passed on try ${s.tries}.`
-                  : challenge.title}
-          </h2>
+          {warmup || s.lastScore == null ? (
+            <h2 className="m-0 font-display text-[clamp(22px,5.5vw,28px)] leading-none font-extrabold tracking-tight uppercase">
+              {warmup ? "You can drive it." : challenge.title}
+            </h2>
+          ) : (
+            <DriveResult
+              challenge={challenge}
+              eyebrow={level ? level.title : challenge.title}
+              heading={
+                s.taskFaults === 0
+                  ? s.hinted
+                    ? "Passed, with a hint."
+                    : "Clean, first try."
+                  : s.tries > 1
+                    ? `Passed on try ${s.tries}.`
+                    : "Passed."
+              }
+              stars={s.lastStars}
+              score={s.lastScore}
+              bestBefore={s.lastBestBefore}
+              seconds={s.lastSeconds}
+              par={s.lastPar}
+            />
+          )}
           {daily && (
             <p
               role="status"
@@ -1745,16 +1800,18 @@ export function BoardGame() {
             {warmup
               ? "Push to go, let go to stop. That is all the control there is. Now learn the board you will drive on."
               : s.taskFaults > 0
-                ? `You got there with ${s.taskFaults} ${s.taskFaults === 1 ? "mistake" : "mistakes"}. ${level || daily ? "Drive it again for all three stars, or carry on." : "It will come back in a later round."}`
+                ? `You got there with ${s.taskFaults} ${s.taskFaults === 1 ? "mistake" : "mistakes"}. ${level || daily ? "Drive it again for a better score, or carry on." : "It will come back in a later round."}`
                 : s.hinted
                   ? level || daily
                     ? "You got there with help. Try it again on your own, or carry on."
                     : "You got there with help. It will come back in a later round, to do on your own."
-                  : taskParks(challenge)
-                    ? "In the bay, inside the lines and straight."
-                    : isRouteTask(challenge)
-                      ? "Right way, right lane, and you stopped in the box."
-                      : "Right lane, right exit, and you stopped in the box."}
+                  : `${
+                      taskParks(challenge)
+                        ? "In the bay, inside the lines and straight."
+                        : isRouteTask(challenge)
+                          ? "Right way, right lane, and you stopped in the box."
+                          : "Right lane, right exit, and you stopped in the box."
+                    }${s.lastSeconds > s.lastPar ? " Over par: a quicker drive scores more." : ""}`}
           </p>
           {s.lastWay && (
             <div
@@ -1773,35 +1830,15 @@ export function BoardGame() {
                   style={{ background: ROUTE_COLOR }}
                 />
                 {s.lastWay === "longer"
-                  ? "The yellow line is the shortest correct route, the one an examiner wants. It cost a star."
+                  ? "The yellow line is the shortest correct route, the one an examiner wants. It cost 15%."
                   : "The yellow line is the way the route rules pick."}
               </p>
               <p className="m-0 flex items-center gap-2 text-[12.5px] leading-snug font-semibold text-ink-2">
                 <span
                   aria-hidden
-                  className="inline-block h-1.5 w-7 shrink-0 rounded-full bg-[#ff6b5e]"
+                  className="inline-block h-1.5 w-7 shrink-0 rounded-full bg-game-wrong"
                 />
                 The red line is the way you drove.
-              </p>
-            </div>
-          )}
-          {!warmup && s.lastScore != null && (
-            <div
-              data-msg="score"
-              className="space-y-1.5 border-2 border-ink bg-paper-2 p-3 text-left"
-            >
-              <p className="m-0 flex items-baseline justify-between gap-3">
-                <span className="font-mono text-[10px] tracking-widest text-ink-3 uppercase">
-                  {s.lastBest ? "Score · New best" : "Score"}
-                </span>
-                <span className="font-display text-[26px] leading-none font-extrabold text-ink tabular-nums">
-                  {s.lastScore.toLocaleString("en")}
-                </span>
-              </p>
-              <p className="m-0 text-[12.5px] leading-snug text-ink-2">
-                Time {clockTime(s.lastSeconds)}, par {clockTime(s.lastPar)}.
-                Start at {SCORE_MAX.toLocaleString("en")}. Each mistake takes
-                150, a hint 100, and time over par up to 400.
               </p>
             </div>
           )}
@@ -1834,25 +1871,15 @@ export function BoardGame() {
           {/* Wraps on a phone: Share drops to its own full-width row. */}
           <div className="flex flex-wrap gap-2">
             {level ? (
-              <>
-                <Button
-                  variant="paper"
-                  size="lg"
-                  className="flex-1"
-                  onClick={() => s.startLevel(level.id)}
-                >
-                  <Icon icon={RefreshIcon} size={16} />
-                  Again
-                </Button>
-                <Button
-                  variant="paper"
-                  size="lg"
-                  className="flex-1"
-                  onClick={openLevels}
-                >
-                  All levels
-                </Button>
-              </>
+              <Button
+                variant="paper"
+                size="lg"
+                className="flex-1"
+                onClick={openLevels}
+              >
+                <Icon icon={GridIcon} size={16} />
+                All levels
+              </Button>
             ) : daily ? (
               // The day's drive is done: on with the course.
               <Button asChild variant="rush" size="lg" className="flex-1">
@@ -1880,6 +1907,21 @@ export function BoardGame() {
               />
             )}
           </div>
+          {/* A level's own redo, under everything to do next, as a lesson's. */}
+          {level && (
+            <Button
+              variant="quiet"
+              onClick={() => s.startLevel(level.id, { cover: false })}
+              className="w-full text-[13.5px]"
+            >
+              <Icon icon={RefreshIcon} size={16} />
+              {warmup
+                ? "Again"
+                : s.lastScore != null && scorePercent(s.lastScore) >= 100
+                  ? "Drive it again"
+                  : "Redo for a better score"}
+            </Button>
+          )}
         </BoardSheet>
       )}
 

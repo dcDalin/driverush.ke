@@ -25,7 +25,7 @@ sources:
 <Teach id="slow-while-straight" title="Slow down while the road is straight">
   <SignArt slug="bend-left" size="stimulus" />
   In a bend, the tyres are busy turning the car, and they have only so much grip. If you brake there as well, you ask for more grip than they have, and the car slides. So lose your speed while the road is still straight, change to a lower gear, and steer round without braking.
-  <Key>Before a bend: mirrors, slow down, lower gear. In it: steer, no brakes.</Key>
+  <Key>Before a bend: <Term id="msm">mirrors</Term>, slow down, lower gear. In it: steer, no brakes.</Key>
   <Key>Out of it: mirrors, then speed up gently.</Key>
 </Teach>
 
@@ -47,7 +47,8 @@ sources:
 </Order>
 
 <Teach id="hidden-round-it" title="A bend hides the road">
-  A bend also hides what is round it, and anything can be there, in your lane as well as the other one. So arrive slow enough to stop for whatever you find. To judge how sharp a bend is, look for the warning sign and the road markings. With no sign, the line of trees, buildings or streetlights shows where the road goes.
+  A bend also hides what is round it, and any <Term id="hazard">hazard</Term> can be there, in your lane as well as the other one. So arrive slow enough to stop for whatever you find, and <Term id="keep-left">keep left</Term> all the way round. To judge how sharp a bend is, look for the warning sign and the road markings.
+  <Tip>No sign? The line of trees, buildings or streetlights shows where the road goes.</Tip>
   <Key>Arrive slow enough to stop for what is round it.</Key>
 </Teach>
 
@@ -76,18 +77,18 @@ sources:
 </WorkedExample>
 
 <Teach id="hills" title="Hills: use a lower gear">
-  Hills work the same way. Going downhill, the slope keeps pushing you on, so you need more room to stop. A lower gear lets the engine hold the car back, and spares the brakes. Going uphill, a lower gear keeps the car pulling. And the top of the hill hides the road beyond it.
+  Hills work the same way. Going downhill, the slope keeps pushing you on, so you need more room to stop. A lower gear lets the engine hold the car back, and spares the brakes: <Term id="engine-braking">engine braking</Term>. Going uphill, a lower gear keeps the car pulling. And the <Term id="brow-of-a-hill">brow of the hill</Term> hides the road beyond it.
   <Key>Downhill: a lower gear, and more room to stop.</Key>
   <Key>Uphill: a lower gear to keep pulling, and less view ahead.</Key>
 </Teach>
 
-<Sort id="up-or-down" skills="hills" bins={["Going downhill", "Going uphill"]} why="Downhill, a lower gear lets the engine do some of the braking, and you need a greater stopping distance; you see further ahead. Uphill, a lower gear keeps your speed up, and you see less ahead (handbook, p. 37).">
-  Downhill or uphill? Sort each one.
-  <Item bin="Going downhill" because="Downhill the engine in a low gear holds you back and saves the brakes.">A lower gear, so the engine helps you brake</Item>
-  <Item bin="Going uphill" because="Uphill a lower gear gives you the pull to keep your speed.">A lower gear, to keep your speed up</Item>
-  <Item bin="Going downhill" because="Gravity keeps pushing you on, so the car takes longer to stop.">You need more room to stop</Item>
-  <Item bin="Going uphill" because="The crest hides what is beyond it until you are nearly there.">You see less of what is ahead</Item>
-</Sort>
+<Swipe id="up-or-down" skills="hills" left="Going downhill" right="Going uphill" why="Downhill, a lower gear lets the engine do some of the braking, and you need a greater stopping distance; you see further ahead. Uphill, a lower gear keeps your speed up, and you see less ahead (handbook, p. 37).">
+  Downhill or uphill? Swipe each one.
+  <Item side="left" because="Downhill the engine in a low gear holds you back and saves the brakes.">A lower gear, so the engine helps you brake</Item>
+  <Item side="right" because="Uphill a lower gear gives you the pull to keep your speed.">A lower gear, to keep your speed up</Item>
+  <Item side="left" because="Gravity keeps pushing you on, so the car takes longer to stop.">You need more room to stop</Item>
+  <Item side="right" because="The crest hides what is beyond it until you are nearly there.">You see less of what is ahead</Item>
+</Swipe>
 
 <Choice id="steep" skills="hills gear-hills" why="When driving downhill, switch to a lower gear so that the engine controls some of the braking; this protects your brakes from wear (handbook, p. 37). Coasting gives you less control (p. 45).">
   <SignArt slug="steep-descent-ahead" label="Steep descent ahead sign" size="stimulus" />

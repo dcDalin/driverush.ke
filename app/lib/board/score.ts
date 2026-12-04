@@ -8,7 +8,14 @@
  * Start at 1,000. Each mistake takes 150, a hint takes 100, and time over par
  * takes up to 400. Nothing is added for beating par, so driving flat out earns
  * nothing: between two equal scores the quicker drive ranks higher.
+ *
+ * The learner sees it as a percentage, the score over 10, and earns stars
+ * from that the way a theory lesson does (owner, 2026-12-03): 3 at 90% and
+ * over, 2 at 70%, else 1. The 0 to 1,000 stays underneath, in the events and
+ * on the server.
  */
+import { starsForScore } from "~/lib/lesson/score";
+
 import type { Route } from "./network";
 
 export const SCORE_VERSION = 1;
@@ -90,4 +97,78 @@ export function beats(next: BestScore, best: BestScore | undefined): boolean {
   return (
     next.score > best.score || (next.score === best.score && next.ms < best.ms)
   );
+}
+
+/** A drive's score as the learner sees it: out of 100, like a lesson's. */
+export function scorePercent(score: number): number {
+  return Math.max(0, Math.min(100, Math.round(score / 10)));
+}
+
+/**
+ * The stars for a passed drive: the lesson's rule on its percentage. Shown
+ * the way, it is two at most: the stars are for driving it alone.
+ */
+export function driveStars(score: number, hinted: boolean): number {
+  const stars = starsForScore(scorePercent(score));
+  return hinted ? Math.min(2, stars) : stars;
+}
+
+/**
+ * The stars a drive is heading for, on the clock while it is driven: its
+ * mistakes and hint so far. Time over par is only counted at the end.
+ */
+export function liveStars(faults: number, hinted: boolean): number {
+  return driveStars(scoreFor({ faults, hinted, seconds: 0, par: 0 }), hinted);
+}
+
+/**
+ * What the end card says about the best, as a lesson's does: a new best
+ * (higher than the one kept, as a percentage), the best kept, or nothing on
+ * a first pass. `before` is the best score before this drive, 0 to 1,000.
+ */
+export type BestLine =
+  | { kind: "first" }
+  | { kind: "new"; score: number; was: number }
+  | { kind: "kept"; best: number };
+
+export function bestLine(score: number, before: number | null): BestLine {
+  if (before === null) return { kind: "first" };
+  const now = scorePercent(score);
+  const was = scorePercent(before);
+  return now > was
+    ? { kind: "new", score: now, was }
+    : { kind: "kept", best: was };
+}
+
+/** The first pass of a task: its score, and when. */
+export type FirstScore = { score: number; at: number };
+
+/** What a done level's cover shows, from what is saved about its task. */
+export type DriveRecord = {
+  stars: number;
+  /** The best score, %; null when the best was kept by an older score. */
+  best: number | null;
+  /** The first pass's score, %, when it was saved. */
+  first: number | null;
+  /** Times passed, at least 1. */
+  times: number;
+};
+
+export function driveRecord(
+  saved: {
+    bestStars: Readonly<Record<string, number>>;
+    bestScores?: Readonly<Record<string, BestScore>>;
+    firstScores?: Readonly<Record<string, FirstScore>>;
+    plays?: Readonly<Record<string, number>>;
+  },
+  id: string,
+): DriveRecord {
+  const best = saved.bestScores?.[id];
+  const first = saved.firstScores?.[id];
+  return {
+    stars: Math.max(0, Math.min(3, saved.bestStars[id] ?? 0)),
+    best: best && best.v === SCORE_VERSION ? scorePercent(best.score) : null,
+    first: first ? scorePercent(first.score) : null,
+    times: Math.max(1, saved.plays?.[id] ?? 0),
+  };
 }

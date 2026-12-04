@@ -21,10 +21,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "stop-or-give-way",
-    block: "which-sign",
-    type: "Sort",
+    block: "which-sign-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "aa71a2108897",
+    hash: "9a388f89cc00",
     skills: ["stop-sign", "give-way-sign"],
   },
   {
@@ -85,11 +85,11 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "red-amber-green",
-    block: "stop-or-go",
-    type: "Sort",
+    block: "stop-or-go-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "ca073d8b859c",
-    skills: ["traffic-lights"],
+    hash: "503410699bac",
+    skills: ["traffic-lights", "amber-too-close"],
   },
   {
     lesson: "red-amber-green",
@@ -125,10 +125,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "lights-are-dead",
-    block: "wait-or-go",
-    type: "Sort",
+    block: "wait-or-go-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "b934ab9ccce9",
+    hash: "a253e41b6a07",
     skills: ["dead-lights"],
   },
   {
@@ -145,6 +145,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     type: "Hotspot",
     weight: 3,
     hash: "faa95b8a8f13",
+    skills: ["keep-left"],
+  },
+  {
+    lesson: "keep-left-and-lines",
+    block: "keep-left-or-not",
+    type: "Swipe",
+    weight: 4,
+    hash: "e4c972d7c5a8",
     skills: ["keep-left"],
   },
   {
@@ -173,14 +181,6 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "keep-left-and-lines",
-    block: "between-lanes",
-    type: "Choice",
-    weight: 3,
-    hash: "cd4fd7e8258f",
-    skills: ["lane-lines"],
-  },
-  {
-    lesson: "keep-left-and-lines",
     block: "which-line",
     type: "Sort",
     weight: 4,
@@ -189,10 +189,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "crossings-and-kerbs",
-    block: "at-the-kerb",
-    type: "Sort",
+    block: "at-the-kerb-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "4d633b074cea",
+    hash: "e471aafe14dc",
     skills: ["yellow-kerb"],
   },
   {
@@ -373,6 +373,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-reading-the-road",
+    block: "rt-back-left",
+    type: "Choice",
+    weight: 3,
+    hash: "461f2cf8f7d6",
+    skills: ["keep-left", "safe-overtake"],
+  },
+  {
+    lesson: "road-test-reading-the-road",
     block: "rt-white-stay",
     type: "Choice",
     weight: 3,
@@ -437,10 +445,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "sign-shapes",
-    block: "stop-sides",
-    type: "FillBlank",
+    block: "stop-sides-type",
+    type: "TypeIn",
     weight: 3,
-    hash: "016029f4a13b",
+    hash: "43572c159f4e",
     skills: ["stop-sign", "sign-shapes"],
   },
   {
@@ -453,10 +461,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "must-and-must-not",
-    block: "must-or-not",
-    type: "Sort",
+    block: "must-or-not-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "080a72fb7037",
+    hash: "0c5cc765b93d",
     skills: ["mandatory-vs-prohibitory"],
   },
   {
@@ -464,7 +472,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "pass-left",
     type: "Choice",
     weight: 3,
-    hash: "4c8a0df9d332",
+    hash: "204c935146b6",
     skills: ["mandatory-vs-prohibitory", "regulatory-signs"],
   },
   {
@@ -509,11 +517,11 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "warning-signs",
-    block: "bump",
-    type: "Choice",
-    weight: 3,
-    hash: "45eafa0abf33",
-    skills: ["warning-signs", "act-early"],
+    block: "what-it-warns",
+    type: "Match",
+    weight: 4,
+    hash: "1cdd55ba3ffe",
+    skills: ["warning-signs"],
   },
   {
     lesson: "warning-signs",
@@ -528,7 +536,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "what-to-look-for",
     type: "Sort",
     weight: 4,
-    hash: "44439bf7d5c4",
+    hash: "bbdbbc3b511a",
     skills: ["warning-signs"],
   },
   {
@@ -565,14 +573,6 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "information-signs",
-    block: "test-rectangle",
-    type: "Choice",
-    weight: 3,
-    hash: "bdc3095070d3",
-    skills: ["information-signs", "sign-shapes"],
-  },
-  {
-    lesson: "information-signs",
     block: "plate-time",
     type: "Choice",
     weight: 3,
@@ -586,6 +586,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     weight: 3,
     hash: "a3643a417bfd",
     skills: ["information-signs"],
+  },
+  {
+    lesson: "information-signs",
+    block: "choose-or-obey",
+    type: "Swipe",
+    weight: 4,
+    hash: "02720fa25c9c",
+    skills: ["information-signs", "regulatory-signs"],
   },
   {
     lesson: "who-wins",
@@ -605,18 +613,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "who-wins",
-    block: "plain-clothes",
-    type: "Choice",
-    weight: 3,
-    hash: "d2a196d1f892",
-    skills: ["signal-precedence"],
-  },
-  {
-    lesson: "who-wins",
-    block: "marshal",
-    type: "TrueFalse",
-    weight: 2,
-    hash: "9dbb3da1a121",
+    block: "whose-signal",
+    type: "Swipe",
+    weight: 4,
+    hash: "60c949905811",
     skills: ["signal-precedence", "marshal-signals"],
   },
   {
@@ -661,10 +661,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "arms-and-lights",
-    block: "reverse-lights",
-    type: "Choice",
-    weight: 3,
-    hash: "5aae71f8d835",
+    block: "what-the-lamps-say",
+    type: "Match",
+    weight: 4,
+    hash: "340eb12fadab",
     skills: ["vehicle-lights"],
   },
   {
@@ -722,6 +722,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     weight: 4,
     hash: "aed953aa73c5",
     skills: ["mandatory-vs-prohibitory"],
+  },
+  {
+    lesson: "road-test-signs-and-signals",
+    block: "rt-circles",
+    type: "Match",
+    weight: 4,
+    hash: "a8c007415f77",
+    skills: ["regulatory-signs", "mandatory-vs-prohibitory"],
   },
   {
     lesson: "road-test-signs-and-signals",
@@ -830,9 +838,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "board-features",
     block: "one-or-two",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "f17cf20f35ce",
+    hash: "663e3f758ec8",
     skills: ["one-way-two-way"],
   },
   {
@@ -885,26 +893,26 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "lanes-and-angles",
-    block: "which-way-round",
-    type: "Choice",
-    weight: 3,
-    hash: "82486c39e465",
-    skills: ["roundabout-lanes"],
+    block: "keep-left-round",
+    type: "Swipe",
+    weight: 4,
+    hash: "4e7067da8e61",
+    skills: ["roundabout-lanes", "keep-left"],
   },
   {
     lesson: "lanes-and-angles",
-    block: "angles",
-    type: "Sort",
+    block: "lane-angle-way",
+    type: "Match",
     weight: 4,
-    hash: "f34dc5b563fc",
-    skills: ["exit-angles"],
+    hash: "472d0bcf1d7c",
+    skills: ["exit-angles", "roundabout-lanes"],
   },
   {
     lesson: "lanes-and-angles",
     block: "full-circle",
-    type: "FillBlank",
+    type: "TypeIn",
     weight: 3,
-    hash: "86c019d330da",
+    hash: "6e053cc46707",
     skills: ["exit-angles"],
   },
   {
@@ -950,9 +958,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "four-lane-code",
     block: "code",
-    type: "FillBlank",
+    type: "TypeIn",
     weight: 3,
-    hash: "52b3a7c2d60a",
+    hash: "91ab0f1c041e",
     skills: ["four-lane-options"],
   },
   {
@@ -1005,11 +1013,11 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "three-lane-code",
-    block: "test-system",
-    type: "Choice",
-    weight: 3,
-    hash: "6b9ff3b4b998",
-    skills: ["three-lane-options"],
+    block: "four-or-three",
+    type: "Match",
+    weight: 4,
+    hash: "72ba74abcde9",
+    skills: ["three-lane-options", "four-lane-options"],
   },
   {
     lesson: "angle-and-flush",
@@ -1030,9 +1038,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "angle-and-flush",
     block: "test-angle-who",
-    type: "Choice",
-    weight: 3,
-    hash: "719a8094edab",
+    type: "Swipe",
+    weight: 4,
+    hash: "5e18b100beb9",
     skills: ["angle-parking"],
   },
   {
@@ -1070,9 +1078,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "shortest-longest",
     block: "last-resort",
-    type: "Choice",
-    weight: 3,
-    hash: "adbb3bc91378",
+    type: "Swipe",
+    weight: 4,
+    hash: "c3abed904478",
     skills: ["route-rules"],
   },
   {
@@ -1133,6 +1141,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-model-town-board",
+    block: "rt-system-215",
+    type: "Choice",
+    weight: 3,
+    hash: "90a688606fc0",
+    skills: ["three-lane-options"],
+  },
+  {
+    lesson: "road-test-model-town-board",
     block: "rt-270-three",
     type: "Choice",
     weight: 3,
@@ -1166,9 +1182,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "road-test-model-town-board",
     block: "rt-road-kinds",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "32bc4524709b",
+    hash: "b68f77e3e8ae",
     skills: ["one-way-two-way"],
   },
   {
@@ -1237,10 +1253,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "read-the-road-ahead",
-    block: "clues",
-    type: "Sort",
+    block: "clue-or-not",
+    type: "Swipe",
     weight: 4,
-    hash: "6e77678e9664",
+    hash: "5ddfb3fb9ccf",
     skills: ["predict-hazards"],
   },
   {
@@ -1249,6 +1265,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     type: "PredictScene",
     weight: 5,
     hash: "0e1e71d9cbaa",
+    skills: ["predict-hazards"],
+  },
+  {
+    lesson: "read-the-road-ahead",
+    block: "one-second",
+    type: "Estimate",
+    weight: 3,
+    hash: "604cae43b459",
     skills: ["predict-hazards"],
   },
   {
@@ -1280,7 +1304,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "where-from",
     type: "Choice",
     weight: 3,
-    hash: "8a69ade97962",
+    hash: "09b617564fcc",
     skills: ["hidden-hazards", "pedestrians"],
   },
   {
@@ -1373,10 +1397,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "stops-anywhere",
-    block: "clues",
-    type: "Sort",
+    block: "read-the-matatu",
+    type: "Swipe",
     weight: 4,
-    hash: "4393b660749d",
+    hash: "bde3c015bccc",
     skills: ["psv-behaviour", "predict-hazards"],
   },
   {
@@ -1392,7 +1416,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "brake",
     type: "PredictScene",
     weight: 5,
-    hash: "845fc748ffc9",
+    hash: "65271f89d81e",
     skills: ["psv-behaviour"],
   },
   {
@@ -1408,7 +1432,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "pull-out",
     type: "PredictScene",
     weight: 5,
-    hash: "42e31499e9c2",
+    hash: "0c238b8fc58e",
     skills: ["psv-behaviour"],
   },
   {
@@ -1485,11 +1509,11 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "commentary-drive",
-    block: "lorry-might",
-    type: "Choice",
-    weight: 3,
-    hash: "ea8617ea7fba",
-    skills: ["commentary", "hidden-hazards"],
+    block: "see-might",
+    type: "Match",
+    weight: 4,
+    hash: "c9bafd259433",
+    skills: ["commentary", "predict-hazards", "hidden-hazards"],
   },
   {
     lesson: "commentary-drive",
@@ -1637,18 +1661,26 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-what-happens-next",
-    block: "rt-special-care",
-    type: "Sort",
+    block: "rt-special-care-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "8f2be66a9646",
+    hash: "daf367d54536",
     skills: ["pedestrians", "other-road-users"],
   },
   {
+    lesson: "road-test-what-happens-next",
+    block: "rt-cut-in",
+    type: "TrueFalse",
+    weight: 2,
+    hash: "2a92d2d1bd68",
+    skills: ["psv-behaviour", "keep-left"],
+  },
+  {
     lesson: "find-it-without-looking",
-    block: "hands-or-feet",
-    type: "Sort",
+    block: "hand-or-foot",
+    type: "Swipe",
     weight: 4,
-    hash: "cee2585ad2a3",
+    hash: "8c1c27c183cd",
     skills: ["controls"],
   },
   {
@@ -1677,11 +1709,11 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "find-it-without-looking",
-    block: "test-indicator",
-    type: "Choice",
-    weight: 3,
-    hash: "068a63ba2aec",
-    skills: ["controls"],
+    block: "one-job",
+    type: "Match",
+    weight: 4,
+    hash: "bcef7be20fb2",
+    skills: ["controls", "six-main-parts"],
   },
   {
     lesson: "find-it-without-looking",
@@ -1749,10 +1781,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "warning-lights",
-    block: "why-hot",
-    type: "Sort",
+    block: "hot-or-not",
+    type: "Swipe",
     weight: 4,
-    hash: "7cf056d7eba4",
+    hash: "28a4e5c9adb2",
     skills: ["temperature-gauge"],
   },
   {
@@ -1824,7 +1856,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "pull-away",
     type: "PredictScene",
     weight: 5,
-    hash: "01e0e670a43d",
+    hash: "6fa30e2dbdf9",
     skills: ["moving-off", "safe-gap"],
   },
   {
@@ -1861,10 +1893,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "stopping-and-parking",
-    block: "clutch-when",
-    type: "FillBlank",
+    block: "clutch-metres",
+    type: "TypeIn",
     weight: 3,
-    hash: "ba0baa81bc91",
+    hash: "d59a9d08008e",
     skills: ["stopping"],
   },
   {
@@ -1877,10 +1909,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "stopping-and-parking",
-    block: "before-after",
-    type: "Sort",
+    block: "before-or-after",
+    type: "Swipe",
     weight: 4,
-    hash: "fa35f75c527b",
+    hash: "f22a2184581d",
     skills: ["stopping", "kerb-parking"],
   },
   {
@@ -1893,10 +1925,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "the-right-gear",
-    block: "low-or-high",
-    type: "Sort",
+    block: "lower-or-higher",
+    type: "Swipe",
     weight: 4,
-    hash: "ad6e3bd3726f",
+    hash: "f892d1f47c8c",
     skills: ["gears", "gear-hills"],
   },
   {
@@ -2013,10 +2045,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-drivers-seat",
-    block: "rt-neutral",
-    type: "FillBlank",
+    block: "rt-neutral-typed",
+    type: "TypeIn",
     weight: 3,
-    hash: "8d1cb36449e2",
+    hash: "b2ea400ae65a",
     skills: ["moving-off"],
   },
   {
@@ -2032,7 +2064,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rt-stop-behind",
     type: "PredictScene",
     weight: 5,
-    hash: "ad491ff2a48a",
+    hash: "ab79db21a6ab",
     skills: ["stopping"],
   },
   {
@@ -2040,7 +2072,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rt-pull-round",
     type: "PredictScene",
     weight: 5,
-    hash: "407fe40378b8",
+    hash: "3ee5963854a4",
     skills: ["moving-off"],
   },
   {
@@ -2173,10 +2205,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "mirrors-and-blind-spots",
-    block: "which-mirror",
-    type: "Sort",
+    block: "centre-or-door",
+    type: "Swipe",
     weight: 4,
-    hash: "295b4daa467e",
+    hash: "babdbea89f73",
     skills: ["mirrors"],
   },
   {
@@ -2216,7 +2248,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "boda-beside",
     type: "MirrorView",
     weight: 3,
-    hash: "018aeac04de0",
+    hash: "0ab8786803b4",
     skills: ["blind-spot", "motorcyclists"],
   },
   {
@@ -2245,10 +2277,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "signal-timing",
-    block: "delay",
-    type: "FillBlank",
+    block: "check-again",
+    type: "TypeIn",
     weight: 3,
-    hash: "0cb0a51f041d",
+    hash: "ca8cbbbedf75",
     skills: ["msm", "signal-timing"],
   },
   {
@@ -2264,15 +2296,15 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "read-signal",
     type: "PredictScene",
     weight: 5,
-    hash: "29bca5385450",
+    hash: "4d05be819867",
     skills: ["signal-timing", "vehicle-lights", "safe-gap"],
   },
   {
     lesson: "horn-and-headlights",
-    block: "hoot-or-not",
-    type: "Sort",
+    block: "hoot-or-dont",
+    type: "Swipe",
     weight: 4,
-    hash: "e365f47b6e7e",
+    hash: "c44adfb7d6aa",
     skills: ["horn"],
   },
   {
@@ -2285,10 +2317,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "horn-and-headlights",
-    block: "dip-oncoming",
-    type: "FillBlank",
+    block: "dip-metres",
+    type: "TypeIn",
     weight: 3,
-    hash: "452acc94eacc",
+    hash: "32f44f2e8b23",
     skills: ["dipping"],
   },
   {
@@ -2317,10 +2349,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "who-you-give-way-to",
-    block: "give-way-or-not",
-    type: "Sort",
+    block: "must-you-give-way",
+    type: "Swipe",
     weight: 4,
-    hash: "c6c30bc8a8ff",
+    hash: "52d633fc5563",
     skills: ["give-way-to", "emergency-vehicles", "priority-vehicles"],
   },
   {
@@ -2336,8 +2368,8 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "siren",
     type: "Choice",
     weight: 3,
-    hash: "5a7670b8e3f1",
-    skills: ["emergency-vehicles"],
+    hash: "4a9955006573",
+    skills: ["emergency-vehicles", "keep-left"],
   },
   {
     lesson: "who-you-give-way-to",
@@ -2429,10 +2461,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-test-talking-to-the-road",
-    block: "rt-follow-dip",
-    type: "FillBlank",
+    block: "rt-follow-metres",
+    type: "TypeIn",
     weight: 3,
-    hash: "d1f65828dd79",
+    hash: "1cb9d4c2e234",
     skills: ["dipping"],
   },
   {
@@ -2456,8 +2488,8 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rt-junction-siren",
     type: "Choice",
     weight: 3,
-    hash: "6b83ab3e46bc",
-    skills: ["emergency-vehicles"],
+    hash: "ded353e8138c",
+    skills: ["emergency-vehicles", "keep-left"],
   },
   {
     lesson: "road-test-talking-to-the-road",
@@ -2518,9 +2550,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "turning-at-junctions",
     block: "left-or-right",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "0872d7d6bc98",
+    hash: "f31c4607e575",
     skills: ["turning-left", "turning-right"],
   },
   {
@@ -2552,7 +2584,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "who-first",
     type: "Choice",
     weight: 3,
-    hash: "95011cad47c3",
+    hash: "d0cd71cfb9b3",
     skills: ["roundabout-give-way"],
   },
   {
@@ -2574,9 +2606,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "real-roundabouts",
     block: "lane-3",
-    type: "BoardLanes",
+    type: "LaneRoutes",
     weight: 4,
-    hash: "0ab9272f9c53",
+    hash: "e9f7617f9831",
     skills: ["roundabout-real"],
   },
   {
@@ -2590,10 +2622,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "real-roundabouts",
     block: "on-it",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "910c3257ec9c",
-    skills: ["roundabout-rules"],
+    hash: "26f27ec8b8c7",
+    skills: ["roundabout-rules", "keep-left"],
   },
   {
     lesson: "overtaking",
@@ -2606,9 +2638,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "overtaking",
     block: "never-or-may",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "d1eed7395bd5",
+    hash: "509ebf5ce380",
     skills: ["overtaking", "centre-line"],
   },
   {
@@ -2678,9 +2710,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "bends-and-hills",
     block: "up-or-down",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "97450f770e71",
+    hash: "5c8f84822213",
     skills: ["hills"],
   },
   {
@@ -2694,17 +2726,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "reversing-and-turns",
     block: "rear-left",
-    type: "Choice",
-    weight: 3,
-    hash: "694f44181d91",
-    skills: ["reversing"],
-  },
-  {
-    lesson: "reversing-and-turns",
-    block: "test-nose",
-    type: "Choice",
-    weight: 3,
-    hash: "a68acad509ea",
+    type: "Swipe",
+    weight: 4,
+    hash: "2a0fdf741b7b",
     skills: ["reversing"],
   },
   {
@@ -2750,9 +2774,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "crossings-and-hill-parking",
     block: "wait-or-cross",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "046379608a9b",
+    hash: "e994cbde4332",
     skills: ["level-crossings"],
   },
   {
@@ -2830,9 +2854,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "road-test-junctions-and-overtaking",
     block: "rt-roundabout-never",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "c3d7996ce58e",
+    hash: "97de9c859474",
     skills: ["roundabout-rules"],
   },
   {
@@ -2841,6 +2865,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     type: "OvertakeScene",
     weight: 5,
     hash: "42fbd9a9c7d3",
+    skills: ["overtaking"],
+  },
+  {
+    lesson: "road-test-junctions-and-overtaking",
+    block: "rt-pass-side",
+    type: "TypeIn",
+    weight: 3,
+    hash: "4ba519759d0c",
     skills: ["overtaking"],
   },
   {
@@ -2925,10 +2957,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "speed-limits",
-    block: "test-town-psv",
-    type: "Choice",
+    block: "town-psv-typed",
+    type: "TypeIn",
     weight: 3,
-    hash: "8f9385cb2702",
+    hash: "e7489a5332ea",
     skills: ["speed-limits"],
   },
   {
@@ -2941,10 +2973,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "speed-limits",
-    block: "which-limit",
-    type: "Sort",
+    block: "limits-match",
+    type: "Match",
     weight: 4,
-    hash: "e3132b489cae",
+    hash: "8fe5247fdd1d",
     skills: ["speed-limits"],
   },
   {
@@ -2989,10 +3021,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "thirty-or-fifty",
-    block: "slow-where",
-    type: "Sort",
+    block: "slow-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "a06a71fb8e47",
+    hash: "45fded647abe",
     skills: ["speed-and-pedestrians"],
   },
   {
@@ -3069,6 +3101,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "four-second-rule",
+    block: "gap-at-80",
+    type: "Estimate",
+    weight: 3,
+    hash: "78939b09a24c",
+    skills: ["four-second-rule"],
+  },
+  {
+    lesson: "four-second-rule",
     block: "faster-count",
     type: "Choice",
     weight: 3,
@@ -3080,15 +3120,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "steps",
     type: "Order",
     weight: 4,
-    hash: "80d0f647189a",
-    skills: ["four-second-rule"],
-  },
-  {
-    lesson: "four-second-rule",
-    block: "cut-in",
-    type: "Choice",
-    weight: 3,
-    hash: "5e4a368c72c8",
+    hash: "2e6d87acef6a",
     skills: ["four-second-rule"],
   },
   {
@@ -3101,10 +3133,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "four-second-rule",
-    block: "enough-or-close",
-    type: "Sort",
+    block: "enough-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "0eb7899ad564",
+    hash: "cf6c26b949b7",
     skills: ["four-second-rule", "gap-in-rain-and-fog"],
   },
   {
@@ -3125,10 +3157,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "coasting",
-    block: "coasting-or-not",
-    type: "Sort",
+    block: "coasting-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "ffa74390d99b",
+    hash: "da6ba2f52f8c",
     skills: ["coasting"],
   },
   {
@@ -3157,10 +3189,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "coasting",
-    block: "handbrake-wheels",
-    type: "Choice",
+    block: "handbrake-typed",
+    type: "TypeIn",
     weight: 3,
-    hash: "b7c71fe795e2",
+    hash: "321692065bad",
     skills: ["brakes"],
   },
   {
@@ -3184,7 +3216,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "matatu-stops",
     type: "PredictScene",
     weight: 5,
-    hash: "af41fa75db2d",
+    hash: "07d7b7d2e2fc",
     skills: ["space-management", "psv-behaviour"],
   },
   {
@@ -3404,12 +3436,36 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     skills: ["space-management"],
   },
   {
+    lesson: "road-test-speed-and-space",
+    block: "rt-cut-in",
+    type: "Choice",
+    weight: 3,
+    hash: "b5984709c8e2",
+    skills: ["four-second-rule"],
+  },
+  {
+    lesson: "road-test-speed-and-space",
+    block: "rt-trailer-typed",
+    type: "TypeIn",
+    weight: 3,
+    hash: "b9a56d033f8e",
+    skills: ["speed-limits"],
+  },
+  {
     lesson: "tired-eyes",
     block: "mix-thinking",
     type: "Choice",
     weight: 3,
     hash: "c22259530c0c",
     skills: ["thinking-distance", "fatigue"],
+  },
+  {
+    lesson: "tired-eyes",
+    block: "asleep-metres",
+    type: "Estimate",
+    weight: 3,
+    hash: "7223b255ff0d",
+    skills: ["fatigue"],
   },
   {
     lesson: "tired-eyes",
@@ -3448,7 +3504,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "glance",
     type: "PredictScene",
     weight: 5,
-    hash: "281f6007cac6",
+    hash: "d96c95b14b4e",
     skills: ["distractions", "psv-behaviour"],
   },
   {
@@ -3469,18 +3525,18 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "the-phone",
-    block: "fine-or-not",
-    type: "Sort",
+    block: "fine-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "884a6bb92630",
+    hash: "8789c366e537",
     skills: ["distractions"],
   },
   {
     lesson: "the-phone",
-    block: "fine",
-    type: "Choice",
+    block: "fine-typed",
+    type: "TypeIn",
     weight: 3,
-    hash: "8028da7e0770",
+    hash: "7d194467dc2c",
     skills: ["phone-law"],
   },
   {
@@ -3504,15 +3560,15 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "mix-boda",
     type: "Choice",
     weight: 3,
-    hash: "d7764b9c512d",
+    hash: "bf62f1b58953",
     skills: ["alcohol", "motorcyclists"],
   },
   {
     lesson: "alcohol-and-drugs",
-    block: "limit",
-    type: "Choice",
+    block: "limit-typed",
+    type: "TypeIn",
     weight: 3,
-    hash: "95707a27366b",
+    hash: "02555a69a646",
     skills: ["alcohol"],
   },
   {
@@ -3565,10 +3621,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "belts-and-children",
-    block: "which-seat",
-    type: "Sort",
+    block: "seat-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "a45c5a91b467",
+    hash: "0ed3604cdd2f",
     skills: ["child-restraints"],
   },
   {
@@ -3589,10 +3645,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "road-rage",
-    block: "let-go",
-    type: "Sort",
+    block: "let-go-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "291382c3601e",
+    hash: "59f2a835066a",
     skills: ["road-rage"],
   },
   {
@@ -3608,7 +3664,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "horn",
     type: "Choice",
     weight: 3,
-    hash: "f80281609871",
+    hash: "5de3dbc2f9f8",
     skills: ["road-rage", "horn"],
   },
   {
@@ -3812,6 +3868,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     skills: ["seat-belts", "cockpit-drill"],
   },
   {
+    lesson: "road-test-you-the-driver",
+    block: "rt-penalties",
+    type: "Match",
+    weight: 4,
+    hash: "2533d461d892",
+    skills: ["alcohol", "phone-law", "seat-belts"],
+  },
+  {
     lesson: "night-driving",
     block: "see-40",
     type: "Choice",
@@ -3821,10 +3885,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "night-driving",
-    block: "dip-or-full",
-    type: "Sort",
+    block: "dip-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "9825288b7812",
+    hash: "aed45d1e943a",
     skills: ["dazzle", "night-driving"],
   },
   {
@@ -3893,10 +3957,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "rain-and-aquaplaning",
-    block: "prevent",
-    type: "Sort",
+    block: "prevent-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "e4413499576d",
+    hash: "85ed61e8a438",
     skills: ["aquaplaning", "rain"],
   },
   {
@@ -3949,10 +4013,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "fog-dust-mud",
-    block: "ninety",
-    type: "FillBlank",
+    block: "ninety-typed",
+    type: "TypeIn",
     weight: 3,
-    hash: "2588f228f10b",
+    hash: "0e9a1aac3cb0",
     skills: ["dust"],
   },
   {
@@ -3965,10 +4029,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "skids",
-    block: "front-or-rear",
-    type: "Sort",
+    block: "front-rear-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "ad6f998f487b",
+    hash: "6deaa86aada7",
     skills: ["skids"],
   },
   {
@@ -4013,10 +4077,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "braking-hard",
-    block: "abs-or-not",
-    type: "Sort",
+    block: "abs-swipe",
+    type: "Swipe",
     weight: 4,
-    hash: "be86951f08a3",
+    hash: "d370a72df12c",
     skills: ["abs", "threshold-braking"],
   },
   {
@@ -4037,10 +4101,10 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "braking-hard",
-    block: "steer-speed",
-    type: "FillBlank",
+    block: "steer-speed-typed",
+    type: "TypeIn",
     weight: 3,
-    hash: "ce8876040564",
+    hash: "b20aa983f7b3",
     skills: ["evasive-steering"],
   },
   {
@@ -4093,18 +4157,18 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   },
   {
     lesson: "when-the-car-fails",
-    block: "which-one",
-    type: "Sort",
+    block: "which-match",
+    type: "Match",
     weight: 4,
-    hash: "afa185e1d297",
+    hash: "83347cf3623f",
     skills: ["brake-failure", "tyre-blowout", "off-tarmac"],
   },
   {
     lesson: "stuck-and-in-the-dark",
-    block: "gear",
-    type: "FillBlank",
+    block: "gear-typed",
+    type: "TypeIn",
     weight: 3,
-    hash: "77728004a525",
+    hash: "eaac084518da",
     skills: ["stuck-in-mud"],
   },
   {
@@ -4340,6 +4404,21 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     skills: ["scan-ahead"],
   },
   {
+    lesson: "road-test-bad-conditions",
+    block: "rt-what-now",
+    type: "Match",
+    weight: 4,
+    hash: "6496558557d4",
+    skills: [
+      "dazzle",
+      "fog",
+      "aquaplaning",
+      "skids",
+      "abs",
+      "headlight-failure",
+    ],
+  },
+  {
     lesson: "walk-around",
     block: "tyre-checks",
     type: "Choice",
@@ -4382,9 +4461,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "walk-around",
     block: "drive-or-fix",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "d339eb37ba55",
+    hash: "cd7392795617",
     skills: ["exterior-checks"],
   },
   {
@@ -4406,9 +4485,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "checks-from-the-seat",
     block: "would-catch",
-    type: "Sort",
+    type: "Match",
     weight: 4,
-    hash: "7e2b5db9bba4",
+    hash: "45470ede2ad8",
     skills: ["under-the-bonnet"],
   },
   {
@@ -4422,9 +4501,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "checks-from-the-seat",
     block: "out-or-in",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "bec37be944d9",
+    hash: "d33dfa05d736",
     skills: ["interior-checks", "exterior-checks"],
   },
   {
@@ -4456,15 +4535,15 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "hose",
     type: "Choice",
     weight: 3,
-    hash: "9d336a13140f",
+    hash: "ff52cf3585aa",
     skills: ["faults", "temperature-gauge"],
   },
   {
     lesson: "symptom-cause-fix",
-    block: "flat-battery",
-    type: "Choice",
-    weight: 3,
-    hash: "c7db1d930463",
+    block: "fix-or-help",
+    type: "Swipe",
+    weight: 4,
+    hash: "e252b9a936d7",
     skills: ["faults"],
   },
   {
@@ -4486,9 +4565,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "loads-and-limits",
     block: "may-or-not",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "82bf446653e7",
+    hash: "905cd37faa46",
     skills: ["class-b-limits", "towing"],
   },
   {
@@ -4518,9 +4597,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "loads-and-limits",
     block: "towing-speed",
-    type: "Choice",
+    type: "TypeIn",
     weight: 3,
-    hash: "ae686904e762",
+    hash: "6b698667c657",
     skills: ["towing", "speed-limits"],
   },
   {
@@ -4544,7 +4623,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rt-worn-tyres",
     type: "PredictScene",
     weight: 5,
-    hash: "c766042705c0",
+    hash: "fb06d78a05b4",
     skills: ["exterior-checks", "braking-distance"],
   },
   {
@@ -4552,7 +4631,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rt-dead-indicator",
     type: "PredictScene",
     weight: 5,
-    hash: "04a869d28374",
+    hash: "ddb266ab0a33",
     skills: ["interior-checks", "vehicle-lights"],
   },
   {
@@ -4566,9 +4645,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "road-test-your-car",
     block: "rt-out-in",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "ab28cca94eb4",
+    hash: "32137f602978",
     skills: ["exterior-checks", "interior-checks"],
   },
   {
@@ -4670,9 +4749,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "road-test-your-car",
     block: "rt-trailer",
-    type: "FillBlank",
+    type: "TypeIn",
     weight: 3,
-    hash: "096c213bd561",
+    hash: "f23cdb1230f5",
     skills: ["class-b-limits", "towing"],
   },
   {
@@ -4694,9 +4773,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "make-it-safe",
     block: "dangers",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "e3d1497bb39a",
+    hash: "0f3052b983a7",
     skills: ["scene-safety"],
   },
   {
@@ -4742,9 +4821,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "calling-for-help",
     block: "numbers",
-    type: "Choice",
+    type: "TypeIn",
     weight: 3,
-    hash: "f5bb346b3047",
+    hash: "9178f801ba2f",
     skills: ["emergency-call"],
   },
   {
@@ -4782,9 +4861,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "calling-for-help",
     block: "tell-or-not",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "55f4f99ba2fc",
+    hash: "9cd982b785d6",
     skills: ["emergency-call"],
   },
   {
@@ -4862,17 +4941,17 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "bleeding-burns-shock",
     block: "burn-time",
-    type: "FillBlank",
+    type: "TypeIn",
     weight: 3,
-    hash: "33514501a399",
+    hash: "ac533f7cd00a",
     skills: ["burns"],
   },
   {
     lesson: "bleeding-burns-shock",
     block: "shock-signs",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "f3dbadda0258",
+    hash: "04985eea1a89",
     skills: ["shock"],
   },
   {
@@ -4918,9 +4997,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "recovery-and-reporting",
     block: "after",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "3239182d9429",
+    hash: "fcdf6197a908",
     skills: ["reporting-crashes"],
   },
   {
@@ -4966,9 +5045,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "road-test-at-a-crash",
     block: "rt-triangle-distance",
-    type: "FillBlank",
+    type: "TypeIn",
     weight: 3,
-    hash: "77a928889581",
+    hash: "1f9a23c1f6c0",
     skills: ["triangles"],
   },
   {
@@ -4976,7 +5055,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rt-triangle-50",
     type: "StoppingDistanceLab",
     weight: 5,
-    hash: "574e493bf241",
+    hash: "5bdfc1da792c",
     skills: ["triangles", "stopping-distance"],
   },
   {
@@ -5062,9 +5141,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "road-test-at-a-crash",
     block: "rt-recovery-or-cpr",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "dfd2262bc316",
+    hash: "bad793e5bc7c",
     skills: ["recovery-position", "cpr"],
   },
   {
@@ -5104,7 +5183,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rules-are-law",
     type: "Choice",
     weight: 3,
-    hash: "a430fa01ff1a",
+    hash: "9831fbf36154",
     skills: ["act-vs-code"],
   },
   {
@@ -5134,9 +5213,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "act-and-code",
     block: "act-or-code",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "a8fca250e00c",
+    hash: "09c2871f507c",
     skills: ["act-vs-code"],
   },
   {
@@ -5166,9 +5245,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "pdl-and-l-plates",
     block: "no-plates-fine",
-    type: "Choice",
+    type: "TypeIn",
     weight: 3,
-    hash: "a82032fe5edd",
+    hash: "f25f041394a4",
     skills: ["l-plates"],
   },
   {
@@ -5190,9 +5269,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "pdl-and-l-plates",
     block: "allowed",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "07cc0b21ceff",
+    hash: "030ca2bb9574",
     skills: ["pdl", "l-plates"],
   },
   {
@@ -5214,9 +5293,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "licence-classes",
     block: "b3-age",
-    type: "FillBlank",
+    type: "TypeIn",
     weight: 3,
-    hash: "0136f39d8948",
+    hash: "d2faa2d164d1",
     skills: ["licence-classes"],
   },
   {
@@ -5286,17 +5365,17 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "documents-and-fines",
     block: "paperwork",
-    type: "Choice",
-    weight: 3,
-    hash: "971e9bd1fe30",
+    type: "Swipe",
+    weight: 4,
+    hash: "60d4f6b12fa1",
     skills: ["documents"],
   },
   {
     lesson: "people-and-goods",
     block: "hazardous",
-    type: "Sort",
+    type: "Swipe",
     weight: 4,
-    hash: "d898cfc68ef5",
+    hash: "d8dcf3a0ae1a",
     skills: ["hazmat"],
   },
   {
@@ -5318,9 +5397,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "people-and-goods",
     block: "hours",
-    type: "Choice",
+    type: "TypeIn",
     weight: 3,
-    hash: "1361547f4148",
+    hash: "210467e3e385",
     skills: ["driving-hours"],
   },
   {
@@ -5370,6 +5449,14 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     weight: 3,
     hash: "78bf6a074ebc",
     skills: ["blind-spot", "test-day"],
+  },
+  {
+    lesson: "test-day",
+    block: "ask-keep-left",
+    type: "ExaminerAsks",
+    weight: 2,
+    hash: "5450398d031d",
+    skills: ["keep-left", "oral-practice"],
   },
   {
     lesson: "test-day",
@@ -5470,9 +5557,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "road-test-licence-and-test",
     block: "rt-classes",
-    type: "Sort",
+    type: "Match",
     weight: 4,
-    hash: "13445fbadba8",
+    hash: "84a2c1ebb7d2",
     skills: ["licence-classes"],
   },
   {
@@ -5510,9 +5597,9 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
   {
     lesson: "road-test-licence-and-test",
     block: "rt-hazmat-classes",
-    type: "Choice",
+    type: "TypeIn",
     weight: 3,
-    hash: "b4c408d2807b",
+    hash: "516efa0fd8ae",
     skills: ["hazmat"],
   },
   {
@@ -5528,7 +5615,7 @@ export const REVIEW_BLOCKS: readonly ReviewBlock[] = [
     block: "rt-tired-driver",
     type: "PredictScene",
     weight: 5,
-    hash: "63a1e1ab3bcd",
+    hash: "9c0bae0330f6",
     skills: ["driving-hours", "fatigue"],
   },
   {

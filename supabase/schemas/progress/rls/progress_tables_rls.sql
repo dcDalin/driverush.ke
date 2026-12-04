@@ -1,7 +1,8 @@
 -- ===================================================
 -- ACCESS: learner events and the progress tables
 -- ===================================================
--- Reads:  DriveRush staff. Learners keep their own progress on the phone;
+-- Reads:  DriveRush staff. Learners keep their own progress on the phone
+--         (and read their own lesson attempts);
 --         schools read their own track of their students, and staff
 --         everyone, through the progress read functions (owner-rights, with
 --         their own guards), never these tables directly.
@@ -78,3 +79,10 @@ alter table public.learner_course_progress enable row level security;
 create policy "learner_course_progress: staff read"
   on public.learner_course_progress for select to authenticated
   using ((select private.is_staff()));
+
+-- A learner reads their own goes at lessons; schools only through
+-- school_theory_overview and school_theory_lesson.
+alter table public.learner_lesson_attempts enable row level security;
+create policy "learner_lesson_attempts: own or staff read"
+  on public.learner_lesson_attempts for select to authenticated
+  using (user_id = (select auth.uid()) or (select private.is_staff()));

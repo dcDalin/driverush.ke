@@ -8,6 +8,16 @@
 import { createElement } from "react";
 
 import { INVITE_DAYS, inviteDay } from "~/lib/school/invites";
+import { DealNotice, type DealNoticeProps } from "~emails/deal-notice.tsx";
+import {
+  daySaid,
+  type DealFacts,
+  dealLines,
+  dealSubject,
+  exampleLine,
+  kesSaid,
+  minPriceOf,
+} from "~emails/deal-words.ts";
 import { NoticeEmail } from "~emails/notice.tsx";
 import { renderEmail } from "~emails/render.ts";
 
@@ -252,4 +262,44 @@ export function bankDecisionEmail({
         ],
         button: { label: "Check your bank details", href: `${origin}/school` },
       });
+}
+
+/**
+ * A school's deal with DriveRush (owner, 2026-12-03), to its owner at the
+ * hand-over (the first deal) and on every change. The agreement PDF is
+ * attached by the sender (`tellDeal`).
+ */
+export function dealNoticeEmail(
+  input: DealFacts & {
+    first: boolean;
+    priceKes: number | null;
+    schoolId: string;
+    origin: string;
+  },
+): Message {
+  const href = `${input.origin}/school/${input.schoolId}/agreement`;
+  const example = exampleLine(input.shareKes, input.priceKes);
+  const footer =
+    "You get this because you run a driving school on DriveRush, or were invited to.";
+  const text = [
+    input.first
+      ? "Your deal with DriveRush"
+      : "Your deal with DriveRush is changing",
+    "",
+    `DriveRush keeps: ${kesSaid(input.shareKes)} a pass`,
+    `Your lowest price: ${kesSaid(minPriceOf(input))}`,
+    `From ${daySaid(input.startsOn)} to ${daySaid(input.endsOn)}`,
+    "",
+    ...dealLines(input),
+    ...(example ? [example] : []),
+    "The agreement is attached as a PDF. It is also on your dashboard, where you can say you have read it.",
+    "",
+    `Read your agreement: ${href}`,
+    "",
+    "DriveRush",
+    footer,
+  ].join("\n");
+  const props: DealNoticeProps = { ...input, href, footer };
+  const html = renderEmail(createElement(DealNotice, props));
+  return { subject: dealSubject(input, input.first), text, html };
 }

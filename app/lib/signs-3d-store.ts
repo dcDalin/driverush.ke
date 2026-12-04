@@ -29,6 +29,7 @@ import {
 } from "./pelican-progress";
 import { bumpPracticeStreak } from "./practice-streak";
 import { emitEvent } from "./progress/events/emit";
+import type { DayRounds } from "./signs/limits";
 import {
   orderSigns,
   type Sign3D,
@@ -204,6 +205,11 @@ type Signs3DState = {
   inProgressRun: InProgressRun | null;
   /** When progress was last reset (ms): older boxes from another phone stay gone. */
   resetAt?: number;
+  /**
+   * Rounds started today, Kenya's day (`~/lib/signs/limits`): without a
+   * pass, 3 a day. Synced with the account like the boxes.
+   */
+  rounds?: DayRounds;
   // ---- transient ----
   board: Signs3DData | null;
   assetStatus: AssetStatus;
@@ -708,6 +714,7 @@ export const useSigns3DStore = create<Signs3DState>()(
         progress: s.progress,
         inProgressRun: s.inProgressRun,
         resetAt: s.resetAt,
+        rounds: s.rounds,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) state.settings = normalizeSettings(state.settings);

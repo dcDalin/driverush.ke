@@ -23,23 +23,23 @@ sources:
 
 <Teach id="red-and-blue" title="Red forbids, blue commands">
   <SignArt slug="no-left-turn" label="Red ring, left turn crossed out" size="stimulus" />
-  Every circle is an order, and its colour tells you which kind. A **red ring** marks what is forbidden here: no left turn, no U-turn, no faster than 50. Everything else stays allowed. A **blue circle** shows the one thing you must do: go straight on, pass on the left, keep to at least 30.
+  Every circle is an <Term id="regulatory-sign">order</Term>, and its colour tells you which kind. A <Term id="red-ring">**red ring**</Term> marks what is forbidden here: no left turn, no U-turn, no faster than 50. Everything else stays allowed. A <Term id="blue-circle">**blue circle**</Term> shows the one thing you must do: go straight on, <Term id="keep-left">pass on the left</Term>, keep to at least 30.
   <Key><SignArt slug="no-u-turn" label="Red ring" size="sm" /> Red ring: you must not.</Key>
   <Key><SignArt slug="vehicles-travel-straight" label="Blue circle" size="sm" /> Blue circle: you must.</Key>
 </Teach>
 
-<Sort id="must-or-not" skills="mandatory-vs-prohibitory" hint="Look at the colour first: a red ring, or a blue circle?" bins={["Must", "Must not"]} why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
-  An order to do, or an order not to? Sort each sign.
-  <Item bin="Must" because="Blue circle, arrow up: all vehicles must go straight ahead."><SignArt slug="vehicles-travel-straight" label="Blue circle, arrow straight up" size="sm" /></Item>
-  <Item bin="Must not" because="Red ring, U-turn crossed out: no U-turn here."><SignArt slug="no-u-turn" label="Red ring, U-turn crossed out" size="sm" /></Item>
-  <Item bin="Must" because="Blue circle, arrow to the right: you must turn right at the next junction."><SignArt slug="vehicles-turn-right-junction" label="Blue circle, arrow bending right" size="sm" /></Item>
-  <Item bin="Must not" because="Red ring, left turn crossed out: no left turn."><SignArt slug="no-left-turn" label="Red ring, left turn crossed out" size="sm" /></Item>
-  <Item bin="Must not" because="Red ring, two cars side by side: no overtaking."><SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="sm" /></Item>
-</Sort>
+<Swipe id="must-or-not-swipe" skills="mandatory-vs-prohibitory" hint="Look at the colour first: a red ring, or a blue circle?" left="Must" right="Must not" why="Red-ringed circles forbid; blue circles tell you what you must do (handbook, pp. 72 to 73; Traffic Signs Rules, Sch., Class A).">
+  An order to do, or an order not to? Swipe each sign.
+  <Item side="left" because="Blue circle, arrow up: all vehicles must go straight ahead."><SignArt slug="vehicles-travel-straight" label="Blue circle, arrow straight up" size="sm" /></Item>
+  <Item side="right" because="Red ring, U-turn crossed out: no U-turn here."><SignArt slug="no-u-turn" label="Red ring, U-turn crossed out" size="sm" /></Item>
+  <Item side="left" because="Blue circle, arrow to the right: you must turn right at the next junction."><SignArt slug="vehicles-turn-right-junction" label="Blue circle, arrow bending right" size="sm" /></Item>
+  <Item side="right" because="Red ring, left turn crossed out: no left turn."><SignArt slug="no-left-turn" label="Red ring, left turn crossed out" size="sm" /></Item>
+  <Item side="right" because="Red ring, two cars side by side: no overtaking."><SignArt slug="overtaking-of-four-wheeled-vehicles-prohibited" label="Red ring, two cars side by side" size="sm" /></Item>
+</Swipe>
 
 <Choice id="pass-left" skills="mandatory-vs-prohibitory regulatory-signs" why="This sign requires all vehicles to pass to the left of it (Traffic Signs Rules, Sch., M5). Test tip: the handbook calls it Keep Left (p. 72).">
   <SignArt slug="pass-to-the-left" label="Blue circle, arrow pointing down to the left" size="stimulus" />
-  This sign stands on a traffic island in the middle of the road. What must you do?
+  This sign stands on a <Term id="traffic-island">traffic island</Term> in the middle of the road. What must you do?
   <Option correct>Pass to the left of it</Option>
   <Option because="The arrow points down at the side to pass on. A turn at a junction has its own sign, an arrow that bends.">Turn left at the next junction</Option>
   <Option because="Blue is an order, not a choice. You pass on the left whether or not anything is coming.">Pass on the left only if traffic is coming</Option>
@@ -54,7 +54,8 @@ sources:
 </Choice>
 
 <Teach id="both-the-law" title="Both are the law">
-  A red ring and a blue circle bind you the same. They stand where a mistake would be dangerous or block the road, often before you can see why. So both are the law, even on an empty road, and breaking either one is an offence.
+  A red ring and a blue circle bind you the same. They stand where a mistake would be dangerous or block the road, often before you can see why. So both are the law, even on an empty road.
+  <Rule source="Traffic Signs Rules, r. 24">Failing to obey a red ring or a blue circle is an offence.</Rule>
   <Key>Red or blue, the order stands, even on an empty road.</Key>
 </Teach>
 
@@ -79,7 +80,7 @@ sources:
 </TrueFalse>
 
 <Teach id="order-ends" title="Black stripes: the order ends">
-  An order lasts until a sign ends it. **Black stripes** across a sign mean its order ends there. A 40 with stripes across it means the 40 km/h limit stops here.
+  An order lasts until a sign ends it. <Term id="end-of-restriction">**Black stripes**</Term> across a sign mean its order ends there. A 40 with stripes across it means the 40 km/h limit stops here.
   <Key><SignArt slug="end-of-speed-limit" label="Stripes across" size="sm" /> Black stripes across: the order ends here.</Key>
 </Teach>
 

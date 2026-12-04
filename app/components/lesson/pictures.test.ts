@@ -1,39 +1,20 @@
 /**
  * The pictures saved with the theory course for offline (`vite.config.ts`
- * reads `custom/iso-offline.gen.json`): everything a scene and the course
- * covers can stand up, as each module lists it
- * (`PICTURES`). This test fails when a list changed and the file was not
- * made again: `npm run build:lesson-offline`.
+ * reads `course/cover/offline.gen.json`): the course covers' cars, people
+ * and trees. The lesson scenes are 3D now; their files are listed from
+ * `world-assets.gen.ts` and `runs.gen.ts`. This test fails when the covers'
+ * list changed and the file was not made again: `npm run build:lesson-offline`.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { expect, it } from "vitest";
 
-const FILE = path.join(__dirname, "custom", "iso-offline.gen.json");
+const FILE = path.join(__dirname, "..", "course", "cover", "offline.gen.json");
 
-it("lists every picture the course draws, for offline", async () => {
-  const modules = await Promise.all([
-    import("./custom/junction-scene"),
-    import("./custom/traffic-lights"),
-    import("./custom/stopping-distance-lab"),
-    import("./custom/following-gap-lab"),
-    import("./custom/dead-lights"),
-    import("./custom/overtake-scene"),
-    import("./custom/crossing-scene"),
-    import("./kit/hotspot"),
-    import("./custom/street-scene").then((m) => ({
-      PICTURES: m.OFFLINE_PICTURES,
-    })),
-  ]);
+it("lists every picture the course covers draw, for offline", async () => {
   const { COVER_PICTURES } = await import("../course/course-cover");
-  const all = new Set<string>(COVER_PICTURES);
-  for (const m of modules) {
-    for (const src of (m as { PICTURES?: readonly string[] }).PICTURES ?? []) {
-      all.add(src);
-    }
-  }
-  const list = [...all].sort();
+  const list = [...new Set(COVER_PICTURES)].sort();
   if (process.env.UPDATE_PICTURES) {
     writeFileSync(FILE, `${JSON.stringify(list, null, 2)}\n`);
   }

@@ -23,6 +23,7 @@ import { listMyProgress, upsertMyProgress } from "~/database/progress/progress";
 import { loadClient } from "~/lib/auth/session";
 import { onUserEvent } from "~/lib/realtime/user-topic";
 
+import { markFirstSync } from "./first-sync";
 import {
   ACTIVE_TRACK_KEY,
   isTrackStore,
@@ -307,7 +308,9 @@ export function startProgressSync(
     if (reloading) {
       window.sessionStorage.setItem(RELOADED_KEY, "1");
       window.location.reload();
+      return;
     }
+    markFirstSync(userId);
   }
 
   /**

@@ -94,57 +94,77 @@ runs on a phone's screen.
 
 ### Guest (no account)
 
-| Journey                                                                                 | Spec                                         | Phone |
-| --------------------------------------------------------------------------------------- | -------------------------------------------- | ----- |
-| Practice lasts the visit and is gone on the next                                        | `e2e/specs/progress.spec.ts`                 | yes   |
-| A first visit answers home's opening question; lesson 1 opens at its second (theory on) | `e2e/specs/landing.spec.ts`                  | yes   |
-| The three courses are tiles under it, each a way in (theory on)                         | `e2e/specs/landing.spec.ts`                  | yes   |
-| The board's and the signs' pages each open on one picture and one Start button          | `e2e/specs/course-pages.spec.ts`             | yes   |
-| The theory page opens on one Start button beside its lessons (theory on)                | `e2e/specs/course-pages.spec.ts`             | yes   |
-| Dashboards, the console and `/pass` ask them to sign in; level 17 needs a pass          | `e2e/specs/personas/guest-and-gates.spec.ts` |       |
-| A school not ready (no profile, or being set up) is not public                          | `e2e/specs/personas/guest-and-gates.spec.ts` |       |
+| Journey                                                                                              | Spec                                                  | Phone |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----- |
+| Practice lasts the visit and is gone on the next                                                     | `e2e/specs/progress.spec.ts`                          | yes   |
+| A first visit answers home's opening question; lesson 1 opens at its second (theory on)              | `e2e/specs/landing.spec.ts`                           | yes   |
+| The three courses are tiles under it, each a way in (theory on)                                      | `e2e/specs/landing.spec.ts`                           | yes   |
+| The board's and the signs' pages each open on one picture and one Start button                       | `e2e/specs/course-pages.spec.ts`                      | yes   |
+| The theory page opens on one Start button beside its lessons (theory on)                             | `e2e/specs/course-pages.spec.ts`                      | yes   |
+| Dashboards, the console and `/pass` ask them to sign in; level 17 needs a pass                       | `e2e/specs/personas/guest-and-gates.spec.ts`          |       |
+| A school not ready (no profile, or being set up) is not public                                       | `e2e/specs/personas/guest-and-gates.spec.ts`          |       |
+| Sees every lock: the gold Pass chip on the course map and the levels list, each unit's "N of M free" | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| Plays the Pelican chart three times; the fourth round is tomorrow's (the limit card)                 | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| A prediction's answers wait, blurred, until its scene has played to its freeze (theory on)           | `e2e/specs/personas/watch-first.spec.ts`              | yes   |
+| Opens a friend's invite link and is welcomed                                                         | `e2e/specs/personas/learner-invites-a-friend.spec.ts` | yes   |
 
-The landing journeys and the theory page's need a build with theory on
+The landing journeys, the theory page's and the lessons' (`watch-first`,
+`theory-revise-redo`, the street half of `ads`) need a build with theory on
 (`VITE_THEORY=on`); on any other they skip themselves, since the home page
-is then the board's and `/theory` is not found.
+is then the board's and `/theory` is not found. The persona app on 5739 is
+started with theory on (`e2e/support/env.ts`); the `app` server on 5730 is
+whatever `npm run dev` or the build has.
 
 ### Learner
 
-| Journey                                                                                 | Spec                                                 | Phone |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
-| Makes an account, confirms the email with a code, signs out; a wrong email is explained | `e2e/specs/sign-in.spec.ts`                          | yes   |
-| Forgot the password: a code by email, a new password                                    | `e2e/specs/learner-basics.spec.ts`                   | yes   |
-| Reads a level card by card, answers on the board; it counts in their progress           | `e2e/specs/learner-basics.spec.ts`                   | yes   |
-| Progress saved to the account and back after signing out                                | `e2e/specs/progress.spec.ts`                         | yes   |
-| Two phones, one offline: every practice arrives once, both phones get it all            | `e2e/specs/two-devices.spec.ts`                      |       |
-| Offline: the board and a level open; a running pass is not locked out                   | `e2e/specs/offline.spec.ts`                          |       |
-| Meets the paywall, buys DriveRush's own pass, back to the level                         | `e2e/specs/personas/learner-buys-a-pass.spec.ts`     | yes   |
-| Adds 30 more days to a pass                                                             | `e2e/specs/personas/learner-buys-a-pass.spec.ts`     | yes   |
-| Invited by a school, joins by paying its price; the board wears its cars                | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
-| Invited by two schools: says no to one (never told), joins the other, leaves it         | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
-| Has their own pass, pays a school too, switches between the two                         | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
-| A school pass ends: view only, renew or go back to their own progress                   | `e2e/specs/personas/pass-ends.spec.ts`               |       |
-| Renews an ended school pass and plays on with the same progress                         | `e2e/specs/personas/learner-buys-a-pass.spec.ts`     | yes   |
-| Practises signs; their school sees it                                                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
-| Hears on the bell that a school invites them                                            | `e2e/specs/personas/notifications.spec.ts`           |       |
+| Journey                                                                                                                          | Spec                                                  | Phone |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----- |
+| Makes an account, confirms the email with a code, signs out; a wrong email is explained                                          | `e2e/specs/sign-in.spec.ts`                           | yes   |
+| Forgot the password: a code by email, a new password                                                                             | `e2e/specs/learner-basics.spec.ts`                    | yes   |
+| Reads a level card by card, answers on the board; it counts in their progress                                                    | `e2e/specs/learner-basics.spec.ts`                    | yes   |
+| Progress saved to the account and back after signing out                                                                         | `e2e/specs/progress.spec.ts`                          | yes   |
+| Two phones, one offline: every practice arrives once, both phones get it all                                                     | `e2e/specs/two-devices.spec.ts`                       |       |
+| Offline: the board and a level open; a running pass is not locked out                                                            | `e2e/specs/offline.spec.ts`                           |       |
+| Meets the paywall, buys DriveRush's own pass, back to the level                                                                  | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
+| Adds 30 more days to a pass                                                                                                      | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
+| Invited by a school, joins by paying its price; the board wears its cars                                                         | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
+| Invited by two schools: says no to one (never told), joins the other, leaves it                                                  | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
+| Has their own pass, pays a school too, switches between the two                                                                  | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |
+| A school pass ends: view only, renew or go back to their own progress                                                            | `e2e/specs/personas/pass-ends.spec.ts`                |       |
+| Renews an ended school pass and plays on with the same progress                                                                  | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
+| Practises signs; their school sees it                                                                                            | `e2e/specs/personas/school-follows-practice.spec.ts`  | yes   |
+| Hears on the bell that a school invites them                                                                                     | `e2e/specs/personas/notifications.spec.ts`            |       |
+| Meets the wall on a walled level and on a walled task's link (with what a pass opens); level 16 is free                          | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| Sees at most one offer card a session                                                                                            | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| With a pass: no lock and no chip anywhere, level 17 open                                                                         | `e2e/specs/personas/paywall.spec.ts`                  | yes   |
+| A passed drive: its stars and best on the levels list, the level's cover (best, times done), Redo for a better score             | `e2e/specs/personas/board-scoring.spec.ts`            |       |
+| Finds themselves on the leaderboards (Everyone, My school, Theory; this week, all time) and their place; hides, then shows again | `e2e/specs/personas/leaderboards.spec.ts`             | yes   |
+| Invites a friend: the friend signs up from the link and buys a pass; 1 joined, 1 paid, 7 days earned, the full course open       | `e2e/specs/personas/learner-invites-a-friend.spec.ts` | yes   |
+| Finishes a lesson, opens its cover, revises it (nothing scored), redoes it: "New best" or "Your best stays" (theory on)          | `e2e/specs/personas/theory-revise-redo.spec.ts`       |       |
+| Free: an ad in a lesson's street (hoarding or duka) and on the board (roof boards or banner); with a pass, none                  | `e2e/specs/personas/ads.spec.ts`                      |       |
+| Pays a school's price; DriveRush keeps the school's deal; DriveRush's own pass is KES 1,200                                      | `e2e/specs/personas/school-deal.spec.ts`              |       |
 
 ### School owner
 
-| Journey                                                                                             | Spec                                                 | Phone |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
-| From the hand-over email to taking payments: profile, logo, branches, an admin, the bank, the price | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
-| Adds a student; the invite shows                                                                    | `e2e/specs/school.spec.ts`                           |       |
-| Finds a student, sees who paid; Passes and earnings                                                 | `e2e/specs/school.spec.ts`                           |       |
-| Changes open as modals over their list and close back                                               | `e2e/specs/school.spec.ts`                           |       |
-| Follows practice live; a student's page; the class as a CSV; Your class this week                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
-| Reads the statement: what learners paid, DriveRush's share, Paystack's fee                          | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
-| Offline: the dashboard keeps its screen and refuses a change                                        | `e2e/specs/offline.spec.ts`                          |       |
-| Meets only their own school                                                                         | `e2e/specs/personas/attacks-in-the-browser.spec.ts`  |       |
-| Hears live on the bell when an admin adds a student, with no reload                                 | `e2e/specs/personas/notifications.spec.ts`           |       |
-| Turns "Students added" off in the app; the next one tells them nothing                              | `e2e/specs/personas/notifications.spec.ts`           |       |
-| A learner pays and joins: the owner and the admin who added them hear; the owner gets the email     | `e2e/specs/personas/notifications.spec.ts`           |       |
-| "Stop these emails" in the email turns that kind's email off                                        | `e2e/specs/personas/notifications.spec.ts`           |       |
-| Invites an admin who says no: the Team page says "Declined", and nobody joined                      | `e2e/specs/personas/admin-of-two-schools.spec.ts`    |       |
+| Journey                                                                                                                                      | Spec                                                 | Phone |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| From the hand-over email to taking payments: profile, logo, branches, an admin, the bank, the price                                          | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
+| Adds a student; the invite shows                                                                                                             | `e2e/specs/school.spec.ts`                           |       |
+| Finds a student, sees who paid; Passes and earnings                                                                                          | `e2e/specs/school.spec.ts`                           |       |
+| Changes open as modals over their list and close back                                                                                        | `e2e/specs/school.spec.ts`                           |       |
+| Follows practice live; a student's page; the class as a CSV; Your class this week                                                            | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
+| Reads the statement: what learners paid, DriveRush's share, Paystack's fee                                                                   | `e2e/specs/personas/learner-joins-and-pays.spec.ts`  |       |
+| Offline: the dashboard keeps its screen and refuses a change                                                                                 | `e2e/specs/offline.spec.ts`                          |       |
+| Meets only their own school                                                                                                                  | `e2e/specs/personas/attacks-in-the-browser.spec.ts`  |       |
+| Hears live on the bell when an admin adds a student, with no reload                                                                          | `e2e/specs/personas/notifications.spec.ts`           |       |
+| Turns "Students added" off in the app; the next one tells them nothing                                                                       | `e2e/specs/personas/notifications.spec.ts`           |       |
+| A learner pays and joins: the owner and the admin who added them hear; the owner gets the email                                              | `e2e/specs/personas/notifications.spec.ts`           |       |
+| "Stop these emails" in the email turns that kind's email off                                                                                 | `e2e/specs/personas/notifications.spec.ts`           |       |
+| Invites an admin who says no: the Team page says "Declined", and nobody joined                                                               | `e2e/specs/personas/admin-of-two-schools.spec.ts`    |       |
+| Gets the deal by email (the agreement PDF attached), reads it on Agreement, "I've read this"; a new deal is emailed and both are listed      | `e2e/specs/personas/school-deal.spec.ts`             |       |
+| New students and Passes sold on the overview; Branches side by side, sorted by a tap; the month's Report printed and as a CSV with the money | `e2e/specs/personas/school-dashboards.spec.ts`       |       |
+| Top of the class this week on the overview                                                                                                   | `e2e/specs/personas/leaderboards.spec.ts`            |       |
+| Theory: a student's lesson finished, the best and the goes it took                                                                           | `e2e/specs/personas/theory-revise-redo.spec.ts`      |       |
 
 ### Branch admin
 
@@ -155,25 +175,28 @@ is then the board's and `/theory` is not found.
 | Reads the team but changes nothing; cannot reach the bank or another school; leaves                | `e2e/specs/personas/branch-admin-runs-students.spec.ts` | yes   |
 | Invited by two schools: accepts both on `/school`, the bell tells of the second                    | `e2e/specs/personas/admin-of-two-schools.spec.ts`       |       |
 | Moves between the two with the school switcher; each school's students stay its own                | `e2e/specs/personas/admin-of-two-schools.spec.ts`       |       |
+| The overview, Branches side by side and the Report (and its CSV) without any money                 | `e2e/specs/personas/school-dashboards.spec.ts`          |       |
 
 ### DriveRush staff (admin)
 
-| Journey                                                                              | Spec                                                 | Phone |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------- | ----- |
-| Creates a school for an owner with no account; sets one up first, then hands it over | `e2e/specs/console.spec.ts`                          |       |
-| Helps a school from the console, never from its dashboard                            | `e2e/specs/console.spec.ts`                          |       |
-| Sets a school up: branches by size, team, profile                                    | `e2e/specs/console.spec.ts`                          |       |
-| Approves an owner's bank                                                             | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
-| Finds any learner, with each of their passes; reads Insights                         | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
-| On an emailed-code session, asked to sign in again                                   | `e2e/specs/console.spec.ts`                          |       |
+| Journey                                                                                        | Spec                                                 | Phone |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| Creates a school for an owner with no account; sets one up first, then hands it over           | `e2e/specs/console.spec.ts`                          |       |
+| Helps a school from the console, never from its dashboard                                      | `e2e/specs/console.spec.ts`                          |       |
+| Sets a school up: branches by size, team, profile                                              | `e2e/specs/console.spec.ts`                          |       |
+| Approves an owner's bank                                                                       | `e2e/specs/personas/owner-gets-ready.spec.ts`        |       |
+| Finds any learner, with each of their passes; reads Insights                                   | `e2e/specs/personas/school-follows-practice.spec.ts` | yes   |
+| On an emailed-code session, asked to sign in again                                             | `e2e/specs/console.spec.ts`                          |       |
+| Growth: the funnel, where offers work, how buyers came, the money by month, the schools ranked | `e2e/specs/personas/school-dashboards.spec.ts`       |       |
 
 ### DriveRush su
 
-| Journey                                                          | Spec                                                | Phone |
-| ---------------------------------------------------------------- | --------------------------------------------------- | ----- |
-| Makes a new staff member, who sets a school up and hands it over | `e2e/specs/personas/staff-sets-up-a-school.spec.ts` |       |
-| Refunds DriveRush's own pass; a school pass has none             | `e2e/specs/personas/learner-joins-and-pays.spec.ts` |       |
-| Closes a month; the books hold                                   | `e2e/specs/personas/books-close-a-month.spec.ts`    |       |
+| Journey                                                                                | Spec                                                | Phone |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------- | ----- |
+| Makes a new staff member, who sets a school up and hands it over                       | `e2e/specs/personas/staff-sets-up-a-school.spec.ts` |       |
+| Refunds DriveRush's own pass; a school pass has none                                   | `e2e/specs/personas/learner-joins-and-pays.spec.ts` |       |
+| Closes a month; the books hold                                                         | `e2e/specs/personas/books-close-a-month.spec.ts`    |       |
+| Creates a school with a deal (KES 250, 6 months), hands it over, then changes the deal | `e2e/specs/personas/school-deal.spec.ts`            |       |
 
 ### Someone trying to break in
 
@@ -185,16 +208,16 @@ is then the board's and `/theory` is not found.
 
 ### Not walked end to end, and where it is tested instead
 
-| What                                                      | Why not in a browser                                 | Where                                                                                                                                                                 |
-| --------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Driving the 3D board (tasks, mistakes, stars, mock tests) | Steering a 3D car through clicks is slow and fragile | Unit tests on the board and its referee (`app/lib/board-store*.test.ts`, `app/lib/board/*.test.ts`); practice events in `supabase/tests/database/progress_*.test.sql` |
-| Sign in with Google                                       | Google's own page cannot be automated                | By hand before a release (`docs/deploying.md`)                                                                                                                        |
-| Paystack's real checkout                                  | A test never pays real money                         | The fake in `e2e/support/fake-paystack.ts`, signed like Paystack's webhooks                                                                                           |
-| Emails' look                                              | Content is checked, not pixels                       | `npm run emails:preview`, and `app/lib/email/messages.test.ts`                                                                                                        |
-| Daily notifications (a pass ending, quiet, ready)         | They wait on the calendar                            | `supabase/tests/database/notification_jobs.test.sql`, `supabase/tests/database/lifecycle.test.sql`                                                                    |
-| Who hears what, for every kind and scope                  | Too many people to walk one by one                   | `supabase/tests/database/notifications.test.sql`, `supabase/tests/database/audit.test.sql`                                                                            |
-| Every branch, every role, every student action            | A table of cases, not a journey                      | `supabase/tests/database/school_scope.test.sql`                                                                                                                       |
-| The email sender on its own                               | It runs in Deno, not the browser                     | `supabase/functions/notification-emails/handler.test.ts` (`npm run fn:test`)                                                                                          |
+| What                                                      | Why not in a browser                                 | Where                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Driving the 3D board (tasks, mistakes, stars, mock tests) | Steering a 3D car through clicks is slow and fragile | Unit tests on the board, its referee and its score (`app/lib/board-store*.test.ts`, `app/lib/board/*.test.ts`, `app/lib/board/score.test.ts`); practice events in `supabase/tests/database/progress_*.test.sql`. A drive's end card shares "New best" and "Your best stays" with the lesson's, walked in `theory-revise-redo.spec.ts`; the cover of a passed drive in `board-scoring.spec.ts` |
+| Sign in with Google                                       | Google's own page cannot be automated                | By hand before a release (`docs/deploying.md`)                                                                                                                                                                                                                                                                                                                                                |
+| Paystack's real checkout                                  | A test never pays real money                         | The fake in `e2e/support/fake-paystack.ts`, signed like Paystack's webhooks                                                                                                                                                                                                                                                                                                                   |
+| Emails' look                                              | Content is checked, not pixels                       | `npm run emails:preview`, and `app/lib/email/messages.test.ts`                                                                                                                                                                                                                                                                                                                                |
+| Daily notifications (a pass ending, quiet, ready)         | They wait on the calendar                            | `supabase/tests/database/notification_jobs.test.sql`, `supabase/tests/database/lifecycle.test.sql`                                                                                                                                                                                                                                                                                            |
+| Who hears what, for every kind and scope                  | Too many people to walk one by one                   | `supabase/tests/database/notifications.test.sql`, `supabase/tests/database/audit.test.sql`                                                                                                                                                                                                                                                                                                    |
+| Every branch, every role, every student action            | A table of cases, not a journey                      | `supabase/tests/database/school_scope.test.sql`                                                                                                                                                                                                                                                                                                                                               |
+| The email sender on its own                               | It runs in Deno, not the browser                     | `supabase/functions/notification-emails/handler.test.ts` (`npm run fn:test`)                                                                                                                                                                                                                                                                                                                  |
 
 ## Adding a journey
 
@@ -206,3 +229,9 @@ is then the board's and `/theory` is not found.
    look or to move time.
 4. Add it to the matrix above, and to a phone project if people do it on a
    phone.
+5. Reuse the shared steps: `e2e/support/flows.ts` (sign up and in with
+   Mailpit's codes, sign out, `open`, which goes to a page past the app's
+   own reloads), `e2e/support/school-flows.ts` (the console's and the
+   dashboard's modals, paying on the stand-in Paystack) and
+   `e2e/support/lesson-flows.ts` (`playLesson`: a theory lesson played
+   step by step through its own buttons).

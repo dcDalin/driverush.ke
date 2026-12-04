@@ -18,7 +18,7 @@ confirm:
 </TrafficLights>
 
 <Teach id="turns" title="Four signals, one order">
-  A junction's lights give each road its turn. They always show in the same order: red, red and amber, green, amber, then red again. **Red** means stop. **Red and amber** show together just before green: you still stop, but get ready to go. **Green** means you may go, but only into a clear road. Someone may still be crossing.
+  A <Term id="junction">junction</Term>'s lights give each road its turn. They always show in the same order: red, red and amber, green, amber, then red again. **Red** means stop. <Term id="red-and-amber">**Red and amber**</Term> show together just before green: you still stop, but get ready to go. **Green** means you may go, but only into a clear road. Someone may still be crossing.
   <Key>Red, red and amber, green, amber, then red: always that order.</Key>
   <Key>Green: go only into a clear road.</Key>
 </Teach>
@@ -41,7 +41,9 @@ confirm:
 
 <Teach id="amber" title="Amber: stop at the line">
   <LightArt show="amber" label="Amber alone" size="lg" />
-  **Amber** alone ends your turn: stop at the line. How close is too close to stop? At 50 km/h a car needs about 24 m to stop. So if amber comes on while you are 30 m or more away, you have room: stop. Only a driver a few metres from the line, who would stop inside the junction, goes on.
+  <Term id="amber">**Amber**</Term> alone ends your turn.
+  <Rule source="Traffic Signs Rules, r. 11(d)">Stop at the <Term id="stop-line">line</Term>, unless amber came on when you were too close to stop safely.</Rule>
+  How close is too close? At 50 km/h a car needs about 24 m to stop. So from 30 m or more away you have room: stop. Only a driver a few metres from the line, who would stop inside the junction, goes on.
   <Key>Amber: stop at the line, unless you are a few metres from it.</Key>
 </Teach>
 
@@ -60,14 +62,15 @@ confirm:
   <Step>Stopped at red, I see red and amber. I get ready, but the wheels stay still until green, and I go only once the road is clear.</Step>
 </WorkedExample>
 
-<Sort id="stop-or-go" skills="traffic-lights" bins={["Stop", "Go"]} why="Only green lets you go, and only if the road is clear. Red means stop. Red with amber also means stop. Amber alone means stop if you have room to stop (Traffic Signs Rules, r. 11).">
-  Stop or go? Sort each one.
-  <Item bin="Stop" because="Red always means stop.">Red</Item>
-  <Item bin="Stop" because="Red and amber still mean stop. You only get ready.">Red and amber</Item>
-  <Item bin="Go" because="Green with a clear road is the one signal that lets you go.">Green, and the road is clear</Item>
-  <Item bin="Stop" because="Green lets you go only if the road is clear. Let them finish crossing.">Green, and someone is still crossing</Item>
-  <Item bin="Stop" because="Amber means stop at the line, unless you are already too close to stop safely. It is not a weaker green.">Amber, 60 m from the line</Item>
-</Sort>
+<Swipe id="stop-or-go-swipe" skills="traffic-lights amber-too-close" left="Stop" right="Go" why="Only green lets you go, and only if the road is clear. Red means stop. Red with amber also means stop. Amber alone means stop at the line, unless it came on when you were too close to stop safely (Traffic Signs Rules, r. 11).">
+  Stop or go? Swipe each one.
+  <Item side="left" because="Red always means stop.">Red</Item>
+  <Item side="left" because="Red and amber still mean stop. You only get ready.">Red and amber</Item>
+  <Item side="right" because="Green with a clear road is the one signal that lets you go.">Green, and the road is clear</Item>
+  <Item side="left" because="Green lets you go only if the road is clear. Let them finish crossing.">Green, and someone is still crossing</Item>
+  <Item side="left" because="Amber means stop at the line, unless you are already too close to stop safely. It is not a weaker green.">Amber, 60 m from the line</Item>
+  <Item side="right" because="Amber caught you a car's length from the line: braking now would leave you in the junction. Go on with care.">Amber comes on when you are a car's length from the line</Item>
+</Swipe>
 
 <Choice id="test-amber" skills="amber-light amber-too-close" why="Amber alone means stop at the line, unless you are so close when it comes on that you cannot stop safely (Traffic Signs Rules, r. 11(d)). Test tip: the handbook prints only 'AMBER means STOP at the line' (p. 42).">
   When the traffic light shows amber alone, a driver should:

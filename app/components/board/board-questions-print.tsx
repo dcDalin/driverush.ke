@@ -26,7 +26,7 @@ export function BoardQuestionsPrint() {
         .bq-item { break-inside: avoid; }
         .bq-topic { break-after: avoid; }
       `}</style>
-      <p className="bq-foot m-0 text-center text-[8px] text-[#5b6068]">
+      <p className="bq-foot m-0 text-center text-[8px] text-game-ink-2">
         Free from DriveRush. Practise every answer on the 3D board at {PAGE_URL}
         . Not affiliated with NTSA.
       </p>
@@ -69,14 +69,14 @@ export function BoardQuestionsPrint() {
                     {question.confirm ? (
                       <p className="m-0 italic">{UNSURE_NOTE}</p>
                     ) : null}
-                    <p className="m-0 text-[8px] text-[#5b6068]">
+                    <p className="m-0 text-[8px] text-game-ink-2">
                       {question.source}
                     </p>
                   </div>
                 );
               })}
               {index >= 0 ? (
-                <p className="bq-item m-0 mb-2 text-[9px] text-[#5b6068]">
+                <p className="bq-item m-0 mb-2 text-[9px] text-game-ink-2">
                   Practise it on level {index + 1} at{" "}
                   driverush.ke/model-town-board
                 </p>

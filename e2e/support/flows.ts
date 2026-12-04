@@ -13,6 +13,22 @@ import { latestCode, mailIds } from "./mail";
 
 export const DEMO_PASSWORD = "driverush-local-1";
 
+/**
+ * Opens a page as `page.goto` does. The app reloads itself now and then
+ * (the progress sync bringing an account's progress down, a new build):
+ * a navigation that lands on such a reload is aborted, so it is tried once
+ * more.
+ */
+export async function open(page: Page, path: string) {
+  try {
+    await page.goto(path);
+  } catch (error) {
+    if (!/ERR_ABORTED|interrupted by another navigation/.test(String(error)))
+      throw error;
+    await page.goto(path);
+  }
+}
+
 export function freshEmail(label: string) {
   return `e2e-${label}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@e2e.test`;
 }

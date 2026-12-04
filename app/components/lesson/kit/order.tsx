@@ -160,7 +160,7 @@ export function Order({
                     q.setAnswer(seq.map((v) => (v === at ? null : v)));
                   }}
                   className={cn(
-                    "h-auto min-h-12 min-w-0 flex-1 shrink justify-between gap-3 border-2 px-3 py-2.5 text-left text-[15.5px] whitespace-normal select-none disabled:opacity-100",
+                    "lt-text h-auto min-h-12 min-w-0 flex-1 shrink justify-between gap-3 border-2 px-3 py-2.5 text-left whitespace-normal select-none disabled:opacity-100",
                     q.showAnswer &&
                       "border-success-line bg-success-soft text-success-strong",
                     slot === wrongAt &&
@@ -203,6 +203,7 @@ export function Order({
                 type="button"
                 variant="paper"
                 disabled={q.locked}
+                data-nudge-target=""
                 onClick={() => {
                   feel("tap");
                   const next = [...seq];
@@ -215,7 +216,7 @@ export function Order({
                 // still a step of the order. The slot it was wrong in is
                 // what the answer marks (red, above).
                 className={cn(
-                  "lesson-press h-auto min-h-12 max-w-full min-w-0 shrink border-2 px-3 py-2 text-left text-[15px] whitespace-normal select-none disabled:opacity-100",
+                  "lesson-press lt-text h-auto min-h-12 max-w-full min-w-0 shrink border-2 px-3 py-2 text-left whitespace-normal select-none disabled:opacity-100",
                   q.locked && "opacity-60",
                 )}
               >

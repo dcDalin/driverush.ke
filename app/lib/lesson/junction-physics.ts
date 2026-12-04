@@ -10,7 +10,7 @@
  * line at y 154). Kenya keeps left, so the near lane (y 110 to 150) is
  * traffic going left, coming from your right.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { type Actor, simulate } from "./sim/drive";
 
@@ -30,11 +30,11 @@ const LINE_S = 125;
 /** Where your nose stops: the stop line, y 154. */
 const LINE_AT = 146;
 /**
- * Where a car that went too soon stamps on the brakes: its nose just over
- * the line, at the near lane's edge, as the traffic it pulled out in front
- * of goes by.
+ * Where a car that went too soon stamps on the brakes: its nose over the
+ * line, on the near lane's edge line, as the traffic it pulled out in
+ * front of goes by, close (the near miss) but never through it.
  */
-const LURCH_AT = 162;
+const LURCH_AT = 154;
 
 const MATATU: Actor = {
   id: "matatu",
@@ -81,6 +81,8 @@ export type JunctionRun = {
   crashes: readonly { t: number; a: string; b: string }[];
   /** The hardest each road user braked (for the tests). */
   hardest: Readonly<Record<string, { brake: number; t: number }>>;
+  /** Each one's 3D pose, sample for sample (`SimResult.poses`). */
+  poses?: Readonly<Record<string, readonly number[]>>;
 };
 
 function you(play: JunctionPlay): Actor {
@@ -188,6 +190,7 @@ export function junctionRun(
     },
     crashes: sim.crashes,
     hardest: sim.hardest,
+    poses: sim.poses,
     flag: crash
       ? { text: "Crash", at: crash.t }
       : scare !== null

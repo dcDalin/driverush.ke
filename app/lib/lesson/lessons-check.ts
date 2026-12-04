@@ -24,6 +24,7 @@ import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
 import { parse as parseYaml } from "yaml";
 
 import { THEORY_COURSE } from "~/content/theory/course";
+import { isGlossaryId } from "~/content/theory/glossary";
 import { skillById, THEORY_SKILLS } from "~/content/theory/skills";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
@@ -39,6 +40,8 @@ import {
 } from "./lessons-quality";
 import { isRoadLine } from "./road-lines";
 import { sceneByName } from "./street/scenes";
+import { MAX_TYPED } from "./type-in";
+import { POSTERS } from "./world/posters.gen";
 
 export const MAX_READ_WORDS = 60;
 export const MIN_ACTION_BLOCKS = 4;
@@ -59,6 +62,8 @@ export const MAX_TEACH_WORDS = 90;
 export const MIN_TEACH_CARDS = 2;
 export const MAX_SCORED_RUN = 3;
 export const MIN_ROAD_TEST_QUESTIONS = 12;
+/** A `<Match>` fits two columns on a phone with at most this many pairs. */
+export const MAX_PAIRS = 6;
 
 /** Where `<MirrorView at>` may put the boda (`custom/mirror-view.tsx`). */
 const MIRROR_SPOTS = new Set([
@@ -89,6 +94,140 @@ function mdxFiles(dir: string): string[] {
     if (entry.isDirectory()) return mdxFiles(path);
     return entry.name.endsWith(".mdx") ? [path] : [];
   });
+}
+
+/** Every child tag of `node` named `part`. */
+function partsNamed(node: Jsx, part: string): Jsx[] {
+  const found: Jsx[] = [];
+  walk({ children: node.children }, (child) => {
+    if (child.name === part) found.push(child);
+  });
+  return found;
+}
+
+const numberAttr = (node: Jsx, name: string): number | null => {
+  const value = attrValue(node, name);
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * The attributes and parts of the swipe, typed-answer, matching, picture,
+ * estimate and keep-left blocks, beyond the ones `BLOCK_TYPES` requires.
+ */
+export function checkNewBlock(node: Jsx, name: string): string[] {
+  const out: string[] = [];
+  if (name === "Swipe") {
+    const items = partsNamed(node, "Item");
+    if (items.length < 2) out.push("<Swipe> needs at least 2 <Item>s");
+    for (const item of items) {
+      const side = attrValue(item, "side");
+      if (side !== "left" && side !== "right") {
+        out.push(
+          `<Item side="${String(side)}"> in a <Swipe>: side is left or right`,
+        );
+      }
+    }
+    const sides = new Set(items.map((i) => attrValue(i, "side")));
+    if (items.length >= 2 && sides.size < 2) {
+      out.push("<Swipe>: put at least one <Item> on each side");
+    }
+  }
+  if (name === "TypeIn") {
+    const answer = attrValue(node, "answer");
+    const also = attrValue(node, "also");
+    const all = [
+      typeof answer === "string" ? answer : "",
+      ...(typeof also === "string" ? also.split(",") : []),
+    ].map((a) => a.trim());
+    if (!all[0]) out.push("<TypeIn answer> is empty");
+    for (const a of all) {
+      if (a.length > MAX_TYPED) {
+        out.push(
+          `<TypeIn> answer "${a}" is ${a.length} characters; keep it to ${MAX_TYPED}`,
+        );
+      }
+    }
+  }
+  if (name === "Match") {
+    const pairs = partsNamed(node, "Pair");
+    if (pairs.length < 2 || pairs.length > MAX_PAIRS) {
+      out.push(
+        `<Match> needs 2 to ${MAX_PAIRS} pairs (it has ${pairs.length})`,
+      );
+    }
+    for (const pair of pairs) {
+      const left = attrValue(pair, "left");
+      const sign = attrValue(pair, "leftSign");
+      const right = attrValue(pair, "right");
+      if (typeof sign === "string" && !signPageBySlug(sign)) {
+        out.push(`<Pair leftSign="${sign}"> names no sign`);
+      } else if (typeof left !== "string" && typeof sign !== "string") {
+        out.push("<Pair> needs left (words) or leftSign (a sign)");
+      }
+      if (typeof right !== "string" || right.trim() === "") {
+        out.push("<Pair> needs right");
+      }
+    }
+  }
+  if (name === "FocusQuiz") {
+    const image = attrValue(node, "image");
+    if (typeof image === "string" && !image.startsWith("/")) {
+      out.push(`<FocusQuiz image="${image}">: a path from the site root`);
+    }
+    const regions = partsNamed(node, "Region");
+    if (regions.length === 0) out.push("<FocusQuiz> needs a <Region>");
+    for (const region of regions) {
+      const label = attrValue(region, "label");
+      if (typeof label !== "string" || label.trim() === "") {
+        out.push("<Region> needs a label");
+      }
+      const [x, y, w, h] = ["x", "y", "w", "h"].map((k) =>
+        numberAttr(region, k),
+      );
+      if (x == null || y == null || w == null || h == null) {
+        out.push(`<Region label="${String(label)}"> needs x, y, w and h`);
+      } else if (
+        x < 0 ||
+        y < 0 ||
+        w <= 0 ||
+        h <= 0 ||
+        x + w > 100.01 ||
+        y + h > 100.01
+      ) {
+        out.push(
+          `<Region label="${String(label)}"> runs off the picture (percentages, 0 to 100)`,
+        );
+      }
+    }
+  }
+  if (name === "Estimate") {
+    const [min, max, answer, tolerance] = [
+      "min",
+      "max",
+      "answer",
+      "tolerance",
+    ].map((k) => numberAttr(node, k));
+    const step = numberAttr(node, "step") ?? 1;
+    if (min == null || max == null || answer == null || tolerance == null) {
+      out.push("<Estimate>: min, max, answer and tolerance are numbers");
+    } else {
+      if (min >= max) out.push("<Estimate>: min is below max");
+      if (answer < min || answer > max) {
+        out.push(`<Estimate answer={${answer}}> is off its scale`);
+      }
+      if (tolerance < 0) out.push("<Estimate tolerance> is 0 or more");
+      if (step <= 0) out.push("<Estimate step> is more than 0");
+    }
+  }
+  if (name === "KeepLeft") {
+    const mode = attrValue(node, "mode");
+    if (mode !== undefined && mode !== "watch") {
+      out.push(`<KeepLeft mode="${String(mode)}">: the only mode is watch`);
+    }
+  }
+  return out;
 }
 
 /**
@@ -128,6 +267,7 @@ export function checkLessonSource(
   }
 
   // Tags, answers, signs: on the tree as written.
+  const termsSeen = new Set<string>();
   walk(tree, (node) => {
     const name = node.name ?? "";
     if (!KNOWN_TAGS.has(name)) say(`<${name}> is not a tag lessons know`);
@@ -157,14 +297,15 @@ export function checkLessonSource(
         });
       }
     }
-    if (name === "BoardLanes") {
+    if (name === "BoardLanes" || name === "LaneRoutes") {
       const lanes = Number(attrValue(node, "lanes"));
       const lane = Number(attrValue(node, "lane"));
-      if (lanes !== 3 && lanes !== 4) say(`<BoardLanes lanes> must be 3 or 4`);
+      if (lanes !== 3 && lanes !== 4) say(`<${name} lanes> must be 3 or 4`);
       else if (!Number.isInteger(lane) || lane < 1 || lane > lanes) {
-        say(`<BoardLanes lane="${String(lane)}"> is not a lane of ${lanes}`);
+        say(`<${name} lane="${String(lane)}"> is not a lane of ${lanes}`);
       }
     }
+    problems.push(...checkNewBlock(node, name).map((p) => `${where}: ${p}`));
     if (name === "PredictScene" || name === "HazardTap") {
       const sceneName = attrValue(node, "scene");
       const scene =
@@ -198,6 +339,38 @@ export function checkLessonSource(
       const slug = attrValue(node, "slug");
       if (typeof slug !== "string" || !signPageBySlug(slug)) {
         say(`<SignArt slug="${String(slug)}"> names no sign`);
+      }
+    }
+    if (name === "Term") {
+      const id = attrValue(node, "id");
+      if (typeof id !== "string" || !isGlossaryId(id)) {
+        say(`<Term id="${String(id)}"> is not in the glossary (glossary.ts)`);
+      } else if (termsSeen.has(id)) {
+        say(
+          `<Term id="${id}"> twice: tap for more only where a word is first used`,
+        );
+      } else {
+        termsSeen.add(id);
+      }
+    }
+    if (name === "Peek") {
+      const sign = attrValue(node, "sign");
+      const line = attrValue(node, "line");
+      const scene = attrValue(node, "scene");
+      const light = attrValue(node, "light");
+      if (typeof sign === "string" && !signPageBySlug(sign)) {
+        say(`<Peek sign="${sign}"> names no sign`);
+      } else if (typeof line === "string" && !isRoadLine(line)) {
+        say(`<Peek line="${line}"> names no line`);
+      } else if (typeof scene === "string" && !POSTERS[scene]) {
+        say(`<Peek scene="${scene}"> has no stills (npm run scenes:posters)`);
+      } else if (
+        typeof sign !== "string" &&
+        typeof line !== "string" &&
+        typeof scene !== "string" &&
+        typeof light !== "string"
+      ) {
+        say("<Peek> shows nothing: give it a sign, light, line or scene");
       }
     }
   });

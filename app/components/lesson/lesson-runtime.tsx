@@ -31,6 +31,8 @@ export type LessonRuntime = {
    * Show me until the end), as an exam is.
    */
   test?: boolean;
+  /** Revising a finished lesson: every block done and open to look at. */
+  revise?: boolean;
   sound: boolean;
   setFooter: (blockId: string, footer: Footer | null) => void;
   complete: (blockId: string, result: BlockResult, feedback?: Footer) => void;
@@ -64,6 +66,8 @@ export type BlockActionsState = {
     index: number;
     total: number;
     viewing: boolean;
+    /** Revising a finished lesson (`RunnerOptions.revise`). */
+    revise?: boolean;
     paged: boolean;
     back: () => void;
     forward: () => void;
@@ -120,6 +124,8 @@ export function useBlock() {
     /** Answered, or the lesson is a preview: the block shows its final state. */
     settled: status === "done" || (lesson.preview && status !== "active"),
     preview: lesson.preview,
+    /** Revising a finished lesson: the block is to look at, play and tap. */
+    revise: lesson.revise ?? false,
     test: lesson.test ?? false,
     sound: lesson.sound,
     scored: info?.scored ?? false,

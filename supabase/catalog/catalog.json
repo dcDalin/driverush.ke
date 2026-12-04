@@ -1,5 +1,5 @@
 {
-  "hash": "d04065990b3be3ca",
+  "hash": "b7dc51c8813a2d7f",
   "courses": [
     {
       "id": "board",
@@ -1138,8 +1138,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "35c5e4c57b356c48"
+      "revision": 7,
+      "hash": "baa7916e32d89d5d"
     },
     {
       "id": "red-amber-green",
@@ -1152,8 +1152,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 10,
-      "hash": "2af3d20b1366bc0f"
+      "revision": 11,
+      "hash": "d2c9ffd1b1b920cb"
     },
     {
       "id": "lights-are-dead",
@@ -1166,8 +1166,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "99e1edad48fa18e1"
+      "revision": 8,
+      "hash": "507e4a13f67323e8"
     },
     {
       "id": "keep-left-and-lines",
@@ -1180,8 +1180,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "3c9b019cc3cc03de"
+      "revision": 7,
+      "hash": "a25935a7d8f59da5"
     },
     {
       "id": "crossings-and-kerbs",
@@ -1194,8 +1194,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 8,
-      "hash": "042177a2f719191f"
+      "revision": 9,
+      "hash": "cee0447991e6cc03"
     },
     {
       "id": "road-test-reading-the-road",
@@ -1208,8 +1208,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 11,
-      "hash": "60ec1cee4ff1a34e"
+      "revision": 12,
+      "hash": "2cded9be202c16b2"
     },
     {
       "id": "sign-shapes",
@@ -1222,8 +1222,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "ec1c965cbbf966c9"
+      "revision": 6,
+      "hash": "1a3e15a1c854e9c4"
     },
     {
       "id": "must-and-must-not",
@@ -1236,8 +1236,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "8356455d825298cc"
+      "revision": 6,
+      "hash": "89d92917cee1f0d1"
     },
     {
       "id": "warning-signs",
@@ -1250,8 +1250,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "1ce04ca0396da761"
+      "revision": 6,
+      "hash": "e7f1376b85770237"
     },
     {
       "id": "information-signs",
@@ -1264,8 +1264,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "1877792b870cd569"
+      "revision": 6,
+      "hash": "a0e41e6befba8b74"
     },
     {
       "id": "who-wins",
@@ -1278,8 +1278,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "1328c2c4bf67f104"
+      "revision": 6,
+      "hash": "1026f48d2ee2514c"
     },
     {
       "id": "arms-and-lights",
@@ -1292,8 +1292,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "34ae58d26f4efbae"
+      "revision": 6,
+      "hash": "1ca756a25192631f"
     },
     {
       "id": "road-test-signs-and-signals",
@@ -1306,8 +1306,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "a835461ec02f5b4c"
+      "revision": 6,
+      "hash": "92bb64e73855aa5a"
     },
     {
       "id": "board-features",
@@ -1320,8 +1320,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "c82f53c4b86365d1"
+      "revision": 6,
+      "hash": "77d0f74c5f799aed"
     },
     {
       "id": "lanes-and-angles",
@@ -1334,8 +1334,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "c895c8f97001f19f"
+      "revision": 5,
+      "hash": "07fb62ea7c3c5fa2"
     },
     {
       "id": "four-lane-code",
@@ -1348,8 +1348,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "943bbf872c67502c"
+      "revision": 6,
+      "hash": "a1caf28d40a381c7"
     },
     {
       "id": "three-lane-code",
@@ -1362,8 +1362,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "2e80fbd74a01438e"
+      "revision": 6,
+      "hash": "a0e75a9d36e6b066"
     },
     {
       "id": "angle-and-flush",
@@ -1376,8 +1376,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "1555220653c7c7d8"
+      "revision": 6,
+      "hash": "8e79a7b4671ea8bb"
     },
     {
       "id": "shortest-longest",
@@ -1390,8 +1390,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "e94296357526524c"
+      "revision": 6,
+      "hash": "c8d680a5b04abac2"
     },
     {
       "id": "road-test-model-town-board",
@@ -1404,8 +1404,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "8367663393cefc63"
+      "revision": 7,
+      "hash": "0d7482cc2112fe90"
     },
     {
       "id": "read-the-road-ahead",
@@ -1418,8 +1418,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "55f392adfee38e64"
+      "revision": 6,
+      "hash": "20a01b26c4dd13bd"
     },
     {
       "id": "child-behind-the-matatu",
@@ -1432,8 +1432,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "d16221930f5894c9"
+      "revision": 8,
+      "hash": "3b6841a33db63da6"
     },
     {
       "id": "boda-in-the-gap",
@@ -1446,8 +1446,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "252bf14c893a49a0"
+      "revision": 6,
+      "hash": "f8c95c8682b19650"
     },
     {
       "id": "stops-anywhere",
@@ -1460,8 +1460,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "0732ff49332c7346"
+      "revision": 6,
+      "hash": "b0f420b73faad078"
     },
     {
       "id": "doors-animals-potholes",
@@ -1474,8 +1474,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "b6bae227de9bd496"
+      "revision": 6,
+      "hash": "8bd38b4a8380079c"
     },
     {
       "id": "commentary-drive",
@@ -1488,8 +1488,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "21fcf485e2993dc2"
+      "revision": 5,
+      "hash": "57454a664c4a4fcd"
     },
     {
       "id": "road-test-what-happens-next",
@@ -1502,8 +1502,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "6bb48cead48c27e5"
+      "revision": 7,
+      "hash": "adf93a396c90018d"
     },
     {
       "id": "find-it-without-looking",
@@ -1516,8 +1516,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "4de705842de0c422"
+      "revision": 6,
+      "hash": "ae9209384ef8ad9f"
     },
     {
       "id": "cockpit-drill",
@@ -1530,8 +1530,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "2e94768aaf21b599"
+      "revision": 6,
+      "hash": "d9389325dfc96840"
     },
     {
       "id": "warning-lights",
@@ -1544,8 +1544,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "51a35df187ba8176"
+      "revision": 5,
+      "hash": "48bccf9cd4b1d9ea"
     },
     {
       "id": "moving-off",
@@ -1558,8 +1558,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "b121be51fecd2d1c"
+      "revision": 6,
+      "hash": "e2bf5a3dedbacc6b"
     },
     {
       "id": "stopping-and-parking",
@@ -1572,8 +1572,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "724edd0aea3da43c"
+      "revision": 6,
+      "hash": "485d959e0927aaa9"
     },
     {
       "id": "the-right-gear",
@@ -1586,8 +1586,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "8dd35242a78b460a"
+      "revision": 6,
+      "hash": "d514fbde35efc227"
     },
     {
       "id": "road-test-drivers-seat",
@@ -1600,8 +1600,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "6bacd9d3b5d37e4b"
+      "revision": 7,
+      "hash": "bb41dea171db9feb"
     },
     {
       "id": "mirror-signal-manoeuvre",
@@ -1614,8 +1614,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "f276f047d52d688d"
+      "revision": 5,
+      "hash": "5fd88d113157589f"
     },
     {
       "id": "mirrors-and-blind-spots",
@@ -1628,8 +1628,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "f8882b46d1123e49"
+      "revision": 5,
+      "hash": "b92088231acdd587"
     },
     {
       "id": "signal-timing",
@@ -1642,8 +1642,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "1f6d101d640c6b52"
+      "revision": 6,
+      "hash": "6524531116da6abf"
     },
     {
       "id": "horn-and-headlights",
@@ -1656,8 +1656,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "5883853a303aba87"
+      "revision": 6,
+      "hash": "bff90ccb722f298f"
     },
     {
       "id": "who-you-give-way-to",
@@ -1670,8 +1670,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "1188d2e8561bcef2"
+      "revision": 6,
+      "hash": "87fe41c323760070"
     },
     {
       "id": "road-test-talking-to-the-road",
@@ -1684,8 +1684,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "91ef77cec7e9fed9"
+      "revision": 7,
+      "hash": "ced87f10bad8f2f5"
     },
     {
       "id": "turning-at-junctions",
@@ -1698,8 +1698,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "f6e9f6a0a3fc2a6a"
+      "revision": 6,
+      "hash": "bdb2ae09bc51d5a0"
     },
     {
       "id": "real-roundabouts",
@@ -1712,8 +1712,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "d4430c83c102313c"
+      "revision": 6,
+      "hash": "62db6258f2798100"
     },
     {
       "id": "overtaking",
@@ -1726,8 +1726,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "31a3fad7d8ac0ee7"
+      "revision": 7,
+      "hash": "4979726af942a85c"
     },
     {
       "id": "bends-and-hills",
@@ -1740,8 +1740,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "7d474416bb745f7a"
+      "revision": 6,
+      "hash": "30f54ee7adfa93ba"
     },
     {
       "id": "reversing-and-turns",
@@ -1754,8 +1754,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "97005a76ab0b15b8"
+      "revision": 6,
+      "hash": "cad2c914bd1d9bad"
     },
     {
       "id": "crossings-and-hill-parking",
@@ -1768,8 +1768,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "5d23f98dc458a222"
+      "revision": 6,
+      "hash": "0613d56ce0bed606"
     },
     {
       "id": "road-test-junctions-and-overtaking",
@@ -1782,8 +1782,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "16957564a00fc579"
+      "revision": 6,
+      "hash": "713d37f5a49db4e4"
     },
     {
       "id": "speed-limits",
@@ -1796,8 +1796,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "060e35b8f839952c"
+      "revision": 6,
+      "hash": "608353f2ca959971"
     },
     {
       "id": "thirty-or-fifty",
@@ -1810,8 +1810,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 4,
-      "hash": "eeeb34b6e39bdc45"
+      "revision": 5,
+      "hash": "d7e6d0b66fee396b"
     },
     {
       "id": "stopping-distance",
@@ -1824,8 +1824,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 8,
-      "hash": "ae2cce06527f2af1"
+      "revision": 9,
+      "hash": "a4957eec9dfbbabd"
     },
     {
       "id": "four-second-rule",
@@ -1838,8 +1838,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 10,
-      "hash": "46957736c557d436"
+      "revision": 11,
+      "hash": "65ae7b2d600b4ca6"
     },
     {
       "id": "coasting",
@@ -1852,8 +1852,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "a5159a8747444dc9"
+      "revision": 6,
+      "hash": "d6fd90f98329acc8"
     },
     {
       "id": "space-around-you",
@@ -1866,8 +1866,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "cacc44023d4ae7a0"
+      "revision": 6,
+      "hash": "ddca702645544144"
     },
     {
       "id": "road-test-speed-and-space",
@@ -1880,8 +1880,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 12,
-      "hash": "ef9a1bbd7996b421"
+      "revision": 13,
+      "hash": "221d676302e93a54"
     },
     {
       "id": "tired-eyes",
@@ -1894,8 +1894,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "cf42031cb49cc608"
+      "revision": 6,
+      "hash": "70cda82e64e90b8a"
     },
     {
       "id": "the-phone",
@@ -1908,8 +1908,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "1bedf544f45c73f9"
+      "revision": 6,
+      "hash": "459c96b3f8cb7c69"
     },
     {
       "id": "alcohol-and-drugs",
@@ -1922,8 +1922,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "e7b48e04dc8d9bbe"
+      "revision": 6,
+      "hash": "153ed70dd5794d49"
     },
     {
       "id": "belts-and-children",
@@ -1936,8 +1936,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "44502d812d4c9bd4"
+      "revision": 6,
+      "hash": "468e07452979fea5"
     },
     {
       "id": "road-rage",
@@ -1950,8 +1950,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "757d17128128ef1d"
+      "revision": 6,
+      "hash": "63545197d22c41b9"
     },
     {
       "id": "road-test-you-the-driver",
@@ -1964,8 +1964,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "c8bf0e6c88db479c"
+      "revision": 7,
+      "hash": "59ba0324f64cd48e"
     },
     {
       "id": "night-driving",
@@ -1978,8 +1978,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "267b6a78249dc3a2"
+      "revision": 6,
+      "hash": "6567dc6532c2e322"
     },
     {
       "id": "rain-and-aquaplaning",
@@ -1992,8 +1992,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "6ad8a56382a5032a"
+      "revision": 6,
+      "hash": "6b2fd01883b0e59f"
     },
     {
       "id": "fog-dust-mud",
@@ -2006,8 +2006,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "a8fdb77b1d4c0f26"
+      "revision": 6,
+      "hash": "09419e36f1727d07"
     },
     {
       "id": "skids",
@@ -2020,8 +2020,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "4453aad40e98794d"
+      "revision": 8,
+      "hash": "37b323aa9bbf56d5"
     },
     {
       "id": "braking-hard",
@@ -2034,8 +2034,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "c858765818e9d998"
+      "revision": 6,
+      "hash": "b62df18d95cdcfda"
     },
     {
       "id": "when-the-car-fails",
@@ -2048,8 +2048,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "925545a8ae955f8f"
+      "revision": 6,
+      "hash": "d266aafe75b08275"
     },
     {
       "id": "stuck-and-in-the-dark",
@@ -2062,8 +2062,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "6b2f18c15790590f"
+      "revision": 6,
+      "hash": "f5d84f7ad5c38b88"
     },
     {
       "id": "road-test-bad-conditions",
@@ -2076,8 +2076,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "f8bfc5b7c3978fe0"
+      "revision": 8,
+      "hash": "dc7e69d3dc69e81a"
     },
     {
       "id": "walk-around",
@@ -2090,8 +2090,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "29aa2e790f8f4ff0"
+      "revision": 6,
+      "hash": "8579f55e99842730"
     },
     {
       "id": "checks-from-the-seat",
@@ -2104,8 +2104,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "22cc140e9713ecca"
+      "revision": 6,
+      "hash": "dc3e1b080742bd59"
     },
     {
       "id": "symptom-cause-fix",
@@ -2118,8 +2118,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "77be4e4be66e6a2d"
+      "revision": 6,
+      "hash": "815932382e8b4116"
     },
     {
       "id": "loads-and-limits",
@@ -2132,8 +2132,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "8adf1a87033c7fe2"
+      "revision": 6,
+      "hash": "480d80f00e58baf6"
     },
     {
       "id": "road-test-your-car",
@@ -2146,8 +2146,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "313c764aad01e9b0"
+      "revision": 6,
+      "hash": "22262d8c54da5ca0"
     },
     {
       "id": "make-it-safe",
@@ -2160,8 +2160,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "218efb51049bf696"
+      "revision": 6,
+      "hash": "80ad6f7859a761bb"
     },
     {
       "id": "calling-for-help",
@@ -2174,8 +2174,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "8211780b31d58aab"
+      "revision": 6,
+      "hash": "6ce7cad76b13e555"
     },
     {
       "id": "dr-abc",
@@ -2188,8 +2188,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "7a0ccfc681bdf2f1"
+      "revision": 8,
+      "hash": "e76a665d22d25e12"
     },
     {
       "id": "bleeding-burns-shock",
@@ -2202,8 +2202,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "6867cf36249b8d98"
+      "revision": 6,
+      "hash": "85efa57bb8ea0cbb"
     },
     {
       "id": "recovery-and-reporting",
@@ -2216,8 +2216,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "3043025289ed1da9"
+      "revision": 6,
+      "hash": "98b2a09cac6c92f5"
     },
     {
       "id": "road-test-at-a-crash",
@@ -2230,8 +2230,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "559518329be05504"
+      "revision": 6,
+      "hash": "8bfaff805452b436"
     },
     {
       "id": "act-and-code",
@@ -2244,8 +2244,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "e6e5590932664e12"
+      "revision": 6,
+      "hash": "fed0d1feed105358"
     },
     {
       "id": "pdl-and-l-plates",
@@ -2258,8 +2258,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "5240ce6d28c3242e"
+      "revision": 7,
+      "hash": "119c543563a684f4"
     },
     {
       "id": "licence-classes",
@@ -2272,8 +2272,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 5,
-      "hash": "22e2519e2df9bf72"
+      "revision": 6,
+      "hash": "ff9b29a7d8abbea0"
     },
     {
       "id": "documents-and-fines",
@@ -2286,8 +2286,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 7,
-      "hash": "f3ae0be4823eee53"
+      "revision": 8,
+      "hash": "dd8797e4e6e662da"
     },
     {
       "id": "people-and-goods",
@@ -2300,8 +2300,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "f9a37aa42c83ad2c"
+      "revision": 7,
+      "hash": "a1a9d8810c18b6f6"
     },
     {
       "id": "test-day",
@@ -2314,8 +2314,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "24b2dcee560f80ce"
+      "revision": 7,
+      "hash": "2455714ca798cf78"
     },
     {
       "id": "road-test-licence-and-test",
@@ -2328,8 +2328,8 @@
       "difficulty": "",
       "challenge": null,
       "lesson": null,
-      "revision": 6,
-      "hash": "ad0dd5bfb5f850e0"
+      "revision": 7,
+      "hash": "e95ff1c082d40262"
     }
   ],
   "aliases": [
@@ -2953,8 +2953,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 3,
-      "hash": "7f99c4ea85b2"
+      "revision": 4,
+      "hash": "564a40082455"
     },
     {
       "level": "stop-or-give-way",
@@ -2975,8 +2975,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "ad9c8de2901e"
+      "revision": 2,
+      "hash": "8436ebe97f41"
     },
     {
       "level": "stop-or-give-way",
@@ -2991,14 +2991,14 @@
     },
     {
       "level": "stop-or-give-way",
-      "id": "which-sign",
+      "id": "which-sign-swipe",
       "position": 6,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["stop-sign", "give-way-sign"],
-      "revision": 2,
-      "hash": "aa71a2108897"
+      "revision": 1,
+      "hash": "9a388f89cc00"
     },
     {
       "level": "stop-or-give-way",
@@ -3008,8 +3008,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "79c5f1847da7"
+      "revision": 2,
+      "hash": "78025dee7dcd"
     },
     {
       "level": "stop-or-give-way",
@@ -3085,8 +3085,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 3,
-      "hash": "3f8f5ed3f2fb"
+      "revision": 4,
+      "hash": "df6616d4c178"
     },
     {
       "level": "red-amber-green",
@@ -3129,8 +3129,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "3409efa57f78"
+      "revision": 2,
+      "hash": "15a3a6359503"
     },
     {
       "level": "red-amber-green",
@@ -3167,14 +3167,14 @@
     },
     {
       "level": "red-amber-green",
-      "id": "stop-or-go",
+      "id": "stop-or-go-swipe",
       "position": 10,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
-      "skills": ["traffic-lights"],
-      "revision": 4,
-      "hash": "ca073d8b859c"
+      "skills": ["traffic-lights", "amber-too-close"],
+      "revision": 1,
+      "hash": "503410699bac"
     },
     {
       "level": "red-amber-green",
@@ -3217,8 +3217,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "b69ca9b69166"
+      "revision": 3,
+      "hash": "d4e7428fbd81"
     },
     {
       "level": "lights-are-dead",
@@ -3239,8 +3239,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "4b8d867e9e58"
+      "revision": 2,
+      "hash": "9459cde00173"
     },
     {
       "level": "lights-are-dead",
@@ -3277,14 +3277,14 @@
     },
     {
       "level": "lights-are-dead",
-      "id": "wait-or-go",
+      "id": "wait-or-go-swipe",
       "position": 8,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["dead-lights"],
-      "revision": 2,
-      "hash": "b934ab9ccce9"
+      "revision": 1,
+      "hash": "a253e41b6a07"
     },
     {
       "level": "lights-are-dead",
@@ -3327,13 +3327,24 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "5534f85dfaaf"
+      "revision": 3,
+      "hash": "7389113c8ff7"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "watch-keep-left",
+      "position": 3,
+      "type": "KeepLeft",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
+      "revision": 1,
+      "hash": "509dfe0fc6be"
     },
     {
       "level": "keep-left-and-lines",
       "id": "which-side",
-      "position": 3,
+      "position": 4,
       "type": "Hotspot",
       "scored": true,
       "weight": 3,
@@ -3343,30 +3354,41 @@
     },
     {
       "level": "keep-left-and-lines",
+      "id": "keep-left-or-not",
+      "position": 5,
+      "type": "Swipe",
+      "scored": true,
+      "weight": 4,
+      "skills": ["keep-left"],
+      "revision": 1,
+      "hash": "e4c972d7c5a8"
+    },
+    {
+      "level": "keep-left-and-lines",
       "id": "broken-or-continuous",
-      "position": 4,
+      "position": 6,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "bc5172798d73"
+      "revision": 2,
+      "hash": "12f665ebb8ee"
     },
     {
       "level": "keep-left-and-lines",
       "id": "watch-lorry",
-      "position": 5,
+      "position": 7,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "c3b4b08dbfbf"
+      "revision": 3,
+      "hash": "6e6f7dbc9469"
     },
     {
       "level": "keep-left-and-lines",
       "id": "pass",
-      "position": 6,
+      "position": 8,
       "type": "OvertakeScene",
       "scored": true,
       "weight": 5,
@@ -3377,7 +3399,7 @@
     {
       "level": "keep-left-and-lines",
       "id": "pass-or-stay",
-      "position": 7,
+      "position": 9,
       "type": "Sort",
       "scored": true,
       "weight": 4,
@@ -3388,7 +3410,7 @@
     {
       "level": "keep-left-and-lines",
       "id": "test-line",
-      "position": 8,
+      "position": 10,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -3399,29 +3421,18 @@
     {
       "level": "keep-left-and-lines",
       "id": "white-lines",
-      "position": 9,
+      "position": 11,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "398074ebcfb2"
-    },
-    {
-      "level": "keep-left-and-lines",
-      "id": "between-lanes",
-      "position": 10,
-      "type": "Choice",
-      "scored": true,
-      "weight": 3,
-      "skills": ["lane-lines"],
       "revision": 2,
-      "hash": "cd4fd7e8258f"
+      "hash": "9876b1f7e847"
     },
     {
       "level": "keep-left-and-lines",
       "id": "which-line",
-      "position": 11,
+      "position": 12,
       "type": "Sort",
       "scored": true,
       "weight": 4,
@@ -3432,13 +3443,13 @@
     {
       "level": "keep-left-and-lines",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 2,
-      "hash": "c682218a6e09"
+      "revision": 3,
+      "hash": "0789598f404d"
     },
     {
       "level": "crossings-and-kerbs",
@@ -3459,19 +3470,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "15da9449aac8"
+      "revision": 3,
+      "hash": "e9cc85d3c62e"
     },
     {
       "level": "crossings-and-kerbs",
-      "id": "at-the-kerb",
+      "id": "at-the-kerb-swipe",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["yellow-kerb"],
-      "revision": 3,
-      "hash": "4d633b074cea"
+      "revision": 1,
+      "hash": "e471aafe14dc"
     },
     {
       "level": "crossings-and-kerbs",
@@ -3492,8 +3503,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "c5ec7dac7936"
+      "revision": 2,
+      "hash": "5265d3959dd2"
     },
     {
       "level": "crossings-and-kerbs",
@@ -3750,8 +3761,19 @@
     },
     {
       "level": "road-test-reading-the-road",
-      "id": "rt-white-stay",
+      "id": "rt-back-left",
       "position": 17,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["keep-left", "safe-overtake"],
+      "revision": 1,
+      "hash": "461f2cf8f7d6"
+    },
+    {
+      "level": "road-test-reading-the-road",
+      "id": "rt-white-stay",
+      "position": 18,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -3762,7 +3784,7 @@
     {
       "level": "road-test-reading-the-road",
       "id": "rt-broken-oncoming",
-      "position": 18,
+      "position": 19,
       "type": "OvertakeScene",
       "scored": true,
       "weight": 5,
@@ -3773,7 +3795,7 @@
     {
       "level": "road-test-reading-the-road",
       "id": "rt-drop-off",
-      "position": 19,
+      "position": 20,
       "type": "Hotspot",
       "scored": true,
       "weight": 3,
@@ -3784,7 +3806,7 @@
     {
       "level": "road-test-reading-the-road",
       "id": "rt-crossing-waiting",
-      "position": 20,
+      "position": 21,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -3811,8 +3833,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "4e53644f8317"
+      "revision": 3,
+      "hash": "eb9b2a1ebdf8"
     },
     {
       "level": "sign-shapes",
@@ -3866,8 +3888,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "85933f21b96b"
+      "revision": 2,
+      "hash": "fa0b53a331d5"
     },
     {
       "level": "sign-shapes",
@@ -3882,14 +3904,14 @@
     },
     {
       "level": "sign-shapes",
-      "id": "stop-sides",
+      "id": "stop-sides-type",
       "position": 9,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["stop-sign", "sign-shapes"],
-      "revision": 2,
-      "hash": "016029f4a13b"
+      "revision": 1,
+      "hash": "43572c159f4e"
     },
     {
       "level": "sign-shapes",
@@ -3932,19 +3954,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "f7fd1b89757e"
+      "revision": 3,
+      "hash": "5b2c7f27f4b6"
     },
     {
       "level": "must-and-must-not",
-      "id": "must-or-not",
+      "id": "must-or-not-swipe",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["mandatory-vs-prohibitory"],
-      "revision": 2,
-      "hash": "080a72fb7037"
+      "revision": 1,
+      "hash": "0c5cc765b93d"
     },
     {
       "level": "must-and-must-not",
@@ -3954,8 +3976,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["mandatory-vs-prohibitory", "regulatory-signs"],
-      "revision": 2,
-      "hash": "4c8a0df9d332"
+      "revision": 3,
+      "hash": "204c935146b6"
     },
     {
       "level": "must-and-must-not",
@@ -3976,8 +3998,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "0183d008412c"
+      "revision": 2,
+      "hash": "212913c2843d"
     },
     {
       "level": "must-and-must-not",
@@ -4020,8 +4042,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "61377adbe3cc"
+      "revision": 2,
+      "hash": "7a46f894bb86"
     },
     {
       "level": "must-and-must-not",
@@ -4064,8 +4086,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "a203276de164"
+      "revision": 3,
+      "hash": "e551747bdfb3"
     },
     {
       "level": "warning-signs",
@@ -4080,14 +4102,14 @@
     },
     {
       "level": "warning-signs",
-      "id": "bump",
+      "id": "what-it-warns",
       "position": 4,
-      "type": "Choice",
+      "type": "Match",
       "scored": true,
-      "weight": 3,
-      "skills": ["warning-signs", "act-early"],
-      "revision": 3,
-      "hash": "45eafa0abf33"
+      "weight": 4,
+      "skills": ["warning-signs"],
+      "revision": 1,
+      "hash": "1cdd55ba3ffe"
     },
     {
       "level": "warning-signs",
@@ -4119,8 +4141,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "9606ee10e0ee"
+      "revision": 2,
+      "hash": "22fb661bcd9d"
     },
     {
       "level": "warning-signs",
@@ -4130,8 +4152,8 @@
       "scored": true,
       "weight": 4,
       "skills": ["warning-signs"],
-      "revision": 2,
-      "hash": "44439bf7d5c4"
+      "revision": 3,
+      "hash": "bbdbbc3b511a"
     },
     {
       "level": "warning-signs",
@@ -4185,8 +4207,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "abe4cf41326b"
+      "revision": 2,
+      "hash": "dcea645eee9f"
     },
     {
       "level": "information-signs",
@@ -4212,41 +4234,30 @@
     },
     {
       "level": "information-signs",
-      "id": "test-rectangle",
-      "position": 5,
-      "type": "Choice",
-      "scored": true,
-      "weight": 3,
-      "skills": ["information-signs", "sign-shapes"],
-      "revision": 1,
-      "hash": "bdc3095070d3"
-    },
-    {
-      "level": "information-signs",
       "id": "plates",
-      "position": 6,
+      "position": 5,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "88eab4f24b77"
+      "revision": 3,
+      "hash": "384aa416a431"
     },
     {
       "level": "information-signs",
       "id": "watch-plate",
-      "position": 7,
+      "position": 6,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "9def499b2900"
+      "revision": 2,
+      "hash": "c68bcefb418e"
     },
     {
       "level": "information-signs",
       "id": "plate-time",
-      "position": 8,
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4257,13 +4268,24 @@
     {
       "level": "information-signs",
       "id": "plate-distance",
-      "position": 9,
+      "position": 8,
       "type": "Choice",
       "scored": true,
       "weight": 3,
       "skills": ["information-signs"],
       "revision": 3,
       "hash": "a3643a417bfd"
+    },
+    {
+      "level": "information-signs",
+      "id": "choose-or-obey",
+      "position": 9,
+      "type": "Swipe",
+      "scored": true,
+      "weight": 4,
+      "skills": ["information-signs", "regulatory-signs"],
+      "revision": 1,
+      "hash": "02720fa25c9c"
     },
     {
       "level": "information-signs",
@@ -4295,8 +4317,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "da46cbcc483b"
+      "revision": 3,
+      "hash": "8361a67013c1"
     },
     {
       "level": "who-wins",
@@ -4339,46 +4361,35 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "21f4c452d5b3"
+      "revision": 2,
+      "hash": "d2bdae5e56d7"
     },
     {
       "level": "who-wins",
-      "id": "plain-clothes",
+      "id": "whose-signal",
       "position": 7,
-      "type": "Choice",
+      "type": "Swipe",
       "scored": true,
-      "weight": 3,
-      "skills": ["signal-precedence"],
-      "revision": 1,
-      "hash": "d2a196d1f892"
-    },
-    {
-      "level": "who-wins",
-      "id": "marshal",
-      "position": 8,
-      "type": "TrueFalse",
-      "scored": true,
-      "weight": 2,
+      "weight": 4,
       "skills": ["signal-precedence", "marshal-signals"],
       "revision": 1,
-      "hash": "9dbb3da1a121"
+      "hash": "60c949905811"
     },
     {
       "level": "who-wins",
       "id": "sirens",
-      "position": 9,
+      "position": 8,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "e255b73b98f1"
+      "revision": 2,
+      "hash": "7a1f2dc3090a"
     },
     {
       "level": "who-wins",
       "id": "ambulance",
-      "position": 10,
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4389,7 +4400,7 @@
     {
       "level": "who-wins",
       "id": "motorcade",
-      "position": 11,
+      "position": 10,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4400,7 +4411,7 @@
     {
       "level": "who-wins",
       "id": "read-1",
-      "position": 12,
+      "position": 11,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -4438,8 +4449,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "b47e599eddc5"
+      "revision": 2,
+      "hash": "07895e5f6731"
     },
     {
       "level": "arms-and-lights",
@@ -4460,8 +4471,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "318c86f98c86"
+      "revision": 2,
+      "hash": "e5d179d8d4db"
     },
     {
       "level": "arms-and-lights",
@@ -4493,19 +4504,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "6985078e63bd"
+      "revision": 2,
+      "hash": "847e083b7881"
     },
     {
       "level": "arms-and-lights",
-      "id": "reverse-lights",
+      "id": "what-the-lamps-say",
       "position": 9,
-      "type": "Choice",
+      "type": "Match",
       "scored": true,
-      "weight": 3,
+      "weight": 4,
       "skills": ["vehicle-lights"],
-      "revision": 2,
-      "hash": "5aae71f8d835"
+      "revision": 1,
+      "hash": "340eb12fadab"
     },
     {
       "level": "arms-and-lights",
@@ -4515,8 +4526,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "209e06a0c58f"
+      "revision": 2,
+      "hash": "1ebae9081ee3"
     },
     {
       "level": "arms-and-lights",
@@ -4608,8 +4619,19 @@
     },
     {
       "level": "road-test-signs-and-signals",
-      "id": "rt-barrier",
+      "id": "rt-circles",
       "position": 6,
+      "type": "Match",
+      "scored": true,
+      "weight": 4,
+      "skills": ["regulatory-signs", "mandatory-vs-prohibitory"],
+      "revision": 1,
+      "hash": "a8c007415f77"
+    },
+    {
+      "level": "road-test-signs-and-signals",
+      "id": "rt-barrier",
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4620,7 +4642,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-road-works",
-      "position": 7,
+      "position": 8,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4631,7 +4653,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-zebra-sign",
-      "position": 8,
+      "position": 9,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -4642,7 +4664,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-tap-school",
-      "position": 9,
+      "position": 10,
       "type": "HazardTap",
       "scored": true,
       "weight": 5,
@@ -4653,7 +4675,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-plate-distance",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4664,7 +4686,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-officer-green",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4675,7 +4697,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-line-officer",
-      "position": 12,
+      "position": 13,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -4686,7 +4708,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-officer-stop",
-      "position": 13,
+      "position": 14,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4697,7 +4719,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-arm-straight",
-      "position": 14,
+      "position": 15,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4708,7 +4730,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-cyclist",
-      "position": 15,
+      "position": 16,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4719,7 +4741,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-brake-lights",
-      "position": 16,
+      "position": 17,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4730,7 +4752,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-ambulance",
-      "position": 17,
+      "position": 18,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4741,7 +4763,7 @@
     {
       "level": "road-test-signs-and-signals",
       "id": "rt-marshal-stop",
-      "position": 18,
+      "position": 19,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4768,19 +4790,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "e023a4339113"
+      "revision": 3,
+      "hash": "abd21a8471da"
     },
     {
       "level": "board-features",
       "id": "one-or-two",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["one-way-two-way"],
-      "revision": 3,
-      "hash": "f17cf20f35ce"
+      "revision": 4,
+      "hash": "663e3f758ec8"
     },
     {
       "level": "board-features",
@@ -4790,8 +4812,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "7852317d7bdc"
+      "revision": 2,
+      "hash": "8b786e3fef4c"
     },
     {
       "level": "board-features",
@@ -4874,12 +4896,12 @@
       "level": "lanes-and-angles",
       "id": "hook",
       "position": 1,
-      "type": "BoardLanes",
+      "type": "LaneRoutes",
       "scored": false,
       "weight": 4,
       "skills": [],
-      "revision": 2,
-      "hash": "bd5c95d069de"
+      "revision": 3,
+      "hash": "4d10e3be4e18"
     },
     {
       "level": "lanes-and-angles",
@@ -4889,8 +4911,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "a5bfdf5a64e7"
+      "revision": 3,
+      "hash": "e4d4cb0f0a01"
     },
     {
       "level": "lanes-and-angles",
@@ -4905,14 +4927,14 @@
     },
     {
       "level": "lanes-and-angles",
-      "id": "which-way-round",
+      "id": "keep-left-round",
       "position": 4,
-      "type": "Choice",
+      "type": "Swipe",
       "scored": true,
-      "weight": 3,
-      "skills": ["roundabout-lanes"],
+      "weight": 4,
+      "skills": ["roundabout-lanes", "keep-left"],
       "revision": 1,
-      "hash": "82486c39e465"
+      "hash": "4e7067da8e61"
     },
     {
       "level": "lanes-and-angles",
@@ -4922,57 +4944,68 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "40a6100a1833"
+      "revision": 2,
+      "hash": "86a6f544cfa4"
     },
     {
       "level": "lanes-and-angles",
-      "id": "angles",
+      "id": "watch-angles",
       "position": 6,
-      "type": "Sort",
+      "type": "LaneRoutes",
+      "scored": false,
+      "weight": 4,
+      "skills": [],
+      "revision": 1,
+      "hash": "fd9e4fdfe4be"
+    },
+    {
+      "level": "lanes-and-angles",
+      "id": "lane-angle-way",
+      "position": 7,
+      "type": "Match",
       "scored": true,
       "weight": 4,
-      "skills": ["exit-angles"],
+      "skills": ["exit-angles", "roundabout-lanes"],
       "revision": 1,
-      "hash": "f34dc5b563fc"
+      "hash": "472d0bcf1d7c"
     },
     {
       "level": "lanes-and-angles",
       "id": "full-circle",
-      "position": 7,
-      "type": "FillBlank",
+      "position": 8,
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["exit-angles"],
-      "revision": 1,
-      "hash": "86c019d330da"
+      "revision": 2,
+      "hash": "6e053cc46707"
     },
     {
       "level": "lanes-and-angles",
       "id": "lane-4-270",
-      "position": 8,
+      "position": 9,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "52f705fd4354"
+      "revision": 2,
+      "hash": "f4fd07439e9a"
     },
     {
       "level": "lanes-and-angles",
       "id": "full-circle-lane",
-      "position": 9,
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "90837a442b84"
+      "revision": 2,
+      "hash": "f0d20256a92d"
     },
     {
       "level": "lanes-and-angles",
       "id": "no-circle-outer",
-      "position": 10,
+      "position": 11,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -4983,7 +5016,7 @@
     {
       "level": "lanes-and-angles",
       "id": "test-inner-three",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -4994,13 +5027,13 @@
     {
       "level": "lanes-and-angles",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 2,
-      "hash": "31dbe3fa42d5"
+      "revision": 3,
+      "hash": "3ada76c2572f"
     },
     {
       "level": "four-lane-code",
@@ -5010,8 +5043,8 @@
       "scored": false,
       "weight": 4,
       "skills": [],
-      "revision": 1,
-      "hash": "fca6ccdcf03d"
+      "revision": 2,
+      "hash": "d2473a57a02b"
     },
     {
       "level": "four-lane-code",
@@ -5021,8 +5054,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "036e19e48b0f"
+      "revision": 3,
+      "hash": "6c060066c6a2"
     },
     {
       "level": "four-lane-code",
@@ -5043,8 +5076,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "e2a0c71b651e"
+      "revision": 2,
+      "hash": "0ad544d4ad5a"
     },
     {
       "level": "four-lane-code",
@@ -5076,8 +5109,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "eb69ebd95e48"
+      "revision": 2,
+      "hash": "b0229e63e321"
     },
     {
       "level": "four-lane-code",
@@ -5087,19 +5120,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "cca8eef37590"
+      "revision": 2,
+      "hash": "49ee6b905d28"
     },
     {
       "level": "four-lane-code",
       "id": "code",
       "position": 9,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["four-lane-options"],
-      "revision": 1,
-      "hash": "52b3a7c2d60a"
+      "revision": 2,
+      "hash": "91ab0f1c041e"
     },
     {
       "level": "four-lane-code",
@@ -5142,8 +5175,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "1b83fdad5763"
+      "revision": 3,
+      "hash": "00f0f66b2097"
     },
     {
       "level": "three-lane-code",
@@ -5153,8 +5186,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "eb1b88f16ae4"
+      "revision": 3,
+      "hash": "bb75b30225ba"
     },
     {
       "level": "three-lane-code",
@@ -5186,8 +5219,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "b76da20f25e4"
+      "revision": 2,
+      "hash": "3395ec5ff5ab"
     },
     {
       "level": "three-lane-code",
@@ -5224,14 +5257,14 @@
     },
     {
       "level": "three-lane-code",
-      "id": "test-system",
+      "id": "four-or-three",
       "position": 9,
-      "type": "Choice",
+      "type": "Match",
       "scored": true,
-      "weight": 3,
-      "skills": ["three-lane-options"],
+      "weight": 4,
+      "skills": ["three-lane-options", "four-lane-options"],
       "revision": 1,
-      "hash": "6b9ff3b4b998"
+      "hash": "72ba74abcde9"
     },
     {
       "level": "three-lane-code",
@@ -5241,8 +5274,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 2,
-      "hash": "0829adc5f4c3"
+      "revision": 3,
+      "hash": "0f59f8b0e742"
     },
     {
       "level": "angle-and-flush",
@@ -5252,8 +5285,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "ec5d1b535167"
+      "revision": 3,
+      "hash": "336b69f1ea5e"
     },
     {
       "level": "angle-and-flush",
@@ -5263,8 +5296,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "f50f546d1cb8"
+      "revision": 3,
+      "hash": "df14e919be7a"
     },
     {
       "level": "angle-and-flush",
@@ -5303,12 +5336,12 @@
       "level": "angle-and-flush",
       "id": "test-angle-who",
       "position": 6,
-      "type": "Choice",
+      "type": "Swipe",
       "scored": true,
-      "weight": 3,
+      "weight": 4,
       "skills": ["angle-parking"],
-      "revision": 1,
-      "hash": "719a8094edab"
+      "revision": 2,
+      "hash": "5e18b100beb9"
     },
     {
       "level": "angle-and-flush",
@@ -5318,8 +5351,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "a11079a08221"
+      "revision": 2,
+      "hash": "a4b462af3feb"
     },
     {
       "level": "angle-and-flush",
@@ -5384,8 +5417,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "ad3f0820d180"
+      "revision": 3,
+      "hash": "4b3f1d912ad7"
     },
     {
       "level": "shortest-longest",
@@ -5402,12 +5435,12 @@
       "level": "shortest-longest",
       "id": "last-resort",
       "position": 4,
-      "type": "Choice",
+      "type": "Swipe",
       "scored": true,
-      "weight": 3,
+      "weight": 4,
       "skills": ["route-rules"],
-      "revision": 2,
-      "hash": "adbb3bc91378"
+      "revision": 3,
+      "hash": "c3abed904478"
     },
     {
       "level": "shortest-longest",
@@ -5417,8 +5450,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "232a0a5a4d92"
+      "revision": 2,
+      "hash": "c60ab94a2d84"
     },
     {
       "level": "shortest-longest",
@@ -5532,8 +5565,19 @@
     },
     {
       "level": "road-test-model-town-board",
-      "id": "rt-270-three",
+      "id": "rt-system-215",
       "position": 5,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["three-lane-options"],
+      "revision": 1,
+      "hash": "90a688606fc0"
+    },
+    {
+      "level": "road-test-model-town-board",
+      "id": "rt-270-three",
+      "position": 6,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5544,7 +5588,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-lane-1-island",
-      "position": 6,
+      "position": 7,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -5555,7 +5599,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-right-angle",
-      "position": 7,
+      "position": 8,
       "type": "FillBlank",
       "scored": true,
       "weight": 3,
@@ -5566,7 +5610,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-four-lane-2",
-      "position": 8,
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5577,18 +5621,18 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-road-kinds",
-      "position": 9,
-      "type": "Sort",
+      "position": 10,
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["one-way-two-way"],
-      "revision": 1,
-      "hash": "32bc4524709b"
+      "revision": 2,
+      "hash": "b68f77e3e8ae"
     },
     {
       "level": "road-test-model-town-board",
       "id": "rt-leave-angle",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5599,7 +5643,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-flush-lorry",
-      "position": 11,
+      "position": 12,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -5610,7 +5654,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-parking-route",
-      "position": 12,
+      "position": 13,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5621,7 +5665,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-overtake",
-      "position": 13,
+      "position": 14,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5632,7 +5676,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-stop-two-way",
-      "position": 14,
+      "position": 15,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -5643,7 +5687,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-parking-aloud",
-      "position": 15,
+      "position": 16,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5654,7 +5698,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-one-way-lines",
-      "position": 16,
+      "position": 17,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5665,7 +5709,7 @@
     {
       "level": "road-test-model-town-board",
       "id": "rt-keep-left-two-way",
-      "position": 17,
+      "position": 18,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5692,19 +5736,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "e4a37285d902"
+      "revision": 3,
+      "hash": "05bd47c19900"
     },
     {
       "level": "read-the-road-ahead",
-      "id": "clues",
+      "id": "clue-or-not",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["predict-hazards"],
-      "revision": 3,
-      "hash": "6e77678e9664"
+      "revision": 1,
+      "hash": "5ddfb3fb9ccf"
     },
     {
       "level": "read-the-road-ahead",
@@ -5719,19 +5763,30 @@
     },
     {
       "level": "read-the-road-ahead",
-      "id": "clue-buys-time",
+      "id": "one-second",
       "position": 5,
+      "type": "Estimate",
+      "scored": true,
+      "weight": 3,
+      "skills": ["predict-hazards"],
+      "revision": 1,
+      "hash": "604cae43b459"
+    },
+    {
+      "level": "read-the-road-ahead",
+      "id": "clue-buys-time",
+      "position": 6,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "a4acd7c3dce1"
+      "revision": 2,
+      "hash": "1dbefb44f83d"
     },
     {
       "level": "read-the-road-ahead",
       "id": "watch-ball",
-      "position": 6,
+      "position": 7,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -5742,7 +5797,7 @@
     {
       "level": "read-the-road-ahead",
       "id": "tap-ball",
-      "position": 7,
+      "position": 8,
       "type": "HazardTap",
       "scored": true,
       "weight": 5,
@@ -5753,7 +5808,7 @@
     {
       "level": "read-the-road-ahead",
       "id": "test-ball",
-      "position": 8,
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5764,7 +5819,7 @@
     {
       "level": "read-the-road-ahead",
       "id": "eyes-moving",
-      "position": 9,
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -5775,7 +5830,7 @@
     {
       "level": "read-the-road-ahead",
       "id": "eyes",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5786,7 +5841,7 @@
     {
       "level": "read-the-road-ahead",
       "id": "read-1",
-      "position": 11,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -5802,8 +5857,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 4,
-      "hash": "319daea2bed9"
+      "revision": 5,
+      "hash": "b4c40bd2f830"
     },
     {
       "level": "child-behind-the-matatu",
@@ -5824,8 +5879,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["hidden-hazards", "pedestrians"],
-      "revision": 3,
-      "hash": "8a69ade97962"
+      "revision": 4,
+      "hash": "09b617564fcc"
     },
     {
       "level": "child-behind-the-matatu",
@@ -5857,8 +5912,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "b1c0a11a7974"
+      "revision": 3,
+      "hash": "65b0ab33cfdd"
     },
     {
       "level": "child-behind-the-matatu",
@@ -5890,8 +5945,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "a0caf3421fff"
+      "revision": 2,
+      "hash": "6165bb5319c2"
     },
     {
       "level": "child-behind-the-matatu",
@@ -5945,13 +6000,24 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "b7379c323c7e"
+      "revision": 3,
+      "hash": "e6d0759aa741"
+    },
+    {
+      "level": "boda-in-the-gap",
+      "id": "boda-on-the-left",
+      "position": 3,
+      "type": "KeepLeft",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
+      "revision": 1,
+      "hash": "25d1e4a7e6ae"
     },
     {
       "level": "boda-in-the-gap",
       "id": "where-bodas",
-      "position": 3,
+      "position": 4,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -5962,7 +6028,7 @@
     {
       "level": "boda-in-the-gap",
       "id": "tap-boda",
-      "position": 4,
+      "position": 5,
       "type": "HazardTap",
       "scored": true,
       "weight": 5,
@@ -5973,18 +6039,18 @@
     {
       "level": "boda-in-the-gap",
       "id": "over-your-shoulder",
-      "position": 5,
+      "position": 6,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "546ec16b1a1f"
+      "revision": 2,
+      "hash": "0758b3385234"
     },
     {
       "level": "boda-in-the-gap",
       "id": "watch-left-turn",
-      "position": 6,
+      "position": 7,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -5995,7 +6061,7 @@
     {
       "level": "boda-in-the-gap",
       "id": "left-turn",
-      "position": 7,
+      "position": 8,
       "type": "Order",
       "scored": true,
       "weight": 4,
@@ -6006,7 +6072,7 @@
     {
       "level": "boda-in-the-gap",
       "id": "right-turn",
-      "position": 8,
+      "position": 9,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -6017,18 +6083,18 @@
     {
       "level": "boda-in-the-gap",
       "id": "gap-with-a-boda",
-      "position": 9,
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "0daa1908cf27"
+      "revision": 2,
+      "hash": "6a9d30cac818"
     },
     {
       "level": "boda-in-the-gap",
       "id": "mix-gap",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -6039,7 +6105,7 @@
     {
       "level": "boda-in-the-gap",
       "id": "change-lane",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -6050,7 +6116,7 @@
     {
       "level": "boda-in-the-gap",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -6066,8 +6132,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "e48ccf8f5374"
+      "revision": 3,
+      "hash": "9e145f905721"
     },
     {
       "level": "stops-anywhere",
@@ -6077,19 +6143,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "33810d7fdcba"
+      "revision": 3,
+      "hash": "25264a5230de"
     },
     {
       "level": "stops-anywhere",
-      "id": "clues",
+      "id": "read-the-matatu",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["psv-behaviour", "predict-hazards"],
-      "revision": 2,
-      "hash": "4393b660749d"
+      "revision": 1,
+      "hash": "bde3c015bccc"
     },
     {
       "level": "stops-anywhere",
@@ -6121,8 +6187,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "d44c0dabd1b6"
+      "revision": 2,
+      "hash": "cb1f160984b8"
     },
     {
       "level": "stops-anywhere",
@@ -6132,8 +6198,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["psv-behaviour"],
-      "revision": 3,
-      "hash": "845fc748ffc9"
+      "revision": 4,
+      "hash": "65271f89d81e"
     },
     {
       "level": "stops-anywhere",
@@ -6154,8 +6220,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "6c32cc8ab94a"
+      "revision": 2,
+      "hash": "6012ba881b6c"
     },
     {
       "level": "stops-anywhere",
@@ -6165,8 +6231,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["psv-behaviour"],
-      "revision": 2,
-      "hash": "42e31499e9c2"
+      "revision": 3,
+      "hash": "0c238b8fc58e"
     },
     {
       "level": "stops-anywhere",
@@ -6198,8 +6264,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "b9a44582f5a4"
+      "revision": 3,
+      "hash": "b1ddbf09f9d3"
     },
     {
       "level": "doors-animals-potholes",
@@ -6209,8 +6275,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "2d6a45a2a76c"
+      "revision": 2,
+      "hash": "9756dfa90457"
     },
     {
       "level": "doors-animals-potholes",
@@ -6286,8 +6352,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "9fd1510eae73"
+      "revision": 2,
+      "hash": "b6ea98026d0a"
     },
     {
       "level": "doors-animals-potholes",
@@ -6319,8 +6385,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 2,
-      "hash": "d6398eb94b5d"
+      "revision": 3,
+      "hash": "1d9edb9e0351"
     },
     {
       "level": "commentary-drive",
@@ -6330,8 +6396,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "eec331e32a1a"
+      "revision": 3,
+      "hash": "75269abb8a49"
     },
     {
       "level": "commentary-drive",
@@ -6341,8 +6407,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "44ddf1401b18"
+      "revision": 3,
+      "hash": "0775c8c3944c"
     },
     {
       "level": "commentary-drive",
@@ -6368,14 +6434,14 @@
     },
     {
       "level": "commentary-drive",
-      "id": "lorry-might",
+      "id": "see-might",
       "position": 5,
-      "type": "Choice",
+      "type": "Match",
       "scored": true,
-      "weight": 3,
-      "skills": ["commentary", "hidden-hazards"],
+      "weight": 4,
+      "skills": ["commentary", "predict-hazards", "hidden-hazards"],
       "revision": 1,
-      "hash": "ea8617ea7fba"
+      "hash": "c9bafd259433"
     },
     {
       "level": "commentary-drive",
@@ -6385,8 +6451,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "0afa14e2f98c"
+      "revision": 2,
+      "hash": "8694dfd22ab0"
     },
     {
       "level": "commentary-drive",
@@ -6610,14 +6676,25 @@
     },
     {
       "level": "road-test-what-happens-next",
-      "id": "rt-special-care",
+      "id": "rt-special-care-swipe",
       "position": 16,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["pedestrians", "other-road-users"],
       "revision": 1,
-      "hash": "8f2be66a9646"
+      "hash": "daf367d54536"
+    },
+    {
+      "level": "road-test-what-happens-next",
+      "id": "rt-cut-in",
+      "position": 17,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["psv-behaviour", "keep-left"],
+      "revision": 1,
+      "hash": "2a92d2d1bd68"
     },
     {
       "level": "find-it-without-looking",
@@ -6638,19 +6715,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "5640fb2ea5db"
+      "revision": 3,
+      "hash": "e337d2435ad9"
     },
     {
       "level": "find-it-without-looking",
-      "id": "hands-or-feet",
+      "id": "hand-or-foot",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["controls"],
-      "revision": 2,
-      "hash": "cee2585ad2a3"
+      "revision": 1,
+      "hash": "8c1c27c183cd"
     },
     {
       "level": "find-it-without-looking",
@@ -6671,8 +6748,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "dc4f053e67d5"
+      "revision": 2,
+      "hash": "53512e17dc6c"
     },
     {
       "level": "find-it-without-looking",
@@ -6704,8 +6781,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "9fc4db541700"
+      "revision": 2,
+      "hash": "19817f37dd09"
     },
     {
       "level": "find-it-without-looking",
@@ -6720,14 +6797,14 @@
     },
     {
       "level": "find-it-without-looking",
-      "id": "test-indicator",
+      "id": "one-job",
       "position": 10,
-      "type": "Choice",
+      "type": "Match",
       "scored": true,
-      "weight": 3,
-      "skills": ["controls"],
+      "weight": 4,
+      "skills": ["controls", "six-main-parts"],
       "revision": 1,
-      "hash": "068a63ba2aec"
+      "hash": "bcef7be20fb2"
     },
     {
       "level": "find-it-without-looking",
@@ -6781,8 +6858,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "11113eba4a4c"
+      "revision": 3,
+      "hash": "2f003ab82c89"
     },
     {
       "level": "cockpit-drill",
@@ -6803,8 +6880,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "48b87b07f51e"
+      "revision": 2,
+      "hash": "55a718b55c2c"
     },
     {
       "level": "cockpit-drill",
@@ -6858,8 +6935,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "6461555732a8"
+      "revision": 2,
+      "hash": "0637929cade8"
     },
     {
       "level": "cockpit-drill",
@@ -6913,19 +6990,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "6f6b7689b39e"
+      "revision": 3,
+      "hash": "ee505adebacc"
     },
     {
       "level": "warning-lights",
-      "id": "why-hot",
+      "id": "hot-or-not",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["temperature-gauge"],
-      "revision": 3,
-      "hash": "7cf056d7eba4"
+      "revision": 1,
+      "hash": "28a4e5c9adb2"
     },
     {
       "level": "warning-lights",
@@ -6968,8 +7045,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "b7ef14455898"
+      "revision": 2,
+      "hash": "41f42a1df93c"
     },
     {
       "level": "warning-lights",
@@ -7034,8 +7111,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "55e19dde2c53"
+      "revision": 3,
+      "hash": "c9c28652e66b"
     },
     {
       "level": "moving-off",
@@ -7056,8 +7133,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "9bb43c3b3e47"
+      "revision": 2,
+      "hash": "6bc677790e70"
     },
     {
       "level": "moving-off",
@@ -7089,8 +7166,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["moving-off", "safe-gap"],
-      "revision": 1,
-      "hash": "01e0e670a43d"
+      "revision": 2,
+      "hash": "6fa30e2dbdf9"
     },
     {
       "level": "moving-off",
@@ -7100,8 +7177,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "19c4d9648ff1"
+      "revision": 2,
+      "hash": "cec81c283d20"
     },
     {
       "level": "moving-off",
@@ -7144,8 +7221,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 3,
-      "hash": "5c7316a35a1a"
+      "revision": 4,
+      "hash": "9f2665b8b356"
     },
     {
       "level": "stopping-and-parking",
@@ -7155,8 +7232,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "68e0ab0151ae"
+      "revision": 3,
+      "hash": "52131578f179"
     },
     {
       "level": "stopping-and-parking",
@@ -7166,8 +7243,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "366050661d35"
+      "revision": 3,
+      "hash": "cd77423f5215"
     },
     {
       "level": "stopping-and-parking",
@@ -7199,19 +7276,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "79416cb6b24a"
+      "revision": 2,
+      "hash": "66d632faf91b"
     },
     {
       "level": "stopping-and-parking",
-      "id": "clutch-when",
+      "id": "clutch-metres",
       "position": 6,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["stopping"],
       "revision": 1,
-      "hash": "ba0baa81bc91"
+      "hash": "d59a9d08008e"
     },
     {
       "level": "stopping-and-parking",
@@ -7243,19 +7320,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "071b923ee35c"
+      "revision": 2,
+      "hash": "2f7722b68535"
     },
     {
       "level": "stopping-and-parking",
-      "id": "before-after",
+      "id": "before-or-after",
       "position": 10,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["stopping", "kerb-parking"],
       "revision": 1,
-      "hash": "fa35f75c527b"
+      "hash": "f22a2184581d"
     },
     {
       "level": "stopping-and-parking",
@@ -7298,19 +7375,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "0f7d4aaf8236"
+      "revision": 3,
+      "hash": "f3f4edc4c57b"
     },
     {
       "level": "the-right-gear",
-      "id": "low-or-high",
+      "id": "lower-or-higher",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["gears", "gear-hills"],
-      "revision": 2,
-      "hash": "ad6e3bd3726f"
+      "revision": 1,
+      "hash": "f892d1f47c8c"
     },
     {
       "level": "the-right-gear",
@@ -7364,8 +7441,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "1bca1bf8348f"
+      "revision": 2,
+      "hash": "953442e0edb8"
     },
     {
       "level": "the-right-gear",
@@ -7512,14 +7589,14 @@
     },
     {
       "level": "road-test-drivers-seat",
-      "id": "rt-neutral",
+      "id": "rt-neutral-typed",
       "position": 10,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["moving-off"],
-      "revision": 2,
-      "hash": "8d1cb36449e2"
+      "revision": 1,
+      "hash": "b2ea400ae65a"
     },
     {
       "level": "road-test-drivers-seat",
@@ -7540,8 +7617,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["stopping"],
-      "revision": 1,
-      "hash": "ad491ff2a48a"
+      "revision": 2,
+      "hash": "ab79db21a6ab"
     },
     {
       "level": "road-test-drivers-seat",
@@ -7551,8 +7628,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["moving-off"],
-      "revision": 1,
-      "hash": "407fe40378b8"
+      "revision": 2,
+      "hash": "3ee5963854a4"
     },
     {
       "level": "road-test-drivers-seat",
@@ -7683,8 +7760,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "e6a92922f2fe"
+      "revision": 3,
+      "hash": "8650d1b57f29"
     },
     {
       "level": "mirror-signal-manoeuvre",
@@ -7727,8 +7804,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "60da2f09946e"
+      "revision": 2,
+      "hash": "661dea62257f"
     },
     {
       "level": "mirror-signal-manoeuvre",
@@ -7743,8 +7820,19 @@
     },
     {
       "level": "mirror-signal-manoeuvre",
-      "id": "turn-msm",
+      "id": "msm-overtake",
       "position": 8,
+      "type": "KeepLeft",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
+      "revision": 1,
+      "hash": "3182cc310179"
+    },
+    {
+      "level": "mirror-signal-manoeuvre",
+      "id": "turn-msm",
+      "position": 9,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -7755,7 +7843,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "tailgater",
-      "position": 9,
+      "position": 10,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7766,7 +7854,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "fast-behind",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -7777,7 +7865,7 @@
     {
       "level": "mirror-signal-manoeuvre",
       "id": "read-1",
-      "position": 11,
+      "position": 12,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -7793,8 +7881,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "f6b006fb2041"
+      "revision": 3,
+      "hash": "83347ebb7984"
     },
     {
       "level": "mirrors-and-blind-spots",
@@ -7804,19 +7892,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "3ea5a2c08bf4"
+      "revision": 3,
+      "hash": "79b71cc4dcf2"
     },
     {
       "level": "mirrors-and-blind-spots",
-      "id": "which-mirror",
+      "id": "centre-or-door",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["mirrors"],
-      "revision": 2,
-      "hash": "295b4daa467e"
+      "revision": 1,
+      "hash": "babdbea89f73"
     },
     {
       "level": "mirrors-and-blind-spots",
@@ -7848,8 +7936,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "ca78f2f85f83"
+      "revision": 2,
+      "hash": "50e94a122fce"
     },
     {
       "level": "mirrors-and-blind-spots",
@@ -7892,8 +7980,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["blind-spot", "motorcyclists"],
-      "revision": 2,
-      "hash": "018aeac04de0"
+      "revision": 3,
+      "hash": "0ab8786803b4"
     },
     {
       "level": "mirrors-and-blind-spots",
@@ -7925,8 +8013,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "72baa063f789"
+      "revision": 3,
+      "hash": "fb1965a263aa"
     },
     {
       "level": "signal-timing",
@@ -7958,8 +8046,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "226272b0ccb9"
+      "revision": 2,
+      "hash": "e6e7c91cb8c1"
     },
     {
       "level": "signal-timing",
@@ -7985,14 +8073,14 @@
     },
     {
       "level": "signal-timing",
-      "id": "delay",
+      "id": "check-again",
       "position": 8,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["msm", "signal-timing"],
       "revision": 1,
-      "hash": "0cb0a51f041d"
+      "hash": "ca8cbbbedf75"
     },
     {
       "level": "signal-timing",
@@ -8013,8 +8101,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "1415f6204e3c"
+      "revision": 2,
+      "hash": "88e94713697a"
     },
     {
       "level": "signal-timing",
@@ -8024,8 +8112,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["signal-timing", "vehicle-lights", "safe-gap"],
-      "revision": 2,
-      "hash": "29bca5385450"
+      "revision": 3,
+      "hash": "4d05be819867"
     },
     {
       "level": "signal-timing",
@@ -8046,8 +8134,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "6b0ff363d343"
+      "revision": 3,
+      "hash": "4f9de9e8c3dc"
     },
     {
       "level": "horn-and-headlights",
@@ -8057,19 +8145,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "d9554dae4e82"
+      "revision": 3,
+      "hash": "6ac85c3edd51"
     },
     {
       "level": "horn-and-headlights",
-      "id": "hoot-or-not",
+      "id": "hoot-or-dont",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["horn"],
-      "revision": 2,
-      "hash": "e365f47b6e7e"
+      "revision": 1,
+      "hash": "c44adfb7d6aa"
     },
     {
       "level": "horn-and-headlights",
@@ -8090,8 +8178,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "32b50b8ee53b"
+      "revision": 2,
+      "hash": "b02f8d0d5bc6"
     },
     {
       "level": "horn-and-headlights",
@@ -8106,14 +8194,14 @@
     },
     {
       "level": "horn-and-headlights",
-      "id": "dip-oncoming",
+      "id": "dip-metres",
       "position": 7,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["dipping"],
-      "revision": 2,
-      "hash": "452acc94eacc"
+      "revision": 1,
+      "hash": "32f44f2e8b23"
     },
     {
       "level": "horn-and-headlights",
@@ -8134,8 +8222,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "51c035d25580"
+      "revision": 2,
+      "hash": "b9eee766354a"
     },
     {
       "level": "horn-and-headlights",
@@ -8189,19 +8277,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "cd7288069f50"
+      "revision": 3,
+      "hash": "3bfa93e88112"
     },
     {
       "level": "who-you-give-way-to",
-      "id": "give-way-or-not",
+      "id": "must-you-give-way",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["give-way-to", "emergency-vehicles", "priority-vehicles"],
-      "revision": 3,
-      "hash": "c6c30bc8a8ff"
+      "revision": 1,
+      "hash": "52d633fc5563"
     },
     {
       "level": "who-you-give-way-to",
@@ -8222,8 +8310,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "e88ed51d3eb0"
+      "revision": 2,
+      "hash": "0886344a7958"
     },
     {
       "level": "who-you-give-way-to",
@@ -8243,9 +8331,9 @@
       "type": "Choice",
       "scored": true,
       "weight": 3,
-      "skills": ["emergency-vehicles"],
-      "revision": 2,
-      "hash": "5a7670b8e3f1"
+      "skills": ["emergency-vehicles", "keep-left"],
+      "revision": 3,
+      "hash": "4a9955006573"
     },
     {
       "level": "who-you-give-way-to",
@@ -8266,8 +8354,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "9fe4a43e71d7"
+      "revision": 2,
+      "hash": "9b55cd0f1765"
     },
     {
       "level": "who-you-give-way-to",
@@ -8392,14 +8480,14 @@
     },
     {
       "level": "road-test-talking-to-the-road",
-      "id": "rt-follow-dip",
+      "id": "rt-follow-metres",
       "position": 8,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["dipping"],
       "revision": 1,
-      "hash": "d1f65828dd79"
+      "hash": "1cb9d4c2e234"
     },
     {
       "level": "road-test-talking-to-the-road",
@@ -8430,9 +8518,9 @@
       "type": "Choice",
       "scored": true,
       "weight": 3,
-      "skills": ["emergency-vehicles"],
-      "revision": 3,
-      "hash": "6b83ab3e46bc"
+      "skills": ["emergency-vehicles", "keep-left"],
+      "revision": 4,
+      "hash": "ded353e8138c"
     },
     {
       "level": "road-test-talking-to-the-road",
@@ -8497,8 +8585,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "c09a07bb78ed"
+      "revision": 3,
+      "hash": "d0b3db990e51"
     },
     {
       "level": "turning-at-junctions",
@@ -8508,8 +8596,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "230583761148"
+      "revision": 3,
+      "hash": "2401975ae8d0"
     },
     {
       "level": "turning-at-junctions",
@@ -8530,8 +8618,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "672a7ad12f8f"
+      "revision": 2,
+      "hash": "c7885c5df808"
     },
     {
       "level": "turning-at-junctions",
@@ -8548,12 +8636,12 @@
       "level": "turning-at-junctions",
       "id": "left-or-right",
       "position": 6,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["turning-left", "turning-right"],
-      "revision": 1,
-      "hash": "0872d7d6bc98"
+      "revision": 2,
+      "hash": "f31c4607e575"
     },
     {
       "level": "turning-at-junctions",
@@ -8563,8 +8651,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "24144c15328f"
+      "revision": 2,
+      "hash": "92ba16a40e13"
     },
     {
       "level": "turning-at-junctions",
@@ -8640,8 +8728,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "f817b5e270e9"
+      "revision": 3,
+      "hash": "c00afe6636db"
     },
     {
       "level": "real-roundabouts",
@@ -8651,8 +8739,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["roundabout-give-way"],
-      "revision": 3,
-      "hash": "95011cad47c3"
+      "revision": 4,
+      "hash": "d0cd71cfb9b3"
     },
     {
       "level": "real-roundabouts",
@@ -8684,19 +8772,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "77bb94053c5c"
+      "revision": 2,
+      "hash": "8967cb6f58df"
     },
     {
       "level": "real-roundabouts",
       "id": "lane-3",
       "position": 7,
-      "type": "BoardLanes",
+      "type": "LaneRoutes",
       "scored": true,
       "weight": 4,
       "skills": ["roundabout-real"],
-      "revision": 1,
-      "hash": "0ab9272f9c53"
+      "revision": 2,
+      "hash": "e9f7617f9831"
     },
     {
       "level": "real-roundabouts",
@@ -8717,8 +8805,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "f02992144545"
+      "revision": 2,
+      "hash": "42835896486f"
     },
     {
       "level": "real-roundabouts",
@@ -8735,12 +8823,12 @@
       "level": "real-roundabouts",
       "id": "on-it",
       "position": 11,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
-      "skills": ["roundabout-rules"],
-      "revision": 2,
-      "hash": "910c3257ec9c"
+      "skills": ["roundabout-rules", "keep-left"],
+      "revision": 3,
+      "hash": "26f27ec8b8c7"
     },
     {
       "level": "real-roundabouts",
@@ -8761,8 +8849,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 3,
-      "hash": "62a98cb4b55f"
+      "revision": 4,
+      "hash": "1a21e2e56728"
     },
     {
       "level": "overtaking",
@@ -8772,13 +8860,24 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "f15d2fb17aa6"
+      "revision": 3,
+      "hash": "bfe4acb994ef"
+    },
+    {
+      "level": "overtaking",
+      "id": "watch-keep-left",
+      "position": 3,
+      "type": "KeepLeft",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
+      "revision": 1,
+      "hash": "62e824c307c8"
     },
     {
       "level": "overtaking",
       "id": "see-what",
-      "position": 3,
+      "position": 4,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8789,29 +8888,29 @@
     {
       "level": "overtaking",
       "id": "never-here",
-      "position": 4,
+      "position": 5,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "6f9561e91839"
+      "revision": 2,
+      "hash": "0330e43aec9c"
     },
     {
       "level": "overtaking",
       "id": "never-or-may",
-      "position": 5,
-      "type": "Sort",
+      "position": 6,
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["overtaking", "centre-line"],
-      "revision": 2,
-      "hash": "d1eed7395bd5"
+      "revision": 3,
+      "hash": "509ebf5ce380"
     },
     {
       "level": "overtaking",
       "id": "test-fork",
-      "position": 6,
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -8822,18 +8921,18 @@
     {
       "level": "overtaking",
       "id": "watch-lorry",
-      "position": 7,
+      "position": 8,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "3e11251cf69d"
+      "revision": 2,
+      "hash": "43cf59478e89"
     },
     {
       "level": "overtaking",
       "id": "pass",
-      "position": 8,
+      "position": 9,
       "type": "OvertakeScene",
       "scored": true,
       "weight": 5,
@@ -8844,18 +8943,18 @@
     {
       "level": "overtaking",
       "id": "being-overtaken",
-      "position": 9,
+      "position": 10,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "08330b626e81"
+      "revision": 2,
+      "hash": "5542a0895148"
     },
     {
       "level": "overtaking",
       "id": "overtaken",
-      "position": 10,
+      "position": 11,
       "type": "PredictScene",
       "scored": true,
       "weight": 5,
@@ -8866,7 +8965,7 @@
     {
       "level": "overtaking",
       "id": "slow-queue",
-      "position": 11,
+      "position": 12,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -8877,7 +8976,7 @@
     {
       "level": "overtaking",
       "id": "read-1",
-      "position": 12,
+      "position": 13,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -8904,8 +9003,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "f87d6e322027"
+      "revision": 3,
+      "hash": "d0f6311335db"
     },
     {
       "level": "bends-and-hills",
@@ -8937,8 +9036,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "80d3730f2e86"
+      "revision": 2,
+      "hash": "4c80a27360d5"
     },
     {
       "level": "bends-and-hills",
@@ -8981,19 +9080,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "e55741626f7a"
+      "revision": 2,
+      "hash": "2e23d99ce9a1"
     },
     {
       "level": "bends-and-hills",
       "id": "up-or-down",
       "position": 10,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["hills"],
-      "revision": 1,
-      "hash": "97450f770e71"
+      "revision": 2,
+      "hash": "5c8f84822213"
     },
     {
       "level": "bends-and-hills",
@@ -9043,39 +9142,28 @@
       "level": "reversing-and-turns",
       "id": "rear-left",
       "position": 3,
-      "type": "Choice",
+      "type": "Swipe",
       "scored": true,
-      "weight": 3,
+      "weight": 4,
       "skills": ["reversing"],
-      "revision": 2,
-      "hash": "694f44181d91"
-    },
-    {
-      "level": "reversing-and-turns",
-      "id": "test-nose",
-      "position": 4,
-      "type": "Choice",
-      "scored": true,
-      "weight": 3,
-      "skills": ["reversing"],
-      "revision": 1,
-      "hash": "a68acad509ea"
+      "revision": 3,
+      "hash": "2a0fdf741b7b"
     },
     {
       "level": "reversing-and-turns",
       "id": "look-round",
-      "position": 5,
+      "position": 4,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "56aaadcd6a20"
+      "revision": 2,
+      "hash": "552f21094ba9"
     },
     {
       "level": "reversing-and-turns",
       "id": "head-turn",
-      "position": 6,
+      "position": 5,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -9086,7 +9174,7 @@
     {
       "level": "reversing-and-turns",
       "id": "mix-market",
-      "position": 7,
+      "position": 6,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9097,7 +9185,7 @@
     {
       "level": "reversing-and-turns",
       "id": "watch-reverse",
-      "position": 8,
+      "position": 7,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -9108,18 +9196,18 @@
     {
       "level": "reversing-and-turns",
       "id": "not-far",
-      "position": 9,
+      "position": 8,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "20f505b69544"
+      "revision": 2,
+      "hash": "486f2d29d0cc"
     },
     {
       "level": "reversing-and-turns",
       "id": "far-back",
-      "position": 10,
+      "position": 9,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -9130,7 +9218,7 @@
     {
       "level": "reversing-and-turns",
       "id": "where-u",
-      "position": 11,
+      "position": 10,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9141,7 +9229,7 @@
     {
       "level": "reversing-and-turns",
       "id": "read-1",
-      "position": 12,
+      "position": 11,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -9168,8 +9256,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "b7001b8362da"
+      "revision": 3,
+      "hash": "d8ddcc969b96"
     },
     {
       "level": "crossings-and-hill-parking",
@@ -9201,19 +9289,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "2267b622574a"
+      "revision": 2,
+      "hash": "4c2681b7ab6f"
     },
     {
       "level": "crossings-and-hill-parking",
       "id": "wait-or-cross",
       "position": 6,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["level-crossings"],
-      "revision": 2,
-      "hash": "046379608a9b"
+      "revision": 3,
+      "hash": "e994cbde4332"
     },
     {
       "level": "crossings-and-hill-parking",
@@ -9234,8 +9322,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "ff64ddaa6a00"
+      "revision": 2,
+      "hash": "b17f6ae19c1e"
     },
     {
       "level": "crossings-and-hill-parking",
@@ -9351,12 +9439,12 @@
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-roundabout-never",
       "position": 6,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["roundabout-rules"],
-      "revision": 1,
-      "hash": "c3d7996ce58e"
+      "revision": 2,
+      "hash": "97de9c859474"
     },
     {
       "level": "road-test-junctions-and-overtaking",
@@ -9371,8 +9459,19 @@
     },
     {
       "level": "road-test-junctions-and-overtaking",
-      "id": "rt-hump",
+      "id": "rt-pass-side",
       "position": 8,
+      "type": "TypeIn",
+      "scored": true,
+      "weight": 3,
+      "skills": ["overtaking"],
+      "revision": 1,
+      "hash": "4ba519759d0c"
+    },
+    {
+      "level": "road-test-junctions-and-overtaking",
+      "id": "rt-hump",
+      "position": 9,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9383,7 +9482,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-overtaken",
-      "position": 9,
+      "position": 10,
       "type": "FillBlank",
       "scored": true,
       "weight": 3,
@@ -9394,7 +9493,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-gear-bend",
-      "position": 10,
+      "position": 11,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9405,7 +9504,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-uphill",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9416,7 +9515,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-narrow-hill",
-      "position": 12,
+      "position": 13,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9427,7 +9526,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-reverse-far",
-      "position": 13,
+      "position": 14,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -9438,7 +9537,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-turns",
-      "position": 14,
+      "position": 15,
       "type": "Sort",
       "scored": true,
       "weight": 4,
@@ -9449,7 +9548,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-no-u",
-      "position": 15,
+      "position": 16,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9460,7 +9559,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-lights-flashing",
-      "position": 16,
+      "position": 17,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9471,7 +9570,7 @@
     {
       "level": "road-test-junctions-and-overtaking",
       "id": "rt-kerb",
-      "position": 17,
+      "position": 18,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9487,8 +9586,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "84178ecba440"
+      "revision": 3,
+      "hash": "889a68af1806"
     },
     {
       "level": "speed-limits",
@@ -9498,19 +9597,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "637a71409c8d"
+      "revision": 3,
+      "hash": "f83dee5891bb"
     },
     {
       "level": "speed-limits",
-      "id": "test-town-psv",
+      "id": "town-psv-typed",
       "position": 3,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["speed-limits"],
-      "revision": 2,
-      "hash": "8f9385cb2702"
+      "revision": 1,
+      "hash": "e7489a5332ea"
     },
     {
       "level": "speed-limits",
@@ -9520,8 +9619,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "df7d7abb2a77"
+      "revision": 2,
+      "hash": "63e94a3c0c0e"
     },
     {
       "level": "speed-limits",
@@ -9536,14 +9635,14 @@
     },
     {
       "level": "speed-limits",
-      "id": "which-limit",
+      "id": "limits-match",
       "position": 6,
-      "type": "Sort",
+      "type": "Match",
       "scored": true,
       "weight": 4,
       "skills": ["speed-limits"],
-      "revision": 2,
-      "hash": "e3132b489cae"
+      "revision": 1,
+      "hash": "8fe5247fdd1d"
     },
     {
       "level": "speed-limits",
@@ -9586,8 +9685,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "db7180f4287f"
+      "revision": 2,
+      "hash": "515af63c4cfc"
     },
     {
       "level": "speed-limits",
@@ -9641,8 +9740,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "be853c9c7652"
+      "revision": 3,
+      "hash": "73beeb4c900b"
     },
     {
       "level": "thirty-or-fifty",
@@ -9685,19 +9784,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "8295d8b0c9bb"
+      "revision": 2,
+      "hash": "3f736fed8d4c"
     },
     {
       "level": "thirty-or-fifty",
-      "id": "slow-where",
+      "id": "slow-swipe",
       "position": 7,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["speed-and-pedestrians"],
-      "revision": 2,
-      "hash": "a06a71fb8e47"
+      "revision": 1,
+      "hash": "45fded647abe"
     },
     {
       "level": "thirty-or-fifty",
@@ -9756,14 +9855,14 @@
     },
     {
       "level": "stopping-distance",
-      "id": "hook",
+      "id": "hook-metres",
       "position": 1,
-      "type": "Choice",
+      "type": "Estimate",
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "20ab0e4f1637"
+      "revision": 1,
+      "hash": "4958b7d4cbb1"
     },
     {
       "level": "stopping-distance",
@@ -9773,8 +9872,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "97e4e0759a0c"
+      "revision": 3,
+      "hash": "c27119d4a62d"
     },
     {
       "level": "stopping-distance",
@@ -9784,8 +9883,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 3,
-      "hash": "39c715d9af42"
+      "revision": 4,
+      "hash": "191217822e1b"
     },
     {
       "level": "stopping-distance",
@@ -9817,8 +9916,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "82821dede1da"
+      "revision": 2,
+      "hash": "ed7b19cf960c"
     },
     {
       "level": "stopping-distance",
@@ -9916,13 +10015,24 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "b6bb08489d2f"
+      "revision": 3,
+      "hash": "1318e9138837"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "gap-at-80",
+      "position": 3,
+      "type": "Estimate",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "78939b09a24c"
     },
     {
       "level": "four-second-rule",
       "id": "faster-count",
-      "position": 3,
+      "position": 4,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -9933,18 +10043,18 @@
     {
       "level": "four-second-rule",
       "id": "count-it",
-      "position": 4,
+      "position": 5,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "a63635685678"
+      "revision": 2,
+      "hash": "dafa1be1c33b"
     },
     {
       "level": "four-second-rule",
       "id": "count",
-      "position": 5,
+      "position": 6,
       "type": "FollowingGapLab",
       "scored": false,
       "weight": 5,
@@ -9955,24 +10065,13 @@
     {
       "level": "four-second-rule",
       "id": "steps",
-      "position": 6,
+      "position": 7,
       "type": "Order",
       "scored": true,
       "weight": 4,
       "skills": ["four-second-rule"],
-      "revision": 2,
-      "hash": "80d0f647189a"
-    },
-    {
-      "level": "four-second-rule",
-      "id": "cut-in",
-      "position": 7,
-      "type": "Choice",
-      "scored": true,
-      "weight": 3,
-      "skills": ["four-second-rule"],
       "revision": 3,
-      "hash": "5e4a368c72c8"
+      "hash": "2e6d87acef6a"
     },
     {
       "level": "four-second-rule",
@@ -9982,8 +10081,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "212a41747560"
+      "revision": 2,
+      "hash": "99a5a96bc4ec"
     },
     {
       "level": "four-second-rule",
@@ -10009,14 +10108,14 @@
     },
     {
       "level": "four-second-rule",
-      "id": "enough-or-close",
+      "id": "enough-swipe",
       "position": 11,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["four-second-rule", "gap-in-rain-and-fog"],
-      "revision": 2,
-      "hash": "0eb7899ad564"
+      "revision": 1,
+      "hash": "cf6c26b949b7"
     },
     {
       "level": "four-second-rule",
@@ -10059,8 +10158,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "1ef0d5a5ffff"
+      "revision": 3,
+      "hash": "517d100b1a83"
     },
     {
       "level": "coasting",
@@ -10075,14 +10174,14 @@
     },
     {
       "level": "coasting",
-      "id": "coasting-or-not",
+      "id": "coasting-swipe",
       "position": 4,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["coasting"],
       "revision": 1,
-      "hash": "ffa74390d99b"
+      "hash": "da6ba2f52f8c"
     },
     {
       "level": "coasting",
@@ -10092,8 +10191,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "ee4a550b59f0"
+      "revision": 2,
+      "hash": "b1d6fb0c87d2"
     },
     {
       "level": "coasting",
@@ -10136,8 +10235,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "a17b7d9a3b0a"
+      "revision": 2,
+      "hash": "f3d83d738f7b"
     },
     {
       "level": "coasting",
@@ -10147,8 +10246,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "768d2dcdbe6b"
+      "revision": 2,
+      "hash": "8661819791b9"
     },
     {
       "level": "coasting",
@@ -10163,14 +10262,14 @@
     },
     {
       "level": "coasting",
-      "id": "handbrake-wheels",
+      "id": "handbrake-typed",
       "position": 12,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["brakes"],
       "revision": 1,
-      "hash": "b7c71fe795e2"
+      "hash": "321692065bad"
     },
     {
       "level": "coasting",
@@ -10202,8 +10301,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "1915c83ebb93"
+      "revision": 3,
+      "hash": "cb2c4601591a"
     },
     {
       "level": "space-around-you",
@@ -10235,8 +10334,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "428983757d9b"
+      "revision": 2,
+      "hash": "0b6ac0847faa"
     },
     {
       "level": "space-around-you",
@@ -10257,8 +10356,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["space-management", "psv-behaviour"],
-      "revision": 2,
-      "hash": "af41fa75db2d"
+      "revision": 3,
+      "hash": "07d7b7d2e2fc"
     },
     {
       "level": "space-around-you",
@@ -10290,13 +10389,24 @@
       "scored": false,
       "weight": 2,
       "skills": [],
+      "revision": 2,
+      "hash": "ea8b6d7c4e30"
+    },
+    {
+      "level": "space-around-you",
+      "id": "keep-left-watch",
+      "position": 11,
+      "type": "KeepLeft",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
       "revision": 1,
-      "hash": "0d9c8f2e0fec"
+      "hash": "8b283a479893"
     },
     {
       "level": "space-around-you",
       "id": "behind-lorry",
-      "position": 11,
+      "position": 12,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -10307,7 +10417,7 @@
     {
       "level": "space-around-you",
       "id": "tap-door",
-      "position": 12,
+      "position": 13,
       "type": "HazardTap",
       "scored": true,
       "weight": 5,
@@ -10318,7 +10428,7 @@
     {
       "level": "space-around-you",
       "id": "types",
-      "position": 13,
+      "position": 14,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -10329,7 +10439,7 @@
     {
       "level": "space-around-you",
       "id": "read-1",
-      "position": 14,
+      "position": 15,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -10591,6 +10701,28 @@
       "hash": "36b91f89d2fa"
     },
     {
+      "level": "road-test-speed-and-space",
+      "id": "rt-cut-in",
+      "position": 24,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 1,
+      "hash": "b5984709c8e2"
+    },
+    {
+      "level": "road-test-speed-and-space",
+      "id": "rt-trailer-typed",
+      "position": 25,
+      "type": "TypeIn",
+      "scored": true,
+      "weight": 3,
+      "skills": ["speed-limits"],
+      "revision": 1,
+      "hash": "b9a56d033f8e"
+    },
+    {
       "level": "tired-eyes",
       "id": "hook",
       "position": 1,
@@ -10598,8 +10730,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "532f9a3bbca9"
+      "revision": 3,
+      "hash": "7e4ff5d62f33"
     },
     {
       "level": "tired-eyes",
@@ -10609,8 +10741,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "d533b56ff6ea"
+      "revision": 3,
+      "hash": "e640bffa7e96"
     },
     {
       "level": "tired-eyes",
@@ -10642,13 +10774,24 @@
       "scored": false,
       "weight": 2,
       "skills": [],
+      "revision": 2,
+      "hash": "cfd19e584fa0"
+    },
+    {
+      "level": "tired-eyes",
+      "id": "asleep-metres",
+      "position": 6,
+      "type": "Estimate",
+      "scored": true,
+      "weight": 3,
+      "skills": ["fatigue"],
       "revision": 1,
-      "hash": "ff371bb15910"
+      "hash": "7223b255ff0d"
     },
     {
       "level": "tired-eyes",
       "id": "yawning",
-      "position": 6,
+      "position": 7,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -10659,7 +10802,7 @@
     {
       "level": "tired-eyes",
       "id": "what-tires-you",
-      "position": 7,
+      "position": 8,
       "type": "Teach",
       "scored": false,
       "weight": 2,
@@ -10670,7 +10813,7 @@
     {
       "level": "tired-eyes",
       "id": "causes-cures",
-      "position": 8,
+      "position": 9,
       "type": "Sort",
       "scored": true,
       "weight": 4,
@@ -10681,7 +10824,7 @@
     {
       "level": "tired-eyes",
       "id": "night-roads",
-      "position": 9,
+      "position": 10,
       "type": "TrueFalse",
       "scored": true,
       "weight": 2,
@@ -10692,7 +10835,7 @@
     {
       "level": "tired-eyes",
       "id": "watch-long-drive",
-      "position": 10,
+      "position": 11,
       "type": "WorkedExample",
       "scored": false,
       "weight": 3,
@@ -10703,18 +10846,18 @@
     {
       "level": "tired-eyes",
       "id": "fumes",
-      "position": 11,
+      "position": 12,
       "type": "Teach",
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "0126533a4857"
+      "revision": 2,
+      "hash": "26023b9186c3"
     },
     {
       "level": "tired-eyes",
       "id": "drowsy-exhaust",
-      "position": 12,
+      "position": 13,
       "type": "Choice",
       "scored": true,
       "weight": 3,
@@ -10725,7 +10868,7 @@
     {
       "level": "tired-eyes",
       "id": "read-1",
-      "position": 13,
+      "position": 14,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -10752,8 +10895,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "cfe24ca0343a"
+      "revision": 3,
+      "hash": "ff6452f23598"
     },
     {
       "level": "the-phone",
@@ -10774,8 +10917,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["distractions", "psv-behaviour"],
-      "revision": 3,
-      "hash": "281f6007cac6"
+      "revision": 4,
+      "hash": "d96c95b14b4e"
     },
     {
       "level": "the-phone",
@@ -10807,19 +10950,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "1c3c1bb09327"
+      "revision": 2,
+      "hash": "1e82eeb435e6"
     },
     {
       "level": "the-phone",
-      "id": "fine-or-not",
+      "id": "fine-swipe",
       "position": 8,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["distractions"],
       "revision": 1,
-      "hash": "884a6bb92630"
+      "hash": "8789c366e537"
     },
     {
       "level": "the-phone",
@@ -10840,19 +10983,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "06e6a7eb4cc3"
+      "revision": 2,
+      "hash": "07bb90fcadb2"
     },
     {
       "level": "the-phone",
-      "id": "fine",
+      "id": "fine-typed",
       "position": 11,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["phone-law"],
-      "revision": 2,
-      "hash": "8028da7e0770"
+      "revision": 1,
+      "hash": "7d194467dc2c"
     },
     {
       "level": "the-phone",
@@ -10895,8 +11038,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "d88ae71b8eda"
+      "revision": 3,
+      "hash": "e5b71328fee5"
     },
     {
       "level": "alcohol-and-drugs",
@@ -10928,8 +11071,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["alcohol", "motorcyclists"],
-      "revision": 1,
-      "hash": "d7764b9c512d"
+      "revision": 2,
+      "hash": "bf62f1b58953"
     },
     {
       "level": "alcohol-and-drugs",
@@ -10950,19 +11093,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "329dff9a1cdc"
+      "revision": 2,
+      "hash": "1e239946a895"
     },
     {
       "level": "alcohol-and-drugs",
-      "id": "limit",
+      "id": "limit-typed",
       "position": 8,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["alcohol"],
-      "revision": 2,
-      "hash": "95707a27366b"
+      "revision": 1,
+      "hash": "02555a69a646"
     },
     {
       "level": "alcohol-and-drugs",
@@ -10994,8 +11137,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 3,
-      "hash": "4912708af71d"
+      "revision": 4,
+      "hash": "0b421fdc429f"
     },
     {
       "level": "alcohol-and-drugs",
@@ -11038,8 +11181,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "c0768e827cad"
+      "revision": 3,
+      "hash": "f96a612d2a3a"
     },
     {
       "level": "belts-and-children",
@@ -11071,8 +11214,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "1faedd2dc265"
+      "revision": 2,
+      "hash": "34a618131485"
     },
     {
       "level": "belts-and-children",
@@ -11087,14 +11230,14 @@
     },
     {
       "level": "belts-and-children",
-      "id": "which-seat",
+      "id": "seat-swipe",
       "position": 7,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["child-restraints"],
-      "revision": 2,
-      "hash": "a45c5a91b467"
+      "revision": 1,
+      "hash": "0ed3604cdd2f"
     },
     {
       "level": "belts-and-children",
@@ -11159,19 +11302,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "e1db4a666b54"
+      "revision": 3,
+      "hash": "96e05073f5d1"
     },
     {
       "level": "road-rage",
-      "id": "let-go",
+      "id": "let-go-swipe",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["road-rage"],
-      "revision": 3,
-      "hash": "291382c3601e"
+      "revision": 1,
+      "hash": "59f2a835066a"
     },
     {
       "level": "road-rage",
@@ -11214,8 +11357,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["road-rage", "horn"],
-      "revision": 3,
-      "hash": "f80281609871"
+      "revision": 4,
+      "hash": "5de3dbc2f9f8"
     },
     {
       "level": "road-rage",
@@ -11236,8 +11379,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "c928ca0f2e77"
+      "revision": 2,
+      "hash": "efbdffa00745"
     },
     {
       "level": "road-rage",
@@ -11515,6 +11658,17 @@
       "hash": "1a25d1617ed0"
     },
     {
+      "level": "road-test-you-the-driver",
+      "id": "rt-penalties",
+      "position": 22,
+      "type": "Match",
+      "scored": true,
+      "weight": 4,
+      "skills": ["alcohol", "phone-law", "seat-belts"],
+      "revision": 1,
+      "hash": "2533d461d892"
+    },
+    {
       "level": "night-driving",
       "id": "hook",
       "position": 1,
@@ -11522,8 +11676,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "27ce9e05eba8"
+      "revision": 3,
+      "hash": "6b8fb72d94e8"
     },
     {
       "level": "night-driving",
@@ -11533,8 +11687,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "e6c1d5cb080b"
+      "revision": 3,
+      "hash": "5b8110147526"
     },
     {
       "level": "night-driving",
@@ -11566,19 +11720,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "759599560ec2"
+      "revision": 2,
+      "hash": "910e2a958c73"
     },
     {
       "level": "night-driving",
-      "id": "dip-or-full",
+      "id": "dip-swipe",
       "position": 6,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["dazzle", "night-driving"],
-      "revision": 3,
-      "hash": "9825288b7812"
+      "revision": 1,
+      "hash": "aed45d1e943a"
     },
     {
       "level": "night-driving",
@@ -11588,8 +11742,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "3c29eb910c4b"
+      "revision": 2,
+      "hash": "2efccc08c66a"
     },
     {
       "level": "night-driving",
@@ -11610,8 +11764,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "717bf004df1f"
+      "revision": 2,
+      "hash": "cefcdfaf9321"
     },
     {
       "level": "night-driving",
@@ -11665,8 +11819,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "756e91f3a752"
+      "revision": 3,
+      "hash": "36f8a9ef6466"
     },
     {
       "level": "rain-and-aquaplaning",
@@ -11676,8 +11830,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "31588077ed7d"
+      "revision": 3,
+      "hash": "025311890fe8"
     },
     {
       "level": "rain-and-aquaplaning",
@@ -11698,8 +11852,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "b22c1b72cc35"
+      "revision": 2,
+      "hash": "6bc23bd1dae3"
     },
     {
       "level": "rain-and-aquaplaning",
@@ -11747,14 +11901,14 @@
     },
     {
       "level": "rain-and-aquaplaning",
-      "id": "prevent",
+      "id": "prevent-swipe",
       "position": 9,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["aquaplaning", "rain"],
-      "revision": 2,
-      "hash": "e4413499576d"
+      "revision": 1,
+      "hash": "85ed61e8a438"
     },
     {
       "level": "rain-and-aquaplaning",
@@ -11775,8 +11929,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 4,
-      "hash": "a0ca37d92f08"
+      "revision": 5,
+      "hash": "89f70d16d1cd"
     },
     {
       "level": "fog-dust-mud",
@@ -11786,8 +11940,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "2a9f621cf0d6"
+      "revision": 3,
+      "hash": "85a88993f817"
     },
     {
       "level": "fog-dust-mud",
@@ -11797,8 +11951,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "4fd0d8a25043"
+      "revision": 3,
+      "hash": "6aed2540d31d"
     },
     {
       "level": "fog-dust-mud",
@@ -11841,8 +11995,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "60046632ca73"
+      "revision": 2,
+      "hash": "cd1c0fe36a4e"
     },
     {
       "level": "fog-dust-mud",
@@ -11874,8 +12028,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "2fc1538c829f"
+      "revision": 2,
+      "hash": "3bdec39be8ea"
     },
     {
       "level": "fog-dust-mud",
@@ -11890,14 +12044,14 @@
     },
     {
       "level": "fog-dust-mud",
-      "id": "ninety",
+      "id": "ninety-typed",
       "position": 11,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["dust"],
-      "revision": 2,
-      "hash": "2588f228f10b"
+      "revision": 1,
+      "hash": "0e9a1aac3cb0"
     },
     {
       "level": "fog-dust-mud",
@@ -11918,8 +12072,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "bdf24f98d8d9"
+      "revision": 3,
+      "hash": "9fdb9c3fdc84"
     },
     {
       "level": "skids",
@@ -11929,8 +12083,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 3,
-      "hash": "af6d81b6d04f"
+      "revision": 4,
+      "hash": "35adff59afff"
     },
     {
       "level": "skids",
@@ -11956,14 +12110,14 @@
     },
     {
       "level": "skids",
-      "id": "front-or-rear",
+      "id": "front-rear-swipe",
       "position": 5,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["skids"],
-      "revision": 4,
-      "hash": "ad6f998f487b"
+      "revision": 1,
+      "hash": "6deaa86aada7"
     },
     {
       "level": "skids",
@@ -11995,8 +12149,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "8d8ca6b9f428"
+      "revision": 3,
+      "hash": "10400ee2ff69"
     },
     {
       "level": "skids",
@@ -12061,8 +12215,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 3,
-      "hash": "b34955b59442"
+      "revision": 4,
+      "hash": "e943778d683d"
     },
     {
       "level": "braking-hard",
@@ -12072,8 +12226,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "6868017194c9"
+      "revision": 3,
+      "hash": "6d32a7a95dc8"
     },
     {
       "level": "braking-hard",
@@ -12094,19 +12248,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "49a21e2915c5"
+      "revision": 2,
+      "hash": "3e04f6332091"
     },
     {
       "level": "braking-hard",
-      "id": "abs-or-not",
+      "id": "abs-swipe",
       "position": 5,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["abs", "threshold-braking"],
-      "revision": 3,
-      "hash": "be86951f08a3"
+      "revision": 1,
+      "hash": "d370a72df12c"
     },
     {
       "level": "braking-hard",
@@ -12138,19 +12292,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "705eee6ad917"
+      "revision": 2,
+      "hash": "0ad0a380782d"
     },
     {
       "level": "braking-hard",
-      "id": "steer-speed",
+      "id": "steer-speed-typed",
       "position": 9,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["evasive-steering"],
-      "revision": 2,
-      "hash": "ce8876040564"
+      "revision": 1,
+      "hash": "b20aa983f7b3"
     },
     {
       "level": "braking-hard",
@@ -12204,8 +12358,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "3f05f901ecd7"
+      "revision": 3,
+      "hash": "e41bb29e03e9"
     },
     {
       "level": "when-the-car-fails",
@@ -12226,8 +12380,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "c0e63a87f266"
+      "revision": 2,
+      "hash": "8961c2427b1e"
     },
     {
       "level": "when-the-car-fails",
@@ -12281,8 +12435,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "0a7c205a06e3"
+      "revision": 2,
+      "hash": "b19fd4b92b91"
     },
     {
       "level": "when-the-car-fails",
@@ -12297,14 +12451,14 @@
     },
     {
       "level": "when-the-car-fails",
-      "id": "which-one",
+      "id": "which-match",
       "position": 11,
-      "type": "Sort",
+      "type": "Match",
       "scored": true,
       "weight": 4,
       "skills": ["brake-failure", "tyre-blowout", "off-tarmac"],
-      "revision": 2,
-      "hash": "afa185e1d297"
+      "revision": 1,
+      "hash": "83347cf3623f"
     },
     {
       "level": "when-the-car-fails",
@@ -12325,8 +12479,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 2,
-      "hash": "d883560f583e"
+      "revision": 3,
+      "hash": "992d57da0e26"
     },
     {
       "level": "stuck-and-in-the-dark",
@@ -12341,14 +12495,14 @@
     },
     {
       "level": "stuck-and-in-the-dark",
-      "id": "gear",
+      "id": "gear-typed",
       "position": 3,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["stuck-in-mud"],
-      "revision": 3,
-      "hash": "77728004a525"
+      "revision": 1,
+      "hash": "eaac084518da"
     },
     {
       "level": "stuck-and-in-the-dark",
@@ -12369,8 +12523,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "90177a9a71c0"
+      "revision": 2,
+      "hash": "dfb2570bb343"
     },
     {
       "level": "stuck-and-in-the-dark",
@@ -12413,8 +12567,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "84c716334a14"
+      "revision": 2,
+      "hash": "dd4c20ef26ec"
     },
     {
       "level": "stuck-and-in-the-dark",
@@ -12714,6 +12868,24 @@
       "hash": "1614edf3648e"
     },
     {
+      "level": "road-test-bad-conditions",
+      "id": "rt-what-now",
+      "position": 24,
+      "type": "Match",
+      "scored": true,
+      "weight": 4,
+      "skills": [
+        "dazzle",
+        "fog",
+        "aquaplaning",
+        "skids",
+        "abs",
+        "headlight-failure"
+      ],
+      "revision": 1,
+      "hash": "6496558557d4"
+    },
+    {
       "level": "walk-around",
       "id": "hook",
       "position": 1,
@@ -12721,8 +12893,8 @@
       "scored": false,
       "weight": 5,
       "skills": [],
-      "revision": 2,
-      "hash": "8b7ef7754444"
+      "revision": 3,
+      "hash": "768622f21571"
     },
     {
       "level": "walk-around",
@@ -12732,8 +12904,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "d6b4589a5958"
+      "revision": 3,
+      "hash": "5b7f5bec9a0d"
     },
     {
       "level": "walk-around",
@@ -12765,8 +12937,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "cb78c88746f8"
+      "revision": 2,
+      "hash": "ea79d84d18d9"
     },
     {
       "level": "walk-around",
@@ -12787,8 +12959,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "221672482e31"
+      "revision": 2,
+      "hash": "1a2ceb35a711"
     },
     {
       "level": "walk-around",
@@ -12827,12 +12999,12 @@
       "level": "walk-around",
       "id": "drive-or-fix",
       "position": 11,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["exterior-checks"],
-      "revision": 3,
-      "hash": "d339eb37ba55"
+      "revision": 4,
+      "hash": "cd7392795617"
     },
     {
       "level": "walk-around",
@@ -12842,8 +13014,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 3,
-      "hash": "cf3a148213ff"
+      "revision": 4,
+      "hash": "48fdebdf7c06"
     },
     {
       "level": "checks-from-the-seat",
@@ -12864,8 +13036,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "fb5ef57a40f0"
+      "revision": 3,
+      "hash": "8a2c70658d3d"
     },
     {
       "level": "checks-from-the-seat",
@@ -12897,19 +13069,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "bdf503ee4979"
+      "revision": 2,
+      "hash": "e62eab25f46b"
     },
     {
       "level": "checks-from-the-seat",
       "id": "would-catch",
       "position": 6,
-      "type": "Sort",
+      "type": "Match",
       "scored": true,
       "weight": 4,
       "skills": ["under-the-bonnet"],
-      "revision": 1,
-      "hash": "7e2b5db9bba4"
+      "revision": 2,
+      "hash": "45470ede2ad8"
     },
     {
       "level": "checks-from-the-seat",
@@ -12937,12 +13109,12 @@
       "level": "checks-from-the-seat",
       "id": "out-or-in",
       "position": 9,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["interior-checks", "exterior-checks"],
-      "revision": 3,
-      "hash": "bec37be944d9"
+      "revision": 4,
+      "hash": "d33dfa05d736"
     },
     {
       "level": "checks-from-the-seat",
@@ -12985,8 +13157,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "a36d71cae452"
+      "revision": 3,
+      "hash": "eb805cb6cd35"
     },
     {
       "level": "symptom-cause-fix",
@@ -13018,8 +13190,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "45407a453f0f"
+      "revision": 2,
+      "hash": "0dc6eb70f032"
     },
     {
       "level": "symptom-cause-fix",
@@ -13029,19 +13201,19 @@
       "scored": true,
       "weight": 3,
       "skills": ["faults", "temperature-gauge"],
-      "revision": 2,
-      "hash": "9d336a13140f"
+      "revision": 3,
+      "hash": "ff52cf3585aa"
     },
     {
       "level": "symptom-cause-fix",
-      "id": "flat-battery",
+      "id": "fix-or-help",
       "position": 7,
-      "type": "Choice",
+      "type": "Swipe",
       "scored": true,
-      "weight": 3,
+      "weight": 4,
       "skills": ["faults"],
-      "revision": 2,
-      "hash": "c7db1d930463"
+      "revision": 1,
+      "hash": "e252b9a936d7"
     },
     {
       "level": "symptom-cause-fix",
@@ -13051,8 +13223,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "c5551053da4f"
+      "revision": 2,
+      "hash": "646c9cfb630e"
     },
     {
       "level": "symptom-cause-fix",
@@ -13084,8 +13256,8 @@
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 3,
-      "hash": "184661446c6f"
+      "revision": 4,
+      "hash": "caba60887cb4"
     },
     {
       "level": "loads-and-limits",
@@ -13106,19 +13278,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "cd51432f6d4a"
+      "revision": 3,
+      "hash": "037002cdc19c"
     },
     {
       "level": "loads-and-limits",
       "id": "may-or-not",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["class-b-limits", "towing"],
-      "revision": 2,
-      "hash": "82bf446653e7"
+      "revision": 3,
+      "hash": "905cd37faa46"
     },
     {
       "level": "loads-and-limits",
@@ -13139,8 +13311,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "748bde5c5c1a"
+      "revision": 2,
+      "hash": "1c98208ad414"
     },
     {
       "level": "loads-and-limits",
@@ -13172,19 +13344,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "817d94acc2a4"
+      "revision": 2,
+      "hash": "d36243cb1986"
     },
     {
       "level": "loads-and-limits",
       "id": "towing-speed",
       "position": 9,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["towing", "speed-limits"],
-      "revision": 2,
-      "hash": "ae686904e762"
+      "revision": 3,
+      "hash": "6b698667c657"
     },
     {
       "level": "loads-and-limits",
@@ -13194,8 +13366,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "b9309ecc2d8a"
+      "revision": 2,
+      "hash": "c997efab2b42"
     },
     {
       "level": "loads-and-limits",
@@ -13238,8 +13410,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["exterior-checks", "braking-distance"],
-      "revision": 1,
-      "hash": "c766042705c0"
+      "revision": 2,
+      "hash": "fb06d78a05b4"
     },
     {
       "level": "road-test-your-car",
@@ -13249,8 +13421,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["interior-checks", "vehicle-lights"],
-      "revision": 1,
-      "hash": "04a869d28374"
+      "revision": 2,
+      "hash": "ddb266ab0a33"
     },
     {
       "level": "road-test-your-car",
@@ -13267,12 +13439,12 @@
       "level": "road-test-your-car",
       "id": "rt-out-in",
       "position": 4,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["exterior-checks", "interior-checks"],
-      "revision": 2,
-      "hash": "ab28cca94eb4"
+      "revision": 3,
+      "hash": "32137f602978"
     },
     {
       "level": "road-test-your-car",
@@ -13410,12 +13582,12 @@
       "level": "road-test-your-car",
       "id": "rt-trailer",
       "position": 17,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["class-b-limits", "towing"],
-      "revision": 1,
-      "hash": "096c213bd561"
+      "revision": 2,
+      "hash": "f23cdb1230f5"
     },
     {
       "level": "road-test-your-car",
@@ -13458,19 +13630,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "09286a903068"
+      "revision": 3,
+      "hash": "cfce79c676cc"
     },
     {
       "level": "make-it-safe",
       "id": "dangers",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["scene-safety"],
-      "revision": 4,
-      "hash": "e3d1497bb39a"
+      "revision": 5,
+      "hash": "0f3052b983a7"
     },
     {
       "level": "make-it-safe",
@@ -13480,8 +13652,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "a5fcb5a89d20"
+      "revision": 2,
+      "hash": "6f25d51da4dd"
     },
     {
       "level": "make-it-safe",
@@ -13524,8 +13696,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "34be1328d2eb"
+      "revision": 2,
+      "hash": "2dc053bf77a6"
     },
     {
       "level": "make-it-safe",
@@ -13546,8 +13718,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "6b15b6a92370"
+      "revision": 2,
+      "hash": "ba7e7700b254"
     },
     {
       "level": "make-it-safe",
@@ -13590,19 +13762,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "e78dff5b20e8"
+      "revision": 2,
+      "hash": "d88643d1c44d"
     },
     {
       "level": "calling-for-help",
       "id": "numbers",
       "position": 3,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["emergency-call"],
-      "revision": 3,
-      "hash": "f5bb346b3047"
+      "revision": 4,
+      "hash": "9178f801ba2f"
     },
     {
       "level": "calling-for-help",
@@ -13623,8 +13795,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "8a45fc306383"
+      "revision": 3,
+      "hash": "a8de4b38b115"
     },
     {
       "level": "calling-for-help",
@@ -13656,8 +13828,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "4017ee85e33a"
+      "revision": 2,
+      "hash": "b35a7be42414"
     },
     {
       "level": "calling-for-help",
@@ -13678,19 +13850,19 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 1,
-      "hash": "e844dfbdb3d5"
+      "revision": 2,
+      "hash": "ed73c4e89389"
     },
     {
       "level": "calling-for-help",
       "id": "tell-or-not",
       "position": 11,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["emergency-call"],
-      "revision": 1,
-      "hash": "55f4f99ba2fc"
+      "revision": 2,
+      "hash": "9cd982b785d6"
     },
     {
       "level": "calling-for-help",
@@ -13722,8 +13894,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 3,
-      "hash": "958e5e42e206"
+      "revision": 4,
+      "hash": "61329ec2fe85"
     },
     {
       "level": "dr-abc",
@@ -13744,8 +13916,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "73aeffe4982c"
+      "revision": 3,
+      "hash": "8b6aa6d8f643"
     },
     {
       "level": "dr-abc",
@@ -13766,8 +13938,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "b1fe730ebb94"
+      "revision": 3,
+      "hash": "65f75546a3d8"
     },
     {
       "level": "dr-abc",
@@ -13876,8 +14048,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "588ff4ed5021"
+      "revision": 3,
+      "hash": "86cce5cd9a71"
     },
     {
       "level": "bleeding-burns-shock",
@@ -13898,8 +14070,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "c8048071da25"
+      "revision": 2,
+      "hash": "1e4c2833212e"
     },
     {
       "level": "bleeding-burns-shock",
@@ -13916,12 +14088,12 @@
       "level": "bleeding-burns-shock",
       "id": "burn-time",
       "position": 6,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["burns"],
-      "revision": 2,
-      "hash": "33514501a399"
+      "revision": 3,
+      "hash": "ac533f7cd00a"
     },
     {
       "level": "bleeding-burns-shock",
@@ -13931,19 +14103,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "325de9e72de3"
+      "revision": 2,
+      "hash": "bd00cfff8f1e"
     },
     {
       "level": "bleeding-burns-shock",
       "id": "shock-signs",
       "position": 8,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["shock"],
-      "revision": 2,
-      "hash": "f3dbadda0258"
+      "revision": 3,
+      "hash": "04985eea1a89"
     },
     {
       "level": "bleeding-burns-shock",
@@ -14008,8 +14180,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "30b7c98235b9"
+      "revision": 3,
+      "hash": "dff3fa067ea2"
     },
     {
       "level": "recovery-and-reporting",
@@ -14052,8 +14224,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "823c921a5d1f"
+      "revision": 2,
+      "hash": "aba48a8c38c6"
     },
     {
       "level": "recovery-and-reporting",
@@ -14081,12 +14253,12 @@
       "level": "recovery-and-reporting",
       "id": "after",
       "position": 9,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["reporting-crashes"],
-      "revision": 2,
-      "hash": "3239182d9429"
+      "revision": 3,
+      "hash": "fcdf6197a908"
     },
     {
       "level": "recovery-and-reporting",
@@ -14096,8 +14268,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "4be38a7727c9"
+      "revision": 3,
+      "hash": "fa22da7304d3"
     },
     {
       "level": "recovery-and-reporting",
@@ -14169,12 +14341,12 @@
       "level": "road-test-at-a-crash",
       "id": "rt-triangle-distance",
       "position": 4,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["triangles"],
-      "revision": 1,
-      "hash": "77a928889581"
+      "revision": 2,
+      "hash": "1f9a23c1f6c0"
     },
     {
       "level": "road-test-at-a-crash",
@@ -14184,8 +14356,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["triangles", "stopping-distance"],
-      "revision": 1,
-      "hash": "574e493bf241"
+      "revision": 2,
+      "hash": "5bdfc1da792c"
     },
     {
       "level": "road-test-at-a-crash",
@@ -14301,12 +14473,12 @@
       "level": "road-test-at-a-crash",
       "id": "rt-recovery-or-cpr",
       "position": 16,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["recovery-position", "cpr"],
-      "revision": 1,
-      "hash": "dfd2262bc316"
+      "revision": 2,
+      "hash": "bad793e5bc7c"
     },
     {
       "level": "road-test-at-a-crash",
@@ -14360,8 +14532,8 @@
       "scored": false,
       "weight": 3,
       "skills": [],
-      "revision": 3,
-      "hash": "11d653d93387"
+      "revision": 4,
+      "hash": "706d3a350dc2"
     },
     {
       "level": "act-and-code",
@@ -14371,8 +14543,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "aa5c85e520a6"
+      "revision": 3,
+      "hash": "b1be72585463"
     },
     {
       "level": "act-and-code",
@@ -14382,8 +14554,8 @@
       "scored": true,
       "weight": 3,
       "skills": ["act-vs-code"],
-      "revision": 3,
-      "hash": "a430fa01ff1a"
+      "revision": 4,
+      "hash": "9831fbf36154"
     },
     {
       "level": "act-and-code",
@@ -14393,8 +14565,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "f34b1544428a"
+      "revision": 2,
+      "hash": "b39fa22ec6f7"
     },
     {
       "level": "act-and-code",
@@ -14426,8 +14598,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "6f2092a614d6"
+      "revision": 2,
+      "hash": "915be3d5715d"
     },
     {
       "level": "act-and-code",
@@ -14455,12 +14627,12 @@
       "level": "act-and-code",
       "id": "act-or-code",
       "position": 10,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["act-vs-code"],
-      "revision": 3,
-      "hash": "a8fca250e00c"
+      "revision": 4,
+      "hash": "09c2871f507c"
     },
     {
       "level": "act-and-code",
@@ -14503,8 +14675,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "2cef6b0e75d6"
+      "revision": 3,
+      "hash": "fc682ebd32a2"
     },
     {
       "level": "pdl-and-l-plates",
@@ -14525,8 +14697,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "a46ce9b46d0a"
+      "revision": 2,
+      "hash": "556d65521f50"
     },
     {
       "level": "pdl-and-l-plates",
@@ -14543,12 +14715,12 @@
       "level": "pdl-and-l-plates",
       "id": "no-plates-fine",
       "position": 6,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["l-plates"],
-      "revision": 2,
-      "hash": "a82032fe5edd"
+      "revision": 3,
+      "hash": "f25f041394a4"
     },
     {
       "level": "pdl-and-l-plates",
@@ -14558,8 +14730,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "d435f7bac1ca"
+      "revision": 2,
+      "hash": "481fc9fced08"
     },
     {
       "level": "pdl-and-l-plates",
@@ -14598,12 +14770,12 @@
       "level": "pdl-and-l-plates",
       "id": "allowed",
       "position": 11,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["pdl", "l-plates"],
-      "revision": 1,
-      "hash": "07cc0b21ceff"
+      "revision": 2,
+      "hash": "030ca2bb9574"
     },
     {
       "level": "pdl-and-l-plates",
@@ -14635,8 +14807,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "63d12e1877c2"
+      "revision": 3,
+      "hash": "10371dc23188"
     },
     {
       "level": "licence-classes",
@@ -14668,19 +14840,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "6cc4f0810282"
+      "revision": 2,
+      "hash": "8d022939b0c4"
     },
     {
       "level": "licence-classes",
       "id": "b3-age",
       "position": 6,
-      "type": "FillBlank",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["licence-classes"],
-      "revision": 1,
-      "hash": "0136f39d8948"
+      "revision": 2,
+      "hash": "d2faa2d164d1"
     },
     {
       "level": "licence-classes",
@@ -14690,8 +14862,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "3a1927711e70"
+      "revision": 2,
+      "hash": "f11a0b08a722"
     },
     {
       "level": "licence-classes",
@@ -14767,8 +14939,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 3,
-      "hash": "a06417e3e3d4"
+      "revision": 4,
+      "hash": "2d63d8f110d4"
     },
     {
       "level": "documents-and-fines",
@@ -14800,8 +14972,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "7687f06d9174"
+      "revision": 3,
+      "hash": "51e391ff0c51"
     },
     {
       "level": "documents-and-fines",
@@ -14844,8 +15016,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "8d9c914a94b2"
+      "revision": 2,
+      "hash": "bdd4f3216fd1"
     },
     {
       "level": "documents-and-fines",
@@ -14873,12 +15045,12 @@
       "level": "documents-and-fines",
       "id": "paperwork",
       "position": 12,
-      "type": "Choice",
+      "type": "Swipe",
       "scored": true,
-      "weight": 3,
+      "weight": 4,
       "skills": ["documents"],
-      "revision": 2,
-      "hash": "971e9bd1fe30"
+      "revision": 3,
+      "hash": "60d4f6b12fa1"
     },
     {
       "level": "documents-and-fines",
@@ -14910,19 +15082,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "9d087cb2392b"
+      "revision": 3,
+      "hash": "48dfa827a012"
     },
     {
       "level": "people-and-goods",
       "id": "hazardous",
       "position": 3,
-      "type": "Sort",
+      "type": "Swipe",
       "scored": true,
       "weight": 4,
       "skills": ["hazmat"],
-      "revision": 3,
-      "hash": "d898cfc68ef5"
+      "revision": 4,
+      "hash": "d8dcf3a0ae1a"
     },
     {
       "level": "people-and-goods",
@@ -14965,19 +15137,19 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "b6b7b242149f"
+      "revision": 2,
+      "hash": "cd3bc9eece41"
     },
     {
       "level": "people-and-goods",
       "id": "hours",
       "position": 8,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["driving-hours"],
-      "revision": 3,
-      "hash": "1361547f4148"
+      "revision": 4,
+      "hash": "210467e3e385"
     },
     {
       "level": "people-and-goods",
@@ -15042,8 +15214,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 2,
-      "hash": "afdf9f4bd482"
+      "revision": 3,
+      "hash": "e29f9fae2d34"
     },
     {
       "level": "test-day",
@@ -15064,8 +15236,8 @@
       "scored": false,
       "weight": 2,
       "skills": [],
-      "revision": 1,
-      "hash": "e6ce262c9558"
+      "revision": 2,
+      "hash": "c2c8c4c7c35a"
     },
     {
       "level": "test-day",
@@ -15113,19 +15285,41 @@
     },
     {
       "level": "test-day",
-      "id": "read-1",
+      "id": "road-part",
       "position": 9,
+      "type": "KeepLeft",
+      "scored": false,
+      "weight": 2,
+      "skills": [],
+      "revision": 1,
+      "hash": "98f1a39897d6"
+    },
+    {
+      "level": "test-day",
+      "id": "read-1",
+      "position": 10,
       "type": "Read",
       "scored": false,
       "weight": 1,
       "skills": [],
-      "revision": 3,
-      "hash": "021f9810600f"
+      "revision": 4,
+      "hash": "19c6382c164a"
+    },
+    {
+      "level": "test-day",
+      "id": "ask-keep-left",
+      "position": 11,
+      "type": "ExaminerAsks",
+      "scored": true,
+      "weight": 2,
+      "skills": ["keep-left", "oral-practice"],
+      "revision": 1,
+      "hash": "5450398d031d"
     },
     {
       "level": "test-day",
       "id": "ask-road",
-      "position": 10,
+      "position": 12,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -15136,7 +15330,7 @@
     {
       "level": "test-day",
       "id": "ask-shapes",
-      "position": 11,
+      "position": 13,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -15147,7 +15341,7 @@
     {
       "level": "test-day",
       "id": "ask-amber",
-      "position": 12,
+      "position": 14,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -15158,7 +15352,7 @@
     {
       "level": "test-day",
       "id": "ask-triangles",
-      "position": 13,
+      "position": 15,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -15169,7 +15363,7 @@
     {
       "level": "test-day",
       "id": "ask-emergency",
-      "position": 14,
+      "position": 16,
       "type": "ExaminerAsks",
       "scored": true,
       "weight": 2,
@@ -15180,7 +15374,7 @@
     {
       "level": "test-day",
       "id": "read-2",
-      "position": 15,
+      "position": 17,
       "type": "Read",
       "scored": false,
       "weight": 1,
@@ -15269,12 +15463,12 @@
       "level": "road-test-licence-and-test",
       "id": "rt-classes",
       "position": 8,
-      "type": "Sort",
+      "type": "Match",
       "scored": true,
       "weight": 4,
       "skills": ["licence-classes"],
-      "revision": 2,
-      "hash": "13445fbadba8"
+      "revision": 3,
+      "hash": "84a2c1ebb7d2"
     },
     {
       "level": "road-test-licence-and-test",
@@ -15324,12 +15518,12 @@
       "level": "road-test-licence-and-test",
       "id": "rt-hazmat-classes",
       "position": 13,
-      "type": "Choice",
+      "type": "TypeIn",
       "scored": true,
       "weight": 3,
       "skills": ["hazmat"],
-      "revision": 1,
-      "hash": "b4c408d2807b"
+      "revision": 2,
+      "hash": "516efa0fd8ae"
     },
     {
       "level": "road-test-licence-and-test",
@@ -15350,8 +15544,8 @@
       "scored": true,
       "weight": 5,
       "skills": ["driving-hours", "fatigue"],
-      "revision": 1,
-      "hash": "63a1e1ab3bcd"
+      "revision": 2,
+      "hash": "9c0bae0330f6"
     },
     {
       "level": "road-test-licence-and-test",
@@ -15396,6 +15590,666 @@
       "skills": ["customer-care"],
       "revision": 2,
       "hash": "1c32f92af038"
+    },
+    {
+      "level": "stop-or-give-way",
+      "id": "which-sign",
+      "position": 6,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["stop-sign", "give-way-sign"],
+      "revision": 2,
+      "hash": "aa71a2108897",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "red-amber-green",
+      "id": "stop-or-go",
+      "position": 10,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["traffic-lights"],
+      "revision": 4,
+      "hash": "ca073d8b859c",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "lights-are-dead",
+      "id": "wait-or-go",
+      "position": 8,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["dead-lights"],
+      "revision": 2,
+      "hash": "b934ab9ccce9",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "keep-left-and-lines",
+      "id": "between-lanes",
+      "position": 10,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["lane-lines"],
+      "revision": 2,
+      "hash": "cd4fd7e8258f",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "crossings-and-kerbs",
+      "id": "at-the-kerb",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["yellow-kerb"],
+      "revision": 3,
+      "hash": "4d633b074cea",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "sign-shapes",
+      "id": "stop-sides",
+      "position": 9,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stop-sign", "sign-shapes"],
+      "revision": 2,
+      "hash": "016029f4a13b",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "must-and-must-not",
+      "id": "must-or-not",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["mandatory-vs-prohibitory"],
+      "revision": 2,
+      "hash": "080a72fb7037",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "warning-signs",
+      "id": "bump",
+      "position": 4,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["warning-signs", "act-early"],
+      "revision": 3,
+      "hash": "45eafa0abf33",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "information-signs",
+      "id": "test-rectangle",
+      "position": 5,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["information-signs", "sign-shapes"],
+      "revision": 1,
+      "hash": "bdc3095070d3",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "who-wins",
+      "id": "plain-clothes",
+      "position": 7,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["signal-precedence"],
+      "revision": 1,
+      "hash": "d2a196d1f892",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "who-wins",
+      "id": "marshal",
+      "position": 8,
+      "type": "TrueFalse",
+      "scored": true,
+      "weight": 2,
+      "skills": ["signal-precedence", "marshal-signals"],
+      "revision": 1,
+      "hash": "9dbb3da1a121",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "arms-and-lights",
+      "id": "reverse-lights",
+      "position": 9,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["vehicle-lights"],
+      "revision": 2,
+      "hash": "5aae71f8d835",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "lanes-and-angles",
+      "id": "which-way-round",
+      "position": 4,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["roundabout-lanes"],
+      "revision": 1,
+      "hash": "82486c39e465",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "lanes-and-angles",
+      "id": "angles",
+      "position": 6,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["exit-angles"],
+      "revision": 1,
+      "hash": "f34dc5b563fc",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "three-lane-code",
+      "id": "test-system",
+      "position": 9,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["three-lane-options"],
+      "revision": 1,
+      "hash": "6b9ff3b4b998",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "read-the-road-ahead",
+      "id": "clues",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["predict-hazards"],
+      "revision": 3,
+      "hash": "6e77678e9664",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "stops-anywhere",
+      "id": "clues",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["psv-behaviour", "predict-hazards"],
+      "revision": 2,
+      "hash": "4393b660749d",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "commentary-drive",
+      "id": "lorry-might",
+      "position": 5,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["commentary", "hidden-hazards"],
+      "revision": 1,
+      "hash": "ea8617ea7fba",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "road-test-what-happens-next",
+      "id": "rt-special-care",
+      "position": 16,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["pedestrians", "other-road-users"],
+      "revision": 1,
+      "hash": "8f2be66a9646",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "find-it-without-looking",
+      "id": "hands-or-feet",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["controls"],
+      "revision": 2,
+      "hash": "cee2585ad2a3",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "find-it-without-looking",
+      "id": "test-indicator",
+      "position": 10,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["controls"],
+      "revision": 1,
+      "hash": "068a63ba2aec",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "warning-lights",
+      "id": "why-hot",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["temperature-gauge"],
+      "revision": 3,
+      "hash": "7cf056d7eba4",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "stopping-and-parking",
+      "id": "clutch-when",
+      "position": 6,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stopping"],
+      "revision": 1,
+      "hash": "ba0baa81bc91",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "stopping-and-parking",
+      "id": "before-after",
+      "position": 10,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["stopping", "kerb-parking"],
+      "revision": 1,
+      "hash": "fa35f75c527b",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "the-right-gear",
+      "id": "low-or-high",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["gears", "gear-hills"],
+      "revision": 2,
+      "hash": "ad6e3bd3726f",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "road-test-drivers-seat",
+      "id": "rt-neutral",
+      "position": 10,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["moving-off"],
+      "revision": 2,
+      "hash": "8d1cb36449e2",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "mirrors-and-blind-spots",
+      "id": "which-mirror",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["mirrors"],
+      "revision": 2,
+      "hash": "295b4daa467e",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "signal-timing",
+      "id": "delay",
+      "position": 8,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["msm", "signal-timing"],
+      "revision": 1,
+      "hash": "0cb0a51f041d",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "horn-and-headlights",
+      "id": "hoot-or-not",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["horn"],
+      "revision": 2,
+      "hash": "e365f47b6e7e",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "horn-and-headlights",
+      "id": "dip-oncoming",
+      "position": 7,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["dipping"],
+      "revision": 2,
+      "hash": "452acc94eacc",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "who-you-give-way-to",
+      "id": "give-way-or-not",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["give-way-to", "emergency-vehicles", "priority-vehicles"],
+      "revision": 3,
+      "hash": "c6c30bc8a8ff",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "road-test-talking-to-the-road",
+      "id": "rt-follow-dip",
+      "position": 8,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["dipping"],
+      "revision": 1,
+      "hash": "d1f65828dd79",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "reversing-and-turns",
+      "id": "test-nose",
+      "position": 4,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["reversing"],
+      "revision": 1,
+      "hash": "a68acad509ea",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "speed-limits",
+      "id": "test-town-psv",
+      "position": 3,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["speed-limits"],
+      "revision": 2,
+      "hash": "8f9385cb2702",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "speed-limits",
+      "id": "which-limit",
+      "position": 6,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["speed-limits"],
+      "revision": 2,
+      "hash": "e3132b489cae",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "thirty-or-fifty",
+      "id": "slow-where",
+      "position": 7,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["speed-and-pedestrians"],
+      "revision": 2,
+      "hash": "a06a71fb8e47",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "stopping-distance",
+      "id": "hook",
+      "position": 1,
+      "type": "Choice",
+      "scored": false,
+      "weight": 3,
+      "skills": [],
+      "revision": 2,
+      "hash": "20ab0e4f1637",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "cut-in",
+      "position": 7,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["four-second-rule"],
+      "revision": 3,
+      "hash": "5e4a368c72c8",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "four-second-rule",
+      "id": "enough-or-close",
+      "position": 11,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["four-second-rule", "gap-in-rain-and-fog"],
+      "revision": 2,
+      "hash": "0eb7899ad564",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "coasting",
+      "id": "coasting-or-not",
+      "position": 4,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["coasting"],
+      "revision": 1,
+      "hash": "ffa74390d99b",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "coasting",
+      "id": "handbrake-wheels",
+      "position": 12,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["brakes"],
+      "revision": 1,
+      "hash": "b7c71fe795e2",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "the-phone",
+      "id": "fine-or-not",
+      "position": 8,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["distractions"],
+      "revision": 1,
+      "hash": "884a6bb92630",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "the-phone",
+      "id": "fine",
+      "position": 11,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["phone-law"],
+      "revision": 2,
+      "hash": "8028da7e0770",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "alcohol-and-drugs",
+      "id": "limit",
+      "position": 8,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["alcohol"],
+      "revision": 2,
+      "hash": "95707a27366b",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "belts-and-children",
+      "id": "which-seat",
+      "position": 7,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["child-restraints"],
+      "revision": 2,
+      "hash": "a45c5a91b467",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "road-rage",
+      "id": "let-go",
+      "position": 3,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["road-rage"],
+      "revision": 3,
+      "hash": "291382c3601e",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "night-driving",
+      "id": "dip-or-full",
+      "position": 6,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["dazzle", "night-driving"],
+      "revision": 3,
+      "hash": "9825288b7812",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "rain-and-aquaplaning",
+      "id": "prevent",
+      "position": 9,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["aquaplaning", "rain"],
+      "revision": 2,
+      "hash": "e4413499576d",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "fog-dust-mud",
+      "id": "ninety",
+      "position": 11,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["dust"],
+      "revision": 2,
+      "hash": "2588f228f10b",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "skids",
+      "id": "front-or-rear",
+      "position": 5,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["skids"],
+      "revision": 4,
+      "hash": "ad6f998f487b",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "braking-hard",
+      "id": "abs-or-not",
+      "position": 5,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["abs", "threshold-braking"],
+      "revision": 3,
+      "hash": "be86951f08a3",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "braking-hard",
+      "id": "steer-speed",
+      "position": 9,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["evasive-steering"],
+      "revision": 2,
+      "hash": "ce8876040564",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "when-the-car-fails",
+      "id": "which-one",
+      "position": 11,
+      "type": "Sort",
+      "scored": true,
+      "weight": 4,
+      "skills": ["brake-failure", "tyre-blowout", "off-tarmac"],
+      "revision": 2,
+      "hash": "afa185e1d297",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "stuck-and-in-the-dark",
+      "id": "gear",
+      "position": 3,
+      "type": "FillBlank",
+      "scored": true,
+      "weight": 3,
+      "skills": ["stuck-in-mud"],
+      "revision": 3,
+      "hash": "77728004a525",
+      "retired": "2026-12-03"
+    },
+    {
+      "level": "symptom-cause-fix",
+      "id": "flat-battery",
+      "position": 7,
+      "type": "Choice",
+      "scored": true,
+      "weight": 3,
+      "skills": ["faults"],
+      "revision": 2,
+      "hash": "c7db1d930463",
+      "retired": "2026-12-03"
     },
     {
       "level": "doors-animals-potholes",

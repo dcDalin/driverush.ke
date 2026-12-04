@@ -1,13 +1,17 @@
 /**
- * The end of the last free level (or the free mock test), where its "Next"
- * would lead into a lock: the pass, offered right there, at the moment the
- * learner has just shown they can do it (owner, 2026-12-03: easy
- * conversion). A guest goes to `/pass` too; it shows the price first and
+ * The end of a free level whose "Next" would lead into a lock (the
+ * roundabout's, routes' or parking's free first level, or the free mock
+ * test): the pass, offered right there, at the moment the learner has just
+ * shown they can do it (owner, 2026-12-03: after value, leading with what
+ * they did). A guest goes to `/pass` too; it shows the price first and
  * asks for an account only to pay.
  *
- * Only while passes are on sale and the learner has no pass; otherwise the
- * level's usual Next is shown (`useNextNeedsPass`).
+ * It stands where Next would, so it always shows there; it also counts as
+ * the session's one offer (`claimOffer`), so home and the course map do
+ * not offer again. Only for a learner without a pass, in a build with
+ * accounts (`useNextNeedsPass`).
  */
+import * as React from "react";
 import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
@@ -15,8 +19,11 @@ import { ArrowRightIcon } from "~/components/brand/icons";
 import { Button } from "~/components/ui/button";
 import { analytics } from "~/lib/analytics";
 import { useSession } from "~/lib/auth/session";
-import { COURSE_LEVELS, type Level } from "~/lib/board/curriculum";
+import { doneCount, type Level, unitOf } from "~/lib/board/curriculum";
 import { passHref, usePaywall } from "~/lib/board/use-paywall";
+import { claimOffer } from "~/lib/pass/offer";
+import { noteOfferShown } from "~/lib/pass/offer-shown";
+import { useCourseProgress } from "~/lib/use-course-progress";
 import { cn } from "~/lib/utils";
 
 /** Whether the level after this one is locked for this learner, now. */
@@ -36,7 +43,21 @@ export function FreeDoneOffer({
   className?: string;
 }) {
   const session = useSession();
+  const saved = useCourseProgress();
+  const done = saved ? doneCount(saved) : 0;
   const mock = next.kind === "mock";
+  const signedIn = session.status === "signed-in";
+  const noted = React.useRef(false);
+  React.useEffect(() => {
+    if (noted.current) return;
+    noted.current = true;
+    try {
+      claimOffer(window.sessionStorage, "level_done");
+    } catch {
+      // Storage blocked: nothing to note.
+    }
+    noteOfferShown({ surface: "level_done", signed_in: signedIn });
+  }, [signedIn]);
   return (
     <div className={cn("grid gap-2.5", className)}>
       <p
@@ -48,11 +69,13 @@ export function FreeDoneOffer({
         <strong className={onDark ? "text-white" : "text-ink"}>
           {mock
             ? "That was your free mock test."
-            : "That's every free level done."}
+            : done > 0
+              ? `You've passed ${done} ${done === 1 ? "level" : "levels"}.`
+              : "That's the free part of this unit done."}
         </strong>{" "}
         {mock
           ? "A pass gives you every mock test you want before the real one."
-          : `A pass opens levels ${next.n} to ${COURSE_LEVELS.length} and every mock test.`}
+          : `Level ${next.n} and the rest of ${unitOf(next).title.toLowerCase()} open with a pass.`}
       </p>
       <Button
         asChild
@@ -62,12 +85,16 @@ export function FreeDoneOffer({
       >
         <Link
           to={passHref(next)}
-          onClick={() =>
+          onClick={() => {
+            analytics.offerClicked({
+              surface: "level_done",
+              signed_in: signedIn,
+            });
             analytics.passOfferClicked({
               surface: "level_done",
-              signed_in: session.status === "signed-in",
-            })
-          }
+              signed_in: signedIn,
+            });
+          }}
         >
           Get the full course
           <Icon icon={ArrowRightIcon} size={16} className="shrink-0" />

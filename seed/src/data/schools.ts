@@ -21,18 +21,33 @@ export type AdminSpec = {
   joins: "before" | "after" | "never" | "waiting" | "declines";
 };
 
+/**
+ * The school's deal with DriveRush (owner, 2026-12-03): what DriveRush keeps
+ * of each pass, set with the school. `changedTo` is a second deal staff set
+ * later (the school's history); `acknowledged` the owner pressed "I've read
+ * this" on the one in force.
+ */
+export type DealSpec = {
+  shareKes: number;
+  changedTo?: { shareKes: number; note: string };
+  acknowledged?: boolean;
+};
+
 export type SchoolSpec = {
   slug: string;
   name: string;
   owner: { email: string; name: string; joins: "before" | "after" };
   branches: BranchSpec[];
   admins: AdminSpec[];
+  deal: DealSpec;
 };
 
 export const DEMO_SCHOOLS: SchoolSpec[] = [
   {
     slug: "blixen",
     name: "Blixen Auto Driving School",
+    // The usual KES 300, read by its owner.
+    deal: { shareKes: 300, acknowledged: true },
     owner: {
       email: "owner@blixen.test",
       name: "Njoroge Kariuki",
@@ -63,6 +78,15 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
   {
     slug: "aa",
     name: "AA Driving School",
+    // A big school: started at KES 250, then lowered (two deals, the newer
+    // one not read yet).
+    deal: {
+      shareKes: 250,
+      changedTo: {
+        shareKes: 200,
+        note: "A lower rate for a school with many branches.",
+      },
+    },
     // Signs up after staff create the school: the owner invite is taken up then.
     owner: { email: "owner@aa.test", name: "Fatuma Ali", joins: "after" },
     branches: [
@@ -102,6 +126,7 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
   {
     slug: "petanns",
     name: "Petanns Driving School",
+    deal: { shareKes: 300 },
     owner: {
       email: "owner@petanns.test",
       name: "Peter Ann Owino",
@@ -127,6 +152,7 @@ export const DEMO_SCHOOLS: SchoolSpec[] = [
   {
     slug: "stega",
     name: "Stega Driving School",
+    deal: { shareKes: 350 },
     owner: {
       email: "owner@stega.test",
       name: "Grace Muthoni",

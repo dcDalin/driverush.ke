@@ -1,7 +1,8 @@
 /**
  * `/console/schools/:schoolId/payments`: whether the school takes
- * payments, its code, price and bank, a bank its owner sent, and what it
- * earned. Each change is a modal route over this page.
+ * payments, its code, price and bank, a bank its owner sent, its deal with
+ * DriveRush (and every deal before it), and what it earned. Each change is a
+ * modal route over this page (`deal`: Change deal).
  */
 import { Outlet } from "react-router";
 
@@ -18,12 +19,13 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function SchoolPayments() {
-  const { school, earnings, paymentsOn } = useConsoleSchool();
+  const { school, inside, earnings, paymentsOn } = useConsoleSchool();
   return (
     <>
       <SchoolPaymentsBlock
         schoolId={school.school.id}
         payments={school.payments}
+        deals={inside.deals}
         earnings={earnings}
         paymentsOn={paymentsOn}
       />

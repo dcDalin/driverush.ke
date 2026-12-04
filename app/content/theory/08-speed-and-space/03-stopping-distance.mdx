@@ -9,24 +9,22 @@ sources:
     pages: "14"
 confirm:
   - "The handbook's chart (p. 44) prints the UK Highway Code's pairs (thinking + braking: 6 + 6, 15 + 38, 18 + 55, 21 + 75 m, for 20, 50, 60 and 70 mph); its speed labels are in the picture. In km/h that is about 12 m at 30, 53 m at 80, 73 m at 100 and 96 m at 110 (rounded speeds). The lab's model (0.75 s to react, 7 m/s2 dry, 4.5 wet; worn tyres 30% longer) gives 12, 52, 75 and 92 m: within 4 m. Read the speed labels off the printed page before quoting the handbook's own numbers. Until then the lesson names the lab's figure (about 52 m at 80) only as the lab's, and scores only what the chart shows without its labels: braking grows far faster than thinking."
+  - "The opening guess is an unscored Estimate (a prediction) answered with the lab's 52 m, named as the lab's in its prompt."
   - "That thinking distance grows in step with speed (the reaction time is about the same) and braking distance with its square is the physics of a steady stop, taught as the reason behind the handbook's 'both grow with speed' (p. 44)."
 ---
 
-<Choice id="hook" predict>
-  A matatu stops suddenly 30 m ahead of you. You're doing 80. Can you stop in time?
-  <Option because="Keep your guess. In the lab below you brake from 80 with the matatu 30 m ahead.">Yes</Option>
-  <Option because="Keep your guess. In the lab below you brake from 80 with the matatu 30 m ahead.">No</Option>
-  <Option because="Fair. In the lab below you brake from 80 with the matatu 30 m ahead, and find out.">Not sure</Option>
-</Choice>
+<Estimate id="hook-metres" predict min={0} max={100} step={1} unit="m" answer={52} tolerance={6}>
+  A <Term id="matatu">matatu</Term> stops suddenly 30 m ahead of you on a dry road. You're doing 80. In the stopping lab below, how many metres does your car need to stop? Guess, then the lab shows you.
+</Estimate>
 
 <Teach id="two-parts" title="Two lots of road">
-  Every stop has two parts. First you see the danger, decide, and move your foot to the brake. That takes about the same time at any speed. The road the car covers in that time is the **thinking distance**. Twice as fast, twice the thinking distance. Being tired or distracted makes the time itself longer. Only after that do the brakes start.
-  <Key>Stopping distance = thinking distance + braking distance.</Key>
+  Every stop has two parts. First you see the <Term id="hazard">danger</Term>, decide, and move your foot to the brake. That takes about the same time at any speed. The road the car covers in that time is the <Term id="thinking-distance">**thinking distance**</Term>. Twice as fast, twice the thinking distance. Being tired or distracted makes the time itself longer. Only after that do the brakes start.
+  <Key><Term id="stopping-distance">Stopping distance</Term> = thinking distance + braking distance.</Key>
   <Key>Tired or distracted: the thinking part grows.</Key>
 </Teach>
 
 <StoppingDistanceLab id="explore" mode="explore" hazardAt={30} speed={80}>
-  The matatu is 30 m ahead. Drag the speed and press **Brake**: try 80, then two other speeds. Watch the two colours the road is painted in.
+  The matatu is still 30 m ahead. Drag the speed and press **Brake**: try 80, then two other speeds. Watch the two colours the road is painted in.
 </StoppingDistanceLab>
 
 <Choice id="grey-part" hint="Your reaction takes the same time. What changes is how far the car goes in it." skills="thinking-distance" why="Your reaction takes about the same time at any speed, but the faster you go, the more road you cover in that time (handbook, p. 44).">
@@ -45,7 +43,12 @@ confirm:
 </Choice>
 
 <Teach id="braking-part" title="The braking part grows fastest">
-  Then the brakes slow the car to a stop. The road this takes is the **braking distance**. Twice as fast, **four times** the braking distance. A wet road, worn tyres, poor brakes or a heavy load make it longer still. At highway speed it is by far the bigger part of the stop.
+  Then the brakes slow the car to a stop. The road this takes is the <Term id="braking-distance">**braking distance**</Term>. Twice as fast, **four times** the braking distance. A wet road, worn tyres, poor brakes or a heavy load make it longer still. At highway speed it is by far the bigger part of the stop.
+
+  <Tip>
+    A lower speed shortens both parts of the stop at once.
+  </Tip>
+
   <Key>Twice as fast: four times the braking distance.</Key>
   <Key>Wet road, worn tyres, poor brakes, heavy load: the braking part grows.</Key>
 </Teach>

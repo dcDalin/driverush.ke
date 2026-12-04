@@ -2,7 +2,7 @@
 -- ENUMS: the school's audit trail
 -- ===================================================
 -- Who did what in a school (owner, 2026-11-30): every change to its
--- students, team, branches, profile, price and bank, and every learner who
+-- students, team, branches, profile, price, bank and deal, and every learner who
 -- joined, renewed or left. Values change only together with the functions
 -- that write them (in the same migration).
 
@@ -35,6 +35,9 @@ create type public.school_audit_action as enum (
   'price_changed',
   'bank_sent',
   'bank_reviewed',
+  -- DriveRush's share of each pass (owner, 2026-12-03)
+  'deal_set',
+  'deal_acknowledged',
   'livery_published',
   'school_status_changed'
 );

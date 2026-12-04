@@ -14,14 +14,18 @@
 --   amina@learner.test             enrolled with Heltz, Nairobi CBD: paid KES 700 through Heltz
 --   brian@learner.test             invited by Heltz, Westlands (joins by paying)
 --   chebet@learner.test            invited by both schools (2 pending)
---   dan@learner.test               own pass (staff grant), no school
---   esther@learner.test            free account
+--   dan@learner.test               own pass (staff grant), no school; invited Esther and
+--                                  Fatma with his link: Fatma paid, so he earned 7 free days
+--   esther@learner.test            free account (joined through Dan's invite, not paid)
 --   fatma@learner.test             joined Top Gear by herself (its code, no invite): KES 600
+--                                  (joined through Dan's invite)
 --
 -- Schools, branches, invites and links are made first, the accounts last;
 -- signing up joins nothing, so each owner and admin accepts their invite.
 -- Heltz (code HELTZ, KES 700) and Top Gear (TOPGEAR, KES 600) take passes;
 -- their subaccount codes are made up (Paystack test mode needs real ones).
+-- DriveRush keeps KES 300 of each Heltz pass and KES 250 of each Top Gear
+-- one (their deals).
 
 create function pg_temp.seed_user(p_email text, p_name text)
 returns uuid
@@ -133,6 +137,17 @@ begin
     (v_heltz, 'HELTZ', 700, 'ACCT_local_heltz', 'Equity ••4321'),
     (v_topgear, 'TOPGEAR', 600, 'ACCT_local_topgear', 'KCB ••1188');
 
+  -- Each school's deal with DriveRush (owner, 2026-12-03): what DriveRush
+  -- keeps of each pass, for six months. Heltz keeps the usual KES 300 (its
+  -- owner has read it); Top Gear agreed KES 250 and has not read it yet.
+  insert into public.school_deals (school_id, driverush_share_kes, starts_on, ends_on, note,
+                                   notified_at, acknowledged_at, acknowledged_by)
+  values
+    (v_heltz, 300, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
+     null, now(), now(), (select id from auth.users where email = 'owner@heltz.test')),
+    (v_topgear, 250, private.kenya_today(), (private.kenya_today() + interval '6 months')::date,
+     'Launch partner rate.', now(), null, null);
+
   -- Rows are stored as the app saves them: { json: <the store's saved value> },
   -- on the learner's own track (a school track copies the board when paid).
   insert into public.learner_progress (user_id, track_id, store, data, version)
@@ -159,11 +174,18 @@ begin
     from public.school_members as m
    where m.school_id = l.school_id and m.role = 'owner' and l.added_by is null;
 
+  -- Dan invited two friends with his link (owner, 2026-12-03): both made
+  -- an account through it (claim_referral does this on the site); Fatma's
+  -- payment below earns him 7 free days, after his own pass.
+  update public.profiles
+     set referred_by = v_dan, referred_at = now()
+   where email in ('esther@learner.test', 'fatma@learner.test');
+
   -- Fatma found Top Gear on her own and paid with its code: no invite, so
   -- the link is made as she pays ("Joined by themselves").
   insert into public.payments (payer_user_id, school_id, branch_id, plan_id, amount_kes,
                                driverush_share_kes, school_share_kes, provider, provider_ref)
-  select u.id, v_topgear, v_thika, p.id, 600, 300, 300, 'paystack', 'dr_local_fatma'
+  select u.id, v_topgear, v_thika, p.id, 600, 250, 350, 'paystack', 'dr_local_fatma'
     from auth.users as u, public.plans as p
    where u.email = 'fatma@learner.test' and p.code = 'school_pass';
   perform private.settle_payment('dr_local_fatma', 600, 10.50, '{"seed": true}'::jsonb);

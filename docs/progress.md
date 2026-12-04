@@ -63,7 +63,15 @@ How to change a level: `docs/schools/changing-things.md`, section 7b.
 
 Kinds: `level_started`, `level_completed`, `task_attempt`, `mock_finished`,
 `sign_graded`, `block_answered`, `practice_time`, `paywall_seen`,
-`progress_reset`.
+`offer_shown`, `progress_reset`.
+
+`offer_shown` (owner, 2026-12-03) is a pass offer shown:
+`{surface, school?}`, the surface one of `board_wall`, `lesson_wall`,
+`signs_limit`, `level_done`, `chapter_done`, `streak`, `invite`
+(`app/lib/pass/offer-shown.ts`). Like `paywall_seen` it goes on the own
+track, is kept raw (nothing is derived from it) and is first to go when the
+outbox is full; the console's Growth page reads it (`admin_conversion`,
+[analytics.md](analytics.md)).
 
 A theory lesson (section 11) sends `level_started` and `level_completed` with
 the lesson's id and `payload.kind: "lesson"`, one `block_answered` per block
@@ -195,6 +203,15 @@ password or Google session.
 PostHog keeps product analytics (screens, funnels of the app itself); these
 numbers are about learning and stay in our database.
 
+### The numbers on Growth and a school's reports
+
+The console's Growth page (`admin_conversion`, `admin_revenue_months`) and
+a school's overview trends, Branches comparison and Reports
+(`school_enrolment_weeks`, `school_revenue_months`, `school_branch_compare`,
+`school_report`) are in `supabase/schemas/progress/functions/value_reports.sql`;
+what each figure means is on the page beside it and in
+[schools/console.md](schools/console.md).
+
 ## 8. Nightly
 
 `GET /api/cron/nightly` (Vercel Cron) runs `progress_nightly()`: refreshes
@@ -210,13 +227,13 @@ five kinds of learner (`seed/src/data/events.ts`): steady, not practising,
 stuck, ready, new. A school's pass is moved back two weeks so the school sees
 practice on its track.
 
-## 10. Privacy wording (draft for the owner)
+## 10. Privacy wording
 
 Shown today on `/pass`, before a learner pays a school: "{School} sees your
 board progress on this pass, your practice time, your road signs and your NTSA
 test date."
 
-Draft for the privacy page, not yet published:
+Published on `/privacy` (2026-12-04, `app/guides/privacy.mdx`) in these words, with the leaderboards:
 
 > **What a driving school sees.** When you get your pass through a driving
 > school, that school sees your progress on that pass: the board levels you
@@ -272,6 +289,18 @@ catalog and the same tables (owner, 2026-12-01).
   (`lessonWeight`, `weightPercent` in `app/lib/lesson/course-progress.ts`,
   from `app/lib/lesson/lesson-blocks.gen.ts`), and the course page and
   theory home take the higher of the two for each lesson.
+- **Attempts** (owner, 2026-12-03). A learner may redo a finished lesson
+  for a better score, so every go is kept: each attempt has an id
+  (`SavedLesson.id`) sent with its `level_started`, `block_answered` and
+  `level_completed` (with the attempt's `score` and `stars`), all optional
+  for older phones. `learner_lesson_attempts` holds one row per attempt
+  (started, finished, score, stars, blocks, reveals, time), built in any
+  order. `learner_lesson_progress` adds `attempts`, `finished_attempts`
+  and the first, last, best and average scores; `learner_block_progress`
+  keeps `score_sum` for a block's average. Schools read the class through
+  `school_theory_overview` (per lesson: begun, finished, mean best, mean
+  goes, mean first go, the three hardest blocks) and `school_theory_lesson`
+  (per block), on their Theory page (`docs/schools/console.md`).
 - **The summary** (own track, as signs): `theory_done` of `theory_total`
   lessons, `theory_score` (the weighted mean of the best block scores in
   finished lessons; a block answered on older words counts 0), `skills_strong`
@@ -281,3 +310,19 @@ catalog and the same tables (owner, 2026-12-01).
   (`private.theory_detail`: each chapter's lessons, the weakest skills);
   Insights' `theory_funnel` and `theory_hardest` (the blocks most missed
   first time, at least 5 answers).
+
+## 12. Points
+
+Every best a learner sets also raises their points (owner, 2026-12-03; the
+guide is [leaderboards.md](leaderboards.md)): a driving task's best score to
+the percent times 10, a lesson's best go times 10, per learner (the best on
+any track), never taken back by a reset. `private.apply_learner_event` raises
+a task's or lesson's best from each passed drive or finished lesson, by when
+it happened, so this week's points are the same whatever order phones send
+in; `private.refresh_track_summary` ends with `private.refresh_learner_points`,
+which takes the progress tables' bests as floors and sums the totals into
+`learner_points` and `learner_points_week`.
+
+A task's `best_ms` is the time of its best-scoring drive (the quicker on a
+tie), as the phone's `beats` keeps it, in the derive and in the saved-store
+merge alike.

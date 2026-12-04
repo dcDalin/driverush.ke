@@ -37,8 +37,9 @@ bar are `app/routes/layouts/console-layout.tsx` and
 **admin or su?** Both run schools. su can also change the books, refund a
 payment, set a school's bank directly, and add or remove staff.
 
-The menu: **Overview**, **Schools**, **Payments** (with a count of banks
-waiting for a check), **Finance**, and **Staff** (su only).
+The menu: **Overview**, **Schools**, **Promotions**, **Learners**,
+**Insights**, **Growth**, **Payments** (with a count of banks waiting for a
+check), **Finance**, and **Staff** (su only).
 
 ### Overview: `/console`
 
@@ -49,9 +50,49 @@ opens the page behind it.
   school's Payments tab), and how many schools are still being set up (opens
   the list filtered to them). "Nothing is waiting" when both are clear.
 - **At a glance:** schools, setting up, sponsoring now, banks to check.
+- **Converting** (the last 30 days): new learners, how many of them paid,
+  and that as a share. Each tile opens Growth.
 - **Money this month:** what learners paid, what DriveRush kept, what
   schools earned, Paystack's fees.
 - **Newest schools.**
+
+### Growth: `/console/growth`
+
+`app/routes/console/growth.tsx` (owner, 2026-12-03: "we need to see how
+everything is doing, how well we are converting users to paid"). The last
+7, 30 or 90 days (**Period**, kept in the address as `?period=`). Every
+figure says what it means beside it.
+
+- **Converting:** the funnel of the period's new learners, each step with
+  its count and its share of the step before: **New learners** (made an
+  account), **Started learning** (opened a level, a lesson or the signs),
+  **Saw an offer** (met a locked level or an offer card), **Started paying**
+  (opened Paystack's checkout), **Paid**. Each step counts who got at least
+  that far (a school's learner may pay without seeing an offer). Above it:
+  the share of new learners who paid, the median days from sign-up to the
+  first pass, and how many checkouts were paid (still waiting, failed).
+- **Where offers work:** each offer surface (board wall, lesson wall, signs
+  limit, free board done, free theory done, streak, invite a friend), how
+  many learners were shown it, and how many bought a pass within 7 days of
+  first seeing it. From the `offer_shown` learner event
+  ([analytics](../analytics.md)).
+- **How buyers came:** passes paid in the period by how the buyer came: a
+  school's invite, a school's class, a school's code (no invite), a
+  friend's invite link (`referred_by`), or direct. Buyers, passes, share,
+  what they paid.
+- **Money by month:** the last 6 months as bars (DriveRush earned, schools
+  earned) and a table: own passes, school passes, what learners paid,
+  what DriveRush earned (its own passes less Paystack's fee, plus each
+  school's cut), what schools earned (their share less the fee), and the
+  average cut a school pass gave DriveRush. This month's figures as tiles.
+- **Schools:** every live school, the best sellers of the period first:
+  current students, passes, what learners paid, DriveRush's cut, the deal
+  in force and when a student last practised. A name opens its Reports tab.
+- **Promotions:** how often each promotion is seen is counted in PostHog
+  only (`promo_shown`); the section links there and to Promotions.
+
+Reads: `admin_conversion(days)` and `admin_revenue_months(months)`
+(`app/database/console/growth.ts`), staff only.
 
 ### Schools: `/console/schools`
 
@@ -70,12 +111,16 @@ opens the page behind it.
 | School name              | as learners will read it                                              |
 | Short name (for links)   | the slug in its public page's address, and the start of its pass code |
 | Owner's email (optional) | leave it empty to set the school up first                             |
+| DriveRush keeps (KES)    | the school's deal: KES 50 to 800 a pass, 300 unless agreed otherwise  |
+| For (months)             | the deal's term, 6 by default                                         |
 
 - **Without an email** the school starts **in set-up**: hidden from learners,
   the board and the site, and nobody is emailed about it until you hand it
   over. This is the usual way.
 - **With an email** it is live at once and its owner is emailed (added if
-  they have an account, invited if not).
+  they have an account, invited if not), with a second email: the deal, the
+  agreement attached as a PDF. A school set up first sends it at the
+  hand-over.
 
 Either way the console opens the new school's page.
 
@@ -116,6 +161,9 @@ The tabs:
 | Livery      | the school's liveries                            | upload, preview, publish, retire, delete                    |
 | Payments    | code, price, bank, a bank waiting, earnings      | approve or turn down a bank, change code, set the bank (su) |
 | Sponsorship | when its cars take turns on the board            | new period, end one                                         |
+| Invites     | every invite and where it stands                 | none                                                        |
+| Theory      | the theory course across its students            | none                                                        |
+| Reports     | a month of the school, as its owner reads it     | none (print, CSV)                                           |
 
 A small "1" on Livery means a draft is waiting; on Payments, a bank is
 waiting.
@@ -169,6 +217,14 @@ or left; team, branch, profile, price and bank changes; status changes.
 Filter by what, branch and who, in the address. Staff read every row; the
 owner reads the same on their dashboard. More: [the audit trail](../audit.md).
 
+#### Branches side by side, and Reports
+
+The Branches tab opens with the branches side by side, money included,
+exactly as the owner sees them (below, Part 2). The **Reports** tab
+(`app/routes/console/school-reports.tsx`) is the owner's Reports page: a
+month, its money, print and CSV (the CSV is the school's own
+`reports.csv`, which serves staff too).
+
 #### Livery
 
 `app/routes/console/school-livery.tsx`, `app/components/console/school-liveries.tsx`.
@@ -207,6 +263,16 @@ How a livery is made: [media.md](media.md).
 - **Set the bank yourself** (`app/routes/console/school-bank.tsx`, **su
   only**): for a bank already checked with the school. It goes live at once,
   with no review.
+- **DriveRush's deal** (owner, 2026-12-03): what DriveRush keeps of each
+  pass, its term, whether the owner has read it and when it was emailed, a
+  warning when the school's price is below its minimum, and every deal
+  before it.
+- **Change deal** (`app/routes/console/school-deal.tsx`): a new deal, KES 50
+  to 800 a pass, from today or a later day (never earlier), for some months,
+  with a note the school reads. It warns when the new share puts the
+  school's price below its minimum (learners could not pay until the owner
+  sets a new one). The owner is emailed the agreement; a school in set-up
+  gets it at the hand-over.
 
 You never set a school's **price**: that is its owner's.
 
@@ -326,11 +392,12 @@ The frame is `app/routes/layouts/school-layout.tsx`; the menu is
 | -------- | --------------------------------- | ---------------------------------------- |
 | Overview | yes, with "Get your school ready" | yes, with "Leave this school"            |
 | Students | every branch                      | every branch                             |
+| Reports  | every branch, with the money      | every branch, no money                   |
 | Activity | everything                        | what they did                            |
 | Passes   | code, price, bank, earnings       | code and link, earnings for every branch |
 | Money    | yes                               | no                                       |
 | Team     | yes                               | read only                                |
-| Branches | yes                               | read only                                |
+| Branches | yes, with the money side by side  | read only, side by side without money    |
 | Profile  | yes                               | no                                       |
 
 An admin works in every branch of their school (owner, 2026-11-30). The
@@ -360,6 +427,14 @@ never another's, and only while it is active.
   the school has no open branch, "Ask the school's owner to open one".
 - **At a glance:** students enrolled with a pass running, with a pass,
   waiting to join, earned this month. Each opens the matching list.
+- **New students** (owner, 2026-12-03): twelve weeks as bars, students who
+  joined (paid your pass) and students whose pass ended or who left, with
+  a line in words ("In 12 weeks, 34 students joined and 10 ended: your
+  class grew by 24"). Tap or hover a week to read it.
+- **Passes sold and earned** (the owner only): six months as bars, what
+  learners paid and what the school kept after DriveRush's share and
+  Paystack's fee, with this month in words and a link to Money.
+- **Your class this week**, **Top of the class**.
 - **Newest students.**
 - **Leave this school** (admins only): you stop seeing its students. The
   owner cannot leave; a school's owner changes only when DriveRush hands it
@@ -415,6 +490,33 @@ Rules worth knowing:
 - Adding someone who has already joined is refused. A school can invite up
   to 500 new students a day.
 
+### Reports: `/school/:schoolId/reports`
+
+`app/routes/school/reports.tsx`, `app/components/school/report-view.tsx`
+(owner, 2026-12-03: most schools keep no records). In the menu under
+Learners, for the owner and admins. Pick a **Month** (this one and the
+eleven before, kept in the address as `?month=YYYY-MM`). The report, in
+plain words:
+
+- **The month in a sentence:** "In November 2026, 8 of your 16 students
+  practised, for 8 h 33 min in all. 8 new students joined."
+- **The month in figures**, each with what it means: students (a pass ran
+  in the month), new students, practised, practice time, ready for the
+  test (80% readiness by the month's end), theory lessons finished, road
+  tests passed, passes sold.
+- **Money** (the owner only): what learners paid, Paystack's fees, what
+  you earned.
+- **Top learners:** the five who gained the most points in the month,
+  then the readiest. **Who needs help:** five students whose pass still
+  runs who are stuck on a level or practised under an hour. Each opens the
+  student.
+- **Branch by branch** (more than one branch).
+
+**Print** prints only the report (`app/components/school/report.css`).
+**Download CSV** (`reports.csv?month=`,
+`app/routes/school/reports-export.ts`) is the same month for a
+spreadsheet, the money rows only for the owner. Read: `school_report`.
+
 ### Activity: `/school/:schoolId/activity`
 
 `app/routes/school/activity.tsx`, `app/components/school/activity-list.tsx`.
@@ -422,6 +524,17 @@ Who did what in the school, newest first, filtered by what, branch and who.
 The owner reads everything; an admin reads what they did themselves (a
 student's whole history is on the student's page). Nothing here can be
 changed or removed, by anyone. More: [the audit trail](../audit.md).
+
+### Theory: `/school/:schoolId/theory`
+
+`app/routes/school/theory.tsx`, `app/components/school/theory-board.tsx`
+(owner, 2026-12-03). Every theory lesson across the school's current
+students: how many began and finished it, their mean best and first-go
+scores, the goes it took (learners can redo a lesson to beat their score),
+and the steps the class finds hardest; a lesson opens step by step
+(`?lesson=`). Owners and admins; staff read the same on the console
+school's Theory tab. Reads: `school_theory_overview`,
+`school_theory_lesson` (`app/database/schools/theory.ts`).
 
 ### Passes: `/school/:schoolId/passes`
 
@@ -432,16 +545,29 @@ changed or removed, by anyone. More: [the audit trail](../audit.md).
   What learners pay, what you earn from each pass (less Paystack's fee) and
   what DriveRush keeps.
 - **Change price** (owner, `app/routes/school/pass-price.tsx`): any price at
-  or above DriveRush's share plus a little (KES 350 today), with no ceiling.
+  or above DriveRush's share plus a little (KES 350 on the usual KES 300
+  deal), with no ceiling.
   New payments use it.
 - **Your bank** (owner, `app/routes/school/pass-bank.tsx`): bank, account
   number, account name, "Send to DriveRush". DriveRush calls you to check it
   ("DriveRush is checking"), then approves it or tells you why not. While a
   change waits, the bank already being paid keeps being paid. One bank waits
   at a time.
+- **Your deal with DriveRush:** what it keeps of each pass and until when,
+  with "Read the agreement". A warning shows when a new deal left your
+  price below your minimum.
 - **Earnings:** every pass paid through the school, every branch (admins
   too). Paystack pays the school's share to its bank itself, about two
   working days after each payment; there is no balance to withdraw.
+
+### Agreement: `/school/:schoolId/agreement`
+
+`app/routes/school/agreement.tsx` (owner and admins; in the owner's menu,
+with a dot until they have read it). The deal with DriveRush in plain words
+(the same as the email and the PDF), a new deal set to start later, every
+deal before it, **I've read this** (the owner only, once), **Print** (only
+the deal goes to paper) and **Download PDF** (`agreement.pdf`,
+`app/routes/school/agreement-pdf.ts`).
 
 Until DriveRush opens passes, the page says so and the code starts working
 on that day.
@@ -473,8 +599,15 @@ the owner and the admins, with no buttons and no invites.
 ### Branches: `/school/:schoolId/branches` (owner; admins read)
 
 `app/routes/school/branches.tsx`, `app/components/school/branch-list.tsx`.
-Every branch with its admins and students, searched and filtered open or
-closed.
+**Branches side by side** first (owner, 2026-12-03;
+`app/components/school/branch-compare.tsx`): one row a branch, its
+current students, who practised this week, average readiness, average
+theory score, ready for the test, passes sold in the last 30 days and (the
+owner only) what the school earned from them. Tap a column to put the best
+branch first (kept in the address, `?bsort=`); the best figure in each
+column is green, and what each column means is written under the table.
+Read: `school_branch_compare`. Then every branch with its admins and
+students, searched and filtered open or closed.
 
 Admins see the list with no buttons.
 
@@ -527,9 +660,10 @@ school added.
 ### `/pass`
 
 `app/routes/pass.tsx`, back from Paystack at `app/routes/pass-done.tsx`.
-Sixty days of the full course (everything past level 16):
+Sixty days of the full course (every board level, theory chapter and sign
+round the free part leaves out):
 
-- **On your own:** KES 1,000.
+- **On your own:** KES 1,200.
 - **Through a school:** its own price, for the invite you opened
   (`/pass?invite=`), another school waiting for you, a school you are with
   (to renew), or the school whose code you typed or whose link you followed
@@ -550,20 +684,24 @@ not go through. The new pass is the one you play. How the money is split:
 
 ## For developers: where each page lives
 
-| Page                       | Route file                                                                 | Data                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Console frame              | `app/routes/layouts/console-layout.tsx`                                    | `consoleGateMiddleware`, the banks badge                                             |
-| One school in the console  | `app/routes/console/school.tsx`                                            | `getConsoleSchool`, `loadSchool` (as staff), `useConsoleSchool()`                    |
-| Console changes            | every console route's action                                               | `consoleAction` (`app/lib/console/action.server.ts`)                                 |
-| School dashboard frame     | `app/routes/layouts/school-layout.tsx`                                     | `loadSchool` (`app/lib/school/load.server.ts`), `useSchool()`                        |
-| School dashboard changes   | every school route's action                                                | `schoolAction` (`app/lib/school/action.server.ts`)                                   |
-| Windows                    | the child routes in `app/routes.ts`                                        | `ModalForm`, `ConfirmModal`, `RouteModal` (`app/components/console/route-modal.tsx`) |
-| Live updates               | both frames                                                                | `useLiveRevalidate` (`app/lib/realtime/use-live-revalidate.ts`)                      |
-| `/school` and the switcher | `app/routes/school-home.tsx`, `app/components/school/school-switcher.tsx`  | `my_schools()`, `my_member_invites()`; `/api/me/places`                              |
-| Activity                   | `app/routes/school/activity.tsx`, `app/routes/console/school-activity.tsx` | `school_activity` (`app/database/schools/activity.ts`)                               |
-| The bell                   | `app/components/notifications/notification-bell.tsx`                       | `/api/me/notifications` (`app/routes/api/me.notifications.ts`)                       |
-| A learner's schools        | `app/routes/account-schools.tsx`                                           | `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`)                     |
-| A learner's passes         | `app/components/account/my-passes.tsx`                                     | `my_tracks()`; choosing posts to `/api/me/tracks` (`app/routes/api/me.tracks.ts`)    |
+| Page                       | Route file                                                                 | Data                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Console frame              | `app/routes/layouts/console-layout.tsx`                                    | `consoleGateMiddleware`, the banks badge                                              |
+| One school in the console  | `app/routes/console/school.tsx`                                            | `getConsoleSchool`, `loadSchool` (as staff), `useConsoleSchool()`                     |
+| Console changes            | every console route's action                                               | `consoleAction` (`app/lib/console/action.server.ts`)                                  |
+| School dashboard frame     | `app/routes/layouts/school-layout.tsx`                                     | `loadSchool` (`app/lib/school/load.server.ts`), `useSchool()`                         |
+| School dashboard changes   | every school route's action                                                | `schoolAction` (`app/lib/school/action.server.ts`)                                    |
+| Windows                    | the child routes in `app/routes.ts`                                        | `ModalForm`, `ConfirmModal`, `RouteModal` (`app/components/console/route-modal.tsx`)  |
+| Live updates               | both frames                                                                | `useLiveRevalidate` (`app/lib/realtime/use-live-revalidate.ts`)                       |
+| `/school` and the switcher | `app/routes/school-home.tsx`, `app/components/school/school-switcher.tsx`  | `my_schools()`, `my_member_invites()`; `/api/me/places`                               |
+| Activity                   | `app/routes/school/activity.tsx`, `app/routes/console/school-activity.tsx` | `school_activity` (`app/database/schools/activity.ts`)                                |
+| Overview trends            | `app/components/school/school-trends.tsx`                                  | `school_enrolment_weeks`, `school_revenue_months` (`app/database/schools/reports.ts`) |
+| Branches side by side      | `app/components/school/branch-compare.tsx`                                 | `school_branch_compare`                                                               |
+| Reports and their CSV      | `app/routes/school/reports.tsx`, `app/routes/school/reports-export.ts`     | `school_report`; `reportCsv` (`app/lib/school/report.ts`)                             |
+| Growth                     | `app/routes/console/growth.tsx`                                            | `admin_conversion`, `admin_revenue_months` (`app/database/console/growth.ts`)         |
+| The bell                   | `app/components/notifications/notification-bell.tsx`                       | `/api/me/notifications` (`app/routes/api/me.notifications.ts`)                        |
+| A learner's schools        | `app/routes/account-schools.tsx`                                           | `/api/me/school-invites` (`app/routes/api/me.school-invites.ts`)                      |
+| A learner's passes         | `app/components/account/my-passes.tsx`                                     | `my_tracks()`; choosing posts to `/api/me/tracks` (`app/routes/api/me.tracks.ts`)     |
 
 The rules of who may do what are in
 [../database-access.md](../database-access.md); the form and modal patterns

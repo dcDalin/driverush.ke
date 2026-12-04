@@ -1,0 +1,305 @@
+/**
+ * A street scene in 3D (`StreetScene`, played from its baked run) on the
+ * shared stage (`SceneStage`): the street's own ground from its layout,
+ * its props, and its cast at the clock's moment.
+ */
+import * as React from "react";
+import { useLocation } from "react-router";
+
+import {
+  firstSeen,
+  signalsFor,
+  STREET,
+  type StreetRun,
+  type StreetScene,
+} from "~/lib/lesson/street/street";
+
+import { Billboard, useBillboardAd } from "./billboard";
+import type { Shot } from "./camera";
+import type { CastMember, StandingThing } from "./cast";
+import {
+  type BuildingName,
+  BUILDINGS,
+  STANDING_HEIGHT,
+  type ThingName,
+} from "./catalog";
+import { LessonAdPlaces, placesForBuildings } from "./scene-ad";
+import type { SceneAsk } from "./scene-cue";
+import { SceneStage } from "./scene-stage";
+import { groundAt, STREET_BOX, StreetGround } from "./street-ground";
+import type { TeachMoment } from "./teach";
+
+export type StreetPlay = {
+  run: StreetRun;
+  /** Restart whenever this changes. */
+  key: string;
+  /** Which run this is (an outcome's name, `null` the story): its signals. */
+  outcome?: string | null;
+  /** Seconds into the run to start from. */
+  startAt?: number;
+  /** Where Watch again and the done loop start (the whole story). */
+  loopFrom?: number;
+  /** Show the end, without the journey. */
+  finished?: boolean;
+  paused?: boolean;
+  /** Mark these actors (the one to watch). */
+  marked?: readonly string[];
+  /** Hold the flag back: the story's own words are for after the answer. */
+  quiet?: boolean;
+  /** Show the scene's `hidden` actors from the start (the answer's replay). */
+  reveal?: boolean;
+  /** Look for the hidden ones from this moment on (a clip's lead-in). */
+  sightFrom?: number;
+};
+
+/** Where a hoarding stands (units): 3 m behind the far pavement's back edge. */
+const HOARDING_Y = STREET.pavement.far - 3 * STREET.metre - 30;
+
+/** Where a far-side building's middle stands (units): its front 2 m behind the pavement. */
+const BUILDING_Y = STREET.pavement.far - (2 + 3) * STREET.metre;
+
+const SHOT: Shot = {
+  box: STREET_BOX,
+  tall: 2.2,
+  yaw: -16,
+  pitch: 30,
+  trim: 0.16,
+};
+
+/**
+ * The street and everything on it, for one run. `onClock` hands back a
+ * function that says how far into the run the picture is (seconds): the
+ * picture's own clock, which stands until the scene is on screen.
+ */
+export function StreetStage({
+  scene,
+  play,
+  onClock,
+  flagSlot,
+  stills,
+  onReady,
+  cue,
+  done,
+  teach,
+}: {
+  scene: StreetScene;
+  play: StreetPlay;
+  onClock?: (now: () => number) => void;
+  /** Its still picture or film, for a phone that cannot draw it. */
+  stills?: { poster?: string; video?: string };
+  onReady?: () => void;
+  /** What the learner should do now (`SceneStage`'s `cue`). */
+  cue?: SceneAsk | null;
+  /** The learner is done: replay the lesson and nudge on (`SceneStage`). */
+  done?: boolean;
+  /** Whether its moments and guides teach now (`SceneStage`). */
+  teach?: boolean;
+  /** Draws the run's flag over the picture once it is due. */
+  flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
+}) {
+  const { run } = play;
+  const sightFrom = play.sightFrom ?? 0;
+  const seen = React.useMemo(
+    () => (play.reveal ? {} : firstSeen(scene, run, sightFrom)),
+    [scene, run, play.reveal, sightFrom],
+  );
+  const signals = React.useMemo(
+    () => signalsFor(scene, play.outcome ?? null),
+    [scene, play.outcome],
+  );
+  const cast = React.useMemo<CastMember[]>(
+    () =>
+      scene.actors.flatMap((actor) => {
+        let track = run.tracks[actor.id];
+        if (!track) return [];
+        const at = seen[actor.id];
+        if (at !== undefined) {
+          track = track.map((k) => ({ ...k, o: k.t < at ? 0 : 1 }));
+        }
+        return [
+          {
+            id: actor.id,
+            look: actor.look,
+            kind: actor.kind,
+            track,
+            pose: run.poses?.[actor.id],
+            signals: signals[actor.id],
+          },
+        ];
+      }),
+    [scene, run, seen, signals],
+  );
+  const moments = React.useMemo(
+    () => momentsOf(scene, run, play.sightFrom ?? 0),
+    [scene, run, play.sightFrom],
+  );
+  const ground = React.useMemo(
+    () => ({
+      draw: <StreetGround layout={scene.layout} />,
+      at: (x: number, z: number) => groundAt(x, z, scene.layout),
+    }),
+    [scene.layout],
+  );
+  // Tall things on your side of the road would stand between the camera
+  // and the road: only low ones (people, bushes, lamps) are kept there.
+  const standing = React.useMemo(
+    () =>
+      ((scene.props ?? []) as readonly StandingThing[])
+        .filter(
+          (p) =>
+            p.y <= STREET.road.bottom ||
+            (p.name in STANDING_HEIGHT &&
+              (STANDING_HEIGHT[p.name as ThingName] <= 2.5 ||
+                p.name === "lamp")) ||
+            p.name.endsWith("-stand"),
+        )
+        // A building on the far side stands back, its verandah to the
+        // pavement's back edge.
+        .map((p) =>
+          p.name in BUILDINGS && p.y < STREET.road.top
+            ? { ...p, y: BUILDING_Y, heading: 90 }
+            : p,
+        ),
+    [scene.props],
+  );
+  // A paid ad's hoarding, for a learner shown promotions: behind the far
+  // verge, where the scene's own things stand least.
+  // Where this street has room for the visit's ad: the hoarding always, a
+  // duka's board only when a duka or block stands in the scene.
+  const adPlaces = React.useMemo(
+    () =>
+      placesForBuildings(
+        standing.flatMap((p) =>
+          p.name in BUILDINGS ? [BUILDINGS[p.name as BuildingName]] : [],
+        ),
+        true,
+      ),
+    [standing],
+  );
+  const ad = useBillboardAd(adPlaces);
+  const hoarding = React.useMemo(() => {
+    if (!ad) return null;
+    const far = (scene.props ?? []).filter((p) => p.y < STREET.road.top);
+    let best = { x: 0, room: -1 };
+    for (const x of [70, 150, 230, 310, 380]) {
+      const room = Math.min(...far.map((p) => Math.abs(p.x - x)), 999);
+      if (room > best.room) best = { x, room };
+    }
+    return { x: best.x / STREET.metre, z: HOARDING_Y / STREET.metre };
+  }, [ad, scene.props]);
+  const { pathname } = useLocation();
+  return (
+    <LessonAdPlaces value={adPlaces}>
+      <SceneStage
+        extras={
+          ad && hoarding
+            ? () => (
+                <Billboard
+                  ad={ad}
+                  x={hoarding.x}
+                  z={hoarding.z}
+                  lesson={pathname}
+                />
+              )
+            : undefined
+        }
+        label={scene.label}
+        light={scene.light === "dusk" ? "dusk" : "day"}
+        shot={SHOT}
+        ground={ground}
+        cast={cast}
+        standing={standing}
+        marked={play.marked}
+        playback={{
+          key: play.key,
+          duration: run.seconds,
+          startAt: play.startAt,
+          loopFrom: play.loopFrom,
+          finished: play.finished,
+          paused: play.paused,
+        }}
+        onClock={onClock}
+        flag={play.quiet ? null : run.flag}
+        flagSlot={flagSlot}
+        stills={stills}
+        onReady={onReady}
+        cue={cue}
+        done={done}
+        teach={teach}
+        moments={moments}
+        guides={scene.teach?.guides}
+      />
+    </LessonAdPlaces>
+  );
+}
+
+/** What an actor is called in a coach mark. */
+function nameOf(look: StreetScene["actors"][number]["look"]): string {
+  if ("vehicle" in look) {
+    return look.vehicle === "you"
+      ? "you"
+      : look.vehicle === "matatu"
+        ? "the matatu"
+        : look.vehicle === "lorry"
+          ? "the lorry"
+          : "this car";
+  }
+  if ("boda" in look) return "the boda";
+  if ("person" in look)
+    return look.person === "child" ? "the child" : "this person";
+  if ("ball" in look) return "the ball";
+  return "the cattle";
+}
+
+/**
+ * A street scene's teaching moments, from what it already says: the
+ * hazard's window opening, someone hidden coming into sight, the moment a
+ * crash or near miss happens, and who the scene marks to watch.
+ */
+export function momentsOf(
+  scene: StreetScene,
+  run: StreetRun,
+  sightFrom: number,
+): TeachMoment[] {
+  // A teacher wrote this scene's moments: those, as written.
+  if (scene.teach) {
+    return [...scene.teach.moments].sort((a, b) => a.at - b.at);
+  }
+  const out: TeachMoment[] = [];
+  const byId = new Map(scene.actors.map((a) => [a.id, a]));
+  if (scene.hazard) {
+    const who = byId.get(scene.hazard.actor);
+    out.push({
+      at: scene.hazard.from + 0.15,
+      actor: scene.hazard.actor,
+      text: who ? `Hazard: ${nameOf(who.look)}` : "The hazard",
+    });
+  }
+  const seen = firstSeen(scene, run, sightFrom);
+  for (const [id, at] of Object.entries(seen)) {
+    if (at < run.seconds - 0.2) {
+      out.push({ at, actor: id, text: "Hidden until now" });
+    }
+  }
+  if (run.flag) {
+    const who =
+      scene.actors.find((a) => a.mark) ??
+      (scene.hazard ? byId.get(scene.hazard.actor) : undefined);
+    out.push({
+      at: Math.max(0, run.flag.at - 0.25),
+      actor: who?.id ?? "you",
+      text: run.flag.text,
+    });
+  }
+  if (!out.length) {
+    const marked = scene.actors.find((a) => a.mark);
+    if (marked) {
+      out.push({
+        at: Math.min(run.seconds, (scene.freeze ?? 0) + 0.4),
+        actor: marked.id,
+        text: `Watch ${nameOf(marked.look)}`,
+      });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}

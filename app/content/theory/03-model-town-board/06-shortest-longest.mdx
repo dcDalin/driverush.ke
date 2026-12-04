@@ -17,7 +17,7 @@ confirm:
 </Choice>
 
 <Teach id="correct-route" title="Correct first, then short or long">
-  "Shortest" and "longest" both mean the **shortest or longest correct route**: every lane, angle and rule right. The parking zones are not roads. Cars there turn into bays and reverse out. So a route through them is **only a last option**, when there is no other way.
+  "Shortest" and "longest" both mean the **shortest or longest <Term id="correct-route">correct route</Term>**: every lane, <Term id="exit-angle">angle</Term> and rule right. The parking zones are not roads. Cars there turn into bays and reverse out. So a route through them is **only a last option**, when there is no other way.
   <Key>Shortest or longest, the route must be correct, without using the parking.</Key>
   <Key>The parking zone is a route only when there is no other.</Key>
 </Teach>
@@ -29,15 +29,17 @@ confirm:
   <Option because="The examiner asked for the shortest correct route. The road way is it, since the parking does not count.">Whichever the examiner points at</Option>
 </Choice>
 
-<Choice id="last-resort" skills="route-rules" why="Only use the parking zone as a route as a last option, if there is no other route (handbook, p. 12).">
-  When may your route on the board go through a parking zone?
-  <Option correct>Only when there is no other way</Option>
-  <Option because="Shorter is not enough. The parking is a route only when there is no other.">Whenever it makes the route shorter</Option>
-  <Option because="Longer is not enough either. The parking is a last resort.">Whenever the examiner asks for the longest route</Option>
-</Choice>
+<Swipe id="last-resort" skills="route-rules" left="Correct" right="Marked wrong" why="Use the shortest or longest correct route without using the parking; use the parking zone as a route only as a last option, if there is no other route (handbook, p. 12). Only lane 4 goes round the island, to leave at 270° or 360° (pp. 11, 13).">
+  "Longest correct route to the bank." Would the examiner pass each route? Swipe each one.
+  <Item side="left" because="Every lane and angle right, and no parking zone used as a road: that is a correct route.">The longest way by road, every lane and angle right</Item>
+  <Item side="right" because="Longer is not enough. The parking is a route only when there is no other.">Through the parking zone, to make it longer</Item>
+  <Item side="left" because="With the road blocked there is no other way, so the parking is the last resort it is meant to be.">Through the parking zone, because the only road is blocked</Item>
+  <Item side="right" because="Going round and round is not a longer route. Only lane 4 goes round the island, once, to leave at 270° or 360°.">Twice round the island, to make it longer</Item>
+</Swipe>
 
 <Teach id="roundabout-rules" title="Keep your lane on the roundabout">
-  On the roundabout, cars go round side by side, each in its own lane. The rules keep them from meeting: **no stopping, no changing lanes, no parking, no overtaking, no waiting**. Stop, and the car behind may hit you. Change lanes, and you cut across the car beside you. So choose your lane before the roundabout, and keep it until you leave.
+  On the <Term id="roundabout">roundabout</Term>, cars go round side by side, clockwise and <Term id="keep-left">keeping left</Term>, each in its own lane. The rules keep them from meeting: **no stopping, no changing lanes, no parking, no overtaking, no waiting**. Stop, and the car behind may hit you. Change lanes, and you cut across the car beside you. So choose your lane before the roundabout, and keep it until you leave.
+  <Tip>Before you move, say it aloud: lane, angle, way out.</Tip>
   <Key>On the roundabout: no stopping, changing lanes, parking, overtaking or waiting.</Key>
 </Teach>
 

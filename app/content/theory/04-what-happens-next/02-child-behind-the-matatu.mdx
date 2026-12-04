@@ -10,7 +10,7 @@ sources:
 ---
 
 <PredictScene id="hook" scene="wn-child-behind-matatu" predict>
-  A matatu has stopped on the other side of the road, and people are getting off. You are on your side, at 40. What happens next?
+  A <Term id="matatu">matatu</Term> has stopped on the other side of the road, and people are getting off. You are on your side, at 40. What happens next?
   <Option because="A child ran out from behind it, into your lane, without looking.">Someone crosses the road from behind it</Option>
   <Option because="It stayed while its passengers got off. Then a child ran out from behind it, into your lane.">The matatu pulls away</Option>
   <Option because="Most of them did. One child, hidden behind the matatu, ran out into your lane.">The passengers walk off along the pavement</Option>
@@ -22,7 +22,7 @@ sources:
 </Teach>
 
 <Choice id="where-from" hint="Think about who the matatu hides from you, and where they are going." skills="hidden-hazards pedestrians" multiple why="Passengers get off and cross from around a stopped vehicle; when passing parked vehicles, watch out for exiting passengers (handbook, p. 14).">
-  A matatu has stopped at a stage on your side of the road. Pick every place someone could step out into your path.
+  A matatu has stopped at a <Term id="stage">stage</Term> on your side of the road. Pick every place someone could step out into your path.
   <Option correct>From in front of the matatu</Option>
   <Option correct>From behind the matatu</Option>
   <Option correct>From across the road, running to catch it</Option>
@@ -44,7 +44,7 @@ sources:
 
 <WorkedExample id="watch-matatu" title="Passing a stopped matatu" scene="wn-child-behind-matatu">
   <Step at={0.9}>I see a matatu stopped on the other side of the road, people getting off. I can't see what is behind it.</Step>
-  <Step at={1.7}>Someone could step out from behind it, and a child is small enough to be hidden. So I ease off and cover the brake.</Step>
+  <Step at={1.7}>Someone could step out from behind it, and a child is small enough to be hidden. So I ease off and <Term id="cover-the-brake">cover the brake</Term>.</Step>
   <Step at={2.5}>There she is: a child, running out from behind the matatu. I could not see her until now.</Step>
   <Step at={4.2}>I was already slowing, so I stop short, and she crosses in front of me.</Step>
 </WorkedExample>
@@ -60,7 +60,9 @@ sources:
 </PredictScene>
 
 <Teach id="horn-no-help" title="The horn does not help">
-  Hooting tells people you are there. It cannot stop a child you cannot see from running out. Only your speed protects them. Slow down as you pass, and leave room between your car and the stopped vehicle.
+  Hooting only tells people you are there. So slow down as you pass, and leave room between your car and the stopped vehicle.
+
+  <Careful>The horn cannot stop a child you cannot see from running out. Only your speed protects them.</Careful>
   <Key>Your speed protects them; the horn does not.</Key>
 </Teach>
 

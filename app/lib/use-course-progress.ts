@@ -37,6 +37,7 @@ export function useCourseProgress(): CourseProgress | null {
       return {
         learned: Array.isArray(state?.learned) ? state.learned : [],
         bestStars: state?.bestStars ?? {},
+        bestScores: state?.bestScores,
         daily: state?.daily,
         mockBest: state?.mockBest,
       };

@@ -61,7 +61,8 @@ export function stopStatus(stop: Stop, walled: boolean): string {
     return stop.best !== null ? `Best so far ${stop.best}%` : "Not taken";
   }
   if (walled) return "Needs a pass";
-  if (stop.state === "done") return "Done";
+  if (stop.state === "done")
+    return stop.stars >= 3 ? "Done, 3 stars" : `Done, ${stop.stars} of 3 stars`;
   if (stop.inProgress) return "In progress";
   if (stop.state === "next") return "Up next";
   return "Not started";
@@ -71,7 +72,9 @@ export function stopStatus(stop: Stop, walled: boolean): string {
 export function stopAction(stop: Stop): string {
   if (stop.kind === "road_test")
     return stop.state === "done" ? "Take it again" : "Take the road test";
-  if (stop.state === "done") return "Play it again";
+  // Done: revise it, or redo it for more stars (the lesson's cover asks).
+  if (stop.state === "done")
+    return stop.stars >= 3 ? "Revise" : "Revise or redo";
   return stop.inProgress ? "Continue" : "Start";
 }
 

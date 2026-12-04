@@ -38,10 +38,9 @@ export function BoardThumb({
   const src = posterPath(school);
   return (
     <span
-      className={cn("relative block overflow-hidden", className)}
-      // The board's tarmac: what shows for the moment before the picture
-      // arrives, or if it can't.
-      style={{ backgroundColor: "#17181a" }}
+      // The board's tarmac (the game's ground): what shows for the moment
+      // before the picture arrives, or if it can't.
+      className={cn("relative block overflow-hidden bg-game", className)}
     >
       {/* The car is low in the picture, so a shallow crop keeps the bottom. */}
       <img

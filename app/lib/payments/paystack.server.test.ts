@@ -190,14 +190,14 @@ describe("initializeTransaction", () => {
       SECRET,
       {
         email: "learner@example.test",
-        amountKes: 1000,
+        amountKes: 1200,
         reference: "dr_2",
         callbackUrl: "https://driverush.ke/pass/done",
       },
       f,
     );
     const body = JSON.parse(String(f.mock.calls[0]![1]?.body));
-    expect(body.amount).toBe(100000);
+    expect(body.amount).toBe(120000);
     expect(body).not.toHaveProperty("subaccount");
     expect(body).not.toHaveProperty("transaction_charge");
   });
@@ -221,7 +221,7 @@ describe("initializeTransaction", () => {
         SECRET,
         {
           email: "l@example.test",
-          amountKes: 1000,
+          amountKes: 1200,
           reference: "dr_4",
           callbackUrl: "https://driverush.ke/pass/done",
         },

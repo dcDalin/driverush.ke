@@ -24,6 +24,14 @@ const emailEnvSchema = z.object({
   EMAIL_FROM: z.string().min(3).optional(),
 });
 
+/** A file sent with the email, such as a school's agreement as a PDF. */
+export type Attachment = {
+  filename: string;
+  /** The file's bytes, base64 (both Resend and Mailpit take it so). */
+  contentBase64: string;
+  contentType: string;
+};
+
 export type Email = {
   to: string;
   subject: string;
@@ -31,6 +39,7 @@ export type Email = {
   html: string;
   /** Extra headers, such as List-Unsubscribe for one-click stops. */
   headers?: Record<string, string>;
+  attachments?: Attachment[];
 };
 
 type Fetch = typeof fetch;
@@ -81,6 +90,15 @@ export async function sendEmail(
           text: email.text,
           html: email.html,
           ...(email.headers ? { headers: email.headers } : {}),
+          ...(email.attachments?.length
+            ? {
+                attachments: email.attachments.map((a) => ({
+                  filename: a.filename,
+                  content: a.contentBase64,
+                  content_type: a.contentType,
+                })),
+              }
+            : {}),
         }),
       });
       if (!res.ok) throw new Error(`Resend answered ${res.status}`);
@@ -100,6 +118,15 @@ export async function sendEmail(
             Text: email.text,
             HTML: email.html,
             ...(email.headers ? { Headers: email.headers } : {}),
+            ...(email.attachments?.length
+              ? {
+                  Attachments: email.attachments.map((a) => ({
+                    Filename: a.filename,
+                    Content: a.contentBase64,
+                    ContentType: a.contentType,
+                  })),
+                }
+              : {}),
           }),
         },
       );

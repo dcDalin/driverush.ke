@@ -132,12 +132,12 @@ export const ACTORS: readonly Actor[] = [
       { t: 0, x: 440, y: LANES.west },
       { t: 6, x: 440, y: LANES.west, ease: "ease-out" },
       { t: 8, x: 262, y: LANES.west },
-      { t: 12.8, x: 262, y: LANES.west, ease: "ease-in" },
+      { t: 12.4, x: 262, y: LANES.west, ease: "ease-in" },
       { t: PERIOD, x: -70, y: LANES.west },
     ],
     moving: [
       { from: 6, to: 8 },
-      { from: 12.8, to: PERIOD },
+      { from: 12.4, to: PERIOD },
     ],
   },
 ];

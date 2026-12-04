@@ -1,0 +1,603 @@
+/**
+ * The junction scene in 3D (lesson 1.1, and the home page's first
+ * question): a side road with a STOP or GIVE WAY sign joining a two-way
+ * main road, on the shared stage (`SceneStage`). Laid out on the flat the
+ * physics uses (`junction-physics.ts`, 360 by 250 units at `METRE`): the
+ * main road runs left to right (y 70 to 150, centre line 110), the side
+ * road comes up to it from you (x 130 to 210, its line at y 154).
+ *
+ * A Kenyan junction: dukas and a block across the road with people at
+ * their fronts, red murram verges beside the pavements, a streetlight, a
+ * boda boda waiting at the corner, yellow centre lines and white edge and
+ * stop lines. The gap task's traffic is its own looped strip
+ * (`junction-gap.ts`), drawn here from the same numbers it is judged on.
+ */
+import * as React from "react";
+import * as THREE from "three";
+
+import type { BoardTier } from "~/lib/board/quality";
+import {
+  CONVOY,
+  CONVOY_Y,
+  convoyAfter,
+  ENTRY_X,
+  nextSafe,
+  PERIOD,
+  SPEED,
+} from "~/lib/lesson/junction-gap";
+import { KIND, METRE, POSE_STRIDE } from "~/lib/lesson/sim/drive";
+import type { Key, Track } from "~/lib/lesson/sim/track";
+
+import { Boda, type Clock, Vehicle } from "./actors";
+import type { Shot } from "./camera";
+import type { CastMember, GroundAt, StandingThing } from "./cast";
+import type { VehicleName } from "./catalog";
+import {
+  FlatGround,
+  type GroundSpec,
+  type Paint,
+  type Pt,
+  type Rect,
+  slabHeightAt,
+  type Surface,
+} from "./flat-ground";
+import { RoadSign } from "./road-sign";
+import { Acacias, PowerLine } from "./roadside";
+import { type ScenePlayback, SceneStage } from "./scene-stage";
+import type { SceneClock } from "./use-scene-clock";
+
+export type JunctionSignKind = "stop" | "give-way";
+
+export type JunctionStageProps = {
+  sign: JunctionSignKind;
+  label: string;
+  /** The physics' run (or the still picture's). */
+  run: {
+    seconds: number;
+    tracks: { you: Track; matatu?: Track; boda?: Track };
+    poses?: Readonly<Record<string, readonly number[]>>;
+  };
+  /** Start again whenever this changes (not in the gap task). */
+  playKey: string;
+  /** The matatu on the main road (not in the gap task). */
+  traffic: boolean;
+  /** The boda boda hidden behind the matatu. */
+  boda: boolean;
+  /**
+   * The gap task: its looped traffic on the scene's clock (restarted by
+   * `run`), and your car's play starting when Go was pressed (`pressedAt`,
+   * seconds on that clock).
+   */
+  gap?: { run: number; pressedAt?: number; joining?: boolean };
+  flag?: { text: string; at: number } | null;
+  flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
+  overlay?: (clock: SceneClock, ready: boolean) => React.ReactNode;
+  onClock?: (now: () => number) => void;
+  onReady?: () => void;
+};
+
+// ---- a ground as data, anywhere on the flat ----------------------------------
+
+const shiftPt = (p: Pt, ox: number, oy: number): Pt => ({
+  x: p.x - ox,
+  y: p.y - oy,
+});
+const shiftRect = <T extends Rect>(r: T, ox: number, oy: number): T => ({
+  ...r,
+  x: r.x - ox,
+  y: r.y - oy,
+});
+
+/**
+ * A `GroundSpec` whose painted layer covers `box` (scene units) rather
+ * than starting at the origin, so lines can run on past the scene's left
+ * and top edges: the spec is drawn moved by the box's corner.
+ */
+export function groundIn(
+  spec: Omit<GroundSpec, "width" | "height">,
+  box: { x: number; y: number; w: number; h: number },
+): { draw: React.ReactNode; at: GroundAt } {
+  const { x: ox, y: oy } = box;
+  const moved: GroundSpec = {
+    metre: spec.metre,
+    width: box.w,
+    height: box.h,
+    surfaces: spec.surfaces.map((s): Surface =>
+      "points" in s
+        ? { kind: s.kind, points: s.points.map((p) => shiftPt(p, ox, oy)) }
+        : shiftRect(s, ox, oy),
+    ),
+    slabs: spec.slabs?.map((s) => shiftRect(s, ox, oy)),
+    paint: spec.paint?.map((p): Paint => {
+      if (p.kind === "zebra") return { ...p, rect: shiftRect(p.rect, ox, oy) };
+      return { ...p, points: p.points.map((q) => shiftPt(q, ox, oy)) };
+    }),
+  };
+  const m = spec.metre;
+  return {
+    draw: (
+      <group position={[ox / m, 0, oy / m]}>
+        <FlatGround spec={moved} />
+      </group>
+    ),
+    at: (x, z) => slabHeightAt(moved, x - ox / m, z - oy / m),
+  };
+}
+
+// ---- traffic going round and round ----------------------------------------------
+
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+/**
+ * A vehicle driving one way along a lane for ever: at `x0` (its middle,
+ * units) at 0 s, `speed` units a second (negative: leftward). Wherever it
+ * is, it is drawn at the one place in `from` to `from + span` it would be
+ * if the traffic repeated every `span` units, so a strip that loops
+ * (`junction-gap.ts`) is drawn exactly as it is judged, and the jump back
+ * happens out of sight.
+ */
+export function LoopedVehicle({
+  look,
+  y,
+  x0,
+  speed,
+  heading,
+  from = -300,
+  span = 900,
+  clock,
+  tier,
+}: {
+  look: VehicleName | "boda";
+  y: number;
+  x0: number;
+  speed: number;
+  heading: number;
+  from?: number;
+  span?: number;
+  clock: Clock;
+  tier: BoardTier;
+}) {
+  const period = span / Math.abs(speed);
+  const track = React.useMemo<Track>(() => {
+    const start = from + mod(x0 - from, span);
+    const edge = speed < 0 ? from : from + span;
+    const back = speed < 0 ? from + span : from;
+    const toEdge = Math.abs(edge - start) / Math.abs(speed);
+    const key = (t: number, x: number, o?: number): Key => ({
+      t,
+      x,
+      y,
+      r: heading,
+      ...(o === undefined ? {} : { o }),
+    });
+    if (toEdge < 0.002 || toEdge > period - 0.002) {
+      return [key(0, back), key(period, edge)];
+    }
+    // Hidden for the instant it jumps back.
+    return [
+      key(0, start),
+      key(toEdge, edge, 0),
+      key(toEdge + 0.001, back),
+      key(period, start),
+    ];
+  }, [x0, y, speed, heading, from, span, period]);
+  const looped = React.useMemo<Clock>(
+    () => ({ now: () => mod(clock.now(), period) }),
+    [clock, period],
+  );
+  if (look === "boda") return <Boda track={track} clock={looped} tier={tier} />;
+  return (
+    <Vehicle
+      name={look}
+      kind={look === "matatu" ? "matatu" : "car"}
+      track={track}
+      clock={looped}
+      tier={tier}
+    />
+  );
+}
+
+// ---- the junction ---------------------------------------------------------------
+
+const MAIN = { top: 70, bottom: 150, middle: 110 } as const;
+const SIDE = { left: 130, right: 210, middle: 170 } as const;
+/** How far the roads run on past the scene (units), so no end shows. */
+const FAR_LEFT = -900;
+const FAR_RIGHT = 1300;
+const LONG = FAR_RIGHT - FAR_LEFT;
+const SIDE_END = 700;
+/** The painted layer: the roads as far as they can be seen. */
+const PAINTED = { x: -150, y: 50, w: 750, h: 250 } as const;
+
+const WHITE_LINE = 0.12;
+
+function junctionSpec(sign: JunctionSignKind) {
+  const pl = PAINTED.x;
+  const pr = PAINTED.x + PAINTED.w;
+  const pb = PAINTED.y + PAINTED.h;
+  const line = (
+    points: Pt[],
+    rest: Omit<Extract<Paint, { kind: "line" }>, "kind" | "points"> = {},
+  ): Paint => ({ kind: "line", points, ...rest });
+  const paint: Paint[] = [
+    // The main road's centre line: yellow and broken, as on a two-way road.
+    line(
+      [
+        { x: pl, y: MAIN.middle },
+        { x: pr, y: MAIN.middle },
+      ],
+      { colour: "yellow", width: 0.15, dash: [1.41, 1.01] },
+    ),
+    // Edge lines, a hand's width in from the kerbs; open at the mouth.
+    line(
+      [
+        { x: pl, y: MAIN.top + 2.5 },
+        { x: pr, y: MAIN.top + 2.5 },
+      ],
+      { width: WHITE_LINE },
+    ),
+    line(
+      [
+        { x: pl, y: MAIN.bottom - 2.5 },
+        { x: SIDE.left - 2.5, y: MAIN.bottom - 2.5 },
+      ],
+      { width: WHITE_LINE },
+    ),
+    line(
+      [
+        { x: SIDE.right + 2.5, y: MAIN.bottom - 2.5 },
+        { x: pr, y: MAIN.bottom - 2.5 },
+      ],
+      { width: WHITE_LINE },
+    ),
+    line(
+      [
+        { x: SIDE.left + 2.5, y: 162 },
+        { x: SIDE.left + 2.5, y: pb },
+      ],
+      { width: WHITE_LINE },
+    ),
+    line(
+      [
+        { x: SIDE.right - 2.5, y: 162 },
+        { x: SIDE.right - 2.5, y: pb },
+      ],
+      { width: WHITE_LINE },
+    ),
+    // The side road's centre line.
+    line(
+      [
+        { x: SIDE.middle, y: 168 },
+        { x: SIDE.middle, y: pb },
+      ],
+      { colour: "yellow", width: 0.15, dash: [1.21, 1.01] },
+    ),
+    // The line you stop or give way at, across your half.
+    ...(sign === "stop"
+      ? [
+          line(
+            [
+              { x: SIDE.left, y: 154 },
+              { x: SIDE.middle, y: 154 },
+            ],
+            { width: 0.4 },
+          ),
+        ]
+      : [
+          line(
+            [
+              { x: SIDE.left, y: 153 },
+              { x: SIDE.middle, y: 153 },
+            ],
+            { width: 0.24, dash: [0.6, 0.4] },
+          ),
+          line(
+            [
+              { x: SIDE.left, y: 158 },
+              { x: SIDE.middle, y: 158 },
+            ],
+            { width: 0.24, dash: [0.6, 0.4] },
+          ),
+          // The triangle painted on the road before the line.
+          line(
+            [
+              { x: 150, y: 176 },
+              { x: 140, y: 196 },
+              { x: 160, y: 196 },
+              { x: 150, y: 176 },
+              { x: 140, y: 196 },
+            ],
+            { width: 0.22 },
+          ),
+        ]),
+  ];
+  return groundIn(
+    {
+      metre: METRE,
+      surfaces: [
+        // Red murram: in front of the dukas, and beyond every pavement.
+        { kind: "earth", x: FAR_LEFT, y: 18, w: LONG, h: 38 },
+        { kind: "earth", x: FAR_LEFT, y: 162, w: 1008, h: 32 },
+        { kind: "earth", x: 88, y: 162, w: 30, h: SIDE_END - 162 },
+        { kind: "earth", x: 222, y: 162, w: FAR_RIGHT - 222, h: 32 },
+        { kind: "earth", x: 222, y: 162, w: 30, h: SIDE_END - 162 },
+        // The roads.
+        { kind: "tar", x: FAR_LEFT, y: MAIN.top, w: LONG, h: 80 },
+        { kind: "tar", x: SIDE.left, y: MAIN.bottom, w: 80, h: SIDE_END },
+      ],
+      // Pavements, a kerb high.
+      slabs: [
+        { x: FAR_LEFT, y: 56, w: LONG, h: 14 },
+        { x: FAR_LEFT, y: 150, w: 118 - FAR_LEFT, h: 12 },
+        { x: 118, y: 150, w: 12, h: SIDE_END - 150 },
+        { x: SIDE.right, y: 150, w: 12, h: SIDE_END - 150 },
+        { x: 222, y: 150, w: FAR_RIGHT - 222, h: 12 },
+      ],
+      paint,
+    },
+    PAINTED,
+  );
+}
+
+const GROUNDS: Record<JunctionSignKind, ReturnType<typeof junctionSpec>> = {
+  stop: junctionSpec("stop"),
+  "give-way": junctionSpec("give-way"),
+};
+
+/** A far-side building's middle (units): its front 2 m behind the pavement. */
+const BUILDING_Y = 56 - (2 + 3) * METRE;
+
+const STANDING: readonly StandingThing[] = [
+  // Across the road: a row of dukas and a block, people at their fronts.
+  { name: "house-a", x: 15, y: BUILDING_Y, heading: 90 },
+  { name: "shop", x: 100, y: BUILDING_Y, heading: 90 },
+  { name: "shop", x: 190, y: BUILDING_Y + 1, heading: 90 },
+  { name: "block-a", x: 285, y: BUILDING_Y, heading: 90 },
+  { name: "shop", x: 380, y: BUILDING_Y + 2, heading: 90 },
+  { name: "tree-large", x: -70, y: 0 },
+  { name: "tree-round", x: 460, y: 0 },
+  { name: "woman-stand", x: 92, y: 44, heading: 100 },
+  { name: "man-stand", x: 200, y: 46, heading: 70 },
+  { name: "lamp", x: 262, y: 63, heading: 90 },
+  // Your side: low things only, so nothing stands between you and the road.
+  { name: "lamp", x: 226, y: 176, heading: 180 },
+  { name: "man-stand", x: 268, y: 180, heading: 200 },
+  { name: "bush", x: 40, y: 206 },
+  { name: "bush", x: 92, y: 236 },
+  { name: "bush", x: 300, y: 214 },
+];
+
+/** A boda boda waiting at the corner for a fare, as at every junction. */
+const PARKED_BODA: CastMember = {
+  id: "boda-stage",
+  look: { boda: true },
+  kind: "boda",
+  track: [
+    { t: 0, x: 248, y: 184, r: -100 },
+    { t: 1, x: 248, y: 184, r: -100 },
+  ],
+};
+
+const SHOT: Shot = {
+  box: { x0: 0, x1: 360 / METRE, z0: 0.5, z1: 245 / METRE },
+  tall: 3,
+  yaw: -22,
+  pitch: 36,
+  trim: 0.15,
+};
+
+/** The gap task's clock runs on (an hour): the strip loops on its own. */
+const GAP_SECONDS = Math.round(3600 / PERIOD) * PERIOD;
+
+const CONVOY_LOOKS = ["car-silver", "car-red", "car-white"] as const;
+
+/** Your car's play, starting `at` seconds into the scene's clock. */
+function startingAt(
+  track: Track,
+  pose: readonly number[] | undefined,
+  at: number,
+): { track: Track; pose?: readonly number[] } {
+  if (at <= 0) return { track, pose };
+  const first = track[0]!;
+  return {
+    track: [{ ...first, t: 0 }, ...track.map((k) => ({ ...k, t: k.t + at }))],
+    pose: pose ? [...pose.slice(0, POSE_STRIDE), ...pose] : undefined,
+  };
+}
+
+export function JunctionStage({
+  sign,
+  label,
+  run,
+  playKey,
+  traffic,
+  boda,
+  gap,
+  flag,
+  flagSlot,
+  overlay,
+  onClock,
+  onReady,
+}: JunctionStageProps) {
+  // Joining with no press (shown the answer, or a preview): at the first
+  // safe gap, never into the traffic.
+  const pressedAt = gap?.pressedAt ?? (gap?.joining ? nextSafe(0) : 0);
+  const youTrack = React.useMemo(
+    () => startingAt(run.tracks.you, run.poses?.you, pressedAt),
+    [run, pressedAt],
+  );
+  // Once Go is pressed the strip drives as people do: it follows, and
+  // eases off for your car, instead of looping through it.
+  const followers = React.useMemo(
+    () =>
+      gap && (gap.pressedAt !== undefined || gap.joining)
+        ? convoyAfter(pressedAt, youTrack.track, { join: !!gap.joining })
+        : null,
+    [gap, pressedAt, youTrack],
+  );
+  const cast = React.useMemo<CastMember[]>(() => {
+    const you = youTrack;
+    const out: CastMember[] = [
+      {
+        id: "you",
+        look: { vehicle: "you" },
+        kind: "car",
+        track: you.track,
+        pose: you.pose,
+      },
+    ];
+    if (traffic && run.tracks.matatu) {
+      out.push({
+        id: "matatu",
+        look: { vehicle: "matatu" },
+        kind: "matatu",
+        track: run.tracks.matatu,
+        pose: run.poses?.matatu,
+      });
+    }
+    if (traffic && boda && run.tracks.boda) {
+      out.push({
+        id: "boda",
+        look: { boda: true },
+        kind: "boda",
+        // Out of sight until it comes into the picture, behind the matatu.
+        track: run.tracks.boda.map((k) => ({ ...k, o: k.x > 372 ? 0 : 1 })),
+        pose: run.poses?.boda,
+      });
+    }
+    out.push(PARKED_BODA);
+    for (const [i, f] of (followers ?? []).entries()) {
+      out.push({
+        id: `convoy-${i}`,
+        look:
+          f.kind === "car"
+            ? { vehicle: CONVOY_LOOKS[f.index % CONVOY_LOOKS.length]! }
+            : f.kind === "boda"
+              ? { boda: true }
+              : { vehicle: f.kind },
+        kind: f.kind,
+        track: f.track,
+      });
+    }
+    return out;
+  }, [run, traffic, boda, youTrack, followers]);
+  const playback: ScenePlayback = gap
+    ? { key: `gap-${gap.run}`, duration: GAP_SECONDS, loop: true }
+    : { key: playKey, duration: run.seconds };
+  return (
+    <SceneStage
+      label={label}
+      shot={SHOT}
+      ground={GROUNDS[sign]}
+      cast={cast}
+      standing={STANDING}
+      playback={playback}
+      onClock={onClock}
+      onReady={onReady}
+      flag={flag}
+      flagSlot={flagSlot}
+      overlay={overlay}
+      extras={(clock, tier) => (
+        <>
+          {/* Power poles along the far pavement, acacias back in the grass. */}
+          <PowerLine x0={-30} x1={70} z={56 / METRE + 0.35} />
+          <Acacias x0={-45} x1={80} z0={-34} z1={-8} count={10} />
+          {/* The sign: on your left, set back down the side road, so it
+              never stands over the line or the turn. */}
+          <RoadSign
+            kind={sign}
+            position={[102 / METRE, 0, 196 / METRE]}
+            size={1.5}
+            height={2.6}
+            tier={tier}
+          />
+          {sign === "stop" ? (
+            <RoadWord text="STOP" x={150} y={184} width={2.6} />
+          ) : null}
+          {/* The far lane: traffic going right, for life. */}
+          <LoopedVehicle
+            look="car-blue"
+            y={91}
+            x0={57}
+            speed={79}
+            heading={0}
+            clock={clock}
+            tier={tier}
+          />
+          {gap && !followers
+            ? CONVOY.map((v, i) => {
+                const half = (KIND[v.kind].length * METRE) / 2;
+                return (
+                  <LoopedVehicle
+                    key={v.at}
+                    look={
+                      v.kind === "car"
+                        ? CONVOY_LOOKS[i % CONVOY_LOOKS.length]!
+                        : v.kind
+                    }
+                    // The strip's numbers are each vehicle's nose.
+                    x0={ENTRY_X + v.at + half}
+                    y={CONVOY_Y[v.kind]}
+                    speed={-SPEED}
+                    heading={180}
+                    clock={clock}
+                    tier={tier}
+                  />
+                );
+              })
+            : null}
+        </>
+      )}
+    />
+  );
+}
+
+/** A word painted on the road (STOP before the line), read from your car. */
+function RoadWord({
+  text,
+  x,
+  y,
+  width,
+}: {
+  text: string;
+  /** Its middle (units). */
+  x: number;
+  y: number;
+  /** Metres across; the letters are drawn long, as on a road. */
+  width: number;
+}) {
+  const texture = React.useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#ecebe4";
+    ctx.globalAlpha = 0.92;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 96px system-ui, -apple-system, Arial, sans-serif";
+    ctx.translate(128, 128);
+    ctx.scale(1, 2.2);
+    ctx.fillText(text, 0, 0, 236);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }, [text]);
+  React.useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <mesh
+      position={[x / METRE, 0.025, y / METRE]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      receiveShadow
+    >
+      <planeGeometry args={[width, width]} />
+      <meshStandardMaterial
+        map={texture}
+        transparent
+        depthWrite={false}
+        roughness={0.7}
+      />
+    </mesh>
+  );
+}

@@ -53,7 +53,11 @@ export const TURN_COLOR: Record<Turn, string> = {
   right: "#fb923c",
   back: "#e879f9",
 };
-export const ROUTE_COLOR = "#fde047";
+/**
+ * The right way, drawn over the board: --amber as the dark theme has it
+ * (`.dark` in `app/app.css`), bright on the game's dark ground.
+ */
+export const ROUTE_COLOR = "#ffcf4a";
 export const REVERSE_COLOR = "#f87171";
 
 export const APPROACHES: readonly {
@@ -88,8 +92,19 @@ export type LaneOption = {
   label: string;
   /** The angle schools count for it, such as "90°". */
   degrees: string;
-  /** How it goes through, as a driving school says it. */
+  /**
+   * How it goes through, as a driving school's rule sheet says it
+   * ("Maintain lane 3 to exit, into lane 2 of the minor road (minus 1)."):
+   * for the examiner-style guide page (`board-lane-options.tsx`).
+   */
   how: string;
+  /**
+   * The same in a learner's words, for captions ("Lane 3: stay in lane 3
+   * and turn right onto the minor road, leaving in its middle lane.").
+   */
+  words: string;
+  /** `words` without the lane it starts from, for a list under that lane. */
+  steps: string;
   color: string;
   route: Route;
   confirmed: boolean;
@@ -127,6 +142,55 @@ function optionHow(arm: ArmId, lane: number, rule: LaneRule): string {
   const minus =
     lanes === 4 && out === 3 && rule.exit < lane ? " (minus 1)" : "";
   return `${keep} to exit${loop}, into lane ${rule.exit} of ${road}${minus}.`;
+}
+
+/**
+ * One lane of a road, as a learner would say it: the left lane (lane 1, by
+ * the kerb), the right lane (by the middle of the road), the middle lane of
+ * three, and on four the second lane from the left or from the right.
+ */
+export function exitLaneWords(lanes: number, lane: number): string {
+  if (lane <= 1) return "left lane";
+  if (lane >= lanes) return "right lane";
+  if (lanes === 3) return "middle lane";
+  return lane === 2
+    ? "second lane from the left"
+    : "second lane from the right";
+}
+
+/**
+ * How one option goes through, in plain words for a learner (owner,
+ * 2026-12-04): the lane it goes round in ("keep left" from lane 1), the
+ * turn, the road it turns onto and the lane it leaves in, named by where
+ * that lane is rather than its number, with no "minus 1". `from: false`
+ * leaves out the lane it starts from ("Lane 3: ").
+ */
+export function optionWords(
+  arm: ArmId,
+  lane: number,
+  rule: LaneRule,
+  { from = true }: { from?: boolean } = {},
+): string {
+  const out = ARMS[armForTurn(arm, rule.turn)].lanes;
+  const round =
+    rule.ring !== lane
+      ? `move over to lane ${rule.ring}${rule.ring === 4 ? " by the island" : ""}`
+      : lane === 1
+        ? "keep left"
+        : `stay in lane ${lane}`;
+  const loop = rule.fullCircle ? "go once round, then " : "";
+  const onto = ROAD_NAME[out] ?? "the road out";
+  const move = {
+    left: `turn left onto ${onto}`,
+    straight: "go straight on",
+    right: `turn right onto ${onto}`,
+    back: "go all the way round, back the way you came",
+  }[rule.turn];
+  const whose = rule.turn === "left" || rule.turn === "right" ? "its" : "the";
+  const words = `${round} and ${loop}${move}, leaving in ${whose} ${exitLaneWords(out, rule.exit)}.`;
+  return from
+    ? `Lane ${lane}: ${words}`
+    : `${words[0]!.toUpperCase()}${words.slice(1)}`;
 }
 
 const optionCache = new Map<string, LaneOption[]>();
@@ -170,6 +234,8 @@ export function laneOptions(arm: ArmId, lane: number): LaneOption[] {
       label: optionLabel(rule, rulesFor(lanes, lane, turn).length),
       degrees: `${rule.degrees}°`,
       how: optionHow(arm, lane, rule),
+      words: optionWords(arm, lane, rule),
+      steps: optionWords(arm, lane, rule, { from: false }),
       color: TURN_COLOR[turn],
       route,
       confirmed: route.confirmed,

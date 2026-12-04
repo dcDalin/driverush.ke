@@ -22,19 +22,19 @@ confirm:
 </PredictScene>
 
 <Teach id="two-angry-drivers" title="Let him win the race">
-  Someone cuts in front of you, and anger comes fast. Anger pushes you to do things you never would when calm: close up, brake in front of him, chase him. Each one makes the road more dangerous for **you**. A short gap is short for you, not for him. A race on a public road has two losers.
-  <Key>Provoked? Ease off, give him room, and don't answer back.</Key>
+  Someone cuts in front of you, and <Term id="road-rage">anger</Term> comes fast. Anger pushes you to do things you never would when calm: <Term id="tailgating">close up</Term>, brake in front of him, chase him. Each one makes the road more dangerous for **you**. A short gap is short for you, not for him. A race on a public road has two losers.
+  <Key>Provoked? Ease off, give him room, and don't <Term id="retaliate">answer back</Term>.</Key>
 </Teach>
 
-<Sort id="let-go" hint="Ask of each one: does it leave room, or does it answer him with the car?" skills="road-rage" bins={["Lets it go", "Retaliates"]} why="Be courteous on the road, and if another road user provokes you, do not retaliate (handbook, p. 17). Do not use the horn aggressively, even when the other road user is at fault (p. 7).">
-  A driver has just cut you up. Sort what you might do next.
-  <Item bin="Lets it go" because="Room in front of you is safety, whoever took it.">Ease off and give him room</Item>
-  <Item bin="Retaliates" because="Flashing and tailgating is answering him with the car.">Flash your lights and sit on his bumper</Item>
-  <Item bin="Retaliates" because="Cutting in and braking is the very thing that made you angry.">Overtake him and brake in front of him</Item>
-  <Item bin="Retaliates" because="A long hard blast is the horn used in anger, and it tells him nothing he can use.">Hoot long and hard at him</Item>
-  <Item bin="Lets it go" because="Your own speed, your own gap: that is not letting him drive for you.">Take a breath and keep to your own speed</Item>
-  <Item bin="Retaliates" because="Following him to have a word turns a moment into a fight.">Follow him to the next junction to have a word</Item>
-</Sort>
+<Swipe id="let-go-swipe" hint="Ask of each one: does it leave room, or does it answer him with the car?" skills="road-rage" left="Lets it go" right="Retaliates" why="Be courteous on the road, and if another road user provokes you, do not retaliate (handbook, p. 17). Do not use the horn aggressively, even when the other road user is at fault (p. 7).">
+  A driver has just cut you up. Swipe what you might do next: does it let it go, or retaliate?
+  <Item side="left" because="Room in front of you is safety, whoever took it.">Ease off and give him room</Item>
+  <Item side="right" because="Flashing and tailgating is answering him with the car.">Flash your lights and sit on his bumper</Item>
+  <Item side="right" because="Cutting in and braking is the very thing that made you angry.">Overtake him and brake in front of him</Item>
+  <Item side="left" because="Your own speed, your own gap: that is not letting him drive for you.">Take a breath and keep to your own speed</Item>
+  <Item side="right" because="A long hard blast is the horn used in anger, and it tells him nothing he can use.">Hoot long and hard at him</Item>
+  <Item side="right" because="Following him to have a word turns a moment into a fight.">Follow him to the next junction to have a word</Item>
+</Swipe>
 
 <WorkedExample id="watch-cut-off" title="Cut up, and letting it go" scene="you-cut-off" outcome="back">
   <Step at={0.6}>A white car overtakes me and cuts in right in front. He took my space, and I feel the anger come up.</Step>
@@ -57,7 +57,7 @@ confirm:
 </Teach>
 
 <Choice id="horn" skills="road-rage horn" why="Use the horn only when the vehicle is moving and you need to warn others of your presence. Do not use it aggressively, even when the other road user is at fault (handbook, p. 7).">
-  A boda boda cuts across in front of you. He is clearly in the wrong. How do you use the horn?
+  A <Term id="boda">boda boda</Term> cuts across in front of you. He is clearly in the wrong. How do you use the horn?
   <Option correct because="A horn is for warning, not for telling someone off.">Only to warn him you are there</Option>
   <Option because="A blast in anger warns nobody of anything. The horn is for warning.">A long blast, so that he learns his lesson</Option>
   <Option because="Hooting on and on is using the horn in anger.">Hoot and keep hooting until he moves over</Option>
@@ -71,7 +71,12 @@ confirm:
 </Choice>
 
 <Teach id="courtesy" title="Stay courteous">
-  Stay courteous on the road, even when the other driver is in the wrong. Courtesy has three parts: patience, a positive attitude and polite words. It keeps everyone calmer and safer, you first.
+  Stay <Term id="courtesy">courteous</Term> on the road, even when the other driver is in the wrong. Courtesy has three parts: patience, a positive attitude and polite words. It keeps everyone calmer and safer, you first.
+
+  <Tip>
+    A driver in a hurry behind you? <Term id="keep-left">Keep left</Term> and let him pass when it is safe. His hurry is not your problem.
+  </Tip>
+
   <Key>Courtesy: patience, a positive attitude and polite words.</Key>
 </Teach>
 

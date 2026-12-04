@@ -400,7 +400,7 @@ function SlidesLevel({
         />
         <div
           aria-live="polite"
-          className="rounded-md border-2 border-[#f6c416] bg-white/5 p-3"
+          className="rounded-md border-2 border-game-gold bg-white/5 p-3"
         >
           <p className={eyebrow}>Find it on the board</p>
           <h3 className="m-0 mt-1 text-[17px] leading-snug font-bold">
@@ -439,10 +439,10 @@ function SlidesLevel({
                 >
                   <span
                     className={cn(
-                      "flex size-8 items-center justify-center rounded-full border-2 border-[#17181b] font-mono text-[14px] leading-none font-bold",
+                      "flex size-8 items-center justify-center rounded-full border-2 border-game-gold-foreground font-mono text-[14px] leading-none font-bold",
                       tried
-                        ? "bg-[#3a3c42] text-white/60"
-                        : "bg-[#f6c416] text-[#17181b]",
+                        ? "bg-game-muted text-white/60"
+                        : "bg-game-gold text-game-gold-foreground",
                     )}
                   >
                     {letter(spot.id)}
@@ -473,7 +473,7 @@ function SlidesLevel({
       {ended && <LevelDone level={level}>Level {level.n} done.</LevelDone>}
       <div
         aria-live="polite"
-        className="rounded-md border-2 border-[#f6c416] bg-white/5 p-3"
+        className="rounded-md border-2 border-game-gold bg-white/5 p-3"
       >
         <p className={eyebrow}>
           {at + 1} of {cards.length}
@@ -681,7 +681,7 @@ function LanesLevel({
             </ItemTitle>
             {!compact && (
               <ItemDescription className="mt-0.5">
-                {car.option.how}
+                {car.option.words}
               </ItemDescription>
             )}
             {!car.option.confirmed && (
@@ -725,7 +725,7 @@ function LanesLevel({
         </LevelDone>
       )}
       {!allHome && (
-        <div className="grid gap-2 rounded-md border-2 border-[#f6c416] bg-white/5 p-3 max-sm:gap-1.5 max-sm:p-2.5">
+        <div className="grid gap-2 rounded-md border-2 border-game-gold bg-white/5 p-3 max-sm:gap-1.5 max-sm:p-2.5">
           <p className={cn(eyebrow, "max-sm:hidden")}>Do this</p>
           <p className="m-0 text-[14.5px] leading-snug font-semibold text-white max-sm:text-[14px]">
             {/* One line on a phone, so the panel fits a short screen. */}
@@ -808,6 +808,7 @@ function LanesLevel({
 /** Each correct way that is not the answer, on the table and in its chip. */
 const OTHER_WAY_COLOR = "#7dd3fc";
 /** The way through the parking area, the wrong answer. */
+/** --game-wrong (app.css): drawn on the table, so the value itself. */
 const WRONG_WAY_COLOR = "#ff6b5e";
 
 const wayColor = (way: Way) =>
@@ -1121,7 +1122,7 @@ export function BoardLevel({
       <section
         ref={panel}
         aria-label={`Level ${level.n}: ${level.title}`}
-        className="dr-rise pointer-events-auto flex max-h-[54dvh] w-full flex-col border-t-2 border-white/15 bg-[#101114]/95 pb-[env(safe-area-inset-bottom)] text-white sm:h-full sm:max-h-none sm:w-[23.5rem] sm:border-t-0 sm:border-r-2"
+        className="dr-rise pointer-events-auto flex max-h-[54dvh] w-full flex-col border-t-2 border-white/15 bg-game/95 pb-[env(safe-area-inset-bottom)] text-white sm:h-full sm:max-h-none sm:w-[23.5rem] sm:border-t-0 sm:border-r-2"
       >
         <header className="flex items-start justify-between gap-2 px-3.5 pt-3">
           <div className="min-w-0">

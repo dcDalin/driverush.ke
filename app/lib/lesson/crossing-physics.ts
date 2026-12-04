@@ -9,7 +9,7 @@
  * 85), your lane the upper one (Kenya keeps left, you head right), the
  * crossing's stripes from x 232 to 272 and your stop line at x 224.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { type Actor, METRE, simulate } from "./sim/drive";
 
@@ -144,6 +144,8 @@ export type CrossingRun = {
   seconds: number;
   tracks: { you: Track; walker: Track };
   flag: { text: string; at: number } | null;
+  /** Each one's 3D pose, sample for sample (`SimResult.poses`). */
+  poses?: Readonly<Record<string, readonly number[]>>;
 };
 
 const runs = new Map<CrossingOutcome | "waiting", CrossingRun>();
@@ -186,6 +188,7 @@ export function crossingRun(outcome: CrossingOutcome | null): CrossingRun {
   const run: CrossingRun = {
     seconds,
     tracks: { you: youTrack, walker: sim.tracks.child! },
+    poses: sim.poses && { you: sim.poses.you!, walker: sim.poses.child! },
     flag: crash
       ? { text: "Crash", at: crash.t }
       : outcome === "on"

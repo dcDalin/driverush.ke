@@ -134,6 +134,16 @@ export async function payout() {
   if (!res.ok) throw new Error(`The fake Paystack answered ${res.status}`);
 }
 
+/**
+ * Whether the persona app was built with theory on (`VITE_THEORY=on`): a dev
+ * server reads it from `PERSONAS_ENV`, a CI build has what it was built
+ * with. Journeys through lessons skip themselves when it is off.
+ */
+export async function theoryOn() {
+  const res = await fetch(`${PERSONAS_BASE}/theory`, { redirect: "manual" });
+  return res.status === 200;
+}
+
 /** A school's id by its short name. */
 export async function schoolId(slug: string) {
   const { data, error } = await serviceDb()

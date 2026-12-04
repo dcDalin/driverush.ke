@@ -15,6 +15,7 @@ describe("which tab a page belongs to", () => {
     ["/guides", "guides"],
     ["/ntsa-test/", "guides"],
     ["/blogs/some-post", "guides"],
+    ["/learn", "learn"],
     ["/s", null],
   ])("%s is %s", (path, tab) => {
     expect(activeTab(path)).toBe(tab);
@@ -22,13 +23,15 @@ describe("which tab a page belongs to", () => {
 });
 
 describe("the tabs with theory on", () => {
-  it("are Home, Board, Signs, Theory: the board first", () => {
+  it("are Home, Board, Signs, Theory, then the course map: the board first", () => {
     expect(siteTabs(true).map((t) => t.label)).toEqual([
       "Home",
       "Board",
       "Signs",
       "Theory",
+      "Learn",
     ]);
+    expect(siteTabs(false).at(-1)?.label).toBe("Learn");
     expect(siteTabs(false).map((t) => t.label)).toContain("Guides");
   });
 

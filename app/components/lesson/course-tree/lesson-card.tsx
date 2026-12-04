@@ -9,6 +9,7 @@ import { Link } from "react-router";
 import { ChapterPlate } from "~/components/lesson/chapter-plate";
 import { hueStyle, LessonGlyph } from "~/components/lesson/lesson-glyph";
 import { chapterHue } from "~/components/lesson/lesson-glyphs";
+import { FreeBadge, PassBadge } from "~/components/pass/pass-badge";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
 import type { Stop } from "~/lib/lesson/course-progress";
@@ -75,12 +76,17 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
         {stop.kind === "lesson" ? (
           <Stars stars={stop.stars} className="mr-auto" />
         ) : null}
-        <Badge
-          variant={s.next ? "rush" : "outline"}
-          className="transition-colors group-hover:border-ink/30"
-        >
-          {s.next ? s.action : s.status}
-        </Badge>
+        {s.walled ? (
+          <PassBadge decorative />
+        ) : (
+          <Badge
+            variant={s.next ? "rush" : "outline"}
+            className="transition-colors group-hover:border-ink/30"
+          >
+            {s.next ? s.action : s.status}
+          </Badge>
+        )}
+        {s.markFree && !s.done ? <FreeBadge decorative /> : null}
         <Badge
           variant="outline"
           className="transition-colors group-hover:border-ink/30"

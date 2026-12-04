@@ -59,12 +59,20 @@ const FIXTURE_ROLES: Record<
     where: "heltz + topgear",
     state: "choosing",
   },
-  "dan@learner.test": { who: "learner", where: "-", state: "paid" },
-  "esther@learner.test": { who: "learner", where: "-", state: "free" },
+  "dan@learner.test": {
+    who: "learner",
+    where: "-",
+    state: "paid; invited Esther and Fatma (7 days earned)",
+  },
+  "esther@learner.test": {
+    who: "learner",
+    where: "-",
+    state: "free (invited by Dan)",
+  },
   "fatma@learner.test": {
     who: "learner",
     where: "topgear/Thika Road",
-    state: "joined by herself (the school's code)",
+    state: "joined by herself (the school's code; invited by Dan)",
   },
 };
 

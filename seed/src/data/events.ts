@@ -15,6 +15,11 @@
  * (`private.ingest_learner_events`), so the tables are built the real way.
  */
 import { COURSE_LEVELS, learnedKey, type Level } from "~/lib/board/curriculum";
+import {
+  type BestScore,
+  type FirstScore,
+  SCORE_VERSION,
+} from "~/lib/board/score";
 import { kenyaDay } from "~/lib/daily-drive";
 import { LEVEL_REVISIONS } from "~/lib/progress/catalog-revisions.gen";
 
@@ -85,7 +90,14 @@ export type PracticePlan = {
   practice: Practice;
   events: SeedEvent[];
   /** Each level finished, in course order, with when. */
-  done: { level: Level; at: number; stars?: number }[];
+  /** A passed drive's stars, score (0 to 1,000) and time (ms). */
+  done: {
+    level: Level;
+    at: number;
+    stars?: number;
+    score?: number;
+    ms?: number;
+  }[];
   /** The Nairobi days practised, oldest first. */
   days: string[];
 };
@@ -226,6 +238,8 @@ export function practicePlan(
       );
       t += MINUTE;
       let stars: number | undefined;
+      let score: number | undefined;
+      let ms: number | undefined;
       if (level.kind === "drive") {
         const g = (salt: string) => hashFraction01(ordinal * 100 + next, salt);
         const fails = Math.floor(g("fails") * (practice === "ready" ? 2 : 3));
@@ -259,6 +273,8 @@ export function practicePlan(
             ? 2 + Math.round(g("stars"))
             : 1 + Math.floor(g("stars") * 3);
         const small = stars < 3 ? [{ rule: "wrong_lane", sev: "small" }] : [];
+        score = 300 + stars * 200 + Math.floor(g("score") * 100);
+        ms = 30_000 + Math.floor(g("ms") * 60_000);
         add(
           {
             kind: "task_attempt",
@@ -270,8 +286,8 @@ export function practicePlan(
               context: "level",
               outcome: "passed",
               stars,
-              score: 300 + stars * 200 + Math.floor(g("score") * 100),
-              ms: 30_000 + Math.floor(g("ms") * 60_000),
+              score,
+              ms,
               clean: small.length === 0,
               hinted: false,
               faults: small,
@@ -293,7 +309,12 @@ export function practicePlan(
         },
         session,
       );
-      done.push({ level, at: t, ...(stars === undefined ? {} : { stars }) });
+      done.push({
+        level,
+        at: t,
+        ...(stars === undefined ? {} : { stars }),
+        ...(score === undefined || ms === undefined ? {} : { score, ms }),
+      });
       t += MINUTE;
     }
 
@@ -411,59 +432,78 @@ export function practicePlan(
     if (lesson && hashFraction01(ordinal * 1000 + d, "theory") < 0.4) {
       nextLesson += 1;
       const lessonStart = t;
-      add(
-        {
-          kind: "level_started",
-          at: t,
-          level: lesson.id,
-          rev: LEVEL_REVISIONS[lesson.id],
-          payload: { kind: "lesson" },
-        },
-        session,
-      );
-      for (const [i, block] of lesson.blocks.entries()) {
-        t += 25_000;
-        const right =
-          hashFraction01(ordinal * 1000 + d * 50 + i, "right") < 0.75;
-        const score = !block.scored || right ? 100 : 50;
-        const tries = score === 100 ? 1 : 2;
-        const skills = block.skills.map((id) => {
-          const box = right
-            ? Math.min(5, (skillBoxes.get(id) ?? 0) + 1)
-            : Math.max(0, (skillBoxes.get(id) ?? 0) - 1);
-          skillBoxes.set(id, box);
-          return { id, box };
-        });
+      // One go, or two: some learners redo a lesson at once for a better
+      // score (owner, 2026-12-03), and do better the second time. Every go
+      // has its attempt id, so schools see goes, first go and best.
+      const goes = hashFraction01(ordinal * 1000 + d, "redo") < 0.35 ? 2 : 1;
+      for (let go = 0; go < goes; go += 1) {
+        const attempt = seededId(ordinal, 70_000 + d * 4 + go);
+        if (go > 0) t += 2 * MINUTE;
         add(
           {
-            kind: "block_answered",
+            kind: "level_started",
             at: t,
             level: lesson.id,
             rev: LEVEL_REVISIONS[lesson.id],
-            payload: {
-              block: block.id,
-              hash: block.hash,
-              score,
-              tries,
-              revealed: false,
-              seconds: 25,
-              skills: block.scored ? skills : [],
-            },
+            payload: { kind: "lesson", attempt },
           },
           session,
         );
+        const scores: number[] = [];
+        for (const [i, block] of lesson.blocks.entries()) {
+          t += 25_000;
+          const right =
+            hashFraction01(ordinal * 1000 + d * 50 + i + go * 7, "right") <
+            (go === 0 ? 0.75 : 0.93);
+          const score = !block.scored || right ? 100 : 50;
+          if (block.scored) scores.push(score);
+          const tries = score === 100 ? 1 : 2;
+          const skills = block.skills.map((id) => {
+            const box = right
+              ? Math.min(5, (skillBoxes.get(id) ?? 0) + 1)
+              : Math.max(0, (skillBoxes.get(id) ?? 0) - 1);
+            skillBoxes.set(id, box);
+            return { id, box };
+          });
+          add(
+            {
+              kind: "block_answered",
+              at: t,
+              level: lesson.id,
+              rev: LEVEL_REVISIONS[lesson.id],
+              payload: {
+                attempt,
+                block: block.id,
+                hash: block.hash,
+                score,
+                tries,
+                revealed: false,
+                seconds: 25,
+                skills: block.scored ? skills : [],
+              },
+            },
+            session,
+          );
+        }
+        // The lesson's score and stars, as the phone works them out.
+        const lessonScore = scores.length
+          ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+          : 100;
+        const stars = lessonScore >= 90 ? 3 : lessonScore >= 70 ? 2 : 1;
+        t += 10_000;
+        add(
+          {
+            kind: "level_completed",
+            at: t,
+            level: lesson.id,
+            rev: LEVEL_REVISIONS[lesson.id],
+            payload: { kind: "lesson", attempt, score: lessonScore, stars },
+          },
+          session,
+        );
+        // Full marks the first time: nothing to redo.
+        if (lessonScore >= 100) break;
       }
-      t += 10_000;
-      add(
-        {
-          kind: "level_completed",
-          at: t,
-          level: lesson.id,
-          rev: LEVEL_REVISIONS[lesson.id],
-          payload: { kind: "lesson" },
-        },
-        session,
-      );
       // The chapter's road test, passed by most who finish its lessons.
       if (
         lesson.roadTest &&
@@ -507,9 +547,27 @@ export function practicePlan(
 export function boardBlob(done: PracticePlan["done"]) {
   const learned: string[] = [];
   const bestStars: Record<string, number> = {};
-  for (const { level, stars } of done) {
-    if (level.kind === "drive") bestStars[level.challenge] = stars ?? 1;
-    else if (level.kind === "watch") learned.push(level.demo);
+  // A passed drive's best, first and times, as the board saves them (the
+  // levels list and a done level's cover show them): one pass each here.
+  const bestScores: Record<string, BestScore> = {};
+  const firstScores: Record<string, FirstScore> = {};
+  const plays: Record<string, number> = {};
+  for (const { level, stars, score, ms, at } of done) {
+    if (level.kind === "drive") {
+      bestStars[level.challenge] = stars ?? 1;
+      if (score !== undefined && ms !== undefined) {
+        bestScores[level.challenge] = {
+          v: SCORE_VERSION,
+          score,
+          ms,
+          par: 45_000,
+          faults: (stars ?? 1) < 3 ? 1 : 0,
+          hinted: false,
+        };
+        firstScores[level.challenge] = { score, at };
+        plays[level.challenge] = 1;
+      }
+    } else if (level.kind === "watch") learned.push(level.demo);
     else learned.push(learnedKey(level));
   }
   return {
@@ -517,7 +575,9 @@ export function boardBlob(done: PracticePlan["done"]) {
       learned,
       bestStars,
       progress: {},
-      bestScores: {},
+      bestScores,
+      firstScores,
+      plays,
       places: {},
       homes: {},
     },

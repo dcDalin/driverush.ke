@@ -39,11 +39,7 @@ export function promptOf(
 
 export function Prompt({ children }: { children?: React.ReactNode }) {
   if (React.Children.count(children) === 0) return null;
-  return (
-    <div className="lesson-prose text-[20px] leading-snug font-semibold text-ink">
-      {children}
-    </div>
-  );
+  return <div className="lesson-prose lt-prompt text-ink">{children}</div>;
 }
 
 export type AnswerState =
@@ -99,7 +95,7 @@ export function AnswerButton({
       }}
       className={cn(
         // A tile: raised on its edge, which takes each state's darker shade.
-        "h-auto min-h-14 w-full justify-start gap-3 border-2 bg-tile px-4 py-3 text-left text-[16.5px] leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
+        "lt-tile h-auto w-full justify-start gap-3 border-2 bg-tile px-4 py-2.5 text-left leading-snug font-semibold whitespace-normal lip-tile hover:bg-tile-hover disabled:opacity-100",
         state === "ruled" &&
           "border-danger-line/60 bg-transparent text-ink-2 line-through decoration-danger-line shadow-none",
         state === "picked" &&

@@ -13,6 +13,8 @@ Disallow: /auth
 Disallow: /api
 Disallow: /pass
 Disallow: /account
+Disallow: /leaderboard
+Disallow: /i/
 
 # AI search and assistant crawlers, named so it's plain they are welcome.
 # A named group replaces the * group for that crawler, so it repeats the rules.
@@ -39,5 +41,7 @@ Disallow: /auth
 Disallow: /api
 Disallow: /pass
 Disallow: /account
+Disallow: /leaderboard
+Disallow: /i/
 
 Sitemap: https://driverush.ke/sitemap.xml

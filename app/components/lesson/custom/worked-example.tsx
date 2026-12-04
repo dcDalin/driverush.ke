@@ -20,9 +20,12 @@ import * as React from "react";
 
 import { sceneByName } from "~/lib/lesson/street/scenes";
 import { cutAt, type StreetRun, streetRun } from "~/lib/lesson/street/street";
+import { streetBucket } from "~/lib/lesson/world/bake-list";
+import { loadRuns } from "~/lib/lesson/world/load-runs";
 import { cn } from "~/lib/utils";
 
 import { feel } from "../feel";
+import { useRevealRef } from "../glide";
 import { Step } from "../kit/order";
 import { partsOf, Prompt, promptOf } from "../kit/parts";
 import { useBlock } from "../lesson-runtime";
@@ -86,6 +89,8 @@ export function WorkedExample({
   }, [active, result, shown, steps.length, complete, setFooter, next]);
 
   const scene = sceneName ? sceneByName(sceneName) : null;
+  // The scene's runs, baked (`npm run scenes:bake`), before anything plays.
+  if (sceneName && scene) React.use(loadRuns(streetBucket(sceneName)));
   const run = React.useMemo(
     () =>
       scene && sceneName ? streetRun(sceneName, scene, outcome ?? null) : null,
@@ -96,6 +101,8 @@ export function WorkedExample({
     return typeof at === "number" ? at : null;
   };
   const current = count - 1;
+  // Each new step slides into view above the bar.
+  const reveal = useRevealRef<HTMLLIElement>(current);
   const playTo = atOf(current) ?? run?.seconds ?? 0;
   const playFrom = current > 0 ? (atOf(current - 1) ?? 0) : 0;
 
@@ -105,7 +112,7 @@ export function WorkedExample({
         Step by step
       </p>
       {title ? (
-        <h2 className="m-0 font-display text-[22px] leading-tight font-semibold text-ink">
+        <h2 className="lt-text-lg m-0 font-display leading-tight font-semibold text-ink">
           {title}
         </h2>
       ) : null}
@@ -113,6 +120,8 @@ export function WorkedExample({
       {scene && run ? (
         <StreetStage
           scene={scene}
+          // Its steps say it: no captions of the scene's own over them.
+          teach={false}
           play={{
             run: runUpTo(run, playTo),
             key: `step-${current}`,
@@ -126,8 +135,11 @@ export function WorkedExample({
         {steps.slice(0, count).map((s, i) => (
           <li
             key={i}
+            ref={i === current ? reveal : undefined}
+            // Read already: folds to its first lines on a short screen.
+            data-past={i < current && !all ? "" : undefined}
             className={cn(
-              "flex items-start gap-3 rounded-soft border px-3.5 py-3 text-[16.5px] leading-snug",
+              "lt-step lt-text flex items-start gap-3 rounded-soft border px-3.5 leading-snug",
               i === current && !all
                 ? "dr-rise border-ink/30 bg-surface"
                 : "border-line bg-paper-2",

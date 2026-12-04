@@ -2,7 +2,8 @@
 
 What a visitor meets at `/`, why it is built the way it is, and what to keep
 when changing it. One page for every build: theory on (`VITE_THEORY=on`)
-adds a section and a tile, passes on (`VITE_PASSES=on`) adds the price.
+adds a section and a tile; a build with accounts adds what is free and what
+the pass opens (the paywall has no switch of its own, owner 2026-12-03).
 
 ## The order: board, signs, theory
 
@@ -28,8 +29,9 @@ Theory), the top bar's button, the footer's Train column.
    first block of lesson 1). Its button is a quiet one ("Start lesson 1",
    then "Keep going", which hands the answer to the lesson so nothing is
    asked twice): the board keeps the page's one rush button.
-5. With passes on: what is free and what the pass opens, side by side, and
-   "See what a pass costs" (`/pass`, which shows the price to a guest).
+5. With accounts on: what is free and what the pass opens, side by side
+   (`PassCompare`, `app/components/pass/compare.tsx`), and "See what a pass
+   costs" (`/pass`, which shows the price to a guest).
 6. The button again, then the driving schools on the board.
 
 On a phone the button comes back above the tab bar once the hero's has
@@ -44,8 +46,9 @@ seen, or signed in) gets "What should we do today?" (`home-today.tsx`):
 2. Quick things as chips: Today's drive, Free drive, then Review and Fix my
    mistakes once theory is begun.
 3. "Your other courses" as tiles with progress, in the same order.
-4. How today is going in theory (`TheoryToday`, once begun) and what an
-   account keeps or the way to a pass (`HomeAccount`).
+4. How today is going in theory (`TheoryToday`, once begun), the session's
+   one offer card if a moment has come (`OfferCard`), and what an account
+   keeps or the way to a pass (`HomeAccount`).
 
 The server and the first paint always draw the first visit: `/` is built
 ahead of time and is the same file for everyone. The page becomes the
@@ -53,25 +56,41 @@ learner's own once their saved progress is read on the phone.
 
 ## The way to a pass
 
-Paying is made as short as it can be, and offered when it means most:
+Paying is made as short as it can be, and offered when it means most
+(owner, 2026-12-03: show what is free and what is locked, never hide the
+locked part, nudge gently with value).
 
-- **The end of the last free level** (level 16, a graded drive) and of the
-  free mock test: its card offers the pass in place of a "Next" that would
-  lead into a lock (`free-done-offer.tsx`, in `board-player.tsx` and
-  `board-level.tsx`).
-- **A locked level or lesson** (`pass-wall.tsx`, `lesson-wall.tsx`): one
-  button to `/pass`, for guests too.
+What is free: units 1 and 2 of the board, the first level of every other
+unit and one mock test (`levelFree`, `app/lib/board/paywall.ts`); theory
+chapters 1 to 3 and the first lesson of every chapter; 3 rounds a day in
+each sign trainer (`app/lib/signs/limits.ts`). Every locked thing is shown
+with the same gold Pass chip (`app/components/pass/pass-badge.tsx`).
+
+- **The end of a free level whose Next is locked** (the free first level of
+  the roundabout, routes or parking) and of the free mock test: its card
+  offers the pass in place of that Next (`free-done-offer.tsx`, in
+  `board-player.tsx` and `board-level.tsx`).
+- **A locked level or lesson** (`pass-wall.tsx`, `lesson-wall.tsx`) and
+  **the signs' daily limit** (`signs-limit-card.tsx`): what the learner
+  did, the compare card and one button to `/pass`, for guests too. A
+  learner a school has invited sees that school's pass first.
+- **An offer card after value** (`app/components/pass/offer-card.tsx`,
+  rules in `app/lib/pass/offer.ts`): the board's free road done, the free
+  theory chapters done, or a third day in a row. At most one a session,
+  always dismissible, on home and the course map only, never over a task.
+- **The course map** (`/learn`): everything, free and locked, with the
+  totals at the top ("You've done 14 · 52 more with a pass").
 - **`/pass` shows a guest the price** (plans are public to `anon`): what a
   pass opens, the own pass at its price, and one button, "Sign in to pay",
   that opens the sign-in sheet (reason `pass`). Signed in, the page reads
   again and the same button pays. Google brings the learner back to the
   same address, query and all, so `?invite=` and `?level=` survive.
-- **Home** names what is free and what the pass opens (passes on), and a
-  signed-in learner without a pass sees "Get the full course" under their
-  card (`HomeAccount`).
+- **Home** names what is free and what the pass opens, and a signed-in
+  learner without a pass sees "Get the full course" under their card
+  (`HomeAccount`).
 
-Each way in fires `pass_offer_clicked` with its `surface`
-(`docs/analytics.md`).
+Each way in fires `pass_offer_clicked` with its `surface`, and the walls
+and offer cards `offer_shown` and `offer_clicked` (`docs/analytics.md`).
 
 ## Where it is
 
@@ -134,14 +153,16 @@ The board guides' "Practise it on the board" card carries the same picture.
    the board's own vehicles from above and signs facing you, with no words
    laid over them.
 8. **Numbers on the page are ours and true.** Counts come from the code
-   (`SIGN_COUNT`, `COURSE_LEVELS`, `FREE_LEVELS`, `FREE_CHAPTERS`). No
+   (`SIGN_COUNT`, `COURSE_LEVELS`, `levelFree`, `FREE_CHAPTERS`). No
    learner counts or ratings until there are real ones to quote. The price
    itself is said on `/pass`, read from the plans, never typed on a
    prerendered page.
-9. **Price words come from one place.** "Free" while every level is,
-   "First 16 levels free" once passes are on sale (`freeLabel()`).
+9. **Price words come from one place.** "Free" in a build without
+   accounts, "First 2 units free" otherwise (`freeLabel()`); the compare
+   card's rows come from the real counts (`app/lib/pass/compare-rows.ts`).
 10. **The pass is offered, never pushed.** It is asked for where a lock
-    would otherwise be met, and named once on home; no pop-ups, no timers.
+    would otherwise be met, named once on home, and offered after value at
+    most once a session; no pop-ups, no timers.
 
 ## What it was modelled on
 

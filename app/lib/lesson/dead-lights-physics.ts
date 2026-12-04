@@ -23,11 +23,11 @@
  * So that nobody leaving crosses a matatu arriving, the car facing you
  * and the lorry both turn left (the near-side turn) when they go.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { JUNCTION, PERIOD, YAW, YOU, YOUR_LINE } from "./dead-lights";
 import { camera } from "./iso";
-import { type Actor, simulate } from "./sim/drive";
+import { type Actor, POSE_STRIDE, simulate } from "./sim/drive";
 
 const { width: W, height: H } = JUNCTION;
 
@@ -93,6 +93,8 @@ export type ChooseRun = {
   seconds: number;
   tracks: Record<ChooseCast, Track>;
   flag: { text: string; at: number } | null;
+  /** The physics' 3D pose for each track's keys (`SimResult.poses`). */
+  poses: Partial<Record<ChooseCast, readonly number[]>>;
 };
 
 function castFor(set: ChooseSet, outcome: ChooseOutcome | null): Actor[] {
@@ -199,6 +201,11 @@ export function chooseRun(
       facing: sim.tracks.facing!,
     },
     flag,
+    poses: {
+      you: sim.poses.you,
+      matatu: sim.poses.matatu,
+      facing: sim.poses.facing,
+    },
   };
   chosen.set(key, run);
   return run;
@@ -281,7 +288,7 @@ function cycle(k: number): Actor[] {
       stops: [{ at: LINE.ahead, hold: 0, until: o + 12.4 }],
     },
     {
-      // The lorry from your right: stopped at its line by 8, away at 12.8.
+      // The lorry from your right: stopped at its line by 8, away at 12.4.
       id: tag("lorry"),
       kind: "lorry",
       path: WEST_THEN_LEFT,
@@ -292,7 +299,7 @@ function cycle(k: number): Actor[] {
       cruise: 7,
       reaction: 0.9,
       sees: "path",
-      stops: [{ at: LINE.right, hold: 0, until: o + 12.8, rate: 2.4 }],
+      stops: [{ at: LINE.right, hold: 0, until: o + 12.4, rate: 2.4 }],
     },
   ];
 }
@@ -340,6 +347,7 @@ const inView = (k: { x: number; y: number }) => {
 };
 
 let loop: Record<LoopId, Track> | null = null;
+let loopPoses: Record<LoopId, number[]> | null = null;
 let loopRaw: ReturnType<typeof simulate> | null = null;
 
 /** The whole two-loop run, for the tests. */
@@ -362,24 +370,43 @@ export function goLoop(): Record<LoopId, Track> {
   if (loop) return loop;
   const run = goLoopRun();
   const out = {} as Record<LoopId, Track>;
+  const poses = {} as Record<LoopId, number[]>;
   for (const id of LOOP_IDS) {
-    const first = run.tracks[`${id}#0`]!;
-    const second = run.tracks[`${id}#1`]!;
-    const third = run.tracks[`${id}#2`]!;
+    // The second loop's own, the first's, the third's: tracks and poses.
+    const sources = [1, 0, 2].map((k) => ({
+      track: run.tracks[`${id}#${k}`]!,
+      pose: run.poses[`${id}#${k}`] ?? [],
+    }));
     const per = Math.round(PERIOD * 30);
-    out[id] = second.slice(per).map((k, i) => {
-      const before = first[per + i];
-      const after = third[per + i];
+    const pose: number[] = [];
+    out[id] = sources[0]!.track.slice(per).map((_, i) => {
       // The one on the slab; with none, the one nearest it (about to come
       // on, or just gone), so the loop's two ends meet.
-      const pick = [k, before, after]
-        .filter((c) => c !== undefined)
-        .reduce((best, c) => (offSlab(c) < offSlab(best) ? c : best));
-      return { ...pick, t: Math.round(i * (100 / 30)) / 100 };
+      let best = 0;
+      for (let s = 1; s < sources.length; s += 1) {
+        const c = sources[s]!.track[per + i];
+        const b = sources[best]!.track[per + i]!;
+        if (c !== undefined && offSlab(c) < offSlab(b)) best = s;
+      }
+      const from = sources[best]!;
+      const n = POSE_STRIDE;
+      pose.push(...from.pose.slice((per + i) * n, (per + i + 1) * n));
+      return {
+        ...from.track[per + i]!,
+        t: Math.round(i * (100 / 30)) / 100,
+      };
     });
+    poses[id] = pose;
   }
   loop = out;
+  loopPoses = poses;
   return out;
+}
+
+/** The physics' 3D pose for each loop track's keys (`SimResult.poses`). */
+export function goLoopPoses(): Record<LoopId, readonly number[]> {
+  goLoop();
+  return loopPoses!;
 }
 
 /** Where a loop track is at `t` (linear between its samples). */
@@ -420,10 +447,18 @@ export function seenMoving(seconds: number): LoopId[] {
 
 export type YourMove = "waiting" | "wrong" | "done";
 
-const mine = new Map<YourMove, { seconds: number; track: Track }>();
+const mine = new Map<
+  YourMove,
+  { seconds: number; track: Track; pose?: readonly number[] }
+>();
 
 /** Waiting; a lurch over the line and a stamp on the brakes; or away. */
-export function yourMove(move: YourMove): { seconds: number; track: Track } {
+export function yourMove(move: YourMove): {
+  seconds: number;
+  track: Track;
+  /** The physics' 3D pose for the track's keys. */
+  pose?: readonly number[];
+} {
   const known = mine.get(move);
   if (known) return known;
   const seconds = move === "done" ? 4 : 1.6;
@@ -437,10 +472,8 @@ export function yourMove(move: YourMove): { seconds: number; track: Track } {
             stops: [{ at: LINE.you + 11, hold: Infinity, rate: 6 }],
           }
         : { ...YOU_WAITING, cruise: 10 };
-  const run = {
-    seconds,
-    track: simulate({ seconds, actors: [you] }).tracks.you!,
-  };
+  const sim = simulate({ seconds, actors: [you] });
+  const run = { seconds, track: sim.tracks.you!, pose: sim.poses.you };
   mine.set(move, run);
   return run;
 }

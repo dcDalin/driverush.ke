@@ -13,8 +13,6 @@ export type PlanPrice = {
   code: PassPlan;
   price_kes: number;
   days: number;
-  /** The school pass: what DriveRush keeps of the school's price. */
-  driverush_share_kes: number | null;
 };
 
 /** The public price of each pass (the school pass's price is the school's). */
@@ -24,21 +22,23 @@ export async function listPassPlans(
   const rows = orThrow(
     await supabase
       .from("plans")
-      .select("code, price_kes, period, limits")
+      .select("code, price_kes, period")
       .in("code", ["learner_pass", "school_pass", "learner_extension"]),
   );
   return rows.map((row) => ({
     code: row.code as PassPlan,
     price_kes: row.price_kes,
     days: daysOf(String(row.period)),
-    driverush_share_kes: shareOf(row.limits),
   }));
 }
 
-function shareOf(limits: unknown): number | null {
-  const share = (limits as { driverush_share_kes?: unknown } | null)
-    ?.driverush_share_kes;
-  return typeof share === "number" ? share : null;
+/**
+ * What DriveRush keeps of a school's pass is the school's own deal (owner,
+ * 2026-12-03), so it comes with each school's offer (`shareOf`), never from
+ * the plan.
+ */
+export function shareOf(offer: { driverush_share_kes: number }): number {
+  return offer.driverush_share_kes;
 }
 
 /** Postgres prints `interval '60 days'` as "60 days" (or "1 mon"). */
@@ -54,6 +54,8 @@ export type SchoolOffer = {
   school_name: string;
   school_slug: string;
   price_kes: number;
+  /** What DriveRush keeps of it: the school's deal in force. */
+  driverush_share_kes: number;
   branches: { id: string; name: string; town: string | null }[];
 };
 
@@ -80,6 +82,8 @@ export type MyPassOffer = {
   school_name: string;
   code: string;
   price_kes: number;
+  /** What DriveRush keeps of it: the school's deal in force. */
+  driverush_share_kes: number;
   branch_id: string;
   branch_name: string;
   /** Enrolled with this school already (else it is waiting for them). */

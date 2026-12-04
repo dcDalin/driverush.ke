@@ -1,0 +1,42 @@
+import { BOARD_CARS } from "~/lib/board/cars";
+
+DriveRush draws its scenes with free models, pictures and code made by other people. Thank you to all of them. Here is who made what, and the licence each is shared under.
+
+## Cars
+
+The cars on the Model Town Board and in the theory lessons are free models from Sketchfab, changed for DriveRush (cabins, engines and number plates taken out, fewer triangles, our own paint):
+
+<ul>
+  {BOARD_CARS.map((car) => (
+    <li key={car.id}>
+      <a href={car.model.page}>{car.model.by}</a>,{" "}
+      {car.model.ccBy ? "CC BY 4.0" : "Sketchfab Free Standard"}
+    </li>
+  ))}
+</ul>
+
+Shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) or Sketchfab's free licence.
+
+## Motorbike, cattle, trees and a barrier
+
+Also from Sketchfab, shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and changed for DriveRush (brands taken off, made lighter):
+
+- The boda boda's motorbike: [Pulsar 135 LS](https://sketchfab.com/3d-models/pulsar-135-ls-36d04d99171e4d59b540c25d8650dbd5) by EmanuelRestrepoVelez
+- The cattle: [Zebu Bull](https://sketchfab.com/3d-models/zebu-bull-8de29dda35fb4b4296a60908c9ff97c4) by MilySonaManohar
+- The acacia: [Acacia tree](https://sketchfab.com/3d-models/acacia-tree-bb14c2bb679b4d0bb1c578a27e2ddabf) by evolveduk
+- The other trees, hedges and scrub: [Gravel Rally tree pack (27 trees, 3 seasons)](https://sketchfab.com/3d-models/gravel-rally-tree-pack-27-trees-3-seasons-65da19fc1a4449a988f8dbaf2513ae59) by deni_spa
+- The concrete barrier: [concrete road barrier photoscanned](https://sketchfab.com/3d-models/concrete-road-barrier-photoscanned-a09622c043724a1b92e7920b22edb6bf) by widthRider
+
+## People and animals
+
+The people, goats, donkeys, chickens and cows in the theory lessons come from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), shared under the MIT licence:
+
+> Copyright (c) 2020 Microsoft. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Roads, skies and surfaces
+
+The tarmac, murram, grass, plaster, mabati and shutters, the skies that light the scenes, a street lamp, a shrub and a football are from [Poly Haven](https://polyhaven.com), shared under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). No credit is asked; we give it anyway.
+
+## Physics
+
+The traffic in the theory lessons is worked out with [Rapier](https://rapier.rs) by Dimforge, shared under the Apache License 2.0.

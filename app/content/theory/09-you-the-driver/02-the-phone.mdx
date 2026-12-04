@@ -25,7 +25,7 @@ confirm:
 </Choice>
 
 <Teach id="eyes-hands-mind" title="A phone takes your eyes, your hands and your mind">
-  A phone takes your eyes, a hand and your mind, all at once. Look down for two seconds at 50 km/h, and the car covers about 28 m that you never see. Even after you look up, your mind is still in the message. The brakes work as well as ever, but the **thinking** part of your stop grows a lot.
+  A phone takes your eyes, a hand and your mind, all at once. Look down for two seconds at 50 km/h, and the car covers about 28 m that you never see. Even after you look up, your mind is still in the message. The brakes work as well as ever, but the <Term id="thinking-distance">**thinking**</Term> part of your stop grows a lot.
   <Key>Phone off, or out of reach, before you set off.</Key>
 </Teach>
 
@@ -34,9 +34,9 @@ confirm:
 </StoppingDistanceLab>
 
 <PredictScene id="glance" hint="Think about where your eyes are at the moment the matatu brakes." scene="matatu-stops-anywhere" skills="distractions psv-behaviour" why="A distraction is anything that reduces your ability to respond as quickly as you should in an emergency. Switch the phone off, or put it out of reach (handbook, p. 15). Matatus stop wherever someone waves.">
-  You're following a matatu at 50 km/h. Your phone buzzes on the seat beside you. What do you do?
+  You're following a <Term id="matatu">matatu</Term> at 40 km/h. Your phone buzzes on the seat beside you. What do you do?
   <Option outcome="late" because="In the moment you looked down, the matatu stopped for a passenger. You looked up too late.">Glance down at the screen for a moment</Option>
-  <Option outcome="brake" correct because="Your eyes stayed on the road: you saw its brake lights and stopped in time.">Leave it, and keep your eyes on the matatu</Option>
+  <Option outcome="brake" correct because="Your eyes stayed on the road: you saw her wave, eased off, and stopped in time.">Leave it, and keep your eyes on the matatu</Option>
 </PredictScene>
 
 <TrueFalse id="mix-distance" skills="thinking-distance distractions" answer="true" because="Distraction is one of the things that make thinking distance longer: your eyes and mind come back to the road late." why="Thinking distance increases with speed, fatigue and distraction (handbook, p. 44).">
@@ -48,20 +48,20 @@ confirm:
 </HazardTap>
 
 <Teach id="set-it-up" title="Set it all up before you move">
-  A distraction is anything that slows your answer to an emergency. So do the other jobs before you move: set the map, choose the radio station, eat. Listening to the radio is fine; changing it while you drive is not. Passengers in the back may watch a video, but never where the driver can see it.
+  A <Term id="distraction">distraction</Term> is anything that slows your answer to an emergency. So do the other jobs before you move: set the map, choose the radio station, eat. Listening to the radio is fine; changing it while you drive is not. Passengers in the back may watch a video, but never where the driver can see it.
   <Key>Set the map and the radio before you move.</Key>
 </Teach>
 
-<Sort id="fine-or-not" skills="distractions" bins={["Fine while driving", "Not while driving"]} why="Listening to the radio is fine, but don't adjust it while driving. Eat, smoke and groom before or after the journey, set the GPS before you start, keep videos out of the driver's view, and don't use a phone while the car moves (handbook, pp. 15 to 16; Traffic Rules, r. 59A).">
-  You're driving. Is it fine, or not while the car is moving? Sort each one.
-  <Item bin="Fine while driving" because="Listening is fine. Changing stations or the volume is not.">Listening to the radio</Item>
-  <Item bin="Not while driving" because="Adjusting the radio takes your eyes and a hand off the job. Do it before you set off.">Looking for a new station on the radio</Item>
-  <Item bin="Not while driving" because="Set the map before you start the journey, never on the move.">Typing a new address into the map</Item>
-  <Item bin="Not while driving" because="Eating is a distraction. Do it before or at the end of the journey.">Eating a chapati</Item>
-  <Item bin="Fine while driving" because="Rear passengers may watch, as long as the volume does not distract you.">A child in the back watching a video, sound low</Item>
-  <Item bin="Not while driving" because="A video must never be where the driver can see it.">A video playing on a screen beside the steering wheel</Item>
-  <Item bin="Not while driving" because="Holding a phone to talk while the car moves is against the law.">Answering a call with the phone in your hand</Item>
-</Sort>
+<Swipe id="fine-swipe" skills="distractions" left="Fine while driving" right="Not while driving" why="Listening to the radio is fine, but don't adjust it while driving. Eat, smoke and groom before or after the journey, set the GPS before you start, keep videos out of the driver's view, and don't use a phone while the car moves (handbook, pp. 15 to 16; Traffic Rules, r. 59A).">
+  You're driving. Is it fine, or not while the car is moving? Swipe each one.
+  <Item side="left" because="Listening is fine. Changing stations or the volume is not.">Listening to the radio</Item>
+  <Item side="right" because="Adjusting the radio takes your eyes and a hand off the job. Do it before you set off.">Looking for a new station on the radio</Item>
+  <Item side="right" because="Set the map before you start the journey, never on the move.">Typing a new address into the map</Item>
+  <Item side="right" because="Eating is a distraction. Do it before or at the end of the journey.">Eating a chapati</Item>
+  <Item side="left" because="Rear passengers may watch, as long as the volume does not distract you.">A child in the back watching a video, sound low</Item>
+  <Item side="right" because="A video must never be where the driver can see it.">A video playing on a screen beside the steering wheel</Item>
+  <Item side="right" because="Holding a phone to talk while the car moves is against the law.">Answering a call with the phone in your hand</Item>
+</Swipe>
 
 <WorkedExample id="watch-buzz" title="A call on the way to a client">
   <Step>Before I start the car, I put the client's address into the map and choose the radio station. Then the phone goes into my bag on the back seat.</Step>
@@ -71,17 +71,19 @@ confirm:
 </WorkedExample>
 
 <Teach id="phone-law" title="The law: not while the car moves">
-  The law is simple. No driver may use a phone, or any device not fixed to the car, while the car moves, however slowly. Crawling in a jam is still moving. The fine is KSh 2,000.
+  The law is simple:
+
+  <Rule source="Traffic Rules, r. 59A">
+    No driver may use a mobile phone, or any device not fixed to the car, while the car is in motion.
+  </Rule>
+
+  However slowly you go, crawling in a jam is still moving. The fine is KSh 2,000.
   <Key>Need to call back? Stop somewhere safe first.</Key>
 </Teach>
 
-<Choice id="fine" skills="phone-law" why="Using a mobile phone while driving: KSh 2,000 (Minor Offences Rules 2016; Traffic Rules, r. 59A).">
-  Police stop you for holding your phone to your ear as you drive through Thika town. What is the fine?
-  <Option correct because="That is the fine for using a mobile phone while driving.">KSh 2,000</Option>
-  <Option because="KSh 500 is the fine for 6 to 10 km/h over a speed limit.">KSh 500</Option>
-  <Option because="KSh 10,000 is for speeding 16 to 20 km/h over the limit.">KSh 10,000</Option>
-  <Option because="There is no exception for careful drivers. Using the phone while moving is the offence.">Nothing, if you were driving carefully</Option>
-</Choice>
+<TypeIn id="fine-typed" answer="2000" skills="phone-law" why="Using a mobile phone while driving: a fine of KSh 2,000 (Minor Offences Rules 2016; Traffic Rules, r. 59A). There is no exception for careful drivers.">
+  Police stop you for holding your phone to your ear as you drive through Thika town. What is the fine, in shillings?
+</TypeIn>
 
 <Choice id="test-jam" skills="phone-law" why="No driver shall, while the vehicle is in motion, use a mobile phone not permanently fixed to the vehicle (Traffic Rules, r. 59A). Slow is still in motion.">
   Traffic crawls along Waiyaki Way at walking pace. Your car is moving. May you send a quick text?

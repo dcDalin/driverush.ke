@@ -7,6 +7,7 @@
  * row level security).
  */
 import { isSuRole } from "~/database/auth/roles";
+import { setSchoolDeal } from "~/database/billing/deals";
 import { reviewBank, setSchoolPayments } from "~/database/billing/school";
 import * as consoleDb from "~/database/console/mutations";
 import {
@@ -28,6 +29,7 @@ import {
 } from "~/lib/forms/toast.server";
 import { validateForm } from "~/lib/forms/validate-form.server";
 import { ledgerAction } from "~/lib/ledger/action.server";
+import { sendDealNotice } from "~/lib/payments/deal-notice.server";
 import {
   makeSubaccount,
   switchOffSubaccount,
@@ -36,6 +38,7 @@ import { emailHeldInvites, notSentProperly } from "~/lib/school/action.server";
 import { afterResponse } from "~/lib/server/after-response.server";
 import {
   ReviewBankSchema,
+  SetDealSchema,
   SetPassCodeSchema,
   SetUpPaymentsSchema,
 } from "~/schemas/billing";
@@ -88,6 +91,8 @@ export async function consoleAction(
       name: v.name,
       slug: v.slug,
       ownerEmail: v.ownerEmail,
+      shareKes: v.shareKes,
+      months: v.months,
     });
     if (result.error) {
       return dataWithError({ ok: false as const }, result.error, {
@@ -102,6 +107,13 @@ export async function consoleAction(
         await tellOwner(ownerEmail, {
           school: v.name,
           origin,
+        });
+        // Their deal with DriveRush, with the agreement attached.
+        await sendDealNotice(supabase, {
+          schoolId,
+          to: ownerEmail,
+          origin,
+          first: true,
         });
       });
     }
@@ -139,6 +151,14 @@ export async function consoleAction(
           ...(firstHandOver && before
             ? handOverLists(before.setup, admins)
             : {}),
+        });
+        // The school's deal with DriveRush, as agreed when it was set up
+        // (or changed since), with the agreement attached.
+        await sendDealNotice(supabase, {
+          schoolId: v.schoolId,
+          to: v.email,
+          origin,
+          first: true,
         });
       });
     }
@@ -229,6 +249,40 @@ export async function consoleAction(
         accountName: null,
       }),
       "Code saved. Links with the old code stop working.",
+    );
+  }
+
+  if (intent === "set-deal") {
+    const { errors, data: v } = await validateForm(formData, SetDealSchema);
+    if (errors || !v) return invalid(errors);
+    const before = await getConsoleSchool(supabase, v.schoolId);
+    const result = await setSchoolDeal(supabase, {
+      schoolId: v.schoolId,
+      shareKes: v.shareKes,
+      startsOn: v.startsOn || undefined,
+      months: v.months,
+      note: v.note || null,
+    });
+    // The owner gets the new deal with its agreement. A school still being
+    // set up gets its newest deal at the hand-over instead.
+    const to = before?.ownerEmail ?? before?.invitedOwnerEmail ?? null;
+    const dealId = result.data;
+    if (dealId && to && before && before.school.status !== "setup") {
+      await afterResponse(() =>
+        sendDealNotice(supabase, {
+          schoolId: v.schoolId,
+          dealId,
+          to,
+          origin,
+          first: false,
+        }).then(() => undefined),
+      );
+    }
+    return reply(
+      result,
+      to && before?.school.status !== "setup"
+        ? "Deal saved. The owner is emailed the agreement."
+        : "Deal saved. The owner gets it when the school is handed over.",
     );
   }
 

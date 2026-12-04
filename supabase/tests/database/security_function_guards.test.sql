@@ -9,7 +9,7 @@
 -- ===================================================
 begin;
 
-select plan(134);
+select plan(165);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -24,6 +24,9 @@ insert into probed values
   ('school_add_student'), ('school_release_student'), ('school_cancel_student_invite'),
   ('school_move_student_branch'), ('school_student_progress'), ('school_members_list'),
   ('school_roster'), ('school_student_detail'), ('school_class_overview'),
+  ('school_theory_overview'), ('school_theory_lesson'),
+  ('school_enrolment_weeks'), ('school_revenue_months'), ('school_branch_compare'), ('school_report'),
+  ('admin_conversion'), ('admin_revenue_months'),
   ('school_invites'), ('school_invite_counts'),
   ('admin_list_learners'), ('admin_learner_detail'), ('admin_learning_metrics'),
   ('learner_accept_school_link'), ('learner_decline_school_link'), ('my_entitlement'),
@@ -32,6 +35,7 @@ insert into probed values
   ('admin_set_sponsorship'), ('admin_end_sponsorship'),
   ('start_pass_checkout'), ('school_pass_info'), ('school_set_pass_price'), ('school_earnings'),
   ('admin_set_school_payments'), ('my_pass_offers'),
+  ('admin_set_school_deal'), ('admin_mark_deal_notified'), ('school_acknowledge_deal'),
   ('admin_hand_over_school'), ('admin_list_schools'), ('admin_school_counts'),
   ('admin_review_bank'), ('admin_list_bank_requests'), ('admin_list_payments'), ('admin_payment_totals'),
   ('school_resend_student_invite'), ('school_resend_member_invite'),
@@ -41,7 +45,10 @@ insert into probed values
   ('school_student_history'), ('school_activity'),
   ('my_schools'), ('my_member_invites'), ('school_accept_member_invite'), ('school_decline_member_invite'),
   ('my_notifications'), ('my_unread_counts'), ('mark_notifications_read'), ('my_notification_settings'),
-  ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress');
+  ('set_notification_preference'), ('set_notification_scope'), ('my_theory_progress'),
+  ('my_leaderboard_rank'), ('my_leaderboard_school'), ('my_leaderboard_settings'),
+  ('set_my_leaderboard_settings'),
+  ('claim_referral'), ('my_referrals'), ('admin_referral_stats');
 
 -- ── anon can call nothing ──────────────────────────────────────────────
 select is(tests.sqlstate_as('anon', 'select public.my_entitlement()'), '42501',
@@ -146,6 +153,27 @@ select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_s
   'a student who is not the school''s is not found');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.school_class_overview(%L)', pg_temp.w('school_a'))), '42501',
   'a learner cannot read a school''s class overview');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_theory_overview(%L)', pg_temp.w('school_a'))), '42501',
+  'another school''s owner cannot read its theory overview');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_theory_lesson(%L, %L)', pg_temp.w('school_a'), 'stop-or-give-way')), '42501',
+  'a learner cannot read a school''s lesson block by block');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select count(*) from public.school_theory_overview(%L)', pg_temp.w('school_a'))), 'ok',
+  'its own owner can');
+-- The value dashboards (owner, 2026-12-03): money is the owner's.
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select count(*) from public.school_enrolment_weeks(%L)', pg_temp.w('school_a'))), '42501',
+  'another school''s owner cannot read its new students a week');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select count(*) from public.school_revenue_months(%L)', pg_temp.w('school_a'))), '42501',
+  'a school''s admin cannot read its money by month');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select count(*) from public.school_branch_compare(%L)', pg_temp.w('school_a'))), '42501',
+  'a learner cannot compare a school''s branches');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format('select public.school_report(%L, current_date)', pg_temp.w('school_a'))), '42501',
+  'another school''s owner cannot read its report');
+select is(tests.sqlstate_as(pg_temp.w('admin_a1'), format('select public.school_report(%L, current_date)', pg_temp.w('school_a'))), 'ok',
+  'its own admin can (without the money)');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select public.admin_conversion(30)'), '42501',
+  'a school owner cannot read DriveRush''s conversion');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), 'select count(*) from public.admin_revenue_months(6)'), '42501',
+  'a learner cannot read DriveRush''s money by month');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_learners()'), '42501',
   'a school owner cannot list every learner');
 select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format('select public.admin_learner_detail(%L)', pg_temp.w('learner_a2'))), '42501',
@@ -241,6 +269,21 @@ select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_set
   'DriveRush staff cannot set a school''s price');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_review_bank(%L, true, null)', pg_temp.w('school_a'))), '42501',
   'a school owner cannot approve their own bank');
+-- A school's deal (owner, 2026-12-03): staff set it, the owner reads it.
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_set_school_deal(%L, 50)', pg_temp.w('school_a'))), '42501',
+  'a school owner cannot set their own deal');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_set_school_deal(%L, 400)', pg_temp.w('school_a'))), 'ok',
+  'DriveRush staff set a school''s deal');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.admin_mark_deal_notified(%L)', gen_random_uuid())), '42501',
+  'a school owner cannot mark a notice sent');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.admin_mark_deal_notified(%L)', gen_random_uuid())), 'ok',
+  'staff mark a notice sent');
+select is(tests.sqlstate_as(pg_temp.w('staff'), format('select public.school_acknowledge_deal(%L)',
+  (select private.set_school_deal(pg_temp.w('school_a')::uuid, 300, null, null, null)))), '42501',
+  'staff cannot say they read a school''s deal');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), format('select public.school_acknowledge_deal(%L)',
+  (select id from public.school_deals where school_id = pg_temp.w('school_a')::uuid order by created_at desc limit 1))), 'ok',
+  'the owner does');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_list_bank_requests()'), '42501',
   'a school owner cannot list bank requests');
 select is(tests.sqlstate_as(pg_temp.w('owner_a'), $$select count(*) from public.admin_list_payments(null, null, 20, 0)$$), '42501',
@@ -338,6 +381,40 @@ select is(tests.sqlstate_as(pg_temp.w('learner_free'), format($$select public.se
   'a learner cannot set a switch for a school they do not run');
 select is(tests.sqlstate_as(pg_temp.w('admin_b1'), format($$select public.set_notification_scope(%L, 'all')$$, pg_temp.w('school_a'))), '42501',
   'another school''s admin cannot set a scope for this school');
+
+-- ── Leaderboards (owner, 2026-12-03): a school's board is its people's ──
+select is(tests.sqlstate_as('anon', $$select count(*) from public.my_leaderboard_rank('all', 'week')$$), '42501',
+  'anon has no rank');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_leaderboard_school()'), '42501',
+  'anon has no school board');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_leaderboard_settings()'), '42501',
+  'anon has no leaderboard settings');
+select is(tests.sqlstate_as('anon', $$select public.set_my_leaderboard_settings('Mark K.', true)$$), '42501',
+  'anon changes no leaderboard settings');
+select is(tests.sqlstate_as('anon', format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), '42501',
+  'anon cannot look at a school''s board');
+select is(tests.sqlstate_as(pg_temp.w('learner_b'), format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), '42501',
+  'another school''s student cannot look at a school''s board');
+select is(tests.sqlstate_as(pg_temp.w('owner_b'), format($$select count(*) from public.my_leaderboard_rank('all', 'all', %L)$$, pg_temp.w('school_a'))), '42501',
+  'another school''s owner cannot ask for a rank on a school''s board');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), format($$select count(*) from public.leaderboard('all', 'week', %L)$$, pg_temp.w('school_a'))), 'ok',
+  'a current student looks at their school''s board');
+select is(tests.sqlstate_as('anon', $$select count(*) from public.leaderboard('all', 'week')$$), 'ok',
+  'a guest looks at the everyone board');
+
+-- ── Learner invites (owner, 2026-12-03): one's own, staff the numbers ────
+select is(tests.sqlstate_as('anon', $$select public.claim_referral('ABCDEFGH')$$), '42501',
+  'anon records no invite');
+select is(tests.sqlstate_as('anon', 'select count(*) from public.my_referrals()'), '42501',
+  'anon has no invites');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), 'select count(*) from public.admin_referral_stats(30)'), '42501',
+  'a learner cannot read the invite numbers');
+select is(tests.sqlstate_as(pg_temp.w('owner_a'), 'select count(*) from public.admin_referral_stats(30)'), '42501',
+  'a school owner cannot read the invite numbers');
+select is(tests.sqlstate_as(pg_temp.w('staff'), 'select count(*) from public.admin_referral_stats(30)'), 'ok',
+  'DriveRush staff read the invite numbers');
+select is(tests.sqlstate_as(pg_temp.w('learner_a1'), 'select count(*) from public.my_referrals()'), 'ok',
+  'a learner reads their own invites');
 
 select is_empty(
   $$ select fn from tests.function_access

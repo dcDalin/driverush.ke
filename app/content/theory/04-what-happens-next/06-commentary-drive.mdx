@@ -14,14 +14,14 @@ sources:
 ---
 
 <PredictScene id="hook" scene="wn-trading-centre" predict>
-  A trading centre at 30. A pickup is parked on your side, then a matatu at its stage. A boda boda waits at the side road on the right. What happens next?
+  A trading centre at 30. A pickup is parked on your side, then a matatu at its <Term id="stage">stage</Term>. A boda boda waits at the side road on the right. What happens next?
   <Option because="A child stepped out between the pickup and the matatu, from a gap you could hardly see into.">A child steps out between the pickup and the matatu</Option>
   <Option because="The boda stayed at the side road. A child stepped out between the pickup and the matatu.">The boda boda pulls out of the side road</Option>
   <Option because="The matatu stayed at the stage. A child stepped out between it and the pickup.">The matatu pulls away from the stage</Option>
 </PredictScene>
 
 <Teach id="say-it" title="I see, it might, so I">
-  **Commentary** is saying out loud what you notice as you drive, in three parts. **I see**: the clue. **It might**: what it could lead to. **So I**: what you will do about it, most often ease off and cover the brake.
+  <Term id="commentary">**Commentary**</Term> is saying out loud what you notice as you drive, in three parts. **I see**: the <Term id="clue">clue</Term>. **It might**: what it could lead to. **So I**: what you will do about it, most often ease off and <Term id="cover-the-brake">cover the brake</Term>.
   <Key>I see: the clue.</Key>
   <Key>It might: what could happen next.</Key>
   <Key>So I: what you will do, before it happens.</Key>
@@ -43,15 +43,19 @@ sources:
   <Item bin="So I" because="Another plan, for the cows.">Slow right down and give them room</Item>
 </Sort>
 
-<Choice id="lorry-might" skills="commentary hidden-hazards" why="Take special care with children and watch for people stepping out around stopped vehicles (handbook, p. 14).">
-  Finish the commentary. "I see a lorry parked across the road, with people beside it. Someone might..."
-  <Option correct because="A big vehicle hides whoever is about to cross from beyond it.">step out from beyond it, where I can't see</Option>
-  <Option because="A parked lorry with nobody in the cab is not about to move. The people around it are.">pull the lorry out in front of me</Option>
-  <Option because="People beside a parked vehicle are the ones who cross. Expect it.">stay on the pavement and wait for me to pass first</Option>
-</Choice>
+<Match id="see-might" skills="commentary predict-hazards hidden-hazards" why="A good driver tries to predict a potential hazard (handbook, p. 39). Watch for children, for people stepping out around stopped vehicles, and for doors opening on parked cars (handbook, p. 14).">
+  Match each "I see" to its "it might".
+  <Pair left="A ball on the pavement" right="A child runs out after it" />
+  <Pair left="A man in the driver's seat of a parked car" right="His door swings open" />
+  <Pair left="A lorry parked across the road, people beside it" right="Someone steps out from beyond it" />
+  <Pair left="A boda waiting at a side road" right="It pulls out in front of you" />
+  <Pair left="Cows grazing on the verge" right="One walks into the road" />
+</Match>
 
 <Teach id="why-say-it" title="Why say it out loud">
-  Saying it makes your eyes search, because you need something to say. And it makes you decide before the danger comes: by the time the child steps out, the plan is already made. Young drivers trained this way spot hazards sooner. Practise it on every drive, even as a passenger, until your eyes do it without the words.
+  Saying it makes your eyes search, because you need something to say. And it makes you decide before the danger comes: by the time the child steps out, the plan is already made. Young drivers trained this way spot hazards sooner.
+
+  <Tip>Practise it on every drive, even as a passenger in a matatu, until your eyes do it without the words.</Tip>
   <Key>Say it on every drive, until your eyes do it alone.</Key>
 </Teach>
 

@@ -6,8 +6,8 @@
  *   a guest     "Keep your progress": a guest's progress lasts the visit
  *               (`GUEST_PROGRESS_KEPT`), and one button opens the sign-in
  *               sheet (Google first).
- *   signed in   their pass or their school, in one quiet line; with passes
- *               on sale and no pass, the way to the full course.
+ *   signed in   their pass or their school, in one quiet line; without a
+ *               pass, the way to the full course.
  *
  * Nothing for a first visit: nobody is asked for anything before they have
  * driven (`lead-with-the-product`).
@@ -27,7 +27,7 @@ import { useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { googleEnabled } from "~/lib/auth/sign-in";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
-import { passesOn } from "~/lib/board/use-paywall";
+import { paywallOn } from "~/lib/board/use-paywall";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { GUEST_PROGRESS_KEPT } from "~/lib/progress/guest-visit";
 
@@ -114,7 +114,7 @@ export function HomeAccount({
       </p>
     );
   }
-  if (passesOn()) {
+  if (paywallOn()) {
     return (
       <Link
         to="/pass"

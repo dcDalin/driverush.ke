@@ -11,13 +11,13 @@
  * holds to, so where the car stops is the number the lesson states
  * (`following-physics.test.ts` holds it to that).
  *
- * The scene is drawn to its own scale (`PER_METRE` units a metre, the
- * vehicles 1.35 times their scene size) and the run uses it.
+ * The scene is drawn in 3D at real size: `PER_METRE` units a metre, the
+ * vehicles as long as they really are (`KIND`), and the run uses it.
  */
-import type { Track } from "~/components/lesson/custom/use-tracks";
+import type { Track } from "~/lib/lesson/sim/track";
 
 import { FOLLOW_KMH, gapMetres, stopsInGap } from "./following";
-import { type Actor, simulate } from "./sim/drive";
+import { type Actor, KIND, simulate } from "./sim/drive";
 import { brakingDistance, REACTION_SECONDS, type Surface } from "./stopping";
 
 /** Road units a metre, and where your car's front starts. */
@@ -26,14 +26,13 @@ export const START = 44;
 /** The middle of the lane (the upper one: keep left). */
 export const LANE = 45;
 
-/** As the lab draws them: a saloon and a lorry, 1.35 times scene size. */
-const SCALE = 1.35;
-const CAR_LENGTH = 39.1 * SCALE;
-const LORRY_LENGTH = 66.1 * SCALE;
-/** The vehicles are drawn this much bigger than life (a 3.94 m saloon). */
-const SIZE = CAR_LENGTH / PER_METRE / 3.94;
-/** The crate as drawn: 12 units, its back edge where it lands. */
-const CRATE = 12;
+/** A saloon and a lorry at their real lengths (units). */
+const CAR_LENGTH = KIND.car.length * PER_METRE;
+const LORRY_LENGTH = KIND.lorry.length * PER_METRE;
+/** The crate at its real length (units), its back edge where it lands. */
+export const CRATE = KIND.crate.length * PER_METRE;
+/** Road between the crate's front and the lorry's back as it falls (units). */
+const TAIL_GAP = 0.4 * PER_METRE;
 
 const SPEED = FOLLOW_KMH / 3.6;
 const ROAD_FROM = -1000;
@@ -51,9 +50,13 @@ const decelOf = (surface: Surface) =>
 export const crateAt = (seconds: number) =>
   START + gapMetres(seconds) * PER_METRE;
 
+type Cast = "you" | "lorry" | "crate";
+
 export type GapRun = {
   seconds: number;
-  tracks: { you: Track; lorry: Track; crate: Track };
+  tracks: Record<Cast, Track>;
+  /** Each one's 3D pose for every key of its track (`SimResult.poses`). */
+  poses: Partial<Record<Cast, number[]>>;
   /** When you hit the crate, if you do (seconds). */
   hitAt: number | null;
   /** How long you brake for, until you stop or hit it (seconds). */
@@ -85,9 +88,9 @@ export function gapRun(gap: number, surface: Surface): GapRun {
       id: "lorry",
       kind: "lorry",
       path: ROAD,
-      // Its back where the crate lands; the crate came off it, so the two
-      // do not collide (`group`).
-      from: along(crate + 3 + LORRY_LENGTH / 2),
+      // Its back just ahead of where the crate lands; the crate came off
+      // it, so the two do not collide (`group`).
+      from: along(crate + CRATE + TAIL_GAP + LORRY_LENGTH / 2),
       speed: SPEED,
       cruise: SPEED,
       looks: false,
@@ -107,7 +110,7 @@ export function gapRun(gap: number, surface: Surface): GapRun {
     actors,
     seconds,
     metre: PER_METRE,
-    size: SIZE,
+    size: 1,
   });
   const hit = sim.crashes.find(
     (c) =>
@@ -119,6 +122,11 @@ export function gapRun(gap: number, surface: Surface): GapRun {
       you: sim.tracks.you!,
       lorry: sim.tracks.lorry!,
       crate: sim.tracks.crate!,
+    },
+    poses: {
+      you: sim.poses.you,
+      lorry: sim.poses.lorry,
+      crate: sim.poses.crate,
     },
     hitAt: hit?.t ?? null,
     braking: hit ? Math.max(0, hit.t - REACTION_SECONDS) : SPEED / decel,

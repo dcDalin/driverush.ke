@@ -10,8 +10,15 @@ import { emitEvent } from "~/lib/progress/events/emit";
 import type { BlockInfo } from "./block-types";
 import type { BlockResult, SkillBoxes } from "./theory-store";
 
-export function lessonStarted(lessonId: string) {
-  emitEvent("level_started", { level: lessonId, payload: { kind: "lesson" } });
+/** An attempt's id (`SavedLesson.id`) rides along, when there is one. */
+const withAttempt = (attempt: string | undefined) =>
+  attempt ? { attempt } : {};
+
+export function lessonStarted(lessonId: string, attempt?: string) {
+  emitEvent("level_started", {
+    level: lessonId,
+    payload: { kind: "lesson", ...withAttempt(attempt) },
+  });
 }
 
 export function blockAnswered(
@@ -20,10 +27,12 @@ export function blockAnswered(
   result: BlockResult,
   seconds: number,
   skills: SkillBoxes,
+  attempt?: string,
 ) {
   emitEvent("block_answered", {
     level: lessonId,
     payload: {
+      ...withAttempt(attempt),
       block: block.id,
       hash: block.hash,
       score: Math.max(0, Math.min(100, Math.round(result.score))),
@@ -38,10 +47,22 @@ export function blockAnswered(
   });
 }
 
-export function lessonFinished(lessonId: string) {
+export function lessonFinished(
+  lessonId: string,
+  run?: { attempt?: string; score: number; stars: number },
+) {
   emitEvent("level_completed", {
     level: lessonId,
-    payload: { kind: "lesson" },
+    payload: {
+      kind: "lesson",
+      ...(run
+        ? {
+            ...withAttempt(run.attempt),
+            score: Math.max(0, Math.min(100, Math.round(run.score))),
+            stars: Math.max(0, Math.min(3, run.stars)),
+          }
+        : {}),
+    },
   });
 }
 

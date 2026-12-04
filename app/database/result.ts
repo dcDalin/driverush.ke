@@ -44,6 +44,12 @@ const REASONS: Record<string, string> = {
   payments_not_set_up:
     "Add your bank first: your price is saved with your payment details.",
   nothing_to_review: "There is no bank waiting for review.",
+  // A school's deal (billing/functions/school_deals.sql).
+  share_out_of_range: "DriveRush's share is KES 50 to KES 800 a pass.",
+  bad_term: "A deal runs 1 to 24 months.",
+  deal_backdated:
+    "A deal starts today or later (within a year), never in the past.",
+  deal_immutable: "A deal is never changed. Set a new one instead.",
   // Settling (the payment flow, never shown to a learner as such).
   amount_mismatch: "Paystack's amount is not this payment's amount.",
   refunded: "That payment was refunded.",
@@ -80,6 +86,29 @@ const REASONS: Record<string, string> = {
     "That is a lot of payments started in an hour. Wait a while, then try again.",
   bank_waiting:
     "Your bank is waiting for DriveRush's check. To change it, wait an hour or ask DriveRush.",
+  // Promotions (promos/functions/promos.sql).
+  livery_cap:
+    "5 exclusive liveries are live then already. Switch one off or archive it first.",
+  promo_incomplete:
+    "It needs its pictures first: a livery its car wrap, an ad a place ticked with its picture.",
+  promo_was_live:
+    "It has been on, so it stays in the records. Archive it instead.",
+  not_school_advertiser: "Only a school's own promotion can wear its livery.",
+  advertiser_archived:
+    "Its advertiser is archived. Restore the advertiser first.",
+  promo_fixed:
+    "A promotion keeps its kind and advertiser. Make a new one instead.",
+  // Leaderboards (leaderboards/functions/leaderboards.sql).
+  invalid_display_name:
+    "Use 2 to 40 characters with a letter, and no email, link or phone number.",
+  bad_board: "That leaderboard does not exist.",
+  // Learner invites (referrals/functions/referrals.sql).
+  invite_unknown:
+    "That invite link is not right. Ask your friend for it again.",
+  invite_self: "That is your own invite link. Send it to a friend instead.",
+  invite_already: "A friend's invite is already on your account.",
+  invite_too_late:
+    "Invites count only on a new account, within a day of signing up.",
 };
 
 export function reasonFor(error: DbError): string {

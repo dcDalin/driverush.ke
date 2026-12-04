@@ -2,7 +2,9 @@
  * Home for a learner who has begun, Brilliant's clean way: "What should we
  * do today?", then one course in full with its one button, then the other
  * courses as tiles with how far the learner is, a few quick things as
- * chips, and what an account keeps (`HomeAccount`).
+ * chips (the course map, `/learn`, among them), the session's one offer
+ * card when a moment has come (`OfferCard`), and what an account keeps
+ * (`HomeAccount`).
  *
  * The course in full is the Model Town Board (owner, 2026-12-03: the board
  * first, then the road signs, then theory): its Continue, its numbers, the
@@ -17,8 +19,10 @@ import { CourseCard } from "~/components/board/board-levels";
 import { freeDriveHref } from "~/components/board/free-drive-row";
 import { useCourseStart } from "~/components/board/use-course-start";
 import { CourseStart } from "~/components/course/course-start";
+import { LeaderboardRowLink } from "~/components/leaderboard/leaderboard-row-link";
 import { TheoryToday } from "~/components/lesson/theory-today";
 import { useTheoryStart } from "~/components/lesson/use-theory-start";
+import { OfferCard } from "~/components/pass/offer-card";
 import { Button } from "~/components/ui/button";
 import { MISTAKES_PATH, REVIEW_PATH } from "~/content/theory/course";
 import { useSession } from "~/lib/auth/session";
@@ -75,6 +79,8 @@ export function HomeToday() {
 
       {theoryFirst ? <TheoryLead /> : <CourseCard full />}
 
+      <OfferCard className="mt-6" />
+
       <div className="mt-6 flex flex-wrap gap-2.5">
         {daily && !daily.done ? (
           <Chip to={daily.href}>Today&apos;s drive: {daily.task.title}</Chip>
@@ -84,6 +90,7 @@ export function HomeToday() {
         {theory.started ? (
           <Chip to={MISTAKES_PATH}>Fix my mistakes</Chip>
         ) : null}
+        <Chip to="/learn">Your course map</Chip>
       </div>
 
       <h2 className="m-0 mt-10 mb-4 font-headline text-[28px] leading-tight font-normal tracking-tight text-ink">
@@ -140,6 +147,7 @@ export function HomeToday() {
           <TheoryToday lessonsDone={theory.done} lessonsTotal={theory.total} />
         ) : null}
         <HomeAccount levelsDone={board.done} lessonsDone={theory.done} />
+        <LeaderboardRowLink />
       </div>
     </section>
   );

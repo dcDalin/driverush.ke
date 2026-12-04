@@ -135,9 +135,6 @@ jobs:
             echo "HONEYPOT_SECRET=$(openssl rand -hex 32)"
             # App emails land in the stack's Mailpit, where the specs read them.
             echo "MAILPIT_URL=$MAILPIT_URL"
-            # Built with passes on (a build-time switch): the persona specs
-            # buy passes against the fake Paystack (playwright.config.ts).
-            echo "VITE_PASSES=on"
           } >> "$GITHUB_ENV"
       - name: Seed the full demo (schools' liveries in Storage)
         run: |

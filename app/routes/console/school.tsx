@@ -22,6 +22,7 @@
  *   branches      by branch, with each branch's people; add, edit
  *   team          the owner, admins and invites; add, change, remove
  *   students      read only: the school's learners are its own
+ *   reports       a month of the school, as its owner reads it
  *
  * Staff never enter the school's own dashboard (owner, 2026-11-28). They
  * help a school that is not tech savvy set up here: its profile, branches
@@ -236,6 +237,8 @@ function SchoolPage({
           },
           { label: "Sponsorship", to: to("sponsorship") },
           { label: "Invites", to: to("invites") },
+          { label: "Theory", to: to("theory") },
+          { label: "Reports", to: to("reports") },
           { label: "Activity", to: to("activity") },
         ]}
       />

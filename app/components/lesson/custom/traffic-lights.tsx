@@ -1,6 +1,6 @@
 /**
- * Traffic lights at a junction, on the scenes' stage (`iso-stage.tsx`;
- * lesson 1.2), a custom block.
+ * Traffic lights at a junction, in 3D on the scenes' stage
+ * (`world3d/scene-stage.tsx`; lesson 1.2), a custom block.
  * Kenya drives on the left: your car comes from the left of the picture in
  * the upper lane, and the stop line is before the cross road.
  *
@@ -18,13 +18,12 @@
  */
 import "./traffic-lights.css";
 
+import { Html } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import * as React from "react";
+import * as THREE from "three";
 
-import {
-  SignalHeadArt,
-  TrafficSignal,
-} from "~/components/brand/traffic-loader";
-import { camera, round } from "~/lib/lesson/iso";
+import { TrafficSignal } from "~/components/brand/traffic-loader";
 import {
   AMBER_AT,
   type AmberCall,
@@ -40,34 +39,43 @@ import {
   SIGNALS,
 } from "~/lib/lesson/lights";
 import { trueFalseScore } from "~/lib/lesson/score";
+import { KIND, POSE_STRIDE, restHeight } from "~/lib/lesson/sim/drive";
+import type { Track } from "~/lib/lesson/sim/track";
 import {
   amberRun,
   arriveRun,
+  CROSS_GREEN,
+  DRAWN_SIZE,
   type LightsRun,
   LINE,
   standingRun,
   triggerFront,
+  U,
   WAITING,
   watchRun,
 } from "~/lib/lesson/traffic-lights-physics";
 import { playSfx } from "~/lib/sounds";
 import { cn } from "~/lib/utils";
 
+import { useRevealRef } from "../glide";
+import { GatedAnswers } from "../kit/answer-gate";
 import { AnswerButton, type AnswerState, Prompt } from "../kit/parts";
 import { useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
+import type { Clock } from "../world3d/actors";
+import { useClockValue } from "../world3d/block-clock";
+import type { Shot } from "../world3d/camera";
+import type { CastMember, StandingThing } from "../world3d/cast";
 import {
-  Block,
-  IsoStage,
-  picturesOf,
-  Stand,
-  Thing,
-  useCamera,
-  Vehicle,
-} from "./iso-stage";
+  FlatGround,
+  type GroundSpec,
+  slabHeightAt,
+} from "../world3d/flat-ground";
+import { type LaneLine, LaneLines } from "../world3d/lane-lines";
+import { SceneFlag } from "../world3d/scene-flag";
+import { SceneStage } from "../world3d/scene-stage";
+import { SignalPost } from "../world3d/signal-head";
 import { REVEAL_AFTER } from "./scene-choice";
-import { GRASS, KERB, PAVEMENT, SceneFlag, TAR, YELLOW } from "./street-art";
-import { headingsOf, useTracks } from "./use-tracks";
 
 // ---- the signal head ------------------------------------------------------
 
@@ -122,353 +130,448 @@ export function LightArt({
 
 // ---- the road -------------------------------------------------------------
 
-/**
- * The scene is laid out on the flat as the drawing from above was (400 by
- * 150: your road left to right at y 45 to 105, the cross road at x 276 to
- * 336), on a bigger slab so cars come and go on the board, and the
- * picture is cut to the junction.
+/*
+ * The junction is laid out on the flat as the drawing from above was, in
+ * the physics' units (`U` a metre): your road left to right at y 45 to
+ * 105 (your lane's middle y 60), the cross road x 276 to 336 (the
+ * matatu's lane x 321), your stop line at x 270. The runs drive the cars
+ * bigger than life (`DRAWN_SIZE`, so the lesson's 60 m and 30 m are true
+ * metres and the 2D cars touched where they were drawn touching); the 3D
+ * picture draws them true to life, each with its front where the run's
+ * front is (`frontFirst`), so a car still stops at the line.
  */
-const YAW = 0;
-const FLAT = { x: -170, y: -90, w: 760, h: 250 };
-const VIEW = viewOf(YAW, { x0: -6, x1: 406, y0: 0, y1: FLAT.y + FLAT.h }, 44);
 
-/** The picture's box that shows `region` of the flat, `top` higher for what stands on it. */
-function viewOf(
-  yaw: number,
-  region: { x0: number; x1: number; y0: number; y1: number },
-  top: number,
-) {
-  const cam = camera(yaw);
-  const points = [
-    [region.x0, region.y0],
-    [region.x1, region.y0],
-    [region.x0, region.y1],
-    [region.x1, region.y1],
-  ].map(([x, y]) => cam.project(x! - FLAT.x, y! - FLAT.y));
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys) - top;
-  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) + 12 - y };
+/** The lazy loader waits on nothing: the 3D stage loads its own models. */
+export const PICTURES: readonly string[] = [];
+
+const RUN_ON = { x0: -1400, x1: 1800, y0: -1100, y1: 1300 } as const;
+const ROAD = { top: 45, bottom: 105, middle: 75 } as const;
+const CROSS = { left: 276, right: 336, middle: 306 } as const;
+/** Pavements: 12 units (3.2 m) wide, a kerb high. */
+const P = 12;
+
+const GROUND: GroundSpec = {
+  metre: U,
+  // The grass runs out round the junction's middle.
+  width: 420,
+  height: 70,
+  surfaces: [
+    // Red murram behind the pavements, where the dukas front the road.
+    {
+      kind: "earth",
+      x: RUN_ON.x0,
+      y: ROAD.top - P - 26,
+      w: RUN_ON.x1 - RUN_ON.x0,
+      h: 26,
+    },
+    {
+      kind: "earth",
+      x: RUN_ON.x0,
+      y: ROAD.bottom + P,
+      w: RUN_ON.x1 - RUN_ON.x0,
+      h: 18,
+    },
+    {
+      kind: "tar",
+      x: CROSS.left,
+      y: RUN_ON.y0,
+      w: CROSS.right - CROSS.left,
+      h: RUN_ON.y1 - RUN_ON.y0,
+    },
+    {
+      kind: "tar",
+      x: RUN_ON.x0,
+      y: ROAD.top,
+      w: RUN_ON.x1 - RUN_ON.x0,
+      h: ROAD.bottom - ROAD.top,
+    },
+  ],
+  slabs: [
+    // The four corners' pavements, along both roads.
+    { x: RUN_ON.x0, y: ROAD.top - P, w: CROSS.left - P - RUN_ON.x0, h: P },
+    { x: CROSS.left - P, y: RUN_ON.y0, w: P, h: ROAD.top - RUN_ON.y0 },
+    { x: CROSS.right, y: RUN_ON.y0, w: P, h: ROAD.top - RUN_ON.y0 },
+    {
+      x: CROSS.right + P,
+      y: ROAD.top - P,
+      w: RUN_ON.x1 - CROSS.right - P,
+      h: P,
+    },
+    { x: RUN_ON.x0, y: ROAD.bottom, w: CROSS.left - P - RUN_ON.x0, h: P },
+    { x: CROSS.left - P, y: ROAD.bottom, w: P, h: RUN_ON.y1 - ROAD.bottom },
+    { x: CROSS.right, y: ROAD.bottom, w: P, h: RUN_ON.y1 - ROAD.bottom },
+    {
+      x: CROSS.right + P,
+      y: ROAD.bottom,
+      w: RUN_ON.x1 - CROSS.right - P,
+      h: P,
+    },
+  ].map((s) => ({ ...s, kind: "paving" as const })),
+};
+
+/** Units to metres, for the markings' dashes. */
+const m = (units: number) => units / U;
+
+const LINES: readonly LaneLine[] = [
+  // Centre lines: yellow, as on two-way roads.
+  {
+    from: { x: RUN_ON.x0, y: ROAD.middle },
+    to: { x: 270, y: ROAD.middle },
+    colour: "yellow",
+    dash: [m(14), m(10)],
+  },
+  {
+    from: { x: 342, y: ROAD.middle },
+    to: { x: RUN_ON.x1, y: ROAD.middle },
+    colour: "yellow",
+    dash: [m(14), m(10)],
+  },
+  {
+    from: { x: CROSS.middle, y: RUN_ON.y0 },
+    to: { x: CROSS.middle, y: 40 },
+    colour: "yellow",
+    dash: [m(10), m(8)],
+  },
+  {
+    from: { x: CROSS.middle, y: 110 },
+    to: { x: CROSS.middle, y: RUN_ON.y1 },
+    colour: "yellow",
+    dash: [m(10), m(8)],
+  },
+  // Your stop line, and the cross road's (where the matatu waits).
+  { from: { x: LINE + 2, y: 46 }, to: { x: LINE + 2, y: 75 }, width: 0.45 },
+  { from: { x: CROSS.middle, y: 40 }, to: { x: 335, y: 40 }, width: 0.45 },
+];
+
+const GROUND_DRAWN = {
+  draw: (
+    <>
+      <FlatGround spec={GROUND} />
+      <LaneLines lines={LINES} metre={U} />
+    </>
+  ),
+  at: (x: number, z: number) => slabHeightAt(GROUND, x, z),
+};
+
+/** The far side: dukas and a block with their backs to the fields; trees. */
+const STANDING: readonly StandingThing[] = [
+  { name: "tree-large", x: -40, y: -4 },
+  { name: "shop", x: 30, y: 12 },
+  { name: "shop", x: 100, y: 12 },
+  { name: "block-a", x: 170, y: 6 },
+  { name: "tree-small", x: 226, y: 16 },
+  { name: "lamp", x: 200, y: 36 },
+  { name: "shop", x: 392, y: 12 },
+  { name: "house-a", x: 462, y: 8 },
+  { name: "man-stand", x: 122, y: 27, heading: 60 },
+  { name: "woman2-stand", x: 58, y: 28, heading: 100 },
+  // The near pavement: low things only, the road shows over them.
+  { name: "woman-stand", x: 232, y: 113, heading: 270 },
+  { name: "bush", x: 60, y: 128 },
+  { name: "bush", x: 180, y: 130 },
+  { name: "bush", x: 390, y: 128 },
+];
+
+/** A boda boda at the dukas, its rider waiting for a fare. */
+const BODA: CastMember = {
+  id: "boda-waiting",
+  look: { boda: true },
+  kind: "boda",
+  track: [
+    { t: 0, x: 78, y: 26, r: 20 },
+    { t: 1, x: 78, y: 26, r: 20 },
+  ],
+};
+
+/** A man walking along the near pavement, away to the left. */
+function walker(seconds: number): CastMember {
+  const pace = 1.3 * U;
+  return {
+    id: "walker",
+    look: { person: "man" },
+    kind: "walker",
+    track: [
+      { t: 0, x: 150, y: 112, r: 180 },
+      { t: seconds, x: 150 - pace * seconds, y: 112, r: 180 },
+    ],
+  };
 }
 
-/** Everything the scene draws, to fetch before it shows. */
-export const PICTURES = picturesOf(YAW, {
-  // Every way the physics turns them, in every play.
-  you: runHeadings("you"),
-  matatu: runHeadings("matatu"),
-  "house-a": [90],
-  "house-b": [90],
-  shop: [90],
-  "tree-large": undefined,
-  "tree-round": undefined,
-  "tree-small": undefined,
-  bush: undefined,
-  lamp: [90],
-  "woman-stand": [90],
-  "man-walk": [180],
-});
-
-function allRuns(): LightsRun[] {
-  return [
-    arriveRun("far"),
-    arriveRun("close"),
-    watchRun("green"),
-    watchRun("amber"),
-    arriveRun("tooClose"),
-    ...(["far", "close", "tooClose"] as const).flatMap((d) =>
-      (["brake", "go"] as const).map((c) => amberRun(d, c)),
-    ),
-  ];
+/**
+ * The runs' cars are bigger than life: drawn true, with the front where
+ * the run's front is (it is the front that stops at the line).
+ */
+function frontFirst(track: Track, kind: "car" | "matatu"): Track {
+  const d = (KIND[kind].length * U * (DRAWN_SIZE - 1)) / 2;
+  return track.map((k) => {
+    const r = ((k.r ?? 0) * Math.PI) / 180;
+    return { ...k, x: k.x + Math.cos(r) * d, y: k.y + Math.sin(r) * d };
+  });
 }
 
-function runHeadings(id: "you" | "matatu"): number[] {
-  const seen = new Set<number>([id === "you" ? 0 : 90]);
-  for (const run of allRuns()) {
-    const track = run.tracks[id];
-    if (track) for (const r of headingsOf(track)) seen.add(r);
+/** The run's pose for a car drawn true: level on its springs, its wheels turning at their own size. */
+function trueToLife(
+  pose: readonly number[] | undefined,
+  kind: "car" | "matatu",
+): number[] | undefined {
+  if (!pose) return undefined;
+  const rest = restHeight(kind);
+  const out = [...pose];
+  for (let i = 0; i < out.length; i += POSE_STRIDE) {
+    out[i] = rest;
+    out[i + 3] = (out[i + 3] ?? 0) * DRAWN_SIZE;
   }
-  return [...seen];
+  return out;
 }
 
-/** The light on its post, its lamps to you. */
-const POST_HEAD = 13 / 64;
+/** Where each signal post stands (m) and which ways its heads face. */
+const MINE = { x: (LINE - 2) / U, z: 39 / U } as const;
+const ACROSS = { x: 342 / U, z: 39 / U } as const;
+/** Yours faces your approach (a little toward your lane); the cross road's faces up it. */
+const MINE_FACES = [-Math.PI / 2 + 0.25] as const;
+const ACROSS_FACES = [-Math.PI / 2 + 0.12, Math.PI] as const;
 
-function Post({ lamps }: { lamps: readonly Lamp[] }) {
-  const cam = useCamera();
-  const tall = 34 * cam.rise;
-  // The house signal head, the loader's, scaled to the post: its casing
-  // (64 by 134 in its own units) about 13 by 28 here. Its lamps are lit by
-  // attributes, not page CSS: the 3D picture draws this as an image.
-  const uid = `tl-post-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+/** The signals drawn half as big again as life, so their lamps read on a phone. */
+const SIGNAL_SCALE = 1.5;
+
+/** What your light shows at a moment of the run. */
+const signalAt = (run: LightsRun, t: number): Signal =>
+  run.then && t >= run.then.at ? run.then.signal : run.signal;
+
+/** The cross road's light: red while you may go, green a second after yours is red. */
+function crossAt(run: LightsRun, t: number): readonly Lamp[] {
+  const now = signalAt(run, t);
+  if (now !== "red") return ["red"];
+  if (run.then?.signal === "red") return t >= CROSS_GREEN ? ["green"] : ["red"];
+  return ["green"];
+}
+
+let alertTexture: THREE.Texture | null = null;
+/** The "!" where it went wrong: a red disc, drawn once. */
+function alertMap() {
+  if (alertTexture) return alertTexture;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#e5484d";
+  ctx.beginPath();
+  ctx.arc(64, 64, 60, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 92px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("!", 64, 70);
+  alertTexture = new THREE.CanvasTexture(c);
+  alertTexture.colorSpace = THREE.SRGBColorSpace;
+  return alertTexture;
+}
+
+/** Over the junction's middle from the moment it went wrong. */
+function AlertMark({ at, clock }: { at: number; clock: Clock }) {
+  const ref = React.useRef<THREE.Sprite>(null);
+  const material = React.useMemo(
+    () =>
+      new THREE.SpriteMaterial({
+        map: alertMap(),
+        depthTest: false,
+        transparent: true,
+      }),
+    [],
+  );
+  useFrame(() => {
+    if (ref.current) ref.current.visible = clock.now() >= at;
+  });
   return (
-    <Stand x={LINE - 2} y={37}>
-      <ellipse cx="3" cy="0.5" rx="5" ry="2" fill="#050608" opacity="0.3" />
-      <rect x="-1.4" y={-tall} width="2.8" height={tall} fill="#3a3d44" />
-      <g
-        transform={`translate(-6.5 ${round(-tall - 27, 2)}) scale(${POST_HEAD}) translate(-8 -6)`}
+    <sprite
+      ref={ref}
+      material={material}
+      position={[CROSS.middle / U, 5.5, ROAD.middle / U]}
+      scale={2.4}
+      renderOrder={10}
+    />
+  );
+}
+
+/** The distance to the line, on the road and over it, while you decide. */
+function Measure({ front, metres }: { front: number; metres: number }) {
+  const lines = React.useMemo<LaneLine[]>(
+    () => [
+      {
+        from: { x: front + 3, y: 50 },
+        to: { x: LINE, y: 50 },
+        width: 0.3,
+        dash: [0.8, 0.8],
+      },
+    ],
+    [front],
+  );
+  return (
+    <>
+      <LaneLines lines={lines} metre={U} />
+      <Html
+        position={[(front + LINE) / 2 / U, 1.6, 50 / U]}
+        center
+        zIndexRange={[20, 0]}
+        className="tl-measure pointer-events-none"
       >
-        <SignalHeadArt uid={uid} lit={lamps} />
-      </g>
-    </Stand>
+        <span className="rounded-soft bg-[#16181c]/90 px-2 py-0.5 text-[13px] font-bold whitespace-nowrap text-white">
+          {metres} m to the line
+        </span>
+      </Html>
+    </>
   );
 }
 
-/** The flat: grass, the two roads, raised pavements, the lines. */
-function Ground() {
-  const left = FLAT.x;
-  const right = FLAT.x + FLAT.w;
-  const far = FLAT.y;
-  const near = FLAT.y + FLAT.h;
-  return (
-    <g>
-      <rect x={left} y={far} width={FLAT.w} height={FLAT.h} fill={GRASS} />
-      {/* the cross road, then the road you are on */}
-      <rect x="276" y={far} width="60" height={FLAT.h} fill={TAR} />
-      <rect x={left} y="45" width={FLAT.w} height="60" fill={TAR} />
-      {/* pavements, a kerb high, at the four corners */}
-      <Block
-        x={left}
-        y={33}
-        w={264 - left}
-        h={12}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={264}
-        y={far}
-        w={12}
-        h={45 - far}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={336}
-        y={far}
-        w={12}
-        h={45 - far}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={348}
-        y={33}
-        w={right - 348}
-        h={12}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={left}
-        y={105}
-        w={264 - left}
-        h={12}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={264}
-        y={105}
-        w={12}
-        h={near - 105}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={336}
-        y={105}
-        w={12}
-        h={near - 105}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={348}
-        y={105}
-        w={right - 348}
-        h={12}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      {/* centre lines: yellow, as on two-way roads */}
-      <g stroke={YELLOW} strokeWidth="2">
-        <line x1={left} y1="75" x2="270" y2="75" strokeDasharray="14 10" />
-        <line x1="342" y1="75" x2={right} y2="75" strokeDasharray="14 10" />
-        <line x1="306" y1={far} x2="306" y2="40" strokeDasharray="10 8" />
-        <line x1="306" y1="110" x2="306" y2={near} strokeDasharray="10 8" />
-      </g>
-      {/* your stop line */}
-      <line
-        x1={LINE + 2}
-        y1="46"
-        x2={LINE + 2}
-        y2="75"
-        stroke="#ffffff"
-        strokeWidth="4"
-      />
-    </g>
-  );
+/** The part of the flat the picture shows (units): where the run starts to past the junction. */
+export type RoadView = { from: number; to: number };
+
+function shotOf(view: RoadView): Shot {
+  return {
+    // From the dukas' fronts on the far side to the near pavement.
+    box: { x0: view.from / U, x1: view.to / U, z0: -8 / U, z1: 116 / U },
+    tall: 3,
+    yaw: -16,
+    pitch: 36,
+    trim: 0.12,
+  };
 }
 
 function Road({
   run,
+  play,
   still,
   measure,
   label,
+  view,
   head = true,
+  onClock: tell,
 }: {
+  /** Also hands the picture's clock to the block (seconds into the run). */
+  onClock?: (now: () => number) => void;
   run: LightsRun;
+  /** Start again whenever this changes. */
+  play: string;
   /** Show how it ends, without the journey. */
   still?: boolean;
   /** The distance to the line, drawn while the learner decides (metres). */
   measure?: number;
   label: string;
+  view: RoadView;
   /** The big signal head over the picture (not when one is shown beside). */
   head?: boolean;
 }) {
-  const end = run.then?.signal ?? run.signal;
-  const [signal, setSignal] = React.useState(still ? end : run.signal);
-  // The one timed thing that is not a move: the light changing.
-  const to = still ? undefined : run.then?.signal;
-  const at = run.then?.at;
-  React.useEffect(() => {
-    if (to === undefined || at === undefined) return;
-    const timer = window.setTimeout(() => setSignal(to), at * 1000);
-    return () => window.clearTimeout(timer);
-  }, [to, at]);
+  // The light is read from the picture's own clock: it changes exactly
+  // when the picture says, and stands while the scene is still loading.
+  const now = React.useRef<(() => number) | null>(null);
+  const onClock = React.useCallback(
+    (n: () => number) => {
+      now.current = n;
+      tell?.(n);
+    },
+    [tell],
+  );
+  const signal = useClockValue(
+    now,
+    (t) => signalAt(run, t),
+    Boolean(run.then) && !still,
+    `${play}-${still}`,
+  );
   const lamps = SIGNAL_LAMPS[signal];
   // The traffic, as the physics drove it (`traffic-lights-physics.ts`).
-  const matatu = run.tracks.matatu;
-  const tracks = useTracks(
-    { you: run.tracks.you, matatu: matatu ?? run.tracks.you },
-    { duration: run.seconds, run: "once", finished: Boolean(still) },
+  const cast = React.useMemo<CastMember[]>(() => {
+    const out: CastMember[] = [
+      BODA,
+      walker(run.seconds),
+      {
+        id: "you",
+        look: { vehicle: "you" },
+        kind: "car",
+        track: frontFirst(run.tracks.you, "car"),
+        pose: trueToLife(run.poses?.you, "car"),
+      },
+    ];
+    if (run.tracks.matatu) {
+      out.push({
+        id: "matatu",
+        look: { vehicle: "matatu" },
+        kind: "matatu",
+        track: frontFirst(run.tracks.matatu, "matatu"),
+        pose: trueToLife(run.poses?.matatu, "matatu"),
+      });
+    }
+    return out;
+  }, [run]);
+  const shot = React.useMemo(() => shotOf(view), [view]);
+  const mineLamps = React.useCallback(
+    (t: number) => SIGNAL_LAMPS[signalAt(run, t)],
+    [run],
   );
-  const flagAt = still ? 0 : Math.round((run.flag?.at ?? 0) * 1000);
+  const acrossLamps = React.useCallback((t: number) => crossAt(run, t), [run]);
+  const flag = run.flag;
 
   return (
-    <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
-      <IsoStage
-        width={FLAT.w}
-        height={FLAT.h}
-        yaw={YAW}
-        crop={VIEW}
-        label={label}
-      >
-        <g transform={`translate(${-FLAT.x} ${-FLAT.y})`}>
-          <Ground />
-
-          {/* the far side: shops and houses */}
-          <Thing name="tree-large" x={-30} y={10} />
-          <Thing name="house-a" x={40} y={2} size={0.72} />
-          <Thing name="shop" x={150} y={8} size={0.66} />
-          <Thing name="tree-small" x={226} y={18} />
-          <Thing name="house-b" x={392} y={0} size={0.72} />
-          <Thing name="lamp" x={200} y={36} />
-          <Post lamps={lamps} />
-
-          {/* how far the line is, while you decide */}
+    <SceneStage
+      label={label}
+      metre={U}
+      shot={shot}
+      ground={GROUND_DRAWN}
+      cast={cast}
+      standing={STANDING}
+      playback={{ key: play, duration: run.seconds, finished: Boolean(still) }}
+      onClock={onClock}
+      flag={flag}
+      flagSlot={(f) => <SceneFlag delay={f.delay}>{f.text}</SceneFlag>}
+      extras={(clock, tier) => (
+        <>
+          <SignalPost
+            x={MINE.x}
+            z={MINE.z}
+            y={0.15}
+            faces={MINE_FACES}
+            lamps={mineLamps}
+            clock={clock}
+            tier={tier}
+            scale={SIGNAL_SCALE}
+          />
+          <SignalPost
+            x={ACROSS.x}
+            z={ACROSS.z}
+            y={0.15}
+            faces={ACROSS_FACES}
+            lamps={acrossLamps}
+            clock={clock}
+            tier={tier}
+            scale={SIGNAL_SCALE}
+          />
+          {flag ? <AlertMark at={flag.at} clock={clock} /> : null}
           {measure && signal === "amber" ? (
-            <g className="tl-measure">
-              <line
-                x1={run.front + 3}
-                y1="50"
-                x2={LINE}
-                y2="50"
-                stroke="#ffffff"
-                strokeWidth="1.5"
-                strokeDasharray="3 3"
-              />
-              <Stand x={(run.front + LINE) / 2} y={50}>
-                <rect
-                  x="-30"
-                  y="-27"
-                  width="60"
-                  height="13"
-                  rx="3.5"
-                  fill="#16181c"
-                  opacity="0.92"
-                />
-                <text
-                  x="0"
-                  y="-17.8"
-                  textAnchor="middle"
-                  fontSize="8"
-                  fontWeight="700"
-                  fill="#fff"
-                >
-                  {measure} m to the line
-                </text>
-              </Stand>
-            </g>
+            <Measure front={run.front} metres={measure} />
           ) : null}
-
-          {/* the matatu on the cross road, which has green when you have red */}
-          {matatu ? (
-            <g ref={tracks.bind("matatu")} style={tracks.rest("matatu")}>
-              <Vehicle name="matatu" {...tracks.facing("matatu")} />
-            </g>
-          ) : null}
-
-          {/* your car */}
-          <g ref={tracks.bind("you")} style={tracks.rest("you")}>
-            <Vehicle name="you" {...tracks.facing("you")} />
-          </g>
-
-          {/* the near side */}
-          {/* on the pavement, at its back: by the kerb they read as in
-              the road, the road showing behind them */}
-          <Thing name="woman-stand" x={232} y={115} />
-          <Thing name="man-walk" x={120} y={115} heading={180} />
-          <Thing name="tree-round" x={60} y={140} />
-          <Thing name="bush" x={180} y={134} />
-          <Thing name="tree-large" x={380} y={140} />
-
-          {run.flag ? (
-            <Stand x={306} y={75}>
-              <g className="tl-alert" style={{ animationDelay: `${flagAt}ms` }}>
-                <circle cx="0" cy="-40" r="11" fill="#e5484d" />
-                <text
-                  x="0"
-                  y="-35.5"
-                  textAnchor="middle"
-                  fontSize="14"
-                  fontWeight="700"
-                  fill="#fff"
-                >
-                  !
-                </text>
-              </g>
-            </Stand>
-          ) : null}
-        </g>
-      </IsoStage>
-      {run.flag ? <SceneFlag delay={flagAt}>{run.flag.text}</SceneFlag> : null}
-      {head ? (
-        <SignalHead
-          lamps={lamps}
-          size="md"
-          // On a phone, smaller and down in the near verge's left corner:
-          // clear of the flag (top left), your car, the junction (right)
-          // and the loading badge (bottom right).
-          className="absolute top-2 right-2 origin-top-right shadow-md max-sm:top-auto max-sm:right-auto max-sm:bottom-1.5 max-sm:left-1.5 max-sm:origin-bottom-left max-sm:scale-[0.5]"
-        />
-      ) : null}
-    </div>
+        </>
+      )}
+      overlay={() =>
+        head ? (
+          <SignalHead
+            lamps={lamps}
+            size="md"
+            // On a phone, smaller and down in the near verge's left corner:
+            // clear of the flag (top left), your car, the junction (right)
+            // and the loading badge (bottom right).
+            className="absolute top-2 right-2 origin-top-right shadow-md max-sm:top-auto max-sm:right-auto max-sm:bottom-1.5 max-sm:left-1.5 max-sm:origin-bottom-left max-sm:scale-[0.5]"
+          />
+        ) : null
+      }
+    />
   );
 }
 
 // ---- watch: change the light yourself --------------------------------------
 
 type WatchState = { signal: Signal; seen: Signal[] };
+
+/** From where the next car comes up to the light, to past the junction. */
+const WATCH_VIEW: RoadView = { from: 20, to: 400 };
 
 /** What the watched car does for a signal: green lets it go, amber stops the next one. */
 function watchScene(signal: Signal): LightsRun {
@@ -525,17 +628,20 @@ function WatchTask({ children }: { children?: React.ReactNode }) {
   }, [active, result, all, s.seen.length, complete, setFooter, change]);
 
   const now = SIGNALS[s.signal];
+  // What the new signal means: in view each time the light changes.
+  const said = useRevealRef<HTMLDivElement>(s.signal);
   return (
     <div className="flex flex-col gap-4">
       <Prompt>{children}</Prompt>
       <Road
-        key={s.signal}
+        play={s.signal}
         head={false}
         run={watchScene(s.signal)}
         still={!moved}
+        view={WATCH_VIEW}
         label={`A car at a junction with traffic lights. The light is ${now.name.toLowerCase()}.`}
       />
-      <div className="flex items-center gap-4" aria-live="polite">
+      <div ref={said} className="flex items-center gap-4" aria-live="polite">
         <SignalHead lamps={SIGNAL_LAMPS[s.signal]} size="lg" />
         <div className="min-w-0">
           <p className="m-0 font-display text-[24px] leading-tight font-semibold text-ink">
@@ -570,6 +676,13 @@ function WatchTask({ children }: { children?: React.ReactNode }) {
 }
 
 // ---- amber: brake or keep going? -------------------------------------------
+
+/** From where the amber shows (the car comes up from off the left), to past the junction. */
+const AMBER_VIEW: Record<AmberDistance, RoadView> = {
+  far: { from: 24, to: 372 },
+  close: { from: 120, to: 372 },
+  tooClose: { from: 190, to: 372 },
+};
 
 const CALLS: readonly { call: AmberCall; label: string }[] = [
   { call: "brake", label: "Brake and stop at the line" },
@@ -633,11 +746,33 @@ function AmberTask({
 }) {
   const block = useBlock();
   const right = amberCall(AMBER_AT[distance]);
+  // The car drives up once, the first time the block is met; the answers
+  // wait until it has (watch first, then answer).
+  const [arrives] = React.useState(
+    () => block.active && block.savedState === undefined,
+  );
+  const [arrived, setArrived] = React.useState(!arrives);
+  const clock = React.useRef<() => number>(() => 0);
+  React.useEffect(() => {
+    if (arrived) return;
+    const end = arriveRun(distance).seconds;
+    let frame = 0;
+    const tick = () => {
+      if (clock.current() >= end - 0.05) {
+        setArrived(true);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [arrived, distance]);
+  const waiting = !arrived && !block.settled && !block.preview;
   const q = useQuestion<AmberCall>({
     block,
     predict,
     why,
-    ready: (a) => a !== null,
+    ready: (a) => a !== null && !waiting,
     judge: (call) => ({
       right: predict ? true : call === right,
       message: SAID[distance][call],
@@ -650,10 +785,6 @@ function AmberTask({
     revealAfter: (call) => amberVerdictAfter(distance, call),
     choices: 2,
   });
-  // The car drives up once, the first time the block is met.
-  const [arrives] = React.useState(
-    () => block.active && block.savedState === undefined,
-  );
 
   const answered =
     q.phase === "right" || q.phase === "wrong" || q.phase === "watching";
@@ -690,26 +821,32 @@ function AmberTask({
     <div className="flex flex-col gap-4">
       <Road
         // One run per Check: the verdict landing does not restart it.
-        key={`${q.phase === "answering" ? "idle" : "play"}-${q.checks}`}
+        play={`${q.phase === "answering" ? "idle" : "play"}-${q.checks}`}
+        onClock={(now) => {
+          clock.current = now;
+        }}
         run={scene.run}
+        view={AMBER_VIEW[distance]}
         still={scene.still}
         measure={shown === null ? AMBER_AT[distance] : undefined}
         label={`Your car is ${AMBER_AT[distance]} metres from the stop line at 50 km/h when the light turns amber.`}
       />
       <Prompt>{children}</Prompt>
-      <div role="group" className="grid grid-cols-2 gap-3">
-        {CALLS.map(({ call: c, label }) => (
-          <AnswerButton
-            key={c}
-            state={stateOf(c)}
-            disabled={q.locked}
-            onClick={() => q.setAnswer(c)}
-            className="justify-center text-center"
-          >
-            {label}
-          </AnswerButton>
-        ))}
-      </div>
+      <GatedAnswers open={!waiting} reason="Watch the car come up first">
+        <div role="group" className="grid grid-cols-2 gap-3">
+          {CALLS.map(({ call: c, label }) => (
+            <AnswerButton
+              key={c}
+              state={stateOf(c)}
+              disabled={q.locked}
+              onClick={() => q.setAnswer(c)}
+              className="justify-center text-center"
+            >
+              {label}
+            </AnswerButton>
+          ))}
+        </div>
+      </GatedAnswers>
     </div>
   );
 }

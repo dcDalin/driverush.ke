@@ -295,7 +295,7 @@ The order is bank first, then price:
    the owner.
 3. **The owner checks the price** at `/school/:schoolId/passes/price`
    (`app/routes/school/pass-price.tsx`, `set-pass-price`): `setPassPrice` is
-   `school_set_pass_price`, owner only, at least `private.school_min_price()`
+   `school_set_pass_price`, owner only, at least `private.school_min_price(school)` (its deal's share plus 50)
    with no real ceiling. Before step 1 it answers `payments_not_set_up`.
 
 The amounts, the split and why staff call the school before approving are in
@@ -405,7 +405,7 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
 
 1. **`/pass`** (`app/routes/pass.tsx`). The offers come from `my_pass_offers`
    (`listMyPassOffers`, `app/database/billing/checkout.ts`): on their own
-   (KES 1,000), through a school waiting for them (its price; the invite
+   (KES 1,200), through a school waiting for them (its price; the invite
    they opened, `?invite=<linkId>`, comes first), through a school they are
    enrolled with (to renew), through a school whose code they typed
    (`/pass?code=UPENDODRIV`, the link the Passes page hands out), and 30
@@ -428,7 +428,7 @@ manifest (`app/lib/board/school-catalog.ts`, cached on the server by
    an hour.
 3. **Paystack with the split.** `initializeTransaction`
    (`app/lib/payments/paystack.server.ts`) sends the school's subaccount,
-   `transaction_charge` (DriveRush's share, KES 300) and
+   `transaction_charge` (DriveRush's share, the school's deal: KES 300 on the usual one) and
    `bearer: "subaccount"`, so Paystack's fee comes out of the school's share.
    The learner pays by M-PESA or card on Paystack's page.
 4. **Settling.** Paystack calls `/api/webhooks/paystack`
@@ -463,9 +463,9 @@ The e2e run (`e2e/specs/personas/learner-joins-and-pays.spec.ts`) pays KES
 page shows KES 700 paid, "KES 300 + KES 10.50" in fees, and KES 389.50 for
 the school. The postings are tabled in [payments.md](payments.md).
 
-`hasFullAccess` now opens the course past level 16
-(`app/lib/board/paywall.ts`, `app/lib/board/use-paywall.ts`) once
-`VITE_PASSES=on`.
+`hasFullAccess` opens the locked part of the course
+(`app/lib/board/paywall.ts`, `app/lib/board/use-paywall.ts`) wherever
+accounts are on.
 
 ## 7. Passes and tracks
 

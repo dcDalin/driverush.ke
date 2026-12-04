@@ -421,6 +421,40 @@ function wear(material: THREE.MeshStandardMaterial, texture: THREE.Texture) {
 }
 
 /**
+ * Hangs a paid ad's banner (`board_room_banner`, a promotion's `banner`,
+ * 2048 x 384 like the wall's 3.2 m by 0.6 m) on every wall, where a
+ * school's banner would hang: only when no school hangs its own (owner,
+ * 2026-12-03). Returns the picture, to free with {@link takeDownBanner},
+ * or null when it did not load (the frames stay plain).
+ */
+export async function hangBanner(
+  room: Room,
+  url: string,
+): Promise<THREE.Texture | null> {
+  const loader = new THREE.TextureLoader().setCrossOrigin("anonymous");
+  try {
+    const t = await loader.loadAsync(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 16;
+    for (const m of room.slots.banner ?? []) wear(m, t);
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+/** The banners plain again, as the room was built. */
+export function takeDownBanner(room: Room): void {
+  for (const m of room.slots.banner ?? []) {
+    m.map = null;
+    m.emissiveMap = null;
+    m.emissiveIntensity = 0;
+    m.color.set("#f6f6f3");
+    m.needsUpdate = true;
+  }
+}
+
+/**
  * Hangs a school's banner and posters in the room. Returns the textures it
  * loaded, to free when the school changes.
  */

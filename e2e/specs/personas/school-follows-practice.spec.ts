@@ -40,8 +40,11 @@ test("a school sees a student's practice, live, and staff see every learner", as
     "Opens Students: the Progress tab lists who has joined and how they practise",
   );
   await owner.goto(`${base}/students`);
-  await owner.getByLabel("Search students").fill(email);
-  await expect(owner).toHaveURL(/q=/);
+  // Typed before the page has hydrated, a search is lost: type it again.
+  await expect(async () => {
+    await owner.getByLabel("Search students").fill(email);
+    await expect(owner).toHaveURL(/q=/, { timeout: 3_000 });
+  }).toPass();
   const row = owner.getByRole("link").filter({ hasText: email });
   await expect(row).toBeVisible();
   await expect(row).toContainText("not practised yet");
@@ -114,9 +117,12 @@ test("a school sees a student's practice, live, and staff see every learner", as
     "Finds the learner in the console's Learners, with or without a school",
   );
   await staff.goto("/console/learners");
-  await staff.getByLabel("Search learners").fill(email);
   // The search settles first (it is in the address), then the row opens.
-  await expect(staff).toHaveURL(/q=/);
+  // Typed before the page has hydrated, a search is lost: type it again.
+  await expect(async () => {
+    await staff.getByLabel("Search learners").fill(email);
+    await expect(staff).toHaveURL(/q=/, { timeout: 3_000 });
+  }).toPass();
   await expect(staff.getByText("1 learner", { exact: true })).toBeVisible();
   await staff.getByRole("link").filter({ hasText: email }).click();
   await expect(staff).toHaveURL(/\/console\/learners\/[0-9a-f-]{36}/);

@@ -111,6 +111,42 @@ sources:
     expect(problems).toMatch(/names no sign/);
   });
 
+  it("passes the swipe, typed, matching, picture, estimate and lane blocks written right", () => {
+    const blocks = [
+      `<Swipe id="sw" left="Legal" right="Not legal" why="w" skills="stop-sign" hint="h">\n  Q\n  <Item side="left" because="b">A</Item>\n  <Item side="right" because="b">B</Item>\n</Swipe>`,
+      `<TypeIn id="ty" answer="50" also="fifty" unit="km/h" why="w" skills="stop-sign">Q</TypeIn>`,
+      `<Match id="ma" why="w" skills="stop-sign">\n  Q\n  <Pair leftSign="stop" right="Stop" />\n  <Pair left="A" right="B" />\n</Match>`,
+      card("learn-3"),
+      `<FocusQuiz id="fq" image="/assets/road-signs/road-signs.v2.svg">\n  Q\n  <Region x={7} y={2.5} w={6.7} h={12.8} label="Bend left" />\n</FocusQuiz>`,
+      `<Estimate id="es" min={0} max={120} answer={53} tolerance={6} why="w" skills="stop-sign">Q</Estimate>`,
+      `<LaneRoutes id="lr" lanes={4} lane={2} why="w" skills="stop-sign">Q</LaneRoutes>`,
+      `<KeepLeft id="kl" mode="watch">Watch.</KeepLeft>`,
+    ].join("\n\n");
+    expect(
+      checkLessonSource(
+        `${front}\nRead this.\n\n${card("learn")}\n\n<WorkedExample id="watch">\n  <Step>I see it.</Step>\n</WorkedExample>\n\n${card("learn-2")}\n\n${blocks}\n`,
+        "x",
+      ),
+    ).toEqual([]);
+  });
+
+  it("checks the newer blocks' attributes and parts", () => {
+    const problems = checkLessonSource(
+      `${front}\n${actions}\n\n<Swipe id="sw" left="L" right="R" why="w" skills="stop-sign">\n  Q\n  <Item side="up" because="b">A</Item>\n</Swipe>\n\n<TypeIn id="ty" answer="much-too-long-answer" why="w" skills="stop-sign">Q</TypeIn>\n\n<Match id="ma" why="w" skills="stop-sign">\n  <Pair leftSign="no-such-sign" right="x" />\n</Match>\n\n<FocusQuiz id="fq" image="/a.svg">\n  <Region x={90} y={0} w={20} h={10} label="Off" />\n</FocusQuiz>\n\n<Estimate id="es" min={10} max={5} answer={50} tolerance={2} why="w" skills="stop-sign">Q</Estimate>\n\n<LaneRoutes id="lr" lanes={3} lane={4} why="w" skills="stop-sign">Q</LaneRoutes>\n\n<KeepLeft id="kl" mode="drive" />\n`,
+      "x",
+    ).join("\n");
+    expect(problems).toMatch(/at least 2 <Item>s/);
+    expect(problems).toMatch(/side="up"/);
+    expect(problems).toMatch(/keep it to 12/);
+    expect(problems).toMatch(/needs 2 to 6 pairs \(it has 1\)/);
+    expect(problems).toMatch(/leftSign="no-such-sign"> names no sign/);
+    expect(problems).toMatch(/runs off the picture/);
+    expect(problems).toMatch(/min is below max/);
+    expect(problems).toMatch(/off its scale/);
+    expect(problems).toMatch(/<LaneRoutes lane="4"> is not a lane of 3/);
+    expect(problems).toMatch(/the only mode is watch/);
+  });
+
   it("holds a road test's own questions to its rules", () => {
     const problems = checkLessonSource(
       `${front}\nRead this.\n\n${actions}\n\n<Choice id="g" predict>\n  Q\n  <Option>A</Option>\n</Choice>\n`,

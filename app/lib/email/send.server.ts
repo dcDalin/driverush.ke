@@ -5,12 +5,13 @@
  * settings (RESEND_API_KEY, MAILPIT_URL, EMAIL_FROM).
  */
 import {
+  type Attachment,
   type Email,
   sendEmail as send,
   type SendResult,
 } from "~shared/send-email.ts";
 
-export type { Email, SendResult };
+export type { Attachment, Email, SendResult };
 
 export function sendEmail(
   email: Email,

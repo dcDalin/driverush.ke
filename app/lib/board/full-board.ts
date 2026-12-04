@@ -246,15 +246,26 @@ export function reserveAt(id: ArmId, along: number): boolean {
   );
 }
 
+/**
+ * The board's paint, in the house colours (owner, 2026-12-03). These are
+ * drawn into SVG, canvas and three.js, which take a colour and not a token,
+ * so each is the value of the token named beside it in `app/app.css`.
+ */
 export const COLORS = {
-  grass: "#177a2e",
-  asphalt: "#17181a",
+  /** --kenya-green */
+  grass: "#1e8449",
+  /** --game */
+  asphalt: "#101114",
   white: "#f4f4ee",
-  yellow: "#e6b01c",
+  /** --amber */
+  yellow: "#e6a100",
   /** The roundabout's cross: a paler yellow, only there to find the exits by. */
   cross: "#f3e3a2",
-  kerbBlack: "#1c1c1f",
-  island: "#126b27",
+  /** --game */
+  kerbBlack: "#101114",
+  /** --kenya-green */
+  island: "#1e8449",
+  /** --game-goal */
   goal: "#5fe08a",
 } as const;
 const C = COLORS;
@@ -1069,8 +1080,11 @@ export const BOARD_LANDMARKS = {
   },
 } as const;
 
-/** The learner's car and the other car, wherever they are drawn. */
-export const CAR_COLORS = { player: "#e89a00", red: "#b8141b" } as const;
+/**
+ * The learner's car and the other car, wherever they are drawn: --amber and
+ * --rush-deep (`app/app.css`), as values.
+ */
+export const CAR_COLORS = { player: "#e6a100", red: "#b8172b" } as const;
 
 /** The corners of a task's green box, for drawing it flat or on the table. */
 export function goalBox(goal: NonNullable<FullBoardOptions["goal"]>): Box {

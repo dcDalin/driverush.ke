@@ -3,10 +3,10 @@
 Demo data for the **local** Supabase stack. Built like thinkrush
 `packages/db-seed`, with two tiers.
 
-| Tier                   | Command                                     | What you get                                                                                                                                                                                                   |
-| ---------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SQL seed (fast)        | `npm run db:reset`                          | Migrations, the reference rows (plans), the course catalog, the notification kinds and `supabase/seeds/local_demo.sql`: the test personas (2 schools, 12 people), the email queue and the database jobs        |
-| Full demo (TypeScript) | `npm run db:seed` (or `npm run db:refresh`) | Everything above, plus your own su, 4 more schools, 41 more learners in every state with progress (past students included), all 6 schools' profiles, liveries (in Storage) and sponsorships, and notifications |
+| Tier                   | Command                                     | What you get                                                                                                                                                                                                                          |
+| ---------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SQL seed (fast)        | `npm run db:reset`                          | Migrations, the reference rows (plans), the course catalog, the notification kinds and `supabase/seeds/local_demo.sql`: the test personas (2 schools, 12 people), the email queue and the database jobs                               |
+| Full demo (TypeScript) | `npm run db:seed` (or `npm run db:refresh`) | Everything above, plus your own su, 4 more schools, 41 more learners in every state with progress (past students included), all 6 schools' profiles, liveries (in Storage) and sponsorships, two promotions (live), and notifications |
 
 The tests use the test personas, and both tiers have them. The pgTAP, db,
 route and e2e suites pass after either command.
@@ -204,9 +204,20 @@ show empty rows too. Every run gives the same people and the same numbers.
    (`src/steps/events.ts`).
 9. **Big schools** (`src/steps/big-schools.ts`), most of their history
    past, and Upendo in set-up.
-10. **Notifications** (`src/steps/notifications.ts`): the daily job,
+10. **History** (`src/steps/history.ts`, `src/data/history.ts`): six
+    months of the past for the value dashboards (owner, 2026-12-03). About
+    120 learners who joined the six fixture and demo schools over 180 days
+    (invited, with a class, or by the school's code; more of them lately),
+    36 who bought DriveRush's own pass (a third through a friend's invite
+    link) and 44 free learners of the last 90 days who practised, met
+    offers (`offer_shown`) and sometimes opened Paystack's checkout and
+    left. Each payment is written as Paystack settled it on its day, so its
+    books post that day; practice goes through the phone's insert at the
+    time it happened. The big schools' current students are spread over
+    the last eight weeks. Emails end in `@history.test`.
+11. **Notifications** (`src/steps/notifications.ts`): the daily job,
     preferences, some read.
-11. **The books:** revenue earned to today, as the nightly job would.
+12. **The books:** revenue earned to today, as the nightly job would.
 
 Snaplet is used only for the reset. Nothing is generated at random, and
 Copycat is not used.
@@ -227,6 +238,34 @@ Copycat is not used.
   without reseeding.
 - Every email ends in `.test`, and every URL is loopback.
   `test/seed/local-only.test.ts` fails otherwise.
+
+## Promotions
+
+Exclusive liveries and paid ads (`docs/schools/promotions.md`) have two
+fictional fixtures in `fixtures/promos/<slug>/`, each a `promo.json` (title,
+kind, advertiser, colours, weight, the deal, pictures by slot, places) and
+its pictures:
+
+| Fixture           | What                                                                                                                                                                                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `heltz-exclusive` | An exclusive livery for the seeded school heltz (a school advertiser), reusing its livery fixture's saloon wrap and roof board (`fixtures/liveries/heltz/`), so nothing is copied.                                                                                                                                 |
+| `savanna-tyres`   | "Savanna Tyres", a made-up company's ad: a 1536 x 512 billboard, a shop board, a logo, a roof board and a classroom banner, drawn by `src/promo-art.ts` (`npx tsx seed/src/promo-art.ts`), shown in every place: the billboard, the shop board, the board's roof boards, the classroom banner and the lesson card. |
+
+After `npm run db:reset` there are none; publish them as the demo su:
+
+```bash
+npm run promo:publish heltz-exclusive -- --live
+npm run promo:publish savanna-tyres -- --live
+```
+
+`promo:publish` (`promo-publish.ts`, the work in `src/promos.ts`) signs in
+as `su@driverush.test`, makes or finds the advertiser, makes or updates the
+promotion by slug (switched off), uploads its pictures content-addressed to
+promo-media (files already there are skipped), writes its media and places,
+and with `--live` switches it on (the database's 5-livery cap decides).
+`--hosted` works as for `livery:publish` (`src/staff-session.ts`). The full
+demo (`db:seed`) publishes both, switched on, and removes the promo-media
+folders of promotions a reset left behind.
 
 ## Staging
 

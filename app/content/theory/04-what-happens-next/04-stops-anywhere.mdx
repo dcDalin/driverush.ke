@@ -16,25 +16,29 @@ sources:
 ---
 
 <PredictScene id="hook" scene="matatu-stops-anywhere" predict>
-  You are following a matatu at 50. Ahead, a woman at the roadside waves at it. What happens next?
+  You are following a <Term id="matatu">matatu</Term> at 40. Ahead, a woman at the roadside waves at it. What happens next?
   <Option because="It braked hard and stopped right there for her, with no signal.">The matatu brakes hard and stops for her</Option>
   <Option because="It did not drive on. It braked hard and stopped for her, with no signal.">The matatu drives on to the next stage</Option>
   <Option because="She stayed on the verge. The matatu braked hard and stopped for her, with no signal.">The woman steps out into the road</Option>
 </PredictScene>
 
 <Teach id="stops-for-the-fare" title="A matatu stops for the fare">
-  A matatu earns by the passenger, so it goes where the passengers are. A wave at the roadside or a crowd at a stage means it will stop, often hard and with no signal. When it is full, it pulls out again the same way. In a town the law lets it stop only at a stage, but expect it to stop anywhere.
+  A matatu earns by the passenger, so it goes where the passengers are. A wave at the roadside or a crowd at a <Term id="stage">stage</Term> means it will stop, often hard and with no signal. When it is full, it pulls out again the same way.
+
+  <Rule source="Traffic Rules, r. 64">In a town, a matatu may pick up or set down passengers only at a stage.</Rule>
+
+  Still, expect it to stop anywhere.
   <Key>A wave or a crowd at a stage means it will stop.</Key>
   <Key>A full matatu pulls out with no signal: expect it.</Key>
 </Teach>
 
-<Sort id="clues" hint="Ask what the matatu wants next: a new fare, or to get going again." skills="psv-behaviour predict-hazards" bins={["About to stop", "About to pull out"]} why="Improve your observation and anticipation: read what the vehicles around you are about to do (handbook, p. 49).">
-  Read the matatu. Which is each clue for?
-  <Item bin="About to stop" because="A wave is a fare. The matatu will stop for it.">Someone at the roadside waves at it</Item>
-  <Item bin="About to stop" because="People waiting at a stage mean it will pull in.">A crowd waiting at a stage ahead</Item>
-  <Item bin="About to pull out" because="Once the last passenger is in, it wants to go.">Its last passenger has just climbed in</Item>
-  <Item bin="About to pull out" because="Wheels turning out mean it is moving, signal or not.">Its front wheels turn out towards the road</Item>
-</Sort>
+<Swipe id="read-the-matatu" hint="Ask what the matatu wants next: a new fare, or to get going again." skills="psv-behaviour predict-hazards" left="About to stop" right="About to pull out" why="Improve your observation and anticipation: read what the vehicles around you are about to do (handbook, p. 49).">
+  Read the matatu. Swipe each clue to what it is about to do.
+  <Item side="left" because="A wave is a fare. The matatu will stop for it.">Someone at the roadside waves at it</Item>
+  <Item side="left" because="People waiting at a stage mean it will pull in.">A crowd waiting at a stage ahead</Item>
+  <Item side="right" because="Once the last passenger is in, it wants to go.">Its last passenger has just climbed in</Item>
+  <Item side="right" because="Wheels turning out mean it is moving, signal or not.">Its front wheels turn out towards the road</Item>
+</Swipe>
 
 <HazardTap id="tap-pull-out" scene="wn-matatu-pulls-out" skills="psv-behaviour predict-hazards" why="Be prepared to alter your speed at the very last moment: other vehicles can be unpredictable, and a good driver tries to predict a potential hazard (handbook, p. 39).">
   A matatu is stopped at a stage on your side, and you come up behind it. Tap the moment you would start to slow down.
@@ -46,14 +50,14 @@ sources:
 </Teach>
 
 <WorkedExample id="watch-wave" title="Following a matatu" scene="matatu-stops-anywhere" outcome="brake">
-  <Step at={0.5}>I'm following a matatu at 50. Ahead, a woman at the roadside waves at it. That wave is a fare.</Step>
-  <Step at={1.3}>It will stop for her, hard and with no signal. So I ease off now and cover the brake.</Step>
-  <Step at={2.2}>There it goes: it brakes and pulls in for her. I'm already slowing, so a firm brake is enough.</Step>
-  <Step at={3.8}>I stop well behind it, with room to spare.</Step>
+  <Step at={0.5}>I'm following a matatu at 40. Ahead, a woman at the roadside waves at it. That wave is a fare.</Step>
+  <Step at={1.2}>It will stop for her, hard and with no signal. So I ease off now and <Term id="cover-the-brake">cover the brake</Term>.</Step>
+  <Step at={3.1}>There it goes: it brakes and pulls in for her. I'm already slowing, so a firm brake is enough.</Step>
+  <Step at={5.2}>I stop well behind it, with room to spare.</Step>
 </WorkedExample>
 
 <PredictScene id="brake" scene="wn-matatu-stage-crowd" skills="psv-behaviour" hint="What does a crowd at a stage mean to a matatu driver, and when will you know?" why="The higher the speed, the less time to stop; keep a safe following distance (handbook, pp. 43, 46). Seen early, a sudden stop ahead is only a firm brake.">
-  You are following a matatu at 50 km/h. Ahead on your side, people wait at a stage. What do you do?
+  You are following a matatu at 40 km/h. Ahead on your side, people wait at a stage. What do you do?
   <Option outcome="brake" correct because="It pulled in hard for the stage, with no signal. You had eased off, and stopped behind it with room to spare.">Ease off now, ready to brake</Option>
   <Option outcome="late" because="It pulled in hard for the stage. You waited for its brake lights, braked too late, and ran into the back of it.">Keep your speed until its brake lights come on</Option>
 </PredictScene>
@@ -63,14 +67,14 @@ sources:
 </TrueFalse>
 
 <Teach id="room-behind" title="Leave room behind a matatu">
-  A matatu may stop sooner than you expect, so you need room to stop behind it. Leave more room behind a matatu than behind a car. A matatu that has just overtaken you may cut in and brake hard for a stage just ahead. Ease off and let it in.
+  A matatu may stop sooner than you expect, so you need room to stop behind it. Leave a bigger <Term id="following-gap">following gap</Term> behind a matatu than behind a car. A matatu that has just overtaken you may cut in and brake hard for a stage just ahead. <Term id="keep-left">Keep left</Term>, ease off and let it in.
   <Key>Leave more room behind a matatu than behind a car.</Key>
 </Teach>
 
 <PredictScene id="pull-out" scene="wn-matatu-cuts-in" skills="psv-behaviour" why="Other vehicles can be unpredictable; be prepared to alter your speed even at the very last moment (handbook, p. 39). Keep a safe following distance (p. 46).">
   A matatu is overtaking you. People wait at a stage just ahead on your side. What do you do?
   <Option outcome="slow" correct because="It cut in and braked hard for the stage. You had eased off, so you stopped behind it with room to spare.">Ease off and let it in</Option>
-  <Option outcome="keep" because="It cut in and braked hard for the stage, with no signal. You braked late and stopped a hand's width from its back.">Keep your speed: it is past you now</Option>
+  <Option outcome="keep" because="It cut in and braked hard for the stage, with no signal. You braked late and only just stopped short of its back.">Keep your speed: it is past you now</Option>
 </PredictScene>
 
 <Choice id="why-gap" skills="psv-behaviour" why="Maintain a safe following distance (handbook, p. 46); the higher the speed, the less time you have to stop (handbook, p. 43).">

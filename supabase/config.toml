@@ -47,6 +47,8 @@ schema_paths = [
   './schemas/_private/set_updated_at.sql',
   './schemas/_private/media_checks.sql',
   './schemas/_private/limits.sql',
+  './schemas/_private/display_names.sql',
+  './schemas/_private/invite_codes.sql',
 
   # profiles: platform roles and the learner's profile
   './schemas/profiles/enums/app_role.sql',
@@ -72,6 +74,7 @@ schema_paths = [
   './schemas/billing/tables/learner_subscriptions.sql',
   './schemas/billing/tables/school_subscriptions.sql',
   './schemas/billing/tables/school_payment_settings.sql',
+  './schemas/billing/tables/school_deals.sql',
 
   # students: a school's invite to a learner, by email; enrolled once paid
   './schemas/students/enums/student_enums.sql',
@@ -98,6 +101,22 @@ schema_paths = [
   # ledger: double-entry books for DriveRush and each school (accrual)
   './schemas/ledger/enums/ledger_enums.sql',
   './schemas/ledger/tables/ledger_tables.sql',
+
+  # promos: exclusive liveries and paid ad slots, run by DriveRush staff
+  # (owner, 2026-12-03); the media CHECKs come first, the tables use them
+  './schemas/promos/enums/promo_enums.sql',
+  './schemas/promos/functions/promo_media_checks.sql',
+  './schemas/promos/tables/advertisers.sql',
+  './schemas/promos/tables/promos.sql',
+  './schemas/promos/tables/promo_placements.sql',
+  './schemas/promos/tables/promo_audit_events.sql',
+
+  # leaderboards: points per learner, all time and per week (owner, 2026-12-03)
+  './schemas/leaderboards/tables/learner_points.sql',
+
+  # referrals: the free days a learner earns by inviting a friend who buys a
+  # pass (owner, 2026-12-03)
+  './schemas/referrals/tables/referral_rewards.sql',
 
   # functions (helpers before the functions that call them)
   './schemas/profiles/functions/platform_roles.sql',
@@ -126,6 +145,7 @@ schema_paths = [
   './schemas/students/functions/learner_links.sql',
   './schemas/students/functions/student_months.sql',
   './schemas/billing/functions/my_entitlement.sql',
+  './schemas/billing/functions/school_deals.sql',
   './schemas/billing/functions/passes.sql',
   './schemas/billing/functions/school_passes.sql',
   './schemas/progress/functions/catalog_sync.sql',
@@ -135,9 +155,14 @@ schema_paths = [
   './schemas/progress/functions/progress_blob_merge.sql',
   './schemas/progress/functions/school_progress_reads.sql',
   './schemas/progress/functions/admin_progress.sql',
+  './schemas/progress/functions/value_reports.sql',
   './schemas/ledger/functions/ledger_core.sql',
   './schemas/ledger/functions/ledger_postings.sql',
   './schemas/ledger/functions/ledger_admin.sql',
+  './schemas/promos/functions/promos.sql',
+  './schemas/leaderboards/functions/points.sql',
+  './schemas/leaderboards/functions/leaderboards.sql',
+  './schemas/referrals/functions/referrals.sql',
 
   # triggers
   './schemas/profiles/triggers/auth_users_triggers.sql',
@@ -145,6 +170,8 @@ schema_paths = [
   './schemas/billing/triggers/billing_triggers.sql',
   './schemas/progress/triggers/progress_triggers.sql',
   './schemas/ledger/triggers/ledger_triggers.sql',
+  './schemas/promos/triggers/promo_triggers.sql',
+  './schemas/referrals/triggers/referral_triggers.sql',
 
   # row level security
   './schemas/profiles/rls/profiles_rls.sql',
@@ -158,6 +185,9 @@ schema_paths = [
   './schemas/progress/rls/catalog_rls.sql',
   './schemas/progress/rls/progress_tables_rls.sql',
   './schemas/ledger/rls/ledger_rls.sql',
+  './schemas/promos/rls/promos_rls.sql',
+  './schemas/leaderboards/rls/points_rls.sql',
+  './schemas/referrals/rls/referral_rewards_rls.sql',
 
   # realtime: broadcast triggers and who may listen
   './schemas/realtime/school_broadcasts.sql',
@@ -169,6 +199,7 @@ schema_paths = [
   # storage: the school-media bucket (db diff does not read the storage
   # schema; the insert is idempotent and lands in the baseline)
   './schemas/storage/school_media_bucket.sql',
+  './schemas/storage/promo_media_bucket.sql',
 ]
 
 [db.seed]
@@ -205,6 +236,11 @@ file_size_limit = "50MiB"
 # creates the same bucket everywhere else). Public, content-named files, no
 # client policies: only the service role writes. No SVG (it can carry script).
 [storage.buckets.school-media]
+public = true
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/webp", "image/png", "image/jpeg"]
+
+[storage.buckets.promo-media]
 public = true
 file_size_limit = "5MiB"
 allowed_mime_types = ["image/webp", "image/png", "image/jpeg"]

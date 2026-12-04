@@ -26,20 +26,20 @@ confirm:
 </Choice>
 
 <Teach id="built-for-a-load" title="What Class B covers">
-  A Class B test is taken in a light car, so the licence covers what a light car can carry. That is a vehicle of up to 3,500 kg gross weight, at most seven passengers, and one light trailer of up to 750 kg. Class B comes in two kinds. **B1** is for automatic cars only. **B2** is for manual or automatic.
+  A <Term id="class-b">Class B</Term> test is taken in a light car, so the licence covers what a light car can carry. That is a vehicle of up to 3,500 kg <Term id="gross-weight">gross weight</Term>, at most seven passengers, and one <Term id="light-trailer">light trailer</Term> of up to 750 kg. For your own car, it comes in two kinds: **B1** for automatics only, **B2** for manual or automatic.
   <Key>Class B: up to 3,500 kg, seven passengers, one trailer of up to 750 kg.</Key>
   <Key>B1 is automatic only; B2 is manual or automatic.</Key>
 </Teach>
 
-<Sort id="may-or-not" hint="Hold each one up against the three numbers: 3,500 kg, seven passengers, a 750 kg trailer." skills="class-b-limits towing" bins={["Class B may", "Class B may not"]} why="Class B: a vehicle of up to 3,500 kg gross weight, one light trailer of up to 750 kg, and not more than seven passengers (handbook, p. 18; Driving Licences Rules 2020).">
-  With a Class B licence: may you, or may you not? Sort each one.
-  <Item bin="Class B may" because="Up to seven passengers is within Class B.">Carry seven passengers</Item>
-  <Item bin="Class B may not" because="Seven is the most Class B allows.">Carry nine passengers</Item>
-  <Item bin="Class B may" because="A light trailer up to 750 kg is allowed.">Tow a 600 kg trailer</Item>
-  <Item bin="Class B may not" because="A Class B trailer may weigh at most 750 kg.">Tow a 1,200 kg trailer</Item>
-  <Item bin="Class B may" because="Up to 3,500 kg gross weight is Class B.">Drive a pick-up of 3,000 kg loaded</Item>
-  <Item bin="Class B may not" because="Over 3,500 kg is beyond Class B.">Drive a lorry of 7,000 kg</Item>
-</Sort>
+<Swipe id="may-or-not" hint="Hold each one up against the three numbers: 3,500 kg, seven passengers, a 750 kg trailer." skills="class-b-limits towing" left="Class B may" right="Class B may not" why="Class B: a vehicle of up to 3,500 kg gross weight, one light trailer of up to 750 kg, and not more than seven passengers (handbook, p. 18; Driving Licences Rules 2020).">
+  With a Class B licence: may you, or may you not? Swipe each one.
+  <Item side="left" because="Up to seven passengers is within Class B.">Carry seven passengers</Item>
+  <Item side="right" because="Seven is the most Class B allows.">Carry nine passengers</Item>
+  <Item side="left" because="A light trailer up to 750 kg is allowed.">Tow a 600 kg trailer</Item>
+  <Item side="right" because="A Class B trailer may weigh at most 750 kg.">Tow a 1,200 kg trailer</Item>
+  <Item side="left" because="Up to 3,500 kg gross weight is Class B.">Drive a pick-up of 3,000 kg loaded</Item>
+  <Item side="right" because="Over 3,500 kg is beyond Class B.">Drive a lorry of 7,000 kg</Item>
+</Swipe>
 
 <Choice id="b1" skills="class-b-limits" why="B1 is a light vehicle licence for automatics only; B2 is for manual or automatic (Driving Licences Rules 2020). Test tip: some old notes swap B1 and B2.">
   Wanjiru passed her test in an automatic, and her licence says B1. May she drive her brother's manual Probox?
@@ -50,7 +50,8 @@ confirm:
 </Choice>
 
 <Teach id="low-and-central" title="Heavy things low and central">
-  Weight changes how a car behaves. A heavy load up high makes it sway in a bend. A loose load can fly off into the car behind. Wrong tyre pressure makes a loaded car unstable, so check it. Keep heavy things low and near the middle of the car. Put nothing on the roof unless the car has a rack made for it.
+  Weight changes how a car behaves. A heavy load up high makes it sway in a bend. A loose load can fly off into the car behind. Wrong tyre pressure makes a loaded car unstable, so check it. Keep heavy things low and near the middle of the car.
+  <Careful>Put nothing on the roof unless the car has a <Term id="roof-rack">rack</Term> made for it.</Careful>
   <Key>Heavy things low and central; nothing on the roof without a rack.</Key>
 </Teach>
 
@@ -66,23 +67,22 @@ confirm:
 </TrueFalse>
 
 <Teach id="weight-on-the-road" title="Towing and weight limits">
-  A trailer pushes the car about, so towing one has a lower speed limit: 65 km/h at most, on any road. Some roads and bridges also have a weight limit. Its sign shows the most a vehicle may weigh with its load, the **laden weight**. If you weigh more than that, loaded, you may not go past it.
-  <Key>Towing a trailer: 65 km/h at most, on any road.</Key>
+  A trailer pushes the car about, so towing one has a lower speed limit.
+  <Rule source="Speed Limits Rules, Sch.">Any vehicle drawing a trailer: 65 km/h at most, on any road.</Rule>
+  Some roads and bridges also have a weight limit. Its sign shows the most a vehicle may weigh with its load, the <Term id="laden-weight">**laden weight**</Term>. If you weigh more than that, loaded, you may not go past it.
+  <Key>Loaded over a weight sign's figure? Do not go past it.</Key>
 </Teach>
 
-<Choice id="towing-speed" skills="towing speed-limits" why="Any motor vehicle drawing one trailer: 65 km/h at most, on any road (Speed Limits Rules, Sch.). A car alone may do 100 km/h on a single carriageway and 110 km/h on a dual carriageway.">
+<TypeIn id="towing-speed" skills="towing speed-limits" answer="65" also="sixty-five,sixty five" unit="km/h" why="Any motor vehicle drawing one trailer: 65 km/h at most, on any road (Speed Limits Rules, Sch.). A car alone may do 100 km/h on a single carriageway and 110 km/h on a dual carriageway.">
   You are towing a light trailer on the highway to Mombasa. What is your speed limit?
-  <Option correct because="Towing a trailer, the limit is 65 km/h on any road.">65 km/h</Option>
-  <Option because="100 km/h is for cars on single-carriageway highways, not when towing.">100 km/h</Option>
-  <Option because="110 km/h is for cars on dual carriageways, not when towing.">110 km/h</Option>
-</Choice>
+</TypeIn>
 
 <WorkedExample id="loading-for-the-shamba" title="Loading for the shamba">
   A careful driver with a B2 licence takes the family's manual Probox to the shamba.
   <Step>My mother and two cousins, and a borrowed trailer of 500 kg: three passengers and a light trailer, well inside Class B.</Step>
   <Step>The heavy sacks of fertiliser go in low, on the floor of the boot, pushed forward towards the middle of the car. Nothing goes on the roof: it has no rack.</Step>
   <Step>With the extra weight, I check the tyre pressures before we leave.</Step>
-  <Step>Towing, I keep to 65 km/h, even where the cars around me do 100.</Step>
+  <Step>Towing, I keep to 65 km/h, even where the cars around me do 100, and I <Term id="keep-left">keep left</Term> so they can pass me.</Step>
 </WorkedExample>
 
 <Choice id="weight-sign" skills="loading" why="This sign forbids entry to all vehicles with a laden weight over the weight shown (Traffic Signs Rules, Sch., P16).">

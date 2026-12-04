@@ -50,6 +50,13 @@ grant execute on function public.board_schools() to anon, authenticated;
 grant execute on function private.board_schools() to anon, authenticated;
 -- Row level security helper for the public profile and livery policies.
 grant execute on function private.is_active_school(uuid) to anon, authenticated;
+-- The promotions shown now (exclusive liveries and ads; never the deal).
+grant execute on function public.active_promos() to anon, authenticated;
+grant execute on function private.active_promos() to anon, authenticated;
+-- The leaderboards (owner, 2026-12-03): anyone looks; no ids, a school's
+-- board only its people (the private body checks).
+grant execute on function public.leaderboard(text, text, uuid, integer) to anon, authenticated;
+grant execute on function private.leaderboard(text, text, uuid, integer) to anon, authenticated;
 
 -- ── 3c. CHECKs on tables staff write directly (school_liveries) ─────────
 -- A CHECK runs its function as the writer. These only test their own
@@ -61,6 +68,13 @@ grant execute on function private.is_livery_path(text) to authenticated;
 grant execute on function private.valid_media_paths(jsonb, uuid) to authenticated;
 grant execute on function private.valid_media_ref(jsonb, uuid) to authenticated;
 grant execute on function private.valid_paint(jsonb, uuid) to authenticated;
+-- The same for promos (staff write them directly) and the promo-media policies.
+grant execute on function private.valid_promo_path(text, uuid, text) to authenticated;
+grant execute on function private.valid_promo_ref(jsonb, uuid, text) to authenticated;
+grant execute on function private.valid_promo_media(jsonb, uuid) to authenticated;
+grant execute on function private.is_promo_path(text) to authenticated;
+-- The leaderboard name's rule (the CHECK on profiles; learners update their row).
+grant execute on function private.valid_display_name(text) to authenticated;
 
 -- ── 4. Learners, with their own session ─────────────────────────────────
 grant execute on function public.my_entitlement() to authenticated;
@@ -87,6 +101,22 @@ grant execute on function public.choose_track(uuid) to authenticated;
 grant execute on function private.choose_track(uuid) to authenticated;
 grant execute on function private.my_pass_offers() to authenticated;
 grant execute on function private.start_pass_checkout(text, text, uuid, uuid) to authenticated;
+-- Points and leaderboards (owner, 2026-12-03): the learner's own rank,
+-- school, name and switch.
+grant execute on function public.my_leaderboard_rank(text, text, uuid) to authenticated;
+grant execute on function private.my_leaderboard_rank(text, text, uuid) to authenticated;
+grant execute on function public.my_leaderboard_school() to authenticated;
+grant execute on function private.my_leaderboard_school() to authenticated;
+grant execute on function public.my_leaderboard_settings() to authenticated;
+grant execute on function private.my_leaderboard_settings() to authenticated;
+grant execute on function public.set_my_leaderboard_settings(text, boolean) to authenticated;
+grant execute on function private.set_my_leaderboard_settings(text, boolean) to authenticated;
+-- Learner invites (owner, 2026-12-03): recording who invited them, once,
+-- and their own link, friends and days.
+grant execute on function public.claim_referral(text) to authenticated;
+grant execute on function private.claim_referral(text) to authenticated;
+grant execute on function public.my_referrals() to authenticated;
+grant execute on function private.my_referrals() to authenticated;
 
 -- ── 5. School owners and admins (each checks the caller's school role) ──
 grant execute on function public.school_create_branch(uuid, text, text) to authenticated;
@@ -131,10 +161,24 @@ grant execute on function public.school_student_detail(uuid, uuid) to authentica
 grant execute on function private.school_student_detail(uuid, uuid) to authenticated;
 grant execute on function public.school_class_overview(uuid, uuid) to authenticated;
 grant execute on function private.school_class_overview(uuid, uuid) to authenticated;
+grant execute on function public.school_theory_overview(uuid, uuid) to authenticated;
+grant execute on function private.school_theory_overview(uuid, uuid) to authenticated;
+grant execute on function public.school_theory_lesson(uuid, text, uuid) to authenticated;
+grant execute on function private.school_theory_lesson(uuid, text, uuid) to authenticated;
+grant execute on function public.school_enrolment_weeks(uuid, uuid, integer) to authenticated;
+grant execute on function private.school_enrolment_weeks(uuid, uuid, integer) to authenticated;
+grant execute on function public.school_revenue_months(uuid, integer) to authenticated;
+grant execute on function private.school_revenue_months(uuid, integer) to authenticated;
+grant execute on function public.school_branch_compare(uuid, text) to authenticated;
+grant execute on function private.school_branch_compare(uuid, text) to authenticated;
+grant execute on function public.school_report(uuid, date) to authenticated;
+grant execute on function private.school_report(uuid, date) to authenticated;
 grant execute on function public.school_pass_info(uuid) to authenticated;
 grant execute on function private.school_pass_info(uuid) to authenticated;
 grant execute on function public.school_set_pass_price(uuid, integer) to authenticated;
 grant execute on function private.school_set_pass_price(uuid, integer) to authenticated;
+grant execute on function public.school_acknowledge_deal(uuid) to authenticated;
+grant execute on function private.school_acknowledge_deal(uuid) to authenticated;
 grant execute on function public.school_earnings(uuid, uuid) to authenticated;
 grant execute on function public.school_resend_student_invite(uuid) to authenticated;
 grant execute on function private.school_resend_student_invite(uuid) to authenticated;
@@ -170,8 +214,8 @@ grant execute on function public.school_activity(uuid, uuid, text, uuid, integer
 grant execute on function private.school_activity(uuid, uuid, text, uuid, integer, integer) to authenticated;
 
 -- ── 6. DriveRush console (each checks is_staff or is_su) ────────────────
-grant execute on function public.admin_create_school(text, text, text) to authenticated;
-grant execute on function private.admin_create_school(text, text, text) to authenticated;
+grant execute on function public.admin_create_school(text, text, text, integer, integer) to authenticated;
+grant execute on function private.admin_create_school(text, text, text, integer, integer) to authenticated;
 grant execute on function public.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function private.admin_set_school_status(uuid, public.school_status) to authenticated;
 grant execute on function public.admin_hand_over_school(uuid, text, boolean) to authenticated;
@@ -194,6 +238,10 @@ grant execute on function public.admin_set_school_payments(uuid, text, text, tex
 grant execute on function private.admin_set_school_payments(uuid, text, text, text, text, boolean) to authenticated;
 grant execute on function public.admin_review_bank(uuid, boolean, text) to authenticated;
 grant execute on function private.admin_review_bank(uuid, boolean, text) to authenticated;
+grant execute on function public.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
+grant execute on function private.admin_set_school_deal(uuid, integer, date, integer, text) to authenticated;
+grant execute on function public.admin_mark_deal_notified(uuid) to authenticated;
+grant execute on function private.admin_mark_deal_notified(uuid) to authenticated;
 grant execute on function public.admin_list_bank_requests() to authenticated;
 grant execute on function private.admin_list_bank_requests() to authenticated;
 grant execute on function public.admin_list_payments(text, text, integer, integer, uuid) to authenticated;
@@ -228,3 +276,9 @@ grant execute on function public.admin_learner_detail(uuid) to authenticated;
 grant execute on function private.admin_learner_detail(uuid) to authenticated;
 grant execute on function public.admin_learning_metrics(integer) to authenticated;
 grant execute on function private.admin_learning_metrics(integer) to authenticated;
+grant execute on function public.admin_conversion(integer) to authenticated;
+grant execute on function private.admin_conversion(integer) to authenticated;
+grant execute on function public.admin_revenue_months(integer) to authenticated;
+grant execute on function private.admin_revenue_months(integer) to authenticated;
+grant execute on function public.admin_referral_stats(integer) to authenticated;
+grant execute on function private.admin_referral_stats(integer) to authenticated;

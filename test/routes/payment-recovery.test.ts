@@ -89,7 +89,7 @@ const charged = (reference: string) =>
 const hook = (request: Request) =>
   run(() => webhook(routeArgs({ request }) as never));
 
-/** A fresh learner starts a KES 1,000 pass of their own; its reference. */
+/** A fresh learner starts a KES 1,200 pass of their own; its reference. */
 async function startCheckout(label: string) {
   const learner = await makeAccount(label);
   const cookie = await signInCookies(learner.email);
@@ -134,7 +134,7 @@ async function passCount(userId: string) {
 describe("the webhook when something is off", () => {
   it("answers 500 when Paystack cannot be asked, so Paystack sends it again", async () => {
     const { reference } = await startCheckout("rec-down");
-    net.verdicts.set(reference, { status: "success", amount: 100_000 });
+    net.verdicts.set(reference, { status: "success", amount: 120_000 });
     paystackDown = true;
     try {
       expect((await hook(legacySigned(charged(reference)))).status).toBe(500);
@@ -149,7 +149,7 @@ describe("the webhook when something is off", () => {
 
   it("answers 200 to a paid dr_ reference that is not in our books", async () => {
     const reference = `dr_${crypto.randomUUID().replaceAll("-", "")}`;
-    net.verdicts.set(reference, { status: "success", amount: 100_000 });
+    net.verdicts.set(reference, { status: "success", amount: 120_000 });
     expect((await hook(legacySigned(charged(reference)))).status).toBe(200);
   });
 
@@ -168,7 +168,7 @@ describe("the webhook when something is off", () => {
 
   it("gives one pass when the return page and the webhook both settle", async () => {
     const { learner, cookie, reference } = await startCheckout("rec-twice");
-    net.verdicts.set(reference, { status: "success", amount: 100_000 });
+    net.verdicts.set(reference, { status: "success", amount: 120_000 });
     const done = () =>
       run(() =>
         doneLoader(
@@ -187,14 +187,14 @@ describe("the webhook when something is off", () => {
 describe("the timestamped signature, with the webhook secret set", () => {
   it("accepts a fresh Paystack-Signature", async () => {
     const { reference } = await startCheckout("rec-v1");
-    net.verdicts.set(reference, { status: "success", amount: 100_000 });
+    net.verdicts.set(reference, { status: "success", amount: 120_000 });
     expect((await hook(timestamped(charged(reference)))).status).toBe(200);
     expect(await paymentStatus(reference)).toBe("succeeded");
   });
 
   it("refuses a stale one with 401, even beside a good legacy signature", async () => {
     const { reference } = await startCheckout("rec-stale");
-    net.verdicts.set(reference, { status: "success", amount: 100_000 });
+    net.verdicts.set(reference, { status: "success", amount: 120_000 });
     const body = charged(reference);
     const old = Math.floor(Date.now() / 1000) - 3600;
     expect((await hook(timestamped(body, old))).status).toBe(401);
@@ -235,8 +235,8 @@ describe("/api/cron/nightly", () => {
   it("settles a payment pending over 30 minutes that Paystack says succeeded, and leaves a 5-minute one", async () => {
     const stale = await startCheckout("rec-stale-pay");
     const fresh = await startCheckout("rec-fresh-pay");
-    net.verdicts.set(stale.reference, { status: "success", amount: 100_000 });
-    net.verdicts.set(fresh.reference, { status: "success", amount: 100_000 });
+    net.verdicts.set(stale.reference, { status: "success", amount: 120_000 });
+    net.verdicts.set(fresh.reference, { status: "success", amount: 120_000 });
     await startedMinutesAgo(stale.reference, 45);
     await startedMinutesAgo(fresh.reference, 5);
 

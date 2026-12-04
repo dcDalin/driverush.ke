@@ -21,18 +21,22 @@ import { Button } from "~/components/ui/button";
 import { itemsScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { useRevealRef } from "../glide";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers, whyWith } from "../why";
 import { partsOf, Prompt, promptOf, seededShuffle } from "./parts";
 import { cue } from "./use-question";
 
 type ItemProps = {
-  bin: string;
+  /** The bin it goes in (`<Sort>`). */
+  bin?: string;
+  /** The way it is swiped (`<Swipe>`). */
+  side?: "left" | "right";
   because?: string;
   children?: React.ReactNode;
 };
 
-/** One thing to sort (read by `<Sort>`). */
+/** One thing to sort (read by `<Sort>`, and by `<Swipe>`). */
 export function Item(_: ItemProps) {
   return null;
 }
@@ -181,6 +185,10 @@ export function Sort({
   };
 
   const missed = state.lastMiss !== null ? items[state.lastMiss] : undefined;
+  // Why that bin was wrong: in view under the buttons.
+  const missedRef = useRevealRef<HTMLParagraphElement>(
+    `${current}-${state.mistakes}`,
+  );
 
   // A wrong bin is crossed out and can no longer be pressed, which would
   // drop the keyboard on the page: it goes to the bin still open.
@@ -210,7 +218,7 @@ export function Sort({
             className={cn(
               // Room for two lines always: a card that wraps does not push
               // the buttons under it.
-              "flex min-h-[5.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-soft border-2 border-ink/15 bg-surface p-4 text-center text-[18px] font-bold text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]",
+              "lt-text-lg flex min-h-[5.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-soft border-2 border-ink/15 bg-surface p-4 text-center font-bold text-ink shadow-[0_3px_0_0_var(--color-paper-lip)]",
               state.lastMiss === current
                 ? "dr-shake border-danger-line"
                 : "dr-pop",
@@ -237,6 +245,7 @@ export function Sort({
                   size="lg"
                   disabled={!active || ruled}
                   onClick={() => place(bin)}
+                  data-nudge-target=""
                   className={cn(
                     "lesson-press h-auto min-h-13 px-3 py-3 whitespace-normal select-none",
                     ruled &&
@@ -252,8 +261,9 @@ export function Sort({
               move under a thumb as it appears. */}
           {missed?.props.because ? (
             <p
+              ref={missedRef}
               aria-live="polite"
-              className="m-0 rounded-soft bg-danger-soft px-3 py-2 text-[15px] text-danger-strong"
+              className="lt-small m-0 rounded-soft bg-danger-soft px-3 py-2 text-danger-strong"
             >
               {missed.props.because}
             </p>

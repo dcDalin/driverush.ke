@@ -490,6 +490,8 @@ export function unitOf(level: Level): Unit {
 export type CourseProgress = {
   learned?: readonly string[];
   bestStars: Readonly<Record<string, number>>;
+  /** Each task's best score, 0 to 1,000, where it was kept. */
+  bestScores?: Readonly<Record<string, { score: number }>>;
   /** Levels finished on one calendar day (`YYYY-MM-DD`), for the day's goal. */
   daily?: { day: string; done: number };
   /** The best mock test so far: tasks driven clean, out of how many. */
@@ -554,15 +556,25 @@ export function readiness(saved: CourseProgress): number {
   return Math.round((points / COURSE_LEVELS.length) * 100);
 }
 
-/** The driving level with the fewest stars, once it has been passed. */
+/**
+ * The driving level to drive again: the fewest stars under three once
+ * passed, and between equal stars the lowest best score. Stars come from the
+ * score as a percentage, a lesson's way (`board/score.ts`), so a level on 2
+ * stars at 71% is weaker than one at 88%.
+ */
 export function weakestDrive(saved: CourseProgress): Level | undefined {
   let worst: Level | undefined;
   let fewest = 3;
+  let lowest = Number.POSITIVE_INFINITY;
   for (const level of COURSE_LEVELS) {
     if (level.kind !== "drive") continue;
     const stars = saved.bestStars[level.challenge] ?? 0;
-    if (stars > 0 && stars < fewest) {
+    if (stars <= 0 || stars >= 3 || stars > fewest) continue;
+    // A pass with no score kept (an older one) ranks after any that has one.
+    const score = saved.bestScores?.[level.challenge]?.score ?? 1000;
+    if (stars < fewest || score < lowest) {
       fewest = stars;
+      lowest = score;
       worst = level;
     }
   }

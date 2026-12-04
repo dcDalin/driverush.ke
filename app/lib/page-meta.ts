@@ -57,6 +57,7 @@ const ROUTES: Record<string, Entry> = {
     path: "/model-town-board",
   },
   "routes/board-play": { group: "Board game", path: "/model-town-board/play" },
+  "routes/learn": { group: "Course map", path: "/learn" },
   "routes/theory": { group: "Theory course", path: "/theory" },
   "theory-review": { group: "Theory review", path: "/theory/review" },
   "theory-mistakes": { group: "Theory review", path: "/theory/mistakes" },
@@ -116,6 +117,7 @@ const ROUTES: Record<string, Entry> = {
   },
   "routes/about": { group: "Info", path: "/about" },
   "routes/privacy": { group: "Info", path: "/privacy" },
+  "routes/credits": { group: "Info", path: "/credits" },
   "routes/blogs": { group: "Blog", path: "/blogs" },
   "routes/blogs-post": {
     group: "Blog",
@@ -135,6 +137,9 @@ const ROUTES: Record<string, Entry> = {
     group: "Account",
     path: "/account/notifications/settings",
   },
+  "routes/account-settings": { group: "Account", path: "/account/settings" },
+  "routes/account-invites": { group: "Account", path: "/account/invites" },
+  "routes/leaderboard": { group: "Leaderboards", path: "/leaderboard" },
   "routes/account-notification-stop": {
     group: "Account",
     path: "/account/notifications/stop",
@@ -245,6 +250,11 @@ const ROUTES: Record<string, Entry> = {
     template: "/console/schools/:schoolId/payments/code",
     path: "/console/schools/:schoolId/payments/code",
   },
+  "routes/console/school-deal": {
+    group: "Console",
+    template: "/console/schools/:schoolId/payments/deal",
+    path: "/console/schools/:schoolId/payments/deal",
+  },
   "routes/console/school-bank": {
     group: "Console",
     template: "/console/schools/:schoolId/payments/bank",
@@ -315,6 +325,11 @@ const ROUTES: Record<string, Entry> = {
     template: "/console/schools/:schoolId/activity",
     path: "/console/schools/:schoolId/activity",
   },
+  "routes/console/school-theory": {
+    group: "Console",
+    template: "/console/schools/:schoolId/theory",
+    path: "/console/schools/:schoolId/theory",
+  },
   "routes/console/school-invites": {
     group: "Console",
     template: "/console/schools/:schoolId/invites",
@@ -336,6 +351,39 @@ const ROUTES: Record<string, Entry> = {
     group: "Console",
     path: "/console/staff/grant",
   },
+  "console-promos": { group: "Console", path: "/console/promos" },
+  "routes/console/promos-new": {
+    group: "Console",
+    path: "/console/promos/new",
+  },
+  "routes/console/promos-edit": {
+    group: "Console",
+    template: "/console/promos/:promoId",
+    path: "/console/promos/:promoId",
+  },
+  "routes/console/promos-confirm": {
+    group: "Console",
+    template: "/console/promos/:promoId/:verb",
+    path: "/console/promos/:promoId/:verb",
+  },
+  "console-advertisers": {
+    group: "Console",
+    path: "/console/promos/advertisers",
+  },
+  "console-advertiser-new": {
+    group: "Console",
+    path: "/console/promos/advertisers/new",
+  },
+  "console-advertiser-edit": {
+    group: "Console",
+    template: "/console/promos/advertisers/:advertiserId",
+    path: "/console/promos/advertisers/:advertiserId",
+  },
+  "routes/console/promos-advertiser-confirm": {
+    group: "Console",
+    template: "/console/promos/advertisers/:advertiserId/:verb",
+    path: "/console/promos/advertisers/:advertiserId/:verb",
+  },
   "routes/console/learners": {
     group: "Console",
     path: "/console/learners",
@@ -349,6 +397,15 @@ const ROUTES: Record<string, Entry> = {
     group: "Console",
     path: "/console/insights",
   },
+  "routes/console/growth": {
+    group: "Console",
+    path: "/console/growth",
+  },
+  "routes/console/school-reports": {
+    group: "Console",
+    template: "/console/schools/:schoolId/reports",
+    path: "/console/schools/:schoolId/reports",
+  },
   "routes/school/overview": {
     group: "School dashboard",
     template: "/school/:schoolId",
@@ -358,6 +415,16 @@ const ROUTES: Record<string, Entry> = {
     group: "School dashboard",
     template: "/school/:schoolId/activity",
     path: "/school/:schoolId/activity",
+  },
+  "routes/school/theory": {
+    group: "School dashboard",
+    template: "/school/:schoolId/theory",
+    path: "/school/:schoolId/theory",
+  },
+  "routes/school/reports": {
+    group: "School dashboard",
+    template: "/school/:schoolId/reports",
+    path: "/school/:schoolId/reports",
   },
   "routes/school/invites": {
     group: "School dashboard",
@@ -393,6 +460,11 @@ const ROUTES: Record<string, Entry> = {
     group: "School dashboard",
     template: "/school/:schoolId/passes",
     path: "/school/:schoolId/passes",
+  },
+  "routes/school/agreement": {
+    group: "School dashboard",
+    template: "/school/:schoolId/agreement",
+    path: "/school/:schoolId/agreement",
   },
   "routes/school/team": {
     group: "School dashboard",

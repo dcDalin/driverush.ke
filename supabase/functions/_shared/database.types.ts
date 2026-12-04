@@ -9,6 +9,57 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      advertisers: {
+        Row: {
+          archived_at: string | null;
+          contact_email: string | null;
+          contact_name: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["advertiser_kind"];
+          name: string;
+          notes: string | null;
+          school_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          contact_email?: string | null;
+          contact_name?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["advertiser_kind"];
+          name: string;
+          notes?: string | null;
+          school_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          contact_email?: string | null;
+          contact_name?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["advertiser_kind"];
+          name?: string;
+          notes?: string | null;
+          school_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "advertisers_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       catalog_blocks: {
         Row: {
           content_hash: string;
@@ -481,6 +532,7 @@ export type Database = {
           last_at: string | null;
           level_id: string;
           revealed: number;
+          score_sum: number;
           seconds: number;
           track_id: string;
           tries: number;
@@ -497,6 +549,7 @@ export type Database = {
           last_at?: string | null;
           level_id: string;
           revealed?: number;
+          score_sum?: number;
           seconds?: number;
           track_id: string;
           tries?: number;
@@ -512,6 +565,7 @@ export type Database = {
           last_at?: string | null;
           level_id?: string;
           revealed?: number;
+          score_sum?: number;
           seconds?: number;
           track_id?: string;
           tries?: number;
@@ -807,13 +861,80 @@ export type Database = {
           },
         ];
       };
+      learner_lesson_attempts: {
+        Row: {
+          attempt_id: string;
+          blocks_answered: number;
+          finished_at: string | null;
+          last_at: string;
+          level_id: string;
+          revealed: number;
+          score: number | null;
+          seconds: number;
+          stars: number | null;
+          started_at: string;
+          track_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_id: string;
+          blocks_answered?: number;
+          finished_at?: string | null;
+          last_at: string;
+          level_id: string;
+          revealed?: number;
+          score?: number | null;
+          seconds?: number;
+          stars?: number | null;
+          started_at: string;
+          track_id: string;
+          user_id: string;
+        };
+        Update: {
+          attempt_id?: string;
+          blocks_answered?: number;
+          finished_at?: string | null;
+          last_at?: string;
+          level_id?: string;
+          revealed?: number;
+          score?: number | null;
+          seconds?: number;
+          stars?: number | null;
+          started_at?: string;
+          track_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "learner_lesson_attempts_level_id_fkey";
+            columns: ["level_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_levels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "learner_lesson_attempts_track_id_user_id_fkey";
+            columns: ["track_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_tracks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
       learner_lesson_progress: {
         Row: {
+          attempts: number;
+          average_score: number | null;
+          best_score: number | null;
           completed_at: string | null;
           completed_blocks: number;
           completed_weight: number;
+          finished_attempts: number;
+          first_score: number | null;
           is_completed: boolean;
           last_at: string | null;
+          last_score: number | null;
           level_id: string;
           progress_percentage: number;
           score: number | null;
@@ -826,11 +947,17 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
+          average_score?: number | null;
+          best_score?: number | null;
           completed_at?: string | null;
           completed_blocks?: number;
           completed_weight?: number;
+          finished_attempts?: number;
+          first_score?: number | null;
           is_completed?: boolean;
           last_at?: string | null;
+          last_score?: number | null;
           level_id: string;
           progress_percentage?: number;
           score?: number | null;
@@ -842,11 +969,17 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          attempts?: number;
+          average_score?: number | null;
+          best_score?: number | null;
           completed_at?: string | null;
           completed_blocks?: number;
           completed_weight?: number;
+          finished_attempts?: number;
+          first_score?: number | null;
           is_completed?: boolean;
           last_at?: string | null;
+          last_score?: number | null;
           level_id?: string;
           progress_percentage?: number;
           score?: number | null;
@@ -995,6 +1128,93 @@ export type Database = {
             referencedColumns: ["id", "user_id"];
           },
         ];
+      };
+      learner_point_items: {
+        Row: {
+          best: number;
+          best_at: string | null;
+          item_id: string;
+          kind: string;
+          updated_at: string;
+          user_id: string;
+          week_base: number;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          best?: number;
+          best_at?: string | null;
+          item_id: string;
+          kind: string;
+          updated_at?: string;
+          user_id: string;
+          week_base?: number;
+          week_start: string;
+        };
+        Update: {
+          best?: number;
+          best_at?: string | null;
+          item_id?: string;
+          kind?: string;
+          updated_at?: string;
+          user_id?: string;
+          week_base?: number;
+          week_start?: string;
+        };
+        Relationships: [];
+      };
+      learner_points: {
+        Row: {
+          board_points: number;
+          changed_at: string;
+          theory_points: number;
+          total_points: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          board_points?: number;
+          changed_at?: string;
+          theory_points?: number;
+          total_points?: never;
+          user_id: string;
+        };
+        Update: {
+          board_points?: number;
+          changed_at?: string;
+          theory_points?: number;
+          total_points?: never;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      learner_points_week: {
+        Row: {
+          board_gain: number;
+          changed_at: string;
+          theory_gain: number;
+          total_gain: number | null;
+          user_id: string;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          board_gain?: number;
+          changed_at?: string;
+          theory_gain?: number;
+          total_gain?: never;
+          user_id: string;
+          week_start: string;
+        };
+        Update: {
+          board_gain?: number;
+          changed_at?: string;
+          theory_gain?: number;
+          total_gain?: never;
+          user_id?: string;
+          week_start?: string;
+        };
+        Relationships: [];
       };
       learner_progress: {
         Row: {
@@ -2061,29 +2281,235 @@ export type Database = {
         Row: {
           avatar_url: string | null;
           created_at: string;
+          display_name: string | null;
           email: string | null;
           full_name: string | null;
           id: string;
+          invite_code: string;
+          leaderboard_visible: boolean;
+          referred_at: string | null;
+          referred_by: string | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
+          display_name?: string | null;
           email?: string | null;
           full_name?: string | null;
           id: string;
+          invite_code?: string;
+          leaderboard_visible?: boolean;
+          referred_at?: string | null;
+          referred_by?: string | null;
           updated_at?: string;
         };
         Update: {
           avatar_url?: string | null;
           created_at?: string;
+          display_name?: string | null;
           email?: string | null;
           full_name?: string | null;
           id?: string;
+          invite_code?: string;
+          leaderboard_visible?: boolean;
+          referred_at?: string | null;
+          referred_by?: string | null;
           updated_at?: string;
         };
         Relationships: [];
+      };
+      promo_audit_events: {
+        Row: {
+          action: Database["public"]["Enums"]["promo_audit_action"];
+          actor_id: string | null;
+          advertiser_id: string | null;
+          from_values: NonNullable<Json>;
+          id: string;
+          occurred_at: string;
+          promo_id: string | null;
+          to_values: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: Database["public"]["Enums"]["promo_audit_action"];
+          actor_id?: string | null;
+          advertiser_id?: string | null;
+          from_values?: NonNullable<Json>;
+          id?: string;
+          occurred_at?: string;
+          promo_id?: string | null;
+          to_values?: NonNullable<Json>;
+        };
+        Update: {
+          action?: Database["public"]["Enums"]["promo_audit_action"];
+          actor_id?: string | null;
+          advertiser_id?: string | null;
+          from_values?: NonNullable<Json>;
+          id?: string;
+          occurred_at?: string;
+          promo_id?: string | null;
+          to_values?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      promo_placements: {
+        Row: {
+          active: boolean;
+          promo_id: string;
+          slot: Database["public"]["Enums"]["promo_slot"];
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          promo_id: string;
+          slot: Database["public"]["Enums"]["promo_slot"];
+        };
+        Update: {
+          active?: boolean;
+          promo_id?: string;
+          slot?: Database["public"]["Enums"]["promo_slot"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "promo_placements_promo_id_fkey";
+            columns: ["promo_id"];
+            isOneToOne: false;
+            referencedRelation: "promos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      promos: {
+        Row: {
+          active: boolean;
+          advertiser_id: string;
+          amount_kes: number | null;
+          archived_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          ends_at: string | null;
+          first_active_at: string | null;
+          id: string;
+          ink: string;
+          kind: Database["public"]["Enums"]["promo_kind"];
+          media: NonNullable<Json>;
+          paid_until: string | null;
+          paint: string;
+          slug: string;
+          starts_at: string;
+          title: string;
+          updated_at: string;
+          use_school_livery: boolean;
+          weight: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          advertiser_id: string;
+          amount_kes?: number | null;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          first_active_at?: string | null;
+          id?: string;
+          ink?: string;
+          kind: Database["public"]["Enums"]["promo_kind"];
+          media?: NonNullable<Json>;
+          paid_until?: string | null;
+          paint?: string;
+          slug: string;
+          starts_at?: string;
+          title: string;
+          updated_at?: string;
+          use_school_livery?: boolean;
+          weight?: number;
+        };
+        Update: {
+          active?: boolean;
+          advertiser_id?: string;
+          amount_kes?: number | null;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          first_active_at?: string | null;
+          id?: string;
+          ink?: string;
+          kind?: Database["public"]["Enums"]["promo_kind"];
+          media?: NonNullable<Json>;
+          paid_until?: string | null;
+          paint?: string;
+          slug?: string;
+          starts_at?: string;
+          title?: string;
+          updated_at?: string;
+          use_school_livery?: boolean;
+          weight?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "promos_advertiser_id_fkey";
+            columns: ["advertiser_id"];
+            isOneToOne: false;
+            referencedRelation: "advertisers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      referral_rewards: {
+        Row: {
+          days: number;
+          friend_id: string | null;
+          granted_at: string;
+          id: string;
+          inviter_id: string;
+          payment_id: string | null;
+          reason: string | null;
+          reversed_at: string | null;
+          subscription_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          days: number;
+          friend_id?: string | null;
+          granted_at?: string;
+          id?: string;
+          inviter_id: string;
+          payment_id?: string | null;
+          reason?: string | null;
+          reversed_at?: string | null;
+          subscription_id?: string | null;
+        };
+        Update: {
+          days?: number;
+          friend_id?: string | null;
+          granted_at?: string;
+          id?: string;
+          inviter_id?: string;
+          payment_id?: string | null;
+          reason?: string | null;
+          reversed_at?: string | null;
+          subscription_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "referral_rewards_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "referral_rewards_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "learner_subscriptions";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       revenue_schedules: {
         Row: {
@@ -2252,6 +2678,57 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_branches_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      school_deals: {
+        Row: {
+          acknowledged_at: string | null;
+          acknowledged_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          driverush_share_kes: number;
+          ends_on: string;
+          id: string;
+          note: string | null;
+          notified_at: string | null;
+          school_id: string;
+          starts_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          driverush_share_kes: number;
+          ends_on: string;
+          id?: string;
+          note?: string | null;
+          notified_at?: string | null;
+          school_id: string;
+          starts_on: string;
+        };
+        Update: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          driverush_share_kes?: number;
+          ends_on?: string;
+          id?: string;
+          note?: string | null;
+          notified_at?: string | null;
+          school_id?: string;
+          starts_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "school_deals_school_id_fkey";
             columns: ["school_id"];
             isOneToOne: false;
             referencedRelation: "schools";
@@ -2831,12 +3308,20 @@ export type Database = {
         Args: { p_msg_id: number; p_notification_id: string; p_state: string };
         Returns: undefined;
       };
+      active_promos: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_close_period: {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;
       };
+      admin_conversion: { Args: { p_days?: number }; Returns: Json };
       admin_create_school: {
-        Args: { p_name: string; p_owner_email: string; p_slug: string };
+        Args: {
+          p_months?: number;
+          p_name: string;
+          p_owner_email: string;
+          p_share_kes?: number;
+          p_slug: string;
+        };
         Returns: string;
       };
       admin_end_sponsorship: {
@@ -2946,6 +3431,10 @@ export type Database = {
         }[];
       };
       admin_livery_draft_get: { Args: { p_livery_id: string }; Returns: Json };
+      admin_mark_deal_notified: {
+        Args: { p_deal_id: string };
+        Returns: undefined;
+      };
       admin_payment_totals: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2971,6 +3460,16 @@ export type Database = {
         Args: { p_livery_id: string };
         Returns: undefined;
       };
+      admin_referral_stats: {
+        Args: { p_days?: number };
+        Returns: {
+          days_granted: number;
+          inviters: number;
+          joined: number;
+          paid: number;
+          reversed: number;
+        }[];
+      };
       admin_reopen_period: {
         Args: { p_month: string; p_reason: string };
         Returns: undefined;
@@ -2978,6 +3477,18 @@ export type Database = {
       admin_retire_livery: {
         Args: { p_livery_id: string };
         Returns: undefined;
+      };
+      admin_revenue_months: {
+        Args: { p_months?: number };
+        Returns: {
+          avg_school_cut: number;
+          driverush_kes: number;
+          month: string;
+          own_passes: number;
+          revenue_kes: number;
+          school_passes: number;
+          schools_kes: number;
+        }[];
       };
       admin_reverse_entry: {
         Args: { p_entry_id: string; p_memo: string };
@@ -2995,6 +3506,16 @@ export type Database = {
           sponsoring: number;
           total: number;
         }[];
+      };
+      admin_set_school_deal: {
+        Args: {
+          p_months?: number;
+          p_note?: string;
+          p_school_id: string;
+          p_share_kes: number;
+          p_starts_on?: string;
+        };
+        Returns: string;
       };
       admin_set_school_payments: {
         Args: {
@@ -3039,6 +3560,7 @@ export type Database = {
           school_name: string;
         }[];
       };
+      claim_referral: { Args: { p_code: string }; Returns: string };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       fail_payment: {
         Args: { p_raw: Json; p_reference: string };
@@ -3050,6 +3572,21 @@ export type Database = {
           p_user_id: string;
         };
         Returns: undefined;
+      };
+      leaderboard: {
+        Args: {
+          p_board: string;
+          p_limit?: number;
+          p_period: string;
+          p_school_id?: string;
+        };
+        Returns: {
+          display_name: string;
+          is_me: boolean;
+          points: number;
+          rank: number;
+          school_name: string;
+        }[];
       };
       learner_accept_school_link: {
         Args: { p_link_id: string };
@@ -3119,6 +3656,33 @@ export type Database = {
           writable: boolean;
         }[];
       };
+      my_leaderboard_rank: {
+        Args: { p_board: string; p_period: string; p_school_id?: string };
+        Returns: {
+          entrants: number;
+          listed: boolean;
+          next_rank: number;
+          points: number;
+          points_to_next: number;
+          rank: number;
+        }[];
+      };
+      my_leaderboard_school: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          school_id: string;
+          school_name: string;
+        }[];
+      };
+      my_leaderboard_settings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          default_name: string;
+          display_name: string;
+          leaderboard_visible: boolean;
+          shown_name: string;
+        }[];
+      };
       my_member_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3169,6 +3733,7 @@ export type Database = {
           branch_id: string;
           branch_name: string;
           code: string;
+          driverush_share_kes: number;
           link_id: string;
           linked: boolean;
           price_kes: number;
@@ -3176,6 +3741,16 @@ export type Database = {
           school_name: string;
           track_ends_at: string;
           track_id: string;
+        }[];
+      };
+      my_referrals: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          days_earned: number;
+          friends: Json;
+          friends_joined: number;
+          friends_paid: number;
+          invite_code: string;
         }[];
       };
       my_school_invites: {
@@ -3205,10 +3780,16 @@ export type Database = {
       my_theory_progress: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          attempts: number;
+          average_score: number;
+          best_score: number;
           completed_at: string;
           completed_weight: number;
+          finished_attempts: number;
+          first_score: number;
           is_completed: boolean;
           last_at: string;
+          last_score: number;
           level_id: string;
           progress_percentage: number;
           score: number;
@@ -3242,6 +3823,7 @@ export type Database = {
         Args: { p_code: string };
         Returns: {
           branches: Json;
+          driverush_share_kes: number;
           price_kes: number;
           school_id: string;
           school_name: string;
@@ -3267,6 +3849,10 @@ export type Database = {
       school_accept_member_invite: {
         Args: { p_invite_id: string };
         Returns: string;
+      };
+      school_acknowledge_deal: {
+        Args: { p_deal_id: string };
+        Returns: undefined;
       };
       school_activity: {
         Args: {
@@ -3308,6 +3894,22 @@ export type Database = {
           outcome: string;
         }[];
       };
+      school_branch_compare: {
+        Args: { p_school_id: string; p_when?: string };
+        Returns: {
+          active_week: number;
+          avg_readiness: number;
+          branch_id: string;
+          earned_kes: number;
+          is_active: boolean;
+          name: string;
+          passes: number;
+          ready: number;
+          sold_kes: number;
+          students: number;
+          theory_score: number;
+        }[];
+      };
       school_cancel_member_invite: {
         Args: { p_invite_id: string };
         Returns: undefined;
@@ -3342,6 +3944,14 @@ export type Database = {
           price_kes: number;
           school_share_kes: number;
           status: Database["public"]["Enums"]["payment_status"];
+        }[];
+      };
+      school_enrolment_weeks: {
+        Args: { p_branch_id?: string; p_school_id: string; p_weeks?: number };
+        Returns: {
+          ended: number;
+          joined: number;
+          week: string;
         }[];
       };
       school_invite_counts: {
@@ -3405,6 +4015,7 @@ export type Database = {
           min_price_kes: number;
           pending_account_name: string;
           pending_bank_label: string;
+          price_below_min: boolean;
           price_kes: number;
           ready: boolean;
           requested_at: string;
@@ -3419,6 +4030,10 @@ export type Database = {
       school_remove_admin: {
         Args: { p_member_id: string };
         Returns: undefined;
+      };
+      school_report: {
+        Args: { p_month: string; p_school_id: string };
+        Returns: Json;
       };
       school_request_bank: {
         Args: {
@@ -3445,6 +4060,16 @@ export type Database = {
           branch_name: string;
           email: string;
           school_name: string;
+        }[];
+      };
+      school_revenue_months: {
+        Args: { p_months?: number; p_school_id: string };
+        Returns: {
+          earned_kes: number;
+          fees_kes: number;
+          month: string;
+          paid_kes: number;
+          passes: number;
         }[];
       };
       school_roster: {
@@ -3544,6 +4169,33 @@ export type Database = {
           user_id: string;
         }[];
       };
+      school_theory_lesson: {
+        Args: { p_branch_id?: string; p_level_id: string; p_school_id: string };
+        Returns: {
+          avg_best_score: number;
+          avg_first_score: number;
+          avg_tries: number;
+          block_id: string;
+          learners_answered: number;
+          position: number;
+          revealed_count: number;
+        }[];
+      };
+      school_theory_overview: {
+        Args: { p_branch_id?: string; p_school_id: string };
+        Returns: {
+          avg_attempts: number;
+          avg_best_score: number;
+          avg_first_score: number;
+          hardest: Json;
+          learners_finished: number;
+          learners_started: number;
+          level_id: string;
+          title: string;
+          unit_id: string;
+          unit_title: string;
+        }[];
+      };
       school_update_branch: {
         Args: {
           p_branch_id: string;
@@ -3581,6 +4233,10 @@ export type Database = {
       };
       set_job_secret: {
         Args: { p_name: string; p_value: string };
+        Returns: undefined;
+      };
+      set_my_leaderboard_settings: {
+        Args: { p_display_name?: string; p_visible?: boolean };
         Returns: undefined;
       };
       set_notification_preference: {
@@ -3631,6 +4287,7 @@ export type Database = {
       sync_notification_kinds: { Args: { p_kinds: Json }; Returns: Json };
     };
     Enums: {
+      advertiser_kind: "school" | "company";
       app_role: "driverush_su" | "driverush_admin" | "user";
       audit_actor_role: "owner" | "admin" | "staff" | "learner" | "system";
       enrolment_source: "invite" | "bulk" | "school_code";
@@ -3652,7 +4309,8 @@ export type Database = {
         | "practice_time"
         | "paywall_seen"
         | "progress_reset"
-        | "block_answered";
+        | "block_answered"
+        | "offer_shown";
       ledger_account_type:
         "asset" | "liability" | "equity" | "revenue" | "expense";
       ledger_side: "debit" | "credit";
@@ -3669,6 +4327,28 @@ export type Database = {
       livery_status: "draft" | "live" | "retired";
       payment_status: "pending" | "succeeded" | "failed" | "refunded";
       plan_audience: "learner" | "school";
+      promo_audit_action:
+        | "advertiser_created"
+        | "advertiser_edited"
+        | "advertiser_archived"
+        | "advertiser_restored"
+        | "promo_created"
+        | "promo_edited"
+        | "promo_media_changed"
+        | "promo_activated"
+        | "promo_deactivated"
+        | "promo_archived"
+        | "promo_restored"
+        | "promo_deleted"
+        | "placement_on"
+        | "placement_off";
+      promo_kind: "livery" | "ad";
+      promo_slot:
+        | "billboard"
+        | "shop_board"
+        | "roof_board"
+        | "board_room_banner"
+        | "lesson_card";
       school_audit_action:
         | "student_invited"
         | "invite_resent"
@@ -3694,6 +4374,8 @@ export type Database = {
         | "price_changed"
         | "bank_sent"
         | "bank_reviewed"
+        | "deal_set"
+        | "deal_acknowledged"
         | "livery_published"
         | "school_status_changed";
       school_role: "owner" | "admin";
@@ -3827,6 +4509,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      advertiser_kind: ["school", "company"],
       app_role: ["driverush_su", "driverush_admin", "user"],
       audit_actor_role: ["owner", "admin", "staff", "learner", "system"],
       enrolment_source: ["invite", "bulk", "school_code"],
@@ -3850,6 +4533,7 @@ export const Constants = {
         "paywall_seen",
         "progress_reset",
         "block_answered",
+        "offer_shown",
       ],
       ledger_account_type: [
         "asset",
@@ -3873,6 +4557,30 @@ export const Constants = {
       livery_status: ["draft", "live", "retired"],
       payment_status: ["pending", "succeeded", "failed", "refunded"],
       plan_audience: ["learner", "school"],
+      promo_audit_action: [
+        "advertiser_created",
+        "advertiser_edited",
+        "advertiser_archived",
+        "advertiser_restored",
+        "promo_created",
+        "promo_edited",
+        "promo_media_changed",
+        "promo_activated",
+        "promo_deactivated",
+        "promo_archived",
+        "promo_restored",
+        "promo_deleted",
+        "placement_on",
+        "placement_off",
+      ],
+      promo_kind: ["livery", "ad"],
+      promo_slot: [
+        "billboard",
+        "shop_board",
+        "roof_board",
+        "board_room_banner",
+        "lesson_card",
+      ],
       school_audit_action: [
         "student_invited",
         "invite_resent",
@@ -3898,6 +4606,8 @@ export const Constants = {
         "price_changed",
         "bank_sent",
         "bank_reviewed",
+        "deal_set",
+        "deal_acknowledged",
         "livery_published",
         "school_status_changed",
       ],

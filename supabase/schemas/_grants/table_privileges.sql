@@ -46,6 +46,28 @@ grant update (label, base_color, rail, paint, top_board, banner, posters, marks,
   on public.school_liveries to authenticated;
 grant delete on public.school_liveries to authenticated;
 
+-- DriveRush staff run promotions (owner, 2026-12-03; the policies check
+-- private.is_staff). Who made a row (created_by) and when a promotion was
+-- first on (first_active_at, set by its trigger) are not granted; a
+-- promotion keeps its kind and advertiser. The audit is read only.
+grant select on public.advertisers to authenticated;
+grant insert (name, kind, school_id, contact_name, contact_email, notes)
+  on public.advertisers to authenticated;
+grant update (name, contact_name, contact_email, notes, archived_at)
+  on public.advertisers to authenticated;
+grant select on public.promos to authenticated;
+grant insert (advertiser_id, slug, title, kind, paint, ink, media, use_school_livery, active,
+              starts_at, ends_at, weight, paid_until, amount_kes)
+  on public.promos to authenticated;
+grant update (slug, title, paint, ink, media, use_school_livery, active, starts_at, ends_at,
+              weight, paid_until, amount_kes, archived_at)
+  on public.promos to authenticated;
+grant delete on public.promos to authenticated;
+-- An upsert's DO UPDATE sets every column it sends (promo_id and slot too).
+grant select, insert (promo_id, slot, active), update (promo_id, slot, active), delete
+  on public.promo_placements to authenticated;
+grant select on public.promo_audit_events to authenticated;
+
 -- ── 4. authenticated: reads (row level security picks the rows) ─────────
 grant select on public.learner_progress to authenticated;
 grant select on public.learner_subscriptions to authenticated;
@@ -57,7 +79,7 @@ grant select on public.learner_events, public.learner_level_progress, public.lea
   public.learner_rule_faults, public.learner_sign_progress, public.learner_mock_results,
   public.learner_daily_activity, public.learner_track_summary, public.learner_block_progress,
   public.learner_skill_progress, public.learner_lesson_progress, public.learner_chapter_progress,
-  public.learner_course_progress to authenticated;
+  public.learner_course_progress, public.learner_lesson_attempts to authenticated;
 grant select on public.platform_daily_stats to authenticated;
 -- Payments: every column but the raw Paystack bodies, the checkout page and
 -- the payer's account id (an owner reads the school's payments; the payer's
@@ -68,11 +90,14 @@ grant select (id, school_id, branch_id, plan_id, amount_kes, driverush_share_kes
   on public.payments to authenticated;
 grant select on public.plans to authenticated;
 grant select on public.profiles to authenticated;
+-- Learner invites: the inviter's own rewards, staff all (no client writes).
+grant select on public.referral_rewards to authenticated;
 grant select on public.school_branches to authenticated;
 grant select on public.school_member_branches to authenticated;
 grant select on public.school_member_invites to authenticated;
 grant select on public.school_members to authenticated;
 grant select on public.school_payment_settings to authenticated;
+grant select on public.school_deals to authenticated;
 grant select on public.school_sponsorships to authenticated;
 grant select on public.school_student_links to authenticated;
 grant select on public.school_audit_events to authenticated;

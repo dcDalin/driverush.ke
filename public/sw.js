@@ -463,8 +463,13 @@ async function routes(request) {
   }
 }
 
-/** Pages the worker leaves alone (school dashboard, console, sign-in, paying). */
-const PRIVATE = /^\/(school|console|auth|api|pass|account)(\/|\.data|$)/;
+/**
+ * Pages the worker leaves alone (school dashboard, console, sign-in, paying,
+ * the leaderboards: they mark the learner's own row; a friend's invite link,
+ * `/i/<code>`: it sets a cookie on its way home).
+ */
+const PRIVATE =
+  /^\/(school|console|auth|api|pass|account|leaderboard|i)(\/|\.data|$)/;
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

@@ -17,7 +17,8 @@ sources:
 
 <Teach id="two-signs" title="STOP: the wheels stop">
   <SignArt slug="stop" label="STOP, eight-sided" size="stimulus" />
-  **STOP** asks the most of you. The wheels stop at the line, every time, even on an empty road. As you roll up to a junction, you see only part of the main road. A wall, a bend or a parked matatu can hide what is coming. When you have stopped, you have the time to look properly.
+  <Term id="stop">**STOP**</Term> asks the most of you. The wheels stop at the <Term id="stop-line">line</Term>, every time, even on an empty road. As you roll up to a <Term id="junction">junction</Term>, you see only part of the main road. A wall, a bend or a parked matatu can hide what is coming. When you have stopped, you have the time to look properly.
+  <Careful>Rolling slowly over the line is not a stop. The wheels must stand still.</Careful>
   <Key><SignArt slug="stop" label="STOP" size="sm" /> STOP: the wheels stop at the line, every time.</Key>
 </Teach>
 
@@ -30,7 +31,8 @@ sources:
 
 <Teach id="give-way-card" title="GIVE WAY: slow down and judge">
   <SignArt slug="give-way" label="GIVE WAY, a triangle point down" size="stimulus" />
-  **GIVE WAY** lets you judge on the move. Slow down and look. If something is coming, stop and let it pass. If the road is clear, you may go on without stopping.
+  <Term id="give-way">**GIVE WAY**</Term> lets you judge on the move. Slow down and look. If something is coming, stop and let it pass. If the road is clear, you may go on without stopping.
+  <Tip>Slow down early, so you have the time to look, and the room to stop if you must.</Tip>
   <Key><SignArt slug="give-way" label="GIVE WAY" size="sm" /> GIVE WAY: slow down, and stop only if something is coming.</Key>
 </Teach>
 
@@ -40,17 +42,18 @@ sources:
   <Option outcome="slow" correct because="Slow down, look, and go if it is clear.">Only if something is coming</Option>
 </JunctionScene>
 
-<Sort id="which-sign" skills="stop-sign give-way-sign" hint="Ask one thing of each: must the wheels stop every time, or only when something is coming?" bins={["STOP", "GIVE WAY"]} why="STOP always means the wheels stop. GIVE WAY lets you roll on when the road is clear (handbook, p. 12).">
-  Which sign is it? Sort each one.
-  <Item bin="STOP" because="At GIVE WAY you may roll on if it is clear. STOP always means stop.">Your wheels must stop</Item>
-  <Item bin="GIVE WAY" because="Rolling on is only for GIVE WAY, and only when it is clear.">You may roll on if it is clear</Item>
-  <Item bin="STOP" because="The eight-sided sign is STOP.">Eight sides</Item>
-  <Item bin="GIVE WAY" because="The upside-down triangle is GIVE WAY.">A triangle, point down</Item>
-  <Item bin="STOP" because="White letters on red, eight sides: that is STOP.">White letters on red</Item>
-</Sort>
+<Swipe id="which-sign-swipe" skills="stop-sign give-way-sign" hint="Ask one thing of each: must the wheels stop every time, or only when something is coming?" left="STOP" right="GIVE WAY" why="STOP always means the wheels stop. GIVE WAY lets you roll on when the road is clear (handbook, p. 12).">
+  STOP or GIVE WAY? Swipe each card to its sign.
+  <Item side="left" because="At GIVE WAY you may roll on if it is clear. STOP always means stop.">Your wheels must stop</Item>
+  <Item side="right" because="Rolling on is only for GIVE WAY, and only when it is clear.">You may roll on if it is clear</Item>
+  <Item side="left" because="The eight-sided sign is STOP.">Eight sides</Item>
+  <Item side="right" because="The upside-down triangle is GIVE WAY.">A triangle, point down</Item>
+  <Item side="left" because="White letters on red, eight sides: that is STOP.">White letters on red</Item>
+  <Item side="left" because="Even with nobody coming, STOP means the wheels stop. Only GIVE WAY lets you roll on.">An empty road at midnight, and you still stop</Item>
+</Swipe>
 
 <Teach id="right-left-right" title="Right, left, right">
-  At either sign, look **right, left, then right again**. We drive on the left, so the nearest traffic comes from your right. You look right again last because the road may have changed while you looked left. Then go only into a clear gap.
+  At either sign, look **right, left, then right again**. We <Term id="keep-left">drive on the left</Term>, so the nearest traffic comes from your right. You look right again last because the road may have changed while you looked left. Then go only into a clear gap.
   <Key>Look right, left, right, and go only into a clear gap.</Key>
 </Teach>
 

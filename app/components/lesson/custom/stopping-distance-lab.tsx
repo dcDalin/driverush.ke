@@ -1,8 +1,9 @@
 /**
- * The stopping-distance lab (lesson 6.2), a custom block, on the scenes'
- * stage (`iso-stage.tsx`): a speed slider, a
- * Brake button, and the road the car covers painted in two colours, grey
- * while the driver reacts and red while the brakes work.
+ * The stopping-distance lab (lesson 6.2), a custom block, in 3D on the
+ * scenes' stage (`SceneStage`): a speed slider, a Brake button, and a
+ * long straight Kenyan road past a trading centre, a matatu stopped at
+ * its stage ahead. The road your car covers is painted in two colours as
+ * it goes, grey while the driver reacts and red while the brakes work.
  *
  * - `mode="explore"`: brake at three speeds of your choice (not scored).
  * - `mode="conditions"`: switch the road to wet and the tyres to worn, and
@@ -14,16 +15,17 @@
  *   a speed, then Brake. Hidden until you commit, so it is a real call.
  *   `driver` sets who is driving (a challenge after a few drinks).
  *
- * Explore and driver keep the last runs as faint bars under the new one,
- * so speeds (or drivers) sit side by side.
+ * Explore and driver keep the last runs as faint strips beside the new
+ * one, so speeds (or drivers) sit side by side.
  */
-import "./stopping-distance-lab.css";
 
 import * as React from "react";
 
 import { Slider } from "~/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { trueFalseScore } from "~/lib/lesson/score";
+import { KIND, POSE_STRIDE, restHeight } from "~/lib/lesson/sim/drive";
+import type { Key, Track } from "~/lib/lesson/sim/track";
 import {
   DRIVER_LABEL,
   type DriverState,
@@ -38,15 +40,26 @@ import { cn } from "~/lib/utils";
 import { Prompt } from "../kit/parts";
 import { cue } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import { Block, IsoStage, picturesOf, Thing, Vehicle } from "./iso-stage";
-import { PHONE_YAW, roadView } from "./lab-frame";
-import { GRASS, KERB, PAVEMENT, SceneFlag, TAR, YELLOW } from "./street-art";
-import { usePhone } from "./use-phone";
-import { useTracks } from "./use-tracks";
+import type { Shot } from "../world3d/camera";
+import type { CastMember } from "../world3d/cast";
+import {
+  kenyanRoadside,
+  labGround,
+  type LabRoad,
+  roadEdges,
+  Roadside,
+  RoadStrip,
+  ShotLight,
+  useClockWait,
+  Words,
+} from "../world3d/lab-road";
+import { SceneFlag } from "../world3d/scene-flag";
+import { SceneStage } from "../world3d/scene-stage";
+import { Weather } from "../world3d/weather";
 
 type Mode = "explore" | "conditions" | "driver" | "challenge";
 
-/** A drive already braked, kept as a faint bar beside the next. */
+/** A drive already braked, kept as a faint strip beside the next. */
 type Run = {
   speed: number;
   surface: Surface;
@@ -78,32 +91,83 @@ type LabState = {
   driver?: DriverState;
   /** Drivers braked as so far (driver mode). */
   drivers?: DriverState[];
-  /** Every drive braked, oldest first: the last few stay as faint bars. */
+  /** Every drive braked, oldest first: the last few stay as faint strips. */
   history?: Run[];
 };
 
 const SPEEDS = [30, 40, 50, 60, 70, 80, 90, 100];
-const ROAD_METRES = 110;
 
-/** The car and the matatu at full size, as the 3D picture draws them. */
-const SCALE = 1;
-/** Scene units a metre: the 110 m the lab measures over 392 units. */
-const U = 392 / ROAD_METRES;
-/** Your car's nose at the start, where every distance is measured from. */
-const ORIGIN = 36;
-const CAR_HALF = (39.1 * SCALE) / 2;
-const MATATU_HALF = (49.1 * SCALE) / 2;
-const MATATU_REAR = (hazardAt: number) => ORIGIN + hazardAt * U;
+/**
+ * The road, in metres (the scene's units: `metre` 1): your lane the far
+ * one, your car's nose at `ORIGIN`, where every distance is measured from.
+ */
+const ROAD: LabRoad = { length: 240, lane: 30 };
+const EDGES = roadEdges(ROAD);
+const ORIGIN = 14;
+const CAR = KIND.car.length;
+const MATATU = KIND.matatu.length;
+/** The trading centre the matatu stops at, and the road's roadside. */
+const TOWNS = [[ORIGIN + 22, ORIGIN + 74]] as const;
+const ROADSIDE = kenyanRoadside(ROAD, -30, ROAD.length + 40, TOWNS, 3);
+const GROUND = labGround(ROAD, TOWNS);
+/** The tar in view, for a wet road's film. */
+const TAR = {
+  x0: -40,
+  x1: ROAD.length + 40,
+  z0: EDGES.far,
+  z1: EDGES.near,
+};
+/** The longest stop the lab draws whole (m); a longer one runs on out of view. */
+const FARTHEST = 124;
+
+/** A key of a pose (`POSE_STRIDE` numbers): the body's height, pitch, roll, wheels, steering, brake lamps. */
+const poseKey = (
+  kind: "car" | "matatu",
+  pitch: number,
+  spin: number,
+  braking: boolean,
+) => [restHeight(kind), pitch, 0, spin, 0, braking ? 1 : 0];
+
 /** Your car standing at the start, in its lane. */
-const PARKED = [
-  { t: 0, x: ORIGIN - CAR_HALF, y: 29, r: 0 },
-  { t: 1, x: ORIGIN - CAR_HALF, y: 29, r: 0 },
+const PARKED: Track = [
+  { t: 0, x: ORIGIN - CAR / 2, y: ROAD.lane, r: 0 },
+  { t: 1, x: ORIGIN - CAR / 2, y: ROAD.lane, r: 0 },
 ];
+const PARKED_POSE = [
+  ...poseKey("car", 0, 0, false),
+  ...poseKey("car", 0, 0, false),
+];
+
+/** The matatu stopped at its stage, its brake lamps lit. */
+function standing(hazardAt: number, seconds: number, crashAt: number | null) {
+  const x = ORIGIN + hazardAt + MATATU / 2;
+  const track: Key[] = [];
+  const pose: number[] = [];
+  const shove = (t: number) => {
+    if (crashAt === null || t < crashAt) return 0;
+    const k = Math.min(1, (t - crashAt) / 0.35);
+    return 0.9 * (1 - (1 - k) ** 3);
+  };
+  const end = Math.max(seconds, 1);
+  for (let t = 0; t <= end + 1e-6; t += 1 / 30) {
+    const s = shove(t);
+    const jolt =
+      crashAt !== null && t >= crashAt && t < crashAt + 0.4
+        ? Math.sin(((t - crashAt) / 0.4) * Math.PI) * 0.05
+        : 0;
+    track.push({ t: Math.round(t * 100) / 100, x: x + s, y: ROAD.lane, r: 0 });
+    pose.push(...poseKey("matatu", jolt, 0, true));
+  }
+  return { track, pose };
+}
 
 /**
  * The stop as a track: `speed` km/h through `thinking` metres, then braking
  * evenly to rest after `braking` more; when that is past the matatu
- * (`hazardAt` metres), it stops against it and `crashAt` says when.
+ * (`hazardAt` metres), it stops against it and `crashAt` says when. The
+ * pose dips the nose and lights the brake lamps once the brakes are on.
+ * `seconds` runs on until the whole stop is painted (`stopAfter`), past a
+ * crash too, so the strips show the road the stop needed.
  */
 function driveOut(
   speed: number,
@@ -116,138 +180,80 @@ function driveOut(
   const decel = (v * v) / (2 * braking);
   const stopAfter = react + v / decel;
   const limit = hazardAt ? hazardAt : Infinity;
-  const track: { t: number; x: number; y: number; r: number }[] = [];
+  const track: Key[] = [];
+  const pose: number[] = [];
   let crashAt: number | null = null;
   const step = 1 / 30;
+  const free = (time: number) =>
+    time <= react
+      ? v * time
+      : thinking + v * (time - react) - 0.5 * decel * (time - react) ** 2;
+  const dive = (t: number) => {
+    if (t < react) return 0;
+    if (t < stopAfter) return -0.04 * Math.min(1, (t - react) / 0.2);
+    // Rocks back once stopped.
+    const k = (t - stopAfter) / 0.35;
+    return k < 1 ? -0.04 * (1 - k) + Math.sin(k * Math.PI) * 0.012 : 0;
+  };
   for (let t = 0; ; t += step) {
     const done = t >= stopAfter;
     const time = Math.min(t, stopAfter);
-    let d =
-      time <= react
-        ? v * time
-        : thinking + v * (time - react) - 0.5 * decel * (time - react) ** 2;
+    let d = free(time);
     if (d >= limit) {
       d = limit;
       crashAt ??= Math.round(t * 100) / 100;
     }
     track.push({
       t: Math.round(t * 100) / 100,
-      x: Math.round((ORIGIN - CAR_HALF + d * U) * 100) / 100,
-      y: 29,
+      x: Math.round((ORIGIN - CAR / 2 + d) * 1000) / 1000,
+      y: ROAD.lane,
       r: 0,
     });
+    pose.push(
+      ...poseKey(
+        "car",
+        crashAt === null ? dive(t) : 0,
+        -d / KIND.car.wheel,
+        t >= react,
+      ),
+    );
     if (done || crashAt !== null) break;
   }
   // A beat at rest, so the end shows before anything moves on.
   const last = track.at(-1)!;
-  track.push({ ...last, t: Math.round((last.t + 0.6) * 100) / 100 });
-  return { track, seconds: last.t + 0.6, crashAt };
+  const rest = Math.round((last.t + 0.6) * 100) / 100;
+  track.push({ ...last, t: rest });
+  pose.push(...pose.slice(-POSE_STRIDE));
+  return {
+    track,
+    pose,
+    seconds: Math.max(rest, stopAfter + 0.3),
+    crashAt,
+    /** When the car came to rest (or hit the matatu). */
+    stopped: last.t,
+    /** Where the nose would be, with nothing in the way (m from `ORIGIN`). */
+    reach: (t: number) => free(Math.min(Math.max(0, t), stopAfter)),
+  };
 }
 
-/**
- * The road is laid out on the flat as the drawing from above was (400 by
- * 70, the road at y 18 to 52), seen from in front on a longer slab, and
- * the picture cut to the 110 m the lab measures.
- */
-const YAW = 0;
-const FLAT = { x: -160, y: -70, w: 720, h: 150 };
-
-/**
- * On a phone the road turns into the picture over a deeper flat
- * (`lab-frame.ts`). Its view is the road's first 330 units (about 93 m,
- * every stop the lab draws).
- */
-const PHONE_FLAT = { x: -160, y: -240, w: 720, h: 500 };
-
-const FRAMES = {
-  wide: { yaw: YAW, flat: FLAT, view: roadView(YAW, FLAT, [-4, 404], [0, 80]) },
-  phone: {
-    yaw: PHONE_YAW,
-    flat: PHONE_FLAT,
-    view: roadView(PHONE_YAW, PHONE_FLAT, [-4, 330], [0, 80]),
-  },
-};
-
-/** Everything the lab draws, to fetch before it shows. */
-const USES = {
-  you: [0],
-  matatu: [0],
-  "house-a": [90],
-  "house-c": [90],
-  "tree-large": undefined,
-  "tree-small": undefined,
-  bush: undefined,
-  lamp: [90],
-};
-export const PICTURES = [
-  ...new Set([...picturesOf(YAW, USES), ...picturesOf(PHONE_YAW, USES)]),
-];
-
-/** The flat: grass, the road, raised pavements, the centre line. */
-function Ground({ flat }: { flat: typeof FLAT }) {
-  const left = flat.x;
-  return (
-    <g>
-      <rect x={left} y={flat.y} width={flat.w} height={flat.h} fill={GRASS} />
-      <rect x={left} y="18" width={flat.w} height="34" fill={TAR} />
-      <Block
-        x={left}
-        y={8}
-        w={flat.w}
-        h={10}
-        z={2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <Block
-        x={left}
-        y={52}
-        w={flat.w}
-        h={10}
-        z={2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-      <line
-        x1={left}
-        y1="35"
-        x2={left + flat.w}
-        y2="35"
-        stroke={YELLOW}
-        strokeDasharray="12 10"
-        strokeWidth="2"
-      />
-    </g>
-  );
-}
-
-/** Houses and trees behind the road, a bush or two in front. */
-function Roadside({ phone }: { phone: boolean }) {
-  return (
-    <g>
-      <Thing name="tree-large" x={-10} y={-8} size={0.8} />
-      <Thing name="house-a" x={60} y={-14} size={0.62} />
-      <Thing name="tree-small" x={128} y={-2} size={0.85} />
-      <Thing name="house-c" x={196} y={-14} size={0.62} />
-      <Thing name="lamp" x={262} y={8} size={0.8} />
-      <Thing name="tree-large" x={318} y={-6} size={0.8} />
-      <Thing name="house-a" x={384} y={-14} size={0.62} />
-      <Thing name="bush" x={90} y={70} />
-      <Thing name="bush" x={300} y={72} />
-      {phone ? (
-        // What the turned view shows beyond the first row: a row behind
-        // the houses, and verge in front.
-        <>
-          <Thing name="tree-small" x={150} y={-70} size={0.85} />
-          <Thing name="house-c" x={250} y={-80} size={0.62} />
-          <Thing name="tree-large" x={330} y={-60} size={0.8} />
-          <Thing name="tree-large" x={20} y={110} size={0.8} />
-          <Thing name="bush" x={150} y={120} />
-          <Thing name="tree-small" x={230} y={150} size={0.85} />
-        </>
-      ) : null}
-    </g>
-  );
+/** The view: the start, the matatu and every stop the mode can make, long and low. */
+function shotFor(mode: Mode, hazardAt: number, stopLongest: number): Shot {
+  const ahead =
+    mode === "challenge"
+      ? hazardAt + MATATU + 3
+      : Math.min(FARTHEST, Math.max(hazardAt + MATATU + 3, stopLongest + 3));
+  return {
+    box: {
+      x0: ORIGIN - CAR - 2,
+      x1: ORIGIN + ahead,
+      z0: EDGES.far - 3,
+      z1: EDGES.near + 0.5,
+    },
+    tall: 2.5,
+    yaw: -74,
+    pitch: 11,
+    trim: 0.05,
+  };
 }
 
 export function StoppingDistanceLab({
@@ -273,8 +279,6 @@ export function StoppingDistanceLab({
   children?: React.ReactNode;
 }) {
   const block = useBlock();
-  const phone = usePhone();
-  const frame = phone ? FRAMES.phone : FRAMES.wide;
   const [s, setS] = React.useState<LabState>(
     () =>
       (block.savedState as LabState | undefined) ?? {
@@ -386,55 +390,65 @@ export function StoppingDistanceLab({
     setFooter,
   ]);
 
+  // The picture's clock (seconds into the drive), and whether it is drawn.
+  const now = React.useRef<(() => number) | null>(null);
+  const drawn = React.useRef(false);
+  const onClock = React.useCallback((read: () => number) => {
+    now.current = read;
+  }, []);
+  const onReady = React.useCallback(() => {
+    drawn.current = true;
+  }, []);
+  const runKey = `${s.speed}-${s.surface}-${s.tyres}-${s.braked || block.settled}-${s.runs ?? 0}`;
+  const waitFor = useClockWait(now, drawn, runKey);
+
   // Challenge: Brake is the check. The car drives the stop out first
-  // ("Watch…"); the verdict lands once it has come to rest. A road test
-  // gets one go.
-  const watching = React.useRef(0);
-  React.useEffect(() => () => window.clearTimeout(watching.current), []);
+  // ("Watch…"); the verdict lands once the picture shows it at rest. A
+  // road test gets one go.
   const judge = React.useCallback(() => {
     const next = { ...s, braked: true, runs: (s.runs ?? 0) + 1 };
     const total = Math.round(stop.total);
     const run = driveOut(s.speed, stop.thinking, stop.braking, hazardAt);
-    const wait = block.preview
-      ? 0
-      : Math.round((run.crashAt ?? run.seconds - 0.6) * 1000) + 500;
     update({ ...next, phase: "watching" });
     setFooter({ tone: "neutral", title: "Watch…" });
-    window.clearTimeout(watching.current);
-    watching.current = window.setTimeout(() => {
-      if (stopsInTime) {
-        cue(sound, "correct");
-        update({ ...next, phase: "done" });
-        complete(
-          {
-            score: trueFalseScore(s.misses),
-            tries: s.misses + 1,
-            revealed: false,
-          },
-          {
-            tone: "right",
-            title: "Stopped in time.",
-            message: `You needed ${total} m and had ${hazardAt}.`,
-            why: block.test ? undefined : why,
-          },
-        );
-        return;
-      }
-      cue(sound, "wrong");
-      if (block.test) {
-        update({ ...next, phase: "done", misses: s.misses + 1 });
-        complete(
-          { score: 0, tries: 1, revealed: false },
-          {
-            tone: "wrong",
-            title: "Not this time.",
-            message: `You needed ${total} m. The matatu was ${hazardAt} m away.`,
-          },
-        );
-        return;
-      }
-      update({ ...next, phase: "wrong", misses: s.misses + 1 });
-    }, wait);
+    waitFor(
+      block.preview ? 0 : (run.crashAt ?? run.stopped),
+      () => {
+        if (stopsInTime) {
+          cue(sound, "correct");
+          update({ ...next, phase: "done" });
+          complete(
+            {
+              score: trueFalseScore(s.misses),
+              tries: s.misses + 1,
+              revealed: false,
+            },
+            {
+              tone: "right",
+              title: "Stopped in time.",
+              message: `You needed ${total} m and had ${hazardAt}.`,
+              why: block.test ? undefined : why,
+            },
+          );
+          return;
+        }
+        cue(sound, "wrong");
+        if (block.test) {
+          update({ ...next, phase: "done", misses: s.misses + 1 });
+          complete(
+            { score: 0, tries: 1, revealed: false },
+            {
+              tone: "wrong",
+              title: "Not this time.",
+              message: `You needed ${total} m. The matatu was ${hazardAt} m away.`,
+            },
+          );
+          return;
+        }
+        update({ ...next, phase: "wrong", misses: s.misses + 1 });
+      },
+      block.preview ? 0 : 500,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s, stopsInTime, stop, hazardAt, sound, complete, why, block.test]);
   const judgeLatest = React.useRef(judge);
@@ -497,17 +511,68 @@ export function StoppingDistanceLab({
     () => driveOut(s.speed, stop.thinking, stop.braking, hazardAt),
     [s.speed, stop.thinking, stop.braking, hazardAt],
   );
-  const tracks = useTracks(
-    { you: show ? drive.track : PARKED },
-    {
-      duration: show ? drive.seconds : 1,
-      run: `${s.speed}-${s.surface}-${s.tyres}-${show}-${s.runs ?? 0}`,
-      finished: block.settled && !s.braked,
-    },
+  const matatu = React.useMemo(
+    () =>
+      standing(hazardAt, show ? drive.seconds : 1, show ? drive.crashAt : null),
+    [hazardAt, show, drive],
+  );
+  const cast = React.useMemo<CastMember[]>(
+    () => [
+      {
+        id: "you",
+        look: { vehicle: "you" },
+        kind: "car",
+        track: show ? drive.track : PARKED,
+        pose: show ? drive.pose : PARKED_POSE,
+      },
+      // the matatu, `hazardAt` metres beyond your nose
+      ...(mode === "challenge" || hazardAt
+        ? [
+            {
+              id: "matatu",
+              look: { vehicle: "matatu" },
+              kind: "matatu",
+              track: matatu.track,
+              pose: matatu.pose,
+            } satisfies CastMember,
+          ]
+        : []),
+    ],
+    [show, drive, matatu, mode, hazardAt],
+  );
+  const shot = React.useMemo(() => {
+    const longest =
+      mode === "conditions"
+        ? stoppingDistance(100, "wet", "worn")
+        : mode === "driver"
+          ? stoppingDistance(100, "dry", "good", "phone")
+          : stoppingDistance(100, "dry", "good", startDriver);
+    return shotFor(mode, hazardAt, longest.total);
+  }, [mode, hazardAt, startDriver]);
+  // Waiting passengers at the matatu's stage.
+  const standingBy = React.useMemo(
+    () =>
+      hazardAt
+        ? [
+            {
+              name: "woman2-stand" as const,
+              x: ORIGIN + hazardAt + 1.2,
+              y: EDGES.far - 1.6,
+              heading: 75,
+            },
+            {
+              name: "man-stand" as const,
+              x: ORIGIN + hazardAt + 2.6,
+              y: EDGES.far - 2.1,
+              heading: 110,
+            },
+          ]
+        : [],
+    [hazardAt],
   );
 
   const hitAt = show ? drive.crashAt : null;
-  // The runs before this one, newest first, as faint bars under it.
+  // The runs before this one, newest first, as faint strips beside it.
   const ghosts =
     mode === "explore" || mode === "driver"
       ? (s.history ?? [])
@@ -526,119 +591,114 @@ export function StoppingDistanceLab({
       : [];
   const ghostName = (run: Run) =>
     mode === "driver" ? DRIVER_LABEL[run.driver] : `${run.speed} km/h`;
-  const hitKey = `${s.speed}-${s.surface}-${s.tyres}-${driver}-${s.runs ?? 0}`;
+  const wet = s.surface === "wet";
 
   return (
     <div className="flex flex-col gap-4">
       {children ? <Prompt>{children}</Prompt> : null}
       <div className="relative rounded-soft bg-ink/90 p-3 dark:bg-paper-2">
-        <IsoStage
-          width={frame.flat.w}
-          height={frame.flat.h}
-          yaw={frame.yaw}
-          crop={frame.view}
-          wet={s.surface === "wet"}
+        <SceneStage
           label={
             show
               ? `At ${s.speed} km/h the car travels ${Math.round(stop.thinking)} metres while you react and ${Math.round(stop.braking)} metres while it brakes.`
               : "The road ahead, with a matatu stopped on it."
           }
-        >
-          <g transform={`translate(${-frame.flat.x} ${-frame.flat.y})`}>
-            <Ground flat={frame.flat} />
-            <Roadside phone={phone} />
-            {/* the matatu, `hazardAt` metres beyond your nose */}
-            {mode === "challenge" || hazardAt ? (
-              <g
-                transform={`translate(${MATATU_REAR(hazardAt) + MATATU_HALF} 29)`}
-              >
-                {/* shoved on impact, when the stop runs into it */}
-                <g
-                  key={`hit-${hitKey}`}
-                  className={hitAt !== null ? "lab-hit" : undefined}
-                  style={
-                    hitAt !== null
-                      ? { animationDelay: `${Math.round(hitAt * 1000)}ms` }
-                      : undefined
-                  }
+          metre={1}
+          shot={shot}
+          ground={GROUND}
+          cast={cast}
+          standing={standingBy}
+          playback={{
+            key: runKey,
+            duration: show ? drive.seconds : 1,
+            finished: block.settled && !s.braked,
+          }}
+          onClock={onClock}
+          onReady={onReady}
+          flag={hitAt !== null ? { text: "Crash", at: hitAt } : null}
+          flagSlot={(flag) => (
+            <SceneFlag delay={flag.delay}>{flag.text}</SceneFlag>
+          )}
+          extras={(clock, tier) => (
+            <>
+              <ShotLight box={shot.box} />
+              <Roadside
+                road={ROAD}
+                items={ROADSIDE}
+                tier={tier}
+                clock={clock}
+              />
+              <Weather wet={wet} box={shot.box} road={TAR} tier={tier} />
+              {/* the strips, in your lane from your nose: grey while you
+                  react, red while the brakes work, as the car covers them */}
+              {show ? (
+                <group
+                  key={`bars-${s.speed}-${s.surface}-${s.tyres}-${driver}-${s.runs ?? 0}`}
                 >
-                  <g transform={`scale(${SCALE})`}>
-                    <Vehicle name="matatu" heading={0} braking />
-                  </g>
-                </g>
-              </g>
-            ) : null}
-            {/* the bars, in your lane from your nose: grey while you
-                react, red while the brakes work */}
-            {show ? (
-              <g>
-                <rect
-                  key={`t-${s.speed}-${s.surface}-${s.tyres}-${driver}`}
-                  className="lab-bar"
-                  x={ORIGIN}
-                  y="24"
-                  height="10"
-                  width={stop.thinking * U}
-                  fill="#c9ced4"
-                  stroke="#ffffff"
-                  strokeWidth="1.2"
-                />
-                <rect
-                  key={`b-${s.speed}-${s.surface}-${s.tyres}-${driver}`}
-                  className="lab-bar lab-bar-late"
-                  x={ORIGIN + stop.thinking * U}
-                  y="24"
-                  height="10"
-                  width={stop.braking * U}
-                  fill="#e5484d"
-                  stroke="#ffffff"
-                  strokeWidth="1.2"
-                />
-              </g>
-            ) : null}
-            {/* the runs before, faint, under the new one */}
-            {ghosts.map(({ run, stop: g }, i) => (
-              <g key={`ghost-${i}`} opacity={0.55 - i * 0.12}>
-                <rect
-                  x={ORIGIN}
-                  y={37 + i * 5}
-                  height="3.5"
-                  width={g.thinking * U}
-                  fill="#c9ced4"
-                />
-                <rect
-                  x={ORIGIN + g.thinking * U}
-                  y={37 + i * 5}
-                  height="3.5"
-                  width={g.braking * U}
-                  fill="#e5484d"
-                />
-                <text
-                  x={ORIGIN + g.total * U + 3}
-                  y={40.5 + i * 5}
-                  fontSize="5"
-                  fontWeight="700"
-                  fill="#ffffff"
-                >
-                  {mode === "driver"
-                    ? DRIVER_LABEL[run.driver]
-                    : `${run.speed}`}
-                </text>
-              </g>
-            ))}
-            {/* your car: it drives the stop out along the bars */}
-            <g ref={tracks.bind("you")} style={tracks.rest("you")}>
-              <g transform={`scale(${SCALE})`}>
-                <Vehicle name="you" {...tracks.facing("you")} />
-              </g>
-            </g>
-          </g>
-        </IsoStage>
-        {hitAt !== null ? (
-          <SceneFlag key={`flag-${hitKey}`} delay={Math.round(hitAt * 1000)}>
-            Crash
-          </SceneFlag>
-        ) : null}
+                  <RoadStrip
+                    clock={clock}
+                    from={ORIGIN}
+                    to={ORIGIN + stop.thinking}
+                    reach={(t) => ORIGIN + drive.reach(t)}
+                    z={ROAD.lane}
+                    width={1.1}
+                    colour="#c9ced4"
+                    outline
+                  />
+                  <RoadStrip
+                    clock={clock}
+                    from={ORIGIN + stop.thinking}
+                    to={ORIGIN + stop.total}
+                    reach={(t) => ORIGIN + drive.reach(t)}
+                    z={ROAD.lane}
+                    width={1.1}
+                    colour="#e5484d"
+                    outline
+                  />
+                </group>
+              ) : null}
+              {/* the runs before, faint, beside the new one */}
+              {ghosts.map(({ run, stop: g }, i) => {
+                const z = ROAD.lane + 1.2 + i * 0.42;
+                const opacity = 0.75 - i * 0.15;
+                return (
+                  <group key={`ghost-${i}-${run.speed}-${run.driver}`}>
+                    <RoadStrip
+                      clock={clock}
+                      from={ORIGIN}
+                      to={ORIGIN + g.thinking}
+                      z={z}
+                      width={0.32}
+                      colour="#c9ced4"
+                      opacity={opacity}
+                    />
+                    <RoadStrip
+                      clock={clock}
+                      from={ORIGIN + g.thinking}
+                      to={ORIGIN + g.total}
+                      z={z}
+                      width={0.32}
+                      colour="#e5484d"
+                      opacity={opacity}
+                    />
+                    <Words
+                      text={
+                        mode === "driver"
+                          ? DRIVER_LABEL[run.driver]
+                          : `${run.speed}`
+                      }
+                      x={ORIGIN + g.total + 1.6}
+                      z={z + 0.6}
+                      y={0.45}
+                      size={0.7}
+                      opacity={opacity + 0.2}
+                    />
+                  </group>
+                );
+              })}
+            </>
+          )}
+        />
         {ghosts.length > 0 ? (
           <p className="m-0 mt-1 text-[12.5px] font-semibold text-white/75">
             Before:{" "}

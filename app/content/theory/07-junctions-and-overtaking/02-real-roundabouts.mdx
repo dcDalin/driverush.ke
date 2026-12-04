@@ -22,13 +22,13 @@ confirm:
 
 <Teach id="keep-it-moving" title="Traffic on the roundabout goes first">
   <SignArt slug="roundabout-ahead" size="stimulus" />
-  Traffic already on a roundabout goes first. It comes round clockwise, from your right. If cars at the line pushed in, the cars going round could not reach their exits, and the whole circle would lock. So wait at the give-way line for a gap. Go in only when you will not have to stop on the roundabout.
+  Traffic already on a <Term id="roundabout">roundabout</Term> goes first. It comes round clockwise, from your right. If cars at the line pushed in, the cars going round could not reach their exits, and the whole circle would lock. So wait at the <Term id="give-way">give-way</Term> line for a gap. Go in only when you will not have to stop on the roundabout.
   <Key>Give way to traffic already on it.</Key>
   <Key>Go in only if you will not have to stop there.</Key>
 </Teach>
 
 <Choice id="who-first" hint="Ask who is already on the roundabout, and who is only waiting to join it." skills="roundabout-give-way" why="A driver about to enter a roundabout gives way to any vehicle already in it, and stops if necessary (Traffic Rules, r. 78A(1)).">
-  You reach the give-way line of a roundabout. A matatu is already on it, coming round from your right. What do you do?
+  You reach the give-way line of a roundabout. A <Term id="matatu">matatu</Term> is already on it, coming round from your right. What do you do?
   <Option correct because="It is already on the roundabout, so it goes first. You go in after it.">Wait for it to pass, then go in</Option>
   <Option because="Being on the left does not give you priority here. Traffic already on the roundabout goes first.">Go: you are on its left, so you have the right of way</Option>
   <Option because="Flashing your lights does not give you the right of way. The matatu is already on the roundabout.">Flash your lights and go in ahead of it</Option>
@@ -46,14 +46,15 @@ confirm:
 </TrueFalse>
 
 <Teach id="choose-lane" title="Choose your lane before the line">
-  Choose your lane before you reach the give-way line. If the lanes have painted arrows, the arrows decide. With no arrows, use the board's lane options. The lane nearest the island takes the long ways round, so a right turn from it crosses nobody's lane.
+  Choose your lane before you reach the give-way line. If the lanes have painted <Term id="lane-arrows">arrows</Term>, the arrows decide. With no arrows, use the board's <Term id="lane-code">lane options</Term>. The lane nearest the island takes the long ways round, so a right turn from it crosses nobody's lane.
+  <Rule source="Traffic Rules, r. 78A(3)(a)">Where the lanes into a roundabout carry arrows, go only the way your lane's arrow allows.</Rule>
   <Key>Arrows first. No arrows: the lane options.</Key>
   <Key>Turning right: the lane nearest the island.</Key>
 </Teach>
 
-<BoardLanes id="lane-3" lanes={3} lane={3} skills="roundabout-real" why="On a three-lane road, lane 3 has five options, right among them; lanes 1 and 2 go straight, and lane 1 also left (handbook, p. 13).">
-  A three-lane road in. You are in lane 3, nearest the island. Tap every way out it may take.
-</BoardLanes>
+<LaneRoutes id="lane-3" lanes={3} lane={3} skills="roundabout-real" why="On a three-lane road, lane 3 has five options, right among them; lanes 1 and 2 go straight, and lane 1 also left (handbook, p. 13).">
+  A three-lane road in. You are in lane 3, nearest the island. Tap every way out it may take, and watch a car drive each one, keeping left.
+</LaneRoutes>
 
 <Choice id="arrows" skills="roundabout-real" why="Where the lanes into a roundabout carry arrows, you may go only in a direction your lane's arrow allows (Traffic Rules, r. 78A(3)(a)).">
   You want to turn right, but the arrow painted in your lane points only straight ahead, and the lane beside you is full. What do you do?
@@ -63,7 +64,7 @@ confirm:
 </Choice>
 
 <Teach id="keep-your-lane" title="On it, keep your lane">
-  Once you are on the roundabout, keep your lane all the way to your exit. The car beside you is keeping its lane, and it trusts you to keep yours. Keep going round, clockwise, and keep to the left.
+  Once you are on the roundabout, keep your lane all the way to your exit. The car beside you is keeping its lane, and it trusts you to keep yours. Go round clockwise, and <Term id="keep-left">keep left</Term> as you leave, into the left of the road out.
   <Key>On it: no stopping, changing lanes, overtaking or waiting.</Key>
 </Teach>
 
@@ -75,13 +76,14 @@ confirm:
   <Step>I keep lane 3 all the way round and leave at my exit. Had the lanes carried arrows, I would also keep my lane for 25 m after leaving.</Step>
 </WorkedExample>
 
-<Sort id="on-it" skills="roundabout-rules" bins={["Never on a roundabout", "What you do"]} why="Roundabout rules: no stopping, no changing lanes, no parking, no overtaking, no waiting. Keep left and move clockwise (handbook, p. 11).">
-  You are on the roundabout. Sort each one.
-  <Item bin="Never on a roundabout" because="No stopping on a roundabout, not even for a quick drop-off.">Stopping to let a passenger out</Item>
-  <Item bin="Never on a roundabout" because="Changing lanes halfway round cuts across someone who is keeping theirs.">Moving across a lane halfway round</Item>
-  <Item bin="Never on a roundabout" because="No overtaking on a roundabout, however slow the lorry is.">Overtaking a slow lorry</Item>
-  <Item bin="What you do" because="That is the whole job: the lane you came in on takes you to your exit.">Keeping your lane until your exit</Item>
-  <Item bin="What you do" because="Kenya keeps left, so traffic goes round clockwise.">Going round clockwise</Item>
-</Sort>
+<Swipe id="on-it" skills="roundabout-rules keep-left" left="Never" right="What you do" why="Roundabout rules: no stopping, no changing lanes, no parking, no overtaking, no waiting. Keep left and move clockwise (handbook, p. 11).">
+  You are on the roundabout. Never, or what you do? Swipe each one.
+  <Item side="left" because="No stopping on a roundabout, not even for a quick drop-off.">Stopping to let a passenger out</Item>
+  <Item side="left" because="Changing lanes halfway round cuts across someone who is keeping theirs.">Moving across a lane halfway round</Item>
+  <Item side="left" because="No overtaking on a roundabout, however slow the lorry is.">Overtaking a slow lorry</Item>
+  <Item side="right" because="That is the whole job: the lane you came in on takes you to your exit.">Keeping your lane until your exit</Item>
+  <Item side="right" because="Kenya keeps left, so traffic goes round clockwise.">Going round clockwise</Item>
+  <Item side="right" because="Leaving, you keep left: the right of the road out belongs to traffic coming towards you.">Leaving into the left of the road out</Item>
+</Swipe>
 
 Lane 3, nearest the island: from there a right turn crosses nobody's lane. Choose your lane before the line, give way to those already on the roundabout, and keep that lane until you are clear. Next: overtaking, and the places you never do it.

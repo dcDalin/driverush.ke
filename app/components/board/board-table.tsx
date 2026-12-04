@@ -25,8 +25,10 @@ import {
 } from "~/components/board/board-paint";
 import {
   buildRoom,
+  hangBanner,
   hangSchool,
   type Room,
+  takeDownBanner,
 } from "~/components/board/board-room";
 import {
   boardLogo,
@@ -52,6 +54,7 @@ import {
 import { wearTopBoard } from "~/components/board/top-board";
 import { useParkingLayout } from "~/components/board/use-parking-layout";
 import { analytics } from "~/lib/analytics";
+import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
 import {
   BOARD_CARS,
   type BoardCarId,
@@ -119,6 +122,14 @@ import {
   setWake,
   useStage,
 } from "~/lib/board/stage";
+import {
+  firstShowing,
+  pickSceneAd,
+  promosOffInAddress,
+  visitOf,
+} from "~/lib/promos/scene-ad";
+import { usePromos } from "~/lib/promos/store";
+import type { PromoSlot } from "~/lib/promos/types";
 import { SturdyGLTFLoader } from "~/lib/sturdy-loaders";
 
 export type { BoardTier };
@@ -799,6 +810,9 @@ type SchoolWraps = {
   ready: (car: BoardCarId) => boolean;
 };
 
+/** The board with no task on (free drive, a still): one ad visit of its own. */
+const NO_TASK = {};
+
 /** How long a car waits out of sight for its paint on a slow connection (ms). */
 const CAR_PATIENCE = 8000;
 
@@ -1127,6 +1141,7 @@ function Scene({
   shadow,
   onSlow,
   pending,
+  pixelRatio,
 }: BoardTableProps & {
   models: CarSources;
   /** The car models still on their way: those cars wait out of sight. */
@@ -1445,6 +1460,98 @@ function Scene({
     };
   }, [player, roofBoard, livery, tier, invalidate]);
 
+  // Paid ads (owner, 2026-12-03), for a learner shown promotions only (no
+  // pass running): one touch per task (`~/lib/promos/scene-ad`), either the
+  // roof boards of the cars standing on the roads (never the learner's
+  // own, never a car in a school's paint) or the classroom's banner when
+  // no school hangs its own there. `?promos=off` shows none, and nor does
+  // a still (`/tools/og` sets `pixelRatio`; the game never does).
+  const entitlement = useEntitlement();
+  const promoList = usePromos();
+  const adCars = React.useMemo(
+    () => ({
+      others: (challenge?.otherCars ?? []).map(
+        (o) => !o.flipped && !(o.school && lineLivery),
+      ),
+      extras: (extraCars ?? []).map(
+        (e) => !e.flipped && !(e.school && lineLivery),
+      ),
+    }),
+    [challenge, extraCars, lineLivery],
+  );
+  const hasAdCars = adCars.others.some(Boolean) || adCars.extras.some(Boolean);
+  const visit = visitOf(challenge ?? NO_TASK);
+  const boardAd = React.useMemo(() => {
+    const places: PromoSlot[] = [];
+    if (hasAdCars) places.push("roof_board");
+    if (!sponsor?.room) places.push("board_room_banner");
+    return pickSceneAd(promoList, {
+      places,
+      sees: seesPromotions(entitlement),
+      off: promosOffInAddress() || pixelRatio !== undefined,
+      roll: visit.roll,
+    });
+  }, [promoList, entitlement, hasAdCars, sponsor, visit, pixelRatio]);
+  const adTop =
+    boardAd?.slot === "roof_board" ? (boardAd.promo.topBoard ?? null) : null;
+  const [adRoof, setAdRoof] = React.useState<RoofBoard | null>(null);
+  const [adRoofFor, setAdRoofFor] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    const put = (next: RoofBoard | null) => {
+      setAdRoof(next);
+      setAdRoofFor(adTop?.src ?? null);
+    };
+    if (!adTop) {
+      put(null);
+      return;
+    }
+    let alive = true;
+    let art: THREE.Texture | null = null;
+    loadPicture(adTop.src, tier === "low" ? 4 : 16)
+      .then((loaded) => {
+        if (!alive) return loaded.dispose();
+        art = loaded;
+        put({ spec: adTop, art: loaded });
+      })
+      .catch(() => {
+        // The cars go without it.
+        if (alive) put(null);
+      });
+    return () => {
+      alive = false;
+      // Freed once the cars have taken it off.
+      if (art) window.setTimeout(() => art?.dispose(), 400);
+    };
+  }, [adTop, tier]);
+  const adRoofReady = !adTop || adRoofFor === adTop.src;
+  const adBanner = boardAd?.slot === "board_room_banner" ? boardAd.promo : null;
+  React.useEffect(() => {
+    const src = adBanner?.banner?.src;
+    if (!adBanner || !src) return;
+    let alive = true;
+    let hung: THREE.Texture | null = null;
+    void hangBanner(table.room, src).then((texture) => {
+      if (!alive) return texture?.dispose();
+      hung = texture;
+      if (!texture) return;
+      if (firstShowing(visit.id, adBanner, "board_room_banner")) {
+        analytics.promoShown({
+          promo: adBanner.slug,
+          place: "board_room_banner",
+        });
+      }
+      invalidate();
+    });
+    return () => {
+      alive = false;
+      if (hung) {
+        takeDownBanner(table.room);
+        hung.dispose();
+        invalidate();
+      }
+    };
+  }, [adBanner, table, visit, invalidate]);
+
   // The school the next task will show: its pictures are fetched quietly
   // once this drive is under way, so the change does not wait for them.
   React.useEffect(() => {
@@ -1533,6 +1640,7 @@ function Scene({
     !lineLivery || (!pending?.has(car) && lineWraps.ready(car) && roofReady);
   const allReady =
     playerReady &&
+    adRoofReady &&
     (!lineModels || (lineModels.split(",") as BoardCarId[]).every(lineReady));
   const [late, setLate] = React.useState(false);
   React.useEffect(() => {
@@ -1563,16 +1671,51 @@ function Scene({
         tier === "low",
       );
     };
+    // A paid ad's roof board on a car standing on the roads, once it has
+    // arrived (or will not): the car waits out of sight meanwhile.
+    let adWorn = false;
+    const wearAd = (holder: THREE.Object3D, on: boolean) => {
+      if (!on) {
+        if (holder.userData.adRoof) wearTopBoard(holder, null, null);
+        holder.userData.adRoof = false;
+        return;
+      }
+      holder.userData.adRoof = true;
+      holder.userData.waiting = !(late || adRoofReady);
+      holder.visible = !holder.userData.waiting;
+      if (
+        wearTopBoard(holder, adRoof?.spec, adRoof?.art ?? null, tier === "low")
+      ) {
+        adWorn = true;
+      }
+    };
     (challenge?.otherCars ?? []).forEach((other, i) => {
       const holder = others[i];
-      if (other.school && holder) {
+      if (!holder) return;
+      const ad = Boolean(adTop) && adCars.others[i] === true;
+      if (ad) wearAd(holder, true);
+      else if (other.school) {
+        wearAd(holder, false);
         dress(holder, modelBeside(driven, other.car, i));
-      }
+      } else wearAd(holder, false);
     });
     (extraCars ?? []).forEach((extra, i) => {
       const holder = extras.children[i];
-      if (extra.school && holder) dress(holder, extra.car);
+      if (!holder) return;
+      const ad = Boolean(adTop) && adCars.extras[i] === true;
+      if (ad) wearAd(holder, true);
+      else if (extra.school) {
+        wearAd(holder, false);
+        dress(holder, extra.car);
+      } else wearAd(holder, false);
     });
+    if (
+      adWorn &&
+      boardAd &&
+      firstShowing(visit.id, boardAd.promo, "roof_board")
+    ) {
+      analytics.promoShown({ promo: boardAd.promo.slug, place: "roof_board" });
+    }
     invalidate();
     // `lineReady` is made of the values listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1590,6 +1733,12 @@ function Scene({
     driven,
     tier,
     invalidate,
+    adTop,
+    adCars,
+    adRoof,
+    adRoofReady,
+    boardAd,
+    visit,
   ]);
 
   const goal = React.useMemo(() => {
@@ -2102,7 +2251,7 @@ function Scene({
     // rest stand where they are through the turn round the car: the turn
     // shows the board as it is (owner, 2026-11-22).
     others.forEach((other, i) => {
-      if (!challenge?.otherCars[i]?.school) return;
+      if (!challenge?.otherCars[i]?.school && !other.userData.adRoof) return;
       other.visible = !other.userData.waiting;
     });
 
@@ -2291,6 +2440,7 @@ function Scene({
           <planeGeometry args={[glow.x1 - glow.x0, glow.z1 - glow.z0]} />
           <meshBasicMaterial
             ref={glowMaterial}
+            // --game-gold-hover (app.css): three.js takes a colour, not a token
             color="#ffd84d"
             transparent
             opacity={0.34}

@@ -24,7 +24,13 @@ confirm:
 </Choice>
 
 <Teach id="keeps-moving" title="Everyone keeps moving">
-  When a car stops hard, everything inside carries on at the speed you were doing: bags, phones, people. Something has to stop you. A belt does it. Without one, the dashboard or the windscreen does, and arms cannot hold a child against that. So everyone in a seat with a belt wears it: front or back, car, taxi or matatu, however short the trip. The fine is KSh 500.
+  When a car stops hard, everything inside carries on at the speed you were doing. Something has to stop you. A <Term id="seat-belt">belt</Term> does it. Without one, the dashboard or the windscreen does, and arms cannot hold a child against that.
+
+  <Rule source="Traffic Rules, r. 22A">
+    No one may sit in a seat fitted with a belt in a moving vehicle without wearing it.
+  </Rule>
+
+  Front or back, taxi or <Term id="matatu">matatu</Term>, however short the trip. The fine is KSh 500.
   <Key>Every seat with a belt, every trip, checked by the driver before moving off.</Key>
 </Teach>
 
@@ -43,7 +49,7 @@ confirm:
 </FillBlank>
 
 <Teach id="belt-fits" title="A belt works only when it fits">
-  A belt holds you across the chest, shoulder and hips, so the strap goes over the shoulder, never behind the back. A child under 12 sits too low, so the belt rides on the neck. A booster seat lifts the child until the belt fits. Kenya has no child-seat law, but the belt must still fit.
+  A belt holds you across the chest, shoulder and hips, so the strap goes over the shoulder, never behind the back. A child under 12 sits too low, so the belt rides on the neck. A <Term id="booster-seat">booster seat</Term> lifts the child until the belt fits. Kenya has no child-seat law, but the belt must still fit.
   <Key>The strap goes over the shoulder, never behind the back.</Key>
   <Key>Under 12: a booster, so the adult belt fits.</Key>
 </Teach>
@@ -55,13 +61,13 @@ confirm:
   <Option because="The rule is the same in every seat with a belt.">It's fine, he's in the back</Option>
 </Choice>
 
-<Sort id="which-seat" skills="child-restraints" bins={["Booster seat", "The adult belt"]} why="The handbook recommends a booster seat for children under 12, so that the vehicle's belt fits properly (handbook, p. 17).">
-  Booster seat, or the adult belt on its own? Sort them.
-  <Item bin="Booster seat" because="A booster lifts a child so the adult belt fits properly.">A 7-year-old whose belt cuts across his neck</Item>
-  <Item bin="Booster seat" because="Under 12, a booster helps the adult belt fit.">A 10-year-old who still sits low in the seat</Item>
-  <Item bin="The adult belt" because="Over 12 and full size, the adult belt fits on its own.">A 15-year-old as tall as her mother</Item>
-  <Item bin="The adult belt" because="A grown passenger wears the belt as it is.">Your grandmother in the back seat</Item>
-</Sort>
+<Swipe id="seat-swipe" skills="child-restraints" left="Booster seat" right="The adult belt" why="The handbook recommends a booster seat for children under 12, so that the vehicle's belt fits properly (handbook, p. 17).">
+  Booster seat, or the adult belt on its own? Swipe each one.
+  <Item side="left" because="A booster lifts a child so the adult belt fits properly.">A 7-year-old whose belt cuts across his neck</Item>
+  <Item side="right" because="Over 12 and full size, the adult belt fits on its own.">A 15-year-old as tall as her mother</Item>
+  <Item side="left" because="Under 12, a booster helps the adult belt fit.">A 10-year-old who still sits low in the seat</Item>
+  <Item side="right" because="A grown passenger wears the belt as it is.">Your grandmother in the back seat</Item>
+</Swipe>
 
 <WorkedExample id="watch-short-trip" title="Two minutes to the shops">
   <Step>Before I move off I fasten my belt, then look round the car: everyone else must be belted too.</Step>

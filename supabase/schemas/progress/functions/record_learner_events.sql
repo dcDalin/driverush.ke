@@ -53,9 +53,23 @@ begin
   if jsonb_typeof(p) is distinct from 'object' or pg_column_size(p) > 2048 then
     return false;
   end if;
+  -- A theory lesson's go (owner, 2026-12-03): optional everywhere (older
+  -- phones send none), a uuid when present.
+  if p_kind in ('level_started', 'level_completed', 'block_answered') and p ? 'attempt'
+     and (jsonb_typeof(p -> 'attempt') is distinct from 'string'
+          or p ->> 'attempt' !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') then
+    return false;
+  end if;
   case p_kind
   when 'level_started', 'paywall_seen' then
     return true;
+  when 'offer_shown' then
+    -- A pass offer shown (owner, 2026-12-03): where, from the list in
+    -- `OfferSurface` (app/lib/pass/offer.ts); `school` when a school's
+    -- invite was offered first.
+    return coalesce(p ->> 'surface', '') in ('board_wall', 'lesson_wall', 'signs_limit', 'level_done',
+                                             'chapter_done', 'streak', 'invite')
+       and (not p ? 'school' or jsonb_typeof(p -> 'school') = 'boolean');
   when 'level_completed' then
     if p ? 'right' and not private.json_num_in(p, 'right', 0, 100) then
       return false;
@@ -63,10 +77,15 @@ begin
     if p ? 'total' and not private.json_num_in(p, 'total', 1, 100) then
       return false;
     end if;
+    -- A lesson's end screen: its score and stars.
+    if (p ? 'score' and not private.json_num_in(p, 'score', 0, 100))
+       or (p ? 'stars' and not private.json_num_in(p, 'stars', 0, 3)) then
+      return false;
+    end if;
     return coalesce(p ->> 'kind' in ('warmup', 'slides', 'lanes', 'watch', 'drive', 'mock', 'lesson', 'road_test'), true);
   when 'block_answered' then
     -- A block of a theory lesson: {block, hash, score, tries, revealed,
-    -- seconds, skills: [{id, box}]} (`app/lib/lesson/theory-events.ts`).
+    -- seconds, skills: [{id, box}], attempt?} (`app/lib/lesson/theory-events.ts`).
     if coalesce(p ->> 'block', '') !~ '^[a-z0-9][a-z0-9-]{0,59}$'
        or not private.json_num_in(p, 'score', 0, 100)
        or not private.json_num_in(p, 'tries', 0, 50)
@@ -278,12 +297,12 @@ begin
     end if;
     if v_created is not null and v_at < v_created - interval '2 days' then v_at := v_created; end if;
 
-    -- Which track. Signs, theory, the paywall, sign and theory practice and
+    -- Which track. Signs, theory, the paywall and offers, sign and theory practice and
     -- a guest's practice are the learner's own; board practice goes where
     -- the phone says, if the track is theirs and its pass ran when it
     -- happened.
     v_track := null;
-    if v_kind in ('sign_graded', 'paywall_seen', 'block_answered')
+    if v_kind in ('sign_graded', 'paywall_seen', 'offer_shown', 'block_answered')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
                         where id = v_event ->> 'level' and kind in ('lesson', 'road_test')))

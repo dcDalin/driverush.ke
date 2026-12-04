@@ -23,7 +23,9 @@ export type EventKind =
   | "practice_time"
   | "paywall_seen"
   | "progress_reset"
-  | "block_answered";
+  | "block_answered"
+  /** A pass offer shown (`lib/pass/offer-shown.ts`): its surface. */
+  | "offer_shown";
 
 export type EventFields = {
   level?: string;

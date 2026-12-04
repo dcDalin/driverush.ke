@@ -30,6 +30,15 @@ function board(r: () => number) {
         { score: Math.floor(r() * 1000), ms: Math.floor(r() * 90_000) },
       ]),
     ),
+    plays: Object.fromEntries(
+      pick(TASKS).map((t) => [t, 1 + Math.floor(r() * 6)]),
+    ),
+    firstScores: Object.fromEntries(
+      pick(TASKS).map((t) => [
+        t,
+        { score: Math.floor(r() * 1000), at: 1000 + Math.floor(r() * 3) },
+      ]),
+    ),
     progress: Object.fromEntries(
       pick(TASKS).map((t) => [
         t,
@@ -80,6 +89,12 @@ function theory(r: () => number) {
       if (r() < 0.6) record.doneAt = 1000 + Math.floor(r() * 100);
       if (r() < 0.6) record.lastDoneAt = 1100 + Math.floor(r() * 100);
       if (r() < 0.6) record.stars = 1 + Math.floor(r() * 3);
+      if (r() < 0.6) {
+        record.finished = 1 + Math.floor(r() * 3);
+        record.best = Math.floor(r() * 101);
+        record.first = Math.floor(r() * 101);
+        record.last = Math.floor(r() * 101);
+      }
       return [id, record];
     }),
   );
@@ -202,6 +217,34 @@ describe("mergeStore", () => {
     expect(merged.state.settings).toEqual({ sound: true });
   });
 
+  it("board: a task's passes are the most counted, its first pass the earliest", () => {
+    const a = JSON.stringify({
+      state: {
+        plays: { "turn-left": 4 },
+        firstScores: { "turn-left": { score: 700, at: 2000 } },
+      },
+      version: 1,
+    });
+    const b = JSON.stringify({
+      state: {
+        plays: { "turn-left": 2, "u-turn": 1 },
+        firstScores: {
+          "turn-left": { score: 550, at: 1000 },
+          "u-turn": { score: 900, at: 3000 },
+        },
+      },
+      version: 1,
+    });
+    const merged = JSON.parse(mergeStore("board", a, b)) as {
+      state: Record<string, unknown>;
+    };
+    expect(merged.state.plays).toEqual({ "turn-left": 4, "u-turn": 1 });
+    expect(merged.state.firstScores).toEqual({
+      "turn-left": { score: 550, at: 1000 },
+      "u-turn": { score: 900, at: 3000 },
+    });
+  });
+
   it("board: a reset on one phone is not undone by the other's older progress", () => {
     const reset = JSON.stringify({
       state: {
@@ -252,6 +295,25 @@ describe("mergeStore", () => {
       stop: { box: 0, lastAt: 300 },
       give: { box: 2, lastAt: 100 },
     });
+  });
+
+  it("signs: today's rounds are the later day's, on one day the most", () => {
+    const at = (rounds: unknown) =>
+      JSON.stringify({ state: { rounds }, version: 1 });
+    const merged = (a: unknown, b: unknown) =>
+      (
+        JSON.parse(mergeStore("signs3d", at(a), at(b))) as {
+          state: { rounds?: unknown };
+        }
+      ).state.rounds;
+    const monday = { day: "2026-12-07", count: 3 };
+    const mondayOther = { day: "2026-12-07", count: 1 };
+    const tuesday = { day: "2026-12-08", count: 1 };
+    expect(merged(monday, mondayOther)).toEqual(monday);
+    expect(merged(mondayOther, monday)).toEqual(monday);
+    expect(merged(monday, tuesday)).toEqual(tuesday);
+    expect(merged(tuesday, monday)).toEqual(tuesday);
+    expect(merged(monday, undefined)).toEqual(monday);
   });
 
   it("streak, daily drive, test and proud", () => {
@@ -343,6 +405,67 @@ describe("mergeStore", () => {
     });
     expect(merged.skills["stop-sign"].box).toBe(1);
     expect(merged.sound).toBe(false);
+  });
+
+  it("theory: a done lesson keeps its best score, its finishes, and its first score", () => {
+    // This phone finished it twice (60, then 80); the other once (70).
+    const here = JSON.stringify({
+      state: {
+        lessons: {
+          a: {
+            blocks: {},
+            doneAt: 2000,
+            lastDoneAt: 3000,
+            stars: 2,
+            finished: 2,
+            best: 80,
+            first: 60,
+            last: 80,
+          },
+        },
+      },
+      version: 2,
+    });
+    const there = JSON.stringify({
+      state: {
+        lessons: {
+          a: {
+            blocks: {},
+            doneAt: 1000,
+            lastDoneAt: 1000,
+            stars: 2,
+            finished: 1,
+            best: 70,
+            first: 70,
+            last: 70,
+          },
+        },
+      },
+      version: 2,
+    });
+    const merged = JSON.parse(mergeStore("theory", here, there)).state;
+    expect(merged.lessons.a).toEqual({
+      blocks: {},
+      doneAt: 1000,
+      lastDoneAt: 3000,
+      stars: 2,
+      finished: 2,
+      best: 80,
+      first: 60,
+      last: 80,
+    });
+    // A copy from before the scores were kept loses nothing of them.
+    const older = JSON.stringify({
+      state: { lessons: { a: { blocks: {}, doneAt: 2000, stars: 2 } } },
+      version: 2,
+    });
+    const kept = JSON.parse(mergeStore("theory", here, older)).state;
+    expect(kept.lessons.a).toMatchObject({
+      finished: 2,
+      best: 80,
+      first: 60,
+      last: 80,
+    });
   });
 
   it("theory: an attempt the lesson has since finished never comes back", () => {

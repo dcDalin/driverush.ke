@@ -476,7 +476,7 @@ function Theory({ theory }: { theory: TheoryDetail }) {
   return (
     <Section
       title="Theory"
-      description="Each chapter's lessons, with the score in a finished one, and the skills this learner finds hardest."
+      description="Each chapter's lessons, with the best score in a finished one (and how many goes it took: learners can redo a lesson), and the skills this learner finds hardest."
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
@@ -509,9 +509,21 @@ function Theory({ theory }: { theory: TheoryDetail }) {
                     >
                       <span className="truncate">{lesson.title}</span>
                       <span className="flex shrink-0 items-center gap-2">
-                        {lesson.status === "done" && lesson.score != null ? (
-                          <span className="text-ink-3 tabular-nums">
-                            {lesson.score}%
+                        {lesson.status === "done" ? (
+                          <span
+                            className="text-ink-3 tabular-nums"
+                            title={
+                              lesson.finished_attempts
+                                ? `Best ${lesson.best_score ?? lesson.score}%, first go ${lesson.first_score ?? "?"}%, mean ${lesson.average_score ?? "?"}% over ${lesson.finished_attempts} ${lesson.finished_attempts === 1 ? "go" : "goes"}`
+                                : undefined
+                            }
+                          >
+                            {(lesson.best_score ?? lesson.score) != null
+                              ? `${lesson.best_score ?? lesson.score}%`
+                              : null}
+                            {(lesson.finished_attempts ?? 0) > 1
+                              ? ` · ${lesson.finished_attempts} goes`
+                              : null}
                           </span>
                         ) : null}
                         <Badge variant={badge.variant}>{badge.label}</Badge>

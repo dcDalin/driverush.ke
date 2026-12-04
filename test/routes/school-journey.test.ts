@@ -2,7 +2,8 @@
  * A school end to end through the routes (owner, 2026-11-26), on a fresh
  * school and fresh accounts so the seeded demo stays as it is:
  *
- *   staff create it in set-up and hand it over (the owner is emailed),
+ *   staff create it in set-up and hand it over (the owner is emailed the
+ *   invite and the school's deal with DriveRush),
  *   the owner adds a branch and an admin (emailed), the admin adds a student
  *   (emailed) and may not send the bank, the owner sends the bank (Paystack
  *   makes a subaccount; it waits), staff approve it (the owner is emailed),
@@ -193,8 +194,10 @@ describe("a school end to end", () => {
       keepPrevious: false,
     });
     expect(handed.data.ok).toBe(true);
+    // The invite, and the school's deal with DriveRush (owner, 2026-12-03).
     expect(sent(owner.email).map((e) => e.subject)).toEqual([
       "Run Journey Driving School on DriveRush: accept your invite",
+      "Your agreement with DriveRush: KES 300 a pass",
     ]);
     // Not theirs until they say yes (owner, 2026-11-30).
     expect((await loadSchool(ownerCookie)).data.state).toBe("not-member");

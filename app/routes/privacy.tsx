@@ -1,6 +1,7 @@
 /**
- * `/privacy`: what DriveRush stores and measures. Keep it in step with
- * `docs/analytics.md` and `app/lib/posthog.ts`.
+ * `/privacy`: what DriveRush stores and measures, and what others see
+ * (the leaderboards, a learner's school). Keep it in step with
+ * `docs/analytics.md`, `app/lib/posthog.ts` and `docs/leaderboards.md`.
  */
 import { GuideLayout } from "~/components/brand/guide-layout";
 import Body from "~/guides/privacy.mdx";
@@ -9,10 +10,10 @@ import { breadcrumbLd, graphLd, guideLd, pageMeta } from "~/lib/site";
 import type { Route } from "./+types/privacy";
 
 const PATH = "/privacy";
-const CHECKED = "2026-11-29";
+const CHECKED = "2026-12-04";
 const TITLE = "Privacy: what DriveRush stores and measures";
 const DESCRIPTION =
-  "DriveRush has no accounts. What stays in your browser, what our analytics use, who else is involved, and how to ask us about your data.";
+  "Accounts are optional. What DriveRush keeps, what the leaderboards and your driving school see, what our analytics use, who else is involved, and how to delete your data.";
 
 export function meta(_: Route.MetaArgs) {
   return [
@@ -42,7 +43,7 @@ export default function Privacy() {
           Privacy. <em>In plain words.</em>
         </>
       }
-      lede="No accounts. Here's what stays on your device and what we measure."
+      lede="Accounts are optional. Here's what we keep, what others see and what we measure."
       checked={CHECKED}
       dateLabel="Updated"
     >

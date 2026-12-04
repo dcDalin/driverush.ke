@@ -14,13 +14,13 @@ confirm:
 
 <PredictScene id="hook" scene="seat-stop-at-duka" predict>
   You want to stop outside a duka in Kitengela, behind the parked pickup. A matatu is close behind you. What do you do first?
-  <Option outcome="sudden" because="With no warning, you stopped hard. The matatu could not stop in time, and hit your back.">Brake, then signal</Option>
+  <Option outcome="sudden" because="With no warning, you stopped hard. The matatu braked hard and only just stopped, right at your back bumper.">Brake, then signal</Option>
   <Option outcome="msm" because="You saw the matatu close behind, signalled, and eased off early. It slowed with you, and you stopped at the kerb.">Check the mirror, then signal</Option>
-  <Option outcome="sudden" because="The signal came as you stopped: no time for the matatu to react. It ran into your back.">Signal and stop at once</Option>
+  <Option outcome="sudden" because="The signal came as you stopped: no time for the matatu to react. It only just stopped, right at your back bumper.">Signal and stop at once</Option>
 </PredictScene>
 
 <Teach id="stop-for-behind" title="Stop so the car behind can stop too">
-  The driver behind you can only react to what you show him, and he needs time to do it. So look in the mirror first, to know who is there. Signal, and ease off the accelerator early, so he sees you slowing and slows with you. Then brake gently, covering the brake and the clutch.
+  The driver behind you can only react to what you show him, and he needs time to do it. So look in the mirror first, to know who is there. Signal, and ease off the accelerator early, so he sees you slowing and slows with you. Then brake gently, <Term id="cover-the-brake">covering the brake</Term> and the clutch.
   <Key>Mirror, signal, ease off, brake gently.</Key>
 </Teach>
 
@@ -40,17 +40,13 @@ confirm:
 </Choice>
 
 <Teach id="clutch-before-stop" title="Clutch down just before you stop">
-  In a manual car, the engine stalls if the clutch is still up as the wheels stop. So push the clutch down about 5 m before you stop. Too early, and you roll a long way with nothing driving the wheels.
+  In a manual car, the engine <Term id="stall">stalls</Term> if the clutch is still up as the wheels stop. So push the clutch down about 5 m before you stop. Too early, and you roll a long way with nothing driving the wheels.
   <Key>Clutch down about 5 m before you stop.</Key>
 </Teach>
 
-<FillBlank id="clutch-when" skills="stopping" why="Apply the brake gently and, 5 metres from your intended stop, press the clutch to avoid stalling the car (handbook, p. 35).">
-  Push the clutch down about <Blank /> before you stop, so the engine does not stall.
-  <Chip correct>5 m</Chip>
-  <Chip because="That is far too early: you would roll a long way with the clutch down.">50 m</Chip>
-  <Chip because="By then the engine may already have stalled. Clutch down just before you stop.">after you stop</Chip>
-  <Chip because="In a manual car the engine stalls if the clutch stays up as you stop.">never: the brake is enough</Chip>
-</FillBlank>
+<TypeIn id="clutch-metres" skills="stopping" answer="5" also="five" unit="m" why="Apply the brake gently and, 5 metres from your intended stop, press the clutch to avoid stalling the car (handbook, p. 35).">
+  About how many metres before you stop do you push the clutch down, so the engine does not stall?
+</TypeIn>
 
 <WorkedExample id="watch-stop" title="Stopping outside the duka" scene="seat-stop-at-duka" outcome="msm">
   <Step at={0.3}>I want to stop outside the duka. Mirror first: a matatu is close behind me.</Step>
@@ -70,19 +66,19 @@ confirm:
 </Order>
 
 <Teach id="once-stopped" title="Once you have stopped">
-  Once you have stopped, the handbrake holds the car. Then the indicator goes off: you have arrived, and a flashing indicator tells others you are about to move. Last, your feet come off the pedals.
+  Once you have stopped, the <Term id="handbrake">handbrake</Term> holds the car. Then the <Term id="indicator">indicator</Term> goes off: you have arrived, and a flashing indicator tells others you are about to move. Last, your feet come off the pedals.
   <Key>Stopped: handbrake on, indicator off, feet off the pedals.</Key>
 </Teach>
 
-<Sort id="before-after" skills="stopping kerb-parking" bins={["Before you stop", "Once you have stopped"]} why="Mirror, signal, cover the brake and clutch, clutch down about 5 m before; then stop, handbrake on, cancel the indicator, feet off the pedals (handbook, pp. 34 to 35).">
-  Before you stop, or once you have stopped? Sort each one.
-  <Item bin="Before you stop" because="Mirrors come first of all.">Check the mirrors</Item>
-  <Item bin="Before you stop" because="Signal before you slow down, so others know.">Signal</Item>
-  <Item bin="Before you stop" because="Clutch down about 5 m before you stop.">Push the clutch down</Item>
-  <Item bin="Once you have stopped" because="The handbrake holds the car once it is still.">Handbrake on</Item>
-  <Item bin="Once you have stopped" because="You have arrived: cancel the signal.">Cancel the indicator</Item>
-  <Item bin="Once you have stopped" because="Feet come off the pedals last.">Feet off the pedals</Item>
-</Sort>
+<Swipe id="before-or-after" skills="stopping kerb-parking" left="Before you stop" right="Once stopped" why="Mirror, signal, cover the brake and clutch, clutch down about 5 m before; then stop, handbrake on, cancel the indicator, feet off the pedals (handbook, pp. 34 to 35).">
+  Before you stop, or once you have stopped? Swipe each one.
+  <Item side="left" because="Mirrors come first of all.">Check the mirrors</Item>
+  <Item side="right" because="The handbrake holds the car once it is still.">Handbrake on</Item>
+  <Item side="left" because="Signal before you slow down, so others know.">Signal</Item>
+  <Item side="right" because="You have arrived: cancel the signal.">Cancel the indicator</Item>
+  <Item side="left" because="Clutch down about 5 m before you stop.">Push the clutch down</Item>
+  <Item side="right" because="Feet come off the pedals last.">Feet off the pedals</Item>
+</Swipe>
 
 <Choice id="indicator" skills="kerb-parking" why="Once stopped at the kerb, apply the handbrake and cancel the indicator (handbook, p. 35).">
   You have parked at the kerb with the handbrake on. The left indicator is still flashing. What do you do?

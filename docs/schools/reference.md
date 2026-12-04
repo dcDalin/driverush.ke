@@ -253,7 +253,10 @@ here.
 | Checkouts per learner per hour                       | 10                                                                   | `private.checkout_hourly_cap` in `supabase/schemas/_private/limits.sql`                                                                                            |
 | A waiting checkout is reused for                     | 30 minutes                                                           | `private.start_pass_checkout` in `supabase/schemas/billing/functions/passes.sql`                                                                                   |
 | Pass prices and lengths                              | per plan                                                             | `supabase/migrations/20261124080100_reference_plans.sql`                                                                                                           |
-| Lowest school price                                  | `driverush_share_kes` + `min_school_share_kes`                       | `private.school_min_price` in `supabase/schemas/billing/functions/school_passes.sql`                                                                               |
+| Lowest school price                                  | the school's deal + `min_school_share_kes`                           | `private.school_min_price` in `supabase/schemas/billing/functions/school_passes.sql`                                                                               |
+| DriveRush's share of a school pass                   | the school's deal, KES 50 to 800 (300 for a new school)              | `school_deals` CHECK; `private.deal_share` in `supabase/schemas/billing/functions/school_deals.sql`                                                                |
+| A deal's term                                        | 6 months                                                             | `deal_months` in `supabase/migrations/20261124080100_reference_plans.sql`                                                                                          |
+| A deal's end told                                    | 30 days before, once                                                 | `private.notify_daily` in `supabase/schemas/notifications/functions/notification_jobs.sql`                                                                         |
 | A new school's first price                           | 700                                                                  | `school_payment_settings.price_kes` default                                                                                                                        |
 | School manifest kept by the server                   | 5 minutes                                                            | `CATALOG_TTL_MS` in `app/lib/board/school-catalog.server.ts`                                                                                                       |
 | Bucket file size and types                           | 5 MB; WebP, PNG, JPEG                                                | `supabase/schemas/storage/school_media_bucket.sql` and `supabase/config.toml`                                                                                      |
@@ -309,6 +312,7 @@ manifest.
 | `learner_subscriptions`   | pass                                                                          | `track_id`, `starts_at`, `ends_at` (back to back on one track, parallel across tracks), `status`, `source`, `payment_id`                     |
 | `learner_tracks`          | learner's progress track: one own (`school_id` null), one per school paid for | `school_id`, `copied_from`, `chosen_at` (the latest is the one the app loads)                                                                |
 | `school_payment_settings` | school that takes payments                                                    | `code` (HELTZ), `price_kes`, `paystack_subaccount_code`, `bank_label`, the `pending_*` bank waiting for review, `review_note`, `is_active`   |
+| `school_deals`            | deal DriveRush set for a school (append-only)                                 | `driverush_share_kes` (50 to 800), `starts_on`, `ends_on`, `note`, `notified_at`, `acknowledged_at`, `acknowledged_by`                       |
 | `school_subscriptions`    | school plan period                                                            | unused by the app: schools pay nothing                                                                                                       |
 
 ### 5.5 Ledger (`supabase/schemas/ledger/tables/ledger_tables.sql`)
@@ -447,17 +451,22 @@ Pure CHECK helpers in `supabase/schemas/_private/media_checks.sql`:
 | `settle_payment(text, integer, numeric, jsonb)`                    | service       | none   | A verified payment paid; its pass on its track (a school's track made at the first payment, a copy of the board); a school pass enrols the learner; the track chosen. Idempotent. | same                                                    |
 | `fail_payment(text, jsonb)`                                        | service       | none   | A pending payment failed.                                                                                                                                                         | same                                                    |
 | `refund_payment(text, jsonb)`                                      | service       | none   | A payment refunded and its pass cancelled; the enrolment stays. Idempotent.                                                                                                       | same                                                    |
-| `school_pass_info(uuid)`                                           | authenticated | school | Code, price, minimum and readiness; the bank (live and waiting) to the owner and staff.                                                                                           | `supabase/schemas/billing/functions/school_passes.sql`  |
+| `school_pass_info(uuid)`                                           | authenticated | school | Code, price, the deal's share, minimum and whether the price is below it, readiness; the bank (live and waiting) to the owner and staff.                                          | `supabase/schemas/billing/functions/school_passes.sql`  |
 | `school_set_pass_price(uuid, integer)`                             | authenticated | school | The owner sets the price (`owns_open_school`; never staff).                                                                                                                       | same                                                    |
 | `school_earnings(uuid, uuid)`                                      | authenticated | school | Settled payments through the school; admins see their branches.                                                                                                                   | same                                                    |
 | `school_request_bank(uuid, uuid, text, text, text)`                | service       | none   | Records the owner's bank as waiting; returns the earlier request's subaccount to switch off.                                                                                      | same                                                    |
 | `admin_review_bank(uuid, boolean, text)`                           | authenticated | admin  | Approve (goes live) or turn down with a note; returns the subaccount to switch off.                                                                                               | same                                                    |
 | `admin_set_school_payments(uuid, text, text, text, text, boolean)` | authenticated | admin  | The pass code, and a checked bank live at once (a bank: su only).                                                                                                                 | same                                                    |
+| `admin_set_school_deal(uuid, integer, date, integer, text)`        | authenticated | admin  | A new deal: DriveRush's share (KES 50 to 800) from a day (today or later) for some months, with a note; audited (`deal_set`).                                                     | `supabase/schemas/billing/functions/school_deals.sql`   |
+| `admin_mark_deal_notified(uuid)`                                   | authenticated | admin  | The deal's notice (email and PDF) went out; once.                                                                                                                                 | same                                                    |
+| `school_acknowledge_deal(uuid)`                                    | authenticated | school | The owner read the deal (owner only, never staff); once, audited (`deal_acknowledged`).                                                                                           | same                                                    |
 | `admin_list_bank_requests()`                                       | authenticated | admin  | Banks waiting for review, oldest first.                                                                                                                                           | same                                                    |
 | `admin_list_payments(text, text, integer, integer, uuid)`          | authenticated | admin  | One page of every payment, searched and filtered.                                                                                                                                 | same                                                    |
 | `admin_payment_totals()`                                           | authenticated | admin  | This month's and last month's money (Kenyan calendar).                                                                                                                            | same                                                    |
 
-Internal: `private.school_min_price()`, `private.new_pass_code` (`school_passes.sql`);
+Internal: `private.school_min_price(uuid)`, `private.new_pass_code` (`school_passes.sql`);
+`private.current_deal`, `private.deal_share`, `private.set_school_deal`
+(`school_deals.sql`);
 `private.track_stores`, `private.ensure_own_track`, `private.chosen_track_id`,
 `private.track_running`, `private.track_pass_ends_at`,
 `private.copy_track_progress` and `private.can_write_progress` (the
@@ -668,6 +677,7 @@ Every form posts an `intent` (`readFormIntent`); the schemas are in
 | `update-profile`        | form   | `school_update_profile`                            | yes       |
 | `upload-logo`           | form   | `uploadSchoolLogo` then `school_set_logo` (server) | yes       |
 | `set-pass-price`        | form   | `school_set_pass_price`                            | no        |
+| `acknowledge-deal`      | inline | `school_acknowledge_deal` (the owner)              | no        |
 | `request-bank`          | form   | Paystack subaccount, then `school_request_bank`    | no        |
 
 "Staff may" is `STAFF_INTENTS` in the same file. Every other intent from
@@ -678,7 +688,7 @@ school's own people are refused every intent.
 
 | Intent              | Kind   | Calls                                                               | Who   |
 | ------------------- | ------ | ------------------------------------------------------------------- | ----- |
-| `create-school`     | form   | `admin_create_school`                                               | staff |
+| `create-school`     | form   | `admin_create_school` (with its first deal), then `sendDealNotice`  | staff |
 | `hand-over`         | form   | `admin_hand_over_school`, then `emailHeldInvites`                   | staff |
 | `set-status`        | inline | `admin_set_school_status`                                           | staff |
 | `save-livery-draft` | form   | insert into `school_liveries` (a draft, under RLS)                  | staff |
@@ -689,6 +699,7 @@ school's own people are refused every intent.
 | `end-sponsorship`   | inline | `admin_end_sponsorship`                                             | staff |
 | `set-pass-code`     | form   | `admin_set_school_payments` with no subaccount                      | staff |
 | `review-bank`       | form   | `admin_review_bank`, then the old subaccount switched off           | staff |
+| `set-deal`          | form   | `admin_set_school_deal`, then `sendDealNotice` to the owner         | staff |
 | `set-up-payments`   | form   | Paystack subaccount, then `admin_set_school_payments`               | su    |
 | `refund-payment`    | form   | Paystack refund (`ledgerAction`, `app/lib/ledger/action.server.ts`) | su    |
 | `post-adjustment`   | form   | `admin_post_adjustment`                                             | su    |
@@ -747,11 +758,11 @@ kind (in the app and by email), not a fixed address.
 Topics, triggers and the read policy: `supabase/schemas/realtime/school_broadcasts.sql`.
 The listener: `useLiveRevalidate` (`app/lib/realtime/use-live-revalidate.ts`).
 
-| Topic         | Who may listen                       | Sent when                                                                                                                                                 | Listened to by                                                          |
-| ------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `school:<id>` | the school's owner and admins; staff | `payments` status changes; any change to `school_student_links`, `school_members`, `school_member_invites`; insert or update of `school_payment_settings` | `app/routes/layouts/school-layout.tsx`, `app/routes/console/school.tsx` |
-| `console`     | staff                                | `payments` status changes; insert or update of `school_payment_settings`                                                                                  | `app/routes/layouts/console-layout.tsx`                                 |
-| `user:<id>`   | that person only                     | event `progress` (another phone saved) and event `notification` (`private.notify`)                                                                        | `app/lib/realtime/user-topic.ts` (progress sync, the bell)              |
+| Topic         | Who may listen                       | Sent when                                                                                                                                                                   | Listened to by                                                          |
+| ------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `school:<id>` | the school's owner and admins; staff | `payments` status changes; any change to `school_student_links`, `school_members`, `school_member_invites`; insert or update of `school_payment_settings` or `school_deals` | `app/routes/layouts/school-layout.tsx`, `app/routes/console/school.tsx` |
+| `console`     | staff                                | `payments` status changes; insert or update of `school_payment_settings`                                                                                                    | `app/routes/layouts/console-layout.tsx`                                 |
+| `user:<id>`   | that person only                     | event `progress` (another phone saved) and event `notification` (`private.notify`)                                                                                          | `app/lib/realtime/user-topic.ts` (progress sync, the bell)              |
 
 A school or console message carries only `{ table, op }`; the page re-runs
 its loaders, so row level security decides what it sees. A `notification`
@@ -785,7 +796,6 @@ From `.env.example` and the code that reads each value.
 | `SUPABASE_SERVICE_ROLE_KEY`                                                    | `app/database/supabase/service.server.ts`                           | the payment flow, a bank request, a logo upload, the nightly job                                          |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`                           | `app/database/env.client.ts`                                        | at build; without them the build has accounts off                                                         |
 | `VITE_AUTH_GOOGLE`                                                             | `app/lib/auth/sign-in.ts`                                           | `on` shows Google sign-in                                                                                 |
-| `VITE_PASSES`                                                                  | `app/lib/board/use-paywall.ts`                                      | `on` locks content past the free levels (the launch switch)                                               |
 | `PAYSTACK_SECRET_KEY`                                                          | `app/lib/payments/env.server.ts`                                    | passes on sale; without it `/pass` says they are not and nothing calls Paystack                           |
 | `PAYSTACK_WEBHOOK_SECRET`                                                      | same                                                                | the webhook's timestamped signature (else the older one signed with the secret key)                       |
 | `RESEND_API_KEY`, `EMAIL_FROM`                                                 | `app/lib/email/send.server.ts`                                      | real emails; `EMAIL_FROM` on a domain verified in Resend                                                  |

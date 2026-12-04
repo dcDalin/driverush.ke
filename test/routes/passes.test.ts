@@ -298,9 +298,9 @@ describe("paying, the webhook and the return page", () => {
   it("says a payment the learner gave up on did not go through", async () => {
     const out = await buy(cookie, { plan: "learner_pass" });
     ownRef = referenceFrom(out.headers.get("location"));
-    expect(initialized.at(-1)).toMatchObject({ amount: 100000 });
+    expect(initialized.at(-1)).toMatchObject({ amount: 120000 });
     expect(initialized.at(-1)).not.toHaveProperty("subaccount");
-    verdicts.set(ownRef, { status: "abandoned", amount: 100000 });
+    verdicts.set(ownRef, { status: "abandoned", amount: 120000 });
     const done = await run(() =>
       doneLoader(
         routeArgs({

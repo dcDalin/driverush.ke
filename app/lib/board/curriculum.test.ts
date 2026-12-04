@@ -12,10 +12,13 @@ import {
   levelDone,
   levelState,
   nextLevel,
+  readiness,
   UNITS,
   unitState,
+  weakestDrive,
 } from "./curriculum";
 import { levelSlides } from "./curriculum-content";
+import { drivePoint } from "./drive-point";
 import { BOARD_FEATURES } from "./features";
 import { ROUTE_DEMOS } from "./route-demos";
 
@@ -217,6 +220,55 @@ describe("progress through the course", () => {
       };
       const after = levelAfter(level);
       if (after) expect(levelState(after, saved)).not.toBe("locked");
+    }
+  });
+});
+
+describe("readiness and the weakest drive, with stars from the score", () => {
+  const drives = COURSE_LEVELS.filter((l) => l.kind === "drive");
+  const ids = drives.map((l) => (l.kind === "drive" ? l.challenge : ""));
+
+  it("counts a driving level by its best stars, a third each", () => {
+    const share = 1 / COURSE_LEVELS.length;
+    // A pass also has the first drive done: that level counts in full.
+    const one = { learned: [], bestStars: { [ids[0]!]: 3 } };
+    expect(readiness(one)).toBe(Math.round(share * 2 * 100));
+    // 2 stars (70% to 89%) is two thirds of the level
+    const two = { learned: [], bestStars: { [ids[0]!]: 2 } };
+    expect(readiness(two)).toBe(Math.round(share * (1 + 2 / 3) * 100));
+  });
+
+  it("is the fewest stars under three, then the lowest best score", () => {
+    const [a, b, c] = ids;
+    expect(
+      weakestDrive({
+        bestStars: { [a!]: 2, [b!]: 2, [c!]: 3 },
+        bestScores: { [a!]: { score: 880 }, [b!]: { score: 710 } },
+      })?.id,
+    ).toBe(drives[1]!.id);
+    expect(
+      weakestDrive({
+        bestStars: { [a!]: 1, [b!]: 2 },
+        bestScores: { [a!]: { score: 650 }, [b!]: { score: 700 } },
+      })?.id,
+    ).toBe(drives[0]!.id);
+    // a score kept from before ranks after one that has a score
+    expect(
+      weakestDrive({
+        bestStars: { [a!]: 2, [b!]: 2 },
+        bestScores: { [b!]: { score: 890 } },
+      })?.id,
+    ).toBe(drives[1]!.id);
+    // every level on three stars: nothing to drive again
+    expect(weakestDrive({ bestStars: { [a!]: 3, [b!]: 3 } })).toBeUndefined();
+  });
+
+  it("every driving level says what it teaches on its end card", () => {
+    for (const level of drives) {
+      if (level.kind !== "drive") continue;
+      const point = drivePoint(challengeById(level.challenge)!);
+      expect(point, level.id).toBeTruthy();
+      expect(point, level.id).not.toMatch(/\u2014/);
     }
   });
 });

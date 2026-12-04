@@ -8,18 +8,19 @@ sources:
   - handbook: 10
     pages: "43-44"
 confirm:
-  - "The drift-off scene (60 km/h, eyes closed for about two seconds, a lorry passing about 30 cm away) is an illustration from the physics, not a handbook figure."
+  - "The drift-off scene (60 km/h, eyes closed for about two seconds, a lorry passing less than half a metre away) is an illustration from the physics, not a handbook figure."
+  - "17 m a second and 33 m in two seconds at 60 km/h (16.7 m/s) are arithmetic, not handbook figures; the Estimate scores the 33 m."
 ---
 
 <PredictScene id="hook" scene="you-drift-off" predict>
   You are driving home after a night shift, 40 km to go, windows up, radio low. Your eyes close for a moment. What happens next?
-  <Option because="Nobody was steering. The car drifted over the centre line as a lorry came the other way, and missed it by about 30 cm.">The car drifts across the centre line</Option>
-  <Option because="A car left alone wanders off its line. It drifted into the lorry's lane, and missed it by about 30 cm.">The car keeps to its lane on its own</Option>
+  <Option because="Nobody was steering. The car drifted over the centre line as a lorry came the other way, and missed it by less than half a metre.">The car drifts across the centre line</Option>
+  <Option because="A car left alone wanders off its line. It drifted into the lorry's lane, and missed it by less than half a metre.">The car keeps to its lane on its own</Option>
   <Option because="Asleep, your foot stays where it was. The car kept its speed all the way into the lorry's lane.">Your foot lifts and the car slows down safely</Option>
 </PredictScene>
 
 <Teach id="tired-brain" title="A tired brain is a late brain">
-  Tiredness slows you down. You see the danger, decide and press the brake later, so the car covers more road before the brakes even start. The brakes work as well as ever. Only the **thinking** part of your stop grows.
+  <Term id="fatigue">Tiredness</Term> slows you down. You see the danger, decide and press the brake later, so the car covers more road before the brakes even start. The brakes work as well as ever. Only the <Term id="thinking-distance">**thinking**</Term> part of your stop grows.
   <Key>Tired: the thinking distance grows.</Key>
 </Teach>
 
@@ -35,9 +36,18 @@ confirm:
 </Choice>
 
 <Teach id="eyes-close" title="Tired eyes close without asking">
-  Tiredness can also shut your eyes for a second or two, without asking. At 60 km/h, two seconds asleep is 33 m with nobody steering. An open window, loud music or coffee hide tiredness for a few minutes, then it comes back. **Only sleep and rest take it away.**
-  <Key>Yawning, heavy eyes, drifting towards the centre line: stop somewhere safe and rest.</Key>
+  Tiredness can also shut your eyes for a second or two, without asking. At 60 km/h, every second asleep is about 17 m with nobody steering. **Only sleep and rest take tiredness away.**
+
+  <Careful>
+    An open window, loud music or coffee hide tiredness for a few minutes, then it comes back.
+  </Careful>
+
+  <Key>Yawning, heavy eyes, drifting towards the <Term id="yellow-line">centre line</Term>: stop somewhere safe and rest.</Key>
 </Teach>
+
+<Estimate id="asleep-metres" min={0} max={80} step={1} unit="m" answer={33} tolerance={4} skills="fatigue" why="At 60 km/h a car covers about 17 m every second, so two seconds with your eyes shut is about 33 m with nobody steering. Tiredness can shut your eyes without warning: if you feel tired, stop at a safe place and rest (handbook, p. 15).">
+  At 60 km/h, your eyes close for two seconds. How many metres does the car travel with nobody steering?
+</Estimate>
 
 <Choice id="yawning" skills="fatigue" why="If you feel tired, stop at a safe place and rest (handbook, p. 15).">
   Twenty minutes from home you start to yawn and your eyes feel heavy. What do you do?
@@ -74,7 +84,7 @@ confirm:
 </WorkedExample>
 
 <Teach id="fumes" title="Drowsy for no reason? Think of fumes">
-  Exhaust fumes carry carbon monoxide, a gas with no smell that can kill. A leaking exhaust can let it into the car. So if you feel drowsy after a good sleep, think of the exhaust.
+  Exhaust fumes carry <Term id="carbon-monoxide">carbon monoxide</Term>, a gas with no smell that can kill. A leaking exhaust can let it into the car. So if you feel drowsy after a good sleep, think of the exhaust.
   <Key>Drowsy after a good sleep, with a noisy exhaust? It may be fumes. Stop and get out into fresh air.</Key>
 </Teach>
 

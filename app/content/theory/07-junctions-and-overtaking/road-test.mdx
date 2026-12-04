@@ -54,19 +54,24 @@ confirm:
   <Option because="Size gives no right of way on a roundabout.">The biggest vehicle</Option>
 </Choice>
 
-<Sort id="rt-roundabout-never" skills="roundabout-rules" bins={["Not allowed", "Allowed"]} why="On a roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting; keep left and go clockwise (handbook, p. 11).">
-  On a roundabout. Allowed or not?
-  <Item bin="Not allowed" because="No waiting on a roundabout, even for a friend.">Waiting for a friend who is walking over</Item>
-  <Item bin="Not allowed" because="No overtaking on a roundabout.">Passing a slow matatu on its left</Item>
-  <Item bin="Allowed" because="Holding your lane all the way to your exit is the rule.">Holding your lane until your exit</Item>
-  <Item bin="Not allowed" because="Changing lanes on a roundabout is one of the common mistakes.">Moving into the next lane to reach your exit</Item>
-</Sort>
+<Swipe id="rt-roundabout-never" skills="roundabout-rules" left="Not allowed" right="Allowed" why="On a roundabout: no stopping, no changing lanes, no parking, no overtaking, no waiting; keep left and go clockwise (handbook, p. 11).">
+  On a roundabout. Allowed or not? Swipe each one.
+  <Item side="left" because="No waiting on a roundabout, even for a friend.">Waiting for a friend who is walking over</Item>
+  <Item side="left" because="No overtaking on a roundabout.">Passing a slow matatu on its left</Item>
+  <Item side="right" because="Holding your lane all the way to your exit is the rule.">Holding your lane until your exit</Item>
+  <Item side="left" because="Changing lanes on a roundabout is one of the common mistakes.">Moving into the next lane to reach your exit</Item>
+  <Item side="right" because="Kenya keeps left, so you go round clockwise and leave into the left of the road out.">Going round clockwise and leaving on the left</Item>
+</Swipe>
 
 <OvertakeScene id="rt-solid" line="yellow-continuous" skills="overtaking" why="A continuous yellow line down the middle is kept on your right: no crossing it (Traffic Signs Rules, r. 16; handbook, p. 10).">
   A tractor crawls ahead of you on a two-way road. The yellow line down the middle is continuous and nothing is coming. What do you do?
   <Option outcome="overtake" because="An empty road does not undo a continuous line.">Pass it quickly while the road is empty</Option>
   <Option outcome="wait" correct because="You stayed on your side until the line let you pass.">Stay behind it until the line is broken and the road clear</Option>
 </OvertakeScene>
+
+<TypeIn id="rt-pass-side" skills="overtaking" answer="right" why="Kenya keeps left, so you overtake on the right of the vehicle ahead, then come back to the left once well clear of it (Traffic Rules, r. 73; handbook, p. 10).">
+  Kenya keeps left. On which side do you pass a slow lorry ahead of you on a two-way road? Type the side.
+</TypeIn>
 
 <Choice id="rt-hump" skills="overtaking" why="No vehicle overtakes where the road passes over a hump-backed bridge or the brow of a hill (Traffic Rules, r. 73(5)).">
   A slow lorry is ahead as the road rises over a narrow hump-backed bridge. The line is broken. What do you do?

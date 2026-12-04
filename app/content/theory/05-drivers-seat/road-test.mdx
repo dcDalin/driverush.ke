@@ -68,12 +68,9 @@ sources:
   <Option because="Tyre pressure matters, but this light is about the brakes.">The tyre pressures, all four of them</Option>
 </Choice>
 
-<FillBlank id="rt-neutral" skills="moving-off" why="Before starting the engine, the gear should be in the neutral position (handbook, p. 34).">
-  You get into a car someone else parked. Before you turn the key, the gear lever goes into <Blank />.
-  <Chip correct>neutral</Chip>
-  <Chip because="In first gear the car would jerk forward as the engine starts.">first gear</Chip>
-  <Chip because="In reverse the car would jerk backwards as the engine starts.">reverse</Chip>
-</FillBlank>
+<TypeIn id="rt-neutral-typed" skills="moving-off" answer="neutral" why="Before starting the engine, the gear should be in the neutral position (handbook, p. 34). In gear with the clutch up, the car would jerk as the engine fires.">
+  You get into a car someone else parked. Before you turn the key, where does the gear lever go? Type it.
+</TypeIn>
 
 <Order id="rt-move-off" skills="moving-off biting-point" why="Signal, select the gear, release the handbrake, then let the clutch rise until the engine speed drops slightly (handbook, p. 34).">
   Moving off: put these four steps in order.
@@ -86,13 +83,13 @@ sources:
 <PredictScene id="rt-stop-behind" scene="seat-rt-stop" skills="stopping" why="Before stopping, check the rear-view mirrors to make sure it is safe to stop, signal, take your foot off the accelerator and brake gently (handbook, p. 34).">
   You want to stop at the kerb outside a house just ahead. A car follows close behind you. How do you stop?
   <Option outcome="msm" correct because="You checked the mirror, signalled and eased off early. The car behind slowed with you.">Mirror, signal, ease off, then brake gently</Option>
-  <Option outcome="sudden" because="You braked hard with no warning. The car behind could not stop in time, and hit your back.">Brake firmly at the house, then signal once you have stopped</Option>
+  <Option outcome="sudden" because="You braked hard with no warning. The car behind braked hard and only just stopped, right at your back bumper.">Brake firmly at the house, then signal once you have stopped</Option>
 </PredictScene>
 
 <PredictScene id="rt-pull-round" scene="seat-rt-pull-round" skills="moving-off" why="Check the mirrors and give the proper signal before moving (handbook, p. 34); a signal does not make room for you, so move off only when the road is clear (handbook, p. 38).">
   You are parked behind another parked car, signal on, ready to pull out round it. A matatu is coming up behind you in your lane. What do you do?
   <Option outcome="wait" correct because="You let the matatu pass, then pulled out round the parked car into a clear road.">Wait for the matatu to pass, then pull out</Option>
-  <Option outcome="go" because="You pulled out in front of the matatu. It passed within a hand's width of your front corner.">Pull out now: your signal is on, so it has to let you out</Option>
+  <Option outcome="go" because="You pulled out in front of the matatu. It passed less than half a metre from your front corner.">Pull out now: your signal is on, so it has to let you out</Option>
 </PredictScene>
 
 <Choice id="rt-park-clutch" skills="stopping kerb-parking" why="Apply the brake gently and, 5 metres from your intended stop, press the clutch to avoid stalling (handbook, p. 35).">

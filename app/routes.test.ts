@@ -43,6 +43,9 @@ describe("which pages get the site's chrome (top bar, footer, tab bar)", () => {
     "/school",
     "/pass",
     "/theory",
+    "/learn",
+    "/leaderboard",
+    "/credits",
     "/account/notifications",
   ])("%s is under the site's layout", (path) => {
     expect(under(path)).toContain(SITE);
@@ -58,6 +61,7 @@ describe("which pages get the site's chrome (top bar, footer, tab bar)", () => {
     "/school/:schoolId",
     "/tools",
     "/auth/callback",
+    "/i/:code",
   ])("%s has its own chrome or none", (path) => {
     expect(tree.has(path)).toBe(true);
     expect(under(path)).not.toContain(SITE);
@@ -69,6 +73,9 @@ describe("which pages get the site's chrome (top bar, footer, tab bar)", () => {
       "/pass/done",
       "/account/schools",
       "/account/notifications",
+      "/account/settings",
+      "/account/invites",
+      "/leaderboard",
       "/school",
     ]) {
       expect(under(path)).toContain(ACCOUNT);

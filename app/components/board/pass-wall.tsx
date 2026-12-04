@@ -1,24 +1,27 @@
 /**
- * Shown on the play page in place of a locked level: what the pass opens, and
- * the way to it. A guest goes to `/pass` as well: it shows the price first
- * and asks for an account only to pay (a pass lives on an account). Dark,
- * like every card over the game.
+ * Shown on the play page in place of a locked level: what the learner has
+ * done, what is free and what the pass opens (`PassCompare`), and the way
+ * to it (their school's pass first when one invited them). A guest goes
+ * to `/pass` as well: it shows the price first and asks for an account
+ * only to pay (a pass lives on an account). Dark, like every card over
+ * the game; it scrolls on a short phone.
  */
 import * as React from "react";
 import { Link } from "react-router";
 
 import { UseOwnProgress } from "~/components/account/my-passes";
 import { Icon } from "~/components/brand/icon";
-import { ArrowRightIcon, LockIcon } from "~/components/brand/icons";
+import { LockIcon } from "~/components/brand/icons";
+import { PassCompare } from "~/components/pass/compare";
+import { PassOfferButton } from "~/components/pass/offer-card";
 import { Button } from "~/components/ui/button";
-import { analytics } from "~/lib/analytics";
 import { useEntitlement } from "~/lib/auth/entitlement";
-import { useSession } from "~/lib/auth/session";
-import type { Level } from "~/lib/board/curriculum";
-import { FREE_LEVELS, trackEnded } from "~/lib/board/paywall";
+import { doneCount, type Level, unitOf } from "~/lib/board/curriculum";
+import { trackEnded } from "~/lib/board/paywall";
 import { passHref } from "~/lib/board/use-paywall";
 import { BOARD_PATH } from "~/lib/board-guides";
 import { emitEvent } from "~/lib/progress/events/emit";
+import { useCourseProgress } from "~/lib/use-course-progress";
 
 const SEEN_KEY = "driverush:paywall-seen";
 
@@ -35,62 +38,82 @@ function notePaywallSeen(surface: string) {
   }
 }
 
+/** What they have done, first: "You've passed 14 levels." */
+function doneLine(done: number): string {
+  return done > 0
+    ? `You've passed ${done} ${done === 1 ? "level" : "levels"}. `
+    : "";
+}
+
 export function PassWall({ level }: { level: Level }) {
-  const session = useSession();
   const entitlement = useEntitlement();
+  const saved = useCourseProgress();
+  const done = saved ? doneCount(saved) : 0;
   const ended = trackEnded(entitlement);
   const mock = level.kind === "mock";
   const surface = ended ? "ended" : mock ? "mock" : "level";
   React.useEffect(() => notePaywallSeen(surface), [surface]);
   return (
-    <div className="dark fixed inset-0 z-50 flex items-center justify-center bg-game/95 p-5 text-ink">
-      <div className="flex w-full max-w-md flex-col items-center gap-6 rounded-3xl border border-white/15 bg-background px-6 py-8 text-center shadow-2xl sm:px-9 sm:py-10">
-        <span className="flex size-14 items-center justify-center rounded-full bg-paper-2 text-ink-2">
-          <Icon icon={LockIcon} size={24} />
-        </span>
-        <div className="flex flex-col gap-3">
-          <h1 className="m-0 font-headline text-[clamp(32px,7vw,40px)] leading-[1.05] font-normal tracking-tight text-balance text-ink [&_em]:text-rush [&_em]:italic">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pass-wall-title"
+      className="dark fixed inset-0 z-50 overflow-y-auto bg-game/95 text-ink"
+    >
+      <div className="flex min-h-full items-center justify-center p-4 sm:p-5">
+        <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-3xl border border-white/15 bg-background px-5 py-7 text-center shadow-2xl sm:px-9 sm:py-10">
+          <span className="flex size-14 items-center justify-center rounded-full bg-kenya-gold text-kenya-gold-foreground">
+            <Icon icon={LockIcon} size={24} />
+          </span>
+          <div className="flex flex-col gap-3">
+            <h1
+              id="pass-wall-title"
+              className="m-0 font-headline text-[clamp(30px,7vw,40px)] leading-[1.05] font-normal tracking-tight text-balance text-ink [&_em]:text-rush [&_em]:italic"
+            >
+              {ended ? (
+                <>
+                  Your {entitlement?.school_name ?? ""} pass <em>has ended</em>
+                </>
+              ) : mock ? (
+                <>
+                  Another mock test <em>needs a pass</em>
+                </>
+              ) : (
+                <>
+                  Level {level.n} <em>needs a pass</em>
+                </>
+              )}
+            </h1>
+            <p className="m-0 text-[15px] leading-relaxed text-pretty text-ink-3">
+              {ended
+                ? "Its progress stays saved, to look at. Renew it to play on, or go back to your own progress, where the free levels and one mock test are yours."
+                : mock
+                  ? `${doneLine(done)}Your free mock test is used. A pass gives you every mock test you want before the real one.`
+                  : `${doneLine(done)}${unitOf(level).title} goes on with a pass, through your driving school or on your own.`}
+            </p>
+          </div>
+          <div className="flex w-full flex-col gap-3">
             {ended ? (
               <>
-                Your {entitlement?.school_name ?? ""} pass <em>has ended</em>
-              </>
-            ) : mock ? (
-              <>
-                Another mock test <em>needs a pass</em>
+                <Button asChild variant="rush" size="xl">
+                  <Link to={passHref(level)}>Renew it</Link>
+                </Button>
+                <UseOwnProgress className="h-12 w-full rounded-full" />
               </>
             ) : (
-              <>
-                Level {level.n} <em>needs a pass</em>
-              </>
+              <PassOfferButton
+                surface="board_wall"
+                href={passHref(level)}
+                legacy="wall"
+              />
             )}
-          </h1>
-          <p className="m-0 text-[15.5px] leading-relaxed text-pretty text-ink-3">
-            {ended
-              ? `Its progress stays saved, to look at. Renew it to play on, or go back to your own progress: levels 1 to ${FREE_LEVELS} and one mock test are free there.`
-              : `Levels 1 to ${FREE_LEVELS} and one mock test are free. A pass opens all 59 levels and every mock test for 60 days, through your driving school or on your own.`}
-          </p>
-        </div>
-        <div className="flex w-full flex-col gap-3">
-          <Button asChild variant="rush" size="xl">
-            <Link
-              to={passHref(level)}
-              onClick={() =>
-                analytics.passOfferClicked({
-                  surface: "wall",
-                  signed_in: session.status === "signed-in",
-                })
-              }
-            >
-              {ended ? "Renew it" : "Get a pass"}
-              <Icon icon={ArrowRightIcon} size={16} />
-            </Link>
-          </Button>
-          {ended && <UseOwnProgress className="h-12 w-full rounded-full" />}
-          <Button asChild variant="quiet" className="self-center">
-            <Link to={`${BOARD_PATH}/levels`} replace>
-              Back to the levels
-            </Link>
-          </Button>
+            {ended ? null : <PassCompare compact className="w-full" />}
+            <Button asChild variant="quiet" className="self-center">
+              <Link to={`${BOARD_PATH}/levels`} replace>
+                Back to the levels
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
     </div>

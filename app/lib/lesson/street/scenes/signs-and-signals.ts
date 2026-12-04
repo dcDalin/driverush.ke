@@ -6,7 +6,7 @@
  * cattle of its tap, and the road test's zebra and school.
  */
 import { walk, you } from "../helpers";
-import { kmh, type StreetScene } from "../street";
+import { alongYours, kmh, type StreetScene } from "../street";
 
 export const scenes = {
   /**
@@ -57,13 +57,14 @@ export const scenes = {
         mark: true,
       },
     ],
-    seconds: 5,
+    seconds: 8,
     freeze: 0.6,
     outcomes: {
       slow: { change: {} },
       keep: {
+        seconds: 5,
         change: {
-          you: { then: undefined },
+          you: { stops: undefined, looks: true },
           // She sees the car at the last moment and stops, a step out.
           child: {
             stops: [
@@ -75,6 +76,14 @@ export const scenes = {
       },
     },
     hazard: { actor: "child", from: 0, to: 1.9 },
+    teach: {
+      watch: "Watch the pavement on your side of the road",
+      moments: [
+        { at: 0.9, actor: "child", text: "Children by the road: the clue" },
+        { at: 2.1, actor: "child", text: "The sign warned you of her" },
+        { at: 3.4, actor: "you", text: "Your speed at the sign decided it" },
+      ],
+    },
   },
   /**
    * 2.3's tap: a rural road just past a "Cattle crossing ahead" sign, at
@@ -131,13 +140,21 @@ export const scenes = {
     ],
     seconds: 5,
     hazard: { actor: "cow-a", from: 1, to: 2.4 },
+    teach: {
+      moments: [
+        { at: 1.1, actor: "cow-a", text: "It turns for the road: brake" },
+        { at: 2.5, actor: "cow-a", text: "Cows don't wait for cars" },
+        { at: 3.8, actor: "you", text: "Stopped short, with room to spare" },
+      ],
+    },
   },
 
   /**
    * Road test: a town street just past a "Pedestrian crossing" sign, at
    * 50 km/h. A woman waits at the far end of the zebra and steps onto it.
-   * The story eases off and stops before the stripes; "keep" holds 50, and
-   * she stops a step out, only just.
+   * The story eases off from the freeze, stops a metre before the stripes
+   * and waits till she is past the middle of the road; "keep" holds 50,
+   * and she stops a step out, only just.
    */
   "signs-zebra-ahead": {
     label:
@@ -151,7 +168,22 @@ export const scenes = {
       { name: "man-stand", x: 360, y: 146, heading: 270 },
     ],
     actors: [
-      you(-100, 50, { then: { t: 0.6, cruise: kmh(25) } }),
+      // Eases off from the freeze (its line asks from the moment she steps
+      // out, a reaction time before), stops a metre short of the stripes,
+      // and goes once she is past the middle of the road.
+      you(-100, 50, {
+        stops: [
+          {
+            at: alongYours(280),
+            hold: 0,
+            until: 6,
+            rate: 3,
+            after: -0.15,
+          },
+        ],
+        // The line is where it stops: she is never in the way of its nose.
+        looks: false,
+      }),
       {
         ...walk(
           "woman",
@@ -166,13 +198,14 @@ export const scenes = {
         mark: true,
       },
     ],
-    seconds: 5,
+    seconds: 8,
     freeze: 0.6,
     outcomes: {
       slow: { change: {} },
       keep: {
+        seconds: 5,
         change: {
-          you: { then: undefined },
+          you: { stops: undefined, looks: true },
           woman: {
             stops: [
               { at: 22, hold: 1.8 },
@@ -181,6 +214,23 @@ export const scenes = {
           },
         },
       },
+    },
+    teach: {
+      watch: "Watch the zebra, and the woman waiting by it",
+      moments: [
+        { at: 0.3, actor: "woman", text: "Someone at the zebra: ease off" },
+        { at: 1.6, actor: "woman", text: "The zebra is hers: give way" },
+      ],
+      guides: [
+        {
+          kind: "spot",
+          x: 284,
+          y: 62,
+          text: "Stop here, before the stripes",
+          from: 1.6,
+          to: 6,
+        },
+      ],
     },
   },
 
@@ -231,6 +281,13 @@ export const scenes = {
     ],
     seconds: 5,
     hazard: { actor: "child", from: 0.8, to: 2.4 },
+    teach: {
+      moments: [
+        { at: 0.9, actor: "child", text: "She turns to run: the moment" },
+        { at: 2.2, actor: "child", text: "Far side or not, she reaches you" },
+        { at: 3.6, actor: "you", text: "Slowed at the sign: stopped short" },
+      ],
+    },
   },
 
   /**
@@ -271,5 +328,13 @@ export const scenes = {
       },
     ],
     seconds: 11,
+    teach: {
+      watch: "Watch the man at the edge of the zebra",
+      moments: [
+        { at: 1, actor: "man", text: "Facing the road: about to cross" },
+        { at: 4.5, actor: "you", text: "Stopped short of the stripes" },
+        { at: 9.9, actor: "you", text: "He is across: now you go" },
+      ],
+    },
   },
 } satisfies Record<string, StreetScene>;

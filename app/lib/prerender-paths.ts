@@ -20,7 +20,9 @@ import { signSlug } from "./sign-slug";
 
 /** Matched against a path; a match is rendered on request instead. */
 export const NEVER_PRERENDERED: readonly RegExp[] = [
-  /^\/(s|pass|school|console|auth|tools|api|account)(\/|$)/,
+  // The leaderboards carry the learner's own row, and a build with
+  // accounts off answers them 404.
+  /^\/(s|pass|school|console|auth|tools|api|account|leaderboard|i)(\/|$)/,
   // Theory is behind VITE_THEORY: off, /theory is not found, and a build
   // must not fail on it. Its pages read the phone's progress anyway.
   /^\/theory(\/|$)/,

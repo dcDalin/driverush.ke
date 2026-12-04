@@ -162,6 +162,47 @@ export const BLOCK_TYPES = {
     scored: true,
     weight: 4,
   },
+  Swipe: {
+    kind: "kit",
+    scored: true,
+    weight: 4,
+    parts: ["Item"],
+    required: ["left", "right", "why"],
+  },
+  TypeIn: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    required: ["answer", "why"],
+  },
+  Match: {
+    kind: "kit",
+    scored: true,
+    weight: 4,
+    parts: ["Pair"],
+    required: ["why"],
+  },
+  FocusQuiz: {
+    kind: "kit",
+    scored: false,
+    weight: 3,
+    parts: ["Region"],
+    required: ["image"],
+  },
+  Estimate: {
+    kind: "kit",
+    scored: true,
+    weight: 3,
+    required: ["min", "max", "answer", "tolerance", "why"],
+  },
+  /** `<BoardLanes>` animated; the same block, by either name. */
+  LaneRoutes: {
+    kind: "kit",
+    scored: true,
+    weight: 4,
+    required: ["lanes", "lane", "why"],
+  },
+  KeepLeft: { kind: "kit", scored: false, weight: 2 },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;
@@ -187,6 +228,11 @@ export const INLINE_TAGS: ReadonlySet<string> = new Set([
   "SignArt",
   "LightArt",
   "LineArt",
+  "Rule",
+  "Tip",
+  "Careful",
+  "Term",
+  "Peek",
 ]);
 
 /** Every tag a lesson may write: blocks, their parts, inline pieces. */

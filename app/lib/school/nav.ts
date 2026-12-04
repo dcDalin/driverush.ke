@@ -2,10 +2,13 @@
  * A school dashboard's map: the side menu's groups and pages for one school
  * and one person. Everyone who runs the school gets students, passes,
  * activity, the team and the branches (an admin reads the last two; owner,
- * 2026-11-30); the owner also gets the profile and the money.
+ * 2026-11-30); the owner also gets the profile, the money and the agreement
+ * with DriveRush (owner, 2026-12-03).
  */
 import {
   BookIcon,
+  CalendarIcon,
+  FolderIcon,
   GridIcon,
   HistoryIcon,
   LearnerIcon,
@@ -13,6 +16,7 @@ import {
   PeopleIcon,
   PinIcon,
   SchoolIcon,
+  TrafficLightIcon,
   WalletIcon,
 } from "~/components/brand/icons";
 import type { DashGroup } from "~/components/console/shell";
@@ -25,9 +29,12 @@ export function schoolNav(
   {
     canManage,
     bankNeeded,
+    dealToRead = false,
   }: {
     canManage: boolean;
     /** No bank yet: learners cannot pay. */ bankNeeded: boolean;
+    /** The owner has not said they read the deal in force. */
+    dealToRead?: boolean;
   },
 ): DashGroup[] {
   const groups: DashGroup[] = [
@@ -52,6 +59,24 @@ export function schoolNav(
           to: schoolPath(schoolId, "students"),
           icon: LearnerIcon,
           description: "Everyone you have added, their progress and pass.",
+        },
+        {
+          id: "theory",
+          label: "Theory",
+          to: schoolPath(schoolId, "theory"),
+          icon: TrafficLightIcon,
+          description:
+            "Each theory lesson across your students: scores, goes, the hardest steps.",
+        },
+        // A month of the school to print or keep (owner, 2026-12-03).
+        {
+          id: "reports",
+          label: "Reports",
+          to: schoolPath(schoolId, "reports"),
+          icon: CalendarIcon,
+          description: canManage
+            ? "A month of your school: students, practice, branches and money."
+            : "A month of your school: students, practice and branches.",
         },
         {
           id: "invites",
@@ -128,6 +153,17 @@ export function schoolNav(
               icon: SchoolIcon,
               description:
                 "What learners read about you, logos, branch details.",
+            },
+            // The school's deal with DriveRush (owner, 2026-12-03); admins
+            // reach it from the Passes page.
+            {
+              id: "agreement",
+              label: "Agreement",
+              to: schoolPath(schoolId, "agreement"),
+              icon: FolderIcon,
+              description:
+                "Your deal with DriveRush: what it keeps of each pass, for how long.",
+              badge: dealToRead ? 1 : 0,
             },
           ]
         : []),

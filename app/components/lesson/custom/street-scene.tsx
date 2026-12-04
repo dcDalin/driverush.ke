@@ -17,13 +17,10 @@ import "./scenes.css";
 import * as React from "react";
 
 import { Button } from "~/components/ui/button";
-import { sceneByName, STREET_SCENES } from "~/lib/lesson/street/scenes";
+import { sceneByName } from "~/lib/lesson/street/scenes";
 import {
   cutAt,
-  firstSeen,
   predictScene,
-  STREET,
-  type StreetActor,
   type StreetRun,
   streetRun,
   type StreetScene,
@@ -31,413 +28,46 @@ import {
   tapScore,
   type TapVerdict,
 } from "~/lib/lesson/street/street";
+import { streetBucket } from "~/lib/lesson/world/bake-list";
+import { loadRuns } from "~/lib/lesson/world/load-runs";
+import { stillsFor } from "~/lib/lesson/world/stills";
 
+import { useWatchGate } from "../kit/answer-gate";
 import { Prompt, promptOf } from "../kit/parts";
 import { type QuestionState, useQuestion } from "../kit/use-question";
 import { useBlock } from "../lesson-runtime";
-import type { IsoName } from "./iso-sprites.gen";
+import { SceneFlag } from "../world3d/scene-flag";
 import {
-  Block,
-  Boda,
-  IsoStage,
-  picturesOf,
-  preloadPictures,
-  StageClip,
-  Stand,
-  Thing,
-  Vehicle,
-  Walker,
-} from "./iso-stage";
+  type StreetPlay,
+  StreetStage as StreetStage3D,
+} from "../world3d/street-world";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
-import {
-  GRASS,
-  KERB,
-  PAVEMENT,
-  SceneFlag,
-  TAR,
-  WHITE,
-  YELLOW,
-  Zebra,
-} from "./street-art";
-import { headingsOf, useTracks } from "./use-tracks";
 
-/** The camera's turn, as the junction's and the crossing's. */
-const YAW = -22.5;
-const { width: W, height: H, road: ROAD } = STREET;
-
-/** The lazy loader waits on nothing: each scene fetches its own pictures. */
+/** The lazy loader waits on nothing: each scene loads its own runs and models. */
 export const PICTURES: readonly string[] = [];
 
-/** The pictures one scene can show, in every run. */
-function picturesFor(name: string, scene: StreetScene): string[] {
-  const uses: Partial<Record<IsoName, number[]>> = {};
-  const add = (n: IsoName, headings: number[]) => {
-    uses[n] = [...new Set([...(uses[n] ?? []), ...headings])];
-  };
-  for (const p of scene.props ?? []) add(p.name, [p.heading ?? 90]);
-  for (const outcome of [null, ...Object.keys(scene.outcomes ?? {})]) {
-    const run = streetRun(name, scene, outcome);
-    for (const actor of scene.actors) {
-      const pic = pictureOf(actor);
-      const track = run.tracks[actor.id];
-      if (pic && track) add(pic, headingsOf(track));
-    }
-  }
-  return picturesOf(YAW, uses);
-}
-
-/** Every picture any street scene shows, for offline (`pictures.test.ts`). */
-export const OFFLINE_PICTURES: readonly string[] = [
-  ...new Set(
-    Object.entries(STREET_SCENES).flatMap(([name, scene]) =>
-      picturesFor(name, scene),
-    ),
-  ),
-];
-
-function pictureOf(actor: StreetActor): IsoName | null {
-  const look = actor.look;
-  if ("vehicle" in look) return look.vehicle;
-  if ("person" in look) return `${look.person}-walk` as IsoName;
-  return null;
-}
-
-function useScenePictures(name: string, scene: StreetScene) {
-  React.useEffect(() => {
-    void preloadPictures(picturesFor(name, scene));
-  }, [name, scene]);
-}
-
-// ---- the stage --------------------------------------------------------------
-
-export type StreetPlay = {
-  run: StreetRun;
-  /** Restart whenever this changes. */
-  key: string;
-  /** Seconds into the run to start from. */
-  startAt?: number;
-  /** Show the end, without the journey. */
-  finished?: boolean;
-  paused?: boolean;
-  /** Mark these actors (the one to watch). */
-  marked?: readonly string[];
-  /** Hold the flag back: the story's own words are for after the answer. */
-  quiet?: boolean;
-  /** Show the scene's `hidden` actors from the start (the answer's replay). */
-  reveal?: boolean;
-  /** Look for the hidden ones from this moment on (a clip's lead-in). */
-  sightFrom?: number;
-};
-
-/**
- * The street and everything on it, for one run. `onClock` hands back a
- * function that says how far into the run the picture is (seconds).
- */
-export function StreetStage({
-  scene,
-  play,
-  onClock,
-}: {
-  scene: StreetScene;
-  play: StreetPlay;
-  onClock?: (now: () => number) => void;
-}) {
-  const { run } = play;
-  // The ones the driver cannot see yet are not shown until they could be.
-  const sightFrom = play.sightFrom ?? 0;
-  const seen = React.useMemo(
-    () => (play.reveal ? {} : firstSeen(scene, run, sightFrom)),
-    [scene, run, play.reveal, sightFrom],
-  );
-  const tracks = React.useMemo(() => {
-    const ids = Object.keys(seen);
-    if (ids.length === 0) return run.tracks;
-    const out = { ...run.tracks };
-    for (const id of ids) {
-      const at = seen[id]!;
-      const track = run.tracks[id];
-      if (track) out[id] = track.map((k) => ({ ...k, o: k.t < at ? 0 : 1 }));
-    }
-    return out;
-  }, [run, seen]);
-  const move = useTracks(tracks, {
-    duration: run.seconds,
-    run: play.key,
-    startAt: play.startAt ?? 0,
-    finished: play.finished ?? false,
-    paused: play.paused ?? false,
-  });
-  React.useEffect(() => {
-    onClock?.(move.now);
-  });
-  const flag =
-    !play.quiet && run.flag && !play.paused
-      ? {
-          text: run.flag.text,
-          at: Math.max(
-            0,
-            Math.round((run.flag.at - (play.startAt ?? 0)) * 1000),
-          ),
-        }
-      : null;
-  // Far to near: what is drawn later stands in front.
-  const actors = [...scene.actors].sort(
-    (a, b) => startY(a, run) - startY(b, run),
-  );
+/** A scene's stage, with the run's words over it once they are due. */
+export function StreetStage(
+  props: Omit<React.ComponentProps<typeof StreetStage3D>, "flagSlot">,
+) {
   return (
-    <div className="scene-frame iso-backdrop relative overflow-hidden rounded-soft border border-line">
-      <IsoStage
-        width={W}
-        height={H}
-        yaw={YAW}
-        top={56}
-        trim={0.9}
-        label={scene.label}
-      >
-        <StreetGround layout={scene.layout} />
-        {(scene.props ?? [])
-          .filter((p) => p.y < ROAD.top)
-          .map((p, i) => (
-            <Thing
-              key={`far-${i}`}
-              name={p.name}
-              x={p.x}
-              y={p.y}
-              heading={p.heading}
-            />
-          ))}
-        <StageClip width={W} height={H} tall={40}>
-          {actors.map((actor) => (
-            <g
-              key={actor.id}
-              ref={move.bind(actor.id)}
-              style={move.rest(actor.id)}
-              data-sight={actor.id in seen ? "" : undefined}
-            >
-              <Actor
-                actor={actor}
-                facing={move.facing(actor.id)}
-                marked={play.marked?.includes(actor.id) ?? false}
-              />
-            </g>
-          ))}
-        </StageClip>
-        {(scene.props ?? [])
-          .filter((p) => p.y >= ROAD.top)
-          .map((p, i) => (
-            <Thing
-              key={`near-${i}`}
-              name={p.name}
-              x={p.x}
-              y={p.y}
-              heading={p.heading}
-            />
-          ))}
-      </IsoStage>
-      {scene.light === "dusk" ? (
-        <div className="street-dusk" aria-hidden />
-      ) : null}
-      {flag ? (
-        <SceneFlag key={play.key} delay={play.finished ? 0 : flag.at}>
-          {flag.text}
-        </SceneFlag>
-      ) : null}
-    </div>
+    <StreetStage3D
+      {...props}
+      flagSlot={(flag) => <SceneFlag delay={flag.delay}>{flag.text}</SceneFlag>}
+    />
   );
 }
 
-function startY(actor: StreetActor, run: StreetRun) {
-  return run.tracks[actor.id]?.[0]?.y ?? 0;
-}
+export type { StreetPlay };
 
-function Actor({
-  actor,
-  facing,
-  marked,
-}: {
-  actor: StreetActor;
-  facing: {
-    heading: number;
-    turns: number[];
-    track: StreetRun["tracks"][string] | undefined;
-  };
-  marked: boolean;
-}) {
-  const look = actor.look;
-  return (
-    <>
-      {"vehicle" in look ? (
-        <Vehicle name={look.vehicle} {...facing} />
-      ) : "boda" in look ? (
-        <Boda heading={facing.heading} />
-      ) : "person" in look ? (
-        <Walker
-          name={`${look.person}-walk` as IsoName}
-          heading={facing.heading}
-          turns={facing.turns}
-          size={look.person === "child" ? 1.3 : undefined}
-        />
-      ) : "ball" in look ? (
-        <Stand>
-          <ellipse
-            cx="0.5"
-            cy="0.5"
-            rx="3.4"
-            ry="1.4"
-            fill="#050608"
-            opacity="0.3"
-          />
-          <circle
-            cx="0"
-            cy="-3"
-            r="3.2"
-            fill="#f4f4ee"
-            stroke="#16181d"
-            strokeWidth="0.7"
-          />
-          <path
-            d="M-1.4 -4.4 l1.4 -0.9 l1.4 0.9 l-0.5 1.6 h-1.8 z"
-            fill="#16181d"
-          />
-        </Stand>
-      ) : (
-        <Stand>
-          <Cow />
-        </Stand>
-      )}
-      {marked ? (
-        <Stand three={false}>
-          <path
-            d="M-6.5 -40 L6.5 -40 L0 -32 Z"
-            fill="#ffb224"
-            stroke="#7a4a00"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-            className="street-mark"
-          />
-        </Stand>
-      ) : null}
-    </>
-  );
-}
-
-/** A cow, side on (drawn by hand: no free model). */
-function Cow() {
-  return (
-    <g>
-      <ellipse cx="0" cy="1" rx="13" ry="3.5" fill="#050608" opacity="0.3" />
-      <rect x="-9" y="-6" width="2.4" height="7" fill="#3b2a1f" />
-      <rect x="6" y="-6" width="2.4" height="7" fill="#3b2a1f" />
-      <rect x="-11" y="-15" width="22" height="10" rx="4" fill="#8a5a3c" />
-      <path d="M-4 -15 q3 4 0 8 q5 -2 6 -8 z" fill="#f4f4ee" opacity="0.9" />
-      <rect x="9" y="-19" width="7" height="7" rx="2.5" fill="#6e4630" />
-      <path
-        d="M11 -19 l-1.5 -3 M15 -19 l1.5 -3"
-        stroke="#e8e2cf"
-        strokeWidth="1.2"
-      />
-    </g>
-  );
-}
-
-/** The street's ground: grass, pavements, the road and its markings. */
-function StreetGround({ layout }: { layout: StreetScene["layout"] }) {
-  const side = layout.sideRoad;
-  const centre = layout.centre ?? "broken";
-  const gapAt = (y: number) =>
-    side &&
-    ((side.side === "far" && y < ROAD.top) ||
-      (side.side === "near" && y >= ROAD.bottom))
-      ? side
-      : null;
-  const pavement = (y: number) => {
-    const gap = gapAt(y);
-    const pieces = gap
-      ? [
-          { x: 0, w: gap.x - gap.width / 2 },
-          { x: gap.x + gap.width / 2, w: W - (gap.x + gap.width / 2) },
-        ]
-      : [{ x: 0, w: W }];
-    return pieces.map((p) => (
-      <Block
-        key={`${y}-${p.x}`}
-        x={p.x}
-        y={y}
-        w={p.w}
-        h={14}
-        z={2.2}
-        fill={PAVEMENT}
-        side={KERB}
-      />
-    ));
-  };
-  return (
-    <>
-      <rect width={W} height={H} fill={GRASS} />
-      <rect y={ROAD.top} width={W} height={ROAD.bottom - ROAD.top} fill={TAR} />
-      {side ? (
-        <rect
-          x={side.x - side.width / 2}
-          y={side.side === "far" ? 0 : ROAD.bottom}
-          width={side.width}
-          height={side.side === "far" ? ROAD.top : H - ROAD.bottom}
-          fill={TAR}
-        />
-      ) : null}
-      {layout.stage ? (
-        <g>
-          <rect
-            x={layout.stage.from}
-            y={ROAD.top + 1}
-            width={layout.stage.to - layout.stage.from}
-            height={20}
-            fill="none"
-            stroke={YELLOW}
-            strokeWidth="2"
-            strokeDasharray="6 5"
-          />
-        </g>
-      ) : null}
-      {pavement(ROAD.top - 14)}
-      {pavement(ROAD.bottom)}
-      {centre !== "none" ? (
-        <line
-          x1="0"
-          y1={ROAD.middle}
-          x2={W}
-          y2={ROAD.middle}
-          stroke={YELLOW}
-          strokeWidth="2.5"
-          strokeDasharray={centre === "broken" ? "14 10" : undefined}
-        />
-      ) : null}
-      {layout.zebra ? (
-        <Zebra
-          x={layout.zebra.x}
-          y={ROAD.top}
-          width={layout.zebra.width}
-          height={ROAD.bottom - ROAD.top}
-        />
-      ) : null}
-      {side ? (
-        <line
-          x1={side.x - side.width / 2}
-          x2={side.x + side.width / 2}
-          y1={side.side === "far" ? ROAD.top - 2 : ROAD.bottom + 2}
-          y2={side.side === "far" ? ROAD.top - 2 : ROAD.bottom + 2}
-          stroke={WHITE}
-          strokeWidth="2.5"
-          strokeDasharray="6 5"
-        />
-      ) : null}
-    </>
-  );
-}
+/** A scene's own name, from a led-in run's (`name:predict`). */
+const sceneOf = (name: string) => name.split(":")[0]!;
 
 function useScene(name: string): StreetScene {
   const scene = sceneByName(name);
   if (!scene) throw new Error(`No street scene "${name}"`);
-  useScenePictures(name, scene);
+  // The scene's runs, baked (`npm run scenes:bake`), before anything plays.
+  React.use(loadRuns(streetBucket(name)));
   return scene;
 }
 
@@ -514,64 +144,108 @@ function PredictStage({
     }),
     [story, freeze],
   );
+  // Played to the freeze on the scene's own clock (which waits while the
+  // scene loads): only then has it been watched.
+  const clock = React.useRef<() => number>(() => 0);
   React.useEffect(() => {
     if (!playing) return;
-    const timer = window.setTimeout(
-      () => setPlaying(false),
-      Math.round(freeze * 1000) + 100,
-    );
-    return () => window.clearTimeout(timer);
-  }, [playing, watched, freeze]);
-  if (play.outcome === null) {
-    const waiting = !block.preview && watched === 0;
-    const watch = () => {
-      setWatched((n) => n + 1);
-      setPlaying(true);
+    let frame = 0;
+    let started = false;
+    const tick = () => {
+      const t = clock.current();
+      // The run starts again from the top: wait to see it do so.
+      if (t < freeze - 0.1) started = true;
+      if (started && t >= freeze - 0.03) {
+        setPlaying(false);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
     };
-    return (
-      <div className="relative">
-        <StreetStage
-          scene={scene}
-          play={{
-            run: lead,
-            key: `lead-${play.run}-${watched}`,
-            quiet: true,
-            paused: waiting,
-            finished: block.preview,
-          }}
-        />
-        {waiting ? (
-          <Button
-            size="lg"
-            onClick={watch}
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-md"
-          >
-            Watch
-          </Button>
-        ) : !playing && !block.preview ? (
-          <Button
-            size="sm"
-            variant="paper"
-            onClick={watch}
-            className="absolute right-2 bottom-2 shadow-sm"
-          >
-            Watch again
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, watched, freeze]);
+  // One stage for the whole block (watch, decide, the answer), so the
+  // scene never reloads between them: only what it plays changes.
+  const deciding = play.outcome === null;
+  // The answers wait until the scene has been watched to its freeze.
+  useWatchGate(
+    !deciding || block.settled || block.preview || (watched > 0 && !playing),
+  );
+  const waiting = deciding && !block.preview && watched === 0;
+  const watch = () => {
+    setWatched((n) => n + 1);
+    setPlaying(true);
+  };
   return (
-    <StreetStage
-      scene={scene}
-      play={{
-        run: runOf(play.outcome),
-        key: `${play.outcome}-${play.run}`,
-        startAt: freeze,
-        finished: play.finished,
-        marked: markedOf(scene),
-      }}
-    />
+    <div className="relative">
+      <StreetStage
+        scene={scene}
+        onClock={(now) => {
+          clock.current = now;
+        }}
+        play={
+          deciding
+            ? {
+                run: lead,
+                key: `lead-${play.run}-${watched}`,
+                quiet: true,
+                paused: waiting,
+                finished: block.preview,
+              }
+            : {
+                run: runOf(play.outcome!),
+                key: `${play.outcome}-${play.run}`,
+                outcome: play.outcome === STORY ? null : play.outcome,
+                startAt: freeze,
+                // Again: the whole story, so the clue is seen too.
+                loopFrom: 0,
+                finished: play.finished,
+                marked: markedOf(scene),
+              }
+        }
+        stills={
+          deciding
+            ? stillsFor(sceneOf(name), "freeze")
+            : stillsFor(
+                sceneOf(name),
+                play.outcome === STORY ? "end" : `end-${play.outcome}`,
+              )
+        }
+        // Captions only on the answer: before it, they would tell.
+        teach={!deciding}
+        // First watch the road; while it plays, just watch; then decide.
+        cue={
+          !deciding
+            ? undefined
+            : waiting
+              ? {
+                  text: "Tap Watch, then decide what happens",
+                  watch: scene.teach?.watch,
+                }
+              : playing
+                ? null
+                : undefined
+        }
+      />
+      {waiting ? (
+        <Button
+          size="lg"
+          onClick={watch}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-md"
+        >
+          Watch
+        </Button>
+      ) : deciding && !playing && !block.preview ? (
+        <Button
+          size="sm"
+          variant="paper"
+          onClick={watch}
+          className="absolute top-2 left-2 shadow-sm"
+        >
+          Watch again
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -669,6 +343,9 @@ export function HazardTap({
       <div className="relative">
         <StreetStage
           scene={after ? scene : clip.scene}
+          stills={
+            after ? stillsFor(name, "end") : stillsFor(name, "start", "tap")
+          }
           play={
             after
               ? {
@@ -689,6 +366,20 @@ export function HazardTap({
           onClock={(now) => {
             clock.current = now;
           }}
+          done={after && block.active && judged}
+          teach={after}
+          cue={
+            after
+              ? null
+              : playing === "ready"
+                ? {
+                    text: "Tap Start, then watch the road",
+                    point: "down",
+                  }
+                : playing === "playing"
+                  ? { text: "Tap the moment you would slow down" }
+                  : null
+          }
         />
         {playing === "playing" ? (
           <button

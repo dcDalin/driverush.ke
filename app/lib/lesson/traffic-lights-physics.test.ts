@@ -20,7 +20,7 @@ describe("the traffic-lights scene's physics", () => {
       expect(run.flag).toBeNull();
       expect(Math.abs(frontAtEnd(run) - WAITING)).toBeLessThan(0.6 * U);
       // Never past the line.
-      const most = Math.max(...run.tracks.you.map((k) => k.x)) + 39.1 / 2;
+      const most = Math.max(...run.tracks.you.map((k) => k.x)) + (3.94 * U) / 2;
       expect(most).toBeLessThan(LINE + 0.6 * U);
     },
   );

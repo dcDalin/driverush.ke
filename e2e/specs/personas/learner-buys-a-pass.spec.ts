@@ -36,9 +36,9 @@ test("a free learner meets the paywall, buys DriveRush's own pass and goes strai
   await say(
     learner,
     "Learner",
-    "Chooses DriveRush's own pass: KES 1,000 for 60 days, paid on Paystack",
+    "Chooses DriveRush's own pass: KES 1,200 for 60 days, paid on Paystack",
   );
-  await learner.getByRole("button", { name: "Pay KES 1,000" }).click();
+  await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
   await payOnPaystack(learner);
 
   await say(
@@ -71,7 +71,7 @@ test("a learner with a pass adds 30 more days", async ({ person, db }) => {
   await say(learner, "Learner", "Makes an account and buys their own pass");
   await signUp(learner, email);
   await learner.goto("/pass");
-  await learner.getByRole("button", { name: "Pay KES 1,000" }).click();
+  await learner.getByRole("button", { name: "Pay KES 1,200" }).click();
   await payOnPaystack(learner);
 
   const { data: user } = await db

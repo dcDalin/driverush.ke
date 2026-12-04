@@ -70,6 +70,8 @@ export type Sponsor = {
   live: boolean;
   /** The livery's id (for counting and previews). */
   liveryId?: string;
+  /** Worn as an exclusive livery: the promotion's id (for counting). */
+  promoId?: string;
 };
 
 /** Where a school shows, for counting. */

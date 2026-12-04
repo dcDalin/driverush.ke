@@ -38,6 +38,8 @@ const KEY = "__drE2eCaption";
 export type Who =
   | "Guest"
   | "Learner"
+  /** A learner's friend, brought by their invite link. */
+  | "Friend"
   | "Phone A"
   | "Phone B"
   | "Owner"
@@ -50,6 +52,7 @@ export type Who =
 const COLOUR: Record<Who, string> = {
   Guest: "#5c6370",
   Learner: "#1f8a4c",
+  Friend: "#0f6e9f",
   "Phone A": "#1f8a4c",
   "Phone B": "#0f6e9f",
   Owner: "#e5243b",

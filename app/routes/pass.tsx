@@ -2,7 +2,8 @@
  * `/pass`: buy the full course (owner, 2026-11-25), and how a learner joins a
  * driving school (owner, 2026-11-30: pay to join).
  *
- *   On your own        KES 1,000, 60 days, on their own progress
+ *   On your own        KES 1,200, 60 days, on their own progress (owner,
+ *                      2026-12-03; the price is the plan's)
  *   Through a school   the school's own price (no ceiling), 60 days: the
  *                      school whose invite they opened (`?invite=<link>`,
  *                      from the account menu or the invite email), a school
@@ -35,10 +36,10 @@ import {
   MoreDays,
   OwnPass,
   OwnPassPreview,
-  PassIncludes,
   SchoolPass,
 } from "~/components/account/pass-offers";
 import { PageHero } from "~/components/page/page-hero";
+import { PassCompare } from "~/components/pass/compare";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -46,13 +47,13 @@ import {
   listMyPassOffers,
   listPassPlans,
   passSchoolByCode,
+  shareOf,
 } from "~/database/billing/checkout";
 import { acceptSchoolInvite } from "~/database/learner/school-invites";
 import { listMyTracks } from "~/database/learner/tracks";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { levelById } from "~/lib/board/curriculum";
-import { FREE_LEVELS } from "~/lib/board/paywall";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
@@ -225,10 +226,13 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
               Get the <em>full course</em>
             </>
           }
-          lede={`Everything on the board, from level ${FREE_LEVELS + 1} to the last mock test. On your own, or through your driving school.`}
+          lede="All 59 board levels and the mocks, all 13 theory chapters and unlimited sign rounds. On your own, or through your driving school."
         />
         <AccountColumn>
-          <PassIncludes />
+          <PassCompare
+            price={`KES ${own.price_kes.toLocaleString("en-KE")}`}
+            days={own.days}
+          />
           <OwnPassPreview price={own.price_kes} days={own.days} />
           <p className="m-0 rounded-3xl border border-line bg-surface px-6 py-5 text-[15px] leading-relaxed text-ink-2">
             <strong className="block font-display text-[17px] text-ink">
@@ -266,6 +270,12 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
       : null;
   // One main action: the first offer on the page carries the rush pill.
   const lead = schoolOffers[0]?.link_id ?? (codeOffer ? "code" : "own");
+  // What DriveRush keeps of the school passes shown: each school's own deal
+  // (owner, 2026-12-03).
+  const shares = new Set(
+    [...schoolOffers, ...(codeOffer ? [codeOffer] : [])].map(shareOf),
+  );
+  const [onlyShare] = shares;
   return (
     <AccountPage>
       <PageHero
@@ -278,7 +288,12 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
         lede="Pick how you pay. Through your driving school, or on your own."
       />
       <AccountColumn>
-        <PassIncludes />
+        <PassCompare
+          price={
+            d.own ? `KES ${d.own.price_kes.toLocaleString("en-KE")}` : null
+          }
+          days={days}
+        />
         {d.running.length > 0 && (
           <div className="rounded-3xl border border-success-line bg-success-soft px-5 py-4 text-[14.5px] leading-relaxed text-success-strong">
             {d.running.map((r) => (
@@ -372,9 +387,11 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
         <p className="m-0 mt-2 text-center text-[13.5px] leading-relaxed text-pretty text-ink-3">
           You pay on Paystack&apos;s page: approve the M-Pesa prompt on your
           phone, or use a card.
-          {d.school?.driverush_share_kes
-            ? ` A school pass costs what your school set; DriveRush keeps ${kes(d.school.driverush_share_kes)} of it.`
-            : ""}
+          {shares.size === 1 && onlyShare
+            ? ` A school pass costs what your school set; DriveRush keeps ${kes(onlyShare)} of it.`
+            : shares.size > 1
+              ? " A school pass costs what your school set; DriveRush keeps a part agreed with each school."
+              : ""}
         </p>
         <Button asChild variant="quiet" className="self-center">
           <Link to={back}>

@@ -14,7 +14,7 @@ sources:
 ---
 
 <Choice id="hook" predict>
-  Dusk on a murram road near Kitale, after heavy rain. Your wheels spin and the car sinks a little. What do you do?
+  Dusk on a <Term id="murram">murram</Term> road near Kitale, after heavy rain. Your wheels spin and the car sinks a little. What do you do?
   <Option because="The wheels spun faster, threw mud out behind, and dug two holes. The car sank to its axles.">Press the accelerator hard to power out</Option>
   <Option because="The wheels turned slowly enough to bite instead of spin, and the car crept forward out of its ruts.">Wheels straight, second gear, gentle power</Option>
   <Option because="Each turn of the wheel pushed the tyres sideways into the mud walls, and the car went nowhere.">Turn the wheel left and right to find grip</Option>
@@ -25,12 +25,9 @@ sources:
   <Key>Wheels straight, second gear, gentle power.</Key>
 </Teach>
 
-<FillBlank id="gear" hint="Which gear sends less force to the wheels than the one you usually start in?" skills="stuck-in-mud" why="With a manual transmission, start in second gear to prevent wheel spin, and accelerate carefully (handbook, p. 54).">
-  Stuck in mud in a manual car, start in <Blank /> gear, so the wheels don't spin.
-  <Chip correct>second</Chip>
-  <Chip because="First sends the most power to the wheels, and on mud they spin and dig in.">first</Chip>
-  <Chip because="Backing out in your own tracks comes only if you can't go forward. Start in second.">reverse</Chip>
-</FillBlank>
+<TypeIn id="gear-typed" answer="second" also="2nd,2,two" hint="Which gear sends less force to the wheels than the one you usually start in?" skills="stuck-in-mud" why="With a manual transmission, start in second gear to prevent wheel spin, and accelerate carefully. First sends more power to the wheels, and on mud they spin and dig in (handbook, p. 54).">
+  Stuck in mud in a manual car, which gear do you start in, so the wheels don't spin? Type it in a word.
+</TypeIn>
 
 <Choice id="test-mud" skills="stuck-in-mud" why="Rock your way out by using second gear in a manual transmission and low gear in an automatic, with minimum power so the wheels don't spin (handbook, p. 54).">
   An automatic car is stuck in mud. To rock it out, you use:
@@ -41,7 +38,7 @@ sources:
 </Choice>
 
 <Teach id="rock-it-out" title="Rock it out">
-  If gentle power alone does not move you, rock the car. Ease forward until it stops, then shift into reverse and ease back until it stops. Repeat, a little further each time: each swing packs the mud. Still stuck? Put something under the drive wheels for the tyres to grip: mats, gravel, branches or sacking.
+  If gentle power alone does not move you, rock the car. Ease forward until it stops, then shift into reverse and ease back until it stops. Repeat, a little further each time: each swing packs the mud. Still stuck? Put something under the <Term id="drive-wheels">drive wheels</Term> for the tyres to grip: mats, gravel, branches or sacking.
   <Key>Rock out, a little further each time. Then give the tyres something to grip.</Key>
 </Teach>
 
@@ -71,7 +68,13 @@ sources:
 </Sort>
 
 <Teach id="lights-gone" title="When the lights die">
-  If your headlights die at night, nobody can see you and you can't see the road. Driving at night without lights is dangerous and illegal. Check the switch at once: a knocked switch is quick to fix. If the lights stay off, keep to the left and stop safely off the road.
+  If your headlights die at night, nobody can see you and you can't see the road. Driving at night without lights is dangerous and illegal.
+
+  <Rule source="Traffic Rules, r. 23">
+    At night, the two front lamps must be lit.
+  </Rule>
+
+  Check the switch at once: a knocked switch is quick to fix. If the lights stay off, <Term id="keep-left">keep to the left</Term> and stop safely off the road.
   <Key>No lights: check the switch, keep left, get off the road.</Key>
 </Teach>
 

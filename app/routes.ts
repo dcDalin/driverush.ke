@@ -52,6 +52,9 @@ export default [
     // Theory lessons (the LMS), behind VITE_THEORY while they are built: the
     // course page. Its lessons are full screen, outside this layout.
     route("theory", "routes/theory.tsx"),
+    // The course map (owner, 2026-12-03): everything a learner can study,
+    // free and with a pass, from the phone's own progress.
+    route("learn", "routes/learn.tsx"),
     // Permanent guides. MDX bodies live in `app/guides/`.
     route("guides", "routes/guides.tsx"),
     route("ntsa-test", "routes/ntsa-test.tsx"),
@@ -61,6 +64,7 @@ export default [
     route("derevaprep-alternative", "routes/derevaprep-alternative.tsx"),
     route("about", "routes/about.tsx"),
     route("privacy", "routes/privacy.tsx"),
+    route("credits", "routes/credits.tsx"),
 
     // Blog: index + dynamic per-post route. MDX bodies live in `app/blogs/`.
     route("blogs", "routes/blogs.tsx"),
@@ -97,6 +101,14 @@ export default [
         "account/notifications/settings",
         "routes/account-notification-settings.tsx",
       ),
+      // The leaderboards (owner, 2026-12-03): everyone, my school, theory;
+      // the learner's own row always, so private.
+      route("leaderboard", "routes/leaderboard.tsx"),
+      // What others see of the learner: their leaderboard name and switch.
+      route("account/settings", "routes/account-settings.tsx"),
+      // Learner invites (owner, 2026-12-03): the learner's link, the friends
+      // who joined and the free days earned.
+      route("account/invites", "routes/account-invites.tsx"),
       // The schools someone runs, to pick a dashboard from.
       route("school", "routes/school-home.tsx"),
     ]),
@@ -114,6 +126,9 @@ export default [
   }),
   route("theory/:chapter/road-test", "routes/theory-road-test.tsx"),
   route("theory/:chapter/:lesson", "routes/theory-lesson.tsx"),
+
+  // A learner's invite link (`/i/<code>`): sets who invited, then sends on.
+  route("i/:code", "routes/invite-link.ts"),
 
   // Where Google sends a learner back after signing in.
   route("auth/callback", "routes/auth-callback.tsx"),
@@ -136,12 +151,19 @@ export default [
       // One student's practice, and the roster as a CSV file.
       route("students/:linkId", "routes/school/student.tsx"),
       route("students.csv", "routes/school/students-export.ts"),
+      // A month of the school, to print or keep (owner, 2026-12-03).
+      route("reports", "routes/school/reports.tsx"),
+      route("reports.csv", "routes/school/reports-export.ts"),
       // Who did what (owner, 2026-11-30): the owner all, an admin their own.
       route("activity", "routes/school/activity.tsx"),
+      route("theory", "routes/school/theory.tsx"),
       // Every invite and where it stands (owner, 2026-12-01).
       route("invites", "routes/school/invites.tsx"),
       // The owner's statement, from the school's book in the ledger.
       route("money", "routes/school/money.tsx"),
+      // The school's deal with DriveRush, and its PDF (owner, 2026-12-03).
+      route("agreement", "routes/school/agreement.tsx"),
+      route("agreement.pdf", "routes/school/agreement-pdf.ts"),
       route("passes", "routes/school/passes.tsx", [
         route("price", "routes/school/pass-price.tsx"),
         route("bank", "routes/school/pass-bank.tsx"),
@@ -173,7 +195,15 @@ export default [
   route("api/me/tracks", "routes/api/me.tracks.ts"),
   // The learner's theory lessons as the database counts them (Gonasi's way).
   route("api/me/theory-progress", "routes/api/me.theory-progress.ts"),
+  // The learner's place this week (the end card's "You moved up"), and a
+  // board's top for the school overview.
+  route("api/me/leaderboard-rank", "routes/api/me.leaderboard-rank.ts"),
+  // Records who invited a new account, once, from the invite link's cookie.
+  route("api/me/referral", "routes/api/me.referral.ts"),
+  route("api/leaderboard", "routes/api/leaderboard.ts"),
   route("api/board-schools", "routes/api/board-schools.ts"),
+  // The promotions shown now (exclusive liveries and ads), as the board's schools.
+  route("api/promos", "routes/api/promos.ts"),
   // Asked by the GA head script once a visit, and by the shell after a form:
   // the per-visitor answers the prerendered pages can't carry.
   route("api/visit", "routes/api/visit.ts"),
@@ -210,6 +240,8 @@ export default [
       route("learners", "routes/console/learners.tsx"),
       route("learners/:userId", "routes/console/learner.tsx"),
       route("insights", "routes/console/insights.tsx"),
+      // How learners become paying ones (owner, 2026-12-03).
+      route("growth", "routes/console/growth.tsx"),
       route("schools", "routes/console/schools.tsx", [
         route("new", "routes/console/school-new.tsx"),
       ]),
@@ -237,8 +269,12 @@ export default [
             route("review/:decision", "routes/console/school-bank-review.tsx"),
             route("code", "routes/console/school-code.tsx"),
             route("bank", "routes/console/school-bank.tsx"),
+            // A new deal: what DriveRush keeps of each pass (owner, 2026-12-03).
+            route("deal", "routes/console/school-deal.tsx"),
           ]),
           route("activity", "routes/console/school-activity.tsx"),
+          route("theory", "routes/console/school-theory.tsx"),
+          route("reports", "routes/console/school-reports.tsx"),
           route("invites", "routes/console/school-invites.tsx"),
           route("sponsorship", "routes/console/school-sponsorship.tsx", [
             route("new", "routes/console/school-sponsorship-new.tsx"),
@@ -286,6 +322,30 @@ export default [
       route("staff", "routes/console/staff.tsx", [
         route("grant", "routes/console/staff-grant.tsx"),
       ]),
+      // Promotions (owner, 2026-12-03): exclusive liveries and ads, each a
+      // modal over its list; advertisers on their own tab.
+      route("promos", "routes/console/promos.tsx", { id: "console-promos" }, [
+        route("new", "routes/console/promos-new.tsx"),
+        route(":promoId", "routes/console/promos-edit.tsx"),
+        route(":promoId/:verb", "routes/console/promos-confirm.tsx"),
+      ]),
+      route(
+        "promos/advertisers",
+        "routes/console/promos-advertisers.tsx",
+        { id: "console-advertisers" },
+        [
+          route("new", "routes/console/promos-advertiser.tsx", {
+            id: "console-advertiser-new",
+          }),
+          route(":advertiserId", "routes/console/promos-advertiser.tsx", {
+            id: "console-advertiser-edit",
+          }),
+          route(
+            ":advertiserId/:verb",
+            "routes/console/promos-advertiser-confirm.tsx",
+          ),
+        ],
+      ),
     ],
   ),
 
@@ -318,7 +378,10 @@ export default [
     route("og", "routes/tools/og.tsx"),
     // The same, for the small car pictures in the board's car menu.
     route("car-thumb", "routes/tools/car-thumb.tsx"),
-    // And the theory scenes' cars, people and props, by the scenes' camera.
-    route("iso-shot", "routes/tools/iso-shot.tsx"),
+    // And a theory scene in 3D, alone, to check and to photograph.
+    route("world", "routes/tools/world.tsx"),
+    route("world-assets", "routes/tools/world-assets.tsx"),
+    // Every newer lesson block with sample content (development only).
+    route("blocks", "routes/tools/blocks.tsx"),
   ]),
 ] satisfies RouteConfig;

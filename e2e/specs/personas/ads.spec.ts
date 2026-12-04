@@ -1,0 +1,85 @@
+/**
+ * Paid ads (owner, 2026-12-03): shown to free learners only, one ad touch
+ * per scene. The demo's one ad, Savanna Tyres (`seed/fixtures/promos/`),
+ * has a picture for every place, so whichever place a scene draws is
+ * Savanna's:
+ *
+ *   - a lesson's street scene: the hoarding or the duka's board;
+ *   - the board: the roof boards of the parked cars, or the classroom's
+ *     banner when no school hangs its own.
+ *
+ * What a scene draws is a 3D picture, so the journey watches for the
+ * picture the scene fetches. A learner with a pass gets none.
+ */
+import type { Page } from "@playwright/test";
+
+import { open } from "../../support/flows";
+import { expect, test, theoryOn } from "../../support/personas";
+import { say } from "../../support/teach";
+
+const LESSON = "/theory/what-happens-next/read-the-road-ahead";
+const FREE_DRIVE = "/model-town-board/play?free=1";
+const STREET_AD = /\/promo-media\/[^/]+\/(billboard|shop_board)\//;
+const BOARD_AD = /\/promo-media\/[^/]+\/(top_board|banner)\//;
+const ANY_AD =
+  /\/promo-media\/[^/]+\/(billboard|shop_board|top_board|banner|logo)\//;
+
+/** Every ad picture the page fetches from now on. */
+function adsFetched(page: Page) {
+  const seen: string[] = [];
+  page.on("request", (r) => {
+    if (ANY_AD.test(r.url())) seen.push(r.url());
+  });
+  return seen;
+}
+
+test("a free learner sees an ad in a street scene and on the board", async ({
+  as,
+}) => {
+  const learner = await as("esther@learner.test");
+
+  if (await theoryOn()) {
+    await say(
+      learner,
+      "Learner",
+      "Esther has no pass. A lesson's street: Savanna Tyres on a hoarding or a duka",
+    );
+    const street = learner.waitForRequest(STREET_AD);
+    await open(learner, LESSON);
+    await street;
+    await expect(learner.getByRole("button", { name: "Watch" })).toBeVisible();
+  }
+
+  await say(
+    learner,
+    "Learner",
+    "Free drive on the board: the parked cars' roof boards, or the classroom's banner",
+  );
+  const board = learner.waitForRequest(BOARD_AD);
+  await open(learner, FREE_DRIVE);
+  await board;
+});
+
+test("a learner with a pass sees no ad", async ({ as }) => {
+  const learner = await as("dan@learner.test");
+  const seen = adsFetched(learner);
+
+  if (await theoryOn()) {
+    await say(
+      learner,
+      "Learner",
+      "Dan has a pass: the same street, with no ad on it",
+    );
+    await open(learner, LESSON);
+    await expect(learner.getByRole("button", { name: "Watch" })).toBeVisible();
+    await learner.waitForLoadState("networkidle");
+  }
+
+  await say(learner, "Learner", "And the board, with no ad on it");
+  await open(learner, FREE_DRIVE);
+  await expect(
+    learner.getByRole("button", { name: /More: restart, settings, zoom/ }),
+  ).toBeVisible();
+  await learner.waitForLoadState("networkidle");
+  expect(seen).toEqual([]);
+});

@@ -3,13 +3,16 @@
 -- ===================================================
 -- Owner, 2026-11-25. Three plans (reference rows in
 -- migrations/*_reference_plans.sql):
---   learner_pass       KES 1,000 for 60 days, all to DriveRush
+--   learner_pass       KES 1,200 for 60 days, all to DriveRush (owner,
+--                      2026-12-03)
 --   school_pass        the school's own price for 60 days, no ceiling (owner,
---                      2026-11-26); DriveRush keeps limits.driverush_share_kes
---                      (300), the rest settles to the school's bank (Paystack
---                      subaccount), which pays Paystack's fee. The price is at
---                      least the share plus limits.min_school_share_kes (50),
---                      private.school_min_price()
+--                      2026-11-26); DriveRush keeps the share of the school's
+--                      deal (owner, 2026-12-03: KES 50 to 800, set by staff,
+--                      private.deal_share), the rest settles to the school's
+--                      bank (Paystack subaccount), which pays Paystack's fee.
+--                      The price is at least the share plus
+--                      limits.min_school_share_kes (50),
+--                      private.school_min_price(school)
 --   learner_extension  KES 300 for 30 days, all to DriveRush, for a learner
 --                      whose own track has had a pass (the extension is for
 --                      the own track only; a school track renews at the
@@ -40,6 +43,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
+  driverush_share_kes integer,
   branches jsonb
 )
 language sql
@@ -47,7 +51,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select s.id, s.name, s.slug, ps.price_kes,
+  select s.id, s.name, s.slug, ps.price_kes, private.deal_share(s.id),
          coalesce((
            select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'town', b.town) order by b.name)
              from public.school_branches as b
@@ -76,6 +80,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
+  driverush_share_kes integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
@@ -95,7 +100,7 @@ begin
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
-    select s.id, s.name, ps.code::text, ps.price_kes, b.id, b.name,
+    select s.id, s.name, ps.code::text, ps.price_kes, private.deal_share(s.id), b.id, b.name,
            l.status = 'active', l.id, t.id,
            case when t.id is not null then private.track_pass_ends_at(t.id) end
       from public.school_student_links as l
@@ -238,10 +243,12 @@ begin
     end if;
 
     v_amount := v_settings.price_kes;
-    v_share := (v_plan.limits ->> 'driverush_share_kes')::integer;
-    -- A school price set before the minimum went up is refused, not raised
+    -- DriveRush's share is the school's deal in force today (owner,
+    -- 2026-12-03), fixed on the payment now.
+    v_share := private.deal_share(v_school.id);
+    -- A school price set before its deal went up is refused, not raised
     -- behind the learner's back: the school sets a new price.
-    if v_share is null or v_share <= 0 or v_amount < private.school_min_price() then
+    if v_share is null or v_share <= 0 or v_amount < private.school_min_price(v_school.id) then
       raise exception 'price_below_share' using errcode = 'P0001';
     end if;
   else
@@ -291,8 +298,9 @@ $$;
 -- On the same track the pass starts when the running one ends; other
 -- tracks are not touched. A school pass enrols the learner with that school
 -- (their invite, or a new enrolment). The new pass's track becomes the
--- chosen one. Returns the pass. Settling twice returns the same pass and
--- changes nothing.
+-- chosen one. A learner a friend invited earns that friend 7 free days
+-- (private.reward_referral, once per friend). Returns the pass. Settling
+-- twice returns the same pass and changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -415,6 +423,10 @@ begin
     end if;
   end if;
 
+  -- A friend invited them (owner, 2026-12-03): their first pass earns the
+  -- inviter 7 free days, once per friend (referrals/functions/referrals.sql).
+  perform private.reward_referral(v_pay.id);
+
   return v_sub_id;
 end;
 $$;
@@ -444,7 +456,8 @@ $$;
 -- Money went back to the learner (refunded in the Paystack dashboard): the
 -- payment is refunded and its pass stops counting (its track turns
 -- read-only if no other pass runs on it). The enrolment stays, so the school
--- sees the pass ended. Refunding twice changes nothing.
+-- sees the pass ended. A referral reward the payment earned is reversed
+-- (private.reverse_referral). Refunding twice changes nothing.
 --
 -- Access:  service_role
 -- Guard:   none (the grant is the gate)
@@ -477,6 +490,8 @@ begin
   update public.learner_subscriptions
      set status = 'cancelled'
    where payment_id = v_pay.id;
+  -- The free days it earned the friend who invited them come back off.
+  perform private.reverse_referral(v_pay.id, 'refunded');
 end;
 $$;
 
@@ -489,6 +504,7 @@ returns table (
   school_name text,
   school_slug text,
   price_kes integer,
+  driverush_share_kes integer,
   branches jsonb
 )
 language sql
@@ -508,6 +524,7 @@ returns table (
   school_name text,
   code text,
   price_kes integer,
+  driverush_share_kes integer,
   branch_id uuid,
   branch_name text,
   linked boolean,
