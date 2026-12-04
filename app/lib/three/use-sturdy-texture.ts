@@ -11,6 +11,7 @@
  */
 import { useLoader } from "@react-three/fiber";
 import * as React from "react";
+import { suspend } from "suspend-react";
 import * as THREE from "three";
 
 import { SturdyTextureLoader } from "~/lib/sturdy-loaders";
@@ -62,4 +63,44 @@ useSturdyTexture.preload = (url: string): void => {
 
 useSturdyTexture.clear = (url: string): void => {
   useLoader.clear(SturdyTextureLoader, url);
+};
+
+const readiness = new Map<string, Promise<boolean>>();
+
+/**
+ * A promise that settles once the picture is in the cache `useSturdyTexture`
+ * reads (true), could not be had (false), or has not come within `ms`
+ * (false; it keeps loading). For a scene that holds its loader for a picture
+ * (`React.use`), and then shows it with `useSturdyTexture` without waiting
+ * again. One promise per address and wait.
+ */
+useSturdyTexture.ready = (url: string, ms: number): Promise<boolean> => {
+  const key = `${ms}:${url}`;
+  let ready = readiness.get(key);
+  if (!ready) {
+    useLoader.preload(SturdyTextureLoader, url);
+    const settled = new Promise<boolean>((resolve) => {
+      const check = () => {
+        try {
+          // R3F's own cache (suspend-react), under the keys `useLoader`
+          // gives it: the picture when it is in, or the promise of it.
+          suspend(() => Promise.resolve([]), [SturdyTextureLoader, url]);
+          resolve(true);
+        } catch (thrown) {
+          if (thrown instanceof Promise) {
+            thrown.then(check, () => resolve(false));
+          } else {
+            resolve(false);
+          }
+        }
+      };
+      check();
+    });
+    ready = Promise.race([
+      settled,
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms)),
+    ]);
+    readiness.set(key, ready);
+  }
+  return ready;
 };

@@ -184,6 +184,7 @@ export default defineConfig({
       "@react-three/drei",
       "@react-three/fiber",
       "@react-three/rapier",
+      "suspend-react",
       "@dimforge/rapier3d-compat",
       "framer-motion",
       "react-day-picker",

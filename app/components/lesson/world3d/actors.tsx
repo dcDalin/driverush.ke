@@ -3,7 +3,7 @@
  * scene clock's moment (`poseAt`): where it is from its track, the rest of
  * its pose from the physics (`LiveRun.poses`).
  *
- *  - A vehicle is the Model Town Board's own car (`carFromGltf`): its
+ *  - A vehicle is the Model Town Board's own car (`<BoardCar>`): its
  *    wheels turn as the physics turned them (locked in a skid), the front
  *    pair steers by the physics' lock, the body rides on its springs
  *    (dives, squats, leans), its brake lamps light when it brakes.
@@ -22,8 +22,12 @@ import * as React from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { carFromGltf } from "~/components/board/car-glb";
-import type { CarModel } from "~/components/board/car-model";
+import { BoardCar } from "~/components/board/table/board-car";
+import {
+  type CarParts,
+  rollLimit,
+  steerWheels,
+} from "~/components/board/table/car-parts";
 import { seatRider } from "~/components/lesson/world3d/rider-pose";
 import { BOARD_CARS } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
@@ -46,7 +50,7 @@ import {
   VEHICLES,
 } from "./catalog";
 import { fitOf, HAS_BODA_BIKE } from "./fit";
-import { YouLivery } from "./livery";
+import { useYouLivery, type YouLook } from "./livery";
 import { BodaBike } from "./models";
 import { watchBody, WATCHING } from "./overlap-watch";
 import { emptyPose, poseAt } from "./sample";
@@ -62,10 +66,6 @@ export const SceneMetre = React.createContext(METRE);
  */
 export const SceneSeed = React.createContext("");
 
-/** The front wheels turn less than a real lock, so they stay in the arches. */
-const MAX_STEER = 0.45;
-/** The most a wheel turns in a frame, as a share of its pattern's repeat. */
-const ROLL_SHARE = 0.3;
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
 
@@ -202,27 +202,16 @@ export function Vehicle({
   });
   const car = BOARD_CARS.find((c) => c.id === carId) ?? BOARD_CARS[0];
   const gltf = useAnyModel(car.src);
-  // The board's car, dressed from the loaded model (its own copy, its own
-  // paint): mounted as the model's copy it is.
+  // Its size, read off the loaded model (the cache's, never changed).
   const made = React.useMemo(() => {
-    const model = carFromGltf(gltf.scene, {
-      paint: new THREE.Color(spec.paint).getHex(),
-      simple: tier === "low",
-    });
-    model.traverse((node) => {
-      if ((node as THREE.Mesh).isMesh) {
-        node.castShadow = tier === "high";
-        node.receiveShadow = false;
-      }
-    });
-    const box = new THREE.Box3().setFromObject(model);
+    gltf.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(gltf.scene);
     const size = box.getSize(new THREE.Vector3());
     const centre = box.getCenter(new THREE.Vector3());
     // Drawn exactly as long as the physics' body (`KIND`), so what touches
     // on screen is what collided, and nothing seems to pass into anything.
     const fit = KIND[kind].length / Math.max(size.z, 1e-3);
     return {
-      model,
       fit,
       length: size.z * fit,
       width: size.x * fit,
@@ -236,10 +225,10 @@ export function Vehicle({
         high: (box.min.y + size.y * 0.42) * fit,
       },
     };
-  }, [gltf, spec.paint, tier, kind]);
+  }, [gltf, kind]);
+  // The board's own car: its wheels and lamps handed over in `parts`.
+  const parts = React.useRef<CarParts | null>(null);
   const holder = React.useRef<THREE.Group>(null!);
-  // Kept as one object: the livery writes its own notes beside it.
-  const holderData = React.useMemo(() => ({ model: made.model }), [made]);
   const body = React.useRef<THREE.Group>(null!);
   const left = React.useRef<THREE.Group>(null!);
   const right = React.useRef<THREE.Group>(null!);
@@ -267,7 +256,6 @@ export function Vehicle({
   useFrame(({ clock: wall }) => {
     const group = holder.current;
     const p = poseAt(track, pose, clock.now(), scratch.current, metre);
-    const { model } = made;
     group.visible = p.opacity > 0.5;
     group.position.set(p.x, ground(p.x, p.z), p.z);
     group.rotation.y = yawOf(p.heading);
@@ -278,7 +266,7 @@ export function Vehicle({
     body.current.rotation.z = clamp(p.roll, -0.06, 0.06);
     // The wheels: as the physics turned them, or by the road travelled.
     const was = last.current;
-    const userData = (model as CarModel).userData;
+    const car = parts.current;
     let turn = 0;
     if (was.set) {
       if (p.spin !== null && was.spin !== null) {
@@ -287,21 +275,22 @@ export function Vehicle({
         const fwd =
           (p.x - was.x) * Math.cos(p.heading) +
           (p.z - was.z) * Math.sin(p.heading);
-        turn = -fwd / (userData.wheelRadius ?? 0.31);
+        turn = -fwd / (car?.wheelRadius ?? 0.31);
       }
     }
     was.spin = p.spin;
     was.x = p.x;
     was.z = p.z;
     was.set = true;
-    const most = ((2 * Math.PI) / (userData.spokes ?? 10)) * ROLL_SHARE;
-    for (const wheel of userData.wheels) {
-      wheel.rotation.x += clamp(turn, -most, most);
+    if (car) {
+      // Never more than 0.3 of a spoke's repeat a frame (`rollLimit`).
+      const most = rollLimit(car);
+      for (const wheel of car.wheels) {
+        wheel.rotation.x += clamp(turn, -most, most);
+      }
+      steerWheels(car, p.steer);
+      if (car.tail) car.tail.emissiveIntensity = p.braking ? 2.6 : 0.5;
     }
-    for (const hub of userData.steering) {
-      hub.rotation.y = -clamp(p.steer, -MAX_STEER, MAX_STEER);
-    }
-    userData.tail.emissiveIntensity = p.braking ? 2.6 : 0.5;
     if (signals?.length) {
       const t = clock.now();
       const lit = Math.floor(wall.elapsedTime / BLINK) % 2 === 0;
@@ -318,10 +307,29 @@ export function Vehicle({
 
   return (
     <>
-      {/* The board's paint and roof board find the car model here. */}
-      <group ref={holder} userData={holderData}>
+      <group ref={holder}>
         <group ref={body} scale={made.fit}>
-          <primitive object={made.model} />
+          {name === "you" ? (
+            // The learner's car wears the visit's livery (the scene has
+            // waited for it).
+            <YouCar
+              model={car.src}
+              carId={car.id}
+              base={spec.paint}
+              tier={tier}
+              parts={parts}
+            />
+          ) : (
+            <BoardCar
+              model={car.src}
+              base={spec.paint}
+              plate="KCZ 718M"
+              simple={tier === "low"}
+              receiveShadow={false}
+              parts={parts}
+              blob={false}
+            />
+          )}
         </group>
         {tier === "low" ? (
           <BlobShadow length={made.length} width={made.width} />
@@ -343,16 +351,37 @@ export function Vehicle({
           />
         </group>
       </group>
-      {/* The learner's car wears the visit's livery. */}
-      {name === "you" ? (
-        <YouLivery
-          holder={holder}
-          base={spec.paint}
-          tier={tier}
-          carId={car.id}
-        />
-      ) : null}
     </>
+  );
+}
+
+/** The learner's car, in the visit's livery once it is in. */
+function YouCar({
+  model,
+  carId,
+  base,
+  tier,
+  parts,
+}: {
+  model: string;
+  carId: (typeof BOARD_CARS)[number]["id"];
+  base: string;
+  tier: BoardTier;
+  parts: React.RefObject<CarParts | null>;
+}) {
+  const look: YouLook = useYouLivery({ base, tier, carId });
+  return (
+    <BoardCar
+      model={model}
+      base={look.base}
+      wrap={look.wrap}
+      roof={look.roof}
+      plate="KDR 254U"
+      simple={tier === "low"}
+      receiveShadow={false}
+      parts={parts}
+      blob={false}
+    />
   );
 }
 

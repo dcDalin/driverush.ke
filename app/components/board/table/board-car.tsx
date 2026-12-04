@@ -201,6 +201,12 @@ function infoOf(source: THREE.Object3D): ModelInfo {
 
 // ---- one car from a model ----------------------------------------------------
 
+/**
+ * Whether a car's parts take the scene's shadows (the board's do; a lesson
+ * street's cars only throw theirs). Set by `<BoardCar receiveShadow>`.
+ */
+const TakesShadows = React.createContext(true);
+
 /** How a car's own materials are picked for each part of the model. */
 type Dress = {
   smooth: boolean;
@@ -209,6 +215,8 @@ type Dress = {
   tail: THREE.MeshStandardMaterial;
   shared: Shared;
   shadows: boolean;
+  /** Its parts take shadows too (the board's cars do). */
+  receive: boolean;
   wheels: THREE.Object3D[];
   steering: THREE.Object3D[];
   wheelRadius: number;
@@ -281,7 +289,7 @@ function Part({
         geometry={node.geometry}
         material={materialOf(node, dress)}
         castShadow={dress.shadows && !glass}
-        receiveShadow={dress.shadows}
+        receiveShadow={dress.shadows && dress.receive}
         // The shapes are the model's (the loader's cache keeps them).
         dispose={null}
       >
@@ -363,8 +371,10 @@ function ModelCar({
     own.paint.needsUpdate = true;
   }, [own, wrap, look.base]);
 
+  const receive = React.useContext(TakesShadows);
   const dress = React.useMemo<Dress>(
     () => ({
+      receive,
       smooth: info.smooth,
       simple,
       paint: own.paint,
@@ -375,7 +385,7 @@ function ModelCar({
       steering: [],
       wheelRadius: info.wheelRadius,
     }),
-    [info, simple, own],
+    [info, simple, own, receive],
   );
   React.useEffect(() => {
     if (!parts) return;
@@ -566,6 +576,8 @@ export type BoardCarProps = {
   patience?: number;
   /** The soft shadow under it (off for a car pictured on its own). */
   blob?: boolean;
+  /** Its parts take the scene's shadows (default yes, as on the board). */
+  receiveShadow?: boolean;
 };
 
 export function BoardCar({
@@ -582,6 +594,7 @@ export function BoardCar({
   onModelFailed,
   patience = CAR_PATIENCE,
   blob = true,
+  receiveShadow = true,
 }: BoardCarProps) {
   // Filtered as hard as the phone can: the car's sides are nearly always
   // seen at a slant, and that is where a school's lettering is.
@@ -620,41 +633,43 @@ export function BoardCar({
     </React.Suspense>
   ) : null;
   return (
-    <Quietly
-      fallback={
-        <>
-          <CarFromCode
-            paint={base}
-            plate={plate}
-            simple={simple}
-            parts={parts}
-            shadows={!simple}
-          />
-          {blob && <CarBlob simple={simple} />}
-        </>
-      }
-      onFail={() => {
-        onModelFailed?.();
-        shown.current?.(false);
-      }}
-    >
-      <React.Suspense fallback={waiting}>
-        {/* The paint failed: the school's plain body colour. */}
-        <Quietly fallback={plainCar} onFail={() => shown.current?.(false)}>
-          <PaintedCar
-            src={model}
-            base={base}
-            wrapUrl={wrap}
-            roof={roof}
-            anisotropy={anisotropy}
-            simple={simple}
-            flipped={flipped}
-            parts={parts}
-            blob={blob}
-            onShown={() => shown.current?.(true)}
-          />
-        </Quietly>
-      </React.Suspense>
-    </Quietly>
+    <TakesShadows value={receiveShadow}>
+      <Quietly
+        fallback={
+          <>
+            <CarFromCode
+              paint={base}
+              plate={plate}
+              simple={simple}
+              parts={parts}
+              shadows={!simple}
+            />
+            {blob && <CarBlob simple={simple} />}
+          </>
+        }
+        onFail={() => {
+          onModelFailed?.();
+          shown.current?.(false);
+        }}
+      >
+        <React.Suspense fallback={waiting}>
+          {/* The paint failed: the school's plain body colour. */}
+          <Quietly fallback={plainCar} onFail={() => shown.current?.(false)}>
+            <PaintedCar
+              src={model}
+              base={base}
+              wrapUrl={wrap}
+              roof={roof}
+              anisotropy={anisotropy}
+              simple={simple}
+              flipped={flipped}
+              parts={parts}
+              blob={blob}
+              onShown={() => shown.current?.(true)}
+            />
+          </Quietly>
+        </React.Suspense>
+      </Quietly>
+    </TakesShadows>
   );
 }

@@ -8,9 +8,9 @@
 import { setRapier } from "~/lib/board/physics";
 import { loadPhysics } from "~/lib/board/runtime";
 
-import { r3fRapier } from "./r3f-rapier";
+import { loadRapier } from "./rapier-world";
 
 export async function boardPhysics(): Promise<void> {
-  setRapier(await r3fRapier());
+  setRapier(await loadRapier());
   await loadPhysics();
 }

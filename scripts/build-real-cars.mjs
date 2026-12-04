@@ -900,7 +900,7 @@ async function build(id, car) {
   );
 
   // The cabin is left empty: the board tints the windows dark and draws both
-  // their faces, so nothing shows through (car-glb.ts).
+  // their faces, so nothing shows through (table/board-car.tsx).
   nodeOf("body", bodyPrims);
   nodeOf("paint", [
     primitive(join(of("paint")), plain("paint", [1, 1, 1, 1], 0.4)),

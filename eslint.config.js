@@ -36,14 +36,6 @@ function threeRules() {
       "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
     message: "No `as unknown as` in 3D code: type it (docs/3d.md, rule 8).",
   };
-  // Files still to move to JSX. Each phase of the R3F move empties some;
-  // the list must end empty.
-  const notYetJsx = [
-    // Kept only for the lesson scenes' cars (`carFromGltf`, `wearTopBoard`)
-    // until they use `<BoardCar>`; the board itself no longer does.
-    "app/components/board/car-glb.ts",
-    "app/components/board/top-board.ts",
-  ];
   return [
     {
       files: folders,
@@ -59,9 +51,9 @@ function threeRules() {
       },
     },
     {
-      // The one typed door (a loaded model's names come from models.gen.ts),
-      // and the files not moved to JSX yet.
-      files: ["app/lib/three/use-model.ts", ...notYetJsx],
+      // The one typed door (a loaded model's names come from models.gen.ts).
+      // Every 3D file is JSX now: no other file is let off rule 1.
+      files: ["app/lib/three/use-model.ts"],
       rules: { "no-restricted-syntax": "off" },
     },
   ];
