@@ -510,12 +510,14 @@ its own vehicles apart, but a scene also draws things the physics never
 saw: a looped strip of traffic, your move on its own clock, poles, signs,
 trees and buildings. In development every scene checks itself each frame
 (`app/components/lesson/world3d/overlap-watch.ts`): a vehicle drawn into
-another or into something fixed (marked with `markStill`, `markBox` or
-`<Still>`), or one that jumps in sight, is written to the console and to
+another or into something fixed (marked with `markStill` or `<Still>`), or one that jumps in sight, is written to the console and to
 `window.__sceneFaults`. Two sweeps read it, with the dev server running:
 `npm run scenes:collide` plays every street scene and every run of it on
 `/tools/world`; `npm run scenes:collide:lessons` opens every other scene
-block in its lesson's preview. Both must end with no faults. Traffic that
+block in its lesson's preview. Both must end with no faults. Lessons are
+behind the sign-in wall, so the lesson sweep and `npm run scenes:stills`
+sign in first, as the local demo account Dan (`scripts/lib/signed-in.ts`;
+another with `SCENES_AS=<email>`): the local demo must be seeded. Traffic that
 loops must still give way: the junction's strip drives as people do once
 Go is pressed (`convoyStepper` in `app/lib/lesson/junction-gap.ts`,
 following and easing off for your car as its live track is written),
