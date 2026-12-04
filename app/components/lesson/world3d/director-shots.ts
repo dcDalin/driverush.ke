@@ -126,3 +126,67 @@ export function onYourCar(
   lookFrom(at, target, out);
   return out;
 }
+
+/**
+ * The opening on your car (owner, 2026-12-04: "locking into the car before
+ * showing it all … paramount that we sell the driving schools"): a beat
+ * close on it, a slow drift round it, then out to the scene. Seconds.
+ */
+const SHOW = { hold: 0.6, round: 1.9, out: 1.3 } as const;
+export const OPENING_SECONDS = SHOW.hold + SHOW.round + SHOW.out;
+/** How far round the car the drift goes (radians), and its tilt. */
+const DRIFT = 1.1;
+const TILT_FROM = (8 * Math.PI) / 180;
+const TILT_TO = (16 * Math.PI) / 180;
+/** The opening with no car of yours: a crane down into the shot (s). */
+export const CRANE_SECONDS = 2.2;
+
+const easeInOut = (t: number) => (1 - Math.cos(Math.PI * clamp01(t))) / 2;
+
+/**
+ * The camera `t` seconds into a scene's opening, landing exactly on the
+ * scene's framing (`base`) at its end. With `car` (metres): close on your
+ * car, round it, then out, always looking at a point that slides from the
+ * car to what the framing looks at, so the car stays in the picture. With
+ * none: down from higher, further back and a little round, onto the shot.
+ * Pure, for the test.
+ */
+export function openingShot(
+  t: number,
+  base: Pose,
+  car: { x: number; z: number } | null,
+  view: { aspect: number; halfV: number },
+  out: Pose,
+): Pose {
+  const aim = aimOf(base, new THREE.Vector3());
+  if (!car) {
+    const k = easeInOut(t / CRANE_SECONDS);
+    const from = base.position.clone().sub(aim);
+    from.applyAxisAngle(UP, 0.4);
+    from.multiplyScalar(1.35);
+    from.y *= 1.25;
+    const at = aim.clone().add(from).lerp(base.position, k);
+    lookFrom(at, aim, out);
+    out.quaternion.slerp(base.quaternion, k);
+    return out;
+  }
+  const tanV = Math.tan(view.halfV);
+  const tanH = tanV * Math.max(0.1, view.aspect);
+  const dist = Math.max(FRAME_DEEP / (2 * tanV), FRAME_ACROSS / (2 * tanH));
+  const target = new THREE.Vector3(car.x, 0.7, car.z);
+  const toCamera = Math.atan2(base.position.z - car.z, base.position.x - car.x);
+  const round = easeInOut((t - SHOW.hold) / SHOW.round);
+  const angle = toCamera - DRIFT + DRIFT * 0.8 * round;
+  const tilt = TILT_FROM + (TILT_TO - TILT_FROM) * round;
+  const close = new THREE.Vector3(
+    car.x + Math.cos(angle) * dist * Math.cos(tilt),
+    0.7 + dist * Math.sin(tilt),
+    car.z + Math.sin(angle) * dist * Math.cos(tilt),
+  );
+  const away = easeInOut((t - SHOW.hold - SHOW.round) / SHOW.out);
+  const at = close.lerp(base.position, away);
+  const looking = target.lerp(aim, smooth(away * 1.15));
+  lookFrom(at, looking, out);
+  out.quaternion.slerp(base.quaternion, away);
+  return out;
+}

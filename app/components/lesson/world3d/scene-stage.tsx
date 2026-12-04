@@ -36,12 +36,7 @@ import { Director } from "./director";
 import type { Beat } from "./director-shots";
 import { FlatGround, type GroundSpec, slabHeightAt } from "./flat-ground";
 import { liveryDecided } from "./livery";
-import {
-  IntroCamera,
-  introCarOf,
-  IntroCredit,
-  useLiveryIntro,
-} from "./livery-intro";
+import { IntroCredit, useLiveryIntro } from "./livery-intro";
 import { emptyPose, poseAt } from "./sample";
 import { type SceneAsk, SceneAskContext, SceneCue } from "./scene-cue";
 import {
@@ -252,20 +247,24 @@ export function SceneStage({
   // Teaching moments slow the play down once the learner is watching an
   // answer (never while they are still deciding: that would tell them).
   const teaching = (teach ?? !task) && !holdStart;
-  // Once a lesson: a look at your car in the school's colours first
-  // (`livery-intro.tsx`). The clock waits for it.
+  // Every scene opens with a look at your car in the school's colours (a
+  // crane down without it: `livery-intro.tsx`). The clock waits for it.
   const youTrack = React.useMemo(
     () =>
       cast.find((m) => "vehicle" in m.look && m.look.vehicle === "you")?.track,
     [cast],
   );
   const [sponsor, setSponsor] = React.useState<Sponsor | null>(null);
+  // Whose paint your car wears is known (the opening waits to name it).
+  const [painted, setPainted] = React.useState(false);
   const hasYou = Boolean(youTrack?.length);
   React.useEffect(() => {
     if (!hasYou) return;
     let alive = true;
     void liveryDecided().then((s) => {
-      if (alive) setSponsor(s);
+      if (!alive) return;
+      setSponsor(s);
+      setPainted(true);
     });
     return () => {
       alive = false;
@@ -273,14 +272,11 @@ export function SceneStage({
   }, [hasYou]);
   const beingShotNow = useBeingShot();
   const intro = useLiveryIntro({
-    enabled: hasYou && !holdStart && !beingShotNow && !playback.finished,
+    enabled: !holdStart && !beingShotNow && (!hasYou || painted),
     ready: ready && visible && !failed,
+    car: hasYou,
     sponsor,
   });
-  const introCar = React.useMemo(
-    () => (youTrack ? introCarOf(youTrack, metre) : null),
-    [youTrack, metre],
-  );
   const clock = useSceneClock({
     duration: playback.duration,
     run: playback.key,
@@ -336,7 +332,12 @@ export function SceneStage({
               ),
         }
       : null;
-  const live = ready && visible && !playback.finished && !playback.paused;
+  // Drawn every frame while it plays, and while its opening plays (a still
+  // scene too: the camera moves).
+  const live =
+    ready &&
+    visible &&
+    ((!playback.finished && !playback.paused) || intro.playing);
   const byId = React.useMemo(
     () => new Map(cast.map((m) => [m.id, m.track])),
     [cast],
@@ -479,24 +480,24 @@ export function SceneStage({
               />
             ) : null}
             {extras?.(clock, tier)}
-            {introCar ? (
-              <IntroCamera car={introCar} shot={shot} playing={intro.playing} />
-            ) : null}
             <Director
               clock={clock}
               tracks={byId}
               metre={metre}
               you={youId}
               beats={beats}
-              open={!intro.pending && !intro.playing && !intro.played}
+              opening={intro.playing}
               cut={cutReplays}
-              off={intro.playing || holdStart || beingShot || failed}
+              off={holdStart || beingShot || failed}
             />
             <SeamDip clock={clock} dip={!cutReplays} />
           </SceneMetre.Provider>
         )}
       </WorldCanvas>
-      {overlay?.(clock, ready)}
+      {/* Its own labels and buttons wait for the opening to land. */}
+      <div className={cn("contents", intro.playing && "invisible")}>
+        {overlay?.(clock, ready)}
+      </div>
       {moments.map((m, i) =>
         !m.actor || !byId.has(m.actor) ? (
           <SceneCaption

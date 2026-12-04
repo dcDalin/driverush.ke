@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
   aimOf,
   beatWeight,
+  CRANE_SECONDS,
   onYourCar,
+  OPENING_SECONDS,
+  openingShot,
   openingWeight,
   pushedIn,
 } from "./director-shots";
@@ -91,5 +94,48 @@ describe("the scenes' director", () => {
     expect(aim.x).toBeCloseTo(0, 6);
     expect(aim.y).toBeCloseTo(0.7, 6);
     expect(aim.z).toBeCloseTo(0, 6);
+  });
+
+  const view = { aspect: 4 / 3, halfV: (40 * Math.PI) / 360 };
+  const car = { x: 3, z: -2 };
+
+  it("opens locked onto your car, close, looking straight at it", () => {
+    const first = openingShot(0, framing(), car, view, pose());
+    const target = new THREE.Vector3(3, 0.7, -2);
+    expect(first.position.distanceTo(target)).toBeLessThan(14);
+    const looking = new THREE.Vector3(0, 0, -1).applyQuaternion(
+      first.quaternion,
+    );
+    expect(
+      looking.angleTo(target.clone().sub(first.position).normalize()),
+    ).toBeLessThan(0.01);
+  });
+
+  it("lands exactly on the scene's own framing, car or crane", () => {
+    const base = framing();
+    for (const [seconds, who] of [
+      [OPENING_SECONDS, car],
+      [CRANE_SECONDS, null],
+    ] as const) {
+      const end = openingShot(seconds, base, who, view, pose());
+      expect(end.position.distanceTo(base.position)).toBeLessThan(1e-6);
+      expect(end.quaternion.angleTo(base.quaternion)).toBeLessThan(1e-6);
+    }
+  });
+
+  it("never jumps: under a metre and a few degrees a frame, all the way", () => {
+    const base = framing();
+    for (const [seconds, who] of [
+      [OPENING_SECONDS, car],
+      [CRANE_SECONDS, null],
+    ] as const) {
+      let last = openingShot(0, base, who, view, pose());
+      for (let t = 1 / 60; t <= seconds; t += 1 / 60) {
+        const now = openingShot(t, base, who, view, pose());
+        expect(now.position.distanceTo(last.position)).toBeLessThan(1);
+        expect(now.quaternion.angleTo(last.quaternion)).toBeLessThan(0.06);
+        last = now;
+      }
+    }
   });
 });

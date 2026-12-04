@@ -5,10 +5,11 @@
  * It works on top of whatever frames the scene (`SceneCamera`, a camera
  * riding along), as a film's camera operator does over the storyboard:
  *
- *  - **Opening on your car.** A take opens close on your car in the
- *    school's paint, a little to its side, and glides out to the scene's
- *    framing as the scene plays (under two seconds). The first scene of a
- *    lesson has the longer look of `livery-intro.tsx` instead.
+ *  - **The opening** (`opening`, timed by `livery-intro.tsx`, the scene's
+ *    clock held): every scene with your car locks onto it in the school's
+ *    paint, drifts round it and pulls out to the whole scene (owner: "it is
+ *    paramount that we sell the driving schools"); one with no car of
+ *    yours cranes down into its shot.
  *  - **Replays as cuts.** A scene that is done replays its lesson: its last
  *    frame holds while the camera eases in a touch, then it cuts (no fade,
  *    no cars jumping back in the same shot) to your car, and glides out
@@ -23,7 +24,7 @@
  * photographers. Every pose is worked out fresh each frame from the
  * framing below it, so nothing is left behind when a move ends.
  */
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -35,6 +36,7 @@ import {
   beatWeight,
   lookFrom,
   onYourCar,
+  openingShot,
   openingWeight,
   pushedIn,
   REST,
@@ -50,7 +52,7 @@ export function Director({
   metre,
   you,
   beats,
-  open,
+  opening: openingNow,
   cut,
   off,
 }: {
@@ -60,13 +62,19 @@ export function Director({
   /** Your car's id in the cast, if it is in this scene. */
   you: string | null;
   beats: readonly Beat[];
-  /** Open the scene's first take on your car. */
-  open: boolean;
+  /** The scene's opening is playing (the scene's clock waits for it). */
+  opening: boolean;
   /** Replays are cuts to your car (a done scene that loops with a rest). */
   cut: boolean;
-  /** Nothing at all (the livery intro plays, a still is shot). */
+  /** Nothing at all (a still is shot, the scene cannot be drawn). */
   off: boolean;
 }) {
+  // A frame as the opening starts and ends, even on a still scene: it
+  // lands on the framing exactly.
+  const invalidate = useThree((t) => t.invalidate);
+  React.useEffect(() => {
+    invalidate();
+  }, [openingNow, invalidate]);
   const still = React.useMemo(
     () =>
       typeof window !== "undefined" &&
@@ -85,6 +93,8 @@ export function Director({
       },
       moved: false,
       firstTake: -1,
+      /** When the opening began (the canvas's own seconds), or null. */
+      openFrom: null as number | null,
       aim: new THREE.Vector3(),
       car: new THREE.Vector3(),
       scratch: {
@@ -123,7 +133,7 @@ export function Director({
     return state.focus;
   };
 
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size, clock: wall }) => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return;
     const s = state;
     // What frames the scene now: whatever the camera is, unless it is what
@@ -141,14 +151,36 @@ export function Director({
       return;
     }
     const t = clock.now();
+    const view = {
+      aspect: size.width / Math.max(1, size.height),
+      halfV: (camera.fov * Math.PI) / 360,
+    };
+
+    // The scene's opening: on your car (or a crane down), then the framing.
+    if (openingNow) {
+      s.openFrom ??= wall.elapsedTime;
+      const track = you ? tracks.get(you) : undefined;
+      const car = track?.length
+        ? poseAt(track, undefined, t, s.pose, metre)
+        : null;
+      openingShot(wall.elapsedTime - s.openFrom, s.base, car, view, s.shot);
+      camera.position.copy(s.shot.position);
+      camera.quaternion.copy(s.shot.quaternion);
+      camera.updateMatrixWorld(true);
+      s.wrote.position.copy(camera.position);
+      s.wrote.quaternion.copy(camera.quaternion);
+      s.moved = true;
+      return;
+    }
+    s.openFrom = null;
+
     const takes = clock.takes();
     if (s.firstTake < 0 && takes > 0) s.firstTake = takes;
-    // The first take opens on your car if asked; a replay of a done scene
-    // is a cut to it. Only once the take plays: a scene held at its start
-    // (waiting for Watch) shows its framing until then.
+    // A replay of a done scene is a cut to your car, once it plays.
     const opening =
       Boolean(you) &&
-      (takes === s.firstTake ? open : cut && takes > s.firstTake) &&
+      cut &&
+      takes > s.firstTake &&
       (clock.running() || clock.take() > 0);
 
     const pose = s.shot;
@@ -190,16 +222,7 @@ export function Director({
         ? poseAt(track, undefined, t, s.pose, metre)
         : null;
       if (car) {
-        onYourCar(
-          s.base,
-          car,
-          {
-            aspect: size.width / Math.max(1, size.height),
-            halfV: (camera.fov * Math.PI) / 360,
-          },
-          0.3 * (1 - open01),
-          s.scratch,
-        );
+        onYourCar(s.base, car, view, 0.3 * (1 - open01), s.scratch);
         // Out along a straight line, always looking at a point that slides
         // from your car to what the framing looks at: the car stays in the
         // picture all the way out (turning alone swings past it).

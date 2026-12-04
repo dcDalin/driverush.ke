@@ -485,22 +485,24 @@ picture going; only a new run starts it again. A loop off screen waits.
 **The camera** (owner, 2026-12-04: "be creative with the camera … the way
 game cut scenes operate";
 `app/components/lesson/world3d/director.tsx`). On top of whatever frames
-a scene, every scene with your car opens each take close on it (in the
-school's paint) and glides out as it plays, keeping the car in the
-picture; around a crash, a near miss or a teaching moment it pushes in on
+a scene, it plays the opening above, cuts a replay to your car and glides
+out keeping it in the picture; around a crash, a near miss or a teaching moment it pushes in on
 who is involved while the clock slows, holds, and eases back, and a crash
 shakes it. Never while the learner decides (it would tell them), with
 reduced motion, or for the stills. A camera that rides along sets its
 whole pose each frame (`FollowCamera`, `RideAlong`), so nothing of a move
 stays behind.
 
-**Your car's colours** (owner, 2026-12-04;
-`app/components/lesson/world3d/livery-intro.tsx`). Once a lesson, the first
-scene with your car opens close on it in the visit's livery, drifts a
-quarter of the way round, and eases out to the scene (about three and a
-half seconds), with a small pill naming the school ("Your car today");
-the scene's clock waits for it, and a tap on the pill skips it. Never with
-reduced motion, with no livery, or for the stills.
+**Every scene opens on the school's car** (owner, 2026-12-04: "locking
+into the car before showing it all … it is paramount that we sell the
+driving schools"; `app/components/lesson/world3d/livery-intro.tsx`, the
+path in `openingShot`, `director-shots.ts`). Each scene, once, as it first
+comes into view, still scenes too: with your car, the camera locks onto it
+in the visit's livery, drifts round it and pulls out to the whole scene
+(about four seconds) under a small pill naming the school ("Your car
+today"); with none, it cranes down into the shot. The scene's clock and its
+own labels wait; a tap anywhere skips it. Counted as seen once a lesson.
+Never with reduced motion or for the stills.
 
 ### Street scenes: `<PredictScene>` and `<HazardTap>`
 
