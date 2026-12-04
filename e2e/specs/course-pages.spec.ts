@@ -24,9 +24,14 @@ test("the board's page opens on its picture and one Start button", async ({
     1,
   );
   // The picture is another way in for a tap, kept out of what is read
-  // aloud (the button is the link that is read), so it is found as drawn.
+  // aloud (the button is the link that is read), so it is found as drawn:
+  // today's school's 3D still, or the drawing on a day with none.
   await expect(
-    main.locator('svg[aria-label*="roundabout"]:visible').first(),
+    main
+      .locator(
+        'img[alt*="roundabout"]:visible, svg[aria-label*="roundabout"]:visible',
+      )
+      .first(),
   ).toBeVisible();
   await expect(main.getByText("0 of 56")).toBeVisible();
   await expect(main.getByRole("heading", { name: "Units" })).toBeVisible();

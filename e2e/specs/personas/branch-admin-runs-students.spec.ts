@@ -23,6 +23,9 @@ test("a branch admin joins, runs their students and leaves", async ({
   person,
   db,
 }) => {
+  // Two people, a sign-up with its code, a payment and six emails: on a
+  // phone it runs past the default 90 seconds.
+  test.setTimeout(180_000);
   const heltz = await schoolId("heltz");
   const topgear = await schoolId("topgear");
   const base = `/school/${heltz}`;

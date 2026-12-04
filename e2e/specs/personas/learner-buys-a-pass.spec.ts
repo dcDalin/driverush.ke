@@ -47,7 +47,9 @@ test("a free learner meets the paywall, buys DriveRush's own pass and goes strai
     "Comes back to the level they wanted: open now, no wall",
   );
   await learner.getByRole("link", { name: /Go to level 15/ }).click();
-  await expect(learner.getByText("Turn left").first()).toBeVisible();
+  await expect(
+    learner.getByText("Turn left").filter({ visible: true }).first(),
+  ).toBeVisible();
   await expect(learner.getByRole("heading", { name: WALL })).toHaveCount(0);
 
   const { data: user } = await db
@@ -168,7 +170,9 @@ test("a learner renews an ended school pass and plays on with the same progress"
     "Plays on: the same school, the same progress, a new 60 days",
   );
   await learner.goto(LOCKED);
-  await expect(learner.getByText("Turn left").first()).toBeVisible();
+  await expect(
+    learner.getByText("Turn left").filter({ visible: true }).first(),
+  ).toBeVisible();
   await expect(
     learner.getByRole("heading", { name: /pass has ended/ }),
   ).toHaveCount(0);
