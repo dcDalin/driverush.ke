@@ -207,6 +207,14 @@ function infoOf(source: THREE.Object3D): ModelInfo {
  */
 const TakesShadows = React.createContext(true);
 
+/**
+ * What a car's paint reflects, when not the scene's light: on the board's
+ * high tier, the classroom (`reflections.tsx`), so the cars shine with the
+ * room they stand in while the table keeps the studio light it was made
+ * for. Its own paint only: the glass is shared with the lesson scenes' cars.
+ */
+export const CarReflection = React.createContext<THREE.Texture | null>(null);
+
 /** How a car's own materials are picked for each part of the model. */
 type Dress = {
   smooth: boolean;
@@ -357,6 +365,7 @@ function ModelCar({
     () => () => {
       // Its own materials only: a school's paint is shared, and outlives it.
       own.paint.map = null;
+      own.paint.envMap = null;
       own.paint.dispose();
       own.tail.dispose();
     },
@@ -370,6 +379,12 @@ function ModelCar({
     own.paint.color.set(wrap ? "#ffffff" : look.base);
     own.paint.needsUpdate = true;
   }, [own, wrap, look.base]);
+
+  const reflected = React.useContext(CarReflection);
+  React.useLayoutEffect(() => {
+    own.paint.envMap = reflected;
+    own.paint.needsUpdate = true;
+  }, [own, reflected]);
 
   const receive = React.useContext(TakesShadows);
   const dress = React.useMemo<Dress>(

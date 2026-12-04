@@ -74,7 +74,7 @@ import { holdWarm, warmFiles } from "~/lib/three/warm";
 
 import type { ExtraCar } from "../board-table";
 import { useParkingLayout } from "../use-parking-layout";
-import { BoardCar, type RoofArt } from "./board-car";
+import { BoardCar, CarReflection, type RoofArt } from "./board-car";
 import { BoardPaint, boardPaintShapes, paintPicture } from "./board-paint";
 import { BoardPhysics } from "./board-physics";
 import { type CarParts, rollWheels, steerWheels } from "./car-parts";
@@ -688,6 +688,8 @@ export function BoardScene(props: SceneProps) {
 
   // ---- the plates: a school's logo engraved on them ----
   const [engraved, setEngraved] = React.useState<THREE.Texture | null>(null);
+  // The classroom the cars' paint reflects (high tier, `Reflections`).
+  const [room, setRoom] = React.useState<THREE.Texture | null>(null);
 
   // The double tap on the table, unless it landed on the stick's band.
   const onDoubleClick = React.useCallback(
@@ -732,200 +734,203 @@ export function BoardScene(props: SceneProps) {
   );
 
   return (
-    <BoardKeys>
-      <DevProbe name="board" allPasses />
-      <color attach="background" args={[ROOM_COLOUR]} />
-      <fog attach="fog" args={[ROOM_COLOUR, 520, 1200]} />
-      <hemisphereLight args={["#dfeaff", "#6a7a4a", high ? 0.6 : 1.25]} />
-      {/* Sun through a window: one warm light from over the left shoulder. */}
-      <directionalLight
-        ref={sun}
-        position={[CX + SUN_OFFSET.x, SUN_OFFSET.y, CZ + SUN_OFFSET.z]}
-        intensity={high ? 3.1 : 2.3}
-        color="#fff0d6"
-        shadow-camera-near={30}
-        shadow-camera-far={760}
-        shadow-bias={-0.0004}
-      />
-      <Reflections
-        high={high}
-        take={`${sponsor?.id ?? "none"}:${boardDone && carsShown ? 1 : 0}`}
-      />
-
-      <TableTop
-        tier={tier}
-        plain={plainTop}
-        engraved={engraved}
-        onDoubleClick={onDoubleClick}
-      />
-      {paintShapes && (
-        <BoardPaint
-          paint={paintShapes}
-          shadows={high}
-          anisotropy={Math.min(high ? 8 : 4, sharpest)}
+    <CarReflection value={room}>
+      <BoardKeys>
+        <DevProbe name="board" allPasses />
+        <color attach="background" args={[ROOM_COLOUR]} />
+        <fog attach="fog" args={[ROOM_COLOUR, 520, 1200]} />
+        <hemisphereLight args={["#dfeaff", "#6a7a4a", high ? 0.6 : 1.25]} />
+        {/* Sun through a window: one warm light from over the left shoulder. */}
+        <directionalLight
+          ref={sun}
+          position={[CX + SUN_OFFSET.x, SUN_OFFSET.y, CZ + SUN_OFFSET.z]}
+          intensity={high ? 3.1 : 2.3}
+          color="#fff0d6"
+          shadow-camera-near={30}
+          shadow-camera-far={760}
+          shadow-bias={-0.0004}
         />
-      )}
-      {sponsor && (
-        <Quietly key={sponsor.id}>
-          <React.Suspense fallback={null}>
-            <SchoolBrass
-              logoUrl={sponsor.logo.mono}
-              onEngraved={setEngraved}
-              onShown={() => {
-                sponsorShown(sponsor, "plate");
-                sponsorShown(sponsor, "board");
-                invalidate();
-              }}
+        <Reflections
+          high={high}
+          take={`${sponsor?.id ?? "none"}:${boardDone && carsShown ? 1 : 0}`}
+          onRoom={setRoom}
+        />
+
+        <TableTop
+          tier={tier}
+          plain={plainTop}
+          engraved={engraved}
+          onDoubleClick={onDoubleClick}
+        />
+        {paintShapes && (
+          <BoardPaint
+            paint={paintShapes}
+            shadows={high}
+            anisotropy={Math.min(high ? 8 : 4, sharpest)}
+          />
+        )}
+        {sponsor && (
+          <Quietly key={sponsor.id}>
+            <React.Suspense fallback={null}>
+              <SchoolBrass
+                logoUrl={sponsor.logo.mono}
+                onEngraved={setEngraved}
+                onShown={() => {
+                  sponsorShown(sponsor, "plate");
+                  sponsorShown(sponsor, "board");
+                  invalidate();
+                }}
+              />
+            </React.Suspense>
+          </Quietly>
+        )}
+        <group onDoubleClick={onDoubleClick}>
+          <Room
+            school={sponsor}
+            adBanner={sponsor?.room ? null : adBanner}
+            small={simple}
+            onSchoolHung={() => sponsorShown(sponsor, "room")}
+            onAdHung={() => {
+              if (
+                boardAd &&
+                boardAd.slot === "board_room_banner" &&
+                firstShowing(visit.id, boardAd.promo, "board_room_banner")
+              ) {
+                analytics.promoShown({
+                  promo: boardAd.promo.slug,
+                  place: "board_room_banner",
+                });
+              }
+            }}
+          />
+        </group>
+
+        {parked.map((spot, i) => (
+          <group
+            key={`parked:${keyOf(parkingLayout)}:${i}`}
+            position={[spot.x, 0, spot.z]}
+            rotation-y={-spot.heading}
+            visible={!parkedHidden}
+          >
+            <BoardCar
+              model={srcOf(spot.model)}
+              standIn={drivenSrc}
+              base={spot.paint}
+              plate={spot.plate}
+              simple={simple}
             />
-          </React.Suspense>
-        </Quietly>
-      )}
-      <group onDoubleClick={onDoubleClick}>
-        <Room
-          school={sponsor}
-          adBanner={sponsor?.room ? null : adBanner}
-          small={simple}
-          onSchoolHung={() => sponsorShown(sponsor, "room")}
-          onAdHung={() => {
-            if (
-              boardAd &&
-              boardAd.slot === "board_room_banner" &&
-              firstShowing(visit.id, boardAd.promo, "board_room_banner")
-            ) {
-              analytics.promoShown({
-                promo: boardAd.promo.slug,
-                place: "board_room_banner",
-              });
+          </group>
+        ))}
+        {extras.map((spot) => (
+          <group
+            key={spot.key}
+            position={[spot.x, 0, spot.z]}
+            rotation-y={-spot.heading}
+          >
+            <BoardCar
+              model={srcOf(spot.model)}
+              standIn={spot.gated ? undefined : drivenSrc}
+              base={spot.base}
+              wrap={spot.wrap}
+              roof={spot.roof}
+              plate={spot.plate}
+              simple={simple}
+              flipped={spot.flipped}
+              onShown={() => report(spot.key, spot.look)}
+            />
+          </group>
+        ))}
+
+        {goal && <GoalPlane ref={goalMaterial} goal={goal} />}
+        {goal && <FinishFence ref={fenceLight} goal={goal} />}
+        <HoldStrip ref={holdStrip} material={holdMaterial} />
+        <Ribbons lines={lines} chevrons={chevrons} />
+        {glow && <Glow ref={glowMaterial} box={glow} />}
+
+        {others.map((one, i) => (
+          <group
+            key={one.key}
+            ref={(group) => {
+              otherGroups.current[i] = group;
+            }}
+          >
+            <BoardCar
+              model={srcOf(one.model)}
+              standIn={one.gated ? undefined : drivenSrc}
+              base={one.base}
+              wrap={one.wrap}
+              roof={one.roof}
+              plate={one.plate}
+              simple={simple}
+              flipped={one.flipped}
+              parts={partsFor(i)}
+              onShown={() => report(one.key, one.look)}
+            />
+          </group>
+        ))}
+        <group ref={playerGroup}>
+          <BoardCar
+            model={drivenSrc}
+            base={player.base}
+            wrap={player.wrap}
+            roof={player.roof}
+            plate="KDR 254U"
+            simple={simple}
+            parts={playerParts}
+            onShown={() => report("player", player.look)}
+            onModelFailed={() =>
+              analytics.boardLoadFailed({ reason: "models", tier })
             }
-          }}
-        />
-      </group>
-
-      {parked.map((spot, i) => (
-        <group
-          key={`parked:${keyOf(parkingLayout)}:${i}`}
-          position={[spot.x, 0, spot.z]}
-          rotation-y={-spot.heading}
-          visible={!parkedHidden}
-        >
-          <BoardCar
-            model={srcOf(spot.model)}
-            standIn={drivenSrc}
-            base={spot.paint}
-            plate={spot.plate}
-            simple={simple}
           />
         </group>
-      ))}
-      {extras.map((spot) => (
-        <group
-          key={spot.key}
-          position={[spot.x, 0, spot.z]}
-          rotation-y={-spot.heading}
-        >
-          <BoardCar
-            model={srcOf(spot.model)}
-            standIn={spot.gated ? undefined : drivenSrc}
-            base={spot.base}
-            wrap={spot.wrap}
-            roof={spot.roof}
-            plate={spot.plate}
-            simple={simple}
-            flipped={spot.flipped}
-            onShown={() => report(spot.key, spot.look)}
-          />
-        </group>
-      ))}
 
-      {goal && <GoalPlane ref={goalMaterial} goal={goal} />}
-      {goal && <FinishFence ref={fenceLight} goal={goal} />}
-      <HoldStrip ref={holdStrip} material={holdMaterial} />
-      <Ribbons lines={lines} chevrons={chevrons} />
-      {glow && <Glow ref={glowMaterial} box={glow} />}
-
-      {others.map((one, i) => (
-        <group
-          key={one.key}
-          ref={(group) => {
-            otherGroups.current[i] = group;
-          }}
-        >
-          <BoardCar
-            model={srcOf(one.model)}
-            standIn={one.gated ? undefined : drivenSrc}
-            base={one.base}
-            wrap={one.wrap}
-            roof={one.roof}
-            plate={one.plate}
-            simple={simple}
-            flipped={one.flipped}
-            parts={partsFor(i)}
-            onShown={() => report(one.key, one.look)}
-          />
-        </group>
-      ))}
-      <group ref={playerGroup}>
-        <BoardCar
-          model={drivenSrc}
-          base={player.base}
-          wrap={player.wrap}
-          roof={player.roof}
-          plate="KDR 254U"
-          simple={simple}
-          parts={playerParts}
-          onShown={() => report("player", player.look)}
-          onModelFailed={() =>
-            analytics.boardLoadFailed({ reason: "models", tier })
-          }
-        />
-      </group>
-
-      {/* Rapier compiles before its world mounts: the table shows meanwhile,
+        {/* Rapier compiles before its world mounts: the table shows meanwhile,
           and the car waits on its start line. */}
-      <React.Suspense fallback={null}>
-        <BoardPhysics
+        <React.Suspense fallback={null}>
+          <BoardPhysics
+            challenge={challenge}
+            driven={driven}
+            bodiesKey={bodiesKey}
+            driving={drivingRef}
+          />
+        </React.Suspense>
+        <BoardView
+          driving={driving}
+          attempt={attempt}
+          seat={seat}
+          focus={focus}
+          sweep={sweep}
+          calm={calm}
           challenge={challenge}
-          driven={driven}
-          bodiesKey={bodiesKey}
-          driving={drivingRef}
+          goal={goal}
+          drivenSize={drivenSize}
+          otherSizes={otherSizes}
+          playerShown={playerShown}
+          pickable={pickable}
+          sun={sun}
+          frame={viewFrame}
+          invalidate={invalidate}
         />
-      </React.Suspense>
-      <BoardView
-        driving={driving}
-        attempt={attempt}
-        seat={seat}
-        focus={focus}
-        sweep={sweep}
-        calm={calm}
-        challenge={challenge}
-        goal={goal}
-        drivenSize={drivenSize}
-        otherSizes={otherSizes}
-        playerShown={playerShown}
-        pickable={pickable}
-        sun={sun}
-        frame={viewFrame}
-        invalidate={invalidate}
-      />
-      <ViewKeys driving={driving} seat={seat} />
-      {driving && (
-        // A drive that stays under about 26 frames a second goes down a
-        // step: shadows first, sharpness last (`quality.ts`). Smooth driving
-        // matters more than either. The opening close-up is not the drive:
-        // it does not count.
-        <PerformanceMonitor
-          ms={500}
-          iterations={6}
-          bounds={() => [26, 1000]}
-          onDecline={() => {
-            if (!viewFrame.showing) props.onSlow();
-          }}
-        />
-      )}
-      {high && <MirrorCamera target={mirrorTarget} enabled={driving} />}
-      <DriveHud simple={simple} calm={calm} onGrab={onGrab}>
-        {high && <MirrorInset target={mirrorTarget} />}
-      </DriveHud>
-    </BoardKeys>
+        <ViewKeys driving={driving} seat={seat} />
+        {driving && (
+          // A drive that stays under about 26 frames a second goes down a
+          // step: shadows first, sharpness last (`quality.ts`). Smooth driving
+          // matters more than either. The opening close-up is not the drive:
+          // it does not count.
+          <PerformanceMonitor
+            ms={500}
+            iterations={6}
+            bounds={() => [26, 1000]}
+            onDecline={() => {
+              if (!viewFrame.showing) props.onSlow();
+            }}
+          />
+        )}
+        {high && <MirrorCamera target={mirrorTarget} enabled={driving} />}
+        <DriveHud simple={simple} calm={calm} onGrab={onGrab}>
+          {high && <MirrorInset target={mirrorTarget} />}
+        </DriveHud>
+      </BoardKeys>
+    </CarReflection>
   );
 }
