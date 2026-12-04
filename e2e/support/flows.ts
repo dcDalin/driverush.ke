@@ -228,7 +228,11 @@ export async function newLearner(page: Page, label = "learner") {
  * waits for this first.
  */
 export async function boardLoaded(page: Page, timeout = 90_000) {
+  // Visible ones only: the game keeps a loader in the page, hidden, once
+  // the table is up.
   await expect(
-    page.getByRole("status").filter({ hasText: "Loading the board" }),
+    page
+      .getByRole("status")
+      .filter({ hasText: "Loading the board", visible: true }),
   ).toHaveCount(0, { timeout });
 }
