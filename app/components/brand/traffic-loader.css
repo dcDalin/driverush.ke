@@ -1,6 +1,7 @@
 /* =============================================================
    Traffic-light loader — paired with traffic-loader.tsx.
-   The signal lenses cycle red → red+amber → green → amber on a loop,
+   The signal lenses cycle as a real signal does: red, red+amber, green,
+   amber (see the cycle below),
    the housing sways in the wind, and a faint glint walks down it.
    Ported from the brand "Traffic Light Loader" HTML — keep the
    look-and-feel in sync with that source.
@@ -78,7 +79,7 @@
   opacity: 0;
   animation-duration: var(--dr-traffic-cycle);
   animation-iteration-count: infinite;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-timing-function: linear;
 }
 .dr-traffic .dr-traffic-lens--red {
   animation-name: dr-traffic-lens-red;
@@ -119,22 +120,20 @@
   animation: dr-loader-dots 1.4s steps(4, end) infinite;
 }
 
-/* cycle map: 0–.28 RED · .28–.36 RED+AMBER · .36–.66 GREEN · .66–.78 AMBER · .78–1 → RED */
+/* The cycle, as a real signal runs it (owner, 2026-12-04):
+     0–35%    RED
+     35–47%   RED + AMBER (red stays lit: get ready)
+     47–82%   GREEN       (red and amber go off as green comes on)
+     82–100%  AMBER alone, then RED again
+   Lamps switch in 1% (an LED is on or off, it does not fade). */
 @keyframes dr-traffic-lens-red {
-  0% {
+  0%,
+  46.5% {
     opacity: 1;
   }
-  26% {
-    opacity: 1;
-  }
-  32% {
+  47.5%,
+  99% {
     opacity: 0;
-  }
-  78% {
-    opacity: 0;
-  }
-  84% {
-    opacity: 1;
   }
   100% {
     opacity: 1;
@@ -142,29 +141,20 @@
 }
 @keyframes dr-traffic-lens-amber {
   0%,
-  26% {
+  34.5% {
     opacity: 0;
   }
-  28% {
-    opacity: 1;
-  } /* prep, alongside red */
-  34% {
+  35.5%,
+  46.5% {
     opacity: 1;
   }
-  36% {
+  47.5%,
+  81.5% {
     opacity: 0;
   }
-  64% {
-    opacity: 0;
-  }
-  68% {
+  82.5%,
+  99% {
     opacity: 1;
-  } /* solo amber after green */
-  76% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 0;
   }
   100% {
     opacity: 0;
@@ -172,37 +162,29 @@
 }
 @keyframes dr-traffic-lens-green {
   0%,
-  34% {
+  46.5% {
     opacity: 0;
   }
-  38% {
+  47.5%,
+  81.5% {
     opacity: 1;
   }
-  62% {
-    opacity: 1;
-  }
-  66% {
-    opacity: 0;
-  }
+  82.5%,
   100% {
     opacity: 0;
   }
 }
 @keyframes dr-traffic-halo-red {
   0%,
-  26% {
+  46.5% {
     opacity: 0.8;
     transform: scale(1);
   }
-  32% {
+  47.5%,
+  99% {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.94);
   }
-  78% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  84%,
   100% {
     opacity: 0.8;
     transform: scale(1);
@@ -210,64 +192,45 @@
 }
 @keyframes dr-traffic-halo-amber {
   0%,
-  26% {
+  34.5% {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.94);
   }
-  28% {
-    opacity: 0.6;
+  35.5%,
+  46.5% {
+    opacity: 0.8;
     transform: scale(1);
   }
-  34% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  36% {
+  47.5%,
+  81.5% {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.94);
   }
-  64% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  68% {
+  82.5%,
+  99% {
     opacity: 0.85;
     transform: scale(1);
-  }
-  76% {
-    opacity: 0.85;
-    transform: scale(1);
-  }
-  80% {
-    opacity: 0;
-    transform: scale(0.9);
   }
   100% {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.94);
   }
 }
 @keyframes dr-traffic-halo-green {
   0%,
-  34% {
+  46.5% {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.94);
   }
-  38% {
+  47.5%,
+  81.5% {
     opacity: 0.9;
     transform: scale(1);
   }
-  62% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-  66% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
+  82.5%,
   100% {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.94);
   }
 }
 @keyframes dr-traffic-sway {

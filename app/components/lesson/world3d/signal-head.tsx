@@ -25,14 +25,14 @@ export type LampsAt = readonly Lamp[] | ((t: number) => readonly Lamp[]);
 const ORDER: readonly Lamp[] = ["red", "amber", "green"];
 
 const LIT: Record<Lamp, string> = {
-  red: "#ff2b1c",
-  amber: "#ffa412",
-  green: "#19e57f",
+  red: "#ff2818",
+  amber: "#ffa600",
+  green: "#00e0a8",
 };
 const DARK: Record<Lamp, string> = {
   red: "#3d0d0b",
   amber: "#3b2a09",
-  green: "#0a2e1b",
+  green: "#062c22",
 };
 
 /** Lens middles up the housing (m), spacing, and the lens radius (m). */

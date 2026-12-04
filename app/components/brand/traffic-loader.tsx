@@ -7,9 +7,11 @@ import { cn } from "~/lib/utils";
 /**
  * Traffic-light loader — the house loading indicator (use this, not a spinner).
  *
- * A hanging signal head rendered in SVG: the lenses cycle red → red+amber →
- * green → amber on a loop, the housing sways like wind on the cable, and a
- * faint glint walks down the casing. Everything animation-y lives in
+ * A hanging signal head rendered in SVG, run as a real one runs (owner,
+ * 2026-12-04): red, then red and amber together, then green, then amber
+ * alone, back to red, each lamp switching cleanly as an LED does, in the
+ * colours of LED signals (a deep red, a true amber, a blue-green). The
+ * housing sways like wind on the cable, and a faint glint walks down it. Everything animation-y lives in
  * `app.css` under the "Traffic-light loader" section — keep the two in sync
  * with the brand "Traffic Light Loader" HTML they were ported from.
  *
@@ -49,9 +51,9 @@ function SignalLens({
 }) {
   const still = on !== undefined;
   const haloFill = {
-    red: "rgba(238,42,28,0.55)",
-    amber: "rgba(245,166,35,0.55)",
-    green: "rgba(43,182,115,0.55)",
+    red: "rgba(255,40,24,0.55)",
+    amber: "rgba(255,166,0,0.55)",
+    green: "rgba(0,214,160,0.55)",
   }[color];
   // the lit centre's tiny specular dot reads a touch brighter on amber/green
   const specular = color === "red" ? 0.85 : 0.95;
@@ -182,34 +184,34 @@ export function SignalHeadArt({
           <stop offset="100%" stopColor="#08020a" />
         </radialGradient>
         <radialGradient id={`${uid}-off-amber`} cx="0.4" cy="0.35" r="0.8">
-          <stop offset="0%" stopColor="#3a2b07" />
+          <stop offset="0%" stopColor="#3b2603" />
           <stop offset="60%" stopColor="#1a1305" />
           <stop offset="100%" stopColor="#0a0703" />
         </radialGradient>
         <radialGradient id={`${uid}-off-green`} cx="0.4" cy="0.35" r="0.8">
-          <stop offset="0%" stopColor="#062a1c" />
-          <stop offset="60%" stopColor="#03150f" />
+          <stop offset="0%" stopColor="#042a22" />
+          <stop offset="60%" stopColor="#021612" />
           <stop offset="100%" stopColor="#020807" />
         </radialGradient>
 
         {/* lit-state lens discs — glowing centre falling off to a dark rim */}
         <radialGradient id={`${uid}-on-red`} cx="0.4" cy="0.4" r="0.55">
           <stop offset="0%" stopColor="#ffeae8" />
-          <stop offset="10%" stopColor="#ff8a82" />
-          <stop offset="55%" stopColor="#ee2a1c" />
-          <stop offset="100%" stopColor="#8a0e07" />
+          <stop offset="10%" stopColor="#ff7a6c" />
+          <stop offset="55%" stopColor="#ff2818" />
+          <stop offset="100%" stopColor="#7c0904" />
         </radialGradient>
         <radialGradient id={`${uid}-on-amber`} cx="0.4" cy="0.4" r="0.55">
-          <stop offset="0%" stopColor="#fff5d6" />
-          <stop offset="10%" stopColor="#ffd073" />
-          <stop offset="55%" stopColor="#f5a623" />
-          <stop offset="100%" stopColor="#8c540a" />
+          <stop offset="0%" stopColor="#fff4d1" />
+          <stop offset="10%" stopColor="#ffc95a" />
+          <stop offset="55%" stopColor="#ffa600" />
+          <stop offset="100%" stopColor="#8a4a00" />
         </radialGradient>
         <radialGradient id={`${uid}-on-green`} cx="0.4" cy="0.4" r="0.55">
-          <stop offset="0%" stopColor="#e3ffe9" />
-          <stop offset="10%" stopColor="#7be8a2" />
-          <stop offset="55%" stopColor="#2bb673" />
-          <stop offset="100%" stopColor="#0c5a37" />
+          <stop offset="0%" stopColor="#e2fff6" />
+          <stop offset="10%" stopColor="#6ef5cb" />
+          <stop offset="55%" stopColor="#00d6a0" />
+          <stop offset="100%" stopColor="#035c47" />
         </radialGradient>
 
         {/* LED matrices tiled inside each lens — unlit grid + colour-lit grids */}
@@ -228,7 +230,7 @@ export function SignalHeadArt({
           width="3"
           height="3"
         >
-          <circle cx="1.5" cy="1.5" r="0.85" fill="#ff6a5a" />
+          <circle cx="1.5" cy="1.5" r="0.85" fill="#ff5a48" />
           <circle cx="1.4" cy="1.35" r="0.42" fill="#fff3f1" />
         </pattern>
         <pattern
@@ -237,7 +239,7 @@ export function SignalHeadArt({
           width="3"
           height="3"
         >
-          <circle cx="1.5" cy="1.5" r="0.85" fill="#ffc56b" />
+          <circle cx="1.5" cy="1.5" r="0.85" fill="#ffbe3d" />
           <circle cx="1.4" cy="1.35" r="0.42" fill="#fffaee" />
         </pattern>
         <pattern
@@ -246,8 +248,8 @@ export function SignalHeadArt({
           width="3"
           height="3"
         >
-          <circle cx="1.5" cy="1.5" r="0.85" fill="#5ee695" />
-          <circle cx="1.4" cy="1.35" r="0.42" fill="#eefff4" />
+          <circle cx="1.5" cy="1.5" r="0.85" fill="#4ff0c2" />
+          <circle cx="1.4" cy="1.35" r="0.42" fill="#ecfffa" />
         </pattern>
 
         {/* clips the lit LED grid to the lens disc */}
