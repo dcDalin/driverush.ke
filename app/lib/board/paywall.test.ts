@@ -36,8 +36,7 @@ const mock = ALL_LEVELS.find((l) => l.id === MOCK_LEVEL_ID)!;
  * copy that names them is looked at again.
  */
 const FREE_BY_HAND = new Set([
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 47, 48,
-  49,
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 47, 48, 49,
 ]);
 
 describe("levelFree", () => {

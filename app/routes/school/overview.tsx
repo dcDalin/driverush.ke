@@ -75,13 +75,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { supabase, caller, headers } = await getRequestClient(request);
   // The frame draws "sign in" and "not a member"; this page has nothing.
   if (!caller.signedIn) return data(null, { headers });
-  return data(
-    {
-      weeks: getEnrolmentWeeks(supabase, params.schoolId),
-      revenue: getRevenueMonths(supabase, params.schoolId),
-    },
-    { headers },
-  );
+  const weeks = getEnrolmentWeeks(supabase, params.schoolId);
+  const revenue = getRevenueMonths(supabase, params.schoolId);
+  // Read by the page's <Await>, which says when they fail. The frame may
+  // never draw the page (someone not in the school, the money for an
+  // admin): a refused read must not go unhandled, which stops the server.
+  for (const read of [weeks, revenue]) read.catch(() => undefined);
+  return data({ weeks, revenue }, { headers });
 }
 
 export async function action({ request, params }: Route.ActionArgs) {

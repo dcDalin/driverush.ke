@@ -19,7 +19,8 @@
  *   test     the latest change (`updatedAt`); a result beats none.
  *   proud    union.
  *   theory   each lesson's record: each block's best, the first and last
- *            finish, the best stars; the attempt in progress started last,
+ *            finish, the best stars, the best score and the most finishes
+ *            (the first score the lowest, the last the highest); the attempt in progress started last,
  *            unless it started before the lesson's last finish (ended);
  *            each skill's box the latest; each mistake as last changed;
  *            each road test its best, most tries, first pass, last try;
@@ -227,6 +228,28 @@ function mergeTheory(local: Obj, cloud: Obj): Obj {
       if (last) record.lastDoneAt = last;
       const stars = Math.max(num(a.stars), num(b.stars));
       if (stars) record.stars = stars;
+      // The scores a done lesson's cover shows (revise and redo, owner
+      // 2026-12-03): the best and the most finishes. Like every rule here
+      // they ignore the order copies meet in, so the first score is the
+      // lowest (redoing only raises the best, so a first go is the lowest;
+      // "from 60% the first time to 80% now" never runs backwards) and the
+      // last the highest.
+      const most = (
+        key: "finished" | "best" | "last",
+        pick: typeof Math.max,
+      ) => {
+        const values = [a[key], b[key]].filter(
+          (v): v is number => typeof v === "number",
+        );
+        if (values.length) record[key] = pick(...values);
+      };
+      most("finished", Math.max);
+      most("best", Math.max);
+      most("last", Math.max);
+      const firsts = [a.first, b.first].filter(
+        (v): v is number => typeof v === "number",
+      );
+      if (firsts.length) record.first = Math.min(...firsts);
       return record;
     });
   }

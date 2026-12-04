@@ -42,17 +42,45 @@ export function adPicture(url: string): Promise<THREE.Texture | null> {
 let roll: number | null = null;
 
 /** The places a lesson's street scenes have for an ad: one of them is used. */
-const PLACES = ["billboard", "shop_board"] as const;
+export const LESSON_AD_PLACES = ["billboard", "shop_board"] as const;
+export type LessonAdPlace = (typeof LESSON_AD_PLACES)[number];
+
+/**
+ * The places the scene on screen has room for: a street whose buildings
+ * are all houses has no duka board, so its ad is drawn on the hoarding
+ * (never rolled onto a board the scene does not have, and lost). Set by
+ * the scene (`street-world.tsx`, `lab-road.tsx`).
+ */
+export const LessonAdPlaces =
+  React.createContext<readonly LessonAdPlace[]>(LESSON_AD_PLACES);
+
+/** Whether buildings of these kinds have a name board for an ad. */
+export function placesForBuildings(
+  kinds: readonly string[],
+  hoarding: boolean,
+): readonly LessonAdPlace[] {
+  const board = kinds.some((k) => k !== "house");
+  if (hoarding) return board ? LESSON_AD_PLACES : HOARDING_ONLY;
+  return board ? BOARD_ONLY : NONE;
+}
+const HOARDING_ONLY = ["billboard"] as const;
+const BOARD_ONLY = ["shop_board"] as const;
+const NONE = [] as const;
 
 /** The one ad this page visit's scenes carry, and where. */
-export function useLessonSceneAd(): SceneAd | null {
+export function useLessonSceneAd(
+  /** The scene's places, when the caller sits above its `LessonAdPlaces`. */
+  places?: readonly LessonAdPlace[],
+): SceneAd | null {
   const entitlement = useEntitlement();
   const list = usePromos();
+  const fromScene = React.use(LessonAdPlaces);
+  const room = places ?? fromScene;
   return React.useMemo(() => {
     const sees = seesPromotions(entitlement);
     const off = promosOff();
     if (!sees || off) return null;
     roll ??= Math.random();
-    return pickSceneAd(list, { places: PLACES, sees, off, roll });
-  }, [entitlement, list]);
+    return pickSceneAd(list, { places: room, sees, off, roll });
+  }, [entitlement, list, room]);
 }

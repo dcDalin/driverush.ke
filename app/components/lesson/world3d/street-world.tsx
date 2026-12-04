@@ -17,7 +17,13 @@ import {
 import { Billboard, useBillboardAd } from "./billboard";
 import type { Shot } from "./camera";
 import type { CastMember, StandingThing } from "./cast";
-import { BUILDINGS, STANDING_HEIGHT, type ThingName } from "./catalog";
+import {
+  type BuildingName,
+  BUILDINGS,
+  STANDING_HEIGHT,
+  type ThingName,
+} from "./catalog";
+import { LessonAdPlaces, placesForBuildings } from "./scene-ad";
 import type { SceneAsk } from "./scene-cue";
 import { SceneStage } from "./scene-stage";
 import { groundAt, STREET_BOX, StreetGround } from "./street-ground";
@@ -158,7 +164,19 @@ export function StreetStage({
   );
   // A paid ad's hoarding, for a learner shown promotions: behind the far
   // verge, where the scene's own things stand least.
-  const ad = useBillboardAd();
+  // Where this street has room for the visit's ad: the hoarding always, a
+  // duka's board only when a duka or block stands in the scene.
+  const adPlaces = React.useMemo(
+    () =>
+      placesForBuildings(
+        standing.flatMap((p) =>
+          p.name in BUILDINGS ? [BUILDINGS[p.name as BuildingName]] : [],
+        ),
+        true,
+      ),
+    [standing],
+  );
+  const ad = useBillboardAd(adPlaces);
   const hoarding = React.useMemo(() => {
     if (!ad) return null;
     const far = (scene.props ?? []).filter((p) => p.y < STREET.road.top);
@@ -171,45 +189,47 @@ export function StreetStage({
   }, [ad, scene.props]);
   const { pathname } = useLocation();
   return (
-    <SceneStage
-      extras={
-        ad && hoarding
-          ? () => (
-              <Billboard
-                ad={ad}
-                x={hoarding.x}
-                z={hoarding.z}
-                lesson={pathname}
-              />
-            )
-          : undefined
-      }
-      label={scene.label}
-      light={scene.light === "dusk" ? "dusk" : "day"}
-      shot={SHOT}
-      ground={ground}
-      cast={cast}
-      standing={standing}
-      marked={play.marked}
-      playback={{
-        key: play.key,
-        duration: run.seconds,
-        startAt: play.startAt,
-        loopFrom: play.loopFrom,
-        finished: play.finished,
-        paused: play.paused,
-      }}
-      onClock={onClock}
-      flag={play.quiet ? null : run.flag}
-      flagSlot={flagSlot}
-      stills={stills}
-      onReady={onReady}
-      cue={cue}
-      done={done}
-      teach={teach}
-      moments={moments}
-      guides={scene.teach?.guides}
-    />
+    <LessonAdPlaces value={adPlaces}>
+      <SceneStage
+        extras={
+          ad && hoarding
+            ? () => (
+                <Billboard
+                  ad={ad}
+                  x={hoarding.x}
+                  z={hoarding.z}
+                  lesson={pathname}
+                />
+              )
+            : undefined
+        }
+        label={scene.label}
+        light={scene.light === "dusk" ? "dusk" : "day"}
+        shot={SHOT}
+        ground={ground}
+        cast={cast}
+        standing={standing}
+        marked={play.marked}
+        playback={{
+          key: play.key,
+          duration: run.seconds,
+          startAt: play.startAt,
+          loopFrom: play.loopFrom,
+          finished: play.finished,
+          paused: play.paused,
+        }}
+        onClock={onClock}
+        flag={play.quiet ? null : run.flag}
+        flagSlot={flagSlot}
+        stills={stills}
+        onReady={onReady}
+        cue={cue}
+        done={done}
+        teach={teach}
+        moments={moments}
+        guides={scene.teach?.guides}
+      />
+    </LessonAdPlaces>
   );
 }
 

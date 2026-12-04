@@ -167,7 +167,7 @@ places no likelier than one in a single place.
 | `roof_board`        | The roof of every car standing on the board's roads (a lane lesson's line-up, a task's other cars), never the learner's own, never a car in a school's paint (`board-table.tsx`) | One roll per task                                                 |
 | `board_room_banner` | The classroom's banners round the board (`hangBanner`, `board-room.ts`), only when no school hangs its own there                                                                 | The same roll as the roof boards: a task shows one or the other   |
 
-The lesson places share `useLessonSceneAd` (`app/components/lesson/world3d/scene-ad.ts`).
+The lesson places share `useLessonSceneAd` (`app/components/lesson/world3d/scene-ad.ts`), drawn among the places the scene has (`LessonAdPlaces`): a street whose buildings are all houses has only its hoarding, a road with no hoarding only its dukas' boards, so the visit's ad is never rolled onto a place the scene lacks.
 Each scene waits for its ad's picture behind its loader, at most 8 s, then
 goes without. Every showing is counted once per view with
 `analytics.promoShown({ promo, place })`.
@@ -223,7 +223,7 @@ setup (`seed/README.md`):
 
 ```bash
 npm run promo:publish heltz-exclusive -- --live   # an exclusive livery for the seeded heltz school
-npm run promo:publish savanna-tyres -- --live     # a made-up company's ad: billboard, shop board, lesson card
+npm run promo:publish savanna-tyres -- --live     # a made-up company's ad in every place: billboard, shop board, roof board, banner, lesson card
 ```
 
 The full demo (`npm run db:seed`) publishes and switches on both.

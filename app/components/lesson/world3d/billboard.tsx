@@ -12,15 +12,17 @@ import * as THREE from "three";
 import { analytics } from "~/lib/analytics";
 import type { Promo } from "~/lib/promos/types";
 
-import { adPicture, useLessonSceneAd } from "./scene-ad";
+import { adPicture, type LessonAdPlace, useLessonSceneAd } from "./scene-ad";
 
 /**
  * The ad a street scene's hoarding shows for this learner, if any: only
  * when the visit's one ad touch is the hoarding (`scene-ad.ts`), else it
  * is on a duka's name board.
  */
-export function useBillboardAd(): Promo | null {
-  const ad = useLessonSceneAd();
+export function useBillboardAd(
+  places?: readonly LessonAdPlace[],
+): Promo | null {
+  const ad = useLessonSceneAd(places);
   return ad?.slot === "billboard" ? ad.promo : null;
 }
 

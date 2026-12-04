@@ -36,6 +36,7 @@ import type { GroundSpec, Pt, Surface } from "./flat-ground";
 import { Prop } from "./props";
 import { Acacias, PowerLine } from "./roadside";
 import { emptyPose, poseAt } from "./sample";
+import { LessonAdPlaces, placesForBuildings } from "./scene-ad";
 
 export type LabRoad = {
   /** Metres of painted road, from x 0. */
@@ -301,107 +302,123 @@ export function Roadside({
   const metre = React.useContext(SceneMetre);
   const { far, near } = roadEdges(road);
   const flat = React.useCallback(() => 0, []);
+  // No hoarding on these roads: the visit's ad goes on a duka's board, when
+  // the road has one.
+  const adPlaces = React.useMemo(
+    () =>
+      placesForBuildings(
+        items.flatMap((item) =>
+          item.kind === "building" ? [item.building] : [],
+        ),
+        false,
+      ),
+    [items],
+  );
   return (
-    <group>
-      {items.map((item, i) => {
-        switch (item.kind) {
-          case "building": {
-            const d = item.building === "house" ? 5 : 6;
-            return (
-              <Building
-                key={i}
-                kind={item.building}
-                seed={item.seed}
-                position={[
-                  item.x,
-                  0,
-                  item.near ? near + SET_BACK + d / 2 : far - SET_BACK - d / 2,
-                ]}
-                rotation={item.near ? Math.PI : 0}
-                tier={tier}
-              />
-            );
+    <LessonAdPlaces value={adPlaces}>
+      <group>
+        {items.map((item, i) => {
+          switch (item.kind) {
+            case "building": {
+              const d = item.building === "house" ? 5 : 6;
+              return (
+                <Building
+                  key={i}
+                  kind={item.building}
+                  seed={item.seed}
+                  position={[
+                    item.x,
+                    0,
+                    item.near
+                      ? near + SET_BACK + d / 2
+                      : far - SET_BACK - d / 2,
+                  ]}
+                  rotation={item.near ? Math.PI : 0}
+                  tier={tier}
+                />
+              );
+            }
+            case "lamp":
+              return (
+                <StreetLight
+                  key={i}
+                  position={[item.x, 0, far - SHOULDER + 0.6]}
+                  tier={tier}
+                />
+              );
+            case "acacias":
+              return (
+                <Acacias
+                  key={i}
+                  x0={item.x0}
+                  x1={item.x1}
+                  z0={far - SHOULDER - 6}
+                  z1={far - SHOULDER - 30}
+                  count={Math.max(1, Math.round((item.x1 - item.x0) / 11))}
+                  seed={item.seed}
+                />
+              );
+            case "acacias-near":
+              return (
+                <Acacias
+                  key={i}
+                  x0={item.x0}
+                  x1={item.x1}
+                  z0={near + SHOULDER + 22}
+                  z1={near + SHOULDER + 50}
+                  count={Math.max(1, Math.round((item.x1 - item.x0) / 16))}
+                  seed={item.seed}
+                />
+              );
+            case "power":
+              return (
+                <PowerLine
+                  key={i}
+                  x0={item.x0}
+                  x1={item.x1}
+                  z={far - SHOULDER - 1.4}
+                  every={40}
+                />
+              );
+            case "prop":
+              return (
+                <Prop
+                  key={i}
+                  spec={PROPS[item.name]}
+                  x={item.x}
+                  z={item.z}
+                  heading={item.heading ?? 90 + ((i * 47) % 360)}
+                  tier={tier}
+                />
+              );
+            case "person":
+              return (
+                <StandingView
+                  key={i}
+                  thing={{
+                    name: item.name,
+                    x: item.x * metre,
+                    y: item.z * metre,
+                    heading: item.heading,
+                  }}
+                  tier={tier}
+                  clock={clock}
+                  ground={flat}
+                />
+              );
+            case "boda":
+              return (
+                <Boda
+                  key={i}
+                  track={still(item.x, item.z, item.heading, metre)}
+                  clock={clock}
+                  tier={tier}
+                />
+              );
           }
-          case "lamp":
-            return (
-              <StreetLight
-                key={i}
-                position={[item.x, 0, far - SHOULDER + 0.6]}
-                tier={tier}
-              />
-            );
-          case "acacias":
-            return (
-              <Acacias
-                key={i}
-                x0={item.x0}
-                x1={item.x1}
-                z0={far - SHOULDER - 6}
-                z1={far - SHOULDER - 30}
-                count={Math.max(1, Math.round((item.x1 - item.x0) / 11))}
-                seed={item.seed}
-              />
-            );
-          case "acacias-near":
-            return (
-              <Acacias
-                key={i}
-                x0={item.x0}
-                x1={item.x1}
-                z0={near + SHOULDER + 22}
-                z1={near + SHOULDER + 50}
-                count={Math.max(1, Math.round((item.x1 - item.x0) / 16))}
-                seed={item.seed}
-              />
-            );
-          case "power":
-            return (
-              <PowerLine
-                key={i}
-                x0={item.x0}
-                x1={item.x1}
-                z={far - SHOULDER - 1.4}
-                every={40}
-              />
-            );
-          case "prop":
-            return (
-              <Prop
-                key={i}
-                spec={PROPS[item.name]}
-                x={item.x}
-                z={item.z}
-                heading={item.heading ?? 90 + ((i * 47) % 360)}
-                tier={tier}
-              />
-            );
-          case "person":
-            return (
-              <StandingView
-                key={i}
-                thing={{
-                  name: item.name,
-                  x: item.x * metre,
-                  y: item.z * metre,
-                  heading: item.heading,
-                }}
-                tier={tier}
-                clock={clock}
-                ground={flat}
-              />
-            );
-          case "boda":
-            return (
-              <Boda
-                key={i}
-                track={still(item.x, item.z, item.heading, metre)}
-                clock={clock}
-                tier={tier}
-              />
-            );
-        }
-      })}
-    </group>
+        })}
+      </group>
+    </LessonAdPlaces>
   );
 }
 

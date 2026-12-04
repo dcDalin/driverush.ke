@@ -89,6 +89,12 @@ function theory(r: () => number) {
       if (r() < 0.6) record.doneAt = 1000 + Math.floor(r() * 100);
       if (r() < 0.6) record.lastDoneAt = 1100 + Math.floor(r() * 100);
       if (r() < 0.6) record.stars = 1 + Math.floor(r() * 3);
+      if (r() < 0.6) {
+        record.finished = 1 + Math.floor(r() * 3);
+        record.best = Math.floor(r() * 101);
+        record.first = Math.floor(r() * 101);
+        record.last = Math.floor(r() * 101);
+      }
       return [id, record];
     }),
   );
@@ -399,6 +405,67 @@ describe("mergeStore", () => {
     });
     expect(merged.skills["stop-sign"].box).toBe(1);
     expect(merged.sound).toBe(false);
+  });
+
+  it("theory: a done lesson keeps its best score, its finishes, and its first score", () => {
+    // This phone finished it twice (60, then 80); the other once (70).
+    const here = JSON.stringify({
+      state: {
+        lessons: {
+          a: {
+            blocks: {},
+            doneAt: 2000,
+            lastDoneAt: 3000,
+            stars: 2,
+            finished: 2,
+            best: 80,
+            first: 60,
+            last: 80,
+          },
+        },
+      },
+      version: 2,
+    });
+    const there = JSON.stringify({
+      state: {
+        lessons: {
+          a: {
+            blocks: {},
+            doneAt: 1000,
+            lastDoneAt: 1000,
+            stars: 2,
+            finished: 1,
+            best: 70,
+            first: 70,
+            last: 70,
+          },
+        },
+      },
+      version: 2,
+    });
+    const merged = JSON.parse(mergeStore("theory", here, there)).state;
+    expect(merged.lessons.a).toEqual({
+      blocks: {},
+      doneAt: 1000,
+      lastDoneAt: 3000,
+      stars: 2,
+      finished: 2,
+      best: 80,
+      first: 60,
+      last: 80,
+    });
+    // A copy from before the scores were kept loses nothing of them.
+    const older = JSON.stringify({
+      state: { lessons: { a: { blocks: {}, doneAt: 2000, stars: 2 } } },
+      version: 2,
+    });
+    const kept = JSON.parse(mergeStore("theory", here, older)).state;
+    expect(kept.lessons.a).toMatchObject({
+      finished: 2,
+      best: 80,
+      first: 60,
+      last: 80,
+    });
   });
 
   it("theory: an attempt the lesson has since finished never comes back", () => {
