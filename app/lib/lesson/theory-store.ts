@@ -30,7 +30,7 @@ import {
   type SignProgress,
 } from "~/lib/pelican-progress";
 import { dayKey } from "~/lib/practice-streak";
-import { PROGRESS_KEYS } from "~/lib/progress/keys";
+import { PROGRESS_KEYS, type ProgressStore } from "~/lib/progress/keys";
 import { mergeStore } from "~/lib/progress/merge";
 
 import type { BlockInfo } from "./block-types";
@@ -155,7 +155,7 @@ export function noteMistake(
   };
 }
 
-type TheoryState = {
+export type LessonState = {
   lessons: Record<string, LessonRecord>;
   play: Record<string, SavedLesson>;
   skills: SkillBoxes;
@@ -216,12 +216,12 @@ export function gradeOf(result: BlockResult): GradeResult {
  * block's best for its words), the skills' boxes and the mistakes list.
  */
 function answered(
-  s: Pick<TheoryState, "lessons" | "skills" | "mistakes">,
+  s: Pick<LessonState, "lessons" | "skills" | "mistakes">,
   lessonId: string,
   block: Pick<BlockInfo, "id" | "hash" | "skills" | "scored">,
   saved: SavedBlock,
   now: number,
-): Pick<TheoryState, "lessons" | "skills" | "mistakes"> {
+): Pick<LessonState, "lessons" | "skills" | "mistakes"> {
   const record = s.lessons[lessonId] ?? { blocks: {} };
   const before = record.blocks[block.id];
   const best =
@@ -254,163 +254,180 @@ function answered(
  * one read), by the same rules as two phones (`mergeStore`), so a lesson
  * finished in one tab is never wiped by the other.
  */
-const tabSafeStorage: StateStorage = {
+const tabSafeStorage = (store: LessonStoreName): StateStorage => ({
   getItem: (name) => localStorage.getItem(name),
   setItem: (name, value) => {
     const saved = localStorage.getItem(name);
     localStorage.setItem(
       name,
-      saved && saved !== value ? mergeStore("theory", value, saved) : value,
+      saved && saved !== value ? mergeStore(store, value, saved) : value,
     );
   },
   removeItem: (name) => localStorage.removeItem(name),
-};
+});
 
-export const useTheoryStore = create<TheoryState>()(
-  persist(
-    (set, get) => ({
-      lessons: {},
-      play: {},
-      skills: {},
-      mistakes: {},
-      roadTests: {},
-      sound: true,
-      start: (lessonId, now = Date.now()) => {
-        if (activeAttempt(get(), lessonId)) return;
-        set((s) => ({
-          play: { ...s.play, [lessonId]: freshAttempt(now) },
-        }));
-      },
-      saveBlock: (lessonId, block, saved, now = Date.now()) =>
-        set((s) => {
-          const attempt = s.play[lessonId] ?? freshAttempt(now);
-          const { [block.id]: _done, ...drafts } = attempt.drafts ?? {};
-          return {
-            play: {
-              ...s.play,
-              [lessonId]: {
-                ...attempt,
-                blocks: { ...attempt.blocks, [block.id]: saved },
-                drafts,
+/** The progress stores a course of lessons keeps (`keys.ts`). */
+export type LessonStoreName = Extract<
+  ProgressStore,
+  "theory" | "board-lessons"
+>;
+
+/**
+ * A course's lesson progress: the theory course's (`useTheoryStore`, on the
+ * own track) and the board course's lessons (`board-lesson-store.ts`, once
+ * per track like the rest of the board). The same records, rules and merge.
+ */
+export function createLessonStore(store: LessonStoreName) {
+  return create<LessonState>()(
+    persist(
+      (set, get) => ({
+        lessons: {},
+        play: {},
+        skills: {},
+        mistakes: {},
+        roadTests: {},
+        sound: true,
+        start: (lessonId, now = Date.now()) => {
+          if (activeAttempt(get(), lessonId)) return;
+          set((s) => ({
+            play: { ...s.play, [lessonId]: freshAttempt(now) },
+          }));
+        },
+        saveBlock: (lessonId, block, saved, now = Date.now()) =>
+          set((s) => {
+            const attempt = s.play[lessonId] ?? freshAttempt(now);
+            const { [block.id]: _done, ...drafts } = attempt.drafts ?? {};
+            return {
+              play: {
+                ...s.play,
+                [lessonId]: {
+                  ...attempt,
+                  blocks: { ...attempt.blocks, [block.id]: saved },
+                  drafts,
+                },
               },
-            },
-            ...answered(s, lessonId, block, saved, now),
-          };
-        }),
-      saveReview: (lessonId, block, result, now = Date.now()) =>
-        set((s) =>
-          answered(
-            s,
-            lessonId,
-            { ...block, scored: true },
-            { ...result, hash: block.hash },
-            now,
+              ...answered(s, lessonId, block, saved, now),
+            };
+          }),
+        saveReview: (lessonId, block, result, now = Date.now()) =>
+          set((s) =>
+            answered(
+              s,
+              lessonId,
+              { ...block, scored: true },
+              { ...result, hash: block.hash },
+              now,
+            ),
           ),
-        ),
-      saveDraft: (lessonId, blockId, state) =>
-        set((s) => {
-          const attempt = s.play[lessonId];
-          if (!attempt) return s;
-          return {
-            play: {
-              ...s.play,
-              [lessonId]: {
-                ...attempt,
-                drafts: { ...attempt.drafts, [blockId]: state },
+        saveDraft: (lessonId, blockId, state) =>
+          set((s) => {
+            const attempt = s.play[lessonId];
+            if (!attempt) return s;
+            return {
+              play: {
+                ...s.play,
+                [lessonId]: {
+                  ...attempt,
+                  drafts: { ...attempt.drafts, [blockId]: state },
+                },
               },
-            },
+            };
+          }),
+        finish: (lessonId, blocks, now = Date.now()) => {
+          const attempt = get().play[lessonId];
+          const answered = attempt?.blocks ?? {};
+          const stars = lessonStars(blocks, answered);
+          const score = Math.round(lessonScore(blocks, answered));
+          const before = get().lessons[lessonId];
+          const seconds = attempt
+            ? Math.round((now - attempt.startedAt) / 1000)
+            : 0;
+          set((s) => {
+            const { [lessonId]: _ended, ...play } = s.play;
+            const record = s.lessons[lessonId] ?? { blocks: {} };
+            return {
+              play,
+              lessons: {
+                ...s.lessons,
+                [lessonId]: {
+                  ...record,
+                  doneAt: record.doneAt ?? now,
+                  lastDoneAt: now,
+                  stars: Math.max(stars, record.stars ?? 0),
+                  finished: (record.finished ?? 0) + 1,
+                  best: Math.max(score, record.best ?? 0),
+                  first: record.first ?? score,
+                  last: score,
+                },
+              },
+            };
+          });
+          return {
+            stars,
+            seconds,
+            score,
+            attempt: attempt?.id,
+            /** The best before this run (none: the first finish). */
+            bestBefore: before?.best,
           };
+        },
+        restart: (lessonId, now = Date.now()) =>
+          set((s) => ({
+            play: { ...s.play, [lessonId]: freshAttempt(now) },
+          })),
+        finishRoadTest: (chapterId, right, total, passed, now = Date.now()) => {
+          const before = get().roadTests[chapterId];
+          const share = total > 0 ? Math.round((right / total) * 100) : 0;
+          const after: RoadTest = {
+            best: Math.max(share, before?.best ?? 0),
+            tries: (before?.tries ?? 0) + 1,
+            lastAt: now,
+            ...(before?.passedAt || passed
+              ? { passedAt: before?.passedAt ?? now }
+              : {}),
+          };
+          set((s) => ({ roadTests: { ...s.roadTests, [chapterId]: after } }));
+          return after;
+        },
+        setSound: (on) => set({ sound: on }),
+      }),
+      {
+        name: PROGRESS_KEYS[store],
+        version: 2,
+        // No storage (the server, a test): nothing is saved.
+        storage: createJSONStorage(() => {
+          if (typeof localStorage === "undefined") throw new Error("none");
+          return tabSafeStorage(store);
         }),
-      finish: (lessonId, blocks, now = Date.now()) => {
-        const attempt = get().play[lessonId];
-        const answered = attempt?.blocks ?? {};
-        const stars = lessonStars(blocks, answered);
-        const score = Math.round(lessonScore(blocks, answered));
-        const before = get().lessons[lessonId];
-        const seconds = attempt
-          ? Math.round((now - attempt.startedAt) / 1000)
-          : 0;
-        set((s) => {
-          const { [lessonId]: _ended, ...play } = s.play;
-          const record = s.lessons[lessonId] ?? { blocks: {} };
-          return {
-            play,
-            lessons: {
-              ...s.lessons,
-              [lessonId]: {
-                ...record,
-                doneAt: record.doneAt ?? now,
-                lastDoneAt: now,
-                stars: Math.max(stars, record.stars ?? 0),
-                finished: (record.finished ?? 0) + 1,
-                best: Math.max(score, record.best ?? 0),
-                first: record.first ?? score,
-                last: score,
-              },
-            },
-          };
-        });
-        return {
-          stars,
-          seconds,
-          score,
-          attempt: attempt?.id,
-          /** The best before this run (none: the first finish). */
-          bestBefore: before?.best,
-        };
+        partialize: (s) => ({
+          lessons: s.lessons,
+          play: s.play,
+          skills: s.skills,
+          mistakes: s.mistakes,
+          roadTests: s.roadTests,
+          sound: s.sound,
+        }),
+        // Version 1 (built behind the switch, never released) kept the attempt
+        // as the lesson: start clean.
+        migrate: (persisted, version) =>
+          version < 2
+            ? {
+                lessons: {},
+                play: {},
+                skills: {},
+                mistakes: {},
+                roadTests: {},
+                sound: true,
+              }
+            : (persisted as Partial<LessonState>),
       },
-      restart: (lessonId, now = Date.now()) =>
-        set((s) => ({
-          play: { ...s.play, [lessonId]: freshAttempt(now) },
-        })),
-      finishRoadTest: (chapterId, right, total, passed, now = Date.now()) => {
-        const before = get().roadTests[chapterId];
-        const share = total > 0 ? Math.round((right / total) * 100) : 0;
-        const after: RoadTest = {
-          best: Math.max(share, before?.best ?? 0),
-          tries: (before?.tries ?? 0) + 1,
-          lastAt: now,
-          ...(before?.passedAt || passed
-            ? { passedAt: before?.passedAt ?? now }
-            : {}),
-        };
-        set((s) => ({ roadTests: { ...s.roadTests, [chapterId]: after } }));
-        return after;
-      },
-      setSound: (on) => set({ sound: on }),
-    }),
-    {
-      name: THEORY_KEY,
-      version: 2,
-      // No storage (the server, a test): nothing is saved.
-      storage: createJSONStorage(() => {
-        if (typeof localStorage === "undefined") throw new Error("none");
-        return tabSafeStorage;
-      }),
-      partialize: (s) => ({
-        lessons: s.lessons,
-        play: s.play,
-        skills: s.skills,
-        mistakes: s.mistakes,
-        roadTests: s.roadTests,
-        sound: s.sound,
-      }),
-      // Version 1 (built behind the switch, never released) kept the attempt
-      // as the lesson: start clean.
-      migrate: (persisted, version) =>
-        version < 2
-          ? {
-              lessons: {},
-              play: {},
-              skills: {},
-              mistakes: {},
-              roadTests: {},
-              sound: true,
-            }
-          : (persisted as Partial<TheoryState>),
-    },
-  ),
-);
+    ),
+  );
+}
+
+export type LessonStore = ReturnType<typeof createLessonStore>;
+
+export const useTheoryStore = createLessonStore("theory");
 
 /**
  * The attempt in progress at a lesson, if any: one started before the
@@ -418,7 +435,7 @@ export const useTheoryStore = create<TheoryState>()(
  * mid-lesson) and does not count.
  */
 export function activeAttempt(
-  state: Pick<TheoryState, "play" | "lessons">,
+  state: Pick<LessonState, "play" | "lessons">,
   lessonId: string,
 ): SavedLesson | undefined {
   const attempt = state.play[lessonId];
@@ -446,24 +463,29 @@ export function resumeAt(
  * player re-reads the store when it closes (as the board waits for a drive
  * to end), so an answer never changes under the learner's finger.
  */
-let open = 0;
-let waiting = false;
+const open = new Map<LessonStore, number>();
+const waiting = new Set<LessonStore>();
 
-export function lessonOpened(): () => void {
-  open += 1;
+export function lessonOpened(store: LessonStore = useTheoryStore): () => void {
+  open.set(store, (open.get(store) ?? 0) + 1);
   return () => {
-    open -= 1;
-    if (open === 0 && waiting) {
-      waiting = false;
-      void useTheoryStore.persist.rehydrate();
+    const left = (open.get(store) ?? 1) - 1;
+    open.set(store, left);
+    if (left === 0 && waiting.delete(store)) {
+      void store.persist.rehydrate();
     }
   };
 }
 
-/** Re-reads the store now, or once the open lesson closes. */
+/** Re-reads a course's lesson store now, or once its open lesson closes. */
+export function rehydrateLessons(store: LessonStore) {
+  if ((open.get(store) ?? 0) > 0) waiting.add(store);
+  else void store.persist.rehydrate();
+}
+
+/** Re-reads the theory store now, or once the open lesson closes. */
 export function rehydrateTheory() {
-  if (open > 0) waiting = true;
-  else void useTheoryStore.persist.rehydrate();
+  rehydrateLessons(useTheoryStore);
 }
 
 // Another tab wrote: read the merged copy (once the open lesson closes).

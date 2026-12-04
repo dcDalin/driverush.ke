@@ -49,6 +49,7 @@ const KIND_BADGE: Record<LevelKind, BadgeProps["variant"]> = {
   slides: "cream",
   lanes: "cream",
   watch: "cyan",
+  lesson: "cream",
   drive: "rush",
   mock: "rush",
 };

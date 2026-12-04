@@ -5,11 +5,21 @@ import { describe, expect, it } from "vitest";
 import { LESSON_COMPONENTS } from "~/components/lesson/lesson-components";
 
 import { BLOCK_PARTS, BLOCK_TYPES, KNOWN_TAGS } from "./block-types";
-import { checkLessons, checkLessonSource } from "./lessons-check";
+import {
+  checkBoardLessons,
+  checkLessons,
+  checkLessonSource,
+} from "./lessons-check";
 
 describe("the theory lessons", () => {
   it("have no problems (npm run lessons:check)", () => {
     expect(checkLessons(join(import.meta.dirname, "..", ".."))).toEqual([]);
+  });
+
+  it("and the board course's lessons have none either", () => {
+    expect(checkBoardLessons(join(import.meta.dirname, "..", ".."))).toEqual(
+      [],
+    );
   });
 
   it("have a component for every tag a lesson may write", () => {

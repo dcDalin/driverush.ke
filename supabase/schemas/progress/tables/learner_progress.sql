@@ -13,7 +13,8 @@ create table public.learner_progress (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   track_id uuid not null,
   store text not null check (store in (
-    'board', 'pelican', 'signs3d', 'streak', 'daily-drive', 'test', 'proud', 'theory'
+    'board', 'pelican', 'signs3d', 'streak', 'daily-drive', 'test', 'proud', 'theory',
+    'board-lessons'
   )),
   data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) <= 262144),
   version integer not null default 1 check (version >= 0),

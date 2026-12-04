@@ -787,7 +787,76 @@ in `docs/home.md`; in short:
   guide the Board, a sign class the Signs, and Guides stay in the footer
   (`siteTabs`, `activeTab` in `app/lib/nav.ts`).
 
+## The board course's lessons (owner, 2026-12-04)
+
+The Model Town Board is taught with the same player: lessons teach, drives
+practise. A `lesson` level in `app/lib/board/curriculum.ts` plays at
+`/model-town-board/learn/:lesson` (`app/routes/board-lesson.tsx`), its MDX in
+`app/content/board/` (listed in `app/content/board/lessons.ts`, skills in
+`app/content/board/skills.ts`). It takes the place of the decks, line-ups
+and watch levels it names in `replaces`: finishing all of those before
+counts it done, and an old link to one opens the lesson. In the catalog the
+replaced levels are retired, kept with their progress.
+
+- **One player, two courses.** The player takes a `LessonCourse`
+  (`app/lib/lesson/lesson-course.ts`): theory's is
+  `app/lib/lesson/theory-lessons.ts`, the board's
+  `app/lib/board/board-lessons.ts`. The board's progress is the
+  `board-lessons` store (`app/lib/board/board-lesson-store.ts`), kept per
+  track like the rest of the board; finishing a lesson marks its level done
+  in the board's store too, so the level list, Continue and schools count it.
+- **The real 3D table, never a flat board.** Board blocks show the game's own
+  table (`BoardViewer` in Learn mode), scripted through `app/lib/board/stage.ts`.
+  A lesson has one table (`app/components/lesson/board/board-stage-host.tsx`):
+  each board block has a slot, and the table's canvas moves into the slot of
+  the step on screen, so it loads once per lesson.
+- **The blocks** (`app/components/lesson/board/`):
+  - `<BoardLook at="island">` in a teaching card: the camera flies to the
+    features named and lights them.
+  - `<BoardFind feature among>`: numbered pins stand on the table; tap the
+    one asked for.
+  - `<RouteWatch demo>`: the worked example. The playback car drives a route
+    demo a step at a time, each step's words from the board trainer.
+  - `<RoutePlan demo>`: plan a route move by move from the board's own moves
+    (`app/lib/lesson/board-plan.ts`); the car drives each move. It is judged
+    as a drive is: every correct way passes, a clearly longer one a star
+    down, through the parking when another way is open is wrong.
+  - `<LaneRoutes>` paints the ways out on the table in this course.
+- **The camera sells the schools and hooks the learner** (owner, 2026-12-04).
+  A lesson directs the table's camera through `app/lib/board/director.ts`:
+  a block hands it a shot (`direct`), the table films it in its `useFrame`
+  (R3F v9, `frameloop="demand"`, so it calls `invalidate` while a shot moves),
+  blended over the seat's own view, and every change of shot glides. The
+  rule: a question is answered from the learner's seat, so left and right
+  never turn under them; the camera moves around the question.
+  - The lesson's first look at the table: `establish`, a sweep through the
+    classroom (its school banners) down onto the part being taught.
+  - The first car of the lesson: `showcase`, once slowly round the school's
+    car, its paint and roof board read from every side.
+  - A route watched: each kind of step its own shot (`shotFor`): `chase` on
+    the road, `roundabout` over it while the car goes round, `lead` on the
+    way out, `beside` on a turn; `hero` when the car is home.
+  - A route planned: a look from the start to the green box, the seat to
+    pick, `chase` while a picked move drives, `hero` when right, `reveal`
+    (the whole way from high) when not.
+  - A find: the seat to answer, `pushIn` on the right thing once found. A
+    lane question: `roundabout` over the ways once checked.
+
+  Shots fit the slot's shape (`fitDistance`, from the scene's `aspect`), a
+  follow shot trails the car (`lag`, `maath`'s `damp3`), and a low camera
+  never stands beyond the table's rim (`onTable`). With less motion asked
+  for, the director stands aside (`app/lib/board/director.test.ts`).
+
+- **Small phones.** Every question fits between the bars on an iPhone SE
+  (375 x 667, and 375 x 548 with Safari's bars): `e2e/specs/board-lessons.spec.ts`,
+  the `iphone-se` project. The table's height steps down in
+  `app/components/lesson/board/board-blocks.css`; a board block's question is
+  80 letters at most (`npm run lessons:check`).
+
 ## What is not built yet
 
 The Rive and Lottie block. The plan
-is in the reports named above.
+is in the reports named above. For the board course: the rest of its
+units' lessons, a line-up block for the lane levels, and the database's
+block, skill and weighted progress for board lessons (they count as levels
+done for now).

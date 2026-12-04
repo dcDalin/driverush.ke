@@ -69,6 +69,12 @@ const LOADERS = {
   // The board's roundabout, drawn from its own paint and lane maths.
   LaneRoutes: () => import("./kit/lane-routes").then((m) => m.LaneRoutes),
   BoardLanes: () => import("./kit/lane-routes").then((m) => m.LaneRoutes),
+  // The board course's blocks (owner, 2026-12-04): the board drawn flat
+  // from its own paint, its features, routes and lane network.
+  BoardLook: () => import("./board/board-look").then((m) => m.BoardLook),
+  BoardFind: () => import("./board/board-find").then((m) => m.BoardFind),
+  RoutePlan: () => import("./board/route-plan").then((m) => m.RoutePlan),
+  RouteWatch: () => import("./board/route-watch").then((m) => m.RouteWatch),
   // A card stack dragged with framer-motion.
   Swipe: () => import("./kit/swipe").then((m) => m.Swipe),
   // Its left cards may be signs, which bring the sign chart.

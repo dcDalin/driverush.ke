@@ -21,6 +21,7 @@ import { chapterReturn } from "~/lib/lesson/course-tree";
 import { lessonPromise, loadLesson } from "~/lib/lesson/lesson-modules";
 import { ideaOf, objectiveOf } from "~/lib/lesson/lesson-types";
 import { theoryOn } from "~/lib/lesson/theory-flag";
+import { THEORY_LESSONS } from "~/lib/lesson/theory-lessons";
 import { lessonFree, useLessonWall } from "~/lib/lesson/theory-paywall";
 
 import type { Route } from "./+types/theory-lesson";
@@ -126,6 +127,7 @@ function Lesson({ data: d }: { data: Route.ComponentProps["loaderData"] }) {
   return (
     <LessonPlayer
       key={d.lessonId}
+      course={THEORY_LESSONS}
       lessonId={d.lessonId}
       title={d.title}
       chapterTitle={d.chapterTitle}

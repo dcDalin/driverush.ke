@@ -23,9 +23,12 @@ import type { Root } from "mdast";
 import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
 import { parse as parseYaml } from "yaml";
 
+import { BOARD_LESSON_FILES } from "~/content/board/lessons";
+import { boardSkillById } from "~/content/board/skills";
 import { THEORY_COURSE } from "~/content/theory/course";
 import { isGlossaryId } from "~/content/theory/glossary";
 import { skillById, THEORY_SKILLS } from "~/content/theory/skills";
+import { ALL_LEVELS, levelById } from "~/lib/board/curriculum";
 import { signPageBySlug } from "~/lib/road-sign-pages";
 
 import {
@@ -279,7 +282,16 @@ export function checkNewBlock(node: Jsx, name: string): string[] {
 export function checkLessonSource(
   source: string,
   where: string,
-  { roadTest = false }: { roadTest?: boolean } = {},
+  {
+    roadTest = false,
+    skillExists = (id: string) => Boolean(skillById(id)),
+    skillsFile = "skills.ts",
+  }: {
+    roadTest?: boolean;
+    /** The course's own skills (theory's unless said). */
+    skillExists?: (id: string) => boolean;
+    skillsFile?: string;
+  } = {},
 ): string[] {
   const problems: string[] = [];
   const say = (p: string) => problems.push(`${where}: ${p}`);
@@ -461,8 +473,8 @@ export function checkLessonSource(
       say(`${block.id}: a scored block names its skills (skills="...")`);
     }
     for (const skill of block.skills) {
-      if (!skillById(skill))
-        say(`${block.id}: no skill "${skill}" in skills.ts`);
+      if (!skillExists(skill))
+        say(`${block.id}: no skill "${skill}" in ${skillsFile}`);
     }
   }
 
@@ -566,7 +578,12 @@ export function checkLessonSource(
       `asks ${longest} scored questions in a row; put a card (or a worked example) between them, at most ${MAX_SCORED_RUN} in a row`,
     );
   }
-  if (!shaped.blocks.some((b) => b.type === "WorkedExample")) {
+  // A route driven a step at a time, each step's why, is the board's.
+  if (
+    !shaped.blocks.some(
+      (b) => b.type === "WorkedExample" || b.type === "RouteWatch",
+    )
+  ) {
     say("has no <WorkedExample>: show a good driver at it before the practice");
   }
   if (scored > MAX_SCORED_BLOCKS) {
@@ -576,6 +593,85 @@ export function checkLessonSource(
   }
   if (scored > 0 && hinted === 0) {
     say(`no scored question has a hint; give the first one a hint="..."`);
+  }
+  return problems;
+}
+
+/**
+ * Words a board lesson never says (owner, 2026-11-21): the real test moves a
+ * toy car by hand, so playing the game is never "how the test works".
+ */
+const GAME_IS_THE_TEST =
+  /\b(this|the) (game|app|trainer) is (how|what|like) the (real |ntsa )?test\b|\bjust like the (real |ntsa )?test\b/i;
+
+/** A board block's question: two lines on a small phone, about 80 letters. */
+const MAX_BOARD_PROMPT = 80;
+const BOARD_BLOCKS = new Set([
+  "BoardFind",
+  "RoutePlan",
+  "RouteWatch",
+  "LaneRoutes",
+  "BoardLanes",
+]);
+
+/**
+ * Every problem in the board course's lessons (`content/board/`, owner
+ * 2026-12-04): the same rules as theory's, its own skills, every lesson
+ * level with a file and every file a level, and two of the board's own.
+ */
+export function checkBoardLessons(appDir: string): string[] {
+  const problems: string[] = [];
+  const contentDir = join(appDir, "content", "board");
+  const files = mdxFiles(contentDir).map((f) => relative(contentDir, f));
+  const listed = new Map(
+    Object.entries(BOARD_LESSON_FILES).map(([id, file]) => [file, id]),
+  );
+  for (const level of ALL_LEVELS) {
+    if (level.kind === "lesson" && !BOARD_LESSON_FILES[level.id]) {
+      problems.push(`board course: level ${level.id} has no lesson file`);
+    }
+  }
+  for (const [id, file] of Object.entries(BOARD_LESSON_FILES)) {
+    if (levelById(id)?.kind !== "lesson" || levelById(id)?.id !== id) {
+      problems.push(
+        `board course: ${id} is not a lesson level in curriculum.ts`,
+      );
+    }
+    if (!files.includes(file)) problems.push(`board course: no file ${file}`);
+  }
+  for (const file of files) {
+    if (!listed.has(file)) {
+      problems.push(`${file}: not in app/content/board/lessons.ts`);
+      continue;
+    }
+    const source = readFileSync(join(contentDir, file), "utf8");
+    const where = `board/${file}`;
+    problems.push(
+      ...checkLessonSource(source, where, {
+        skillExists: (id) => Boolean(boardSkillById(id)),
+        skillsFile: "content/board/skills.ts",
+      }),
+    );
+    if (GAME_IS_THE_TEST.test(source)) {
+      problems.push(
+        `${where}: says the game is how the test works; the real test moves a toy car by hand`,
+      );
+    }
+    try {
+      const tree = parseLesson(source);
+      const shaped = shapeLesson(tree, source);
+      for (const block of shaped.elements) {
+        if (!BOARD_BLOCKS.has(block.name ?? "")) continue;
+        const words = textOf(block).trim();
+        if (words.length > MAX_BOARD_PROMPT) {
+          problems.push(
+            `${where}: ${String(attrValue(block, "id"))}'s question is ${words.length} letters; keep a board block's to ${MAX_BOARD_PROMPT} (two lines on a small phone)`,
+          );
+        }
+      }
+    } catch {
+      // Already said: it does not parse.
+    }
   }
   return problems;
 }

@@ -66,6 +66,9 @@ export const BLOCK_COMPONENTS = {
   CprRhythm: LAZY_PIECES.CprRhythm,
   MirrorView: LAZY_PIECES.MirrorView,
   HeadlightReach: LAZY_PIECES.HeadlightReach,
+  BoardFind: LAZY_PIECES.BoardFind,
+  RoutePlan: LAZY_PIECES.RoutePlan,
+  RouteWatch: LAZY_PIECES.RouteWatch,
 } as const;
 
 // The Markdown's own look is `.lesson-prose` (`lesson-type.css`): spacing,
@@ -133,4 +136,5 @@ export const LESSON_COMPONENTS = {
   Num,
   Plain,
   Btn,
+  BoardLook: LAZY_PIECES.BoardLook,
 };

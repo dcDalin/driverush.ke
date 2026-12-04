@@ -271,6 +271,12 @@ type BoardState = {
   startLevel: (id: string, opts?: { cover?: boolean }) => void;
   /** The level's cards were read to the end, or its lanes all looked at. */
   completeLevel: () => void;
+  /**
+   * A lesson level (played in the lesson player, not here) was opened, or
+   * finished: said as any level is, and a finish marks it done.
+   */
+  lessonOpened: (id: string) => void;
+  lessonFinished: (id: string) => void;
   /** Take one car of a lane options level and drive it to its place. */
   pickCar: (id: string) => void;
   /** Give up on the car being driven: it goes back to its place in the line. */
@@ -823,7 +829,13 @@ export const useBoardStore = create<BoardState>()(
           kind: level.kind,
           unit: unitOf(level).id,
         });
-        emitEvent("level_started", { level: level.id });
+        emitEvent("level_started", {
+          level: level.id,
+          // A lesson level is the board's, on its track (`emit.ts`).
+          ...(level.kind === "lesson"
+            ? { payload: { kind: "lesson", course: "board" } }
+            : {}),
+        });
       };
 
       const levelCompleted = (level: Level) => {
@@ -843,7 +855,10 @@ export const useBoardStore = create<BoardState>()(
         });
         emitEvent("level_completed", {
           level: level.id,
-          payload: { kind: level.kind },
+          payload:
+            level.kind === "lesson"
+              ? { kind: "lesson", course: "board" }
+              : { kind: level.kind },
         });
       };
 
@@ -1232,6 +1247,20 @@ export const useBoardStore = create<BoardState>()(
             bumpPracticeStreak();
             levelCompleted(level);
           }
+        },
+
+        lessonOpened: (id) => {
+          const level = levelById(id);
+          if (level?.kind === "lesson") levelOpened(level);
+        },
+
+        lessonFinished: (id) => {
+          const level = levelById(id);
+          if (level?.kind !== "lesson") return;
+          const key = learnedKey(level);
+          const first = !get().learned?.includes(key);
+          get().markLearned(key);
+          if (first) levelCompleted(level);
         },
 
         hint: (kind) => {

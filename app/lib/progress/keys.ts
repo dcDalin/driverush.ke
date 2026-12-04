@@ -15,6 +15,8 @@ export const PROGRESS_KEYS = {
   test: "driverush:test",
   proud: "driverush:proud",
   theory: "driverush:theory",
+  /** The board course's lessons (`board-lesson-store.ts`): kept per track. */
+  "board-lessons": "driverush:board-lessons",
 } as const;
 
 export type ProgressStore = keyof typeof PROGRESS_KEYS;
@@ -24,9 +26,13 @@ export const PROGRESS_STORES = Object.keys(PROGRESS_KEYS) as ProgressStore[];
 /**
  * The stores kept once per track (owner, 2026-11-30: one progress per pass),
  * as `private.track_stores()` in the database: the board course, with its
- * levels and mock tests. Every other store stays on the learner's own track.
+ * levels, lessons and mock tests. Every other store stays on the learner's
+ * own track.
  */
-export const TRACK_STORES: readonly ProgressStore[] = ["board"];
+export const TRACK_STORES: readonly ProgressStore[] = [
+  "board",
+  "board-lessons",
+];
 
 export function isTrackStore(store: ProgressStore): boolean {
   return TRACK_STORES.includes(store);

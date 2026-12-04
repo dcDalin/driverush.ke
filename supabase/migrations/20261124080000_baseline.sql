@@ -1708,7 +1708,8 @@ create table public.learner_progress (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   track_id uuid not null,
   store text not null check (store in (
-    'board', 'pelican', 'signs3d', 'streak', 'daily-drive', 'test', 'proud', 'theory'
+    'board', 'pelican', 'signs3d', 'streak', 'daily-drive', 'test', 'proud', 'theory',
+    'board-lessons'
   )),
   data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) <= 262144),
   version integer not null default 1 check (version >= 0),
@@ -3806,7 +3807,7 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select array['board']::text[];
+  select array['board', 'board-lessons']::text[];
 $$;
 
 -- The learner's own track, made if it is missing (every account gets one at
@@ -4089,7 +4090,7 @@ grant execute on function public.my_tracks() to service_role;
 grant execute on function public.choose_track(uuid) to service_role;
 
 comment on function private.track_stores() is
-  'The progress stores kept per track (the board course); the rest live on the own track.';
+  'The progress stores kept per track (the board course: its levels and its lessons); the rest live on the own track.';
 comment on function private.ensure_own_track(uuid) is
   'The learner''s own track, made if missing.';
 comment on function private.chosen_track_id(uuid) is

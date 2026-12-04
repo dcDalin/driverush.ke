@@ -30,13 +30,14 @@ const mock = ALL_LEVELS.find((l) => l.id === MOCK_LEVEL_ID)!;
 
 /**
  * The free part, written out by hand (owner, 2026-12-03): units 1 and 2
- * (levels 1 to 13), and a taste of each later unit up to and including its
- * first drive: the roundabout (14 to 16), routes (26 to 28) and parking
- * (47 to 49). A change to the course that moves these fails here, so the
+ * (levels 1 to 11), and a taste of each later unit up to and including its
+ * first drive: the roundabout (12 to 14), routes (23 to 25) and parking
+ * (44 to 46). Lessons took the place of decks and watch levels (owner,
+ * 2026-12-04). A change to the course that moves these fails here, so the
  * copy that names them is looked at again.
  */
 const FREE_BY_HAND = new Set([
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28, 47, 48, 49,
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 23, 24, 25, 44, 45, 46,
 ]);
 
 describe("levelFree", () => {
@@ -48,8 +49,8 @@ describe("levelFree", () => {
   );
 
   it("frees units 1 and 2 in full", () => {
-    expect(FREE_RUN_END).toBe(13);
-    expect(freeInUnit("board")).toBe(7);
+    expect(FREE_RUN_END).toBe(11);
+    expect(freeInUnit("board")).toBe(5);
     expect(freeInUnit("lanes")).toBe(6);
   });
 

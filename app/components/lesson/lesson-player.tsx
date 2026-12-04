@@ -30,27 +30,18 @@ import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { RankMoveLine } from "~/components/leaderboard/rank-move-line";
 import { BestNote, ResultStars, Stat } from "~/components/progress/result-card";
 import { Button } from "~/components/ui/button";
-import { THEORY_COURSE } from "~/content/theory/course";
 import { analytics } from "~/lib/analytics";
 import { seesPromotions, useEntitlement } from "~/lib/auth/entitlement";
 import { useSession } from "~/lib/auth/session";
 import { googleEnabled } from "~/lib/auth/sign-in";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import type { BlockInfo } from "~/lib/lesson/block-types";
-import { courseStops, nextStop } from "~/lib/lesson/course-progress";
+import type { LessonCourse } from "~/lib/lesson/lesson-course";
 import type { LessonModule } from "~/lib/lesson/lesson-types";
-import { pickMistakes } from "~/lib/lesson/review";
-import { REVIEW_BLOCKS } from "~/lib/lesson/review-blocks.gen";
-import {
-  blockAnswered,
-  lessonFinished,
-  lessonStarted,
-} from "~/lib/lesson/theory-events";
 import {
   activeAttempt,
   lessonOpened,
   resumeAt,
-  useTheoryStore,
 } from "~/lib/lesson/theory-store";
 import { bumpPracticeStreak, readPracticeStreak } from "~/lib/practice-streak";
 import { ActiveTime, useActiveTime } from "~/lib/progress/events/active-time";
@@ -66,6 +57,8 @@ import { LESSON_COMPONENTS } from "./lesson-components";
 import { LottieMoment, warmMoment } from "./lottie-moment";
 
 export type LessonPlayerProps = {
+  /** The course the lesson is in: its progress, events and next stop. */
+  course: LessonCourse;
   lessonId: string;
   title: string;
   chapterTitle: string;
@@ -119,9 +112,9 @@ export function LessonPlayer(props: LessonPlayerProps) {
  * Anything else (a first time, an attempt part-way) plays at once.
  */
 function LessonEntry(props: LessonPlayerProps) {
-  const { lessonId, preview = false } = props;
+  const { course, lessonId, preview = false } = props;
   const [mode, setMode] = React.useState<"cover" | "revise" | "play">(() => {
-    const s = useTheoryStore.getState();
+    const s = course.store.getState();
     return !preview &&
       s.lessons[lessonId]?.doneAt &&
       !activeAttempt(s, lessonId)
@@ -133,14 +126,17 @@ function LessonEntry(props: LessonPlayerProps) {
       <LessonCover
         {...props}
         onRevise={() => {
-          analytics.theoryLessonRevised({ lesson: lessonId });
+          course.revised(lessonId);
           setMode("revise");
         }}
         onRedo={() => {
-          const store = useTheoryStore.getState();
+          const store = course.store.getState();
           store.restart(lessonId);
-          lessonStarted(lessonId, store.play[lessonId]?.id);
-          analytics.theoryLessonStarted({ lesson: lessonId, from: "redo" });
+          course.started(
+            lessonId,
+            "redo",
+            course.store.getState().play[lessonId]?.id,
+          );
           setMode("play");
         }}
       />
@@ -153,6 +149,7 @@ function LessonEntry(props: LessonPlayerProps) {
 }
 
 function LessonCover({
+  course,
   lessonId,
   title,
   chapterTitle,
@@ -161,7 +158,7 @@ function LessonCover({
   onRevise,
   onRedo,
 }: LessonPlayerProps & { onRevise: () => void; onRedo: () => void }) {
-  const record = useTheoryStore((s) => s.lessons[lessonId]);
+  const record = course.store((s) => s.lessons[lessonId]);
   const stars = record?.stars ?? 0;
   const best = record?.best;
   const times = record?.finished ?? 1;
@@ -243,7 +240,7 @@ function LessonCover({
             </span>
           </Button>
           <Button asChild variant="quiet" className="self-center">
-            <Link to={exitTo}>Back to the course</Link>
+            <Link to={exitTo}>{course.backLabel}</Link>
           </Button>
         </div>
       </div>
@@ -253,6 +250,7 @@ function LessonCover({
 
 /** Revising: the lesson's steps, all done, stepped through with Next. */
 function ReviseRun({
+  course,
   blocks,
   Body,
   chapterTitle,
@@ -260,8 +258,8 @@ function ReviseRun({
   exitTo,
   onDone,
 }: LessonPlayerProps & { onDone: () => void }) {
-  const sound = useTheoryStore((s) => s.sound);
-  const store = useTheoryStore.getState;
+  const sound = course.store((s) => s.sound);
+  const store = course.store.getState;
   const runner = useBlockRunner({
     blocks,
     initialCursor: 0,
@@ -311,6 +309,7 @@ type Finished = {
 };
 
 function Player({
+  course,
   lessonId,
   title,
   chapterTitle,
@@ -322,10 +321,10 @@ function Player({
   idea,
 }: LessonPlayerProps) {
   // The attempt in progress (a finished lesson has none: it starts anew).
-  const stored = useTheoryStore((s) => activeAttempt(s, lessonId));
+  const stored = course.store((s) => activeAttempt(s, lessonId));
   const saved = preview ? undefined : stored;
-  const sound = useTheoryStore((s) => s.sound);
-  const store = useTheoryStore.getState;
+  const sound = course.store((s) => s.sound);
+  const store = course.store.getState;
   const [finished, setFinished] = React.useState<Finished | null>(null);
 
   // Where to start: the attempt in progress where it was left, else the top.
@@ -339,13 +338,12 @@ function Player({
   React.useEffect(() => {
     if (preview || activeAttempt(store(), lessonId)) return;
     store().start(lessonId);
-    lessonStarted(lessonId, store().play[lessonId]?.id);
-    analytics.theoryLessonStarted({ lesson: lessonId, from: "lesson" });
-  }, [preview, lessonId, store]);
+    course.started(lessonId, "lesson", store().play[lessonId]?.id);
+  }, [preview, lessonId, store, course]);
   // A copy merged in from another phone waits until the lesson closes.
-  React.useEffect(() => lessonOpened(), []);
+  React.useEffect(() => lessonOpened(course.store), [course.store]);
   // Time on this lesson goes to the day's practice (not in a preview).
-  useActiveTime("theory", { enabled: !preview && !finished });
+  useActiveTime(course.surface, { enabled: !preview && !finished });
   // The end card's time: this run's play only (taps and keys, each gap up
   // to 2 minutes, nothing while the page is hidden), not the hours since
   // the attempt was first opened.
@@ -390,7 +388,7 @@ function Player({
       activeAttempt(store(), lessonId)?.blocks[id]?.hash === info.hash,
     onAnswer: (_id, info, result, state, seconds) => {
       store().saveBlock(lessonId, info, { ...result, hash: info.hash, state });
-      blockAnswered(
+      course.answered(
         lessonId,
         info,
         result,
@@ -416,15 +414,10 @@ function Player({
         ? { stars: 0, score: 0, seconds: 0 }
         : { ...store().finish(lessonId, blocks), seconds };
       if (!preview) {
-        lessonFinished(lessonId, {
+        course.finished(lessonId, {
           attempt: result.attempt,
           score: result.score,
           stars: result.stars,
-        });
-        analytics.theoryLessonCompleted({
-          lesson: lessonId,
-          stars: result.stars,
-          score: Math.round(result.score),
           seconds: result.seconds,
         });
       }
@@ -445,10 +438,10 @@ function Player({
           };
         })(),
         ...(() => {
-          const all = pickMistakes(REVIEW_BLOCKS, store(), Infinity);
+          const found = course.mistakes?.(lessonId);
           return {
-            mistakes: all.length,
-            mistakesHere: all.filter((b) => b.lesson === lessonId).length,
+            mistakes: found?.all ?? 0,
+            mistakesHere: found?.here ?? 0,
           };
         })(),
       });
@@ -467,6 +460,8 @@ function Player({
   if (finished) {
     return (
       <LessonDone
+        course={course}
+        lessonId={lessonId}
         title={title}
         idea={idea}
         {...finished}
@@ -474,8 +469,7 @@ function Player({
         exitTo={exitTo}
         onAgain={() => {
           store().restart(lessonId);
-          lessonStarted(lessonId, store().play[lessonId]?.id);
-          analytics.theoryLessonStarted({ lesson: lessonId, from: "again" });
+          course.started(lessonId, "again", store().play[lessonId]?.id);
           runner.reset();
           setFinished(null);
         }}
@@ -511,6 +505,8 @@ function Player({
 }
 
 function LessonDone({
+  course,
+  lessonId,
   title,
   idea,
   stars,
@@ -527,6 +523,8 @@ function LessonDone({
   mistakes,
   mistakesHere,
 }: {
+  course: LessonCourse;
+  lessonId: string;
   title: string;
   idea?: string;
   stars: number;
@@ -544,24 +542,8 @@ function LessonDone({
   onAgain: () => void;
 }) {
   // Read when the card shows: this lesson is done by now.
-  const [upNext] = React.useState(() => {
-    const s = useTheoryStore.getState();
-    const stop = nextStop(
-      courseStops(THEORY_COURSE.chapters, {
-        lessons: s.lessons,
-        play: s.play,
-        roadTests: s.roadTests,
-      }),
-    );
-    if (!stop) return next;
-    return {
-      title:
-        stop.kind === "lesson"
-          ? stop.lesson.title
-          : `Road test, ${stop.chapter.title}`,
-      href: stop.href,
-    };
-  });
+  const [upNext] = React.useState(() => course.upNext(lessonId) ?? next);
+  const mistakesHref = course.mistakes?.(lessonId).href;
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   const session = useSession();
@@ -667,15 +649,15 @@ function LessonDone({
           ) : null}
           <Button asChild size="lg" variant={upNext ? "paper" : "ink"}>
             <Link to={exitTo} replace>
-              Back to the course
+              {course.backLabel}
               {upNext ? null : <Icon icon={ArrowRightIcon} size={18} />}
             </Link>
           </Button>
-          {mistakes > 0 ? (
+          {mistakes > 0 && mistakesHref ? (
             <Button asChild size="lg" variant="paper">
               {/* The number is the whole course's: said so, with this
                   lesson's share, so it never reads as this lesson's alone. */}
-              <Link to="/theory/mistakes">
+              <Link to={mistakesHref}>
                 {mistakesHere > 0 && mistakesHere < mistakes
                   ? `Fix your mistakes (${mistakesHere} here, ${mistakes} in all)`
                   : mistakesHere === mistakes

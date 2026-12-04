@@ -17,9 +17,11 @@
  */
 import * as React from "react";
 
+import { direct, roundabout } from "~/lib/board/director";
 import { fullBoardSvg, RING_R } from "~/lib/board/full-board";
 import { ARMS, ISLAND_R, LANE_W, lanePoint } from "~/lib/board/geometry";
 import { laneOptions } from "~/lib/board/route-demos";
+import { flyTo, type StageLine, useStage } from "~/lib/board/stage";
 import {
   armFor,
   lineLength,
@@ -34,6 +36,8 @@ import {
 import { trueFalseScore } from "~/lib/lesson/score";
 import { cn } from "~/lib/utils";
 
+import { BoardSlot } from "../board/board-frame";
+import { useBoardSlot } from "../board/board-stage-host";
 import { useBlock } from "../lesson-runtime";
 import { AnswerButton, type AnswerState, Prompt } from "./parts";
 import { useQuestion } from "./use-question";
@@ -116,17 +120,62 @@ export function LaneRoutes({
         ? "#f4f4ee"
         : "var(--color-state-now)";
 
+  // In the board course the ways are painted on the real 3D table (owner,
+  // 2026-12-04: never a flat top-down board there); elsewhere, drawn flat.
+  const drawnWays = drawn.map((key) => ({ key, colour: colourOf(key) }));
+  // Picked from the learner's seat; once checked, the camera rises and
+  // turns slowly round the roundabout over the ways painted on it.
+  const table = useBoardSlot(({ painted }) => {
+    paintWays(lanes, lane, drawnWays);
+    if (painted) direct(judged ? roundabout(0.1) : null);
+  });
+  React.useEffect(() => {
+    if (table.holds()) paintWays(lanes, lane, drawnWays);
+    // Repainted when what is drawn changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table.holds, lanes, lane, drawn.join(), judged, q.wrongShown]);
+  React.useEffect(() => {
+    if (table.holds()) direct(judged ? roundabout(0.1) : null);
+  }, [table, judged]);
+  const last = drawn.at(-1);
+  const lastWay = WAYS.find((w) => w.key === last);
+
   return (
-    <div className="flex flex-col gap-4">
-      <Board
-        key={judged ? "judged" : "open"}
-        lanes={lanes}
-        lane={lane}
-        ways={drawn.map((key) => ({ key, colour: colourOf(key) }))}
-        explain={judged}
-      />
-      <Prompt>{children}</Prompt>
-      <div role="group" className="grid grid-cols-2 gap-2">
+    <div className={cn("flex flex-col", table.hosted ? "lt-gap" : "gap-4")}>
+      {table.hosted ? (
+        <>
+          <Prompt>{children}</Prompt>
+          <BoardSlot
+            slotRef={table.slot}
+            label={`The model town board's roundabout, with the ${lanes}-lane road coming in. Lane ${lane} is lit.${drawn.length ? ` Painted: ${drawn.map((k) => WAYS.find((w) => w.key === k)?.label ?? k).join(", ")}.` : ""}`}
+          >
+            {lastWay ? (
+              <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-ink/80 px-2.5 py-1 font-display text-[15px] font-bold text-paper tabular-nums">
+                {lastWay.degrees}° {lastWay.short.toLowerCase()}
+              </span>
+            ) : null}
+          </BoardSlot>
+        </>
+      ) : (
+        <>
+          <Board
+            key={judged ? "judged" : "open"}
+            lanes={lanes}
+            lane={lane}
+            ways={drawnWays}
+            explain={judged}
+          />
+          <Prompt>{children}</Prompt>
+        </>
+      )}
+      <div
+        role="group"
+        className={cn(
+          "grid gap-2",
+          // Two rows on a small phone, under the table.
+          table.hosted ? "grid-cols-3" : "grid-cols-2",
+        )}
+      >
         {ways.map((w) => (
           <AnswerButton
             key={w.key}
@@ -144,6 +193,46 @@ export function LaneRoutes({
       </div>
     </div>
   );
+}
+
+// ---- on the 3D table ---------------------------------------------------------
+
+/** CSS colours as the table's lines take them (hex). */
+const TABLE_COLOUR: Record<string, string> = {
+  "var(--color-danger)": "#f87171",
+  "var(--color-state-now)": "#4d8dff",
+};
+
+/**
+ * The lane lit on the road in and each way drawn so far, painted on the
+ * table, the camera on the roundabout and that road.
+ */
+function paintWays(
+  lanes: number,
+  lane: number,
+  ways: readonly { key: string; colour: string }[],
+) {
+  const arm = armFor(lanes);
+  const lines: StageLine[] = [
+    {
+      id: "lane",
+      points: [
+        lanePoint(arm, "approach", lane, RING_R + 1.5),
+        lanePoint(arm, "approach", lane, 40),
+      ],
+      color: "#4d8dff",
+      width: LANE_W * 0.9,
+      opacity: 0.35,
+    },
+    ...ways.map((w) => ({
+      id: w.key,
+      points: wayLine(lanes, lane, w.key).points,
+      color: TABLE_COLOUR[w.colour] ?? w.colour,
+      width: 0.9,
+    })),
+  ];
+  useStage.getState().show(lines);
+  flyTo(VIEWS[arm]);
 }
 
 // ---- the drawing ------------------------------------------------------------

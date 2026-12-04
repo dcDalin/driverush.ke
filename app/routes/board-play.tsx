@@ -34,7 +34,7 @@ import {
   mockTriesUsed,
   usePaywall,
 } from "~/lib/board/use-paywall";
-import { BOARD_PATH } from "~/lib/board-guides";
+import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { useBoardStore } from "~/lib/board-store";
 import { isDailyDrive, kenyaDay } from "~/lib/daily-drive";
 import { ogCardAlt, ogCardPath } from "~/lib/og-cards";
@@ -143,6 +143,12 @@ export default function BoardPlay() {
   );
 
   React.useEffect(() => {
+    // A lesson level (or an old link to a level a lesson took over) plays
+    // in the lesson player, not on the table.
+    if (target?.kind === "lesson") {
+      void navigate(levelHref(target.id), { replace: true });
+      return;
+    }
     if (waiting || walled) return;
     const store = useBoardStore.getState();
     if (!store.overlayOpen) {

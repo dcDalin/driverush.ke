@@ -53,10 +53,10 @@ describe("passHref", () => {
 
 describe("mightBeLocked", () => {
   it("waits for the answer only where a pass could matter", () => {
-    expect(mightBeLocked(level(13))).toBe(false);
+    expect(mightBeLocked(level(11))).toBe(false);
+    expect(mightBeLocked(level(12))).toBe(false);
     expect(mightBeLocked(level(14))).toBe(false);
-    expect(mightBeLocked(level(16))).toBe(false);
-    expect(mightBeLocked(level(17))).toBe(true);
+    expect(mightBeLocked(level(15))).toBe(true);
     expect(mightBeLocked(mock)).toBe(true);
   });
 });

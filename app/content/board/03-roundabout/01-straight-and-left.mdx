@@ -1,0 +1,52 @@
+---
+objective: Count the roundabout's exits, pick the lane and the way for straight on and left, and plan a route move by move.
+idea: Left is the first exit, straight on the second, right the third; you keep your lane round and signal left as you leave.
+minutes: 5
+sources:
+  - handbook: 3
+    pages: "11-13"
+  - url: "https://www.youtube.com/watch?v=QwGPB69ypG8"
+    title: "Perez's Model Town Board tutorial: the roundabout from 6:04"
+---
+
+<Choice id="hook" predict>
+  You come up from the bottom of the dual carriageway. The examiner says: "Straight on." Which exit do you take?
+  <Option because="The first exit is the left turn, onto the three-lane road.">The first exit</Option>
+  <Option because="Left is the first exit, straight on the second: the top of the dual carriageway.">The second exit</Option>
+  <Option because="The third exit is the right turn, onto the three-lane road's other end.">The third exit</Option>
+</Choice>
+
+<Teach id="count-exits" title="Left first, straight second, right third">
+  <BoardLook at="roundabout" />
+  Going round clockwise, you meet the exits in order. **Left is the first exit, straight on the second, right the third.** From the bottom of the dual carriageway, lane 1 goes straight or left, lane 2 straight only, lane 3 straight or right. Keep your lane all the way round, and **signal left as you leave**.
+  <Key>Left: first exit. Straight on: second. Right: third.</Key>
+  <Key>Keep your lane round; signal left as you leave.</Key>
+</Teach>
+
+<RouteWatch id="watch-straight" demo="straight-over">
+  "Bottom of the dual carriageway, straight on." Watch it, a step at a time.
+</RouteWatch>
+
+<RoutePlan id="plan-left" demo="first-exit" hint="Left is the first exit you meet going round clockwise." skills="board-ways" why="Left is the first exit. From the bottom of the dual carriageway, lane 1 turns left and keeps lane 1 out onto the three-lane road (handbook, p. 13).">
+  "From the bottom of the dual carriageway, turn left." Pick your moves.
+</RoutePlan>
+
+<Teach id="lane-out" title="The lane you go round in is the lane you leave in">
+  <BoardLook at="three-lane-road" />
+  You may not change lanes on the roundabout, so **you leave in the lane you went round in**: lane 1 round, lane 1 out. Onto the three-lane road from lane 3 or 4 you leave one lane further out (the minus 1 rule), because that road has one lane fewer.
+  <Key>Lane 1 round, lane 1 out.</Key>
+  <Key>Onto the three-lane road from lane 3 or 4: one lane further out.</Key>
+</Teach>
+
+<Choice id="lane-for-left" skills="board-lanes" why="On the four-lane road lane 1 has two options: straight (0°) or left (90°). Lane 2 goes straight only (handbook, p. 13).">
+  From the bottom of the dual carriageway, the examiner says: "Turn left." Which lane do you come up in?
+  <Option correct>Lane 1</Option>
+  <Option because="Lane 2 has one option: straight on.">Lane 2</Option>
+  <Option because="Lane 3 goes straight or right, never left.">Lane 3</Option>
+</Choice>
+
+<RoutePlan id="plan-two-way" demo="right-to-two-way" skills="board-routes" why="Right at the roundabout (the third exit), then right at the stop line into the two-way road: the shortest correct way. Going up to the gap and back round is correct too, but clearly longer (the board's route rules).">
+  "Bottom of the dual carriageway to the bottom of the two-way road." Plan it.
+</RoutePlan>
+
+Count the exits clockwise, come up in the lane that has your way, keep it round and signal left as you leave. Now drive it on the board.

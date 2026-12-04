@@ -116,6 +116,21 @@
         "--strictPort"
       ],
       "port": 5732
+    },
+    {
+      "name": "dev-board-lessons",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "VITE_THEORY=on",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5745",
+        "--strictPort"
+      ],
+      "port": 5745
     }
   ]
 }

@@ -73,7 +73,7 @@ beforeEach(() => {
 describe("the outbox", () => {
   it("keeps events, stamped, and sends only the signed-in learner's", async () => {
     await addEvents([
-      event({ level: "roads", kind: "level_completed" }),
+      event({ level: "kerbs", kind: "level_completed" }),
       event({ user: "someone-else" }),
     ]);
     const { db, rpc } = client(acceptAll);
@@ -81,7 +81,7 @@ describe("the outbox", () => {
     expect(result).toEqual({ state: "sent", sent: 1, left: 0 });
     const sent = rpc.mock.calls[0]![1].p_events as Record<string, unknown>[];
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ level: "roads", rev: 1, user: "u1" });
+    expect(sent[0]).toMatchObject({ level: "kerbs", rev: 1, user: "u1" });
     expect(sent[0]!.app).toMatch(/^[0-9a-f]{16}$/);
     expect(sent[0]!.device).toMatch(/^[0-9a-f-]{36}$/);
     expect(await pendingCount("someone-else")).toBe(1);

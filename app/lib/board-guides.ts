@@ -9,6 +9,8 @@
  * says so.
  */
 
+import { COURSE_LEVELS, levelById } from "./board/curriculum";
+
 export const BOARD_PATH = "/model-town-board";
 /** The game on its own: nothing but the table. Every way in links here. */
 export const BOARD_PLAY_PATH = `${BOARD_PATH}/play`;
@@ -18,11 +20,20 @@ export const BOARD_PLAY_PATH = `${BOARD_PATH}/play`;
  * or carries on the course; this is where a learner jumps to any level.
  */
 export const BOARD_LEVELS_PATH = `${BOARD_PATH}/levels`;
-export const BOARD_LEVELS_TITLE = "All 59 Model Town Board levels";
+export const BOARD_LEVELS_TITLE = `All ${COURSE_LEVELS.length} Model Town Board levels`;
 export const BOARD_LEVELS_DESCRIPTION =
   "Every level of the Model Town Board course, with a picture of each: lanes, the roundabout, routes, blocked roads and parking. Free, every level open.";
-/** The game opened on one level of the course. */
-export const levelHref = (id: string) => `${BOARD_PLAY_PATH}?level=${id}`;
+/**
+ * Where one level of the course opens: a lesson level in the lesson player
+ * (owner, 2026-12-04: lessons teach, drives practise), any other in the game.
+ * An old id a lesson took over opens the lesson.
+ */
+export const levelHref = (id: string) => {
+  const level = levelById(id);
+  return level?.kind === "lesson"
+    ? `${BOARD_PATH}/learn/${level.id}`
+    : `${BOARD_PLAY_PATH}?level=${id}`;
+};
 
 /**
  * Every board question with its answer, as a PDF to print. Made by

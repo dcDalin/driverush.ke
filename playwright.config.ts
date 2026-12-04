@@ -18,6 +18,10 @@ import {
 //             answered by a local fake on 5738 (`e2e/support/fake-paystack.ts`)
 //             and the nightly job's secret. Always its own server: a dev
 //             server started for something else would not have these.
+//   iphone-se the board course's lessons on an iPhone SE (375 x 667, and
+//             375 x 548 as Safari shows it): every question fits between
+//             the bars, every answer is a thumb's target
+//             (`e2e/specs/board-lessons.spec.ts`)
 //   phone, phone-personas
 //             the journeys DriveRush is built for, again on a phone's screen
 //             (a Pixel 7: touch, a narrow screen, a mobile browser): signing
@@ -62,8 +66,19 @@ export default defineConfig({
   projects: [
     {
       name: "app",
-      testIgnore: /personas\//,
+      testIgnore: /personas\/|board-lessons\.spec\.ts$/,
       use: { baseURL: `http://localhost:${PORT}` },
+    },
+    // The board course's lessons on the small phone most learners have
+    // (owner, 2026-12-04): an iPhone SE's screen and touch, in Chromium.
+    {
+      name: "iphone-se",
+      testMatch: /\/board-lessons\.spec\.ts$/,
+      use: {
+        ...devices["iPhone SE"],
+        defaultBrowserType: "chromium",
+        baseURL: `http://localhost:${PORT}`,
+      },
     },
     {
       name: "personas",

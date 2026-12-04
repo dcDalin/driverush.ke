@@ -76,6 +76,10 @@ function refreshStores(stores: ProgressStore[]) {
     void import("~/lib/lesson/theory-store").then(({ rehydrateTheory }) =>
       rehydrateTheory(),
     );
+  if (stores.includes("board-lessons"))
+    void import("~/lib/board/board-lesson-store").then((m) =>
+      m.rehydrateBoardLessons(),
+    );
   if (stores.includes("signs3d"))
     void import("~/lib/signs-3d-store").then((m) =>
       m.useSigns3DStore.persist.rehydrate(),

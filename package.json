@@ -94,6 +94,7 @@
     "isbot": "^5.1.36",
     "leaflet": "^1.9.4",
     "lottie-web": "^5.13.0",
+    "maath": "^0.10.8",
     "matter-js": "^0.20.0",
     "nipplejs": "^1.0.4",
     "posthog-js": "^1.410.6",

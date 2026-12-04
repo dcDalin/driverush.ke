@@ -53,7 +53,7 @@ import { acceptSchoolInvite } from "~/database/learner/school-invites";
 import { listMyTracks } from "~/database/learner/tracks";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
-import { levelById } from "~/lib/board/curriculum";
+import { COURSE_LEVELS, levelById } from "~/lib/board/curriculum";
 import { BOARD_PATH, levelHref } from "~/lib/board-guides";
 import { readFormIntent } from "~/lib/forms/form-intent";
 import { dataWithError, dataWithSuccess } from "~/lib/forms/toast.server";
@@ -226,7 +226,7 @@ export default function Pass({ loaderData }: Route.ComponentProps) {
               Get the <em>full course</em>
             </>
           }
-          lede="All 59 board levels and the mocks, all 13 theory chapters and unlimited sign rounds. On your own, or through your driving school."
+          lede={`All ${COURSE_LEVELS.length} board levels and the mocks, all 13 theory chapters and unlimited sign rounds. On your own, or through your driving school.`}
         />
         <AccountColumn>
           <PassCompare

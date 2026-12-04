@@ -203,6 +203,29 @@ export const BLOCK_TYPES = {
     required: ["lanes", "lane", "why"],
   },
   KeepLeft: { kind: "kit", scored: false, weight: 2 },
+  // The Model Town Board, flat (owner, 2026-12-04: the board course's
+  // lessons; `app/components/lesson/board/`).
+  /** Tap one painted thing on the board among numbered pins. */
+  BoardFind: {
+    kind: "custom",
+    scored: true,
+    weight: 3,
+    required: ["feature", "among", "why"],
+  },
+  /** Plan a route move by move; judged as a drive is (`board-plan.ts`). */
+  RoutePlan: {
+    kind: "custom",
+    scored: true,
+    weight: 5,
+    required: ["demo", "why"],
+  },
+  /** A route driven a step at a time, each step's why: a worked example. */
+  RouteWatch: {
+    kind: "custom",
+    scored: false,
+    weight: 3,
+    required: ["demo"],
+  },
 } as const satisfies Record<string, BlockType>;
 
 export type BlockName = keyof typeof BLOCK_TYPES;
@@ -239,6 +262,8 @@ export const INLINE_TAGS: ReadonlySet<string> = new Set([
   "Btn",
   "Term",
   "Peek",
+  /** A part of the Model Town Board, drawn flat with its features lit. */
+  "BoardLook",
 ]);
 
 /** Every tag a lesson may write: blocks, their parts, inline pieces. */

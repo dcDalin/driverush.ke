@@ -65,6 +65,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 1,
     },
   ],
+  "board-roads": [],
   "red-amber-green": [
     {
       id: "hook",
@@ -308,6 +309,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 1,
     },
   ],
+  "lanes-and-angles-board": [],
   "sign-shapes": [
     {
       id: "hook",
@@ -660,6 +662,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
       weight: 1,
     },
   ],
+  "roundabout-ways": [],
   "board-features": [
     {
       id: "hook",

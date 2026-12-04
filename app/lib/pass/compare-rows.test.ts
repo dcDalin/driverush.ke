@@ -15,15 +15,15 @@ const theory = {
 describe("the compare card's words", () => {
   it("say the real counts", () => {
     const { free, pass } = compareRows({ theory, signs: SIGN_COUNT });
-    expect(COURSE_LEVELS).toHaveLength(59);
+    expect(COURSE_LEVELS).toHaveLength(56);
     expect(free).toEqual([
-      "Board: 22 of 59 levels (units 1 and 2, a taste of the rest)",
+      "Board: 20 of 56 levels (units 1 and 2, a taste of the rest)",
       "One mock test",
       "Theory: chapters 1 to 3, and the first lesson of the rest",
       "Road signs: 3 trainer rounds a day",
     ]);
     expect(pass).toEqual([
-      "Board: all 59 levels and every mock test",
+      "Board: all 56 levels and every mock test",
       `Theory: all ${THEORY_COURSE.chapters.length} chapters and road tests`,
       `Road signs: all ${SIGN_COUNT}, as many rounds as you like`,
       "60 days, on your own or through your driving school",

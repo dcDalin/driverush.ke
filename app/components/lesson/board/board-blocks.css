@@ -1,0 +1,127 @@
+/*
+ * The 3D board in a lesson step (owner, 2026-12-04), built for the short
+ * phones most learners have (an iPhone SE, 375 x 667, leaves about 548px in
+ * Safari). The slot is capped in height, never in width alone, so the
+ * table, a two-line question and two rows of answers fit above the step
+ * bar without scrolling. `e2e/specs/board-lessons.spec.ts` holds every
+ * question to it.
+ */
+:root {
+  --lt-board-h: min(16rem, 38dvh);
+}
+@media (max-height: 740px) {
+  :root {
+    --lt-board-h: min(13rem, 31dvh);
+  }
+}
+@media (max-height: 620px), (max-width: 330px) {
+  :root {
+    --lt-board-h: min(10.5rem, 26dvh);
+  }
+}
+
+/*
+ * A picture on a teaching card (`<BoardLook>`) is smaller: the card's
+ * words start on the first screen of a short phone.
+ */
+.board-look {
+  --lt-board-h: min(13rem, 30dvh);
+}
+@media (max-height: 740px) {
+  .board-look {
+    --lt-board-h: min(10.5rem, 25dvh);
+  }
+}
+@media (max-height: 620px) {
+  .board-look {
+    --lt-board-h: min(8.5rem, 22dvh);
+  }
+}
+
+/* As wide as the column allows, and no taller than the cap. */
+.board-frame {
+  position: relative;
+  width: min(100%, calc(var(--lt-board-h) * var(--board-ratio, 1)));
+  aspect-ratio: var(--board-ratio, 1);
+  margin-inline: auto;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-soft, 0.75rem);
+  border: 1px solid var(--color-line);
+  background: var(--color-game);
+}
+/* The lesson's one table, moved in; what the block puts over it, above. */
+.board-frame > .board-stage {
+  z-index: 0;
+}
+.board-frame > :not(.board-stage) {
+  z-index: 1;
+}
+
+/* A pin to tap on the table: a 44px target round a smaller disc. */
+.board-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  touch-action: manipulation;
+  will-change: transform;
+}
+.board-pin > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  background: var(--color-kenya-gold);
+  color: #16181d;
+  border: 2px solid #16181d;
+  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.45);
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+.board-pin:active > span {
+  transform: scale(0.92);
+}
+.board-pin[data-state="picked"] > span {
+  background: var(--color-state-now);
+  color: #fff;
+}
+.board-pin[data-state="right"] > span {
+  background: var(--color-state-done);
+  color: #fff;
+}
+.board-pin[data-state="wrong"] > span,
+.board-pin[data-state="ruled"] > span {
+  background: var(--color-danger);
+  color: #fff;
+}
+.board-pin[data-state="ruled"] {
+  opacity: 0.55;
+}
+.board-pin[data-state="missed"] > span {
+  outline: 3px solid var(--color-state-done);
+  outline-offset: 2px;
+}
+.board-pin:focus-visible {
+  outline: 3px solid var(--color-state-now);
+  outline-offset: 1px;
+}
+
+/* A caption under the table: one step of a route at a time. */
+.board-caption {
+  min-height: 4.5rem;
+}
+@media (max-height: 620px) {
+  .board-caption {
+    min-height: 3.75rem;
+  }
+}

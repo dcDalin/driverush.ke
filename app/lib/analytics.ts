@@ -150,7 +150,7 @@ function completedProps(args: RunCompleted) {
 type Level = {
   level: string;
   number: number;
-  kind: "warmup" | "slides" | "lanes" | "watch" | "drive";
+  kind: "warmup" | "slides" | "lanes" | "watch" | "lesson" | "drive";
   unit: string;
 };
 
@@ -473,6 +473,23 @@ export const analytics = {
   promoShown: (args: { promo: string; place: string; lesson?: string }) =>
     emit("promo_shown", args),
 
+  /**
+   * A board lesson (owner, 2026-12-04: the board taught in the lesson
+   * player) was begun, revised or finished: as theory's, by lesson id.
+   */
+  boardLessonStarted: (args: {
+    lesson: string;
+    from: "lesson" | "again" | "redo";
+  }) => emit("board_lesson_started", args),
+  boardLessonRevised: (args: { lesson: string }) =>
+    emit("board_lesson_revised", args),
+  boardLessonCompleted: (args: {
+    lesson: string;
+    stars: number;
+    score: number;
+    seconds: number;
+  }) => emit("board_lesson_completed", args),
+
   /** A theory lesson was finished. `stars` is 1 to 3, `score` 0 to 100. */
   theoryLessonCompleted: (args: {
     lesson: string;
@@ -506,7 +523,7 @@ export const analytics = {
   boardLevelStarted: (args: {
     level: string;
     number: number;
-    kind: "warmup" | "slides" | "lanes" | "watch" | "drive";
+    kind: "warmup" | "slides" | "lanes" | "watch" | "lesson" | "drive";
     unit: string;
   }) =>
     emit("board_level_started", args, {
@@ -518,7 +535,7 @@ export const analytics = {
   boardLevelCompleted: (args: {
     level: string;
     number: number;
-    kind: "warmup" | "slides" | "lanes" | "watch" | "drive";
+    kind: "warmup" | "slides" | "lanes" | "watch" | "lesson" | "drive";
     unit: string;
   }) =>
     emit("board_level_completed", args, {

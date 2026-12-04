@@ -12,6 +12,7 @@
  * The table is built once, by hand; only the cars and the camera move.
  */
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import { damp3 } from "maath/easing";
 import * as React from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -63,6 +64,7 @@ import {
   sizeOf,
 } from "~/lib/board/cars";
 import { type BoardChallenge, hasParkedCars } from "~/lib/board/challenges";
+import { directorFrame, setDirectorWake } from "~/lib/board/director";
 import {
   BOUNDS,
   type Box,
@@ -1825,8 +1827,19 @@ function Scene({
   // The camera pad and the lessons ask for a frame when nothing is animating.
   React.useEffect(() => {
     setWake(invalidate);
-    return () => setWake(() => {});
+    setDirectorWake(invalidate);
+    return () => {
+      setWake(() => {});
+      setDirectorWake(() => {});
+    };
   }, [invalidate]);
+
+  // Where a lesson shot (`director.ts`) has the camera, damped toward it.
+  const shotLens = React.useRef({
+    on: false,
+    at: new THREE.Vector3(),
+    aim: new THREE.Vector3(),
+  });
 
   const rig = React.useRef<Rig>({
     dist: 0,
@@ -2221,6 +2234,50 @@ function Scene({
       aimX = lerp(aimX, pose.target.x, closeUp);
       aimY = lerp(aimY, pose.target.y, closeUp);
       aimZ = lerp(aimZ, pose.target.z, closeUp);
+    }
+    // A lesson's camera (`director.ts`, owner 2026-12-04): its shot, glided
+    // into and out of over the view above, which keeps running underneath.
+    const directed = driving
+      ? null
+      : directorFrame(
+          {
+            car: { x: car.x, z: car.z, heading: car.heading },
+            centre: { x: CX, z: CZ },
+            // `state.size`: the lesson slot's shape, so a shot fits it.
+            aspect,
+          },
+          { at: [camX, camY, camZ], aim: [aimX, aimY, aimZ], fov: VFOV },
+          dt,
+          calm,
+        );
+    {
+      const lens = state.camera as THREE.PerspectiveCamera;
+      const fov = directed?.pose.fov ?? VFOV;
+      if (Math.abs(lens.fov - fov) > 0.01) {
+        lens.fov = fov;
+        lens.updateProjectionMatrix();
+      }
+    }
+    if (directed) {
+      const lens = shotLens.current;
+      if (!lens.on || directed.lag <= 0) {
+        lens.at.set(...directed.pose.at);
+        lens.aim.set(...directed.pose.aim);
+      } else {
+        // An operator's lag on a moving car (`maath`'s critically damped
+        // ease): the camera trails its mark, never whipped round by a turn.
+        damp3(lens.at, directed.pose.at, directed.lag, dt);
+        damp3(lens.aim, directed.pose.aim, directed.lag * 0.6, dt);
+      }
+      lens.on = true;
+      [camX, camY, camZ] = [lens.at.x, lens.at.y, lens.at.z];
+      [aimX, aimY, aimZ] = [lens.aim.x, lens.aim.y, lens.aim.z];
+      if (directed.close) closeUp = 1;
+      // A shot moves with the car or the clock: keep drawing (frameloop
+      // "demand").
+      invalidate();
+    } else {
+      shotLens.current.on = false;
     }
     // The promo films (marketing/social/film) may take the camera for a
     // shot: a sweep of the room, a tracking shot beside the car. Dev server

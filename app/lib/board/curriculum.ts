@@ -12,11 +12,17 @@
  * The one exception is level 1, a short first drive with nothing to get wrong,
  * so the first thing a learner does on the board is move a car.
  *
- * Every level is open from the start. `nextLevel` is only where Continue goes.
+ * Lessons teach and drives practise (owner, 2026-12-04): a `lesson` level is
+ * an MDX lesson in the lesson player (`app/content/board/`, the flat board's
+ * blocks), and it takes the place of the card decks, lane line-ups and
+ * watch levels it lists in `replaces`, one unit at a time.
+ *
+ * Levels past the learner's progress look locked but open after "Skip
+ * ahead?" (`levelState`); a link straight to a level always opens it.
  */
 
 export type LevelKind =
-  "warmup" | "slides" | "lanes" | "watch" | "drive" | "mock";
+  "warmup" | "slides" | "lanes" | "watch" | "lesson" | "drive" | "mock";
 export type LevelDifficulty = "Easy" | "Medium" | "Hard";
 
 /** One card of a "slides" level, and where on the board to look. */
@@ -60,6 +66,15 @@ export type LevelDef =
     })
   /** A route demo from `route-demos.ts`, driven by a car a step at a time. */
   | (LevelBase & { kind: "watch"; demo: string })
+  /**
+   * A lesson in the lesson player: its file is `content/board/lessons.ts`'s,
+   * under the level's own id. `replaces`: the levels it took the place of
+   * (owner, 2026-12-04). Finishing any of them before counts it done on the
+   * phone, and a link to one opens the lesson. Unlike `formerly` they are not
+   * the lesson's old ids: the catalog keeps them as levels of their own,
+   * retired, with the progress they had.
+   */
+  | (LevelBase & { kind: "lesson"; replaces: readonly string[] })
   /** A task from `challenges.ts`, driven by the learner. */
   | (LevelBase & { kind: "drive"; challenge: string })
   /** A mixed round of tasks. Never "done": it is there to come back to. */
@@ -98,6 +113,17 @@ const watch = (
   demo,
 });
 
+/**
+ * A lesson, in place of the levels it lists: finishing one of those before
+ * counts, and a link to one opens the lesson.
+ */
+const lesson = (
+  id: string,
+  title: string,
+  difficulty: LevelDifficulty,
+  replaces: readonly string[],
+): LevelDef => ({ kind: "lesson", id, title, difficulty, replaces });
+
 const drive = (
   challenge: string,
   title: string,
@@ -127,19 +153,10 @@ const UNIT_DEFS: readonly {
         title: "Your first drive",
         difficulty: "Easy",
       },
-      slides("roads", "The four roads", [
-        { feature: "dual-carriageway" },
-        { feature: "three-lane-road" },
-        { feature: "two-way-road" },
-        { feature: "street" },
-      ]),
-      slides("roundabout-parts", "The roundabout and its island", [
-        { feature: "roundabout" },
-        { feature: "island" },
-      ]),
-      slides("lines", "Continuous lines and broken lines", [
-        { feature: "continuous-lines" },
-        { feature: "broken-lines" },
+      lesson("board-roads", "The roads, the roundabout and the lines", "Easy", [
+        "roads",
+        "roundabout-parts",
+        "lines",
       ]),
       slides("kerbs", "Kerbs, the central reserve and the gap", [
         { feature: "yellow-kerb" },
@@ -164,14 +181,8 @@ const UNIT_DEFS: readonly {
     blurb:
       "Count your lanes from the kerb, and learn each lane's options: 2124 and 215.",
     levels: [
-      slides("lane-numbers", "Keep left and count your lane", [
-        {
-          title: "Keep left",
-          note: "In Kenya you drive on the left: keep left unless you are overtaking. On every road of the board, your side is the left-hand side of the line or the reserve down the middle.",
-          at: "dual-carriageway",
-        },
-        { feature: "lane-numbers" },
-        { feature: "lane-arrows" },
+      lesson("lanes-and-angles-board", "Lanes and angles", "Easy", [
+        "lane-numbers",
       ]),
       // Split like the three-lane road below (owner, 2026-11-24): the outer
       // lanes, then the innermost lane on its own, where the U-turn, the
@@ -272,9 +283,13 @@ const UNIT_DEFS: readonly {
           at: "roundabout",
         },
       ]),
-      watch("straight-over", "Straight over the roundabout", "Easy"),
+      lesson(
+        "roundabout-ways",
+        "Straight on and left at the roundabout",
+        "Easy",
+        ["watch-straight-over", "watch-first-exit"],
+      ),
       drive("straight", "Go straight", "Easy"),
-      watch("first-exit", "Left at the roundabout", "Easy"),
       drive("left", "Turn left", "Easy"),
       drive("right", "Turn right", "Easy"),
       watch("wrong-lane", "In the wrong lane, with room to move", "Easy"),
@@ -473,12 +488,19 @@ export function formerIds(
   return typeof level.formerly === "string" ? [level.formerly] : level.formerly;
 }
 
+/** The levels a lesson took the place of (`replaces`); none for the rest. */
+export function replacedIds(level: Level): readonly string[] {
+  return level.kind === "lesson" ? level.replaces : [];
+}
+
 export function levelById(id: string | null | undefined): Level | undefined {
   if (!id) return undefined;
   return (
     ALL_LEVELS.find((l) => l.id === id) ??
     // An old link to a level since renamed or split: the first of its parts.
-    ALL_LEVELS.find((l) => formerIds(l).includes(id))
+    ALL_LEVELS.find((l) => formerIds(l).includes(id)) ??
+    // An old link to a level a lesson took the place of: the lesson.
+    ALL_LEVELS.find((l) => replacedIds(l).includes(id))
   );
 }
 
@@ -522,6 +544,18 @@ export function levelDone(level: Level, saved: CourseProgress): boolean {
       return (saved.bestStars[level.challenge] ?? 0) > 0;
     case "watch":
       return Boolean(saved.learned?.includes(level.demo));
+    case "lesson":
+      // Finished as the lesson, or every level it took the place of was
+      // finished before (a watch level is written by its demo's id).
+      return (
+        Boolean(saved.learned?.includes(`lv:${level.id}`)) ||
+        (level.replaces.length > 0 &&
+          level.replaces.every((id) =>
+            id.startsWith("watch-")
+              ? Boolean(saved.learned?.includes(id.slice("watch-".length)))
+              : Boolean(saved.learned?.includes(`lv:${id}`)),
+          ))
+      );
     case "mock":
       return false;
     case "warmup":
@@ -650,6 +684,7 @@ export const KIND_LABEL: Record<LevelKind, string> = {
   slides: "Learn",
   lanes: "Learn",
   watch: "Watch",
+  lesson: "Lesson",
   drive: "Drive",
   mock: "Drive",
 };

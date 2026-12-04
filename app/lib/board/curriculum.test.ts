@@ -1,4 +1,10 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
+
+import { BOARD_LESSON_FILES } from "~/content/board/lessons";
+import { levelHref } from "~/lib/board-guides";
 
 import { BOARD_CHALLENGES, challengeById, isRouteTask } from "./challenges";
 import {
@@ -13,6 +19,7 @@ import {
   levelState,
   nextLevel,
   readiness,
+  replacedIds,
   UNITS,
   unitState,
   weakestDrive,
@@ -44,8 +51,16 @@ describe("the course", () => {
   });
 
   it("plays every lesson exactly once, under the lesson's own title and level", () => {
+    // A route demo is watched in a watch level, or in the lesson that took
+    // its watch level over (owner, 2026-12-04).
     const watched = ALL_LEVELS.flatMap((l) =>
-      l.kind === "watch" ? [l.demo] : [],
+      l.kind === "watch"
+        ? [l.demo]
+        : l.kind === "lesson"
+          ? replacedIds(l)
+              .filter((id) => id.startsWith("watch-"))
+              .map((id) => id.slice("watch-".length))
+          : [],
     );
     expect([...watched].sort()).toEqual(ROUTE_DEMOS.map((l) => l.id).sort());
     for (const level of ALL_LEVELS) {
@@ -56,13 +71,32 @@ describe("the course", () => {
     }
   });
 
-  it("shows every painted thing on the board exactly once", () => {
-    const shown = ALL_LEVELS.flatMap((l) =>
+  it("shows every painted thing on the board, each deck's once", () => {
+    const decks = ALL_LEVELS.flatMap((l) =>
       l.kind === "slides"
         ? l.slides.flatMap((s) => ("feature" in s ? [s.feature] : []))
         : [],
     );
-    expect([...shown].sort()).toEqual(BOARD_FEATURES.map((f) => f.id).sort());
+    expect(new Set(decks).size).toBe(decks.length);
+    // A lesson shows them as pictures (`<BoardLook at>`) and asks after them
+    // (`<BoardFind feature>`): never again on a deck.
+    const lessons = Object.values(BOARD_LESSON_FILES).flatMap((file) => {
+      const source = readFileSync(
+        join(import.meta.dirname, "../../content/board", file),
+        "utf8",
+      );
+      return [
+        ...source.matchAll(/<BoardLook at="([^"]+)"/g),
+        ...source.matchAll(/<BoardFind[^>]* feature="([^"]+)"/g),
+      ].flatMap((m) => m[1]!.split(/\s+/));
+    });
+    for (const id of lessons) {
+      expect(BOARD_FEATURES.some((f) => f.id === id)).toBe(true);
+      expect(decks).not.toContain(id);
+    }
+    expect([...new Set([...decks, ...lessons])].sort()).toEqual(
+      BOARD_FEATURES.map((f) => f.id).sort(),
+    );
   });
 
   it("has words and a place to look for every card", () => {
@@ -128,13 +162,49 @@ describe("progress through the course", () => {
   });
 
   it("counts lessons watched and tasks passed before there were levels", () => {
-    const saved = { learned: ["straight-over"], bestStars: { straight: 2 } };
+    const saved = {
+      learned: ["straight-over", "first-exit"],
+      bestStars: { straight: 2 },
+    };
+    // Both watch levels it took over: the roundabout lesson is done.
     expect(levelDone(levelById("watch-straight-over")!, saved)).toBe(true);
+    expect(levelById("watch-straight-over")!.id).toBe("roundabout-ways");
     expect(levelDone(levelById("drive-straight")!, saved)).toBe(true);
     expect(levelDone(levelById("roads")!, saved)).toBe(false);
     // Having passed a task, the first drive counts as had. Continue goes to
-    // the first thing not done, which is the first reading level.
-    expect(nextLevel(saved).id).toBe("roads");
+    // the first thing not done, which is the first lesson.
+    expect(nextLevel(saved).id).toBe("board-roads");
+  });
+
+  it("counts a lesson done only when every level it took over was", () => {
+    const lesson = levelById("board-roads")!;
+    const some = { learned: ["lv:roads", "lv:lines"], bestStars: {} };
+    expect(levelDone(lesson, some)).toBe(false);
+    const all = {
+      learned: ["lv:roads", "lv:roundabout-parts", "lv:lines"],
+      bestStars: {},
+    };
+    expect(levelDone(lesson, all)).toBe(true);
+    expect(
+      levelDone(lesson, { learned: ["lv:board-roads"], bestStars: {} }),
+    ).toBe(true);
+  });
+
+  it("gives every lesson level its lesson file, and opens it in the player", () => {
+    const lessons = ALL_LEVELS.filter((l) => l.kind === "lesson");
+    expect(lessons.map((l) => l.id).sort()).toEqual(
+      Object.keys(BOARD_LESSON_FILES).sort(),
+    );
+    for (const level of lessons) {
+      expect(levelHref(level.id)).toBe(`/model-town-board/learn/${level.id}`);
+      // An old link to a level it took over opens the lesson.
+      for (const id of replacedIds(level)) {
+        expect(levelHref(id)).toBe(`/model-town-board/learn/${level.id}`);
+      }
+    }
+    expect(levelHref("drive-straight")).toBe(
+      "/model-town-board/play?level=drive-straight",
+    );
   });
 
   it("skips what is done when finding where to continue", () => {

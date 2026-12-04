@@ -357,6 +357,7 @@ export function mergeStore(
     case "test":
       return JSON.stringify(mergeTest(l, c));
     case "theory":
+    case "board-lessons":
       return JSON.stringify(zustand(l, c, mergeTheory));
   }
 }

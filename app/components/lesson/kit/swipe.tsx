@@ -348,7 +348,7 @@ function Stack({
         <span className="lt-small font-bold text-ink-2">{count}</span>
         <span className="lt-small text-ink-2">Swipe, or tap a side</span>
       </div>
-      <div className="relative grid h-52 place-items-center">
+      <div className="relative grid h-52 place-items-center [@media(max-height:620px)]:h-44">
         {/* The cards under it, a little smaller, showing at the foot. */}
         {cards
           .slice(1)

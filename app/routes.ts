@@ -116,6 +116,9 @@ export default [
 
   // The game alone, with no page under it. Every way into driving links here.
   route("model-town-board/play", "routes/board-play.tsx"),
+  // A lesson level of the board course, in the lesson player (owner,
+  // 2026-12-04: lessons teach, drives practise): full screen, as theory's.
+  route("model-town-board/learn/:lesson", "routes/board-lesson.tsx"),
   // A theory lesson, a review and a chapter's road test: full screen, with
   // their own bar at the bottom.
   route("theory/review", "routes/theory-session.tsx", {
