@@ -181,6 +181,11 @@ export default defineConfig({
       "three/examples/jsm/loaders/GLTFLoader.js",
       "three/examples/jsm/loaders/SVGLoader.js",
       "three/examples/jsm/utils/BufferGeometryUtils.js",
+      // Imported lazily (the scenes' people, the star moments): found late,
+      // they made Vite bundle again mid-visit, and a page holding the old
+      // bundle got a second React ("reading 'useRef'" on the board).
+      "three/examples/jsm/utils/SkeletonUtils.js",
+      "lottie-web/build/player/lottie_light",
       "@react-three/drei",
       "@react-three/fiber",
       "framer-motion",
