@@ -17,7 +17,13 @@ import { loader as reportsLoader } from "~/routes/school/reports";
 import { loader as reportsCsvLoader } from "~/routes/school/reports-export";
 
 import { schoolIdBySlug } from "../db/helpers";
-import { getRequest, routeArgs, run, signInCookies } from "./harness";
+import {
+  consoleArgs,
+  getRequest,
+  routeArgs,
+  run,
+  signInCookies,
+} from "./harness";
 
 async function asOf(
   email: string,
@@ -189,9 +195,10 @@ describe("the console's growth", () => {
     expect(c.funnel.signups).toBeGreaterThanOrEqual(c.funnel.paid);
     expect(await page.data.months).toHaveLength(6);
 
+    // Under the console layout, whose middleware asks the gate first.
     const overview = await run(async () =>
       consoleOverviewLoader(
-        routeArgs(await asOf("admin@driverush.test", "/console")),
+        await consoleArgs(await asOf("admin@driverush.test", "/console")),
       ),
     );
     expect((await overview.data.converting).days).toBe(30);
