@@ -72,7 +72,9 @@ test("a learner finds herself by username, goes private, and shows again", async
     .getByRole("link", { name: handle })
     .click();
   await expect(other).toHaveURL(new RegExp(`/${profile!.username}$`));
-  await expect(other.getByText(SCHOOL)).toBeVisible();
+  // Her profile's own line: the leaderboard's rows, which name schools too,
+  // can still be on screen while the page changes.
+  await expect(other.getByText(`Learning with ${SCHOOL}.`)).toBeVisible();
 
   try {
     await say(
