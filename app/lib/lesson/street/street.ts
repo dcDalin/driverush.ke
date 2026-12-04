@@ -24,10 +24,15 @@
  * the freeze (a `brakeAt`, a `then`, a stop that starts `after` it), so
  * every run is the same up to the freeze and the play carries on from the
  * held picture without a jump (`street.test.ts` holds every scene to that).
+ *
+ * Runs are played live (`streetPlan`, a `LiveRun` on the scene's stage) and
+ * judged as they play: what a run shows is said when it happens.
  */
-import type { Track } from "~/lib/lesson/sim/track";
+import type { Key, Track } from "~/lib/lesson/sim/track";
 
-import { type Actor, kindSize, METRE, simulate } from "../sim/drive";
+import { type Actor, kindSize, METRE } from "../sim/drive";
+import { closePass, firstCrash } from "../sim/judge";
+import type { LiveRun, RunPlan, RunSoFar } from "../sim/live-run";
 
 export const STREET = {
   width: 400,
@@ -239,18 +244,6 @@ export type SceneTeach = {
   guides?: readonly TeachGuide[];
 };
 
-export type StreetRun = {
-  seconds: number;
-  tracks: Record<string, Track>;
-  /** The physics' 3D pose of each actor, sample for sample (`SimResult.poses`). */
-  poses?: Record<string, number[]>;
-  flag: { text: string; at: number } | null;
-  /** When the outcome's moment comes, for the verdict to wait for (s). */
-  moment: number;
-};
-
-const runs = new Map<string, StreetRun>();
-
 /** The actors of a scene for one outcome (or the story, `null`). */
 export function actorsFor(
   scene: StreetScene,
@@ -262,18 +255,46 @@ export function actorsFor(
   );
 }
 
-/** One run of a scene (worked out once, then remembered). */
-export function streetRun(
-  name: string,
+/** How long one run of a scene lasts (seconds). */
+export function streetSeconds(scene: StreetScene, outcome: string | null) {
+  return (
+    (outcome ? scene.outcomes?.[outcome]?.seconds : undefined) ?? scene.seconds
+  );
+}
+
+/** What a street run shows, as it plays: a crash, a near miss, or the scene's own words. */
+export function streetFlag(
   scene: StreetScene,
   outcome: string | null,
-): StreetRun {
-  const key = `${name}:${outcome ?? ""}`;
-  const known = runs.get(key);
-  if (known) return known;
+  run: RunSoFar,
+): { text: string; at: number } | null {
+  const crash = firstCrash(run);
+  if (crash) {
+    return {
+      text: crash.a === "you" || crash.b === "you" ? "Crash" : "Crash ahead",
+      at: crash.t,
+    };
+  }
+  const close = closePass(run);
+  if (close && (outcome || !scene.freeze || close.t > scene.freeze)) {
+    return { text: "Near miss", at: close.t };
+  }
+  const said = scene.flags?.[outcome ?? ""];
+  return said && run.t >= said.at ? said : null;
+}
+
+/**
+ * One run of a scene (the story, `null`, or an outcome), to play live:
+ * `until` plays only its start (a prediction's lead, to the freeze).
+ */
+export function streetPlan(
+  scene: StreetScene,
+  outcome: string | null,
+  options: { until?: number; quiet?: boolean } = {},
+): RunPlan {
   const actors = actorsFor(scene, outcome);
-  const seconds =
-    (outcome ? scene.outcomes?.[outcome]?.seconds : undefined) ?? scene.seconds;
+  const full = streetSeconds(scene, outcome);
+  const seconds = Math.min(full, options.until ?? full);
   const hasYou = actors.some((a) => a.id === "you");
   // How close you came to anyone who moves (a parked car is passed close by
   // on purpose, and a ball is not someone).
@@ -283,31 +304,19 @@ export function streetRun(
       !("ball" in a.look) &&
       (a.cruise > 0 || (a.speed ?? 0) > 0),
   );
-  const sim = simulate({
-    actors,
-    seconds,
-    watch: hasYou ? watched.map((a) => ["you", a.id] as const) : undefined,
-  });
-  const crash = sim.crashes[0];
-  const close = sim.closest && sim.closest.gap < 1 ? sim.closest : null;
-  const said = scene.flags?.[outcome ?? ""];
-  const flag = crash
-    ? {
-        text: crash.a === "you" || crash.b === "you" ? "Crash" : "Crash ahead",
-        at: crash.t,
-      }
-    : close && (outcome || !scene.freeze || close.t > scene.freeze)
-      ? { text: "Near miss", at: close.t }
-      : (said ?? null);
-  const run: StreetRun = {
-    seconds,
-    tracks: sim.tracks,
-    poses: sim.poses,
-    flag,
-    moment: flag?.at ?? Math.min(seconds, (scene.freeze ?? 0) + 2),
+  const moment = Math.min(full, (scene.freeze ?? 0) + 2);
+  return {
+    input: {
+      actors,
+      seconds,
+      watch: hasYou ? watched.map((a) => ["you", a.id] as const) : undefined,
+    },
+    judge: options.quiet ? undefined : (run) => streetFlag(scene, outcome, run),
+    // The verdict waits for what the run shows, or two seconds past the
+    // freeze when it shows nothing.
+    moment: (run) =>
+      run.flag?.at ?? (run.t >= moment || run.done ? moment : null),
   };
-  runs.set(key, run);
-  return run;
 }
 
 /** A track cut at `t`: everything up to it, and where it is then. */
@@ -541,7 +550,10 @@ const TAP_AFTER = 1;
 export type TapClip = {
   /** The scene as tapped on: the lead-in added, your car not braking. */
   scene: StreetScene;
-  run: StreetRun;
+  /** Its run, to play live: it ends a moment after the window closes. */
+  plan: RunPlan;
+  /** The longest it plays (seconds). */
+  seconds: number;
   window: { from: number; to: number };
   /** Seconds added before the story (`withLeadIn`). */
   lead: number;
@@ -549,12 +561,16 @@ export type TapClip = {
 
 const clips = new Map<string, TapClip>();
 
+/** Closer than this to anyone (m), the tap clip ends: just before a hit. */
+const ABOUT_TO_HIT = 0.6;
+
 /**
  * The clip a learner taps on: the scene with a calm lead-in (its window
  * opens no sooner than `LEAD_IN`), and your car driving on as if nobody
  * had seen anything (no braking, no easing off, not slowing for what is
  * in front). It ends a moment after the window closes, or just before
- * anything is hit, whichever is first: what happens is the story's, after.
+ * anything is hit, whichever is first (`plan.moment`, as it plays): what
+ * happens is the story's, after.
  */
 export function tapRun(name: string, scene: StreetScene): TapClip {
   const known = clips.get(name);
@@ -582,20 +598,21 @@ export function tapRun(name: string, scene: StreetScene): TapClip {
     outcomes: undefined,
     flags: undefined,
   };
-  const full = streetRun(`${name}:tap`, tapping, null);
   const window = led.hazard!;
-  const hit = full.flag && full.flag.text !== "Near miss" ? full.flag.at : null;
-  const end = Math.min(
-    full.seconds,
-    window.to + TAP_AFTER,
-    hit === null ? Infinity : hit - 0.25,
-  );
-  const tracks = Object.fromEntries(
-    Object.entries(full.tracks).map(([id, track]) => [id, cutAt(track, end)]),
-  );
+  const seconds = Math.min(tapping.seconds, window.to + TAP_AFTER);
+  const base = streetPlan(tapping, null, { until: seconds, quiet: true });
   const clip: TapClip = {
     scene: tapping,
-    run: { seconds: end, tracks, poses: full.poses, flag: null, moment: end },
+    plan: {
+      ...base,
+      moment: (run) => {
+        const close = run.closest;
+        if (close && close.gap < ABOUT_TO_HIT) return close.t;
+        if (run.crashes[0]) return run.crashes[0].t;
+        return run.done ? run.seconds : null;
+      },
+    },
+    seconds,
     window,
     lead,
   };
@@ -647,52 +664,66 @@ function blocked(
 }
 
 /**
- * When each `hidden` actor first comes into the driver's sight: the first
- * moment a line from your car to it passes no vehicle (seconds into the
- * run; the run's end if never), looking no sooner than `after` (a clip's
- * lead-in, when your car is still far back down the road).
+ * Whether the driver (your car, at `eye`) can see `them` past every other
+ * vehicle at one sample of a run (index `i` of its tracks).
  */
-export function firstSeen(
+function inSight(
   scene: StreetScene,
-  run: StreetRun,
-  after = 0,
-): Record<string, number> {
-  const seen: Record<string, number> = {};
+  run: RunSoFar,
+  id: string,
+  them: Key,
+  i: number,
+): boolean {
   const you = run.tracks.you;
-  if (!you || !scene.hidden?.length) return seen;
-  const blockers = scene.actors.filter(
-    (a) => a.id !== "you" && BLOCKERS.has(a.kind),
-  );
-  for (const id of scene.hidden) {
-    const track = run.tracks[id];
-    if (!track) continue;
-    seen[id] = run.seconds;
-    for (let i = 0; i < track.length; i += 1) {
-      const key = track[i]!;
-      if (key.t < after) continue;
-      const eye = you[i] ?? you.at(-1)!;
-      const hid = blockers.some((v) => {
-        if (v.id === id) return false;
-        const at = run.tracks[v.id]?.[i];
-        if (!at) return false;
-        const size = kindSize(v.kind);
-        // Taller than the driver's eye, it hides a step past its corners.
-        const reach = v.kind === "car" ? 0 : TALL_REACH;
-        return blocked(eye, key, {
-          x: at.x,
-          y: at.y,
-          r: at.r ?? 0,
-          half: {
-            l: ((size.length + reach) * METRE) / 2,
-            w: ((size.breadth + reach) * METRE) / 2,
-          },
-        });
-      });
-      if (!hid) {
-        seen[id] = key.t;
-        break;
-      }
-    }
+  const eye = you?.[i] ?? you?.at(-1);
+  if (!eye) return true;
+  return !scene.actors.some((v) => {
+    if (v.id === "you" || v.id === id || !BLOCKERS.has(v.kind)) return false;
+    const at = run.tracks[v.id]?.[i];
+    if (!at) return false;
+    const size = kindSize(v.kind);
+    // Taller than the driver's eye, it hides a step past its corners.
+    const reach = v.kind === "car" ? 0 : TALL_REACH;
+    return blocked(eye, them, {
+      x: at.x,
+      y: at.y,
+      r: at.r ?? 0,
+      half: {
+        l: ((size.length + reach) * METRE) / 2,
+        w: ((size.breadth + reach) * METRE) / 2,
+      },
+    });
+  });
+}
+
+/**
+ * The scene's `hidden` actors as the driver sees them, live: each drawn
+ * only from the first moment a line from your car reaches it past every
+ * vehicle, looking no sooner than `after` (a clip's lead-in, when your car
+ * is still far back down the road). The moment is noted on the run
+ * (`seen:<id>`), for the caption that teaches it.
+ */
+export function sightViews(
+  scene: StreetScene,
+  run: LiveRun,
+  after = 0,
+): Record<string, Track> {
+  const out: Record<string, Track> = {};
+  for (const id of scene.hidden ?? []) {
+    if (!run.tracks[id]) continue;
+    let seen: number | null = null;
+    out[id] = run.view(`sight:${id}:${after}`, id, {
+      key: (key, r, i) => {
+        if (seen === null && key.t >= after && inSight(scene, r, id, key, i)) {
+          seen = key.t;
+          r.note(`seen:${id}`, key.t);
+        }
+        return { ...key, o: seen === null ? 0 : 1 };
+      },
+      reset: () => {
+        seen = null;
+      },
+    }).track;
   }
-  return seen;
+  return out;
 }

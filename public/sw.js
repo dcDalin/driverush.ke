@@ -67,7 +67,8 @@ const SHELL = [
   "/logo-dark.svg",
 ];
 /**
- * The board's cars and their menu pictures, from `app/lib/board/cars.ts`. The
+ * The board's cars and their menu pictures, from `app/lib/board/cars.ts`, and
+ * the classroom's signs chart (`components/board/table/room.tsx`). The
  * board's still is one per driving school, a different one each day
  * (`app/lib/board/poster.ts`), so it is not saved here: it is kept once seen,
  * like any other picture.
@@ -89,6 +90,7 @@ const BOARD_FILES = [
   "/assets/board/cars/thumbs/van.webp?v=6",
   "/assets/board/cars/thumbs/lorry.webp?v=6",
   "/assets/board/cars/thumbs/crossover.webp?v=6",
+  "/assets/board/room/signs-chart.webp",
 ];
 /** Every built file the game needs, lazy ones too. Written by `vite.config.ts`. */
 const GAME_LIST = "/sw-board.json";

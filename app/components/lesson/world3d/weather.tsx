@@ -6,7 +6,7 @@
  *  - `WetRoad`: a dark, shiny film over the tar that takes the sky's
  *    reflections, under the paint;
  *  - `RainFall`: streaks falling through the part of the scene in view,
- *    one buffer of lines moved each frame (cheap on any phone).
+ *    one buffer of lines written in place each frame (cheap on any phone).
  *
  * `Weather` puts the three together for a wet road. Metres.
  */
@@ -16,61 +16,50 @@ import * as THREE from "three";
 
 import type { BoardTier } from "~/lib/board/quality";
 
+import { useOvercast } from "./scene-light";
+
 export type Box = { x0: number; x1: number; z0: number; z1: number };
+
+/** The dome's colours, a vertex at a time as a 32 by 16 sphere makes them. */
+const DOME_COLOURS = (() => {
+  const top = new THREE.Color("#7b858f");
+  const low = new THREE.Color("#b7bdc2");
+  const c = new THREE.Color();
+  const out: number[] = [];
+  for (let iy = 0; iy <= 16; iy += 1) {
+    const y = Math.cos((iy / 16) * Math.PI);
+    const k = Math.min(1, Math.max(0, y * 1.6));
+    c.copy(low).lerp(top, k);
+    for (let ix = 0; ix <= 32; ix += 1) out.push(c.r, c.g, c.b);
+  }
+  return new Float32Array(out);
+})();
 
 /** The sun behind cloud: dimmer light, a grey sky and haze. */
 export function Overcast() {
-  const { scene, camera } = useThree();
-  React.useEffect(() => {
-    const changed: { light: THREE.Light; was: number }[] = [];
-    scene.traverse((n) => {
-      const l = n as THREE.Light;
-      if ((l as THREE.DirectionalLight).isDirectionalLight) {
-        changed.push({ light: l, was: l.intensity });
-        l.intensity *= 0.32;
-      } else if ((l as THREE.HemisphereLight).isHemisphereLight) {
-        changed.push({ light: l, was: l.intensity });
-        l.intensity *= 0.85;
-      }
-    });
-    const fog = scene.fog instanceof THREE.Fog ? scene.fog : null;
-    const fogColour = fog?.color.clone();
-    fog?.color.set("#aab1b7");
-    return () => {
-      for (const c of changed) c.light.intensity = c.was;
-      if (fog && fogColour) fog.color.copy(fogColour);
-    };
-  }, [scene]);
-  const dome = React.useMemo(() => {
-    const geometry = new THREE.SphereGeometry(1, 32, 16);
-    const top = new THREE.Color("#7b858f");
-    const low = new THREE.Color("#b7bdc2");
-    const pos = geometry.attributes.position!;
-    const colours = new Float32Array(pos.count * 3);
-    const c = new THREE.Color();
-    for (let i = 0; i < pos.count; i += 1) {
-      const k = Math.min(1, Math.max(0, pos.getY(i) * 1.6));
-      c.copy(low).lerp(top, k);
-      colours.set([c.r, c.g, c.b], i * 3);
-    }
-    geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
-    const material = new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      side: THREE.BackSide,
-      fog: false,
-      depthWrite: false,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.renderOrder = -10;
-    mesh.frustumCulled = false;
-    return mesh;
-  }, []);
+  // The canvas dims its sun and sky and greys its haze while this is up
+  // (`useOvercast`, `world-canvas.tsx`): its own lights, no searching.
+  useOvercast();
+  const camera = useThree((s) => s.camera);
+  const dome = React.useRef<THREE.Mesh>(null!);
   useFrame(() => {
     const far = (camera as THREE.PerspectiveCamera).far ?? 600;
-    dome.position.copy(camera.position);
-    dome.scale.setScalar(far * 0.9);
+    dome.current.position.copy(camera.position);
+    dome.current.scale.setScalar(far * 0.9);
   });
-  return <primitive object={dome} />;
+  return (
+    <mesh ref={dome} renderOrder={-10} frustumCulled={false}>
+      <sphereGeometry args={[1, 32, 16]}>
+        <bufferAttribute attach="attributes-color" args={[DOME_COLOURS, 3]} />
+      </sphereGeometry>
+      <meshBasicMaterial
+        vertexColors
+        side={THREE.BackSide}
+        fog={false}
+        depthWrite={false}
+      />
+    </mesh>
+  );
 }
 
 /** A wet road's film over the tar (from `z0` to `z1`, `x0` to `x1`). */
@@ -121,33 +110,14 @@ export function RainFall({
       drops[i * 3 + 1] = rand() * height;
       drops[i * 3 + 2] = box.z0 + rand() * (box.z1 - box.z0);
     }
-    const positions = new Float32Array(count * 6);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage),
-    );
-    const material = new THREE.LineBasicMaterial({
-      color: "#dbe7f2",
-      transparent: true,
-      opacity: 0.38,
-      depthWrite: false,
-    });
-    const lines = new THREE.LineSegments(geometry, material);
-    lines.frustumCulled = false;
-    return { drops, positions, geometry, lines };
+    // Two ends a streak, written in place every frame.
+    return { drops, positions: new Float32Array(count * 6) };
   }, [count, box.x0, box.x1, box.z0, box.z1, height]);
-  React.useEffect(
-    () => () => {
-      made.geometry.dispose();
-      (made.lines.material as THREE.Material).dispose();
-    },
-    [made],
-  );
+  const attribute = React.useRef<THREE.BufferAttribute>(null!);
   const streak = 1.1;
   const wind = 0.18;
   useFrame((_, delta) => {
-    const { drops, positions, geometry } = made;
+    const { drops, positions } = made;
     const fall = Math.min(0.1, delta) * 11;
     for (let i = 0; i < count; i += 1) {
       let y = drops[i * 3 + 1]! - fall;
@@ -155,14 +125,34 @@ export function RainFall({
       drops[i * 3 + 1] = y;
       const x = drops[i * 3]!;
       const z = drops[i * 3 + 2]!;
-      positions.set(
-        [x, y, z, x + wind * streak, y + streak, z - wind * 0.3],
-        i * 6,
-      );
+      const o = i * 6;
+      positions[o] = x;
+      positions[o + 1] = y;
+      positions[o + 2] = z;
+      positions[o + 3] = x + wind * streak;
+      positions[o + 4] = y + streak;
+      positions[o + 5] = z - wind * 0.3;
     }
-    geometry.attributes.position!.needsUpdate = true;
+    attribute.current.needsUpdate = true;
   });
-  return <primitive object={made.lines} />;
+  return (
+    <lineSegments frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute
+          ref={attribute}
+          attach="attributes-position"
+          args={[made.positions, 3]}
+          usage={THREE.DynamicDrawUsage}
+        />
+      </bufferGeometry>
+      <lineBasicMaterial
+        color="#dbe7f2"
+        transparent
+        opacity={0.38}
+        depthWrite={false}
+      />
+    </lineSegments>
+  );
 }
 
 /** A rainy day over `box`, the road's tar from `road.z0` to `road.z1`. */

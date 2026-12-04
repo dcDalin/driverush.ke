@@ -5,8 +5,9 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
-import { car, hasMoved, loadPhysics, setShowing, stick, tick } from "./runtime";
+import { car, hasMoved, setShowing, stick, tick } from "./runtime";
 import { WARMUP_LEVEL_ID } from "./warmup";
 
 function hold(x: number, y: number, seconds: number) {
@@ -17,7 +18,7 @@ function hold(x: number, y: number, seconds: number) {
   }
 }
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 beforeEach(() => {
   useBoardStore.getState().exit();
   useBoardStore.getState().resetProgress();

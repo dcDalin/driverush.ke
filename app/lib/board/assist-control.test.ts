@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import type { TurnChallenge } from "./challenges";
 import {
   armForTurn,
@@ -24,7 +25,6 @@ import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   stick,
   stopDriving,
   tick,
@@ -124,7 +124,7 @@ function offLane(arm: ArmId, lane: number, s: Sample): number {
   return Math.abs(Math.abs(lat) - laneOffset(a, lane));
 }
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 afterEach(() => {
   drive.assist = true;
 });

@@ -1,0 +1,401 @@
+{
+  "signs-children-ahead": {
+    "calls": 56,
+    "triangles": 48748,
+    "textures": 44,
+    "geometries": 97,
+    "fps": 61
+  },
+  "signs-cattle-ahead": {
+    "calls": 44,
+    "triangles": 35542,
+    "textures": 55,
+    "geometries": 66,
+    "fps": 60
+  },
+  "signs-zebra-ahead": {
+    "calls": 38,
+    "triangles": 10852,
+    "textures": 52,
+    "geometries": 95,
+    "fps": 60
+  },
+  "signs-school-ahead": {
+    "calls": 74,
+    "triangles": 35110,
+    "textures": 41,
+    "geometries": 82,
+    "fps": 60
+  },
+  "crossing-stop-before": {
+    "calls": 89,
+    "triangles": 27638,
+    "textures": 42,
+    "geometries": 99,
+    "fps": 60
+  },
+  "ball-between-cars": {
+    "calls": 54,
+    "triangles": 39724,
+    "textures": 46,
+    "geometries": 124,
+    "fps": 60
+  },
+  "matatu-stage": {
+    "calls": 52,
+    "triangles": 30700,
+    "textures": 52,
+    "geometries": 106,
+    "fps": 61
+  },
+  "boda-on-your-left": {
+    "calls": 58,
+    "triangles": 30780,
+    "textures": 35,
+    "geometries": 140,
+    "fps": 61
+  },
+  "matatu-stops-anywhere": {
+    "calls": 63,
+    "triangles": 42959,
+    "textures": 42,
+    "geometries": 93,
+    "fps": 60
+  },
+  "cows-crossing": {
+    "calls": 44,
+    "triangles": 48579,
+    "textures": 49,
+    "geometries": 65,
+    "fps": 60
+  },
+  "door-side": {
+    "calls": 54,
+    "triangles": 39724,
+    "textures": 52,
+    "geometries": 114,
+    "fps": 60
+  },
+  "boda-pulls-out": {
+    "calls": 54,
+    "triangles": 39724,
+    "textures": 67,
+    "geometries": 101,
+    "fps": 60
+  },
+  "wn-child-behind-matatu": {
+    "calls": 56,
+    "triangles": 48748,
+    "textures": 57,
+    "geometries": 114,
+    "fps": 60
+  },
+  "wn-crosses-to-matatu": {
+    "calls": 54,
+    "triangles": 39724,
+    "textures": 49,
+    "geometries": 112,
+    "fps": 60
+  },
+  "wn-boda-filtering": {
+    "calls": 62,
+    "triangles": 30828,
+    "textures": 36,
+    "geometries": 126,
+    "fps": 60
+  },
+  "wn-matatu-pulls-out": {
+    "calls": 58,
+    "triangles": 31594,
+    "textures": 41,
+    "geometries": 103,
+    "fps": 60
+  },
+  "wn-herd-on-road": {
+    "calls": 30,
+    "triangles": 24153,
+    "textures": 57,
+    "geometries": 68,
+    "fps": 60
+  },
+  "wn-trading-centre": {
+    "calls": 56,
+    "triangles": 48748,
+    "textures": 83,
+    "geometries": 158,
+    "fps": 50
+  },
+  "wn-dusk-walker": {
+    "calls": 30,
+    "triangles": 18581,
+    "textures": 53,
+    "geometries": 68,
+    "fps": 60
+  },
+  "wn-oncoming-overtaker": {
+    "calls": 52,
+    "triangles": 54060,
+    "textures": 34,
+    "geometries": 87,
+    "fps": 60
+  },
+  "wn-boda-wrong-way": {
+    "calls": 54,
+    "triangles": 39724,
+    "textures": 58,
+    "geometries": 119,
+    "fps": 60
+  },
+  "wn-ball-across": {
+    "calls": 49,
+    "triangles": 27099,
+    "textures": 40,
+    "geometries": 101,
+    "fps": 60
+  },
+  "wn-child-behind-lorry": {
+    "calls": 56,
+    "triangles": 48748,
+    "textures": 58,
+    "geometries": 118,
+    "fps": 61
+  },
+  "wn-matatu-stage-crowd": {
+    "calls": 57,
+    "triangles": 48750,
+    "textures": 55,
+    "geometries": 103,
+    "fps": 60
+  },
+  "wn-matatu-cuts-in": {
+    "calls": 80,
+    "triangles": 44494,
+    "textures": 51,
+    "geometries": 105,
+    "fps": 60
+  },
+  "wn-trading-centre-boda": {
+    "calls": 56,
+    "triangles": 48748,
+    "textures": 77,
+    "geometries": 158,
+    "fps": 60
+  },
+  "wn-school-run": {
+    "calls": 56,
+    "triangles": 48748,
+    "textures": 57,
+    "geometries": 147,
+    "fps": 61
+  },
+  "wn-dusk-child": {
+    "calls": 33,
+    "triangles": 28230,
+    "textures": 48,
+    "geometries": 67,
+    "fps": 60
+  },
+  "wn-boda-at-stage": {
+    "calls": 61,
+    "triangles": 42639,
+    "textures": 56,
+    "geometries": 85,
+    "fps": 60
+  },
+  "seat-stop-at-duka": {
+    "calls": 59,
+    "triangles": 30774,
+    "textures": 42,
+    "geometries": 129,
+    "fps": 60
+  },
+  "seat-move-off": {
+    "calls": 74,
+    "triangles": 45760,
+    "textures": 31,
+    "geometries": 77,
+    "fps": 61
+  },
+  "seat-rt-stop": {
+    "calls": 41,
+    "triangles": 20569,
+    "textures": 43,
+    "geometries": 97,
+    "fps": 60
+  },
+  "seat-rt-pull-round": {
+    "calls": 127,
+    "triangles": 59826,
+    "textures": 34,
+    "geometries": 111,
+    "fps": 61
+  },
+  "talk-turn-no-warning": {
+    "calls": 74,
+    "triangles": 15336,
+    "textures": 37,
+    "geometries": 100,
+    "fps": 60
+  },
+  "talk-pull-out-boda": {
+    "calls": 68,
+    "triangles": 37420,
+    "textures": 31,
+    "geometries": 72,
+    "fps": 60
+  },
+  "talk-early-signal": {
+    "calls": 76,
+    "triangles": 42596,
+    "textures": 32,
+    "geometries": 97,
+    "fps": 60
+  },
+  "talk-right-turn-behind": {
+    "calls": 81,
+    "triangles": 11298,
+    "textures": 36,
+    "geometries": 111,
+    "fps": 60
+  },
+  "talk-misleading-signal": {
+    "calls": 76,
+    "triangles": 41818,
+    "textures": 30,
+    "geometries": 69,
+    "fps": 61
+  },
+  "jo-cut-the-corner": {
+    "calls": 77,
+    "triangles": 38436,
+    "textures": 58,
+    "geometries": 104,
+    "fps": 60
+  },
+  "jo-car-at-the-side-road": {
+    "calls": 85,
+    "triangles": 40808,
+    "textures": 41,
+    "geometries": 116,
+    "fps": 60
+  },
+  "jo-walker-in-the-side-road": {
+    "calls": 109,
+    "triangles": 52050,
+    "textures": 41,
+    "geometries": 85,
+    "fps": 60
+  },
+  "jo-being-overtaken": {
+    "calls": 41,
+    "triangles": 43723,
+    "textures": 34,
+    "geometries": 71,
+    "fps": 61
+  },
+  "you-drift-off": {
+    "calls": 36,
+    "triangles": 37385,
+    "textures": 33,
+    "geometries": 61,
+    "fps": 60
+  },
+  "you-phone-pickup": {
+    "calls": 66,
+    "triangles": 34546,
+    "textures": 46,
+    "geometries": 112,
+    "fps": 60
+  },
+  "you-matatu-cuts-in": {
+    "calls": 81,
+    "triangles": 43758,
+    "textures": 49,
+    "geometries": 111,
+    "fps": 60
+  },
+  "you-cut-off": {
+    "calls": 104,
+    "triangles": 38740,
+    "textures": 36,
+    "geometries": 112,
+    "fps": 60
+  },
+  "bad-wet-turn": {
+    "calls": 65,
+    "triangles": 23038,
+    "textures": 53,
+    "geometries": 92,
+    "fps": 60
+  },
+  "bad-wet-turn-car": {
+    "calls": 98,
+    "triangles": 40790,
+    "textures": 35,
+    "geometries": 115,
+    "fps": 60
+  },
+  "bad-night-walker": {
+    "calls": 37,
+    "triangles": 31411,
+    "textures": 42,
+    "geometries": 64,
+    "fps": 61
+  },
+  "bad-wet-matatu": {
+    "calls": 50,
+    "triangles": 38693,
+    "textures": 41,
+    "geometries": 102,
+    "fps": 61
+  },
+  "bad-dusk-boda": {
+    "calls": 53,
+    "triangles": 27159,
+    "textures": 55,
+    "geometries": 86,
+    "fps": 60
+  },
+  "car-no-brake-lights": {
+    "calls": 64,
+    "triangles": 26194,
+    "textures": 40,
+    "geometries": 118,
+    "fps": 61
+  },
+  "car-worn-tyres": {
+    "calls": 62,
+    "triangles": 42879,
+    "textures": 33,
+    "geometries": 87,
+    "fps": 61
+  },
+  "car-dead-indicator": {
+    "calls": 69,
+    "triangles": 15288,
+    "textures": 58,
+    "geometries": 98,
+    "fps": 61
+  },
+  "crash-run-across": {
+    "calls": 56,
+    "triangles": 48748,
+    "textures": 60,
+    "geometries": 120,
+    "fps": 61
+  },
+  "crash-onlookers": {
+    "calls": 55,
+    "triangles": 46924,
+    "textures": 59,
+    "geometries": 110,
+    "fps": 60
+  },
+  "board": {
+    "calls": 80,
+    "triangles": 57688,
+    "textures": 23,
+    "geometries": 90,
+    "fps": 59
+  }
+}

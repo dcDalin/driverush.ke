@@ -15,9 +15,17 @@
  * (`U` a metre): tar with murram shoulders through dry grass, acacias and
  * bush inside the bend (why the bend hides what is past it), dukas past
  * your car, its hazard lights blinking, you on the verge.
+ *
+ * Each triangle can be dragged along the road in the picture (drei's
+ * `DragControls`, owner 2026-12-04): back from your car, or on ahead of it.
+ * Let go and it stays there, snapped to the sliders' steps (they move with
+ * it); Check judges both, as before. The sliders stay, for a keyboard and a
+ * screen reader.
  */
-import { Html } from "@react-three/drei";
+import { DragControls, Html } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import * as React from "react";
+import * as THREE from "three";
 
 import { Slider } from "~/components/ui/slider";
 import type { BoardTier } from "~/lib/board/quality";
@@ -319,6 +327,10 @@ export function TriangleLab({
     setPlaced(next);
     q.setAnswer(next);
   };
+  // A triangle let go in the picture stays where it is, as a slider does:
+  // the question asks for both triangles, then Check (judging on the first
+  // let-go would mark the other one before the learner had moved it).
+  const drop = set;
   React.useEffect(() => {
     if (q.answer === null && q.phase === "answering") q.setAnswer(placed);
     // Once on arrival: the sliders' start is an answer to check.
@@ -366,7 +378,19 @@ export function TriangleLab({
         flag={flag}
         flagSlot={(f) => <SceneFlag delay={f.delay}>{f.text}</SceneFlag>}
         extras={(_clock, tier) => (
-          <Roadside tier={tier} behind={shown.behind} ahead={shown.ahead} />
+          <Roadside
+            tier={tier}
+            behind={shown.behind}
+            ahead={shown.ahead}
+            drag={
+              q.locked || watching
+                ? null
+                : {
+                    move: (side, m) => set({ ...placed, [side]: m }),
+                    drop: (side, m) => drop({ ...placed, [side]: m }),
+                  }
+            }
+          />
         )}
       />
       <Distance
@@ -387,26 +411,155 @@ export function TriangleLab({
   );
 }
 
+export type Side = "behind" | "ahead";
+export type Drag = {
+  /** Dragged on to `m` metres (snapped to the sliders' steps). */
+  move: (side: Side, m: number) => void;
+  /** Let go at `m` metres. */
+  drop: (side: Side, m: number) => void;
+};
+
+/** The sliders' range and steps (m). */
+const MOST = 100;
+const STEP_M = 5;
+/** The triangles stand at the lane's edge (units across from its middle). */
+const EDGE = -1.6 * U;
+
+/** Where a triangle `m` metres from your car stands (units). */
+export function triangleAt(side: Side, m: number): Pt {
+  const at = Math.max(m, 0.8);
+  return side === "behind"
+    ? roadAt(at, EDGE)
+    : { x: CAR_X + (CAR_M + at) * U, y: LANE_Y + EDGE };
+}
+
+/**
+ * How far from your car a triangle dragged to `x` (units, along the road)
+ * stands, snapped to the sliders' steps: straight ahead of the car, or
+ * back round the bend behind it (the road's `x` falls steadily all the way
+ * to the sliders' end, so it is found by halving).
+ */
+export function metresAt(side: Side, x: number): number {
+  let m: number;
+  if (side === "ahead") {
+    m = (x - CAR_X) / U - CAR_M;
+  } else {
+    let lo = 0;
+    let hi = MOST;
+    for (let i = 0; i < 30; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (triangleAt("behind", mid).x > x) lo = mid;
+      else hi = mid;
+    }
+    m = (lo + hi) / 2;
+  }
+  return Math.min(MOST, Math.max(0, Math.round(m / STEP_M) * STEP_M));
+}
+
+const dragged = new THREE.Vector3();
+
+/**
+ * What a finger takes hold of: an unseen post 12 m across and 8 m tall
+ * round the triangle, under its distance tag. In the scene's wide shot on
+ * a phone a metre is about 2 px, so the triangle itself is too small for a
+ * thumb; the tag over it is what a learner aims at. The two triangles
+ * stand some 30 m apart, so their posts never meet. Not drawn (no draw
+ * call); a ray still finds it.
+ */
+const GRIP = new THREE.CylinderGeometry(6, 6, 8, 16);
+const GRIP_MATERIAL = new THREE.MeshBasicMaterial();
+
+/**
+ * A triangle that can be dragged along the road: drei's `DragControls` on
+ * the ground's plane (`axisLock="z"`: across the picture, the y held at
+ * the road by `dragLimits`), within the sliders' range. The triangle is
+ * drawn where the run says it stands (round the bend too); the drag only
+ * says how far along the road the finger is.
+ */
+export function DraggableTriangle({
+  side,
+  metres,
+  drag,
+  children,
+}: {
+  side: Side;
+  metres: number;
+  drag: Drag | null;
+  children: React.ReactNode;
+}) {
+  const from = React.useRef({ x: 0, m: metres });
+  const last = React.useRef(metres);
+  const spot = triangleAt(side, metres);
+  const here = spot.x / U;
+  // How far the finger may go from where the triangle stands now (m on the
+  // road's x): to the sliders' two ends.
+  const ends = [triangleAt(side, 0).x / U, triangleAt(side, MOST).x / U];
+  const limits: [[number, number], [number, number], undefined] = [
+    [Math.min(...ends) - here, Math.max(...ends) - here],
+    [0, 0],
+    undefined,
+  ];
+  // A mouse over it is told it can be taken hold of.
+  const gl = useThree((s) => s.gl);
+  if (!drag) return <>{children}</>;
+  return (
+    <DragControls
+      axisLock="z"
+      autoTransform={false}
+      dragLimits={limits}
+      onDragStart={() => {
+        from.current = { x: here, m: metres };
+        last.current = metres;
+      }}
+      onDrag={(local) => {
+        dragged.setFromMatrixPosition(local);
+        const m = metresAt(side, (from.current.x + dragged.x) * U);
+        if (m === last.current) return;
+        last.current = m;
+        drag.move(side, m);
+      }}
+      onDragEnd={() => drag.drop(side, last.current)}
+    >
+      <group
+        onPointerOver={() => {
+          gl.domElement.style.cursor = "grab";
+        }}
+        onPointerOut={() => {
+          gl.domElement.style.cursor = "";
+        }}
+      >
+        {children}
+        <mesh
+          geometry={GRIP}
+          material={GRIP_MATERIAL}
+          position={[here, 4, spot.y / U]}
+          visible={false}
+          dispose={null}
+        />
+      </group>
+    </DragControls>
+  );
+}
+
 /** The scene's own things: the paint, the acacias, the lamps, the triangles. */
 function Roadside({
   tier,
   behind,
   ahead,
+  drag,
 }: {
   tier: BoardTier;
   behind: number;
   ahead: number;
+  /** The triangles can be dragged (null once judged). */
+  drag: Drag | null;
 }) {
   // The back triangle at the lane's edge, facing the traffic it warns.
   const m = Math.max(behind, 0.8);
-  const edge = -1.6 * U;
-  const back = roadAt(m, edge);
-  const toward = roadAt(m + 1, edge);
+  const back = triangleAt("behind", behind);
+  const toward = roadAt(m + 1, EDGE);
   const backFacing = Math.atan2(toward.y - back.y, toward.x - back.x);
-  const front = {
-    x: CAR_X + (CAR_M + Math.max(ahead, 0.8)) * U,
-    y: LANE_Y + edge,
-  };
+  const front = triangleAt("ahead", ahead);
   const shadows = tier === "high";
   return (
     <>
@@ -427,20 +580,24 @@ function Roadside({
         heading={0}
         length={CAR_M - 0.1}
       />
-      <WarningTriangle
-        x={back.x / U}
-        z={back.y / U}
-        facing={backFacing}
-        size={SHOWN}
-        shadows={shadows}
-      />
-      <WarningTriangle
-        x={front.x / U}
-        z={front.y / U}
-        facing={0}
-        size={SHOWN}
-        shadows={shadows}
-      />
+      <DraggableTriangle side="behind" metres={behind} drag={drag}>
+        <WarningTriangle
+          x={back.x / U}
+          z={back.y / U}
+          facing={backFacing}
+          size={SHOWN}
+          shadows={shadows}
+        />
+      </DraggableTriangle>
+      <DraggableTriangle side="ahead" metres={ahead} drag={drag}>
+        <WarningTriangle
+          x={front.x / U}
+          z={front.y / U}
+          facing={0}
+          size={SHOWN}
+          shadows={shadows}
+        />
+      </DraggableTriangle>
       <Tag x={back.x / U} z={back.y / U} text={`${behind} m`} />
       <Tag x={front.x / U} z={front.y / U} text={`${ahead} m`} />
     </>
@@ -450,7 +607,14 @@ function Roadside({
 /** A small label over a triangle: how far it stands from your car. */
 function Tag({ x, z, text }: { x: number; z: number; text: string }) {
   return (
-    <Html position={[x, 2.2, z]} center zIndexRange={[5, 0]}>
+    <Html
+      position={[x, 2.2, z]}
+      center
+      zIndexRange={[5, 0]}
+      // The tag sits over the triangle: a press on it goes through to the
+      // triangle's grip (`pointerEvents` only works in drei's transform mode).
+      style={{ pointerEvents: "none" }}
+    >
       <span
         aria-hidden
         className="pointer-events-none rounded-full bg-danger px-2 py-0.5 text-[12px] font-bold whitespace-nowrap text-danger-foreground shadow-sm"

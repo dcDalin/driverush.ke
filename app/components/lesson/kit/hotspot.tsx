@@ -16,6 +16,12 @@
  * over its middle (drawn into a layer outside the canvas, so a keyboard
  * and a screen reader reach it). A phone that cannot draw 3D gets the
  * buttons as a row over the frame.
+ *
+ * `drag` (a question of where to put your car: which lane, where to wait at
+ * a crossing, where to stop): your car can also be dragged in the picture
+ * to the place (`world3d/drag-car.tsx`). Let go on a place, and it is
+ * checked there, as a tap and Check would be; anywhere else, it goes back.
+ * The places' buttons stay, for a keyboard and a screen reader.
  */
 import "../custom/scenes.css";
 
@@ -32,12 +38,15 @@ import { cn } from "~/lib/utils";
 import { useFeel } from "../feel";
 import { useBlock } from "../lesson-runtime";
 import { WhyAnswers } from "../why";
+import type { CastMember } from "../world3d/cast";
+import { DragCar } from "../world3d/drag-car";
 import {
   HOTSPOT_WORLDS,
   SpotAnchor,
   SpotPatch,
   type SpotState,
 } from "../world3d/hotspot-3d";
+import { middleOf, placeAt } from "../world3d/places";
 import { RoadPaint } from "../world3d/road-paint";
 import { SceneStage } from "../world3d/scene-stage";
 import { canDraw3d } from "../world3d/world-canvas";
@@ -66,6 +75,7 @@ export function Hotspot({
   why,
   predict,
   multiple,
+  drag,
   children,
 }: {
   id: string;
@@ -73,6 +83,8 @@ export function Hotspot({
   why?: string;
   predict?: boolean;
   multiple?: boolean;
+  /** Your car can be dragged to the place (one place only). */
+  drag?: boolean;
   children?: React.ReactNode;
 }) {
   const block = useBlock();
@@ -124,6 +136,11 @@ export function Hotspot({
   const layer = React.useRef<HTMLDivElement>(null);
   const [drawable, setDrawable] = React.useState(true);
   React.useEffect(() => setDrawable(canDraw3d()), []);
+  // Your car while it is dragged (scene units), else where its place is.
+  const [dragging, setDragging] = React.useState<{
+    x: number;
+    y: number;
+  } | null>(null);
 
   if (!scene) return null;
   const world = HOTSPOT_WORLDS[sceneName as HotspotSceneName];
@@ -188,6 +205,47 @@ export function Hotspot({
     ];
   });
 
+  // Dragging your car: it stands where the finger has it, else in the
+  // place picked (a tap moves it too), else where it started.
+  const you = world.cast.find((m) => m.id === "you");
+  const start = you?.track[0];
+  const canDrag =
+    Boolean(drag) && !multiple && Boolean(start) && !q.locked && block.active;
+  const pickedBox =
+    drag && picked.length === 1
+      ? scene.spots[spots[picked[0]!]?.props.at ?? ""]
+      : undefined;
+  const carAt = start
+    ? dragging
+      ? { ...dragging, r: start.r ?? 0 }
+      : pickedBox
+        ? { ...middleOf(pickedBox), r: pickedBox.facing ?? start.r ?? 0 }
+        : { x: start.x, y: start.y, r: start.r ?? 0 }
+    : null;
+  const cast: readonly CastMember[] =
+    drag && you && carAt
+      ? world.cast.map((m) =>
+          m.id === "you"
+            ? {
+                ...m,
+                track: [
+                  { t: 0, ...carAt },
+                  { t: 1, ...carAt },
+                ],
+              }
+            : m,
+        )
+      : world.cast;
+  const boxes = spots.map((spot) => scene.spots[spot.props.at]);
+  const drop = (at: { x: number; y: number }) => {
+    setDragging(null);
+    // Within a couple of metres of a place counts as in it.
+    const i = placeAt(boxes, at, 2 * world.metre);
+    if (i < 0) return;
+    feel("tap");
+    q.submit([i]);
+  };
+
   const named = picked.flatMap((i) => {
     const spot = spots[i];
     return spot ? [spot.props.children] : [];
@@ -201,13 +259,28 @@ export function Hotspot({
         metre={world.metre}
         shot={world.shot}
         ground={world.ground}
-        cast={world.cast}
+        cast={cast}
         standing={world.standing}
         playback={STILL}
         extras={() => (
           <>
             <RoadPaint strokes={world.paint} metre={world.metre} />
             <world.Extras />
+            {canDrag && carAt ? (
+              <DragCar
+                metre={world.metre}
+                at={carAt}
+                heading={carAt.r}
+                bounds={{
+                  x0: 0,
+                  x1: world.ground.width,
+                  y0: 0,
+                  y1: world.ground.height,
+                }}
+                onMove={setDragging}
+                onDrop={drop}
+              />
+            ) : null}
             {places.map((p) => (
               <SpotPatch
                 key={p.key}

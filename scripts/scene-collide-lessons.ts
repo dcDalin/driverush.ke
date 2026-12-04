@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 import { THEORY_COURSE } from "../app/content/theory/course";
+import { signedInContext } from "./lib/signed-in";
 
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
 const SPEED = Number(process.env.SCENE_SPEED ?? 2);
@@ -55,7 +56,8 @@ const browser = await chromium.launch({
   args: ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"],
 });
 try {
-  const context = await browser.newContext({
+  // Lessons are behind the sign-in wall.
+  const context = await signedInContext(browser, DEV_URL, {
     viewport: { width: 900, height: 1000 },
   });
   await context.addInitScript((speed) => {

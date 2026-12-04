@@ -11,6 +11,10 @@
  *   lead-in, your car not braking); the learner taps "Hazard" once, when
  *   they would slow down. The first tap is judged; then the story plays,
  *   braking and all, with the hazard marked and everyone in view.
+ *
+ * Every run is played live on the stage (`LiveRun`): what it shows (a
+ * crash, a near miss) is known when it happens, and the verdict waits for
+ * it.
  */
 import "./scenes.css";
 
@@ -19,17 +23,13 @@ import * as React from "react";
 import { Button } from "~/components/ui/button";
 import { sceneByName } from "~/lib/lesson/street/scenes";
 import {
-  cutAt,
   predictScene,
-  type StreetRun,
-  streetRun,
+  streetPlan,
   type StreetScene,
   tapRun,
   tapScore,
   type TapVerdict,
 } from "~/lib/lesson/street/street";
-import { streetBucket } from "~/lib/lesson/world/bake-list";
-import { loadRuns } from "~/lib/lesson/world/load-runs";
 import { stillsFor } from "~/lib/lesson/world/stills";
 
 import { useWatchGate } from "../kit/answer-gate";
@@ -41,9 +41,10 @@ import {
   type StreetPlay,
   StreetStage as StreetStage3D,
 } from "../world3d/street-world";
+import { useLiveRun } from "../world3d/use-run";
 import { SceneChoice, type ScenePlay } from "./scene-choice";
 
-/** The lazy loader waits on nothing: each scene loads its own runs and models. */
+/** The lazy loader waits on nothing: each scene loads its own models. */
 export const PICTURES: readonly string[] = [];
 
 /** A scene's stage, with the run's words over it once they are due. */
@@ -66,8 +67,6 @@ const sceneOf = (name: string) => name.split(":")[0]!;
 function useScene(name: string): StreetScene {
   const scene = sceneByName(name);
   if (!scene) throw new Error(`No street scene "${name}"`);
-  // The scene's runs, baked (`npm run scenes:bake`), before anything plays.
-  React.use(loadRuns(streetBucket(name)));
   return scene;
 }
 
@@ -97,18 +96,15 @@ export function PredictScene({
   // it starts (`predictScene`).
   const led = predictScene(name, written);
   const scene = led.scene;
-  const freeze = scene.freeze ?? 0;
-  const runOf = (outcome: string) =>
-    streetRun(led.name, scene, outcome === STORY ? null : outcome);
   return (
     <SceneChoice<string>
       predict={predict}
       why={why}
       fallbackOutcome={STORY}
       scene={(play) => (
-        <PredictStage name={led.name} scene={scene} play={play} runOf={runOf} />
+        <PredictStage name={led.name} scene={scene} play={play} />
       )}
-      momentOf={(outcome) => Math.max(0.6, runOf(outcome).moment - freeze)}
+      live
     >
       {children}
     </SceneChoice>
@@ -119,51 +115,33 @@ function PredictStage({
   name,
   scene,
   play,
-  runOf,
 }: {
   name: string;
   scene: StreetScene;
   play: ScenePlay<string>;
-  runOf: (outcome: string) => StreetRun;
 }) {
   const block = useBlock();
   const freeze = scene.freeze ?? 0;
-  const story = streetRun(name, scene, null);
   // Deciding: the story up to the freeze, held there. It waits for Watch,
   // so the words are read first; it can be watched again before answering.
   const [watched, setWatched] = React.useState(0);
   const [playing, setPlaying] = React.useState(false);
-  const lead = React.useMemo(
-    () => ({
-      ...story,
-      seconds: freeze,
-      flag: null,
-      tracks: Object.fromEntries(
-        Object.entries(story.tracks).map(([id, t]) => [id, cutAt(t, freeze)]),
-      ),
-    }),
-    [story, freeze],
+  const lead = useLiveRun(`${name}:lead`, () =>
+    streetPlan(scene, null, { until: freeze, quiet: true }),
+  )!;
+  const outcome =
+    play.outcome === null ? null : play.outcome === STORY ? "" : play.outcome;
+  const answer = useLiveRun(`${name}:${outcome ?? "-"}`, () =>
+    outcome === null ? null : streetPlan(scene, outcome || null),
   );
-  // Played to the freeze on the scene's own clock (which waits while the
-  // scene loads): only then has it been watched.
-  const clock = React.useRef<() => number>(() => 0);
+  // Played to the freeze (the physics plays it on the scene's own clock,
+  // which waits while the scene loads): only then has it been watched. The
+  // take it was asked on has ended, not an older one.
+  const [askedOn, setAskedOn] = React.useState(-1);
+  const watchedToFreeze = lead.done && lead.take > askedOn;
   React.useEffect(() => {
-    if (!playing) return;
-    let frame = 0;
-    let started = false;
-    const tick = () => {
-      const t = clock.current();
-      // The run starts again from the top: wait to see it do so.
-      if (t < freeze - 0.1) started = true;
-      if (started && t >= freeze - 0.03) {
-        setPlaying(false);
-        return;
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [playing, watched, freeze]);
+    if (playing && watchedToFreeze) setPlaying(false);
+  }, [playing, watchedToFreeze]);
   // One stage for the whole block (watch, decide, the answer), so the
   // scene never reloads between them: only what it plays changes.
   const deciding = play.outcome === null;
@@ -173,6 +151,7 @@ function PredictStage({
   );
   const waiting = deciding && !block.preview && watched === 0;
   const watch = () => {
+    setAskedOn(lead.take);
     setWatched((n) => n + 1);
     setPlaying(true);
   };
@@ -180,11 +159,8 @@ function PredictStage({
     <div className="relative">
       <StreetStage
         scene={scene}
-        onClock={(now) => {
-          clock.current = now;
-        }}
         play={
-          deciding
+          deciding || !answer
             ? {
                 run: lead,
                 key: `lead-${play.run}-${watched}`,
@@ -193,9 +169,9 @@ function PredictStage({
                 finished: block.preview,
               }
             : {
-                run: runOf(play.outcome!),
+                run: answer,
                 key: `${play.outcome}-${play.run}`,
-                outcome: play.outcome === STORY ? null : play.outcome,
+                outcome: outcome || null,
                 startAt: freeze,
                 // Again: the whole story, so the clue is seen too.
                 loopFrom: 0,
@@ -270,7 +246,8 @@ export function HazardTap({
   }
   // Tapped on: the lead-in, your car not braking. Watched after: the story.
   const clip = tapRun(name, scene);
-  const story = streetRun(name, scene, null);
+  const clipRun = useLiveRun(`${name}:tap`, () => clip.plan)!;
+  const story = useLiveRun(`${name}:story`, () => streetPlan(scene, null))!;
   const hazard = clip.window;
   const [playing, setPlaying] = React.useState<"ready" | "playing" | "done">(
     "ready",
@@ -305,14 +282,23 @@ export function HazardTap({
     }
   });
 
+  // The clip ends where its run says (just before anything is hit, or a
+  // moment after the window), once the picture is there: the take started
+  // by this Start, not an older one.
+  const [startedOn, setStartedOn] = React.useState(-1);
+  const clipEnd = clipRun.take > startedOn ? clipRun.moment : null;
+  React.useEffect(() => {
+    if (playing !== "playing" || clipEnd === null) return;
+    const ms = Math.max(0, (clipEnd - clock.current()) * 1000) + 150;
+    const id = window.setTimeout(() => setPlaying("done"), ms);
+    return () => window.clearTimeout(id);
+  }, [playing, clipEnd]);
+
   const start = () => {
     setTaps([]);
+    setStartedOn(clipRun.take);
     setAttempt((n) => n + 1);
     setPlaying("playing");
-    window.setTimeout(
-      () => setPlaying("done"),
-      Math.round(clip.run.seconds * 1000) + 150,
-    );
   };
   const tap = () => {
     if (playing !== "playing") return;
@@ -356,9 +342,9 @@ export function HazardTap({
                   reveal: true,
                 }
               : {
-                  run: clip.run,
+                  run: clipRun,
                   key: `tap-${attempt}`,
-                  paused: playing === "ready",
+                  paused: playing !== "playing",
                   quiet: true,
                   sightFrom: clip.lead,
                 }
@@ -392,7 +378,7 @@ export function HazardTap({
       </div>
       <Prompt>{prompt}</Prompt>
       <TapStrip
-        seconds={clip.run.seconds}
+        seconds={clip.seconds}
         window={judged ? hazard : null}
         taps={shownTaps}
       />

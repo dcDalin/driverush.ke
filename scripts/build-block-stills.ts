@@ -32,6 +32,7 @@ import { chromium } from "@playwright/test";
 
 import { THEORY_COURSE } from "../app/content/theory/course";
 import { BLOCK_STILLS } from "../app/lib/lesson/world/block-stills.gen";
+import { signedInContext } from "./lib/signed-in";
 
 const DEV_URL = process.env.DEV_URL ?? "http://localhost:5730";
 const root = join(import.meta.dirname, "..");
@@ -87,10 +88,12 @@ const browser = await chromium.launch({
       : ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"],
 });
 try {
+  // Lessons are behind the sign-in wall: one signed-in context for all.
+  const context = await signedInContext(browser, DEV_URL, {
+    viewport: { width: 960, height: 900 },
+  });
   for (const path of pages) {
-    const page = await browser.newPage({
-      viewport: { width: 960, height: 900 },
-    });
+    const page = await context.newPage();
     await page.goto(
       `${DEV_URL}${path}?preview=1&still=start&tier=high&promos=off`,
       {

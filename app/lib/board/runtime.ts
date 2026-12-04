@@ -3,7 +3,15 @@
  * stepped at a fixed rate. It sits in module scope on purpose. The scene reads
  * `car` and `view` every frame and the controls write `stick`, and none of it
  * goes through React.
+ *
+ * The physics is Rapier (`physics.ts`). On a phone its world is the scene's
+ * (`<SteppedPhysics>` in `board-physics.tsx`): the scene hands its bodies
+ * over (`attachScene`) and calls `beforeStep` / `afterStep` round each step
+ * from `@react-three/rapier`'s step hooks. With no scene (the tests), `tick`
+ * builds and steps a world of its own with the same two functions.
  */
+import type { RapierRigidBody } from "@react-three/rapier";
+
 import type { CarInput, CarState } from "./car";
 import { type BoardCarId, sizeOf } from "./cars";
 import {
@@ -31,7 +39,7 @@ import {
 } from "./joystick";
 import { poseAt, type Route } from "./network";
 import type * as PhysicsModule from "./physics";
-import type { OtherPose, Physics } from "./physics";
+import type { OtherPose, Physics, World } from "./physics";
 import {
   COLLISION,
   createRef,
@@ -77,10 +85,7 @@ export function setVehicle(id: BoardCarId) {
     trail.push({ x: car.x, z: car.z });
     settle();
   }
-  if (engine && physics && challenge) {
-    physics = engine.createPhysics(challenge, car, vehicle);
-    view.others = physics.poses;
-  }
+  if (engine && physics && challenge) rebuild();
 }
 
 /**
@@ -151,10 +156,22 @@ type Callbacks = {
   onGoal: () => void;
 };
 
-// Matter.js lives behind `physics.ts`. It is fetched the first time someone
-// starts a drive, so a visitor who only reads the guide never downloads it.
+// The physics code lives behind `physics.ts`. It is fetched the first time
+// someone starts a drive, so a visitor who only reads the guide never
+// downloads it (Rapier itself comes with the scene).
 let engine: typeof PhysicsModule | null = null;
 let loading: Promise<void> | null = null;
+
+/** The scene's bodies, handed over by `board-physics.tsx`. */
+type SceneBodies = {
+  world: World;
+  player: RapierRigidBody;
+  others: RapierRigidBody[];
+  /** The task the bodies were made for, and its cars' flipped flags. */
+  challenge: BoardChallenge;
+  flipped: string;
+};
+let scene: SceneBodies | null = null;
 
 let challenge: BoardChallenge | null = null;
 let physics: Physics | null = null;
@@ -224,16 +241,85 @@ function snapshot(): void {
 const before = { x: 0, z: 0, heading: 0 };
 const input: CarInput = { steer: 0, throttle: 0, brake: 0 };
 
+const flipsOf = (task: BoardChallenge) =>
+  task.otherCars.map((one) => (one.flipped ? 1 : 0)).join("");
+
+/**
+ * The world the drive runs in, made afresh for the car where it is now: the
+ * scene's bodies, put back in place, when they were made for this task;
+ * otherwise a world of its own when Rapier was handed over (the tests);
+ * otherwise none yet, and the car waits for the scene.
+ */
+function rebuild(): void {
+  if (!engine || !challenge) return;
+  const starts = challenge.otherCars.map(({ x, z, heading }) => ({
+    x,
+    z,
+    heading,
+  }));
+  if (
+    scene &&
+    scene.challenge === challenge &&
+    scene.flipped === flipsOf(challenge)
+  ) {
+    if (physics && !physics.own && physics.player === scene.player) {
+      engine.resizePhysics(physics, sizeOf(vehicle));
+      engine.resetPhysics(physics, car, starts);
+    } else {
+      engine.freePhysics(physics);
+      physics = engine.attachPhysics(
+        scene.world,
+        scene.player,
+        scene.others,
+        car,
+        starts,
+        vehicle,
+      );
+    }
+  } else if (!scene && engine.hasRapier()) {
+    engine.freePhysics(physics);
+    physics = engine.createPhysics(challenge, car, vehicle);
+  } else {
+    engine.freePhysics(physics);
+    physics = null;
+  }
+  view.others = physics
+    ? physics.poses
+    : challenge.otherCars.map(({ x, z, heading }) => ({ x, z, heading }));
+}
+
 /** Fetch the physics. The car waits on its start line until it's in. */
 export function loadPhysics(): Promise<void> {
   loading ??= import("./physics").then((mod) => {
     engine = mod;
-    if (driving && challenge && !physics) {
-      physics = mod.createPhysics(challenge, car, vehicle);
-      view.others = physics.poses;
-    }
+    if (driving && challenge && !physics) rebuild();
   });
   return loading;
+}
+
+/**
+ * The scene's bodies for this task are in its world (`board-physics.tsx`):
+ * the drive runs on them from now on. Returns the hand-back, for when the
+ * bodies go.
+ */
+export function attachScene(bodies: Omit<SceneBodies, "flipped">): () => void {
+  scene = { ...bodies, flipped: flipsOf(bodies.challenge) };
+  const mine = scene;
+  if (challenge) rebuild();
+  return () => {
+    if (scene !== mine) return;
+    scene = null;
+    if (physics && !physics.own) {
+      physics = null;
+      if (challenge) {
+        view.others = challenge.otherCars.map(({ x, z, heading }) => ({
+          x,
+          z,
+          heading,
+        }));
+      }
+    }
+  };
 }
 
 export function resetInput(): void {
@@ -270,10 +356,14 @@ export function beginChallenge(next: BoardChallenge, cb: Callbacks): void {
   callbacks = cb;
   ref = createRef();
   assist = createAssist();
-  physics = engine ? engine.createPhysics(next, car, vehicle) : null;
-  view.others = physics
-    ? physics.poses
-    : next.otherCars.map(({ x, z, heading }) => ({ x, z, heading }));
+  rebuild();
+  if (!engine) {
+    view.others = next.otherCars.map(({ x, z, heading }) => ({
+      x,
+      z,
+      heading,
+    }));
+  }
   view.braking = false;
   view.reversing = false;
   view.jolt = 0;
@@ -315,8 +405,7 @@ export function setBack(metres: number): boolean {
   routeRef = structuredClone(snap.routeRef);
   taskRoute = taskWays[routeRef.way]?.route ?? taskWays[0]?.route ?? null;
   assist = { ...snap.assist };
-  physics = engine.createPhysics(challenge, car, vehicle);
-  view.others = physics.poses;
+  rebuild();
   view.braking = false;
   view.reversing = false;
   view.jolt = 0;
@@ -348,8 +437,7 @@ export function placeCar(pose: Pose): void {
   car.steer = 0;
   ref = createRef();
   assist = createAssist();
-  physics = engine.createPhysics(challenge, car, vehicle);
-  view.others = physics.poses;
+  rebuild();
   view.braking = false;
   view.reversing = false;
   view.hold = 0;
@@ -526,152 +614,232 @@ function newHere(fault: Fault): boolean {
   return true;
 }
 
-/** Advance the drive by one rendered frame. */
-export function tick(frameSeconds: number): void {
-  if (
-    !driving ||
-    paused ||
-    showing ||
-    !challenge ||
-    !callbacks ||
-    !physics ||
-    !engine
-  ) {
+/** The drive is running: the car moves and the clock counts. */
+export function stepping(): boolean {
+  return Boolean(
+    driving &&
+    !paused &&
+    !showing &&
+    challenge &&
+    callbacks &&
+    physics &&
+    engine,
+  );
+}
+
+/** A step was begun (`beforeStep`) and the crash was playing out then. */
+let inStep: "none" | "drive" | "crash" = "none";
+
+/**
+ * Before a physics step: the stick read, lane assist asked, and the car's
+ * velocity set for the step (`boardCarStep`). The scene calls it from
+ * `useBeforePhysicsStep`; `tick` calls it with no scene.
+ */
+export function beforeStep(): void {
+  inStep = "none";
+  if (!stepping() || !physics || !engine) return;
+  before.x = car.x;
+  before.z = car.z;
+  before.heading = car.heading;
+  const pushed = Math.hypot(stick.x, stick.y) > STICK_DEADZONE;
+  if (letGo && !pushed) letGo = false;
+  if (!moved && pushed && !letGo) moved = true;
+  if (moved) elapsed += STEP;
+  view.jolt = Math.max(0, view.jolt - STEP * 2.5);
+
+  if (physics.crashed) {
+    // The bump plays out, then the examiner calls it.
+    engine.boardCarStep(physics, input);
+    inStep = "crash";
     return;
   }
-  const { physicsStep } = engine;
-  carry += Math.min(frameSeconds, MAX_FRAME);
-  while (carry >= STEP) {
-    carry -= STEP;
-    before.x = car.x;
-    before.z = car.z;
-    before.heading = car.heading;
-    const pushed = Math.hypot(stick.x, stick.y) > STICK_DEADZONE;
-    if (letGo && !pushed) letGo = false;
-    if (!moved && pushed && !letGo) moved = true;
-    if (moved) elapsed += STEP;
-    view.jolt = Math.max(0, view.jolt - STEP * 2.5);
 
-    if (physics.crashed) {
-      // The bump plays out, then the examiner calls it.
-      if (physicsStep(physics, car, input)) {
-        stopDriving();
-        callbacks.onFault(
-          physics.hitBlock ? { ...COLLISION, block: true } : COLLISION,
-        );
-        return;
-      }
-      continue;
-    }
+  // lane assist keeps clear of the other cars
+  drive.others = view.others;
+  stickToInput(
+    letGo ? REST : stick,
+    car,
+    input,
+    manoeuvring() ? HANDS_ON : drive,
+    assist,
+  );
+  view.braking = input.brake > 0 && car.speed > 0.05;
+  view.hold = assist.hold;
+  view.aimX = assist.aimX;
+  view.aimZ = assist.aimZ;
+  view.along = assist.along;
+  view.backing = assist.backing;
+  engine.boardCarStep(physics, input);
+  inStep = "drive";
+}
 
-    // lane assist keeps clear of the other cars
-    drive.others = view.others;
-    stickToInput(
-      letGo ? REST : stick,
-      car,
-      input,
-      manoeuvring() ? HANDS_ON : drive,
-      assist,
-    );
-    view.braking = input.brake > 0 && car.speed > 0.05;
-    view.hold = assist.hold;
-    view.aimX = assist.aimX;
-    view.aimZ = assist.aimZ;
-    view.along = assist.along;
-    view.backing = assist.backing;
-    physicsStep(physics, car, input);
-    view.reversing = car.speed < -0.05;
-    driven += Math.abs(car.speed) * STEP;
-    if (driven - snaps[snaps.length - 1]!.at > SNAP_GAP) snapshot();
-    // the trail always keeps its first point
-    const last = trail[trail.length - 1]!;
-    if (
-      trail.length < TRAIL_MAX &&
-      Math.hypot(car.x - last.x, car.z - last.z) > TRAIL_GAP
-    ) {
-      trail.push({ x: car.x, z: car.z });
-    }
-
-    if (physics.crashed) {
-      view.jolt = Math.max(0.5, physics.impact);
-      view.braking = false;
-      continue;
-    }
-
-    if (freeRun) {
-      const said = freeRefStep(
-        ref,
-        free,
-        car,
-        physics.contacts,
-        STEP,
-        sizeOf(vehicle),
-      );
-      saySmall(said.small, physics.impact);
-      if (said.place) {
-        placeCar(said.place);
-        callbacks.onSmall(said.fault!);
-        continue;
-      }
-      if (said.fault && said.back) {
-        // The store puts the car back a little before the mistake.
-        stopDriving();
-        callbacks.onFault(said.fault);
-        return;
-      }
-      if (said.fault && newHere(said.fault)) callbacks.onSmall(said.fault);
-      continue;
-    }
-
-    const result = isRouteTask(challenge)
-      ? taskRoute
-        ? routeRefStep(
-            routeRef,
-            taskWays.map((one) => one.route),
-            taskParking,
-            car,
-            physics.contacts,
-            STEP,
-          )
-        : { small: [] }
-      : isTurnTask(challenge)
-        ? refStep(ref, challenge, car, physics.contacts, STEP)
-        : { small: [] };
-    saySmall(result.small, physics.impact);
-    if (
-      result.fault &&
-      judging.forgiveLanes &&
-      LANE_FAULTS.has(result.fault.id)
-    ) {
-      callbacks.onSmall(result.fault);
-    } else if (result.fault) {
-      stopDriving();
-      callbacks.onFault(result.fault);
-      return;
-    }
-    if (result.deviation) {
-      // Against the frame of the board: a bump, and the drive goes on.
-      if (result.deviation.id === "past_end") {
-        view.jolt = Math.max(view.jolt, 0.6 * Math.max(0.5, physics.impact));
-      }
-      callbacks.onDeviation?.(result.deviation);
-      // A no-fail drive may have put the car back: start the next step clean.
-      continue;
-    }
-    if (isRouteTask(challenge) && taskWays.length > 0) {
-      taskRoute = taskWays[routeRef.way]?.route ?? taskRoute;
-    }
-    if (result.goal) {
-      reached = result.way != null ? (taskWays[result.way] ?? null) : null;
-      stopDriving();
-      callbacks.onGoal();
-      return;
-    }
+/**
+ * After a physics step: where everything went, what was touched, and the
+ * referee's say. The scene calls it from `useAfterPhysicsStep`; `tick` calls
+ * it with no scene. Returns false when the drive has stopped.
+ */
+export function afterStep(): boolean {
+  const phase = inStep;
+  inStep = "none";
+  if (phase === "none" || !physics || !engine || !challenge || !callbacks) {
+    return stepping();
   }
-  // What is left of the frame is a share of the next step: draw the car that
-  // far on from where it was a step ago.
-  const part = carry / STEP;
+  carry = Math.max(0, carry - STEP);
+  const over = engine.readStep(physics, car, input);
+  replayRecord?.(car, physics.poses);
+  if (phase === "crash") {
+    if (over) {
+      stopDriving();
+      callbacks.onFault(
+        physics.hitBlock ? { ...COLLISION, block: true } : COLLISION,
+      );
+      return false;
+    }
+    return true;
+  }
+
+  view.reversing = car.speed < -0.05;
+  driven += Math.abs(car.speed) * STEP;
+  if (driven - snaps[snaps.length - 1]!.at > SNAP_GAP) snapshot();
+  // the trail always keeps its first point
+  const last = trail[trail.length - 1]!;
+  if (
+    trail.length < TRAIL_MAX &&
+    Math.hypot(car.x - last.x, car.z - last.z) > TRAIL_GAP
+  ) {
+    trail.push({ x: car.x, z: car.z });
+  }
+
+  if (physics.crashed) {
+    view.jolt = Math.max(0.5, physics.impact);
+    view.braking = false;
+    return true;
+  }
+
+  if (freeRun) {
+    const said = freeRefStep(
+      ref,
+      free,
+      car,
+      physics.contacts,
+      STEP,
+      sizeOf(vehicle),
+    );
+    saySmall(said.small, physics.impact);
+    if (said.place) {
+      placeCar(said.place);
+      callbacks.onSmall(said.fault!);
+      return true;
+    }
+    if (said.fault && said.back) {
+      // The store puts the car back a little before the mistake.
+      stopDriving();
+      callbacks.onFault(said.fault);
+      return false;
+    }
+    if (said.fault && newHere(said.fault)) callbacks.onSmall(said.fault);
+    return true;
+  }
+
+  const result = isRouteTask(challenge)
+    ? taskRoute
+      ? routeRefStep(
+          routeRef,
+          taskWays.map((one) => one.route),
+          taskParking,
+          car,
+          physics.contacts,
+          STEP,
+        )
+      : { small: [] }
+    : isTurnTask(challenge)
+      ? refStep(ref, challenge, car, physics.contacts, STEP)
+      : { small: [] };
+  saySmall(result.small, physics.impact);
+  if (
+    result.fault &&
+    judging.forgiveLanes &&
+    LANE_FAULTS.has(result.fault.id)
+  ) {
+    callbacks.onSmall(result.fault);
+  } else if (result.fault) {
+    stopDriving();
+    callbacks.onFault(result.fault);
+    return false;
+  }
+  if (result.deviation) {
+    // Against the frame of the board: a bump, and the drive goes on.
+    if (result.deviation.id === "past_end") {
+      view.jolt = Math.max(view.jolt, 0.6 * Math.max(0.5, physics.impact));
+    }
+    callbacks.onDeviation?.(result.deviation);
+    // A no-fail drive may have put the car back: start the next step clean.
+    return true;
+  }
+  if (isRouteTask(challenge) && taskWays.length > 0) {
+    taskRoute = taskWays[routeRef.way]?.route ?? taskRoute;
+  }
+  if (result.goal) {
+    reached = result.way != null ? (taskWays[result.way] ?? null) : null;
+    stopDriving();
+    callbacks.onGoal();
+    return false;
+  }
+  return true;
+}
+
+/**
+ * What is left of the frame is a share of the next step: draw the car that
+ * far on from where it was a step ago, so it moves smoothly on a screen
+ * faster or slower than the physics.
+ */
+function interpolate(): void {
+  const part = Math.min(1, Math.max(0, carry / STEP));
   shown.x = before.x + (car.x - before.x) * part;
   shown.z = before.z + (car.z - before.z) * part;
   shown.heading = before.heading + wrapPi(car.heading - before.heading) * part;
+}
+
+/**
+ * The scene's frame, after its physics stepped: the time this frame gave the
+ * physics (as `<SteppedPhysics>` gave it, at most `MAX_FRAME`), so the car is
+ * drawn between its last two steps.
+ */
+export function frame(frameSeconds: number): void {
+  if (!stepping()) return;
+  carry += Math.min(frameSeconds, MAX_FRAME);
+  interpolate();
+}
+
+/**
+ * Advance a drive with no scene (the tests) by one rendered frame: its own
+ * world stepped at the fixed rate, `beforeStep` and `afterStep` round each
+ * step. A scene's world is stepped by the scene.
+ */
+export function tick(frameSeconds: number): void {
+  if (!stepping() || !physics?.own) return;
+  carry += Math.min(frameSeconds, MAX_FRAME);
+  while (carry >= STEP) {
+    beforeStep();
+    // A step begun on a world that has gone (a scene took over) is dropped.
+    if (inStep === "none" || !physics?.own) return;
+    physics.world.step();
+    if (!afterStep()) return;
+    if (!stepping()) return;
+  }
+  interpolate();
+}
+
+/** Every step's poses, while a recorder listens (`replay.ts`). */
+let replayRecord:
+  ((at: CarState, others: readonly OtherPose[]) => void) | null = null;
+
+/** Listen to each step's poses (the replay's recorder). Returns the stop. */
+export function recordSteps(
+  listener: (at: CarState, others: readonly OtherPose[]) => void,
+): () => void {
+  replayRecord = listener;
+  return () => {
+    if (replayRecord === listener) replayRecord = null;
+  };
 }

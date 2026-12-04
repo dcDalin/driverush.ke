@@ -36,7 +36,7 @@ to date when an asset or an agreement changes. No personal contact details here.
   - **Credit:** CC BY 4.0 asks for the author's name, a link to the model and the licence, and a note that it was changed. The board's settings sheet does this under "Your car" (`ModelCredit`), from the `model` entries in `app/lib/board/cars.ts`.
   - **Free Standard:** commercial use is allowed. The files must not be passed on on their own. Inside the app is fine.
   - **In the repository:** only the built models in `public/assets/board/cars/`. The downloads stay outside it, in `~/Downloads/board-cars/<car>/` on the owner's machine.
-  - **Fallback:** if a model can't be fetched, the board draws the saloon modelled in our own code in `app/components/board/car-model.ts`.
+  - **Fallback:** if a model can't be fetched, the board draws the saloon modelled in our own code in `app/components/board/table/car-from-code.tsx`.
 - **Retired on 2026-11-21:** the "LowPoly_Cars_01" pack's saloon, SUV and pickup (added on 2026-11-11, `scripts/build-board-cars.mjs`). The owner states the pack is free for commercial use; where it came from was never recorded.
 - The table, its wood and the floor are drawn in code in `app/components/board/board-table.tsx`.
 - **The theory lessons' vehicles** (since 2026-12-01) are these same models, photographed by the scenes' camera from 16 headings by scripts/build-lesson-iso.mjs (removed with the 2.5D scenes, 2026-12-03) into `public/assets/lesson/iso/`. Nothing new was downloaded for them. They are pictures of CC BY models, so the credit above covers them too: the lessons need the same `ModelCredit` shown somewhere a learner can reach (_to do: it is only in the board's settings sheet today_).

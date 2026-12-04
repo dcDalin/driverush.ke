@@ -129,7 +129,8 @@ These draw something shadcn has no part for, so they stay plain elements
 - markers pinned to the 3D table: pins (`board-spot-picks`), line-up cars
   (`board-car-picks`), the finish chip (`board-finish-cue`);
 - the game's expandable task card (`board-player`);
-- the joystick (`board-controls`);
+- the joystick: a 3D stick drawn in the table's canvas (`drive-stick`, a
+  drei `Hud`), its words kept in the page (`board-controls`);
 - image overlay boxes (`image-region-editor`) and the tap-anywhere reveal
   area (`image-focus-player`);
 - the 3D scenes, the canvas and the SVG brand art.

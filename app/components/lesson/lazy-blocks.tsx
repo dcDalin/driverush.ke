@@ -20,41 +20,23 @@ import { linkPrefetch } from "~/lib/ui/link-prefetch";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Piece = React.ComponentType<any>;
 
-/** A scene that plays baked runs: its bucket's runs first, then its code. */
-const withRuns = <T,>(bucket: string, scene: () => Promise<T>): Promise<T> =>
-  import("~/lib/lesson/world/load-runs")
-    .then((m) => m.loadRuns(bucket))
-    .then(scene);
-
 const LOADERS = {
+  // The scenes play their traffic live in 3D: nothing to fetch but code.
   JunctionScene: () =>
-    withRuns("junction", () => import("./custom/junction-scene")).then(
-      (m) => m.JunctionScene,
-    ),
+    import("./custom/junction-scene").then((m) => m.JunctionScene),
   StoppingDistanceLab: () =>
     import("./custom/stopping-distance-lab").then((m) => m.StoppingDistanceLab),
   TrafficLights: () =>
-    withRuns("traffic-lights", () => import("./custom/traffic-lights")).then(
-      (m) => m.TrafficLights,
-    ),
+    import("./custom/traffic-lights").then((m) => m.TrafficLights),
   LightArt: () => import("./custom/traffic-lights").then((m) => m.LightArt),
   SetLights: () => import("./kit/set-lights").then((m) => m.SetLights),
   FollowingGapLab: () =>
-    withRuns("following", () => import("./custom/following-gap-lab")).then(
-      (m) => m.FollowingGapLab,
-    ),
-  DeadLights: () =>
-    withRuns("dead-lights", () => import("./custom/dead-lights")).then(
-      (m) => m.DeadLights,
-    ),
+    import("./custom/following-gap-lab").then((m) => m.FollowingGapLab),
+  DeadLights: () => import("./custom/dead-lights").then((m) => m.DeadLights),
   OvertakeScene: () =>
-    withRuns("overtake", () => import("./custom/overtake-scene")).then(
-      (m) => m.OvertakeScene,
-    ),
+    import("./custom/overtake-scene").then((m) => m.OvertakeScene),
   CrossingScene: () =>
-    withRuns("crossing", () => import("./custom/crossing-scene")).then(
-      (m) => m.CrossingScene,
-    ),
+    import("./custom/crossing-scene").then((m) => m.CrossingScene),
   PredictScene: () =>
     import("./custom/street-scene").then((m) => m.PredictScene),
   HazardTap: () => import("./custom/street-scene").then((m) => m.HazardTap),

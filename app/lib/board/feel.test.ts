@@ -5,6 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { CAR, type CarInput, type CarState } from "./car";
 import type { TurnChallenge } from "./challenges";
 import { armForTurn, wrapPi } from "./geometry";
@@ -16,7 +17,6 @@ import {
   drive,
   elapsedSeconds,
   hasMoved,
-  loadPhysics,
   setPaused,
   shown,
   stick,
@@ -47,7 +47,7 @@ function point(bearing: number, push = 1): void {
 }
 
 beforeAll(async () => {
-  await loadPhysics();
+  await boardPhysics();
   drive.seat = "south";
 });
 

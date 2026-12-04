@@ -14,6 +14,7 @@ import {
   BoardSchools,
 } from "~/components/board/sponsor-credit";
 import { useBoardPage } from "~/components/board/use-board-page";
+import { useWarmBoard } from "~/components/board/use-warm-board";
 import { GuideFold, useHashOpens } from "~/components/brand/guide-fold";
 import { MDX } from "~/components/brand/mdx-components";
 import { PageHero } from "~/components/page/page-hero";
@@ -102,6 +103,8 @@ export function meta({ matches }: Route.MetaArgs) {
 export default function ModelTownBoard({ loaderData }: Route.ComponentProps) {
   useBoardPage();
   useHashOpens();
+  // The game's 3D and the learner's car, fetched while they read.
+  useWarmBoard();
 
   return (
     <main className="min-h-screen pb-16 text-ink">

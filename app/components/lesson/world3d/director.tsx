@@ -30,6 +30,7 @@ import * as THREE from "three";
 
 import type { Track } from "~/lib/lesson/sim/track";
 
+import { isPerspective } from "./camera";
 import {
   aimOf,
   type Beat,
@@ -45,6 +46,9 @@ import {
 } from "./director-shots";
 import { emptyPose, poseAt } from "./sample";
 import type { SceneClock } from "./use-scene-clock";
+
+/** How long the camera takes to push in on a moment learnt as it happened (s). */
+const LATE = 0.6;
 
 export function Director({
   clock,
@@ -107,6 +111,13 @@ export function Director({
       },
       pose: emptyPose(),
       focus: new THREE.Vector3(),
+      view: { aspect: 1, halfV: 0.3 },
+      /**
+       * When each beat became known (its moment, seconds): a crash in a
+       * run played for the first time is learnt as it happens, and the
+       * camera eases in from then instead of jumping halfway.
+       */
+      known: new Map<number, number>(),
     }),
     [],
   );
@@ -134,7 +145,7 @@ export function Director({
   };
 
   useFrame(({ camera, size, clock: wall }) => {
-    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    if (!isPerspective(camera)) return;
     const s = state;
     // What frames the scene now: whatever the camera is, unless it is what
     // this wrote last frame (then the framing below has not moved).
@@ -151,10 +162,9 @@ export function Director({
       return;
     }
     const t = clock.now();
-    const view = {
-      aspect: size.width / Math.max(1, size.height),
-      halfV: (camera.fov * Math.PI) / 360,
-    };
+    const view = s.view;
+    view.aspect = size.width / Math.max(1, size.height);
+    view.halfV = (camera.fov * Math.PI) / 360;
 
     // The scene's opening: on your car (or a crane down), then the framing.
     if (openingNow) {
@@ -191,7 +201,13 @@ export function Director({
     // A moment: pushed in on who is in it.
     let jolt = 0;
     for (const beat of beats) {
-      const k = beatWeight(beat, t) * beat.strength;
+      let known = s.known.get(beat.at);
+      if (known === undefined || known > t) {
+        known = t;
+        s.known.set(beat.at, t);
+      }
+      const late = known > beat.at - LATE ? smooth((t - known) / LATE) : 1;
+      const k = beatWeight(beat, t) * beat.strength * late;
       if (k <= 0) continue;
       const focus = middleOf(beat.focus, t);
       if (!focus) continue;

@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { faultTip } from "./board-rules";
 import { CAR } from "./car";
 import type { TurnChallenge } from "./challenges";
@@ -29,7 +30,6 @@ import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   stick,
   stopDriving,
   tick,
@@ -136,7 +136,7 @@ describe("the degrees of each option", () => {
 });
 
 describe("no option goes round further than it should", () => {
-  beforeAll(() => loadPhysics());
+  beforeAll(() => boardPhysics());
   afterEach(() => {
     drive.assist = true;
   });
@@ -202,7 +202,7 @@ describe("no option goes round further than it should", () => {
 });
 
 describe("a lesson car drives its own option", () => {
-  beforeAll(() => loadPhysics());
+  beforeAll(() => boardPhysics());
   afterEach(() => {
     drive.assist = true;
   });

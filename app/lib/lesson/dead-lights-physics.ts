@@ -27,7 +27,9 @@ import type { Track } from "~/lib/lesson/sim/track";
 
 import { JUNCTION, PERIOD, YAW, YOU, YOUR_LINE } from "./dead-lights";
 import { camera } from "./iso";
-import { type Actor, POSE_STRIDE, simulate } from "./sim/drive";
+import type { Actor } from "./sim/drive";
+import { firstCrash, forcedStop, nearMissAt } from "./sim/judge";
+import type { LiveRun, RunPlan } from "./sim/live-run";
 
 const { width: W, height: H } = JUNCTION;
 
@@ -88,14 +90,6 @@ const M = 9.9;
 export type ChooseOutcome = "through" | "stop";
 export type ChooseSet = "busy" | "quiet";
 export type ChooseCast = "you" | "matatu" | "facing";
-
-export type ChooseRun = {
-  seconds: number;
-  tracks: Record<ChooseCast, Track>;
-  flag: { text: string; at: number } | null;
-  /** The physics' 3D pose for each track's keys (`SimResult.poses`). */
-  poses: Partial<Record<ChooseCast, readonly number[]>>;
-};
 
 function castFor(set: ChooseSet, outcome: ChooseOutcome | null): Actor[] {
   const go = outcome === "through";
@@ -160,55 +154,42 @@ function castFor(set: ChooseSet, outcome: ChooseOutcome | null): Actor[] {
   return [you, matatu, facing];
 }
 
-const chosen = new Map<string, ChooseRun>();
+/** How long each way of the question plays (seconds). */
+export const chooseSeconds = (outcome: ChooseOutcome | null) =>
+  outcome === null ? 0.5 : outcome === "stop" ? 6 : 4.2;
 
-/** One way the question plays out (worked out once, then remembered). */
-export function chooseRun(
+/**
+ * One way the question plays out, judged as it plays. Going at once: a
+ * crash; at the busy junction, everyone braking as hard as the tyres
+ * allow (nobody gets through); at the quiet one, a near miss.
+ */
+export function choosePlan(
   set: ChooseSet,
   outcome: ChooseOutcome | null,
-): ChooseRun {
-  const key = `${set}:${outcome}`;
-  const known = chosen.get(key);
-  if (known) return known;
-  const seconds = outcome === null ? 0.5 : outcome === "stop" ? 6 : 4.2;
-  const sim = simulate({
-    seconds,
-    actors: castFor(set, outcome),
-    watch: [
-      ["you", "matatu"],
-      ["facing", "matatu"],
-    ],
-  });
-  let flag: ChooseRun["flag"] = null;
-  if (outcome === "through") {
-    const crash = sim.crashes[0];
-    const forced = Object.values(sim.hardest)
-      .filter((h) => h.brake > 4.5)
-      .sort((p, q) => p.t - q.t)[0];
-    const close = sim.closest && sim.closest.gap < 1 ? sim.closest : null;
-    if (crash) flag = { text: "Crash", at: crash.t };
-    else if (set === "busy") {
-      flag = { text: "Nobody gets through", at: forced?.t ?? 0.9 };
-    } else if (close || forced) {
-      flag = { text: "Near miss", at: close?.t ?? forced!.t + 0.3 };
-    }
-  }
-  const run: ChooseRun = {
-    seconds,
-    tracks: {
-      you: sim.tracks.you!,
-      matatu: sim.tracks.matatu!,
-      facing: sim.tracks.facing!,
+): RunPlan {
+  return {
+    input: {
+      seconds: chooseSeconds(outcome),
+      actors: castFor(set, outcome),
+      watch: [
+        ["you", "matatu"],
+        ["facing", "matatu"],
+      ],
     },
-    flag,
-    poses: {
-      you: sim.poses.you,
-      matatu: sim.poses.matatu,
-      facing: sim.poses.facing,
+    judge: (run) => {
+      if (outcome !== "through") return null;
+      const crash = firstCrash(run);
+      if (crash) return { text: "Crash", at: crash.t };
+      const everyone = Object.keys(run.tracks);
+      if (set === "busy") {
+        const forced = forcedStop(run, everyone);
+        if (forced) return { text: "Nobody gets through", at: forced.t };
+        return run.done ? { text: "Nobody gets through", at: 0.9 } : null;
+      }
+      const miss = nearMissAt(run, everyone);
+      return miss === null ? null : { text: "Near miss", at: miss };
     },
   };
-  chosen.set(key, run);
-  return run;
 }
 
 // ---- the Go task's loop -----------------------------------------------------------
@@ -346,73 +327,77 @@ const inView = (k: { x: number; y: number }) => {
   return px >= IN_VIEW.from && px <= IN_VIEW.to;
 };
 
-let loop: Record<LoopId, Track> | null = null;
-let loopPoses: Record<LoopId, number[]> | null = null;
-let loopRaw: ReturnType<typeof simulate> | null = null;
+/**
+ * The Go task's traffic: three loops' over two loops' time (the third's
+ * matatu is already queuing as the second ends, so the loop's seam does
+ * not jump). The scene shows the second loop (`GO_LOOP_FROM` on): its own
+ * actors, and where one of them is off the slab, the first loop's still on
+ * its way out or the third's on its way in (`goLoopViews`).
+ */
+export const GO_LOOP_FROM = PERIOD;
 
-/** The whole two-loop run, for the tests. */
-export function goLoopRun() {
-  // Three loops' traffic over two loops' time: the third's matatu is
-  // already queuing as the second ends, so the loop's seam does not jump.
-  loopRaw ??= simulate({
-    seconds: PERIOD * 2,
-    actors: [YOU_WAITING, ...cycle(0), ...cycle(1), ...cycle(2)],
-  });
-  return loopRaw;
+export function goLoopPlan(): RunPlan {
+  return {
+    input: {
+      seconds: PERIOD * 2,
+      actors: [YOU_WAITING, ...cycle(0), ...cycle(1), ...cycle(2)],
+    },
+  };
+}
+
+/** Which loop's actor shows at sample `i`: the one on the slab, else the nearest to it. */
+function sourceAt(run: LiveRun, id: LoopId, i: number): string {
+  let best = `${id}#1`;
+  let bestOff = Infinity;
+  for (const k of [1, 0, 2]) {
+    const key = run.tracks[`${id}#${k}`]?.[i];
+    if (!key) continue;
+    const off = offSlab(key);
+    if (off < bestOff) {
+      best = `${id}#${k}`;
+      bestOff = off;
+    }
+  }
+  return best;
 }
 
 /**
- * Each actor's track through one loop (0 to PERIOD): the second loop's
- * own, and where that one is off the slab, the first loop's still on its
- * way out.
+ * Each loop actor as the scene shows it, through one loop (0 to PERIOD):
+ * live views of the run (`LiveRun.view`), filled as it plays.
  */
-export function goLoop(): Record<LoopId, Track> {
-  if (loop) return loop;
-  const run = goLoopRun();
-  const out = {} as Record<LoopId, Track>;
-  const poses = {} as Record<LoopId, number[]>;
+export function goLoopViews(
+  run: LiveRun,
+): Record<LoopId, { track: Track; pose: readonly number[] }> {
+  const out = {} as Record<LoopId, { track: Track; pose: readonly number[] }>;
   for (const id of LOOP_IDS) {
-    // The second loop's own, the first's, the third's: tracks and poses.
-    const sources = [1, 0, 2].map((k) => ({
-      track: run.tracks[`${id}#${k}`]!,
-      pose: run.poses[`${id}#${k}`] ?? [],
-    }));
-    const per = Math.round(PERIOD * 30);
-    const pose: number[] = [];
-    out[id] = sources[0]!.track.slice(per).map((_, i) => {
-      // The one on the slab; with none, the one nearest it (about to come
-      // on, or just gone), so the loop's two ends meet.
-      let best = 0;
-      for (let s = 1; s < sources.length; s += 1) {
-        const c = sources[s]!.track[per + i];
-        const b = sources[best]!.track[per + i]!;
-        if (c !== undefined && offSlab(c) < offSlab(b)) best = s;
-      }
-      const from = sources[best]!;
-      const n = POSE_STRIDE;
-      pose.push(...from.pose.slice((per + i) * n, (per + i + 1) * n));
-      return {
-        ...from.track[per + i]!,
-        t: Math.round(i * (100 / 30)) / 100,
-      };
+    out[id] = run.view(`loop:${id}`, `${id}#1`, {
+      key: (key, r, i) => {
+        if (key.t < GO_LOOP_FROM - 1e-6) return null;
+        const from = r.tracks[sourceAt(r, id, i)]?.[i] ?? key;
+        return {
+          ...from,
+          t: Math.round((key.t - GO_LOOP_FROM) * 1000) / 1000,
+        };
+      },
+      pose: (_pose, out, r, i) => {
+        const from = r.poses[sourceAt(r, id, i)];
+        if (!from) return;
+        for (let n = 0; n < out.length; n += 1) {
+          out[n] = from[i * out.length + n] ?? out[n]!;
+        }
+      },
     });
-    poses[id] = pose;
   }
-  loop = out;
-  loopPoses = poses;
   return out;
-}
-
-/** The physics' 3D pose for each loop track's keys (`SimResult.poses`). */
-export function goLoopPoses(): Record<LoopId, readonly number[]> {
-  goLoop();
-  return loopPoses!;
 }
 
 /** Where a loop track is at `t` (linear between its samples). */
 function placeAt(track: Track, t: number) {
   const s = ((t % PERIOD) + PERIOD) % PERIOD;
-  const i = Math.min(track.length - 2, Math.max(0, Math.floor(s * 30)));
+  // One sample a physics step (60 a second).
+  let i = Math.min(track.length - 2, Math.max(0, Math.floor(s * 60)));
+  while (i > 0 && track[i]!.t > s) i -= 1;
+  while (i < track.length - 2 && track[i + 1]!.t <= s) i += 1;
   const a = track[i]!;
   const b = track[i + 1] ?? a;
   const k = b.t > a.t ? Math.min(1, Math.max(0, (s - a.t) / (b.t - a.t))) : 0;
@@ -426,8 +411,10 @@ function placeAt(track: Track, t: number) {
  * The Go press is judged on this (`dead-lights.tsx`): the picture is the
  * rule, so the verdict names only someone moving in it.
  */
-export function seenMoving(seconds: number): LoopId[] {
-  const tracks = goLoop();
+export function seenMoving(
+  tracks: Readonly<Record<LoopId, Track>>,
+  seconds: number,
+): LoopId[] {
   const out: LoopId[] = [];
   for (const id of LOOP_IDS) {
     const track = tracks[id];
@@ -447,21 +434,11 @@ export function seenMoving(seconds: number): LoopId[] {
 
 export type YourMove = "waiting" | "wrong" | "done";
 
-const mine = new Map<
-  YourMove,
-  { seconds: number; track: Track; pose?: readonly number[] }
->();
+/** How long each of your moves plays (seconds). */
+export const yourMoveSeconds = (move: YourMove) => (move === "done" ? 4 : 1.6);
 
 /** Waiting; a lurch over the line and a stamp on the brakes; or away. */
-export function yourMove(move: YourMove): {
-  seconds: number;
-  track: Track;
-  /** The physics' 3D pose for the track's keys. */
-  pose?: readonly number[];
-} {
-  const known = mine.get(move);
-  if (known) return known;
-  const seconds = move === "done" ? 4 : 1.6;
+export function yourMovePlan(move: YourMove): RunPlan {
   const you: Actor =
     move === "waiting"
       ? YOU_WAITING
@@ -472,8 +449,5 @@ export function yourMove(move: YourMove): {
             stops: [{ at: LINE.you + 11, hold: Infinity, rate: 6 }],
           }
         : { ...YOU_WAITING, cruise: 10 };
-  const sim = simulate({ seconds, actors: [you] });
-  const run = { seconds, track: sim.tracks.you!, pose: sim.poses.you };
-  mine.set(move, run);
-  return run;
+  return { input: { seconds: yourMoveSeconds(move), actors: [you] } };
 }

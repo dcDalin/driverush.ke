@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { rulesBroken, useBoardStore } from "../board-store";
 import { sizeOf } from "./cars";
 import {
@@ -33,7 +34,6 @@ import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   placeCar,
   stick,
   stopDriving,
@@ -51,7 +51,7 @@ function hold(x: number, y: number, seconds: number) {
   }
 }
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 beforeEach(() => {
   useBoardStore.getState().exit();
   useBoardStore.getState().resetProgress();

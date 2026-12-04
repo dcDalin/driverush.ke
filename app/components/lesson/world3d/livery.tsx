@@ -2,55 +2,22 @@
  * The learner's car in a lesson scene wears the visit's livery, as it does
  * on the board (`sponsor-visit.ts` decides whose: the school of a running
  * pass, else a rotation): the school's paint and the name board on its
- * roof. The scene waits for both behind its loader (owner, 2026-11-22: a
- * car is never shown plain, then painted), at most `CAR_PATIENCE`; a paint
- * that does not come leaves the car in the school's base colour.
+ * roof, worn by the board's own car (`<BoardCar>`). The scene waits for both
+ * behind its loader (owner, 2026-11-22: a car is never shown plain, then
+ * painted), at most `CAR_PATIENCE`; a paint that does not come leaves the
+ * car in the school's base colour.
  */
 import * as React from "react";
-import type * as THREE from "three";
 
-import {
-  loadPicture,
-  loadWrap,
-  wearWrap,
-} from "~/components/board/board-sponsor";
-import { wearTopBoard } from "~/components/board/top-board";
+import type { RoofArt } from "~/components/board/table/board-car";
 import type { BoardCarId } from "~/lib/board/cars";
 import type { BoardTier } from "~/lib/board/quality";
 import type { Sponsor } from "~/lib/board/school-catalog";
 import { sponsorShown, visitSponsor } from "~/lib/board/sponsor-visit";
+import { useSturdyTexture } from "~/lib/three/use-sturdy-texture";
 
 /** How long the scene waits for the paint on a slow line (ms), as the board does. */
 const CAR_PATIENCE = 8000;
-
-const pictures = new Map<string, Promise<THREE.Texture | null>>();
-
-function within<T>(promise: Promise<T>): Promise<T | null> {
-  return Promise.race([
-    promise.catch(() => null),
-    new Promise<null>((done) =>
-      window.setTimeout(() => done(null), CAR_PATIENCE),
-    ),
-  ]);
-}
-
-function picture(
-  url: string,
-  kind: "wrap" | "flat",
-  anisotropy: number,
-): Promise<THREE.Texture | null> {
-  const key = `${kind}:${url}`;
-  let p = pictures.get(key);
-  if (!p) {
-    p = within(
-      kind === "wrap"
-        ? loadWrap(url, anisotropy)
-        : loadPicture(url, anisotropy),
-    );
-    pictures.set(key, p);
-  }
-  return p;
-}
 
 let decided: Promise<Sponsor | null> | null = null;
 
@@ -74,45 +41,50 @@ export function liveryDecided(): Promise<Sponsor | null> {
   return decided;
 }
 
+/** What the learner's car wears: for `<BoardCar>`. */
+export type YouLook = {
+  base: string;
+  wrap: string | null;
+  roof: RoofArt | null;
+};
+
 /**
- * Paints the learner's car (`holder`, whose `userData.model` is the car
- * model) in the visit's livery; suspends the scene until it can.
+ * The visit's livery for the learner's car (model `carId`): suspends the
+ * scene until its paint and roof board are in the picture cache, or the
+ * wait has run out (then the school's plain body colour, no board).
  */
-export function YouLivery({
-  holder,
+export function useYouLivery({
   base,
   tier,
   carId = "saloon",
 }: {
-  holder: THREE.Object3D;
-  /** The model the car is: its own wrap of the livery. */
-  carId?: BoardCarId;
   /** The car's own colour, without a livery. */
   base: string;
   tier: BoardTier;
-}) {
+  /** The model the car is: its own wrap of the livery (fitted per vehicle). */
+  carId?: BoardCarId;
+}): YouLook {
   const sponsor = React.use(liveryDecided());
   const small = tier === "low";
   const paint = sponsor?.livery?.cars[carId] ?? sponsor?.livery?.cars.saloon;
-  const wrap = paint
-    ? React.use(picture(small ? paint.lo : paint.hi, "wrap", small ? 4 : 16))
-    : null;
-  const board = sponsor?.topBoard;
-  const roof = board
-    ? React.use(picture(board.src, "flat", small ? 4 : 16))
-    : null;
-  React.useLayoutEffect(() => {
-    // Once per look: wearing it again (an effect run twice) would swap in
-    // new materials and free the old ones while the scene's shaders are
-    // still being compiled from them.
-    const look = `${wrap?.uuid ?? sponsor?.livery?.base ?? base}|${roof?.uuid ?? ""}|${small}`;
-    if (holder.userData.worn === look) return;
-    holder.userData.worn = look;
-    wearWrap(holder, wrap, sponsor?.livery?.base ?? base);
-    wearTopBoard(holder, board, roof, small);
-  }, [holder, wrap, roof, board, base, small, sponsor]);
+  const wrapUrl = paint ? (small ? paint.lo : paint.hi) : null;
+  const board = sponsor?.topBoard ?? null;
+  const wrapIn = wrapUrl
+    ? React.use(useSturdyTexture.ready(wrapUrl, CAR_PATIENCE))
+    : false;
+  const roofIn = board
+    ? React.use(useSturdyTexture.ready(board.src, CAR_PATIENCE))
+    : false;
+  const look = React.useMemo<YouLook>(
+    () => ({
+      base: sponsor?.livery?.base ?? base,
+      wrap: wrapIn ? wrapUrl : null,
+      roof: roofIn && board ? { spec: board, src: board.src } : null,
+    }),
+    [sponsor, base, wrapIn, wrapUrl, roofIn, board],
+  );
   React.useEffect(() => {
-    if (sponsor && (wrap || roof)) sponsorShown(sponsor, "car");
-  }, [sponsor, wrap, roof]);
-  return null;
+    if (sponsor && (look.wrap || look.roof)) sponsorShown(sponsor, "car");
+  }, [sponsor, look]);
+  return look;
 }

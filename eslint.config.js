@@ -12,6 +12,53 @@ import unusedImports from "eslint-plugin-unused-imports";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+/**
+ * The 3D house rules (`docs/3d.md`): the scene graph is JSX, and the 3D code
+ * is fully typed.
+ */
+function threeRules() {
+  const folders = [
+    "app/components/board/**",
+    "app/components/lesson/world3d/**",
+    "app/components/lesson/custom/**",
+    "app/components/brand/sign-3d*",
+    "app/lib/three/**",
+    "app/routes/tools/**",
+  ];
+  const built = {
+    selector:
+      "NewExpression[callee.object.name='THREE'][callee.property.name=/^(Mesh|SkinnedMesh|Group|Sprite|InstancedMesh|LineSegments|Line|Points|Object3D|[A-Za-z]*Light|PerspectiveCamera|OrthographicCamera)$/]",
+    message:
+      "3D objects are JSX elements (<mesh>, <group>, lights), not `new THREE.X` (docs/3d.md, rule 1).",
+  };
+  const doubleCast = {
+    selector:
+      "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+    message: "No `as unknown as` in 3D code: type it (docs/3d.md, rule 8).",
+  };
+  return [
+    {
+      files: folders,
+      rules: {
+        // R3F elements take three.js's own props, which React doesn't know.
+        "react/no-unknown-property": "off",
+        "@typescript-eslint/no-explicit-any": "error",
+        "@typescript-eslint/ban-ts-comment": [
+          "error",
+          { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true },
+        ],
+        "no-restricted-syntax": ["error", built, doubleCast],
+      },
+    },
+    {
+      // The one typed door (a loaded model's names come from models.gen.ts).
+      // Every 3D file is JSX now: no other file is let off rule 1.
+      files: ["app/lib/three/use-model.ts"],
+      rules: { "no-restricted-syntax": "off" },
+    },
+  ];
+}
+
 export default tseslint.config(
   {
     ignores: [
@@ -174,6 +221,7 @@ export default tseslint.config(
     files: ["app/components/ui/**"],
     rules: { "react-refresh/only-export-components": "off" },
   },
+  ...threeRules(),
   {
     // Node scripts and configs.
     files: ["scripts/**", "*.config.{js,ts,mjs}", "test/**", "e2e/**"],

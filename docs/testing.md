@@ -128,6 +128,7 @@ and is sent to sign in from every product page; a new account answers
 | Progress saved to the account and back after signing out                                                                         | `e2e/specs/progress.spec.ts`                          | yes   |
 | Two phones, one offline: every practice arrives once, both phones get it all                                                     | `e2e/specs/two-devices.spec.ts`                       |       |
 | Offline: the board and a level open; a running pass is not locked out                                                            | `e2e/specs/offline.spec.ts`                           |       |
+| Offline: the board's 3D table and a lesson's 3D scene (with Rapier) draw, no request fails                                       | `e2e/specs/offline-3d.spec.ts`                        |       |
 | Meets the paywall, buys DriveRush's own pass, back to the level                                                                  | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
 | Adds 30 more days to a pass                                                                                                      | `e2e/specs/personas/learner-buys-a-pass.spec.ts`      | yes   |
 | Invited by a school, joins by paying its price; the board wears its cars                                                         | `e2e/specs/personas/learner-joins-and-pays.spec.ts`   |       |

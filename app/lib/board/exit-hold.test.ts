@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import type { CarState } from "./car";
 import type { TurnChallenge } from "./challenges";
@@ -12,7 +13,6 @@ import {
   beginChallenge,
   car,
   drive,
-  loadPhysics,
   stick,
   stopDriving,
   tick,
@@ -113,7 +113,7 @@ function driveHome(
   return { fault: after.fault, home: after.lanes?.rest[one.id] != null, goal };
 }
 
-beforeAll(() => loadPhysics());
+beforeAll(() => boardPhysics());
 beforeEach(() => {
   useBoardStore.getState().exit();
   useBoardStore.getState().resetProgress();

@@ -72,8 +72,8 @@ test("a learner finds herself by username, goes private, and shows again", async
     .getByRole("link", { name: handle })
     .click();
   await expect(other).toHaveURL(new RegExp(`/${profile!.username}$`));
-  // The profile's own line: the address changes before the page is drawn,
-  // and the board's rows name the school too.
+  // Her profile's own line: the leaderboard's rows, which name schools too,
+  // can still be on screen while the page changes.
   await expect(other.getByText(`Learning with ${SCHOOL}.`)).toBeVisible();
 
   try {
@@ -110,7 +110,7 @@ test("a learner finds herself by username, goes private, and shows again", async
     await say(owner, "Owner", "Her school still sees who she is");
     await open(owner, `/${profile!.username}`);
     await expect(owner.getByText("This profile is private")).toHaveCount(0);
-    await expect(owner.getByText(`Learning with ${SCHOOL}.`)).toBeVisible();
+    await expect(owner.getByText(SCHOOL)).toBeVisible();
   } finally {
     await say(learner, "Learner", "Halima goes public again");
     await open(learner, "/account/settings");

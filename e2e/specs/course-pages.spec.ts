@@ -25,7 +25,9 @@ test("the board's page opens on its picture and one Start button", async ({
   );
   // The picture is another way in for a tap, kept out of what is read
   // aloud (the button is the link that is read), so it is found as drawn:
-  // today's school's 3D still, or the drawing on a day with none.
+  // a school's car on the 3D roundabout when a school has board pictures
+  // (the full demo's do), else the roundabout drawn
+  // (`components/course/course-cover.tsx`).
   await expect(
     main
       .locator(

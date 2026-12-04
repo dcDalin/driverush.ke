@@ -6,22 +6,25 @@
  * up in time, or the phone cannot draw it, the block shows its still
  * picture instead (`fallback`).
  *
- * Light: a soft sky from the scene's own environment (a sky-and-ground
- * gradient lit into reflections), one sun with real shadows on a phone
- * that can afford them, and a little haze toward the horizon.
+ * Light: a soft sky from the scene's own environment (a real sky's
+ * picture on a phone that can afford it, else a studio room drawn once:
+ * `RoomLight`), one sun with real shadows on a phone that can afford them,
+ * and a little haze toward the horizon. All of it JSX the canvas owns.
  */
-import { Environment } from "@react-three/drei";
+import { Environment, useProgress } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import { LoadingPanel } from "~/components/brand/traffic-loader";
 import { Button } from "~/components/ui/button";
 import { type BoardTier, tierFor } from "~/lib/board/quality";
+import { DevProbe } from "~/lib/three/dev-probe";
+import { RoomLight } from "~/lib/three/room-light";
 import { cn } from "~/lib/utils";
 
 import { checkScene, WATCHING } from "./overlap-watch";
+import { OvercastContext, SunContext } from "./scene-light";
 import { SKY_FILES } from "./world-assets.gen";
 
 /**
@@ -150,10 +153,12 @@ export function WorldCanvas({
     if (state === "failed" || !drawable) onFail?.();
   }, [state, drawable, onReady, onFail]);
   const [attempt, setAttempt] = React.useState(0);
+  // Every file that arrives (drei's `useProgress` store, which hears
+  // three's loaders; listened to, not rendered from: a file arriving draws
+  // nothing here) resets the wait, and a hidden tab (which draws no frames)
+  // does not count it at all.
   React.useEffect(() => {
     if (state !== "loading") return;
-    // Every file that arrives (three's loading manager) resets the wait,
-    // and a hidden tab (which draws no frames) does not count it at all.
     let timer = 0;
     const wait = () => {
       window.clearTimeout(timer);
@@ -161,16 +166,11 @@ export function WorldCanvas({
       timer = window.setTimeout(() => setState("failed"), STALLED_MS);
     };
     wait();
-    const manager = THREE.DefaultLoadingManager;
-    const before = manager.onProgress;
-    manager.onProgress = (...args) => {
-      before?.(...args);
-      wait();
-    };
+    const unhear = useProgress.subscribe(wait);
     document.addEventListener("visibilitychange", wait);
     return () => {
+      unhear();
       window.clearTimeout(timer);
-      manager.onProgress = before;
       document.removeEventListener("visibilitychange", wait);
     };
   }, [state, attempt]);
@@ -217,15 +217,14 @@ export function WorldCanvas({
           key={attempt}
           frameloop={live && state === "ready" ? "always" : "demand"}
           dpr={tier === "high" ? [1, 1.75] : [1, 1.25]}
-          shadows={tier === "high" ? "soft" : false}
+          // PCF: "soft" is deprecated in three r184 (docs/3d.md, rule 9).
+          shadows={tier === "high" ? { type: THREE.PCFShadowMap } : false}
           camera={{ fov: 30, near: 0.5, far: 600, position: [0, 30, 40] }}
           gl={{
             antialias: tier === "high",
             powerPreference: "high-performance",
-          }}
-          onCreated={({ gl }) => {
-            gl.toneMapping = THREE.ACESFilmicToneMapping;
-            gl.toneMappingExposure = sky.exposure;
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: sky.exposure,
           }}
           onError={() => setState("failed")}
           style={{
@@ -236,13 +235,15 @@ export function WorldCanvas({
           }}
           aria-hidden
         >
-          <Lights light={light} tier={tier} />
-          <React.Suspense fallback={null}>
-            {tier === "high" ? <SkyLight light={light} /> : null}
-            {children(tier)}
-            <Ready onReady={ready} />
-            {WATCHING ? <OverlapWatch label={label} /> : null}
-          </React.Suspense>
+          <DevProbe name="scene" />
+          <Lights light={light} tier={tier}>
+            <React.Suspense fallback={null}>
+              {tier === "high" ? <SkyLight light={light} /> : null}
+              {children(tier)}
+              <Ready onReady={ready} />
+              {WATCHING ? <OverlapWatch label={label} /> : null}
+            </React.Suspense>
+          </Lights>
         </Canvas>
       )}
       {state === "loading" ? (
@@ -285,58 +286,82 @@ function Ready({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-function Lights({ light, tier }: { light: Light; tier: BoardTier }) {
-  const { gl, scene } = useThree();
+/** Rain's grey: the haze, and how much the sun and sky dim behind cloud. */
+const OVERCAST = { fog: "#aab1b7", sun: 0.32, sky: 0.85 } as const;
+
+/**
+ * The scene's own light, as JSX: the sky's hemisphere, one sun (its target
+ * a ref), the haze, and on a phone that cannot afford a real sky's
+ * picture, a studio room drawn once into the environment (`RoomLight`).
+ * Rain clouds them over while it falls (`OvercastContext`).
+ */
+function Lights({
+  light,
+  tier,
+  children,
+}: {
+  light: Light;
+  tier: BoardTier;
+  children: React.ReactNode;
+}) {
   const sky = SKY[light];
-  React.useEffect(() => {
-    scene.fog = new THREE.Fog(new THREE.Color(sky.bottom), 70, 240);
-    // A phone that can afford it is lit by a real sky (`SkyLight`); the
-    // rest by a soft studio light worked out in the page.
-    if (tier === "high") {
-      return () => {
-        scene.fog = null;
-      };
-    }
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = new RoomEnvironment();
-    const env = pmrem.fromScene(room, 0.04).texture;
-    scene.environment = env;
-    scene.environmentIntensity =
-      light === "night" ? 0.08 : light === "dusk" ? 0.35 : 0.6;
-    return () => {
-      scene.environment = null;
-      scene.fog = null;
-      env.dispose();
-      room.dispose();
-      pmrem.dispose();
-    };
-  }, [gl, scene, light, sky.bottom, tier]);
-  const sun = React.useMemo(() => {
-    const d = new THREE.DirectionalLight(
-      light === "dusk" ? "#ffc58f" : light === "night" ? "#8fa3ff" : "#fff6e8",
-      sky.sun,
-    );
-    // Afternoon sun from over the far side, so shadows fall toward the camera's left.
-    d.position.set(-30, 45, -25);
-    d.castShadow = tier === "high";
-    d.shadow.mapSize.set(2048, 2048);
-    const cam = d.shadow.camera;
-    cam.left = -45;
-    cam.right = 45;
-    cam.top = 45;
-    cam.bottom = -45;
-    cam.near = 1;
-    cam.far = 160;
-    d.shadow.bias = -0.0004;
-    d.shadow.normalBias = 0.03;
-    return d;
-  }, [light, sky.sun, tier]);
+  const [clouds, setClouds] = React.useState(0);
+  const overcast = clouds > 0;
+  const change = React.useCallback(
+    (by: 1 | -1) => setClouds((n) => Math.max(0, n + by)),
+    [],
+  );
+  const sun = React.useRef<THREE.DirectionalLight>(null!);
+  const target = React.useRef<THREE.Object3D>(null!);
+  React.useLayoutEffect(() => {
+    sun.current.target = target.current;
+  }, []);
+  const shadows = tier === "high";
   return (
-    <>
-      <hemisphereLight args={[sky.top, "#5a5446", sky.amb]} />
-      <primitive object={sun} />
-      <primitive object={sun.target} />
-    </>
+    <OvercastContext value={change}>
+      <SunContext value={sun}>
+        <fog
+          attach="fog"
+          args={[overcast ? OVERCAST.fog : sky.bottom, 70, 240]}
+        />
+        <hemisphereLight
+          args={[sky.top, "#5a5446", sky.amb * (overcast ? OVERCAST.sky : 1)]}
+        />
+        <directionalLight
+          ref={sun}
+          color={
+            light === "dusk"
+              ? "#ffc58f"
+              : light === "night"
+                ? "#8fa3ff"
+                : "#fff6e8"
+          }
+          intensity={sky.sun * (overcast ? OVERCAST.sun : 1)}
+          // Afternoon sun from over the far side, so shadows fall toward the
+          // camera's left.
+          position={[-30, 45, -25]}
+          castShadow={shadows}
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-left={-45}
+          shadow-camera-right={45}
+          shadow-camera-top={45}
+          shadow-camera-bottom={-45}
+          shadow-camera-near={1}
+          shadow-camera-far={160}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.03}
+        />
+        <object3D ref={target} />
+        {/* A phone that can afford it is lit by a real sky (`SkyLight`); the
+          rest by a soft studio light drawn once in the page. */}
+        {tier === "high" ? null : (
+          <RoomLight
+            intensity={light === "night" ? 0.08 : light === "dusk" ? 0.35 : 0.6}
+          />
+        )}
+        {children}
+      </SunContext>
+    </OvercastContext>
   );
 }
 

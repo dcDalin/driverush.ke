@@ -305,43 +305,43 @@ The body is the lesson's blocks, top to bottom:
 
 ### The blocks
 
-| Tag                                               | The learner...                                                                                                                                                                                                                                                         | Parts                                 |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Markdown                                          | reads, then Continue                                                                                                                                                                                                                                                   |                                       |
-| `<Teach title>`                                   | reads the lesson's teaching: a picture first when the body opens with one, the idea and why it works (150 words at most), then the points to keep                                                                                                                      | `<Key>`                               |
-| `<WorkedExample title? scene? outcome?>`          | follows a good driver's thinking one step at a time (Next step); with `scene`, the street scene plays to each step's `at` second and holds                                                                                                                             | `<Step at?>`                          |
-| `<Reveal>`                                        | turns over each card                                                                                                                                                                                                                                                   | `<Card title art?>`                   |
-| `<Choice>`                                        | picks one (or several, `multiple`; `columns` for two a row)                                                                                                                                                                                                            | `<Option correct? because?>`          |
-| `<TrueFalse answer>`                              | taps True or False                                                                                                                                                                                                                                                     | `because` on the block                |
-| `<FillBlank>`                                     | fills the `<Blank />` with a chip                                                                                                                                                                                                                                      | `<Chip correct? because?>`            |
-| `<Sort bins>`                                     | puts each item in a bin, one at a time                                                                                                                                                                                                                                 | `<Item bin because>`                  |
-| `<Order>`                                         | taps the steps into order (written in the right order)                                                                                                                                                                                                                 | `<Step because?>`                     |
-| `<JunctionScene sign>`                            | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                                                                                                                                                                                 | `<Option outcome correct? because?>`  |
-| `<StoppingDistanceLab>`                           | drags the speed and brakes (`mode`: explore, conditions, driver, challenge; `driver` sets who drives); earlier runs stay as faint bars                                                                                                                                 |                                       |
-| `<SetLights answer>`                              | switches a signal head's lamps on to make a signal (`answer="red amber"`)                                                                                                                                                                                              |                                       |
-| `<TrafficLights>`                                 | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)                                                                                                                                                                  |                                       |
-| `<FollowingGapLab>`                               | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)                                                                                                                                                                    |                                       |
-| `<Hotspot scene>`                                 | taps a place in a picture (or several, `multiple`)                                                                                                                                                                                                                     | `<Spot at correct? because?>`         |
-| `<DeadLights>`                                    | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`)                                                                                                                                                                | `<Option outcome correct? because?>`  |
-| `<OvertakeScene line>`                            | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)                                                                                                                                                                 | `<Option outcome correct? because?>`  |
-| `<CrossingScene>`                                 | decides as someone steps up to a pedestrian crossing, and watches it play out                                                                                                                                                                                          | `<Option outcome correct? because?>`  |
-| `<PredictScene scene>`                            | watches a street scene to its freeze, predicts what happens next (or picks what to do, `<Option outcome>`), then watches it play on                                                                                                                                    | `<Option outcome? correct? because?>` |
-| `<HazardTap scene>`                               | presses Start, then taps when they would slow down; the first tap in the window scores (one early tap at the clue is forgiven), tapping to catch it scores nothing                                                                                                     |                                       |
-| `<LaneRoutes lanes lane>` (or `<BoardLanes>`)     | taps every legal way out of one lane of the board's roundabout (the board trainer's own table); each way picked draws itself on the board's own paint, a car driving it and its angle counting up round the island; checked, the pick draws first, then the right ones |                                       |
-| `<Swipe left right>`                              | swipes each card in a stack left or right (or taps the side, or presses an arrow key); a wrong side shakes it back, says its `because` and is crossed out for that card; both piles shown at the end                                                                   | `<Item side because>`                 |
-| `<TypeIn answer also? unit?>`                     | types a short answer (12 characters at most) into letter boxes; a number brings up the number pad; wrong letters turn red, the right start stays for the next try; 25 off a miss                                                                                       |                                       |
-| `<Match>`                                         | taps a card, then its partner in the other column (up to 6 pairs, mixed by the block's id); a right pair locks in a colour of its own, a wrong one shakes and is crossed out                                                                                           | `<Pair left or leftSign right>`       |
-| `<Estimate min max step? unit? answer tolerance>` | guesses a number on a slider; the answer slides in on the same scale, the gap shaded; full marks within `tolerance`, none from three times it                                                                                                                          |                                       |
-| `<FocusQuiz image ratio?>`                        | names each place on a picture in their head, one at a time (the rest blurred), then shows it; not scored                                                                                                                                                               | `<Region x y w h label>`              |
-| `<KeepLeft mode="watch">`                         | a 3D film of a two-way country road: your car waits behind a lorry, signals, overtakes on clear road and comes back to the left; a boda keeps to the edge; loops with no seam; not scored, done after one loop                                                         |                                       |
-| `<ExaminerAsks answer>`                           | answers out loud, shows the answer, says honestly whether they had it; self-rated: no stars, no road tests, a miss goes to review                                                                                                                                      |                                       |
-| `<TriangleLab>`                                   | sets how far behind and ahead of a broken-down car the two triangles go, then watches a car come round the bend (right: both at least 50 m, Traffic Act s. 53(3))                                                                                                      |                                       |
-| `<CprRhythm>`                                     | taps the chest 30 times; right is 100 to 120 a minute (`predict`: a guided try with the beat shown, not scored)                                                                                                                                                        |                                       |
-| `<MirrorView at>`                                 | lights each mirror's view, then says which shows the boda, or none (`at`: behind, right-behind, left-behind, right-blind, left-blind; `hazard="car"` for a car)                                                                                                        |                                       |
-| `<HeadlightReach>`                                | drags the speed against dipped and full beam (`mode="challenge"`: the fastest speed that stops inside dipped beam, scored)                                                                                                                                             |                                       |
-| `<LightArt show />`                               | (inline, anywhere) a signal head with those lamps lit                                                                                                                                                                                                                  |                                       |
-| `<LineArt kind />`                                | (inline, anywhere) a stretch of road with one of the painted lines                                                                                                                                                                                                     |                                       |
-| `<SignArt slug />`                                | (inline, anywhere) a sign from our chart                                                                                                                                                                                                                               |                                       |
+| Tag                                               | The learner...                                                                                                                                                                                                                                                               | Parts                                 |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Markdown                                          | reads, then Continue                                                                                                                                                                                                                                                         |                                       |
+| `<Teach title>`                                   | reads the lesson's teaching: a picture first when the body opens with one, the idea and why it works (150 words at most), then the points to keep                                                                                                                            | `<Key>`                               |
+| `<WorkedExample title? scene? outcome?>`          | follows a good driver's thinking one step at a time (Next step); with `scene`, the street scene plays to each step's `at` second and holds                                                                                                                                   | `<Step at?>`                          |
+| `<Reveal>`                                        | turns over each card                                                                                                                                                                                                                                                         | `<Card title art?>`                   |
+| `<Choice>`                                        | picks one (or several, `multiple`; `columns` for two a row)                                                                                                                                                                                                                  | `<Option correct? because?>`          |
+| `<TrueFalse answer>`                              | taps True or False                                                                                                                                                                                                                                                           | `because` on the block                |
+| `<FillBlank>`                                     | fills the `<Blank />` with a chip                                                                                                                                                                                                                                            | `<Chip correct? because?>`            |
+| `<Sort bins>`                                     | puts each item in a bin, one at a time                                                                                                                                                                                                                                       | `<Item bin because>`                  |
+| `<Order>`                                         | taps the steps into order (written in the right order)                                                                                                                                                                                                                       | `<Step because?>`                     |
+| `<JunctionScene sign>`                            | decides at a junction and watches it play out (`mode="gap"`: presses Go in a safe gap)                                                                                                                                                                                       | `<Option outcome correct? because?>`  |
+| `<StoppingDistanceLab>`                           | drags the speed and brakes (`mode`: explore, conditions, driver, challenge; `driver` sets who drives); earlier runs stay as faint bars                                                                                                                                       |                                       |
+| `<SetLights answer>`                              | switches a signal head's lamps on to make a signal (`answer="red amber"`)                                                                                                                                                                                                    |                                       |
+| `<TrafficLights>`                                 | changes the light and watches a driver (`mode="watch"`), or decides at amber (`distance`: far, close)                                                                                                                                                                        |                                       |
+| `<FollowingGapLab>`                               | counts the gap behind a lorry in real time (`mode="explore"`), or picks a gap in rain (`challenge`)                                                                                                                                                                          |                                       |
+| `<Hotspot scene>`                                 | taps a place in a picture (or several, `multiple`); `drag`: where to put your car (a lane, where to wait or stop), dragged there in 3D too, judged where it is let go                                                                                                        | `<Spot at correct? because?>`         |
+| `<DeadLights>`                                    | decides at a junction whose lights are off (`quiet`), or presses Go when all have stopped (`mode="go"`)                                                                                                                                                                      | `<Option outcome correct? because?>`  |
+| `<OvertakeScene line>`                            | decides behind a slow lorry (`oncoming`), or presses Overtake when line and road allow (`mode="pass"`)                                                                                                                                                                       | `<Option outcome correct? because?>`  |
+| `<CrossingScene>`                                 | decides as someone steps up to a pedestrian crossing, and watches it play out                                                                                                                                                                                                | `<Option outcome correct? because?>`  |
+| `<PredictScene scene>`                            | watches a street scene to its freeze, predicts what happens next (or picks what to do, `<Option outcome>`), then watches it play on                                                                                                                                          | `<Option outcome? correct? because?>` |
+| `<HazardTap scene>`                               | presses Start, then taps when they would slow down; the first tap in the window scores (one early tap at the clue is forgiven), tapping to catch it scores nothing                                                                                                           |                                       |
+| `<LaneRoutes lanes lane>` (or `<BoardLanes>`)     | taps every legal way out of one lane of the board's roundabout (the board trainer's own table); each way picked draws itself on the board's own paint, a car driving it and its angle counting up round the island; checked, the pick draws first, then the right ones       |                                       |
+| `<Swipe left right>`                              | swipes each card in a stack left or right (or taps the side, or presses an arrow key); a wrong side shakes it back, says its `because` and is crossed out for that card; both piles shown at the end                                                                         | `<Item side because>`                 |
+| `<TypeIn answer also? unit?>`                     | types a short answer (12 characters at most) into letter boxes; a number brings up the number pad; wrong letters turn red, the right start stays for the next try; 25 off a miss                                                                                             |                                       |
+| `<Match>`                                         | taps a card, then its partner in the other column (up to 6 pairs, mixed by the block's id); a right pair locks in a colour of its own, a wrong one shakes and is crossed out                                                                                                 | `<Pair left or leftSign right>`       |
+| `<Estimate min max step? unit? answer tolerance>` | guesses a number on a slider; the answer slides in on the same scale, the gap shaded; full marks within `tolerance`, none from three times it                                                                                                                                |                                       |
+| `<FocusQuiz image ratio?>`                        | names each place on a picture in their head, one at a time (the rest blurred), then shows it; not scored                                                                                                                                                                     | `<Region x y w h label>`              |
+| `<KeepLeft mode="watch">`                         | a 3D film of a two-way country road: your car waits behind a lorry, signals, overtakes on clear road and comes back to the left; a boda keeps to the edge; loops with no seam; not scored, done after one loop                                                               |                                       |
+| `<ExaminerAsks answer>`                           | answers out loud, shows the answer, says honestly whether they had it; self-rated: no stars, no road tests, a miss goes to review                                                                                                                                            |                                       |
+| `<TriangleLab>`                                   | sets how far behind and ahead of a broken-down car the two triangles go (sliders, or drag either triangle along the road in 3D, by its distance tag on a phone; Check judges both), then watches a car come round the bend (right: both at least 50 m, Traffic Act s. 53(3)) |                                       |
+| `<CprRhythm>`                                     | taps the chest 30 times; right is 100 to 120 a minute (`predict`: a guided try with the beat shown, not scored)                                                                                                                                                              |                                       |
+| `<MirrorView at>`                                 | lights each mirror's view, then says which shows the boda, or none (`at`: behind, right-behind, left-behind, right-blind, left-blind; `hazard="car"` for a car)                                                                                                              |                                       |
+| `<HeadlightReach>`                                | drags the speed against dipped and full beam (`mode="challenge"`: the fastest speed that stops inside dipped beam, scored)                                                                                                                                                   |                                       |
+| `<LightArt show />`                               | (inline, anywhere) a signal head with those lamps lit                                                                                                                                                                                                                        |                                       |
+| `<LineArt kind />`                                | (inline, anywhere) a stretch of road with one of the painted lines                                                                                                                                                                                                           |                                       |
+| `<SignArt slug />`                                | (inline, anywhere) a sign from our chart                                                                                                                                                                                                                                     |                                       |
 
 ### The rules (`npm run lessons:check`)
 
@@ -429,7 +429,7 @@ since 2026-12-03). A block hands `SceneStage` plain data and it does the rest:
   acacias, scrub and hedges along the verges (`roadside.tsx`, `models.tsx`).
 - **The cast** (`cast.tsx`, `actors.tsx`): every actor is played from its
   track and the physics' pose at the clock's moment (`sample.ts`). Cars are
-  the Model Town Board's own models (`carFromGltf`): wheels turn as the
+  the Model Town Board's own `<BoardCar>` (`board-car.tsx`): wheels turn as the
   physics turned them (locked in a skid), the front pair steers, the body
   rides on its springs, brake lamps light. People are Microsoft Rocketbox's
   African avatars walking and standing; the boda is the Pulsar 135 with a
@@ -461,45 +461,67 @@ scene's words show and its clock still runs.
 ### How the traffic moves: physics
 
 Cars, matatus, lorries and bodas are driven by physics, not drawn along
-keyframes: Rapier 3D, its deterministic build (`app/lib/lesson/sim/engine.ts`,
-behind `simulate` in `app/lib/lesson/sim/drive.ts`). Each vehicle is a rigid
-body with its real size and mass on four sprung ray-cast wheels. Each step:
-the driver steers along a path with pure pursuit (the wheelbase and
-steering lock give a real turning circle); chooses how hard to accelerate
-or brake with the Intelligent Driver Model, keeping a safe gap to whatever
-its rays find ahead; stops at a line at a steady, comfortable rate; acts
-on what it saw a reaction time ago; and brakes no harder than its tyres'
-grip. Collisions are real rigid-body contacts; a car that crashed slides
-to rest on locked wheels. Each sample carries the 3D pose too (body
+keyframes: Rapier 3D, live on the phone through `@react-three/rapier`
+(owner, 2026-12-04; `docs/3d.md`, rule 7). Each vehicle is a
+`<RigidBody>` with its real size and mass on four sprung ray-cast wheels
+(Rapier's `DynamicRayCastVehicleController`); someone on foot is
+kinematic; a crate is a loose box. Each step the brains
+(`app/lib/lesson/sim/brains.ts`, pure functions) steer along a path with
+pure pursuit (the wheelbase and steering lock give a real turning circle);
+choose how hard to accelerate or brake with the Intelligent Driver Model,
+keeping a safe gap to whatever their rays (`world.castRay`) find ahead;
+stop at a line at a steady, comfortable rate; act on what they saw a
+reaction time ago; and brake no harder than the tyres' grip. Collisions
+are real rigid-body contacts (`onCollisionEnter`, each body tagged with a
+typed `BodyTag`); a car that crashed slides to rest on locked wheels.
+
+A scene plays its run as the learner watches it
+(`app/components/lesson/world3d/sim-world.tsx`): the physics is stepped to
+the scene's own clock (`<SteppedPhysics follow>`), so half speed, a held
+opening, a jump to a moment and a hidden tab all come from one clock.
+What happened is written step by step into a `LiveRun`
+(`app/lib/lesson/sim/live-run.ts`): every actor's track and 3D pose (body
 height, pitch and roll of the sprung body, wheel turn, steering, brake
-lamps).
+lamps), 60 samples a second, and the results so far (crashes, the closest
+two came, the hardest each braked). The picture is drawn from it at the
+clock's moment, so a scene can stand at any moment it has played; Watch
+again starts a fresh world. On one phone a run comes out the same every
+time; across phones it may differ by a hair (the owner accepted that).
 
-A phone never runs the physics: every run a lesson can ask for is baked by
-`npm run scenes:bake` (`app/lib/lesson/world/bake-list.ts`, one file a
-scene in `public/assets/lesson/runs/`), and `runs.test.ts` fails when a
-file is stale. The same inputs give the same run, byte for byte.
-
-A scene's runs come from a pure, tested module beside its rules (the
-junction's is `app/lib/lesson/junction-physics.ts`): one cached run per
-outcome, with what happened. "Crash" is a contact; "Near miss" is someone
+A scene's run comes from a plan, a pure, tested module beside its rules
+(the junction's is `app/lib/lesson/junction-physics.ts`): who drives how,
+and a judge that reads the run as it plays (`app/lib/lesson/sim/judge.ts`).
+"Crash" is a contact, said the moment it happens; "Near miss" is someone
 coming within a metre of you or having to brake harder than 4.5 m/s²
-because of you. What a task is judged on stays in the task's own numbers:
-the physics decides how it looks when it happens.
+because of you, said once it is over. A verdict under a scene waits for
+the run to show its moment (`SceneMomentContext`), never the other way
+round. What a task is judged on stays in the task's own numbers: the
+physics decides how it looks when it happens.
+
+The tests play the same plans on a headless Rapier world
+(`app/lib/lesson/sim/headless.ts`, `test/support/run-plan.ts`) and check
+outcomes with tolerances: crash or none, gaps, stopping distances
+(`drive.test.ts`, `street.test.ts`, the judges' tests,
+`world/collisions.test.ts`). `sim-world.r3f.test.tsx` plays a junction
+inside `<SteppedPhysics>` frame by frame.
 
 **Nothing drawn through anything** (owner, 2026-12-04). The physics keeps
 its own vehicles apart, but a scene also draws things the physics never
 saw: a looped strip of traffic, your move on its own clock, poles, signs,
 trees and buildings. In development every scene checks itself each frame
 (`app/components/lesson/world3d/overlap-watch.ts`): a vehicle drawn into
-another or into something fixed (marked with `markStill`, `markBox` or
-`<Still>`), or one that jumps in sight, is written to the console and to
+another or into something fixed (marked with `markStill` or `<Still>`), or one that jumps in sight, is written to the console and to
 `window.__sceneFaults`. Two sweeps read it, with the dev server running:
 `npm run scenes:collide` plays every street scene and every run of it on
 `/tools/world`; `npm run scenes:collide:lessons` opens every other scene
-block in its lesson's preview. Both must end with no faults. Traffic that
+block in its lesson's preview. Both must end with no faults. Lessons are
+behind the sign-in wall, so the lesson sweep and `npm run scenes:stills`
+sign in first, as the local demo account Dan (`scripts/lib/signed-in.ts`;
+another with `SCENES_AS=<email>`): the local demo must be seeded. Traffic that
 loops must still give way: the junction's strip drives as people do once
-Go is pressed (`convoyAfter` in `app/lib/lesson/junction-gap.ts`,
-following and easing off for your car), tested in `junction-gap.test.ts`.
+Go is pressed (`convoyStepper` in `app/lib/lesson/junction-gap.ts`,
+following and easing off for your car as its live track is written),
+tested in `junction-gap.test.ts`.
 Props the physics does not know (a building) stand clear of where a crash
 can push a car.
 
@@ -580,7 +602,7 @@ the marker over the one to watch once answered.
   plays after the verdict as what happened.
 - `hidden` lists actors the driver cannot see yet (the child behind the
   matatu): each is drawn only once a straight line from your car reaches
-  it past every vehicle (`firstSeen`), in the drawing and in 3D. The
+  it past every vehicle (`sightViews`, worked out as the run plays). The
   answer's replay shows everyone.
 - `light: "dusk"` dims the picture, for a scene whose words say dusk.
 - The story itself (no outcome) must not crash, led in or not.
@@ -589,9 +611,9 @@ the marker over the one to watch once answered.
 Tune a new scene with `npm run scenes:explain <name>`: which lessons play
 it, and where everyone is and how fast each second, for the story and
 every outcome. Then look at it with `/tools/world?scene=<name>`, and on a
-phone that cannot draw 3D with `?scene=still`. Its baked run, models and
-stills are saved for offline with the rest of the course
-(`lessonPictures()` in `vite.config.ts`).
+phone that cannot draw 3D with `?scene=still`. Its models and stills are
+saved for offline with the rest of the course (`lessonPictures()` in
+`vite.config.ts`); the physics is code, saved with the 3D.
 
 ### How a scene teaches
 
@@ -636,6 +658,9 @@ the run, a hazard scene's clue by the window's end): `teach.test.ts`.
    `app/components/lesson/world3d/hotspot-3d.tsx`.
 3. `npm run lessons:check` fails on a lesson naming a scene or a place that
    is not there.
+4. For `<Hotspot drag>` (places to put your car), the scene's cast has your
+   car (`id: "you"`), and a place may say which way the car faces in it
+   (`facing`, degrees); the prompt says "drag" (`world3d/drag-car.tsx`).
 
 ## Playing with no connection
 

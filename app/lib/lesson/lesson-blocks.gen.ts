@@ -198,7 +198,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "which-side",
-      hash: "faa95b8a8f13",
+      hash: "41c6a61e9e7d",
       weight: 3,
     },
     {
@@ -250,7 +250,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
   "crossings-and-kerbs": [
     {
       id: "hook",
-      hash: "6e248d2655f2",
+      hash: "2a6928abb522",
       weight: 3,
     },
     {
@@ -285,7 +285,7 @@ export const LESSON_BLOCKS: Readonly<Record<string, readonly LessonBlock[]>> = {
     },
     {
       id: "queue",
-      hash: "4bf1cf0fa97f",
+      hash: "8b9c5372faa3",
       weight: 3,
     },
     {

@@ -25,7 +25,9 @@ import {
   canStopAtLine,
   type Signal,
 } from "./lights";
-import { type Actor, simulate } from "./sim/drive";
+import type { Actor, SimInput } from "./sim/drive";
+import { firstCrash, nearMissAt } from "./sim/judge";
+import type { RunPlan } from "./sim/live-run";
 import { REACTION_SECONDS } from "./stopping";
 
 /** Scene units a metre, where your car's front waits, and the stop line. */
@@ -85,44 +87,35 @@ function crossMatatu(looks = true): Actor {
   };
 }
 
+/**
+ * A traffic-light run: the physics' plan (null for a car standing still),
+ * the light, and where your front starts.
+ */
 export type LightsRun = {
+  /** Which run this is (the same run, the same id). */
+  id: string;
   seconds: number;
-  tracks: { you: Track; matatu?: Track };
+  /** What the physics plays; null: your car stands still (`still`). */
+  plan: RunPlan | null;
+  /** Your car standing (no physics): its one place. */
+  still?: Track;
   /** The light: what it shows at the start, and its change (seconds), if any. */
   signal: Signal;
   then?: { signal: Signal; at: number };
-  /** What to say over the picture, and when. */
-  flag: { text: "Crash" | "Near miss"; at: number } | null;
   /** Your car's front, where the run starts (for the distance shown). */
   front: number;
-  /**
-   * The physics' 3D pose for each track's keys (`SimResult.poses`), where
-   * it drove, at the cars' real size.
-   */
-  poses?: { you?: readonly number[]; matatu?: readonly number[] };
 };
 
 /** How much bigger than life the runs drive the cars: not at all (kept for the scene). */
 export const DRAWN_SIZE = SIZE;
 
-const runs = new Map<string, LightsRun>();
-const remember = (key: string, make: () => LightsRun) => {
-  const known = runs.get(key);
-  if (known) return known;
-  const run = make();
-  runs.set(key, run);
-  return run;
-};
-
-function run(actors: Actor[], seconds: number) {
-  return simulate({
-    actors,
-    seconds,
-    metre: U,
-    size: SIZE,
-    watch: [["you", "matatu"]],
-  });
-}
+const input = (actors: Actor[], seconds: number): SimInput => ({
+  actors,
+  seconds,
+  metre: U,
+  size: SIZE,
+  watch: [["you", "matatu"]],
+});
 
 /** Where your front is when the light turns amber. */
 export const triggerFront = (distance: AmberDistance) =>
@@ -130,108 +123,100 @@ export const triggerFront = (distance: AmberDistance) =>
 
 /** The car coming up at 50 km/h, from off the left, to where amber shows. */
 export function arriveRun(distance: AmberDistance): LightsRun {
-  return remember(`arrive:${distance}`, () => {
-    // From just off the left, on a whole number of the run's samples, so
-    // the last one is where the amber shows (no hop to the next run).
-    const to = triggerFront(distance);
-    const seconds = Math.ceil(((to + 10) / U / SPEED) * 30) / 30;
-    const start = to - seconds * SPEED * U;
-    const sim = run(
-      [
-        {
-          id: "you",
-          kind: "car",
-          path: YOUR_ROAD,
-          from: middleAt(start),
-          speed: SPEED,
-          cruise: SPEED,
-        },
-      ],
-      seconds,
-    );
-    // Alone on a straight road, the run can be slid along it: it ends
-    // exactly where the amber shows.
-    const track = sim.tracks.you!;
-    const shift = to - CAR_LENGTH / 2 - (track.at(-1)?.x ?? 0);
-    return {
-      seconds,
-      tracks: {
-        you: track.map((k) => ({
-          ...k,
-          x: Math.round((k.x + shift) * 100) / 100,
-        })),
-      },
-      signal: "green",
-      then: { signal: "amber", at: seconds },
-      flag: null,
-      front: to,
-      poses: { you: sim.poses.you },
-    };
-  });
+  // From just off the left, on a whole number of the run's steps, so the
+  // last one is where the amber shows (no hop to the next run).
+  const to = triggerFront(distance);
+  const seconds = Math.ceil(((to + 10) / U / SPEED) * 60) / 60;
+  const start = to - seconds * SPEED * U;
+  return {
+    id: `arrive:${distance}`,
+    seconds,
+    plan: {
+      input: input(
+        [
+          {
+            id: "you",
+            kind: "car",
+            path: YOUR_ROAD,
+            from: middleAt(start),
+            speed: SPEED,
+            cruise: SPEED,
+          },
+        ],
+        seconds,
+      ),
+    },
+    signal: "green",
+    then: { signal: "amber", at: seconds },
+    front: to,
+  };
 }
 
 /** What your call plays out to, from the moment the light turns amber. */
 export function amberRun(distance: AmberDistance, call: AmberCall): LightsRun {
-  return remember(`amber:${distance}:${call}`, () => {
-    const front = triggerFront(distance);
-    const you: Actor = {
-      id: "you",
-      kind: "car",
-      path: YOUR_ROAD,
-      from: middleAt(front),
-      speed: SPEED,
-      cruise: SPEED,
-      reaction: REACTION_SECONDS,
-      ...(call === "brake" && !canStopAtLine(AMBER_AT[distance])
-        ? // Too close to stop at the line: the hardest stop the tyres
-          // give still ends in the junction, across the cross road.
-          { brakeAt: { t: REACTION_SECONDS, decel: 7 } }
-        : call === "brake"
-          ? {
-              stops: [
-                {
-                  at: lineAt(WAITING),
-                  hold: Infinity,
-                  after: 0,
-                  // Far off, a gentle stop; close, a firm one.
-                  rate: distance === "far" ? 2.6 : 5.2,
-                },
-              ],
-            }
-          : {}),
-    };
-    const seconds = call === "brake" ? 7.5 : 7;
-    // Gone on from too close, your car is through the junction seconds
-    // before the matatu's green: its driver has nothing to brake for. (The
-    // model's lead-car rule would read your car crossing 30 m ahead as one
-    // to follow, and brake hard for it.)
-    const clearAhead = call === "go" && !canStopAtLine(AMBER_AT[distance]);
-    const sim = run([you, crossMatatu(!clearAhead)], seconds);
-    const crash = sim.crashes[0];
-    const hardest = [
-      sim.hardest.matatu,
-      call === "go" ? sim.hardest.you : undefined,
-    ]
-      .filter(
-        (h): h is { brake: number; t: number } => Boolean(h) && h!.brake > 4.5,
-      )
-      .sort((p, q) => p.t - q.t)[0];
-    const close = sim.closest && sim.closest.gap < 1 ? sim.closest : null;
-    return {
-      seconds,
-      tracks: { you: sim.tracks.you!, matatu: sim.tracks.matatu },
-      signal: "amber",
-      then: { signal: "red", at: AMBER_SECONDS },
-      flag: crash
-        ? { text: "Crash", at: crash.t }
-        : (call === "go" || !canStopAtLine(AMBER_AT[distance])) &&
-            (close || hardest)
-          ? { text: "Near miss", at: close?.t ?? hardest!.t + 0.3 }
-          : null,
-      front,
-      poses: { you: sim.poses.you, matatu: sim.poses.matatu },
-    };
-  });
+  const front = triggerFront(distance);
+  const you: Actor = {
+    id: "you",
+    kind: "car",
+    path: YOUR_ROAD,
+    from: middleAt(front),
+    speed: SPEED,
+    cruise: SPEED,
+    reaction: REACTION_SECONDS,
+    ...(call === "brake" && !canStopAtLine(AMBER_AT[distance])
+      ? // Too close to stop at the line: the hardest stop the tyres give
+        // still ends in the junction, across the cross road.
+        { brakeAt: { t: REACTION_SECONDS, decel: 7 } }
+      : call === "brake"
+        ? {
+            stops: [
+              {
+                at: lineAt(WAITING),
+                hold: Infinity,
+                after: 0,
+                // Far off, a gentle stop; close, a firm one.
+                rate: distance === "far" ? 2.6 : 5.2,
+              },
+            ],
+          }
+        : {}),
+  };
+  const seconds = call === "brake" ? 7.5 : 7;
+  // Gone on from too close, your car is through the junction seconds before
+  // the matatu's green: its driver has nothing to brake for. (The model's
+  // lead-car rule would read your car crossing 30 m ahead as one to follow,
+  // and brake hard for it.)
+  const clearAhead = call === "go" && !canStopAtLine(AMBER_AT[distance]);
+  const risky = call === "go" || !canStopAtLine(AMBER_AT[distance]);
+  return {
+    id: `amber:${distance}:${call}`,
+    seconds,
+    plan: {
+      input: input([you, crossMatatu(!clearAhead)], seconds),
+      // A crash when it happens; a near miss once it is over, when you went
+      // on (or could not stop) and the matatu came within a metre or had to
+      // brake in an emergency.
+      judge: (run) => {
+        const crash = firstCrash(run);
+        if (crash) return { text: "Crash", at: crash.t };
+        if (!risky) return null;
+        const forcedBy = call === "go" ? ["matatu", "you"] : ["matatu"];
+        const miss = nearMissAt(run, forcedBy);
+        return miss === null ? null : { text: "Near miss", at: miss };
+      },
+      // The verdict waits for the light to turn red and, where the run
+      // can go wrong, for what it shows (or its end).
+      moment: (run) => {
+        if (run.flag) return Math.max(AMBER_SECONDS, run.flag.at);
+        return (!risky && run.t >= AMBER_SECONDS) || run.done
+          ? AMBER_SECONDS
+          : null;
+      },
+    },
+    signal: "amber",
+    then: { signal: "red", at: AMBER_SECONDS },
+    front,
+  };
 }
 
 /**
@@ -239,60 +224,58 @@ export function amberRun(distance: AmberDistance, call: AmberCall): LightsRun {
  * next one to a stop at the line.
  */
 export function watchRun(signal: "green" | "amber"): LightsRun {
-  return remember(`watch:${signal}`, () => {
-    if (signal === "green") {
-      const sim = run(
+  if (signal === "green") {
+    return {
+      id: "watch:green",
+      seconds: 8,
+      plan: {
+        input: input(
+          [
+            {
+              id: "you",
+              kind: "car",
+              path: YOUR_ROAD,
+              from: middleAt(WAITING),
+              cruise: SPEED,
+              waitFor: 0.3,
+            },
+          ],
+          8,
+        ),
+      },
+      signal,
+      front: WAITING,
+    };
+  }
+  const start = 40;
+  return {
+    id: "watch:amber",
+    seconds: 7,
+    plan: {
+      input: input(
         [
           {
             id: "you",
             kind: "car",
             path: YOUR_ROAD,
-            from: middleAt(WAITING),
+            from: middleAt(start),
+            speed: SPEED,
             cruise: SPEED,
-            waitFor: 0.3,
+            reaction: REACTION_SECONDS,
+            stops: [{ at: lineAt(WAITING), hold: Infinity, after: 0, rate: 3 }],
           },
         ],
-        8,
-      );
-      return {
-        seconds: 8,
-        tracks: { you: sim.tracks.you! },
-        signal,
-        flag: null,
-        front: WAITING,
-        poses: { you: sim.poses.you },
-      };
-    }
-    const start = 40;
-    const sim = run(
-      [
-        {
-          id: "you",
-          kind: "car",
-          path: YOUR_ROAD,
-          from: middleAt(start),
-          speed: SPEED,
-          cruise: SPEED,
-          reaction: REACTION_SECONDS,
-          stops: [{ at: lineAt(WAITING), hold: Infinity, after: 0, rate: 3 }],
-        },
-      ],
-      7,
-    );
-    return {
-      seconds: 7,
-      tracks: { you: sim.tracks.you! },
-      signal,
-      flag: null,
-      front: start,
-      poses: { you: sim.poses.you },
-    };
-  });
+        7,
+      ),
+    },
+    signal,
+    front: start,
+  };
 }
 
-/** Your car's front at the end of a run (for tests and the still picture). */
-export function frontAtEnd(run: LightsRun): number {
-  return (run.tracks.you.at(-1)?.x ?? 0) + CAR_LENGTH / 2;
+/** Your car's front at the end of a track (for tests and the still picture). */
+export function frontAtEnd(you: Track): number {
+  return (you.at(-1)?.x ?? 0) + CAR_LENGTH / 2;
 }
 
 /** Your car standing still with its front at `front` (a red light, a still picture). */
@@ -302,10 +285,11 @@ export function standingRun(
 ): LightsRun {
   const key = { t: 0, x: front - CAR_LENGTH / 2, y: LANE_Y, r: 0 };
   return {
+    id: `stand:${front}:${signal}`,
     seconds: 1,
-    tracks: { you: [key, { ...key, t: 1 }] },
+    plan: null,
+    still: [key, { ...key, t: 1 }],
     signal,
-    flag: null,
     front,
   };
 }

@@ -149,8 +149,9 @@ about 21 MB with mipmaps, a 1024 px one about 5 MB. So:
 - the learner's own car wears the 2048 px paint on the high tier (the
   camera can follow it up close), the 1024 px on the low tier;
 - the cars of a lane lesson's line-up always wear the 1024 px paint, one
-  picture per model (`useSchoolWraps` in `board-table.tsx`);
-- textures are freed when no car wears them any more.
+  picture per model (the line-up in `app/components/board/table/scene.tsx`);
+- the pictures are R3F's cache (`useSturdyTexture`), shared by every car
+  wearing them: a car going never frees them (`table/board-car.tsx`).
 
 ## Setting up a new school
 

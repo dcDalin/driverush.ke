@@ -9,8 +9,8 @@
  *   &t=<seconds|end>  stand at this moment instead of playing
  *   &shot=1           the picture alone, filling the window
  *   &tier=low|high    force the phone tier
- *   &live=1           work the runs out in the page (development)
  *
+ * The traffic is played live by the physics, as in a lesson.
  * `window.worldReady` turns true once the scene is shown.
  * Internal: noindex, outside the tools layout so nothing else is in the shot.
  */
@@ -18,15 +18,14 @@ import * as React from "react";
 import { useSearchParams } from "react-router";
 
 import { StreetStage } from "~/components/lesson/world3d/street-world";
+import { useLiveRun } from "~/components/lesson/world3d/use-run";
 import { STREET_SCENES } from "~/lib/lesson/street/scenes";
 import {
   predictScene,
-  streetRun,
+  streetPlan,
   type StreetScene,
   tapRun,
 } from "~/lib/lesson/street/street";
-import { streetBucket } from "~/lib/lesson/world/bake-list";
-import { loadRuns } from "~/lib/lesson/world/load-runs";
 
 import type { Route } from "./+types/world";
 
@@ -55,7 +54,7 @@ export default function WorldTool() {
   }
   return (
     <main className="mx-auto max-w-4xl space-y-3 p-4">
-      <React.Suspense fallback={<p>Loading runs…</p>}>
+      <React.Suspense fallback={<p>Loading…</p>}>
         <Scene name={name} scene={scene} />
       </React.Suspense>
       <nav className="flex flex-wrap gap-2 text-xs">
@@ -70,24 +69,24 @@ export default function WorldTool() {
 }
 
 function Scene({ name, scene }: { name: string; scene: StreetScene }) {
-  React.use(loadRuns(streetBucket(name)));
   const [params] = useSearchParams();
   const which = params.get("run") ?? "story";
   const at = params.get("t");
   const shot = params.get("shot") === "1";
   const [key, setKey] = React.useState(0);
-  const { shown, run } = React.useMemo(() => {
+  const { shown, plan } = React.useMemo(() => {
     if (which === "tap" && scene.hazard) {
       const clip = tapRun(name, scene);
-      return { shown: clip.scene, run: clip.run };
+      return { shown: clip.scene, plan: clip.plan };
     }
     if (which === "led") {
       const led = predictScene(name, scene);
-      return { shown: led.scene, run: streetRun(led.name, led.scene, null) };
+      return { shown: led.scene, plan: streetPlan(led.scene, null) };
     }
     const outcome = which === "story" ? null : which;
-    return { shown: scene, run: streetRun(name, scene, outcome) };
+    return { shown: scene, plan: streetPlan(scene, outcome) };
   }, [name, scene, which]);
+  const run = useLiveRun(`${name}:${which}`, () => plan)!;
   const end = at === "end";
   const stage = (
     <StreetStage

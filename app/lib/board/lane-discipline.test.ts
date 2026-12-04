@@ -7,6 +7,7 @@
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { boardPhysics } from "../../../test/support/board-physics";
 import { useBoardStore } from "../board-store";
 import type { CarState } from "./car";
 import { challengeById, type TurnChallenge } from "./challenges";
@@ -23,7 +24,7 @@ import { poseAt } from "./network";
 import { createRef, type Fault, type RefState, refStep } from "./referee";
 import { challengeRoute } from "./route-demos";
 import { createRouteRef, createWayTrack, routeRefStep } from "./route-referee";
-import { car, loadPhysics, stick, tick } from "./runtime";
+import { car, stick, tick } from "./runtime";
 import { WARMUP_LEVEL_ID } from "./warmup";
 
 const STEP = 1 / 60;
@@ -342,7 +343,7 @@ describe("what a lane mistake costs, by level", () => {
     hold(0.7, -0.5, 6, () => useBoardStore.getState().noticeCount > before);
   }
 
-  beforeAll(() => loadPhysics());
+  beforeAll(() => boardPhysics());
   beforeEach(() => {
     useBoardStore.getState().exit();
     useBoardStore.getState().resetProgress();

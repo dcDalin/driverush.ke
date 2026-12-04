@@ -12,6 +12,7 @@
  * stop lines. The gap task's traffic is its own looped strip
  * (`junction-gap.ts`), drawn here from the same numbers it is judged on.
  */
+import { useFrame } from "@react-three/fiber";
 import * as React from "react";
 import * as THREE from "three";
 
@@ -19,13 +20,19 @@ import type { BoardTier } from "~/lib/board/quality";
 import {
   CONVOY,
   CONVOY_Y,
-  convoyAfter,
+  convoyStepper,
   ENTRY_X,
+  type Follower,
   nextSafe,
   PERIOD,
   SPEED,
 } from "~/lib/lesson/junction-gap";
-import { KIND, METRE, POSE_STRIDE } from "~/lib/lesson/sim/drive";
+import {
+  joined,
+  junctionPlan,
+  type JunctionPlay,
+} from "~/lib/lesson/junction-physics";
+import { KIND, METRE } from "~/lib/lesson/sim/drive";
 import type { Key, Track } from "~/lib/lesson/sim/track";
 
 import { Boda, type Clock, Vehicle } from "./actors";
@@ -44,6 +51,7 @@ import {
 import { RoadSign } from "./road-sign";
 import { Acacias, PowerLine } from "./roadside";
 import { type ScenePlayback, SceneStage } from "./scene-stage";
+import { useLiveRun } from "./use-run";
 import type { SceneClock } from "./use-scene-clock";
 
 export type JunctionSignKind = "stop" | "give-way";
@@ -51,12 +59,12 @@ export type JunctionSignKind = "stop" | "give-way";
 export type JunctionStageProps = {
   sign: JunctionSignKind;
   label: string;
-  /** The physics' run (or the still picture's). */
-  run: {
-    seconds: number;
-    tracks: { you: Track; matatu?: Track; boda?: Track };
-    poses?: Readonly<Record<string, readonly number[]>>;
-  };
+  /**
+   * What your car does: played live by the physics (`junction-physics.ts`),
+   * the matatu and the boda braking for you as people do; `still` and
+   * `wait` stand where everything starts.
+   */
+  play: JunctionPlay;
   /** Start again whenever this changes (not in the gap task). */
   playKey: string;
   /** The matatu on the main road (not in the gap task). */
@@ -69,11 +77,14 @@ export type JunctionStageProps = {
    * seconds on that clock).
    */
   gap?: { run: number; pressedAt?: number; joining?: boolean };
+  /** Words over the picture: left out, what the run says as it happens. */
   flag?: { text: string; at: number } | null;
   flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
   overlay?: (clock: SceneClock, ready: boolean) => React.ReactNode;
   onClock?: (now: () => number) => void;
   onReady?: () => void;
+  /** Your car joining from the line is in its lane (shown on the picture). */
+  onJoined?: () => void;
 };
 
 // ---- a ground as data, anywhere on the flat ----------------------------------
@@ -391,24 +402,50 @@ const GAP_SECONDS = Math.round(3600 / PERIOD) * PERIOD;
 
 const CONVOY_LOOKS = ["car-silver", "car-red", "car-white"] as const;
 
-/** Your car's play, starting `at` seconds into the scene's clock. */
-function startingAt(
-  track: Track,
-  pose: readonly number[] | undefined,
-  at: number,
-): { track: Track; pose?: readonly number[] } {
-  if (at <= 0) return { track, pose };
-  const first = track[0]!;
+/** Where everything stands before anything moves (the physics' own starts). */
+function stillTracks(play: "still" | "wait") {
+  const y = play === "wait" ? 175 : 215;
+  const hold = (x: number, yy: number, r: number): Track => [
+    { t: 0, x, y: yy, r },
+    { t: 0.5, x, y: yy, r },
+  ];
   return {
-    track: [{ ...first, t: 0 }, ...track.map((k) => ({ ...k, t: k.t + at }))],
-    pose: pose ? [...pose.slice(0, POSE_STRIDE), ...pose] : undefined,
+    seconds: 0.5,
+    tracks: {
+      you: hold(151, y, -90),
+      matatu: hold(327, 129, 180),
+      boda: hold(425, 113, 180),
+    } as Record<string, Track>,
   };
+}
+
+/** Out of sight until it comes into the picture, behind the matatu. */
+const bodaInSight = (k: Key): Key => ({ ...k, o: k.x > 372 ? 0 : 1 });
+
+/**
+ * The gap task's strip after Go (`convoyStepper`), driven on as your car's
+ * live track is written: everyone moved on to the clock's moment before
+ * the picture reads them.
+ */
+function ConvoyDriver({
+  convoy,
+  you,
+  clock,
+}: {
+  convoy: ReturnType<typeof convoyStepper>;
+  you: Track;
+  clock: Clock;
+}) {
+  useFrame(() => {
+    convoy.advance(you, clock.now() + 1 / 30);
+  }, -50);
+  return null;
 }
 
 export function JunctionStage({
   sign,
   label,
-  run,
+  play,
   playKey,
   traffic,
   boda,
@@ -418,25 +455,50 @@ export function JunctionStage({
   overlay,
   onClock,
   onReady,
+  onJoined,
 }: JunctionStageProps) {
   // Joining with no press (shown the answer, or a preview): at the first
   // safe gap, never into the traffic.
   const pressedAt = gap?.pressedAt ?? (gap?.joining ? nextSafe(0) : 0);
-  const youTrack = React.useMemo(
-    () => startingAt(run.tracks.you, run.poses?.you, pressedAt),
-    [run, pressedAt],
+  const moving = play !== "still" && play !== "wait";
+  const run = useLiveRun(`${play}:${boda}:${traffic}`, () => {
+    if (!moving) return null;
+    const plan = junctionPlan(play, { boda, traffic });
+    // Joining, the verdict waits until your car is in its lane.
+    return play === "join"
+      ? {
+          ...plan,
+          moment: (r) => {
+            const k = r.tracks.you?.at(-1);
+            return k && k.t > 0.5 && joined(k.r ?? 0) ? k.t : null;
+          },
+        }
+      : plan;
+  });
+  const shown = run ?? stillTracks(moving ? "still" : play);
+  // In the gap task your car's play starts when Go was pressed: its run's
+  // moments on the scene's clock.
+  const offset = gap ? pressedAt : 0;
+  const you = React.useMemo(
+    () =>
+      run && offset > 0
+        ? run.view(`you@${offset}`, "you", {
+            key: (k) => ({ ...k, t: k.t + offset }),
+          })
+        : { track: shown.tracks.you!, pose: run?.poses.you },
+    [run, shown, offset],
   );
   // Once Go is pressed the strip drives as people do: it follows, and
   // eases off for your car, instead of looping through it.
-  const followers = React.useMemo(
+  const convoy = React.useMemo(
     () =>
       gap && (gap.pressedAt !== undefined || gap.joining)
-        ? convoyAfter(pressedAt, youTrack.track, { join: !!gap.joining })
+        ? convoyStepper(pressedAt, { join: !!gap.joining })
         : null,
-    [gap, pressedAt, youTrack],
+    [gap, pressedAt],
   );
+  const followers: readonly Follower[] | null = convoy?.followers ?? null;
   const cast = React.useMemo<CastMember[]>(() => {
-    const you = youTrack;
     const out: CastMember[] = [
       {
         id: "you",
@@ -446,23 +508,24 @@ export function JunctionStage({
         pose: you.pose,
       },
     ];
-    if (traffic && run.tracks.matatu) {
+    if (traffic && shown.tracks.matatu) {
       out.push({
         id: "matatu",
         look: { vehicle: "matatu" },
         kind: "matatu",
-        track: run.tracks.matatu,
-        pose: run.poses?.matatu,
+        track: shown.tracks.matatu,
+        pose: run?.poses.matatu,
       });
     }
-    if (traffic && boda && run.tracks.boda) {
+    if (traffic && boda && shown.tracks.boda) {
       out.push({
         id: "boda",
         look: { boda: true },
         kind: "boda",
-        // Out of sight until it comes into the picture, behind the matatu.
-        track: run.tracks.boda.map((k) => ({ ...k, o: k.x > 372 ? 0 : 1 })),
-        pose: run.poses?.boda,
+        track: run
+          ? run.view("boda-in-sight", "boda", { key: bodaInSight }).track
+          : shown.tracks.boda.map(bodaInSight),
+        pose: run?.poses.boda,
       });
     }
     out.push(PARKED_BODA);
@@ -480,10 +543,10 @@ export function JunctionStage({
       });
     }
     return out;
-  }, [run, traffic, boda, youTrack, followers]);
+  }, [run, shown, traffic, boda, you, followers]);
   const playback: ScenePlayback = gap
     ? { key: `gap-${gap.run}`, duration: GAP_SECONDS, loop: true }
-    : { key: playKey, duration: run.seconds };
+    : { key: playKey, duration: shown.seconds };
   return (
     <SceneStage
       label={label}
@@ -492,6 +555,10 @@ export function JunctionStage({
       cast={cast}
       standing={STANDING}
       playback={playback}
+      run={run}
+      runOffset={offset}
+      runKey={gap ? `you-${play}-${pressedAt}` : undefined}
+      onMoment={onJoined}
       onClock={onClock}
       onReady={onReady}
       flag={flag}
@@ -499,6 +566,9 @@ export function JunctionStage({
       overlay={overlay}
       extras={(clock, tier) => (
         <>
+          {convoy ? (
+            <ConvoyDriver convoy={convoy} you={you.track} clock={clock} />
+          ) : null}
           {/* Power poles along the far pavement, acacias back in the grass. */}
           <PowerLine x0={-30} x1={70} z={56 / METRE + 0.35} />
           <Acacias x0={-45} x1={80} z0={-34} z1={-8} count={10} />

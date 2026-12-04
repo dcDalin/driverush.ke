@@ -1,8 +1,10 @@
 /**
  * The theory scenes' traffic: who is on the road, how they drive, and what
- * a run reports. The physics itself is Rapier, 3D, deterministic
- * (`engine.ts`): every vehicle is a body on four sprung wheels, so it
- * dives, squats, leans and slides; a collision is a real one. Each driver:
+ * a run reports. The physics is Rapier, 3D, live on the phone: every
+ * vehicle is a body on four sprung wheels, so it dives, squats, leans and
+ * slides; a collision is a real one (`brains.ts` drives them, a scene's
+ * `world3d/sim-world.tsx` steps them, `live-run.ts` writes down what
+ * happened). Each driver:
  *
  *  - steers along their path with pure pursuit (aim at a point a little
  *    ahead; the wheelbase and the steering lock give the turning circle);
@@ -12,19 +14,14 @@
  *    act on what they saw a reaction time ago;
  *  - brakes no harder than the tyres' grip allows.
  *
- * `simulate` is the one door. A learner's phone never runs the physics: a
- * scene's runs are worked out at build time (`npm run scenes:bake`) and
- * played back from `runs.ts`; Node (the bake, the tests) and the authoring
- * tools load the engine and work a run out live. Either way the same
- * inputs give the same run, the 2D track (`use-tracks.ts`) and the 3D pose
- * of every actor at 30 samples a second.
+ * A run is played as it is seen (owner, 2026-12-04: no more baked runs):
+ * what is judged is what the learner watched happen, 60 samples a second,
+ * the same each time on one phone.
  *
  * Units: the scenes' own, on the flat (a saloon is 39 long); inside,
  * metres and seconds.
  */
 import type { Track } from "~/lib/lesson/sim/track";
-
-import { runOf } from "./runs";
 
 /** Scene units in a metre: a 3.94 m saloon is 39 units. */
 export const METRE = 9.9;
@@ -251,8 +248,3 @@ export type SimInput = {
  * track's `r`.
  */
 export const POSE_STRIDE = 6;
-
-/** Runs the physics (or plays the baked run) for these inputs. */
-export function simulate(input: SimInput): SimResult {
-  return runOf(input);
-}

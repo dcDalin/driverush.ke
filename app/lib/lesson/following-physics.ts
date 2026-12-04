@@ -16,8 +16,9 @@
  */
 import type { Track } from "~/lib/lesson/sim/track";
 
-import { FOLLOW_KMH, gapMetres, stopsInGap } from "./following";
-import { type Actor, KIND, simulate } from "./sim/drive";
+import { FOLLOW_KMH, gapMetres } from "./following";
+import { type Actor, KIND } from "./sim/drive";
+import type { RunPlan, RunSoFar } from "./sim/live-run";
 import { brakingDistance, REACTION_SECONDS, type Surface } from "./stopping";
 
 /** Road units a metre, and where your car's front starts. */
@@ -50,25 +51,27 @@ const decelOf = (surface: Surface) =>
 export const crateAt = (seconds: number) =>
   START + gapMetres(seconds) * PER_METRE;
 
-type Cast = "you" | "lorry" | "crate";
+/** How long a run plays: the stop, and a beat after (seconds). */
+export function gapSeconds(surface: Surface): number {
+  const decel = decelOf(surface);
+  return Math.ceil((REACTION_SECONDS + SPEED / decel + 0.6) * 10) / 10;
+}
 
-export type GapRun = {
-  seconds: number;
-  tracks: Record<Cast, Track>;
-  /** Each one's 3D pose for every key of its track (`SimResult.poses`). */
-  poses: Partial<Record<Cast, number[]>>;
-  /** When you hit the crate, if you do (seconds). */
-  hitAt: number | null;
-  /** How long you brake for, until you stop or hit it (seconds). */
-  braking: number;
-};
+/** You hit the crate: when, once you have (seconds), or null. */
+export function hitOf(run: RunSoFar): number | null {
+  const hit = run.crashes.find(
+    (c) =>
+      (c.a === "you" && c.b === "crate") || (c.a === "crate" && c.b === "you"),
+  );
+  return hit?.t ?? null;
+}
 
-const runs = new Map<string, GapRun>();
-
-export function gapRun(gap: number, surface: Surface): GapRun {
-  const key = `${gap}:${surface}`;
-  const known = runs.get(key);
-  if (known) return known;
+/**
+ * The lesson's emergency stop behind a lorry at `gap` seconds, on a dry or
+ * wet road: a crate falls off it, and you brake as hard as the road allows
+ * a reaction time later. Whether you stop short is what the run shows.
+ */
+export function gapPlan(gap: number, surface: Surface): RunPlan {
   const crate = crateAt(gap);
   const decel = decelOf(surface);
   const actors: Actor[] = [
@@ -105,41 +108,35 @@ export function gapRun(gap: number, surface: Surface): GapRun {
       group: 1,
     },
   ];
-  const seconds = Math.ceil((REACTION_SECONDS + SPEED / decel + 0.6) * 10) / 10;
-  const sim = simulate({
-    actors,
-    seconds,
-    metre: PER_METRE,
-    size: 1,
-  });
-  const hit = sim.crashes.find(
-    (c) =>
-      (c.a === "you" && c.b === "crate") || (c.a === "crate" && c.b === "you"),
-  );
-  const run: GapRun = {
-    seconds,
-    tracks: {
-      you: sim.tracks.you!,
-      lorry: sim.tracks.lorry!,
-      crate: sim.tracks.crate!,
+  return {
+    input: { actors, seconds: gapSeconds(surface), metre: PER_METRE, size: 1 },
+    judge: (run) => {
+      const hit = hitOf(run);
+      return hit === null ? null : { text: "Hit", at: hit };
     },
-    poses: {
-      you: sim.poses.you,
-      lorry: sim.poses.lorry,
-      crate: sim.poses.crate,
+    // The verdict waits for the hit, or for your car at rest.
+    moment: (run) => {
+      const hit = hitOf(run);
+      if (hit !== null) return hit;
+      const you = run.speeds.you;
+      return run.t > REACTION_SECONDS && you !== undefined && you < 0.05
+        ? run.t
+        : run.done
+          ? run.seconds
+          : null;
     },
-    hitAt: hit?.t ?? null,
-    braking: hit ? Math.max(0, hit.t - REACTION_SECONDS) : SPEED / decel,
   };
-  runs.set(key, run);
-  return run;
+}
+
+/** How long you braked for in a run: until you stopped or hit it (seconds). */
+export function brakingOf(run: RunSoFar, surface: Surface): number {
+  const hit = hitOf(run);
+  return hit !== null
+    ? Math.max(0, hit - REACTION_SECONDS)
+    : SPEED / decelOf(surface);
 }
 
 /** Your car's front at the end of a run. */
-export function frontAtEnd(run: GapRun): number {
-  return (run.tracks.you.at(-1)?.x ?? 0) + CAR_LENGTH / 2;
+export function frontAtEnd(you: Track): number {
+  return (you.at(-1)?.x ?? 0) + CAR_LENGTH / 2;
 }
-
-/** Whether the run's car stopped short, as the lesson's numbers say it should. */
-export const agrees = (gap: number, surface: Surface) =>
-  (gapRun(gap, surface).hitAt === null) === stopsInGap(gap, surface);

@@ -45,6 +45,15 @@ sign-in only for a name someone could have. "Stop these emails"
 prerendered (`app/lib/prerender-paths.ts`), and kept out of shared caches
 (`private-answers.server.ts`).
 
+The wall reads verified claims (`getClaims` checks the token's signature,
+not that the account still exists). An account that is gone (deleted, or a
+local `db:seed`/`db:reset` under a live session) keeps a token that checks
+out, so the wall ends that session on the device before sending it to sign
+in (`app/lib/auth/gate.server.ts`); otherwise `/sign-in` would take it for
+signed in and send it back, round and round (`ERR_TOO_MANY_REDIRECTS`).
+Cookies on `localhost` are shared by every port, so after a local reseed
+one page behind the wall on a server with this fix clears it for all.
+
 ## The account pages
 
 Server actions on their own pages (`app/routes/auth/`), not a sheet, each a

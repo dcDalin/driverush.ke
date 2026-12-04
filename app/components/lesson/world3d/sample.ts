@@ -1,8 +1,10 @@
 /**
  * Where an actor is at a moment of a run: its track (the flat, scene
- * units, 30 samples a second) and its baked pose (`SimResult.poses`:
- * height, pitch, roll, wheel turn, steering, brake lamps), read between
- * samples. A track built by hand has no pose: it stands level on the road.
+ * units, one sample a physics step: 60 a second) and the physics' pose
+ * (`LiveRun.poses`: height, pitch, roll, wheel turn, steering, brake
+ * lamps), read between samples. A track built by hand has no pose: it
+ * stands level on the road. A run still being played is read up to its
+ * last sample (the physics is always a step ahead of the clock).
  */
 import { METRE, POSE_STRIDE } from "~/lib/lesson/sim/drive";
 import type { Key, Track } from "~/lib/lesson/sim/track";
@@ -16,7 +18,7 @@ export type Pose = {
   z: number;
   /** Heading on the flat (radians, x toward z). */
   heading: number;
-  /** The body's middle above the road (m), or null with no baked pose. */
+  /** The body's middle above the road (m), or null with no physics pose. */
   height: number | null;
   pitch: number;
   roll: number;
@@ -30,10 +32,13 @@ export type Pose = {
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
-/** The index of the key at or before `t`, by the 30 Hz grid then a nudge. */
+/** Samples a second in a run's track (one a physics step). */
+export const SAMPLE_HZ = 60;
+
+/** The index of the key at or before `t`, by the run's grid then a nudge. */
 function indexAt(track: Track, t: number): number {
   if (track.length === 0) return 0;
-  let i = Math.min(track.length - 1, Math.max(0, Math.floor(t * 30)));
+  let i = Math.min(track.length - 1, Math.max(0, Math.floor(t * SAMPLE_HZ)));
   while (i > 0 && track[i]!.t > t) i -= 1;
   while (i < track.length - 1 && track[i + 1]!.t <= t) i += 1;
   return i;
@@ -46,6 +51,11 @@ export function poseAt(
   out: Pose,
   metre: number = METRE,
 ): Pose {
+  if (track.length === 0) {
+    // Not on the road yet (a run that has not reached it): not drawn.
+    out.opacity = 0;
+    return out;
+  }
   const i = indexAt(track, t);
   const a: Key = track[i]!;
   const b: Key = track[i + 1] ?? a;

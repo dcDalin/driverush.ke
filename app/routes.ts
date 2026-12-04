@@ -417,6 +417,7 @@ export default [
       route("celebrations", "routes/tools/celebrations.tsx"),
       route("lesson-icons", "routes/tools/lesson-icons.tsx"),
       route("sponsor", "routes/tools/sponsor.tsx"),
+      route("shots", "routes/tools/shots.tsx"),
     ]),
     // Outside the dashboard layout on purpose: `?card=<id>` must render the
     // card alone so a 1200×630 screenshot contains nothing else.

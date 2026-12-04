@@ -23,6 +23,7 @@ import {
   type RouterContextProvider,
 } from "react-router";
 
+import { signOut } from "~/database/auth/sign-in";
 import { getMyProfile, type MyProfile } from "~/database/profiles/profile";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, type SignedIn } from "~/lib/auth/require.server";
@@ -55,7 +56,12 @@ export async function readSignedIn(
   }
   const profile = await getMyProfile(context.supabase);
   if (!profile) {
-    // An account the database has no profile for: start again.
+    // An account the database has no profile for (deleted, or a local
+    // reseed): start again. Its token still checks out (`getClaims` reads
+    // the signature, not the account), so `/sign-in` would take it for
+    // signed in and send it straight back here, round and round. Ended on
+    // this device first, its cookies cleared with the redirect.
+    await signOut(context.supabase);
     throw redirect(signInHref(nextFrom(url)), { headers: context.headers });
   }
   if (onboarding && !profile.onboarded) {

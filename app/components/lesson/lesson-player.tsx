@@ -39,6 +39,7 @@ import { bumpPracticeStreak, readPracticeStreak } from "~/lib/practice-streak";
 import { ActiveTime, useActiveTime } from "~/lib/progress/events/active-time";
 import { usePromos } from "~/lib/promos/store";
 import { adsFor, pickByWeight } from "~/lib/promos/types";
+import { warmFiles, warmScenes } from "~/lib/three/warm";
 import { cn } from "~/lib/utils";
 
 import { PlayerFrame, useBlockRunner } from "./block-runner";
@@ -46,6 +47,7 @@ import { feel } from "./feel";
 import { lessonReady, preloadLesson } from "./lazy-blocks";
 import { LESSON_COMPONENTS } from "./lesson-components";
 import { LottieMoment, warmMoment } from "./lottie-moment";
+import { SCENE_TAGS, sceneFiles } from "./world3d/scene-files";
 
 export type LessonPlayerProps = {
   /** The course the lesson is in: its progress, events and next stop. */
@@ -447,6 +449,24 @@ function Player({
     if (!nearEnd || preview) return;
     for (const n of [1, 2, 3] as const) warmMoment(`stars-${n}`);
   }, [nearEnd, preview]);
+
+  // A lesson with scenes: their 3D and physics are fetched (and Rapier
+  // compiled) once the page is idle, and the next scene's models and
+  // pictures while the learner reads the step before it. Never while a
+  // scene plays, nor on data saver or 2G (`warm.ts`).
+  const hasScenes = blocks.some((b) => SCENE_TAGS.has(b.type));
+  React.useEffect(
+    () => (hasScenes && !preview ? warmScenes() : undefined),
+    [hasScenes, preview],
+  );
+  const nextScene = blocks
+    .slice(runner.cursor + 1)
+    .some((b) => SCENE_TAGS.has(b.type));
+  React.useEffect(() => {
+    if (!nextScene || preview) return;
+    const { models, pictures } = sceneFiles();
+    return warmFiles(models, pictures);
+  }, [nextScene, preview]);
 
   if (finished) {
     return (

@@ -6,6 +6,10 @@
  * ground (`GroundSpec`, or its own 3D for the ground), its cast with their
  * tracks, its props, and `extras` for anything of its own (a signal head
  * that changes, a sign).
+ *
+ * A scene with traffic hands it its `run` too (`LiveRun`): the stage plays
+ * it live on its clock (`LiveSim`, a fresh world for each Watch again), and
+ * shows what the run says (Crash, Near miss) when it happens.
  */
 import "../lesson-type.css";
 
@@ -17,8 +21,10 @@ import { BlockContext } from "~/components/lesson/lesson-runtime";
 import type { BoardTier } from "~/lib/board/quality";
 import type { Sponsor } from "~/lib/board/school-catalog";
 import { METRE } from "~/lib/lesson/sim/drive";
+import type { Flag, LiveRun } from "~/lib/lesson/sim/live-run";
 import type { TeachGuide } from "~/lib/lesson/street/street";
 import { BLOCK_STILLS } from "~/lib/lesson/world/block-stills.gen";
+import { holdWarm } from "~/lib/three/warm";
 import { cn } from "~/lib/utils";
 
 import { SceneShownContext } from "../kit/answer-gate";
@@ -39,6 +45,8 @@ import { liveryDecided } from "./livery";
 import { IntroCredit, useLiveryIntro } from "./livery-intro";
 import { emptyPose, poseAt } from "./sample";
 import { type SceneAsk, SceneAskContext, SceneCue } from "./scene-cue";
+import { SceneMomentContext } from "./scene-moment";
+import { LiveSim } from "./sim-world";
 import {
   captionWindows,
   CoachMark,
@@ -48,7 +56,8 @@ import {
   TeachGuides,
   type TeachMoment,
 } from "./teach";
-import { type SceneClock, useSceneClock } from "./use-scene-clock";
+import { useRunVersion } from "./use-run";
+import { ClockDriver, type SceneClock, useSceneClock } from "./use-scene-clock";
 import { type Light, WorldCanvas } from "./world-canvas";
 
 export type ScenePlayback = {
@@ -78,9 +87,27 @@ export type SceneStageProps = {
   standing?: readonly StandingThing[];
   marked?: readonly string[];
   playback: ScenePlayback;
+  /**
+   * The traffic's run, played live on the stage's clock (its own zero
+   * `runOffset` seconds into the clock). What it says (`flag`) shows over
+   * the picture when it happens, unless the block says otherwise.
+   */
+  run?: LiveRun | null;
+  runOffset?: number;
+  /**
+   * The physics starts afresh when this changes (and on Watch again).
+   * Left out, `playback.key`: a block that plays one run in steps keeps
+   * its physics going between them.
+   */
+  runKey?: string | number;
+  /** The run's moment has been shown (its outcome seen): for a block's own verdict. */
+  onMoment?: () => void;
   /** Hands back the clock the picture plays on (seconds into the run). */
   onClock?: (now: () => number) => void;
-  /** Words over the picture, from a moment of the run (seconds). */
+  /**
+   * Words over the picture, from a moment of the run (seconds), known
+   * ahead; null for none. Left out, the run's own, as it happens.
+   */
   flag?: { text: string; at: number } | null;
   flagSlot?: (flag: { text: string; delay: number }) => React.ReactNode;
   /** The block's own things in the scene, on the same clock. */
@@ -170,8 +197,12 @@ export function SceneStage({
   standing = [],
   marked,
   playback,
+  run,
+  runOffset = 0,
+  runKey,
+  onMoment,
   onClock,
-  flag,
+  flag: flagGiven,
   flagSlot,
   extras,
   overlay,
@@ -184,6 +215,12 @@ export function SceneStage({
   teach,
   className,
 }: SceneStageProps) {
+  // The run's words: as it plays them (shown then), and as the last whole
+  // take showed them (a replay teaches them ahead).
+  useRunVersion(run);
+  const liveFlag = run?.flag ?? null;
+  const knownFlag = run?.knownFlag() ?? null;
+  let flag: Flag | null = flagGiven === undefined ? knownFlag : flagGiven;
   // A block that names no moments still teaches its run's own: the crash
   // or near miss, on whoever it marks (or the first of its cast).
   const moments = React.useMemo<readonly TeachMoment[]>(
@@ -242,6 +279,11 @@ export function SceneStage({
     };
     flag = null;
   }
+  const shownFlag: Flag | null = holdStart
+    ? null
+    : flagGiven === undefined
+      ? liveFlag
+      : flagGiven;
   // Done, the scene replays its lesson until the learner moves on.
   const looping = done && !playback.finished && !holdStart;
   // Teaching moments slow the play down once the learner is watching an
@@ -292,6 +334,7 @@ export function SceneStage({
     seamless: playback.seamless,
     ready,
     slowAt: teaching ? moments.map((m) => m.at) : undefined,
+    dom: failed,
   });
   React.useEffect(() => {
     // Drawn as a film, the film is the clock.
@@ -320,24 +363,58 @@ export function SceneStage({
     () => ("draw" in ground ? ground.at : (x, z) => slabHeightAt(ground, x, z)),
     [ground],
   );
-  const due =
-    ready && flag && !playback.paused
-      ? {
-          text: flag.text,
-          delay: playback.finished
-            ? 0
-            : Math.max(
-                0,
-                Math.round((flag.at - (playback.startAt ?? 0)) * 1000),
-              ),
-        }
-      : null;
+  // A flag known ahead waits for its moment from the start; one the run
+  // has just said is due now (or a beat on, as a near miss's is).
+  const due = React.useMemo(() => {
+    if (!ready || !shownFlag || playback.paused) return null;
+    const from =
+      flagGiven === undefined ? clock.now() : (playback.startAt ?? 0);
+    return {
+      text: shownFlag.text,
+      delay: playback.finished
+        ? 0
+        : Math.max(0, Math.round((shownFlag.at - from) * 1000)),
+    };
+    // The clock is read once, when the flag arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, shownFlag, playback.paused, playback.finished, playback.startAt]);
   // Drawn every frame while it plays, and while its opening plays (a still
   // scene too: the camera moves).
   const live =
     ready &&
     visible &&
     ((!playback.finished && !playback.paused) || intro.playing);
+  // While a scene plays, nothing is fetched ahead in the background.
+  React.useEffect(() => (live ? holdWarm() : undefined), [live]);
+  // A question under the scene waits for the run's moment to be shown: once
+  // the run has found it, when the picture gets there.
+  const question = React.use(SceneMomentContext);
+  const latestMoment = React.useRef(onMoment);
+  latestMoment.current = onMoment;
+  const hasOwn = Boolean(onMoment);
+  const momentShown = React.useMemo(
+    () =>
+      question || hasOwn
+        ? () => {
+            question?.();
+            latestMoment.current?.();
+          }
+        : null,
+    [question, hasOwn],
+  );
+  const runMoment = run?.moment ?? null;
+  React.useEffect(() => {
+    if (!momentShown || !run) return;
+    if (failed) {
+      // Drawn as a still picture, nothing plays: the verdict need not wait.
+      momentShown();
+      return;
+    }
+    if (runMoment === null || !ready) return;
+    const ms = Math.max(0, (runMoment + runOffset - clock.now()) * 1000);
+    const id = window.setTimeout(momentShown, ms);
+    return () => window.clearTimeout(id);
+  }, [momentShown, run, runMoment, runOffset, ready, failed, clock]);
   const byId = React.useMemo(
     () => new Map(cast.map((m) => [m.id, m.track])),
     [cast],
@@ -428,6 +505,15 @@ export function SceneStage({
         {(tier) => (
           <SceneMetre.Provider value={metre}>
             <SceneSeed.Provider value={stillKey ?? label}>
+              <ClockDriver clock={clock} />
+              {run ? (
+                <LiveSim
+                  key={`${runKey ?? playback.key}:${clock.replays}`}
+                  run={run}
+                  clock={clock}
+                  offset={runOffset}
+                />
+              ) : null}
               <SceneCamera shot={shot} />
               {"draw" in ground ? ground.draw : <FlatGround spec={ground} />}
               {standing.map((t, i) => (
@@ -439,25 +525,25 @@ export function SceneStage({
                   ground={groundAt}
                 />
               ))}
-              {cast.map((member) =>
-                member.track.length ? (
-                  <React.Fragment key={member.id}>
-                    <CastView
-                      member={member}
+              {/* A live run's tracks fill as it plays: everyone is drawn
+                  from the start, hidden until their track reaches them. */}
+              {cast.map((member) => (
+                <React.Fragment key={member.id}>
+                  <CastView
+                    member={member}
+                    clock={clock}
+                    tier={tier}
+                    ground={groundAt}
+                  />
+                  {marked?.includes(member.id) ? (
+                    <Marker
+                      track={member.track}
                       clock={clock}
-                      tier={tier}
-                      ground={groundAt}
+                      kind={member.kind}
                     />
-                    {marked?.includes(member.id) ? (
-                      <Marker
-                        track={member.track}
-                        clock={clock}
-                        kind={member.kind}
-                      />
-                    ) : null}
-                  </React.Fragment>
-                ) : null,
-              )}
+                  ) : null}
+                </React.Fragment>
+              ))}
               {moments.map((m, i) => {
                 const track = m.actor ? byId.get(m.actor) : undefined;
                 return track ? (
@@ -519,7 +605,9 @@ export function SceneStage({
         <SceneCue key={ask.text} ask={ask} />
       ) : null}
       {due && flagSlot ? (
-        <React.Fragment key={playback.key}>{flagSlot(due)}</React.Fragment>
+        <React.Fragment key={`${playback.key}:${clock.replays}`}>
+          {flagSlot(due)}
+        </React.Fragment>
       ) : null}
     </div>
   );

@@ -22,6 +22,7 @@
  */
 import { BOUNDS, type Box } from "./full-board";
 import { dirOf, type Vec } from "./geometry";
+import placed from "./shots.gen.json";
 
 export type V3 = [number, number, number];
 export type CameraPose = { at: V3; aim: V3; fov: number };
@@ -59,6 +60,12 @@ export type Shot = {
   lag?: number;
   /** Start on its first frame, not glided into: the lesson's opening shot. */
   cut?: boolean;
+  /**
+   * Filmed by the diorama camera: the whole table with no perspective, from
+   * low at the seat's side (`diorama()`). Its `move` is where a perspective
+   * camera glides out to before the swap.
+   */
+  ortho?: boolean;
 };
 
 const DEG = Math.PI / 180;
@@ -187,7 +194,7 @@ export function directorFrame(
   seat: CameraPose,
   dt: number,
   calm: boolean,
-): { pose: CameraPose; close: boolean; lag: number } | null {
+): { pose: CameraPose; close: boolean; lag: number; ortho: boolean } | null {
   if (calm) {
     // No camera moves: a shot with a length is over at once (its sequel
     // too), so nothing waits on a look that never plays.
@@ -234,7 +241,12 @@ export function directorFrame(
     return null;
   }
   state.last = pose;
-  return { pose, close: Boolean(shot?.close), lag: shot?.lag ?? 0 };
+  return {
+    pose,
+    close: Boolean(shot?.close),
+    lag: shot?.lag ?? 0,
+    ortho: Boolean(shot?.ortho),
+  };
 }
 
 // ---- the shots -------------------------------------------------------------------
@@ -505,6 +517,30 @@ export function coverPose(
 }
 
 /**
+ * The whole table as a model on a shelf: no perspective, from low at the
+ * seat's side (never straight down), for "see the whole route". The table
+ * swaps to its diorama camera for it (`ortho`); `move` is where the
+ * perspective view glides out to first, so the swap does not pop.
+ */
+export function diorama(length?: number, then?: Shot | null): Shot {
+  return {
+    name: "diorama",
+    ortho: true,
+    length,
+    then,
+    move: (s) => {
+      const d = fitDistance(110, 32, s.aspect);
+      const up = (35 * Math.PI) / 180;
+      return {
+        at: [s.centre.x, d * Math.sin(up), s.centre.z + d * Math.cos(up)],
+        aim: [s.centre.x, 0, s.centre.z],
+        fov: 32,
+      };
+    },
+  };
+}
+
+/**
  * Straight down over these points from high, a slow crane in: the whole
  * way at once, where it went and where it should have gone.
  */
@@ -560,4 +596,88 @@ export function pushIn(at: Vec, length = 1.8): Shot {
       };
     },
   };
+}
+
+// ---- shots placed by hand (`/tools/shots`) --------------------------------------
+
+/** One moment of a placed shot: where the camera is `t` seconds in. */
+export type ShotKey = { t: number; at: V3; aim: V3; fov: number };
+export type PlacedShots = { shots: Record<string, { keys: ShotKey[] }> };
+
+const isV3 = (value: unknown): value is V3 =>
+  Array.isArray(value) &&
+  value.length === 3 &&
+  value.every((n) => typeof n === "number");
+
+/** The shots file, checked: a key that is not a camera pose is left out. */
+export function readPlaced(raw: unknown): PlacedShots {
+  const out: PlacedShots = { shots: {} };
+  if (typeof raw !== "object" || raw === null || !("shots" in raw)) return out;
+  const shots: unknown = raw.shots;
+  if (typeof shots !== "object" || shots === null) return out;
+  for (const [name, shot] of Object.entries(shots)) {
+    const keys: unknown =
+      typeof shot === "object" && shot !== null && "keys" in shot
+        ? shot.keys
+        : null;
+    if (!Array.isArray(keys)) continue;
+    const good = keys.filter(
+      (key): key is ShotKey =>
+        typeof key === "object" &&
+        key !== null &&
+        typeof key.t === "number" &&
+        isV3(key.at) &&
+        isV3(key.aim) &&
+        typeof key.fov === "number",
+    );
+    if (good.length) {
+      out.shots[name] = { keys: [...good].sort((a, b) => a.t - b.t) };
+    }
+  }
+  return out;
+}
+
+const PLACED = readPlaced(placed);
+
+/** Where a placed shot's camera is `t` seconds in, eased between its keys. */
+export function poseOfKeys(keys: readonly ShotKey[], t: number): CameraPose {
+  const first = keys[0];
+  if (!first) return { at: [0, 100, 100], aim: [0, 0, 0], fov: 38 };
+  if (t <= first.t) return { at: first.at, aim: first.aim, fov: first.fov };
+  for (let i = 1; i < keys.length; i += 1) {
+    const b = keys[i]!;
+    if (t <= b.t) {
+      const a = keys[i - 1]!;
+      const k = ease((t - a.t) / Math.max(1e-6, b.t - a.t));
+      return blend(a, b, k);
+    }
+  }
+  const last = keys[keys.length - 1]!;
+  return { at: last.at, aim: last.aim, fov: last.fov };
+}
+
+/**
+ * A shot placed by hand in the shot editor and saved to `shots.gen.json`,
+ * by name: its keys played in time, then `then`. Null when there is no
+ * such shot.
+ */
+export function placedShot(
+  name: string,
+  then: Shot | null = null,
+  shots: PlacedShots = PLACED,
+): Shot | null {
+  const keys = shots.shots[name]?.keys;
+  if (!keys?.length) return null;
+  const length = keys[keys.length - 1]!.t;
+  return {
+    name,
+    length: length > 0 ? length : undefined,
+    then: length > 0 ? then : undefined,
+    move: (_s, t) => poseOfKeys(keys, t),
+  };
+}
+
+/** The names of the shots placed by hand. */
+export function placedNames(shots: PlacedShots = PLACED): string[] {
+  return Object.keys(shots.shots);
 }

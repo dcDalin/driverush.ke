@@ -44,6 +44,7 @@ import {
   CheckIcon,
   ChevronLeftIcon,
   CloseIcon,
+  FocusIcon,
   GoIcon,
   GridIcon,
   InfoIcon,
@@ -91,6 +92,13 @@ import type { Seat } from "~/lib/board/joystick";
 import { pickable, queueCars } from "~/lib/board/lane-queue";
 import { distanceNear, poseAt, stepPoints } from "~/lib/board/network";
 import {
+  isReplaying,
+  lastDrive,
+  stopReplay,
+  subscribeReplay,
+  watchDrive,
+} from "~/lib/board/replay";
+import {
   challengeRoute,
   ROUTE_COLOR,
   taskGoalBox,
@@ -110,7 +118,13 @@ import {
 } from "~/lib/board/runtime";
 import { liveStars, scorePercent } from "~/lib/board/score";
 import { startRound, useVisitSponsor } from "~/lib/board/sponsor-visit";
-import { peekAt, useStage } from "~/lib/board/stage";
+import {
+  cam,
+  peekAt,
+  setDiorama,
+  subscribeDiorama,
+  useStage,
+} from "~/lib/board/stage";
 import { levelHref } from "~/lib/board-guides";
 import {
   BOARD_CHALLENGE_IDS,
@@ -891,6 +905,16 @@ export function BoardGame() {
   }, [seat, assist]);
 
   const challenge = s.queue[s.pos] ?? null;
+  // "Watch your drive": the drive just passed, from the board's cameras.
+  const watching = React.useSyncExternalStore(
+    subscribeReplay,
+    isReplaying,
+    () => false,
+  );
+  React.useEffect(() => {
+    if (s.phase !== "passed") stopReplay();
+  }, [s.phase]);
+  React.useEffect(() => () => stopReplay(), []);
   // Free drive: no task, no green box, every rule said and counted.
   const free = challenge != null && isFreeDrive(challenge);
   // Each new task or level puts the next school on the board (owner,
@@ -1192,7 +1216,6 @@ export function BoardGame() {
       {/* The learner can slide and zoom the view, in a drive and off the clock. */}
       {!unsupported && s.phase !== "complete" && (
         <BoardCameraPad
-          seat={seat}
           driving={s.phase === "driving"}
           // In a drive the zoom buttons stand under the minimap instead.
           buttons={offClock}
@@ -1279,6 +1302,9 @@ export function BoardGame() {
 
           <div className="flex shrink-0 flex-col items-end gap-2">
             <div className="pointer-events-auto flex items-center gap-2">
+              {/* The whole board as a model on a shelf, the drive going on
+                  under it: tap again for the drive's own view. */}
+              {!quiet && s.phase === "driving" && <DioramaToggle />}
               {/* A popup owns the screen: only the way out stays beside it. */}
               {!quiet && (
                 <DropdownMenu
@@ -1741,7 +1767,31 @@ export function BoardGame() {
         </div>
       )}
 
-      {s.phase === "passed" && challenge && (
+      {/* Watching the drive back: the share moment, the card out of the way. */}
+      {s.phase === "passed" && challenge && watching && (
+        <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <p className="m-0 rounded-md bg-game/85 px-3 py-1.5 text-center text-[13px] leading-snug font-semibold text-white">
+            Your drive, from the board's cameras.
+          </p>
+          <div className="flex w-full max-w-sm gap-2">
+            <ShareButton
+              surface="board_replay"
+              payload={{ kind: "board", total: 1, firstTry: 1 }}
+              className="flex-1"
+            />
+            <Button
+              variant="paper"
+              size="lg"
+              className="flex-1"
+              onClick={stopReplay}
+            >
+              Done
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {s.phase === "passed" && challenge && !watching && (
         <BoardSheet
           tone="pass"
           role="status"
@@ -1907,6 +1957,17 @@ export function BoardGame() {
               />
             )}
           </div>
+          {/* The drive again from the board's cameras, to keep or send. */}
+          {!warmup && lastDrive.replay && (
+            <Button
+              variant="quiet"
+              onClick={() => watchDrive()}
+              className="w-full text-[13.5px]"
+            >
+              <Icon icon={PlayIcon} size={16} />
+              Watch your drive
+            </Button>
+          )}
           {/* A level's own redo, under everything to do next, as a lesson's. */}
           {level && (
             <Button
@@ -1992,4 +2053,27 @@ export function BoardGame() {
   );
 
   return mounted && s.overlayOpen ? createPortal(overlay, document.body) : null;
+}
+
+/** The diorama view's button: the whole board, then back to the drive. */
+function DioramaToggle() {
+  const on = React.useSyncExternalStore(
+    subscribeDiorama,
+    () => cam.diorama,
+    () => false,
+  );
+  // Leaving the drive leaves the diorama too.
+  React.useEffect(() => () => setDiorama(false), []);
+  return (
+    <Button
+      variant="game"
+      size="icon"
+      aria-label={on ? "Back to the drive's view" : "See the whole board"}
+      aria-pressed={on}
+      onClick={() => setDiorama(!on)}
+      className="aria-pressed:border-white aria-pressed:bg-white/15"
+    >
+      <Icon icon={on ? FocusIcon : GridIcon} size={20} />
+    </Button>
+  );
 }
