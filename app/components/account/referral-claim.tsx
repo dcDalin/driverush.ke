@@ -11,7 +11,7 @@
  *     account only) and clears the cookies.
  */
 import * as React from "react";
-import { useFetcher, useNavigate } from "react-router";
+import { useFetcher, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { analytics } from "~/lib/analytics";
@@ -64,13 +64,19 @@ export function ReferralClaim() {
   const claim = useFetcher<typeof action>({ key: "referral-claim" });
   const asked = React.useRef<string | null>(null);
   const { submit } = claim;
+  // Not on the account pages: /welcome loads the whole page again when it is
+  // done, which would take the "You joined through" note with it.
+  const onAccountPage =
+    /^\/(sign-in|sign-up|welcome|forgot-password|reset-password|auth)(\/|$)/.test(
+      useLocation().pathname,
+    );
 
   React.useEffect(() => {
-    if (!userId || asked.current === userId) return;
+    if (!userId || onAccountPage || asked.current === userId) return;
     if (!claimPending(document.cookie)) return;
     asked.current = userId;
     void submit(null, { method: "post", action: REFERRAL_PATH });
-  }, [userId, submit]);
+  }, [userId, onAccountPage, submit]);
 
   const answer = claim.data;
   React.useEffect(() => {

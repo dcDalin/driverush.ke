@@ -8,7 +8,7 @@
 -- ===================================================
 begin;
 
-select plan(27);
+select plan(28);
 
 create temp table w as select tests.make_world() as j;
 create function pg_temp.w(k text) returns text language sql as $$ select j ->> k from w $$;
@@ -44,6 +44,15 @@ select private.ingest_learner_events(pg_temp.w('learner_a1')::uuid, now(),
         from generate_series(1, 3))
   || jsonb_build_array(pg_temp.ev('practice_time', '{"payload": {"surface": "board", "seconds": 900}}')),
   now(), false);
+
+-- A board lesson is board practice: on a school pass it counts on that
+-- school's track, never the own track (only theory lessons go there).
+select is((select lp.status::text from public.learner_level_progress as lp
+            where lp.track_id = pg_temp.w('track_a1')::uuid
+              and lp.level_id = (select l.id from public.catalog_levels as l
+                                  where l.course_id = 'board' and l.kind = 'lesson' and l.retired_at is null
+                                  order by l.position limit 1)),
+  'completed', 'a board lesson finished on a school pass counts on the school''s track');
 
 -- ── The roster ─────────────────────────────────────────────────────────
 select is(pg_temp.as_('owner_a', format('select count(*) from public.school_roster(%L)', pg_temp.w('school_a'))), '2',

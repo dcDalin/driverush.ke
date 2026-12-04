@@ -1,9 +1,16 @@
+import { newLearner } from "../support/flows";
 import { expect, test } from "../support/teach";
 
 // A dropped download in the 3D sign trainer must never reach the root error
 // page ("Oops!"). Requests are blocked in the page itself, so the service
-// worker is kept out of the way.
+// worker is kept out of the way. The trainer is behind the sign-in wall
+// (owner, 2026-12-04): each test signs a learner in first.
 test.use({ serviceWorkers: "block" });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/road-signs");
+  await newLearner(page, "sign-3d");
+});
 
 const MODELS = "**/assets/road-signs/models/*.glb";
 const LOGO = "**/assets/pelican-signs-logo.jpg";

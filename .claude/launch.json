@@ -176,6 +176,15 @@
         "cd /private/tmp/claude-501/-Users-dc-dalin-Projects-DriveRush-ke/5ef96774-f440-4e19-a930-961a158ebdf7/scratchpad/qa && PORT=5742 npm run start"
       ],
       "port": 5742
+    },
+    {
+      "name": "r3f",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd .claude/worktrees/r3f && VITE_THEORY=on DEV_PAYSTACK_PORT=5753 npm run dev -- --port 5733 --strictPort"
+      ],
+      "port": 5733
     }
   ]
 }

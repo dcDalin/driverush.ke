@@ -4,7 +4,7 @@
  * line under it, then the form, centred on a quiet page (owner, 2026-12-03:
  * calm, like Brilliant's sign-in). Every field and button is xl.
  */
-import type * as React from "react";
+import * as React from "react";
 import { Link } from "react-router";
 
 import { Logo } from "~/components/brand/logo";
@@ -22,8 +22,15 @@ export function AuthFrame({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  // Marked once the page is live (hydrated), so a test types only into
+  // fields React owns: an address typed before that is lost.
+  const [live, setLive] = React.useState(false);
+  React.useEffect(() => setLive(true), []);
   return (
-    <main className="flex min-h-svh flex-col bg-paper px-6 py-10 text-ink sm:py-16">
+    <main
+      data-live={live ? "" : undefined}
+      className="flex min-h-svh flex-col bg-paper px-6 py-10 text-ink sm:py-16"
+    >
       <ControlSize size="xl">
         <div className="mx-auto my-auto flex w-full max-w-sm flex-col gap-5">
           <header className="flex flex-col items-center gap-4 text-center">

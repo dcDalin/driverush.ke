@@ -22,8 +22,8 @@ import {
   verifyResetCode,
 } from "~/database/auth/sign-in";
 import {
-  afterSignIn,
   clearPendingEmail,
+  nextAfterSignIn,
   readPendingEmail,
 } from "~/lib/auth/auth-flow.server";
 import { getRequestClient } from "~/lib/auth/require.server";
@@ -85,7 +85,9 @@ export async function action({ request }: Route.ActionArgs) {
     );
   await signInWithPassword(supabase, email, values.password);
   await clearPendingEmail(headers);
-  throw redirectDocument(afterSignIn(values.next), { headers });
+  throw redirectDocument(await nextAfterSignIn(supabase, values.next), {
+    headers,
+  });
 }
 
 export default function ResetPassword({ loaderData }: Route.ComponentProps) {

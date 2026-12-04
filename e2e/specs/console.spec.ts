@@ -77,7 +77,7 @@ test("staff set a school up first, then hand it over", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("staff who signed in with a reset code, not their password, are asked to sign in again", async ({
+test("staff who reset their password are signed in with it, and the console opens", async ({
   page,
 }) => {
   await page.goto("/guides");
@@ -85,12 +85,13 @@ test("staff who signed in with a reset code, not their password, are asked to si
   await say(
     page,
     "DriveRush staff",
-    "Signed in with an emailed reset code, not a password: asked to sign in again before the console opens",
+    "Sets a new password with an emailed code: signed in with the password itself (owner, 2026-12-04), so the console opens",
   );
   await page.goto("/console");
   await expect(
     page.getByRole("heading", { name: "Sign in again" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
+  await expect(page).toHaveURL(/\/console$/);
 });
 
 test("staff help a school from the console, never from its dashboard", async ({

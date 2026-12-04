@@ -11681,7 +11681,8 @@ as $$
       from public.catalog_levels as l
       left join public.learner_level_progress as lp
         on lp.track_id = p_track_id and lp.level_id = l.id
-     where l.kind = 'lesson' and l.retired_at is null
+     -- The theory course's own: board lessons are kind 'lesson' too.
+     where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
   ),
   scored as (
     select b.weight,
@@ -12231,12 +12232,14 @@ begin
     -- Which track. Signs, theory, the paywall and offers, sign and theory practice and
     -- a guest's practice are the learner's own; board practice goes where
     -- the phone says, if the track is theirs and its pass ran when it
-    -- happened.
+    -- happened. A board lesson is board practice: only the theory course's
+    -- lessons and road tests are the learner's own.
     v_track := null;
     if v_kind in ('sign_graded', 'paywall_seen', 'offer_shown', 'block_answered')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
-                        where id = v_event ->> 'level' and kind in ('lesson', 'road_test')))
+                        where id = v_event ->> 'level' and course_id = 'theory'
+                          and kind in ('lesson', 'road_test')))
        or (v_kind = 'practice_time' and v_payload ->> 'surface' <> 'board')
        or (v_kind = 'progress_reset' and v_payload ->> 'store' <> 'board')
        or coalesce((v_event ->> 'guest')::boolean, false)
@@ -12814,7 +12817,7 @@ as $$
          -- Theory, from the own track (as signs).
          coalesce(os.theory_done, 0),
          coalesce(os.theory_total, (select count(*)::integer from public.catalog_levels
-                                     where kind = 'lesson' and retired_at is null)),
+                                     where course_id = 'theory' and kind = 'lesson' and retired_at is null)),
          os.theory_score::integer,
          coalesce(os.skills_strong, 0),
          coalesce(os.skills_total, (select count(*)::integer from public.catalog_skills where retired_at is null)),
@@ -12887,7 +12890,7 @@ as $$
       from public.catalog_levels as l
       left join public.learner_level_progress as lp on lp.track_id = p_own_track_id and lp.level_id = l.id
       left join public.learner_lesson_progress as x on x.track_id = p_own_track_id and x.level_id = l.id
-     where l.kind = 'lesson' and l.retired_at is null
+     where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null
   )
   select jsonb_build_object(
     'chapters', coalesce((
@@ -13720,7 +13723,7 @@ as $$
     'test_result', os.test_result,
     'theory_done', coalesce(os.theory_done, 0),
     'theory_total', coalesce(os.theory_total, (select count(*) from public.catalog_levels
-                                                where kind = 'lesson' and retired_at is null)),
+                                                where course_id = 'theory' and kind = 'lesson' and retired_at is null)),
     'theory_score', os.theory_score,
     'skills_strong', coalesce(os.skills_strong, 0),
     'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null)),
@@ -14005,7 +14008,7 @@ begin
                              where lp.level_id = l.id and lp.status = 'completed'))
              order by l.position)
         from public.catalog_levels as l
-       where l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
+       where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
     'theory_hardest', coalesce((
       select jsonb_agg(x order by (x ->> 'first_score')::numeric, x ->> 'level_id', x ->> 'block_id')
         from (select jsonb_build_object('level_id', b.level_id, 'block_id', b.id, 'type', b.type,

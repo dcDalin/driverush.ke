@@ -10,7 +10,7 @@ import { data, Link, redirectDocument } from "react-router";
 import { AuthFrame } from "~/components/account/auth-frame";
 import { Button } from "~/components/ui/button";
 import { exchangeSignInCode } from "~/database/auth/sign-in";
-import { afterSignIn } from "~/lib/auth/auth-flow.server";
+import { nextAfterSignIn } from "~/lib/auth/auth-flow.server";
 import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient } from "~/lib/auth/require.server";
 
@@ -28,13 +28,16 @@ export function meta() {
 
 export async function loader({ request, url }: Route.LoaderArgs) {
   const { supabase, headers } = await getRequestClient(request);
-  const next = afterSignIn(url.searchParams.get("next"));
+  const next = url.searchParams.get("next");
   const code = url.searchParams.get("code");
   const refused =
     url.searchParams.get("error_description") ?? url.searchParams.get("error");
   if (code && !refused) {
     const result = await exchangeSignInCode(supabase, code);
-    if (!result.error) throw redirectDocument(next, { headers });
+    if (!result.error)
+      throw redirectDocument(await nextAfterSignIn(supabase, next), {
+        headers,
+      });
     return data({ failure: result.error }, { headers });
   }
   return data(

@@ -41,7 +41,7 @@ as $$
     'test_result', os.test_result,
     'theory_done', coalesce(os.theory_done, 0),
     'theory_total', coalesce(os.theory_total, (select count(*) from public.catalog_levels
-                                                where kind = 'lesson' and retired_at is null)),
+                                                where course_id = 'theory' and kind = 'lesson' and retired_at is null)),
     'theory_score', os.theory_score,
     'skills_strong', coalesce(os.skills_strong, 0),
     'skills_total', coalesce(os.skills_total, (select count(*) from public.catalog_skills where retired_at is null)),
@@ -326,7 +326,7 @@ begin
                              where lp.level_id = l.id and lp.status = 'completed'))
              order by l.position)
         from public.catalog_levels as l
-       where l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
+       where l.course_id = 'theory' and l.kind = 'lesson' and l.retired_at is null), '[]'::jsonb),
     'theory_hardest', coalesce((
       select jsonb_agg(x order by (x ->> 'first_score')::numeric, x ->> 'level_id', x ->> 'block_id')
         from (select jsonb_build_object('level_id', b.level_id, 'block_id', b.id, 'type', b.type,

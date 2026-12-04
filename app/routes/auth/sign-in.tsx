@@ -20,7 +20,7 @@ import {
   signInWithPassword,
 } from "~/database/auth/sign-in";
 import {
-  afterSignIn,
+  nextAfterSignIn,
   sendSignedInOn,
   setPendingEmail,
 } from "~/lib/auth/auth-flow.server";
@@ -84,7 +84,9 @@ export async function action({ request }: Route.ActionArgs) {
       { ok: false as const, failure: result.error },
       { status: 400, headers },
     );
-  throw redirectDocument(afterSignIn(values.next), { headers });
+  throw redirectDocument(await nextAfterSignIn(supabase, values.next), {
+    headers,
+  });
 }
 
 export default function SignIn({ loaderData }: Route.ComponentProps) {

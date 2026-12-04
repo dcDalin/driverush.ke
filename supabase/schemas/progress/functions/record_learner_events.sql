@@ -300,12 +300,14 @@ begin
     -- Which track. Signs, theory, the paywall and offers, sign and theory practice and
     -- a guest's practice are the learner's own; board practice goes where
     -- the phone says, if the track is theirs and its pass ran when it
-    -- happened.
+    -- happened. A board lesson is board practice: only the theory course's
+    -- lessons and road tests are the learner's own.
     v_track := null;
     if v_kind in ('sign_graded', 'paywall_seen', 'offer_shown', 'block_answered')
        or (v_kind in ('level_started', 'level_completed')
            and exists (select 1 from public.catalog_levels
-                        where id = v_event ->> 'level' and kind in ('lesson', 'road_test')))
+                        where id = v_event ->> 'level' and course_id = 'theory'
+                          and kind in ('lesson', 'road_test')))
        or (v_kind = 'practice_time' and v_payload ->> 'surface' <> 'board')
        or (v_kind = 'progress_reset' and v_payload ->> 'store' <> 'board')
        or coalesce((v_event ->> 'guest')::boolean, false)

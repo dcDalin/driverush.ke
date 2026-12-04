@@ -43,21 +43,35 @@ export function accountButton(page: Page, name: "Sign in" | "Your account") {
     : bar.getByRole("button", { name, exact: true });
 }
 
-/** Where the spec is now, as the account pages' `next` (none on a blank page). */
+/**
+ * Where the spec is now, as the account pages' `next` (none on a blank
+ * page). On an account page already (the wall sent them), its own `next`.
+ */
 function here(page: Page) {
   const url = page.url();
   if (!url.startsWith("http")) return "";
-  const { pathname, search } = new URL(url);
+  const { pathname, search, searchParams } = new URL(url);
   if (
     /^\/(sign-in|sign-up|welcome|forgot-password|reset-password)/.test(pathname)
-  )
-    return "";
+  ) {
+    const next = searchParams.get("next");
+    return next ? `?next=${encodeURIComponent(next)}` : "";
+  }
   return pathname === "/"
     ? ""
     : `?next=${encodeURIComponent(pathname + search)}`;
 }
 
-/** Waits for the page after an account page: the app, signed in. */
+/** An account page, once React owns its fields (`data-live`, `AuthFrame`). */
+export async function ready(page: Page) {
+  await page.locator("main[data-live]").waitFor();
+}
+
+/**
+ * Waits for the page after an account page: the app, signed in, and the
+ * phone's progress compared with the account's (the first sync may reload
+ * the page once; `data-synced` is set when no reload follows).
+ */
 async function landed(page: Page) {
   await page.waitForURL(
     (url) =>
@@ -65,6 +79,10 @@ async function landed(page: Page) {
         url.pathname,
       ),
   );
+  await page.locator("html[data-synced]").waitFor({
+    state: "attached",
+    timeout: 30_000,
+  });
 }
 
 /**
@@ -76,6 +94,7 @@ export async function onboard(
   { name = "E2E Learner", username }: { name?: string; username?: string } = {},
 ) {
   await expect(page.getByRole("heading", { name: /Welcome to/ })).toBeVisible();
+  await ready(page);
   await page.getByLabel("Your name").fill(name);
   const box = page.getByLabel("Username");
   await box.fill(
@@ -97,6 +116,7 @@ export async function signUp(
   profile: { name?: string; username?: string } = {},
 ) {
   await page.goto(`/sign-up${here(page)}`);
+  await ready(page);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   const before = await mailIds(email);
@@ -104,6 +124,7 @@ export async function signUp(
     .getByRole("button", { name: "Create account", exact: true })
     .click();
   const code = await latestCode(email, before);
+  await ready(page);
   await page.getByLabel("Code").fill(code);
   await page.getByRole("button", { name: "Confirm and continue" }).click();
   await page.waitForURL(/\/welcome/);
@@ -116,6 +137,7 @@ export async function signInWithPassword(
   password = DEMO_PASSWORD,
 ) {
   await page.goto(`/sign-in${here(page)}`);
+  await ready(page);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -132,10 +154,12 @@ export async function resetPassword(
   password = DEMO_PASSWORD,
 ) {
   await page.goto(`/forgot-password${here(page)}`);
+  await ready(page);
   await page.getByLabel("Email").fill(email);
   const before = await mailIds(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   const code = await latestCode(email, before);
+  await ready(page);
   await page.getByLabel("Code").fill(code);
   await page.getByRole("textbox", { name: "New password" }).fill(password);
   await page.getByRole("button", { name: "Set password and sign in" }).click();
@@ -157,7 +181,13 @@ export async function signOut(page: Page) {
   const reloaded = page.waitForEvent("load");
   await page.getByRole("button", { name: "Sign out" }).click();
   await reloaded;
-  await expect(accountButton(page, "Sign in")).toBeVisible();
+  // On a public page the top bar says "Sign in"; on a page behind the wall
+  // the reload lands on the sign-in page itself.
+  await expect(
+    accountButton(page, "Sign in").or(
+      page.getByRole("heading", { name: /Welcome back/ }),
+    ),
+  ).toBeVisible();
 }
 
 /**

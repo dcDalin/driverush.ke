@@ -6,6 +6,10 @@
  */
 import { createCookie, redirect } from "react-router";
 
+import { getMyProfile } from "~/database/profiles/profile";
+import type { TypedSupabaseClient } from "~/database/types";
+
+import { welcomeHref } from "./hrefs";
 import { getRequestClient } from "./require.server";
 import { safeNext } from "./safe-next";
 
@@ -13,6 +17,20 @@ import { safeNext } from "./safe-next";
 export function afterSignIn(next: string | null | undefined) {
   const to = safeNext(next);
   return to === "/" ? "/home" : to;
+}
+
+/**
+ * Where someone goes the moment they are signed in: /welcome first when
+ * their profile waits (a new account, owner 2026-12-04), even when `next`
+ * is a public page the wall would never stop them on; otherwise `next`.
+ */
+export async function nextAfterSignIn(
+  supabase: TypedSupabaseClient,
+  next: string | null | undefined,
+) {
+  const to = afterSignIn(next);
+  const profile = await getMyProfile(supabase).catch(() => null);
+  return profile && !profile.onboarded ? welcomeHref(to) : to;
 }
 
 /**

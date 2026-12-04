@@ -13,6 +13,10 @@ const listeners = new Set<() => void>();
 /** The first sync for `userId` is done on this page (and no reload follows). */
 export function markFirstSync(userId: string) {
   synced = userId;
+  // Also on the page, for the end-to-end tests: nothing reloads after this.
+  const root =
+    typeof document === "undefined" ? undefined : document.documentElement;
+  if (root?.dataset) root.dataset.synced = "";
   for (const listener of listeners) listener();
 }
 

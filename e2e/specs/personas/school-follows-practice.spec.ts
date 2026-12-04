@@ -21,6 +21,9 @@ test("a school sees a student's practice, live, and staff see every learner", as
   const base = `/school/${heltz}`;
   const owner = await as("owner@heltz.test");
   const email = freshEmail("practises");
+  // Every account has a name since /welcome (owner, 2026-12-04): the roster
+  // and the console show it, so the row is found by it.
+  const name = `Practises ${email.slice(14, 22)}`;
 
   await say(owner, "Owner", "Adds a student by email at Nairobi CBD");
   await addStudent(owner, base, email, "Nairobi CBD");
@@ -28,7 +31,7 @@ test("a school sees a student's practice, live, and staff see every learner", as
   const learner = await person();
   await learner.goto("/account/schools");
   await say(learner, "Learner", "Signs up and pays the school's price to join");
-  await signUp(learner, email);
+  await signUp(learner, email, undefined, { name });
   await learner.goto("/account/schools");
   await learner.getByRole("link", { name: "Join" }).click();
   await learner.getByRole("button", { name: "Pay KES 700" }).click();
@@ -45,7 +48,7 @@ test("a school sees a student's practice, live, and staff see every learner", as
     await owner.getByLabel("Search students").fill(email);
     await expect(owner).toHaveURL(/q=/, { timeout: 3_000 });
   }).toPass();
-  const row = owner.getByRole("link").filter({ hasText: email });
+  const row = owner.getByRole("link").filter({ hasText: name });
   await expect(row).toBeVisible();
   await expect(row).toContainText("not practised yet");
 
@@ -80,7 +83,7 @@ test("a school sees a student's practice, live, and staff see every learner", as
     "Opens the student: practice, the course unit by unit, signs, mistakes",
   );
   await row.click();
-  await expect(owner.getByRole("heading", { name: email })).toBeVisible();
+  await expect(owner.getByRole("heading", { name })).toBeVisible();
   await expect(owner.getByText("Last practised")).toBeVisible();
   await expect(owner.getByText("today").first()).toBeVisible();
   await expect(
@@ -124,7 +127,7 @@ test("a school sees a student's practice, live, and staff see every learner", as
     await expect(staff).toHaveURL(/q=/, { timeout: 3_000 });
   }).toPass();
   await expect(staff.getByText("1 learner", { exact: true })).toBeVisible();
-  await staff.getByRole("link").filter({ hasText: email }).click();
+  await staff.getByRole("link").filter({ hasText: name }).click();
   await expect(staff).toHaveURL(/\/console\/learners\/[0-9a-f-]{36}/);
   await say(
     staff,

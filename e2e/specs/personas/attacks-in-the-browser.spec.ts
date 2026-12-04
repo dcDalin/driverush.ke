@@ -4,6 +4,7 @@
  * a post from another site is refused, and an owner meets only their own
  * school.
  */
+import { DEMO_PASSWORD, ready } from "../../support/flows";
 import { expect, schoolId, test } from "../../support/personas";
 import { say } from "../../support/teach";
 
@@ -13,16 +14,29 @@ test("the sign-in return never leaves the site", async ({ page, baseURL }) => {
     "Attacker",
     "Sends a sign-in link that would return to another site",
   );
-  for (const next of [
+  const evil = [
     "//evil.test",
     "/\\evil.test",
     "/%5Cevil.test",
     "javascript:alert(1)",
-  ]) {
+  ];
+  for (const next of evil) {
+    // Google's return with no code: it stays here and offers sign-in.
     await page.goto(`/auth/callback?next=${encodeURIComponent(next)}`);
-    await page.waitForURL((url) => url.pathname !== "/auth/callback");
     expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
+    await expect(
+      page.getByRole("link", { name: "Back to sign in" }),
+    ).toHaveAttribute("href", "/sign-in");
   }
+  // Signing in with such a `next` lands at home, on this site.
+  await page.goto(`/sign-in?next=${encodeURIComponent(evil[0]!)}`);
+  await ready(page);
+  await page.getByLabel("Email").fill("amina@learner.test");
+  await page.getByLabel("Password", { exact: true }).fill(DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL((url) => url.pathname !== "/sign-in");
+  expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
+  expect(new URL(page.url()).pathname).toBe("/home");
 });
 
 // A page rendered on request: prerendered pages (`/guides`) are files the

@@ -10,6 +10,7 @@ import {
   accountButton,
   freshEmail,
   onboard,
+  ready,
   resetPassword,
   signInWithPassword,
   signOut,
@@ -26,6 +27,8 @@ test("a new learner signs up from a product page and lands back on it", async ({
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fmodel-town-board%2Flevels/);
 
   await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page).toHaveURL(/\/sign-up\?next=/);
+  await ready(page);
   await say(page, "Visitor", "Makes an account with an email and a password");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("driverush-local-1");
@@ -36,6 +39,7 @@ test("a new learner signs up from a product page and lands back on it", async ({
   await expect(
     page.getByRole("heading", { name: /Confirm your/ }),
   ).toBeVisible();
+  await ready(page);
   // The address it waits on is never in the URL.
   expect(page.url()).not.toContain(encodeURIComponent(email));
   await page.getByLabel("Code").fill(await latestCode(email, before));
@@ -69,6 +73,7 @@ test("a new learner signs up from a product page and lands back on it", async ({
 
 test("a wrong email is explained in the field", async ({ page }) => {
   await page.goto("/sign-in");
+  await ready(page);
   await say(
     page,
     "Visitor",
@@ -84,6 +89,7 @@ test("a wrong email is explained in the field", async ({ page }) => {
 
 test("an email that already has an account is told so", async ({ page }) => {
   await page.goto("/sign-up");
+  await ready(page);
   await page.getByLabel("Email").fill("amina@learner.test");
   await page.getByLabel("Password", { exact: true }).fill("driverush-local-1");
   await page
@@ -100,6 +106,7 @@ test("Google's button sends the browser to Google with our callback", async ({
     "Google is off in this build",
   );
   await page.goto("/sign-in?next=%2Flearn");
+  await ready(page);
   const leaving = page.waitForRequest((r) =>
     /\/authorize\?provider=google/.test(r.url()),
   );

@@ -14,8 +14,8 @@ import { FieldError } from "~/components/ui/forms/common";
 import { OtpField, ServerFormProvider } from "~/components/ui/forms/server";
 import { resendSignUpCode, verifyEmailCode } from "~/database/auth/sign-in";
 import {
-  afterSignIn,
   clearPendingEmail,
+  nextAfterSignIn,
   readPendingEmail,
   sendSignedInOn,
 } from "~/lib/auth/auth-flow.server";
@@ -88,7 +88,9 @@ export async function action({ request }: Route.ActionArgs) {
       { status: 400, headers },
     );
   await clearPendingEmail(headers);
-  throw redirectDocument(afterSignIn(values.next), { headers });
+  throw redirectDocument(await nextAfterSignIn(supabase, values.next), {
+    headers,
+  });
 }
 
 export default function SignUpConfirm({ loaderData }: Route.ComponentProps) {
