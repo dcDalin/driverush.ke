@@ -26,7 +26,7 @@ import {
 import { LEARNERS_PAGE_SIZE, listLearners } from "~/database/console/learners";
 import { orThrow } from "~/database/result";
 import { getRequestClient } from "~/lib/auth/require.server";
-import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { cachedClientLoader } from "~/lib/offline/client-cache";
 import { formatDuration, plural, sinceDay } from "~/lib/progress/format";
 import { LearnerFiltersSchema } from "~/schemas/console";
@@ -40,9 +40,13 @@ export function meta() {
   ];
 }
 
-export async function loader({ request, url }: Route.LoaderArgs) {
+export async function loader({
+  request,
+  context: router,
+  url,
+}: Route.LoaderArgs) {
   const context = await getRequestClient(request);
-  const gate = await consoleGate(context);
+  const gate = consoleGateOf(router);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   const f = LearnerFiltersSchema.parse(Object.fromEntries(url.searchParams));

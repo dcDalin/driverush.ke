@@ -18,8 +18,6 @@ import { Link } from "react-router";
 import { LevelPicker } from "~/components/board/level-picker";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon } from "~/components/brand/icons";
-import { SiteFooter } from "~/components/brand/site-footer";
-import { SiteNav } from "~/components/brand/site-nav";
 import { LearnSigns } from "~/components/learn/learn-signs";
 import { CourseTree } from "~/components/lesson/course-tree/course-tree";
 import { ShowFreeContext } from "~/components/lesson/course-tree/use-stop";
@@ -79,122 +77,118 @@ export default function LearnPage() {
   const boardDone = saved ? doneCount(saved) : 0;
 
   return (
-    <>
-      <SiteNav />
-      <main className="pb-16 text-ink">
-        <PageHero
-          size="md"
-          eyebrow="Your course"
-          title={
-            <>
-              Everything you can <em>learn</em>
-            </>
-          }
-          lede={
-            theoryShown
-              ? "The Model Town Board, the road signs and driving theory, on one page."
-              : "The Model Town Board and the road signs, on one page."
-          }
-        >
-          <div className="mx-auto grid w-full max-w-xl gap-4">
-            <p
-              data-totals
-              aria-live="polite"
-              className="m-0 min-h-7 text-center text-[17px] font-semibold text-ink"
-            >
-              {ready ? totalsLine(totals, walls) : null}
-            </p>
-            <nav
-              aria-label="Parts of the course"
-              className="flex flex-wrap justify-center gap-2"
-            >
-              <Jump to="#learn-board">
-                Board · {boardDone}/{COURSE_LEVELS.length}
+    <main className="pb-16 text-ink">
+      <PageHero
+        size="md"
+        eyebrow="Your course"
+        title={
+          <>
+            Everything you can <em>learn</em>
+          </>
+        }
+        lede={
+          theoryShown
+            ? "The Model Town Board, the road signs and driving theory, on one page."
+            : "The Model Town Board and the road signs, on one page."
+        }
+      >
+        <div className="mx-auto grid w-full max-w-xl gap-4">
+          <p
+            data-totals
+            aria-live="polite"
+            className="m-0 min-h-7 text-center text-[17px] font-semibold text-ink"
+          >
+            {ready ? totalsLine(totals, walls) : null}
+          </p>
+          <nav
+            aria-label="Parts of the course"
+            className="flex flex-wrap justify-center gap-2"
+          >
+            <Jump to="#learn-board">
+              Board · {boardDone}/{COURSE_LEVELS.length}
+            </Jump>
+            <Jump to="#learn-signs">Road signs</Jump>
+            {theoryShown ? (
+              <Jump to="#learn-theory">
+                Theory · {theory.done}/{theory.total}
               </Jump>
-              <Jump to="#learn-signs">Road signs</Jump>
-              {theoryShown ? (
-                <Jump to="#learn-theory">
-                  Theory · {theory.done}/{theory.total}
-                </Jump>
-              ) : null}
-            </nav>
-            <OfferCard className="text-left" />
+            ) : null}
+          </nav>
+          <OfferCard className="text-left" />
+        </div>
+      </PageHero>
+
+      <section
+        id="learn-board"
+        aria-labelledby="learn-board-title"
+        className={SECTION}
+      >
+        <SectionHead
+          id="learn-board-title"
+          title="The Model Town Board"
+          line={`${COURSE_LEVELS.length} levels in ${COURSE_UNITS.length} units, then the mock test.`}
+        />
+        <LevelPicker stripClassName="top-16" showFree />
+      </section>
+
+      <section
+        id="learn-signs"
+        aria-labelledby="learn-signs-title"
+        className={SECTION}
+      >
+        <SectionHead
+          id="learn-signs-title"
+          title="Road signs"
+          line="Two trainers to learn them, and every sign's own page."
+        />
+        <LearnSigns walls={walls} guest={session.status === "signed-out"} />
+      </section>
+
+      {theoryShown ? (
+        <section
+          id="learn-theory"
+          aria-labelledby="learn-theory-title"
+          className={cn(SECTION, "max-w-3xl")}
+        >
+          <SectionHead
+            id="learn-theory-title"
+            title="Driving theory"
+            line={`${THEORY_COURSE.chapters.length} chapters, each ending in its road test.`}
+          />
+          <ShowFreeContext.Provider value={walls}>
+            <CourseTree
+              chapters={THEORY_COURSE.chapters}
+              stops={theory.stops}
+              ready={theory.ready}
+              arrive={false}
+            />
+          </ShowFreeContext.Provider>
+        </section>
+      ) : null}
+
+      {walls ? (
+        <section
+          id="learn-pass"
+          aria-labelledby="learn-pass-title"
+          className={cn(SECTION, "max-w-3xl")}
+        >
+          <SectionHead
+            id="learn-pass-title"
+            title="Free, and with a pass"
+            line="Everything above with a lock opens with one pass."
+          />
+          <PassCompare />
+          <div className="mt-6 flex justify-center">
+            <Button asChild variant="rush" className="rounded-full">
+              <Link to="/pass">
+                See what a pass costs
+                <Icon icon={ArrowRightIcon} size={15} />
+              </Link>
+            </Button>
           </div>
-        </PageHero>
-
-        <section
-          id="learn-board"
-          aria-labelledby="learn-board-title"
-          className={SECTION}
-        >
-          <SectionHead
-            id="learn-board-title"
-            title="The Model Town Board"
-            line={`${COURSE_LEVELS.length} levels in ${COURSE_UNITS.length} units, then the mock test.`}
-          />
-          <LevelPicker stripClassName="top-16" showFree />
         </section>
-
-        <section
-          id="learn-signs"
-          aria-labelledby="learn-signs-title"
-          className={SECTION}
-        >
-          <SectionHead
-            id="learn-signs-title"
-            title="Road signs"
-            line="Two trainers to learn them, and every sign's own page."
-          />
-          <LearnSigns walls={walls} guest={session.status === "signed-out"} />
-        </section>
-
-        {theoryShown ? (
-          <section
-            id="learn-theory"
-            aria-labelledby="learn-theory-title"
-            className={cn(SECTION, "max-w-3xl")}
-          >
-            <SectionHead
-              id="learn-theory-title"
-              title="Driving theory"
-              line={`${THEORY_COURSE.chapters.length} chapters, each ending in its road test.`}
-            />
-            <ShowFreeContext.Provider value={walls}>
-              <CourseTree
-                chapters={THEORY_COURSE.chapters}
-                stops={theory.stops}
-                ready={theory.ready}
-                arrive={false}
-              />
-            </ShowFreeContext.Provider>
-          </section>
-        ) : null}
-
-        {walls ? (
-          <section
-            id="learn-pass"
-            aria-labelledby="learn-pass-title"
-            className={cn(SECTION, "max-w-3xl")}
-          >
-            <SectionHead
-              id="learn-pass-title"
-              title="Free, and with a pass"
-              line="Everything above with a lock opens with one pass."
-            />
-            <PassCompare />
-            <div className="mt-6 flex justify-center">
-              <Button asChild variant="rush" className="rounded-full">
-                <Link to="/pass">
-                  See what a pass costs
-                  <Icon icon={ArrowRightIcon} size={15} />
-                </Link>
-              </Button>
-            </div>
-          </section>
-        ) : null}
-      </main>
-      <SiteFooter />
-    </>
+      ) : null}
+    </main>
   );
 }
 

@@ -7,8 +7,6 @@
  * naming the driving schools whose colours the board's cars wear.
  */
 import { useCourseStart } from "~/components/board/use-course-start";
-import { SiteFooter } from "~/components/brand/site-footer";
-import { SiteNav } from "~/components/brand/site-nav";
 import { HomeLanding } from "~/components/home/home-landing";
 import { HomeSchools } from "~/components/home/home-schools";
 import { HomeToday } from "~/components/home/home-today";
@@ -62,14 +60,10 @@ function stripContext<T extends { "@context"?: unknown }>(
 
 export default function Home() {
   return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen text-ink">
-        <HomePage />
-        <HomeSchools />
-      </main>
-      <SiteFooter />
-    </>
+    <main className="min-h-screen text-ink">
+      <HomePage />
+      <HomeSchools />
+    </main>
   );
 }
 

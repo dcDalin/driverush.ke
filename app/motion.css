@@ -102,20 +102,58 @@
  * Client-side page change: a View Transition (React's <ViewTransition> around
  * the page in `root.tsx`). The browser snapshots the old page and the new
  * one and cross-fades them on the compositor, so a tap never waits on it.
- * Quick, because the point is the next page. The rest of the shell (the tab
- * bar) stays put. Browsers without view transitions just swap the page.
+ * Quick, because the point is the next page. Browsers without view
+ * transitions just swap the page.
  */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
 }
 
+/*
+ * The site's bars stay put through a page change. The browser draws the
+ * fading pages in a layer above the whole document, so a bar left in the
+ * document would sit under them and seem to flicker as the page passes over
+ * it. Named, each bar is its own layer, drawn above the pages and not
+ * animated: the new one simply shows (the old copy is hidden, so the two
+ * never blend). The layout keeps the bars mounted (`SiteFrame`); this keeps
+ * them still on screen too.
+ */
+.dr-vt-top-bar {
+  view-transition-name: site-top-bar;
+}
+
+.dr-vt-tab-bar {
+  view-transition-name: site-tab-bar;
+}
+
+::view-transition-group(site-top-bar),
+::view-transition-group(site-tab-bar) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-old(site-top-bar),
+::view-transition-old(site-tab-bar) {
+  display: none;
+}
+
+::view-transition-new(site-top-bar),
+::view-transition-new(site-tab-bar) {
+  animation: none;
+}
+
+/*
+ * A fade-through, not a cross-fade: the old page is gone (90ms) before the new
+ * one comes in, so the two pages never show through each other. `both` keeps
+ * the new page hidden while it waits.
+ */
 ::view-transition-old(.dr-page-out) {
-  animation: dr-page-out 120ms ease-in both;
+  animation: dr-page-out 90ms ease-in both;
 }
 
 ::view-transition-new(.dr-page-in) {
-  animation: dr-page-in 200ms var(--ease-out-quart) both;
+  animation: dr-page-in 180ms var(--ease-out-quart) 80ms both;
 }
 
 .dr-pop {

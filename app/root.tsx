@@ -7,14 +7,12 @@ import "~/lib/install";
 import * as React from "react";
 import { ViewTransition } from "react";
 import {
-  isRouteErrorResponse,
-  Link,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
-  useLocation,
+  useMatches,
   useRouteLoaderData,
 } from "react-router";
 import { HoneypotProvider } from "remix-utils/honeypot/react";
@@ -27,11 +25,10 @@ import {
   ReferralClaim,
 } from "~/components/account/referral-claim";
 import { NavigationProgressBar } from "~/components/brand/navigation-progress-bar";
-import { TabBar } from "~/components/brand/tab-bar";
-import { TrafficLoader } from "~/components/brand/traffic-loader";
-import { Button } from "~/components/ui/button";
+import { RouteError } from "~/components/brand/route-error";
+import { SiteFrame } from "~/components/brand/site-frame";
 import { Toaster } from "~/components/ui/sonner";
-import { useGaPage, usePageviews, withPostHog } from "~/lib/analytics";
+import { useGaPage, usePageviews } from "~/lib/analytics";
 import {
   primeCatalog,
   type Sponsor,
@@ -40,7 +37,7 @@ import {
 import { loadBoardSchools } from "~/lib/board/school-catalog.server";
 import { honeypot } from "~/lib/forms/honeypot.server";
 import { useFlashToasts } from "~/lib/forms/use-flash-toasts";
-import { loadWhole, shouldLoadWhole, useFreshBuild } from "~/lib/fresh-build";
+import { useFreshBuild } from "~/lib/fresh-build";
 import { GA_MEASUREMENT_ID, gaHeadScript } from "~/lib/ga";
 import { PUBLIC_PAGE_CACHE } from "~/lib/http-cache";
 import { guestVisitScript } from "~/lib/progress/guest-visit";
@@ -57,6 +54,7 @@ import {
   useThemeColorSync,
   useThemeSync,
 } from "~/lib/theme";
+import { frameKey } from "~/lib/ui/frame-key";
 import { useLearnerAnalytics } from "~/lib/use-learner-analytics";
 
 import type { Route } from "./+types/root";
@@ -294,34 +292,6 @@ function swUrl() {
 }
 
 /**
- * What counts as "a new page" for the page transition: each address,
- * except inside a dashboard (the console, one school's dashboard, the
- * tools), which is one page whose layout routes swap only their outlet.
- */
-export function pageKey(pathname: string) {
-  const dashboard = pathname.match(
-    /^\/(console|tools)(?=\/|$)|^\/school\/[^/]+/,
-  );
-  return dashboard ? dashboard[0] : pathname;
-}
-
-/**
- * The error page's picture. Its own chunk: the scenes and their sign art are
- * only needed when something has gone wrong, not on every page.
- */
-const RoadClosedArt = React.lazy(() =>
-  import("~/components/brand/art/scenes").then(
-    ({ RoadClosedScene, ScenePlate }) => ({
-      default: () => (
-        <ScenePlate>
-          <RoadClosedScene title="A road barrier with a number plate reading KDR 404" />
-        </ScenePlate>
-      ),
-    }),
-  ),
-);
-
-/**
  * A page change in a hidden tab (or one cut short by the next) aborts its
  * View Transition: the browser rejects a promise (`ready`, `finished`) that
  * React does not catch, "InvalidStateError: Transition was aborted because
@@ -354,7 +324,6 @@ if (typeof window !== "undefined") {
 }
 
 export default function App() {
-  const location = useLocation();
   // Keeps PostHog person properties (signs mastered) in step with the local
   // progress stores. PostHog itself is started in `entry.client.tsx`,
   // alongside the page.
@@ -369,16 +338,17 @@ export default function App() {
   usePromosRefresh(loaderData?.schoolsAt ?? null);
   // Show the message an action left (remix-toast) with the house toaster.
   useFlashToasts();
+  const frame = frameKey(useMatches());
   const shell = (
     <>
-      {/* A View Transition per page (`motion.css`): moving to another page
-          cross-fades the old one out and the new one in, on the compositor.
-          The first load isn't animated (hydration is not a transition), and
-          nothing inside a page animates (`update="none"`): a list's filter or
-          a fresh read just changes. A dashboard is one page for this
-          (`pageKey`): its tabs swap without a fade, inside one frame. */}
+      {/* A View Transition per frame (`motion.css`, `frameKey`): moving
+          from the site to a dashboard, the game or another school's
+          dashboard cross-fades the whole screen. Inside a frame, the frame
+          decides: the site's layout fades only its page (`PageTransition`),
+          a dashboard swaps its outlet without a fade. The first load isn't
+          animated (hydration is not a transition). */}
       <ViewTransition
-        key={pageKey(location.pathname)}
+        key={frame}
         enter="dr-page-in"
         exit="dr-page-out"
         update="none"
@@ -388,7 +358,6 @@ export default function App() {
           <Outlet />
         </div>
       </ViewTransition>
-      <TabBar />
       {/* The sign-in sheet, loaded the first time something opens it. */}
       <AccountShell />
       {/* Saves a signed-in learner's progress; nudges a guest to sign in. */}
@@ -409,68 +378,14 @@ export default function App() {
   );
 }
 
+/**
+ * An address no route knows, or a failure no frame caught: the error page
+ * inside the site's chrome, so the way around stays (`RouteError`).
+ */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  // A real page this build could not find after a move: load it whole
-  // instead of saying it is missing (see `shouldLoadWhole`).
-  const reloading = React.useMemo(() => shouldLoadWhole(error), [error]);
-  React.useEffect(() => {
-    if (reloading) {
-      loadWhole();
-      return;
-    }
-    withPostHog((posthog) => posthog.captureException(error));
-  }, [error, reloading]);
-
-  if (reloading) {
-    return (
-      <main className="grid min-h-[60vh] place-items-center">
-        <TrafficLoader size="md" aria-label="Loading the page" />
-      </main>
-    );
-  }
-
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
-  let stack: string | undefined;
-
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "Road closed." : "Something broke.";
-    details =
-      error.status === 404
-        ? "There is no page at this address. The board and the signs are still open."
-        : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
-  }
-
   return (
-    <main className="mx-auto grid w-full max-w-xl gap-6 px-5 pt-12 pb-16 text-ink">
-      {/* Read by the tab and by Google Analytics' page title report. */}
-      <title>{`${
-        isRouteErrorResponse(error) && error.status === 404
-          ? "Page not found"
-          : "Something went wrong"
-      } · ${SITE.name}`}</title>
-      <React.Suspense fallback={null}>
-        <RoadClosedArt />
-      </React.Suspense>
-      <div className="grid gap-3">
-        <h1 className="m-0 font-display text-[clamp(30px,7vw,48px)] leading-[0.95] font-semibold tracking-tighter">
-          {message}
-        </h1>
-        <p className="m-0 font-serif text-lg leading-snug text-ink-2">
-          {details}
-        </p>
-        <Button variant="rush" size="lg" asChild className="mt-2 w-fit">
-          <Link to="/model-town-board">Go to the Model Town Board</Link>
-        </Button>
-      </div>
-      {stack && (
-        <pre className="w-full overflow-x-auto rounded-lg border border-line bg-paper-3 p-4 text-xs">
-          <code>{stack}</code>
-        </pre>
-      )}
-    </main>
+    <SiteFrame>
+      <RouteError error={error} />
+    </SiteFrame>
   );
 }

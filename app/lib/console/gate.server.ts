@@ -1,7 +1,9 @@
 /**
- * Who may see the console, for its layout and every page under it. Each
- * loader opens with `getRequestClient(request)` (a data request can run a
- * child on its own), then asks this what to do with the caller:
+ * Who may see the console, for its layout and every page under it. Asked
+ * once per request by the console layout's middleware
+ * (`consoleGateMiddleware`), which runs for every request that matches a
+ * console route, documents and data requests alike, even one that runs a
+ * single page's loader. Loaders read the answer (`consoleGateOf`):
  *
  *   signed-out     nobody is signed in
  *   sign-in-again  staff on an emailed-code session (a password reset):
@@ -12,9 +14,19 @@
  * The layout draws the first three itself and never renders the page, so a
  * page's loader just returns `GATED` for them.
  */
+import {
+  createContext,
+  type MiddlewareFunction,
+  type RouterContextProvider,
+} from "react-router";
+
 import { holdsStaffRole } from "~/database/auth/held-role";
 import { isStaffRole, isSuRole } from "~/database/auth/roles";
-import type { RequestContext, SignedIn } from "~/lib/auth/require.server";
+import {
+  getRequestClient,
+  type RequestContext,
+  type SignedIn,
+} from "~/lib/auth/require.server";
 
 export type ConsoleGate =
   | { ok: false; state: "signed-out" | "sign-in-again" | "not-staff" }
@@ -34,3 +46,21 @@ export async function consoleGate(
 
 /** What a console page's loader returns when the layout will not draw it. */
 export const GATED = { gated: true as const };
+
+const gateContext = createContext<ConsoleGate>();
+
+/** The console layout's middleware: the gate, asked once per request. */
+export const consoleGateMiddleware: MiddlewareFunction<Response> = async (
+  { request, context },
+  next,
+) => {
+  context.set(gateContext, await consoleGate(await getRequestClient(request)));
+  return next();
+};
+
+/** The gate the middleware asked, for a loader under the console. */
+export function consoleGateOf(
+  context: Readonly<RouterContextProvider>,
+): ConsoleGate {
+  return context.get(gateContext);
+}

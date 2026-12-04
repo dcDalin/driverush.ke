@@ -92,6 +92,13 @@ missing backticked path, a broken link or an em dash in the docs.
 - Pages render as a guest on the server; the session is read in the browser
   (`app/lib/auth/session.ts`, Supabase client loaded lazily). A build without
   the `VITE_SUPABASE_*` settings has accounts off.
+- Page chrome is the route tree's (owner, 2026-12-03): site pages sit under
+  `routes/layouts/site-layout.tsx`, which draws the top bar, the footer and
+  the phone's tab bar once (`SiteFrame`) and fades only its outlet
+  (`PageTransition`); pages about one person sit under
+  `routes/layouts/account-layout.tsx` (`privatePage`, no footer). A page
+  never renders `SiteNav` or `SiteFooter`; to go without the chrome it sits
+  outside the layout in `routes.ts`. Guide: `docs/ui.md`.
 - Public pages are prerendered at build (`react-router.config.ts`, the list in
   `lib/prerender-paths.ts`); the rest render on request, public ones cached
   by the CDN (root `headers`, `lib/http-cache.ts`), pages about one person
@@ -229,9 +236,11 @@ missing backticked path, a broken link or an em dash in the docs.
   Create and add forms are modal routes over their list (`schools/new`,
   `staff/grant`; `components/console/route-modal.tsx`), never a dialog kept
   in state. On a phone a big modal (`md` and up) fills the screen; a small
-  one stays a card. Each page's loader opens with `getRequestClient` then
-  `consoleGate`. One school (`/console/schools/:id`, owner 2026-11-28) is a
-  layout page inside the console, not a modal: "All schools" goes back to
+  one stays a card. The console layout's middleware asks the gate once per
+  request (`consoleGateMiddleware`); each page's loader reads it with
+  `consoleGateOf(context)` and returns `GATED` for anyone turned away. One
+  school (`/console/schools/:id`, owner 2026-11-28) is a layout page inside
+  the console, not a modal: "All schools" goes back to
   the list with its search (`useConsoleSchoolPath`), a header, tabs that
   are child routes (set-up, profile, branches, team, students, livery,
   payments, sponsorship; `RouteTabs`) and every change a modal route over
@@ -239,8 +248,10 @@ missing backticked path, a broken link or an em dash in the docs.
   frame's through `useConsoleSchool()` / `useSchool()`; the frame's
   `shouldRevalidate` skips a re-read on a plain tab switch (the school
   layout and console layout do the same), and the root keys its page
-  transition (React `<ViewTransition>`, `motion.css`) on `pageKey()` so a
-  dashboard is not remounted or faded between its own pages. A
+  transition (React `<ViewTransition>`, `motion.css`) on the frame
+  (`frameKey`, the first route under the root) so a dashboard is not
+  remounted or faded between its own pages. A dashboard's error boundary
+  keeps its menu when the frame loaded. A
   school created with no owner is `setup` (hidden everywhere) until handed
   over. The
   service worker and robots.txt leave `/school`, `/console`, `/auth`, `/api`

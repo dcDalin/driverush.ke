@@ -18,7 +18,7 @@ import {
 } from "~/database/console/queries";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
-import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { SchoolFiltersSchema } from "~/schemas/console";
 
 import type { Route } from "./+types/schools";
@@ -30,9 +30,13 @@ export function meta() {
   ];
 }
 
-export async function loader({ request, url }: Route.LoaderArgs) {
+export async function loader({
+  request,
+  context: router,
+  url,
+}: Route.LoaderArgs) {
   const context = await getRequestClient(request);
-  const gate = await consoleGate(context);
+  const gate = consoleGateOf(router);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   const filters = SchoolFiltersSchema.parse(

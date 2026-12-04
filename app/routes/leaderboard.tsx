@@ -14,7 +14,6 @@ import { data, Link } from "react-router";
 import { ACCOUNT_CARD, AccountColumn } from "~/components/account/account-page";
 import { Icon } from "~/components/brand/icon";
 import { SettingsIcon, TrophyIcon } from "~/components/brand/icons";
-import { SiteNav } from "~/components/brand/site-nav";
 import {
   LeaderboardList,
   RankBadge,
@@ -30,7 +29,6 @@ import {
   getMyLeaderboardSchool,
 } from "~/database/leaderboards/queries";
 import { getMyLeaderboardSettings } from "~/database/profiles/leaderboard-settings";
-import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
@@ -60,9 +58,6 @@ export function meta() {
     { name: "robots", content: "noindex" },
   ];
 }
-
-/** Marks the learner's own row: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 const TAB_VALUES = LEADERBOARD_TABS.map((t) => t.value);
 
@@ -212,109 +207,108 @@ export default function Leaderboard({ loaderData }: Route.ComponentProps) {
       ? `${school.name}, ${PERIOD_LABELS[period].toLowerCase()}`
       : `${tabs.find((t) => t.value === tab)?.label ?? "Everyone"}, ${PERIOD_LABELS[period].toLowerCase()}`;
 
+  // Private (the learner's own row) and without the footer: the account
+  // layout's (`routes.ts`).
   return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen w-full pb-10 text-ink">
-        <PageHero
-          size="md"
-          className="pt-5 pb-6 sm:pt-12 sm:pb-10"
-          title={
-            <>
-              Leader<em>boards</em>
-            </>
-          }
-          lede="Who scored most this week. A new week starts every Monday."
-        />
-        <AccountColumn width="wide">
-          <Tabs value={tab} onValueChange={setTab} className="w-full">
-            <TabsList aria-label="Which leaderboard" className="w-full">
-              {tabs.map((t) => (
-                <TabsTrigger key={t.value} value={t.value} className="px-3">
-                  {t.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <ToggleGroup
-              type="single"
-              value={period}
-              onValueChange={(value) => {
-                if (value) setPeriod(value);
-              }}
-              aria-label="Which time"
-              className="justify-start"
-            >
-              {PERIODS.map((p) => (
-                <ToggleGroupItem key={p} value={p} size="sm">
-                  {PERIOD_LABELS[p]}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            {tab === "school" && school ? (
-              <span className="truncate text-[13px] font-semibold text-ink-2">
-                {school.name}
-              </span>
-            ) : null}
-          </div>
+    <main className="min-h-screen w-full pb-10 text-ink">
+      <PageHero
+        size="md"
+        className="pt-5 pb-6 sm:pt-12 sm:pb-10"
+        title={
+          <>
+            Leader<em>boards</em>
+          </>
+        }
+        lede="Who scored most this week. A new week starts every Monday."
+      />
+      <AccountColumn width="wide">
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
+          <TabsList aria-label="Which leaderboard" className="w-full">
+            {tabs.map((t) => (
+              <TabsTrigger key={t.value} value={t.value} className="px-3">
+                {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ToggleGroup
+            type="single"
+            value={period}
+            onValueChange={(value) => {
+              if (value) setPeriod(value);
+            }}
+            aria-label="Which time"
+            className="justify-start"
+          >
+            {PERIODS.map((p) => (
+              <ToggleGroupItem key={p} value={p} size="sm">
+                {PERIOD_LABELS[p]}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {tab === "school" && school ? (
+            <span className="truncate text-[13px] font-semibold text-ink-2">
+              {school.name}
+            </span>
+          ) : null}
+        </div>
 
-          <div className={cn(ACCOUNT_CARD, "p-2")}>
-            {rows.length > 0 ? (
-              <LeaderboardList
-                rows={rows}
-                showSchool={tab !== "school"}
-                label={boardLabel}
-              />
-            ) : (
-              <Empty period={period} school={tab === "school"} />
-            )}
-          </div>
-
-          <p className="m-0 text-center text-[13px] leading-snug text-ink-3">
-            {POINTS_RULE} Names show as first name and initial;{" "}
-            {signedIn ? (
-              <Link to="/account/settings" className="underline">
-                change yours or hide it
-              </Link>
-            ) : (
-              "you can change yours or hide it"
-            )}
-            . Schools are never ranked against each other.
-          </p>
-
-          {signedIn && me ? (
-            <MyPlace
-              me={me}
-              period={period}
-              hidden={hidden}
-              staff={staff}
-              name={shownName}
+        <div className={cn(ACCOUNT_CARD, "p-2")}>
+          {rows.length > 0 ? (
+            <LeaderboardList
+              rows={rows}
+              showSchool={tab !== "school"}
+              label={boardLabel}
             />
           ) : (
-            <section
-              aria-label="Your place"
-              className={cn(
-                ACCOUNT_CARD,
-                "sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-10 flex items-center gap-3 p-3 md:bottom-4",
-              )}
-            >
-              <span className="min-w-0 flex-1 text-[14px] text-ink-2">
-                Your practice counts here once you have an account.
-              </span>
-              <Button
-                type="button"
-                variant="rush"
-                size="sm"
-                className="shrink-0 rounded-full"
-                onClick={() => showSignIn("account")}
-              >
-                Sign in
-              </Button>
-            </section>
+            <Empty period={period} school={tab === "school"} />
           )}
-        </AccountColumn>
-      </main>
-    </>
+        </div>
+
+        <p className="m-0 text-center text-[13px] leading-snug text-ink-3">
+          {POINTS_RULE} Names show as first name and initial;{" "}
+          {signedIn ? (
+            <Link to="/account/settings" className="underline">
+              change yours or hide it
+            </Link>
+          ) : (
+            "you can change yours or hide it"
+          )}
+          . Schools are never ranked against each other.
+        </p>
+
+        {signedIn && me ? (
+          <MyPlace
+            me={me}
+            period={period}
+            hidden={hidden}
+            staff={staff}
+            name={shownName}
+          />
+        ) : (
+          <section
+            aria-label="Your place"
+            className={cn(
+              ACCOUNT_CARD,
+              "sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-10 flex items-center gap-3 p-3 md:bottom-4",
+            )}
+          >
+            <span className="min-w-0 flex-1 text-[14px] text-ink-2">
+              Your practice counts here once you have an account.
+            </span>
+            <Button
+              type="button"
+              variant="rush"
+              size="sm"
+              className="shrink-0 rounded-full"
+              onClick={() => showSignIn("account")}
+            >
+              Sign in
+            </Button>
+          </section>
+        )}
+      </AccountColumn>
+    </main>
   );
 }

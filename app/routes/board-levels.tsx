@@ -7,8 +7,6 @@ import { Link } from "react-router";
 
 import { PassChip } from "~/components/account/my-passes";
 import { LevelPicker } from "~/components/board/level-picker";
-import { SiteFooter } from "~/components/brand/site-footer";
-import { SiteNav } from "~/components/brand/site-nav";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { COURSE_LEVELS, doneCount, UNITS } from "~/lib/board/curriculum";
@@ -53,55 +51,51 @@ export default function BoardLevelsPage() {
   const done = saved ? doneCount(saved) : 0;
 
   return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen text-ink">
-        <PageHero
-          size="md"
-          eyebrow={
-            <Link
-              to={BOARD_PATH}
-              className="text-ink-3 no-underline hover:text-ink hover:underline"
-            >
-              Model Town Board
-            </Link>
-          }
-          title={
-            <>
-              All <em>levels</em>
-            </>
-          }
-          lede={
-            <>
-              {TOTAL} levels in {UNIT_COUNT} units, in the order you learn them.
-              Tap a picture to play that level; you can skip ahead.
-              {saved && done > 0 && (
-                <>
-                  {" "}
-                  <strong className="font-semibold text-ink">
-                    {done} of {TOTAL} done.
-                  </strong>
-                </>
-              )}
-            </>
-          }
-        />
+    <main className="min-h-screen text-ink">
+      <PageHero
+        size="md"
+        eyebrow={
+          <Link
+            to={BOARD_PATH}
+            className="text-ink-3 no-underline hover:text-ink hover:underline"
+          >
+            Model Town Board
+          </Link>
+        }
+        title={
+          <>
+            All <em>levels</em>
+          </>
+        }
+        lede={
+          <>
+            {TOTAL} levels in {UNIT_COUNT} units, in the order you learn them.
+            Tap a picture to play that level; you can skip ahead.
+            {saved && done > 0 && (
+              <>
+                {" "}
+                <strong className="font-semibold text-ink">
+                  {done} of {TOTAL} done.
+                </strong>
+              </>
+            )}
+          </>
+        }
+      />
 
-        <div className="mx-auto w-full max-w-5xl px-5 pb-20 sm:px-9">
-          {/* Which pass is playing, for a learner with more than one. */}
-          <div className="mb-6 flex justify-center empty:hidden">
-            <PassChip className="rounded-full" />
-          </div>
-          <LevelPicker reveal stripClassName="top-16" />
-
-          <p className="m-0 mt-12 text-center">
-            <Button variant="quiet-rush" asChild>
-              <Link to={`${BOARD_PLAY_PATH}?learn=1`}>Explore the board</Link>
-            </Button>
-          </p>
+      <div className="mx-auto w-full max-w-5xl px-5 pb-20 sm:px-9">
+        {/* Which pass is playing, for a learner with more than one. */}
+        <div className="mb-6 flex justify-center empty:hidden">
+          <PassChip className="rounded-full" />
         </div>
-      </main>
-      <SiteFooter />
-    </>
+        <LevelPicker reveal stripClassName="top-16" />
+
+        <p className="m-0 mt-12 text-center">
+          <Button variant="quiet-rush" asChild>
+            <Link to={`${BOARD_PLAY_PATH}?learn=1`}>Explore the board</Link>
+          </Button>
+        </p>
+      </div>
+    </main>
   );
 }

@@ -23,8 +23,6 @@ import { Link } from "react-router";
 import { SignIcon } from "~/components/brand/art/sign-glyphs";
 import { Icon } from "~/components/brand/icon";
 import { ArrowRightIcon, ChevronRightIcon } from "~/components/brand/icons";
-import { SiteFooter } from "~/components/brand/site-footer";
-import { SiteNav } from "~/components/brand/site-nav";
 import { PageHero } from "~/components/page/page-hero";
 import { PageSection } from "~/components/page/page-section";
 import { Button } from "~/components/ui/button";
@@ -96,80 +94,76 @@ export default function ShareLanding({ loaderData }: Route.ComponentProps) {
   }, [resolved.kind, resolved.valid]);
 
   return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen text-ink">
-        <PageHero
-          size="md"
-          eyebrow={
-            <span className="flex flex-col items-center gap-5">
-              {resolved.valid && <SignIcon name="finish" size={64} />}
-              {resolved.valid ? "Shared with you" : "Sent to you"}
-            </span>
-          }
-          title={resolved.headline}
-          lede={resolved.detail}
-          actions={
-            <>
-              <Button
-                variant="rush"
-                size="lg"
-                asChild
-                className="rounded-full max-sm:w-full"
-              >
-                <Link to={resolved.ctaHref}>
-                  {resolved.ctaLabel}
-                  <Icon icon={ArrowRightIcon} size={16} />
-                </Link>
-              </Button>
-              <Button variant="quiet" size="lg" asChild>
-                <Link to="/">See what DriveRush is</Link>
-              </Button>
-            </>
-          }
-        />
+    <main className="min-h-screen text-ink">
+      <PageHero
+        size="md"
+        eyebrow={
+          <span className="flex flex-col items-center gap-5">
+            {resolved.valid && <SignIcon name="finish" size={64} />}
+            {resolved.valid ? "Shared with you" : "Sent to you"}
+          </span>
+        }
+        title={resolved.headline}
+        lede={resolved.detail}
+        actions={
+          <>
+            <Button
+              variant="rush"
+              size="lg"
+              asChild
+              className="rounded-full max-sm:w-full"
+            >
+              <Link to={resolved.ctaHref}>
+                {resolved.ctaLabel}
+                <Icon icon={ArrowRightIcon} size={16} />
+              </Link>
+            </Button>
+            <Button variant="quiet" size="lg" asChild>
+              <Link to="/">See what DriveRush is</Link>
+            </Button>
+          </>
+        }
+      />
 
-        {/* Every landing, valid or not, offers the full set of front doors.
-            A broken payload should still leave someone with somewhere to go. */}
-        <PageSection
-          title={
-            <>
-              Free, <em>no signup</em>
-            </>
-          }
-          className="pt-4 sm:pt-6"
-        >
-          <ul className="m-0 grid list-none gap-3 p-0 sm:gap-4 md:grid-cols-3">
-            {ENTRY_POINTS.map((e) => (
-              <li key={e.href} className="flex">
-                <Item
-                  asChild
-                  variant="outline"
-                  className="flex-nowrap items-start rounded-2xl p-5 lip-paper hover:border-ink/25"
-                >
-                  <Link to={e.href}>
-                    <ItemContent>
-                      <ItemTitle className="font-display text-[16.5px]">
-                        {e.title}
-                      </ItemTitle>
-                      <ItemDescription className="mt-1 text-[14px] leading-relaxed">
-                        {e.blurb}
-                      </ItemDescription>
-                    </ItemContent>
-                    <Icon
-                      icon={ChevronRightIcon}
-                      size={18}
-                      className="mt-0.5 shrink-0 text-ink-3"
-                    />
-                  </Link>
-                </Item>
-              </li>
-            ))}
-          </ul>
-        </PageSection>
-      </main>
-      <SiteFooter />
-    </>
+      {/* Every landing, valid or not, offers the full set of front doors.
+          A broken payload should still leave someone with somewhere to go. */}
+      <PageSection
+        title={
+          <>
+            Free, <em>no signup</em>
+          </>
+        }
+        className="pt-4 sm:pt-6"
+      >
+        <ul className="m-0 grid list-none gap-3 p-0 sm:gap-4 md:grid-cols-3">
+          {ENTRY_POINTS.map((e) => (
+            <li key={e.href} className="flex">
+              <Item
+                asChild
+                variant="outline"
+                className="flex-nowrap items-start rounded-2xl p-5 lip-paper hover:border-ink/25"
+              >
+                <Link to={e.href}>
+                  <ItemContent>
+                    <ItemTitle className="font-display text-[16.5px]">
+                      {e.title}
+                    </ItemTitle>
+                    <ItemDescription className="mt-1 text-[14px] leading-relaxed">
+                      {e.blurb}
+                    </ItemDescription>
+                  </ItemContent>
+                  <Icon
+                    icon={ChevronRightIcon}
+                    size={18}
+                    className="mt-0.5 shrink-0 text-ink-3"
+                  />
+                </Link>
+              </Item>
+            </li>
+          ))}
+        </ul>
+      </PageSection>
+    </main>
   );
 }
 

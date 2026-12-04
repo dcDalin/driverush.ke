@@ -9,7 +9,6 @@
 import { data, Link, redirect } from "react-router";
 import { z } from "zod";
 
-import { SiteNav } from "~/components/brand/site-nav";
 import { NeedsSignIn, NothingHere } from "~/components/school/signed-out";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -23,7 +22,6 @@ import {
   listMySchools,
   type MyMemberInvite,
 } from "~/database/schools/queries";
-import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { formFields } from "~/lib/forms/form-intent";
 import {
@@ -43,9 +41,6 @@ export function meta() {
     { name: "robots", content: "noindex" },
   ];
 }
-
-/** About one person: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 export async function loader({ request, url }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);
@@ -159,82 +154,77 @@ function Invitation({ invite }: { invite: MyMemberInvite }) {
 export default function SchoolHome({ loaderData }: Route.ComponentProps) {
   const { signedIn, schools, invites } = loaderData;
   return (
-    <>
-      <SiteNav />
-      <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-24 text-ink sm:px-9">
-        {!signedIn ? (
-          <NeedsSignIn
-            title="Your driving school"
-            body="Sign in with the email your school invited to see your invitations, your students and their progress."
-          />
-        ) : schools.length === 0 && invites.length === 0 ? (
-          <NothingHere
-            title="No school yet"
-            body="This account is not an owner or admin of a driving school. Ask your school's owner to invite your email."
-          />
-        ) : (
-          <div className="flex flex-col gap-8 py-10">
-            {invites.length > 0 ? (
-              <section
-                aria-labelledby="invitations"
-                className="flex flex-col gap-3"
+    <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-24 text-ink sm:px-9">
+      {!signedIn ? (
+        <NeedsSignIn
+          title="Your driving school"
+          body="Sign in with the email your school invited to see your invitations, your students and their progress."
+        />
+      ) : schools.length === 0 && invites.length === 0 ? (
+        <NothingHere
+          title="No school yet"
+          body="This account is not an owner or admin of a driving school. Ask your school's owner to invite your email."
+        />
+      ) : (
+        <div className="flex flex-col gap-8 py-10">
+          {invites.length > 0 ? (
+            <section
+              aria-labelledby="invitations"
+              className="flex flex-col gap-3"
+            >
+              <h1
+                id="invitations"
+                className="m-0 font-display text-[28px] font-bold tracking-tight"
               >
-                <h1
-                  id="invitations"
-                  className="m-0 font-display text-[28px] font-bold tracking-tight"
-                >
-                  {invites.length === 1 ? "An invitation" : "Invitations"}
-                </h1>
-                <p className="m-0 text-[14px] text-ink-2">
-                  You join a school only when you accept. Saying no tells the
-                  school.
-                </p>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                  {invites.map((invite) => (
-                    <li key={invite.id}>
-                      <Invitation invite={invite} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            {schools.length > 0 ? (
-              <section
-                aria-labelledby="your-schools"
-                className="flex flex-col gap-3"
+                {invites.length === 1 ? "An invitation" : "Invitations"}
+              </h1>
+              <p className="m-0 text-[14px] text-ink-2">
+                You join a school only when you accept. Saying no tells the
+                school.
+              </p>
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {invites.map((invite) => (
+                  <li key={invite.id}>
+                    <Invitation invite={invite} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {schools.length > 0 ? (
+            <section
+              aria-labelledby="your-schools"
+              className="flex flex-col gap-3"
+            >
+              <h2
+                id="your-schools"
+                className="m-0 font-display text-[22px] font-bold tracking-tight"
               >
-                <h2
-                  id="your-schools"
-                  className="m-0 font-display text-[22px] font-bold tracking-tight"
-                >
-                  Your schools
-                </h2>
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                  {schools.map((school) => (
-                    <li key={school.id}>
-                      <Card
-                        asChild
-                        className="flex-row items-center justify-between px-4 py-3 hover:bg-paper-2"
-                      >
-                        <Link to={`/school/${school.id}`}>
-                          <span className="font-semibold">{school.name}</span>
-                          <Badge
-                            variant={
-                              school.role === "owner" ? "ink" : "outline"
-                            }
-                          >
-                            {school.role}
-                          </Badge>
-                        </Link>
-                      </Card>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-          </div>
-        )}
-      </main>
-    </>
+                Your schools
+              </h2>
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {schools.map((school) => (
+                  <li key={school.id}>
+                    <Card
+                      asChild
+                      className="flex-row items-center justify-between px-4 py-3 hover:bg-paper-2"
+                    >
+                      <Link to={`/school/${school.id}`}>
+                        <span className="font-semibold">{school.name}</span>
+                        <Badge
+                          variant={school.role === "owner" ? "ink" : "outline"}
+                        >
+                          {school.role}
+                        </Badge>
+                      </Link>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      )}
+    </main>
   );
 }

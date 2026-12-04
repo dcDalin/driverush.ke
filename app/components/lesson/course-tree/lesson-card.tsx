@@ -1,15 +1,14 @@
 /**
  * A stop on the columns view (Gonasi's "Columns"): a raised card (the next
- * one edged in rush), the lesson's icon tilted at its left,
+ * one edged in rush), the lesson's glyph tilted at its left, in its chapter's colour,
  * its name, and its status and kind as badges at its foot. A tick or a
  * wobbling Play in its corner, as on the path.
  */
 import { Link } from "react-router";
 
-import { Icon } from "~/components/brand/icon";
-import { LockIcon } from "~/components/brand/icons";
 import { ChapterPlate } from "~/components/lesson/chapter-plate";
-import { lessonIcon } from "~/components/lesson/lesson-icons";
+import { hueStyle, LessonGlyph } from "~/components/lesson/lesson-glyph";
+import { chapterHue } from "~/components/lesson/lesson-glyphs";
 import { FreeBadge, PassBadge } from "~/components/pass/pass-badge";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
@@ -43,21 +42,11 @@ export function LessonCard({ stop, n }: { stop: Stop; n: number }) {
           <ChapterPlate n={stop.chapter.n} size="sm" dim={!s.done} />
         ) : (
           <span
-            className={cn(
-              "shrink-0 rotate-[30deg] transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:rotate-0",
-              s.walled
-                ? "text-kenya-gold"
-                : s.next
-                  ? "text-rush"
-                  : s.done
-                    ? "text-state-done"
-                    : "text-ink-3",
-            )}
+            style={hueStyle(chapterHue(stop.chapter.id))}
+            data-muted={s.walled ? "" : undefined}
+            className="lesson-hue shrink-0 rotate-[30deg] transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:rotate-0"
           >
-            <Icon
-              icon={s.walled ? LockIcon : lessonIcon(stop.lesson.id)}
-              size={28}
-            />
+            <LessonGlyph lessonId={stop.lesson.id} size={36} />
           </span>
         )}
         <div className="grid min-w-0 gap-0.5">

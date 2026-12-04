@@ -16,7 +16,6 @@ import {
 import { MyPasses } from "~/components/account/my-passes";
 import { MySchool } from "~/components/account/my-school";
 import { PageHero } from "~/components/page/page-hero";
-import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 
@@ -28,9 +27,6 @@ export function meta() {
     { name: "robots", content: "noindex" },
   ];
 }
-
-/** About one person: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { headers, caller } = await getRequestClient(request);

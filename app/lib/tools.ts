@@ -8,6 +8,7 @@ import type { IconDef } from "~/components/brand/icons";
 import {
   BookIcon,
   CropIcon,
+  GridIcon,
   ImageIcon,
   LinkIcon,
   RoadIcon,
@@ -65,6 +66,15 @@ export const TOOLS: Tool[] = [
     blurb:
       "Every theory lesson, to play as a preview: every block open, the answers marked, nothing saved. Edit the lesson's MDX file and it updates as you save. How to write one: docs/lessons.md.",
     icon: BookIcon,
+    status: "live",
+  },
+  {
+    slug: "lesson-icons",
+    path: "/tools/lesson-icons",
+    title: "Lesson icons",
+    blurb:
+      "Every theory lesson's icon as the course page shows it: to do, done, next and locked, tilted and upright, light and dark, in its chapter's colour. Draw a new lesson's icon in app/components/lesson/lesson-glyphs.ts and check it here.",
+    icon: GridIcon,
     status: "live",
   },
   {

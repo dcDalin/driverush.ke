@@ -9,7 +9,6 @@
 import * as React from "react";
 import { data } from "react-router";
 
-import { SiteNav } from "~/components/brand/site-nav";
 import { CourseStart } from "~/components/course/course-start";
 import { CourseTree } from "~/components/lesson/course-tree/course-tree";
 import { warmLessonWhole } from "~/components/lesson/lazy-blocks";
@@ -22,6 +21,7 @@ import { THEORY_COURSE } from "~/content/theory/course";
 import { weightPercent } from "~/lib/lesson/course-progress";
 import { theoryOn } from "~/lib/lesson/theory-flag";
 import { useTheoryProgress } from "~/lib/lesson/use-theory-progress";
+import type { SiteHandle } from "~/lib/nav";
 
 import type { Route } from "./+types/theory";
 
@@ -38,6 +38,9 @@ export function clientLoader() {
   if (!theoryOn()) throw data("Not found", { status: 404 });
   return null;
 }
+
+/** The course page ends with its chapters, no footer (`SiteHandle`). */
+export const handle: SiteHandle = { footer: false };
 
 export function meta(_: Route.MetaArgs) {
   return [
@@ -99,54 +102,51 @@ export default function TheoryPage() {
   );
 
   return (
-    <>
-      <SiteNav />
-      <main className="pb-24 text-ink">
-        {/* The same opening as the board's and the signs' pages: what it
-            is, then one card with the one button. The lede is kept for
-            everyone: the page is drawn as a new guest first, and taking it
-            away once progress is read pushed the lessons up and down. */}
-        <PageHero
-          size="md"
-          eyebrow="Driving theory course"
-          title={
-            <>
-              {THEORY_COURSE.title} <em>you play.</em>
-            </>
-          }
-          lede="Short lessons on what the NTSA test asks, one decision at a time. Built on the NTSA Learner Driver Handbook."
-        >
-          <div className="mx-auto grid w-full max-w-xl gap-4 text-left">
-            {next ? (
-              <CourseStart
-                course={null}
-                href={next.href}
-                label={
-                  next.kind === "road_test"
-                    ? `Road test: ${next.chapter.title}`
-                    : `${next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`
-                }
-                lead={ring}
-              />
-            ) : (
-              <div className="rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
-                {ring}
-              </div>
-            )}
-            <TheoryToday lessonsDone={done} lessonsTotal={total} />
-            <PracticeCards className="mt-0 sm:grid-cols-2" />
-            <OfflineNote className="justify-center text-center" />
-          </div>
-        </PageHero>
-
-        <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9">
-          <CourseTree
-            chapters={THEORY_COURSE.chapters}
-            stops={stops}
-            ready={ready}
-          />
+    <main className="pb-24 text-ink">
+      {/* The same opening as the board's and the signs' pages: what it
+          is, then one card with the one button. The lede is kept for
+          everyone: the page is drawn as a new guest first, and taking it
+          away once progress is read pushed the lessons up and down. */}
+      <PageHero
+        size="md"
+        eyebrow="Driving theory course"
+        title={
+          <>
+            {THEORY_COURSE.title} <em>you play.</em>
+          </>
+        }
+        lede="Short lessons on what the NTSA test asks, one decision at a time. Built on the NTSA Learner Driver Handbook."
+      >
+        <div className="mx-auto grid w-full max-w-xl gap-4 text-left">
+          {next ? (
+            <CourseStart
+              course={null}
+              href={next.href}
+              label={
+                next.kind === "road_test"
+                  ? `Road test: ${next.chapter.title}`
+                  : `${next.inProgress ? "Continue" : "Start"}: ${next.lesson.title}`
+              }
+              lead={ring}
+            />
+          ) : (
+            <div className="rounded-3xl border border-line bg-surface p-4 shadow-[0_3px_0_0_var(--color-paper-lip)] sm:p-5">
+              {ring}
+            </div>
+          )}
+          <TheoryToday lessonsDone={done} lessonsTotal={total} />
+          <PracticeCards className="mt-0 sm:grid-cols-2" />
+          <OfflineNote className="justify-center text-center" />
         </div>
-      </main>
-    </>
+      </PageHero>
+
+      <div className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-9">
+        <CourseTree
+          chapters={THEORY_COURSE.chapters}
+          stops={stops}
+          ready={ready}
+        />
+      </div>
+    </main>
   );
 }

@@ -3,19 +3,42 @@
  * badge (a tick on a done stop, Play on the next one) and the stars.
  */
 import { Icon } from "~/components/brand/icon";
-import { CheckIcon, PlayIcon, StarIcon } from "~/components/brand/icons";
+import {
+  CheckIcon,
+  LockIcon,
+  PlayIcon,
+  StarIcon,
+} from "~/components/brand/icons";
 import { cn } from "~/lib/utils";
 
-/** The tick on a done stop, or the wobbling Play on the next one. */
+/**
+ * The tick on a done stop, the wobbling Play on the next one, or a lock on
+ * one that needs a pass.
+ */
 export function CornerBadge({
   done,
   next,
+  locked = false,
   className,
 }: {
   done: boolean;
   next: boolean;
+  locked?: boolean;
   className?: string;
 }) {
+  if (locked) {
+    return (
+      <span
+        aria-hidden
+        className={cn(
+          "absolute grid size-7 place-items-center rounded-full border-2 border-surface bg-state-locked-soft text-state-locked",
+          className,
+        )}
+      >
+        <Icon icon={LockIcon} size={14} />
+      </span>
+    );
+  }
   if (!done && !next) return null;
   return (
     <span

@@ -19,7 +19,6 @@ import { PageHero } from "~/components/page/page-hero";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { getMyReferrals } from "~/database/referrals/referrals";
-import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { useRevalidateOnSession } from "~/lib/auth/use-revalidate-on-session";
 import { CLAIM_HOURS, inviteUrl, REWARD_DAYS } from "~/lib/invites/code";
@@ -34,9 +33,6 @@ export function meta() {
     { name: "robots", content: "noindex" },
   ];
 }
-
-/** About one person: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);

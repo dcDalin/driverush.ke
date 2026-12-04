@@ -8,6 +8,8 @@ import { RouterContextProvider } from "react-router";
 import { getToast } from "remix-toast";
 import { inject } from "vitest";
 
+import { consoleGateMiddleware } from "~/lib/console/gate.server";
+
 import { SEED_PASSWORD, serviceClient } from "../db/helpers";
 
 export async function signInCookies(
@@ -134,4 +136,18 @@ export function routeArgs(args: {
     pattern: "",
     context: new RouterContextProvider(),
   } as never;
+}
+
+/**
+ * `routeArgs` for a loader under the console, after the console layout's
+ * middleware has asked the gate (`consoleGateMiddleware`), as React Router
+ * runs it before every console loader.
+ */
+export async function consoleArgs(args: {
+  request: Request;
+  params?: Record<string, string>;
+}): Promise<never> {
+  const built = routeArgs(args);
+  await consoleGateMiddleware(built, async () => new Response());
+  return built;
 }

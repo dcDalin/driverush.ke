@@ -25,7 +25,6 @@ import {
 } from "~/components/ui/item";
 import { listMyNotifications } from "~/database/notifications";
 import { listMySchools } from "~/database/schools/queries";
-import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient } from "~/lib/auth/require.server";
 import { notificationWords } from "~/lib/notifications/kinds";
 import { sinceDay } from "~/lib/progress/format";
@@ -39,9 +38,6 @@ export function meta() {
     { name: "robots", content: "noindex" },
   ];
 }
-
-/** About one person: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 const PAGE = 30;
 const UUID = /^[0-9a-f-]{36}$/i;

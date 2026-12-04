@@ -6,7 +6,6 @@
  */
 import type * as React from "react";
 
-import { SiteNav } from "~/components/brand/site-nav";
 import { PageHero } from "~/components/page/page-hero";
 import { Button } from "~/components/ui/button";
 import { useSignInSheet } from "~/lib/auth/sign-in-sheet-store";
@@ -17,12 +16,7 @@ export const ACCOUNT_CARD =
   "rounded-3xl border border-line bg-surface shadow-[0_3px_0_0_var(--color-paper-lip)]";
 
 export function AccountPage({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen w-full pb-24 text-ink">{children}</main>
-    </>
-  );
+  return <main className="min-h-screen w-full pb-24 text-ink">{children}</main>;
 }
 
 /** The page's one column under its hero. */

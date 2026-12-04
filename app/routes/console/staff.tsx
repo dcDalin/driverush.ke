@@ -13,7 +13,7 @@ import { Button } from "~/components/ui/button";
 import { listStaff } from "~/database/console/queries";
 import { getRequestClient, requireStaff } from "~/lib/auth/require.server";
 import { consoleAction } from "~/lib/console/action.server";
-import { consoleGate, GATED } from "~/lib/console/gate.server";
+import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 
 import type { Route } from "./+types/staff";
 
@@ -24,9 +24,9 @@ export function meta() {
   ];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request, context: router }: Route.LoaderArgs) {
   const context = await getRequestClient(request);
-  const gate = await consoleGate(context);
+  const gate = consoleGateOf(router);
   const { supabase, headers } = context;
   if (!gate.ok) return data(GATED, { headers });
   if (!gate.su) return data({ su: false as const }, { headers });

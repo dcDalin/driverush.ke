@@ -19,15 +19,20 @@ import {
 } from "~/components/ui/table";
 import { listSettlements } from "~/database/ledger/queries";
 import { getRequestClient } from "~/lib/auth/require.server";
-import { GATED } from "~/lib/console/gate.server";
+import { consoleGateOf, GATED } from "~/lib/console/gate.server";
 import { daySaid } from "~/lib/ledger/dates";
 import { financeContext } from "~/lib/ledger/load.server";
 import { amount, money } from "~/lib/money";
 
 import type { Route } from "./+types/finance-payouts";
 
-export async function loader({ request, url }: Route.LoaderArgs) {
-  const f = await financeContext(await getRequestClient(request), url);
+export async function loader({
+  request,
+  context: router,
+  url,
+}: Route.LoaderArgs) {
+  const context = await getRequestClient(request);
+  const f = await financeContext(context, url, consoleGateOf(router));
   const { headers, supabase } = f.context;
   if (!f.gate.ok) return data(GATED, { headers });
   return data({ payouts: await listSettlements(supabase) }, { headers });

@@ -15,6 +15,7 @@ import { loader as frameLoader } from "~/routes/layouts/console-layout";
 
 import { seededBranchId } from "../db/helpers";
 import {
+  consoleArgs,
   freshEmail,
   getRequest,
   makeAccount,
@@ -26,19 +27,24 @@ import {
 } from "./harness";
 
 const args = (request: Request) => routeArgs({ request, params: {} });
+/** For a console loader: after the layout's middleware asked the gate. */
+const gated = (request: Request) => consoleArgs({ request, params: {} });
 
 describe("console", () => {
   it("shows a learner the staff-only page and refuses their posts", async () => {
     const cookie = await signInCookies("amina@learner.test");
     expect(
-      (await run(() => frameLoader(args(getRequest("/console", cookie))))).data
-        .state,
+      (
+        await run(async () =>
+          frameLoader(await gated(getRequest("/console", cookie))),
+        )
+      ).data.state,
     ).toBe("not-staff");
     // The page under the frame gives a non-staff caller nothing either.
     expect(
       (
-        await run(() =>
-          consoleLoader(args(getRequest("/console/schools", cookie))),
+        await run(async () =>
+          consoleLoader(await gated(getRequest("/console/schools", cookie))),
         )
       ).data,
     ).toEqual({ gated: true });
@@ -84,8 +90,10 @@ describe("console", () => {
     expect(created.headers.get("location")).toMatch(
       /^\/console\/schools\/[0-9a-f-]{36}$/,
     );
-    const { data } = await run(() =>
-      consoleLoader(args(getRequest(`/console/schools?q=${slug}`, cookie))),
+    const { data } = await run(async () =>
+      consoleLoader(
+        await gated(getRequest(`/console/schools?q=${slug}`, cookie)),
+      ),
     );
     const row = data.schools.find((s: { slug: string }) => s.slug === slug);
     expect(row?.status).toBe("active");
@@ -116,9 +124,9 @@ describe("console", () => {
     const { loader: schoolLoader, action: schoolAction } =
       await import("~/routes/console/school");
     const load = () =>
-      run(() =>
+      run(async () =>
         schoolLoader(
-          routeArgs({
+          await consoleArgs({
             request: getRequest(`/console/schools/${schoolId}`, cookie),
             params: { schoolId },
           }),

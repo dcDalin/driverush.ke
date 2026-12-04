@@ -1,7 +1,8 @@
 /**
- * Top-nav helpers. The site has two `SiteNav` components today (home.tsx and
- * blogs.tsx) and both need the same "is this link the current page?" logic,
- * so the rule lives here.
+ * The site's places, for the top bar and the phone's tab bar: which tab a
+ * page belongs to, and the handle a route sets to change the site's chrome.
+ * Which pages get the chrome at all is the route tree's call: the pages under
+ * `routes/layouts/site-layout.tsx` in `routes.ts`.
  */
 import { href } from "react-router";
 
@@ -128,18 +129,8 @@ export function activeTab(
 }
 
 /**
- * The game fills the screen; the internal tools, the console and a school's
- * dashboard have their own chrome (a menu button on a phone). `/school`
- * alone, the list of someone's schools, is a page of the site.
+ * What a route under the site's layout may set in its `handle` (read with
+ * `useMatches`): `footer: false` leaves the footer off for it and the pages
+ * under it.
  */
-export function tabBarHidden(pathname: string): boolean {
-  return (
-    isNavLinkActive("/model-town-board/play", pathname, "") ||
-    isNavLinkActive("/tools", pathname, "") ||
-    isNavLinkActive("/console", pathname, "") ||
-    /^\/school\/[^/]+/.test(pathname) ||
-    // A theory lesson's player (and a review's) has its own bar at the bottom.
-    /^\/theory\/[^/]+\/[^/]+/.test(pathname) ||
-    /^\/theory\/(review|mistakes)\/?$/.test(pathname)
-  );
-}
+export type SiteHandle = { footer?: boolean };

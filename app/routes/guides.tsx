@@ -8,8 +8,6 @@ import { Link } from "react-router";
 
 import { Icon } from "~/components/brand/icon";
 import { ChevronRightIcon } from "~/components/brand/icons";
-import { SiteFooter } from "~/components/brand/site-footer";
-import { SiteNav } from "~/components/brand/site-nav";
 import { PageHero } from "~/components/page/page-hero";
 import {
   Item,
@@ -101,57 +99,53 @@ export function meta(_: Route.MetaArgs) {
 
 export default function Guides() {
   return (
-    <>
-      <SiteNav />
-      <main className="min-h-screen text-ink">
-        <PageHero
-          size="md"
-          eyebrow="Guides"
-          title={
-            <>
-              Everything there is <em>to read.</em>
-            </>
-          }
-          lede="The test, the board and the signs."
-        />
-        <div className="mx-auto grid w-full max-w-5xl gap-14 px-5 pb-20 sm:gap-16 sm:px-9">
-          {GROUPS.map((group) => (
-            <section key={group.title} aria-label={group.title}>
-              <h2 className="m-0 mb-5 font-headline text-[clamp(28px,3.6vw,36px)] leading-[1.1] font-normal tracking-tight text-ink">
-                {group.title}
-              </h2>
-              <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-                {group.items.map((item) => (
-                  <li key={item.to} className="flex">
-                    <Item
-                      asChild
-                      variant="outline"
-                      className="flex-nowrap items-start rounded-2xl p-4 lip-paper hover:border-ink/25 sm:p-5"
-                    >
-                      <Link prefetch={linkPrefetch()} to={item.to}>
-                        <ItemContent>
-                          <ItemTitle className="font-display text-[16.5px]">
-                            {item.title}
-                          </ItemTitle>
-                          <ItemDescription className="mt-1 text-[14px] leading-relaxed">
-                            {item.blurb}
-                          </ItemDescription>
-                        </ItemContent>
-                        <Icon
-                          icon={ChevronRightIcon}
-                          size={18}
-                          className="mt-0.5 shrink-0 text-ink-3"
-                        />
-                      </Link>
-                    </Item>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      </main>
-      <SiteFooter />
-    </>
+    <main className="min-h-screen text-ink">
+      <PageHero
+        size="md"
+        eyebrow="Guides"
+        title={
+          <>
+            Everything there is <em>to read.</em>
+          </>
+        }
+        lede="The test, the board and the signs."
+      />
+      <div className="mx-auto grid w-full max-w-5xl gap-14 px-5 pb-20 sm:gap-16 sm:px-9">
+        {GROUPS.map((group) => (
+          <section key={group.title} aria-label={group.title}>
+            <h2 className="m-0 mb-5 font-headline text-[clamp(28px,3.6vw,36px)] leading-[1.1] font-normal tracking-tight text-ink">
+              {group.title}
+            </h2>
+            <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+              {group.items.map((item) => (
+                <li key={item.to} className="flex">
+                  <Item
+                    asChild
+                    variant="outline"
+                    className="flex-nowrap items-start rounded-2xl p-4 lip-paper hover:border-ink/25 sm:p-5"
+                  >
+                    <Link prefetch={linkPrefetch()} to={item.to}>
+                      <ItemContent>
+                        <ItemTitle className="font-display text-[16.5px]">
+                          {item.title}
+                        </ItemTitle>
+                        <ItemDescription className="mt-1 text-[14px] leading-relaxed">
+                          {item.blurb}
+                        </ItemDescription>
+                      </ItemContent>
+                      <Icon
+                        icon={ChevronRightIcon}
+                        size={18}
+                        className="mt-0.5 shrink-0 text-ink-3"
+                      />
+                    </Link>
+                  </Item>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </main>
   );
 }

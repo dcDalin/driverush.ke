@@ -27,7 +27,6 @@ import {
   setNotificationScope,
 } from "~/database/notifications";
 import { listMySchools } from "~/database/schools/queries";
-import { privatePage } from "~/lib/auth/private-page.server";
 import { getRequestClient, requireUser } from "~/lib/auth/require.server";
 import { formFields } from "~/lib/forms/form-intent";
 import { dataWithError } from "~/lib/forms/toast.server";
@@ -43,9 +42,6 @@ export function meta() {
     { name: "robots", content: "noindex" },
   ];
 }
-
-/** About one person: never kept by a cache. */
-export const middleware: Route.MiddlewareFunction[] = [privatePage];
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, headers, caller } = await getRequestClient(request);
