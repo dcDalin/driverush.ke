@@ -327,14 +327,15 @@ Every row is enforced by the database or the server, and tested
 
 ## 12. Decisions, in order
 
-| Date       | Decision                                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-11 | No ads, ever                                                                                                                                      |
-| 2026-11-21 | Schools can sponsor the board (their cars and logos), sold directly                                                                               |
-| 2026-11-25 | Learners pay 60-day passes through Paystack; schools pay nothing; free through level 16                                                           |
-| 2026-11-26 | A school sets any price from DriveRush's share plus KES 50; the school's share pays Paystack's fee; the owner sends the bank and staff approve it |
-| 2026-11-28 | Accrual books for DriveRush and each school; staff set schools up but never touch students, price or bank                                         |
-| 2026-11-30 | Pay to join; several passes at once, one progress each; the learner chooses; an ended pass is read-only; deploys from GitHub                      |
+| Date       | Decision                                                                                                                                                                                                                                                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-11 | No ads, ever                                                                                                                                                                                                                                                                                                                     |
+| 2026-11-21 | Schools can sponsor the board (their cars and logos), sold directly                                                                                                                                                                                                                                                              |
+| 2026-11-25 | Learners pay 60-day passes through Paystack; schools pay nothing; free through level 16                                                                                                                                                                                                                                          |
+| 2026-11-26 | A school sets any price from DriveRush's share plus KES 50; the school's share pays Paystack's fee; the owner sends the bank and staff approve it                                                                                                                                                                                |
+| 2026-11-28 | Accrual books for DriveRush and each school; staff set schools up but never touch students, price or bank                                                                                                                                                                                                                        |
+| 2026-11-30 | Pay to join; several passes at once, one progress each; the learner chooses; an ended pass is read-only; deploys from GitHub                                                                                                                                                                                                     |
+| 2026-12-03 | Own pass KES 1,200; DriveRush's share is a deal per school (KES 50 to 800, 6 months, emailed with the agreement); the paywall is always on (no switch); board free for units 1 and 2 and each later unit to its first drive; 3 sign rounds a day; leaderboards ("First L. · School", opt out); a friend's paid pass gives 7 days |
 
 ## 13. Open questions
 

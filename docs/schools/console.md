@@ -660,7 +660,8 @@ school added.
 ### `/pass`
 
 `app/routes/pass.tsx`, back from Paystack at `app/routes/pass-done.tsx`.
-Sixty days of the full course (everything past level 16):
+Sixty days of the full course (every board level, theory chapter and sign
+round the free part leaves out):
 
 - **On your own:** KES 1,200.
 - **Through a school:** its own price, for the invite you opened
